@@ -228,6 +228,8 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 The expanded browser routing evidence covers **73 providers**. 6 were writable HyperDrive targets in owned CI. The other 67 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
+[Real WEB6 Ask browser CI 49193338656](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) drafted an exact GUID lookup across MongoDB, Neo4j and SQLite and returned one exact copy per store. The owned WEB6 service used the pinned Ollama model. The focused canonical prompt used 150 tokens in the warm-up request. Sandy (GPT)
+
 ## Remaining 31 Track 9 provider qualifications
 
 The published historical scope is **195/226 verified**. These 31 entries have named prerequisites. The post-merge CI refresh is tracked separately in the Sandy ledger. This list assigns no new qualification credit. Sandy (GPT)

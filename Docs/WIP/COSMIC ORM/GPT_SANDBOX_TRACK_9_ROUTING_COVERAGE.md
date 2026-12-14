@@ -73,7 +73,7 @@ The expanded browser routing evidence covers **73 providers**. 6 were writable H
 
 | Exact source scope | SQL entered in the browser | Typed CQL | Real WEB6 Ask | Sign-off |
 | --- | --- | --- | --- | --- |
-| MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | In progress | Sandy (GPT) |
+| MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS | [One exact owner copy per store](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177536847) | Nine exact copies across three records. Zero private results for the visitor. | [Three exact copies from real WEB6 inference](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) | Sandy (GPT) |
 | LocalFileOASIS, ReservoirOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49177739050) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
 | OpenSearchOASIS | [Exact native GUID lookup](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49187992414) | Exact browser keys and subset | In progress | Sandy (GPT) |
 | ElasticsearchOASIS, PostgreSQLOASIS | [Two exact native sources for one GUID](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188805480) | Two exact native sources for the same GUID. | In progress | Sandy (GPT) |
