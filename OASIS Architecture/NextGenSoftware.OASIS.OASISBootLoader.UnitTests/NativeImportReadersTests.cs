@@ -32,6 +32,30 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         }
 
         [Fact]
+        public async Task MongoReaderDescribesTheApplicationDatabaseAndRejectsSystemSources()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.MongoDBOASIS)!;
+            var connection = new NativeConnection
+            {
+                ["uri"] = "mongodb://reader:fixture-password@beta.example:27018,alpha.example:27017/source"
+            };
+
+            Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/source",
+                reader.DescribeNativeConnection(connection));
+            connection["database"] = "other";
+            Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/other",
+                reader.DescribeNativeConnection(connection));
+
+            var systemCollection = await reader.ReadNativeRecordsAsync("system.profile", null!, 1, connection);
+            Assert.Equal("NATIVE_IMPORT_UNAVAILABLE", systemCollection.ErrorCode);
+            var invalidPage = await reader.ReadNativeRecordsAsync("records", null!, 0, connection);
+            Assert.Equal("NATIVE_IMPORT_UNAVAILABLE", invalidPage.ErrorCode);
+
+            connection["database"] = "admin";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
         public async Task PublicAzureBlobReaderValidatesTheAccountAndContainerBeforeReading()
         {
             var reader = NativeImportReaders.Create(ProviderType.AzureStorageOASIS)!;
