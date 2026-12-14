@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS;
 public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "the-graph-studio-index-status";
+    internal const string Source = "the-graph-studio-index-status";
     private const string Probe = "adexto-arbitrum";
     private sealed record Deployment(string StudioPath, string Cid, string Network);
     private static readonly Dictionary<string, Deployment> Reviewed = new(StringComparer.Ordinal)
@@ -83,9 +83,11 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
         backend.Dispose();
     }
 
-    private sealed class StatusBackend : IKeyValueBackend, IDisposable
+    internal static bool IsReviewedDeployment(string key) => Reviewed.ContainsKey(key);
+
+    internal sealed class StatusBackend : IKeyValueBackend, IDisposable
     {
-        private const string Route = "https://api.studio.thegraph.com/query/";
+        internal const string Route = "https://api.studio.thegraph.com/query/";
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> deployments;
         private readonly HttpClient client;
@@ -94,14 +96,7 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
         {
             this.owner = owner;
             deployments = Reviewed.Keys.ToDictionary(key => LogicalId(owner, key));
-            if (handler is null)
-            {
-                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                transport.UseCookies = false;
-                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
-                handler = transport;
-            }
-            client = new HttpClient(handler);
+            client = CreateReadClient(handler);
         }
 
         public async Task<string> ReadAsync(Guid id, CancellationToken token)
@@ -109,7 +104,33 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
             if (!deployments.TryGetValue(id, out var key))
                 throw new InvalidDataException("The selected ID is outside the reviewed Subgraph Studio deployment catalogue.");
 
-                        var deployment = Reviewed[key];
+            var record = await ReadNativeStatusAsync(client, key, token);
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.TheGraphOASIS, record, NativeDataMapping.ForSource(Source));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var row = mapped.Result;
+            row.CreatedByAvatarId = owner;
+            row.IsPublic = true;
+            row.IsActive = true;
+            row.Children = Array.Empty<IHolon>();
+            row.ProviderUniqueStorageKey[PType.TheGraphOASIS] = key;
+            return StoredRecordJson.Serialize<IHolon>(row);
+        }
+
+        internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+        {
+            if (handler is null)
+            {
+                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+                transport.UseCookies = false;
+                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
+                handler = transport;
+            }
+            return new HttpClient(handler);
+        }
+
+        internal static async Task<NativeRecord> ReadNativeStatusAsync(HttpClient client, string key, CancellationToken token)
+        {
+            var deployment = Reviewed[key];
             using var request = new HttpRequestMessage(HttpMethod.Post, Route + deployment.StudioPath)
             {
                 Content = JsonContent.Create(new
@@ -141,7 +162,7 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
                 hash.Skip(2).Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f')))
                 throw new InvalidDataException("Subgraph Studio did not return the reviewed deployment and healthy block.");
 
-            var record = new NativeRecord(Source, key, new Dictionary<string, object>
+            return new NativeRecord(Source, key, new Dictionary<string, object>
             {
                 ["name"] = key,
                 ["GraphDeployment"] = deployment.Cid,
@@ -150,15 +171,6 @@ public sealed class TheGraphStudioStatusQuerySource : KeyValueStorageProviderBas
                 ["GraphIndexedBlockHash"] = hash,
                 ["GraphIndexedBlockTimestamp"] = timestamp
             });
-            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.TheGraphOASIS, record, NativeDataMapping.ForSource(Source));
-            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-            var row = mapped.Result;
-            row.CreatedByAvatarId = owner;
-            row.IsPublic = true;
-            row.IsActive = true;
-            row.Children = Array.Empty<IHolon>();
-            row.ProviderUniqueStorageKey[PType.TheGraphOASIS] = key;
-            return StoredRecordJson.Serialize<IHolon>(row);
         }
 
         private static JsonElement RequireObject(JsonElement value)

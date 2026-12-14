@@ -414,19 +414,21 @@ Content-Type: application/json
 Authorization: Bearer YOUR_TOKEN
 ```
 
-**Request Body:**
+**Request Body** (the same SearchParams model as `POST /api/search`, see [Search API](WEB4%20OASIS%20API/Search-API.md)):
 ```json
 {
-  "query": "john",
-  "filters": {
-    "karmaMin": 100,
-    "reputationMin": 4.0,
-    "isActive": true
-  },
-  "limit": 20,
-  "offset": 0
+  "searchOnlyForCurrentAvatar": false,
+  "searchGroups": [{
+    "kind": "text",
+    "searchQuery": "john",
+    "searchAvatars": true,
+    "searchHolons": false,
+    "avatarSearchParams": { "username": true, "firstName": true, "lastName": true }
+  }]
 }
 ```
+
+The search runs as the signed-in caller. Other avatars come back as public directory entries only (`id`, `username`, `firstName`, `lastName`, `isActive`, `createdDate`); the caller's own entry also carries `email`. No result carries a password hash, JWT, refresh token, reset or verification token, or wallet key material.
 
 ### **Avatar Portraits**
 

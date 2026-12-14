@@ -54,7 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
         private const string KvStoreName = "oasis_kv";
         private readonly HttpClient _http;
 
-        public FastlyComputeKvBackend(Uri computeServiceUrl, string serviceToken, HttpMessageHandler handler)
+        public FastlyComputeKvBackend(Uri computeServiceUrl, string serviceToken, HttpMessageHandler handler, int? maximumResponseBytes = null)
         {
             ArgumentNullException.ThrowIfNull(computeServiceUrl);
             if (!computeServiceUrl.IsAbsoluteUri || !(computeServiceUrl.Scheme == Uri.UriSchemeHttps || (computeServiceUrl.Scheme == Uri.UriSchemeHttp && computeServiceUrl.IsLoopback)))
@@ -62,6 +62,8 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
             if (string.IsNullOrWhiteSpace(serviceToken) || serviceToken.Length < 32)
                 throw new ArgumentException("The Fastly Compute service token (32+ characters) is required.", nameof(serviceToken));
             _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            if (maximumResponseBytes.HasValue)
+                _http.MaxResponseContentBufferSize = maximumResponseBytes.Value;
             _http.BaseAddress = new Uri(computeServiceUrl.AbsoluteUri.TrimEnd('/') + "/");
             _http.Timeout = TimeSpan.FromSeconds(60);
             _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", serviceToken);

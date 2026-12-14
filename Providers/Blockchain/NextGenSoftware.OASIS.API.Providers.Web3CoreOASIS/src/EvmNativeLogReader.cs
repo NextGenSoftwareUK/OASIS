@@ -4,8 +4,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Numerics;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,6 +26,9 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
     private const string SafeFactoryV130 = "0xa6b71e26c5e0845f74c812102ca7114b6a896ab2";
     private const string SafeFactoryV141 = "0x4e1dcf7ad4e460cfd30791ccc4f9c8a4f820ec67";
     private const string SafeProxyCreationTopic = "0x4f51faf6c4561ff95f067657e43439f0f856d97c04d9ec9070a6199ad418e235";
+
+    private const string CargoGems = "0x30b1efb052205e6ca3c4888c3c50c5b339cc0602";
+    private const string Erc20TransferTopic = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
     public ProviderType NativeDataProviderType { get; } = provider;
 
@@ -56,13 +61,14 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                 ? (object)new { address = settings.Contract, fromBlock = Quantity(settings.From), toBlock = Quantity(settings.To) }
                 : new { address = settings.Contract, blockHash = settings.BlockHash };
             var safe = NativeDataProviderType == ProviderType.SafeOASIS;
-            if (safe)
+            var cargo = NativeDataProviderType == ProviderType.CargoOASIS;
+            if (safe || cargo)
                 filter = new { address = settings.Contract, fromBlock = Quantity(settings.From),
-                    toBlock = Quantity(settings.To), topics = new[] { SafeProxyCreationTopic } };
+                    toBlock = Quantity(settings.To), topics = new[] { safe ? SafeProxyCreationTopic : Erc20TransferTopic } };
             var rootstock = NativeDataProviderType == ProviderType.RootstockOASIS;
             var rows = rootstock
                 ? await ReadRootstockLogsAsync(settings, client, token)
-                : (await RpcAsync(client, "eth_getLogs", [filter], token)).EnumerateArray().ToArray();
+                : (await RpcAsync(client, "eth_getLogs", [filter], token, retryTransient: cargo)).EnumerateArray().ToArray();
             if (rows.Count > MaximumLogs)
                 throw new InvalidDataException("The range exceeds 5,000 logs. Narrow the block range.");
 
@@ -97,6 +103,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
                 };
                 if (safe)
                     ProjectSafeDeployment(settings.Contract, log.GetProperty("topics"), (string)fields["data"], fields);
+                if (cargo)
+                    ProjectCargoTransfer(log.GetProperty("topics"), (string)fields["data"], fields);
                 var nativeKey = FormattableString.Invariant($"{transaction}:{index}");
                 logs.Add((block, index, new NativeRecord(sourceName, nativeKey, fields)));
             }
@@ -139,14 +147,25 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             !ValidHex(data, legacy ? 128 : 64))
             throw new InvalidDataException("The Safe factory log does not match its deployed ProxyCreation ABI.");
 
-        fields["safeProxy"] = ReadSafeAddressWord(legacy ? data[..66] : ReadHash(topics[1]));
-        fields["singleton"] = ReadSafeAddressWord(legacy ? "0x" + data[66..] : data);
+        fields["safeProxy"] = ReadAddressWord(legacy ? data[..66] : ReadHash(topics[1]));
+        fields["singleton"] = ReadAddressWord(legacy ? "0x" + data[66..] : data);
     }
 
-    private static string ReadSafeAddressWord(string word)
+    private static void ProjectCargoTransfer(JsonElement topics, string data, Dictionary<string, object> fields)
+    {
+        if (topics.GetArrayLength() != 3 || ReadHash(topics[0]) != Erc20TransferTopic || !ValidHex(data, 64))
+            throw new InvalidDataException("The Cargo Gems log does not match its deployed Transfer ABI.");
+
+        fields["sender"] = ReadAddressWord(ReadHash(topics[1]));
+        fields["recipient"] = ReadAddressWord(ReadHash(topics[2]));
+        fields["rawAmount"] = new BigInteger(Convert.FromHexString(data[2..]), isUnsigned: true, isBigEndian: true)
+            .ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static string ReadAddressWord(string word)
     {
         if (!ValidHex(word, 64) || word.AsSpan(2, 24).ContainsAnyExcept('0'))
-            throw new InvalidDataException("The Safe deployment contains an invalid ABI address.");
+            throw new InvalidDataException("The log contains an invalid ABI address.");
         return "0x" + word[26..].ToLowerInvariant();
     }
 
@@ -185,7 +204,8 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
 
     private async Task VerifyChainAndRangeAsync(EvmSettings settings, HttpClient client, CancellationToken token)
     {
-        if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token)) != settings.Chain)
+        var retryTransient = NativeDataProviderType == ProviderType.CargoOASIS;
+        if (ReadQuantity(await RpcAsync(client, "eth_chainId", Array.Empty<object>(), token, retryTransient)) != settings.Chain)
             throw new NativeConnectionRefusedException("The RPC node returned a different EVM chain ID.");
         if (settings.BlockHash != null)
         {
@@ -197,22 +217,34 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         }
         // Opera publishes only Lachesis-finalized blocks and exposes no "finalized" RPC tag.
         var opera = NativeDataProviderType == ProviderType.FantomOASIS;
-        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { opera ? "latest" : "finalized", false }, token);
+        var final = await RpcAsync(client, "eth_getBlockByNumber", new object[] { opera ? "latest" : "finalized", false }, token, retryTransient);
         if (opera && (final.ValueKind != JsonValueKind.Object || !final.TryGetProperty("epoch", out var epoch) || ReadQuantity(epoch) < 1))
             throw new NativeConnectionRefusedException("The endpoint did not return a Fantom Opera consensus block.");
         if (final.ValueKind != JsonValueKind.Object || ReadQuantity(final.GetProperty("number")) < settings.To)
             throw new NativeConnectionRefusedException("The requested range must end at a finalized block.");
     }
 
-    private static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters, CancellationToken token)
+    internal static async Task<JsonElement> RpcAsync(HttpClient client, string method, object[] parameters,
+        CancellationToken token, bool retryTransient = false)
     {
-        using var response = await client.PostAsJsonAsync("", new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
-        response.EnsureSuccessStatusCode();
-        using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
-        var root = document.RootElement;
-        if (root.GetProperty("id").GetInt32() != 1 || root.TryGetProperty("error", out _))
-            throw new InvalidDataException("The node rejected the EVM RPC call.");
-        return root.GetProperty("result").Clone();
+        for (var attempt = 0; ; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync("", new { jsonrpc = "2.0", id = 1, method, @params = parameters }, token);
+            if (retryTransient && attempt == 0 && response.StatusCode is
+                (HttpStatusCode.TooManyRequests or HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout))
+            {
+                var retrySeconds = response.Headers.RetryAfter?.Delta?.TotalSeconds ?? 1;
+                await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(retrySeconds, 0.25, 2)), token);
+                continue;
+            }
+
+            response.EnsureSuccessStatusCode();
+            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
+            var root = document.RootElement;
+            if (root.GetProperty("id").GetInt32() != 1 || root.TryGetProperty("error", out _))
+                throw new InvalidDataException("The node rejected the EVM RPC call.");
+            return root.GetProperty("result").Clone();
+        }
     }
 
     private async Task<OASISResult<T>> ReadLogsAsync<T>(NativeConnection? connection,
@@ -241,7 +273,10 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         catch (Exception cause) when (cause is HttpRequestException or JsonException or InvalidDataException
             or InvalidOperationException or ArgumentException or FormatException or KeyNotFoundException)
         {
-            return Error<T>("NATIVE_IMPORT_READ_FAILED", "The finalized EVM log source could not be read.");
+            var message = NativeDataProviderType == ProviderType.CargoOASIS && cause is HttpRequestException { StatusCode: { } status }
+                ? $"The Cargo Gems RPC returned HTTP {(int)status}."
+                : "The finalized EVM log source could not be read.";
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", message);
         }
     }
 
@@ -258,7 +293,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return (block, index);
     }
 
-    private static string ReadHash(JsonElement value)
+    internal static string ReadHash(JsonElement value)
     {
         var hash = value.GetString();
         if (!ValidHex(hash, 64))
@@ -266,7 +301,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return hash!.ToLowerInvariant();
     }
 
-    private static long ReadQuantity(JsonElement value)
+    internal static long ReadQuantity(JsonElement value)
     {
         var raw = value.GetString();
         if (raw is not { Length: >= 3 and <= 18 } || !raw.StartsWith("0x", StringComparison.Ordinal) ||
@@ -275,7 +310,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
         return parsed;
     }
 
-    private static string Quantity(long value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
+    internal static string Quantity(long value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
 
     private static bool ValidHex(string? value, int digits) => value is not null && value.Length == digits + 2 &&
         value.StartsWith("0x", StringComparison.Ordinal) && value.Skip(2).All(Uri.IsHexDigit);
@@ -296,6 +331,7 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             ProviderType.LensOASIS => settings.Chain == 232 && settings.Contract == "0xcb5e109ffc0e15565082d78e68dddf2573703580",
             ProviderType.LensV2OASIS => settings.Chain == 137 && settings.Contract == "0xdb46d1dc155634fbc732f92e853b10b288ad5a1d",
             ProviderType.SafeOASIS => settings.Chain == 1 && settings.Contract is SafeFactoryV130 or SafeFactoryV141,
+            ProviderType.CargoOASIS => settings.Chain == 1 && settings.Contract == CargoGems,
             ProviderType.EigenLayerOASIS => settings.Chain == 1 && settings.Contract == "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a",
             ProviderType.StoryProtocolOASIS => settings.Chain == 1514,
             ProviderType.ImmutableZkEVMOASIS => settings.Chain is 13371 or 13473,
@@ -311,7 +347,9 @@ public sealed class EvmNativeLogReader(ProviderType provider) : INativeDataQuery
             _ => true
         };
         if (!matchesProvider)
-            throw new NativeConnectionRefusedException("The supplied EVM chain ID is outside the selected provider's supported networks.");
+            throw new NativeConnectionRefusedException(NativeDataProviderType == ProviderType.CargoOASIS
+                ? "Supply the original Cargo Gems contract on Ethereum mainnet."
+                : "The supplied EVM chain ID is outside the selected provider's supported networks.");
         return settings;
     }
 

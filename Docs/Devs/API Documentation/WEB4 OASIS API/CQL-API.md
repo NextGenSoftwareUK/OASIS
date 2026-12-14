@@ -34,6 +34,8 @@ command) is [CQL_WEB4_AND_STAR_CLI.md](../../CQL_WEB4_AND_STAR_CLI.md); the lang
 
 For Ask, send `question` and set `execute` to `false` to review the draft. Set `publicExample` to `true` with the selected `provider` to require the draft to preserve a reviewed public row example, including its keys and timeout. WEB4 rejects a different source, filter, or out-of-bounds page with HTTP 422 before executing a query. A public example and a saved virtual mapping are mutually exclusive.
 
+For a focused federated ID lookup, send `pointLookupProviders` with two to eight distinct ready providers and put one D-format record GUID in `question`. Pick providers that expose the same GUID identity contract. Choose this scope on its own. WEB4 verifies the exact ID, named providers and result bound in the generated query before it can run. Sandy (GPT)
+
 On releases with mixed computed aggregates, SQL for a saved virtual mapping supports ungrouped `MIN` and `MAX` over text COALESCE or a Boolean CASE with literal text branches. It also supports `SUM` and `AVG` over Int32 COALESCE. The existing mixed projection endpoint reduces the winning stored or virtual value once per logical identity and returns one scalar. The coalesced replacement participates in the reduction and an integer average uses the decimal domain. Ask can draft these shapes using known mapped field types and the supplied mapping ID.
 
 Grouped mixed queries can reduce an already projected computed value after the stored and virtual records
@@ -100,6 +102,10 @@ The SQL request can use a named pattern parameter with execute:false to review t
 ```
 
 The typed filter accepts an optional escape string and a pattern of at most 512 UTF-16 code units. Selected-result and grouped filters retain their existing pattern subset. General patterns require a native stored-row provider. Virtual mapping filters have their own feature set.
+
+The bounded SQL-like named federation can include an admitted SQLServerDBOASIS source with the same Id GUID predicate as the other named providers. Use one equality or an IN list on Id, omit ORDER BY and aggregation, and stay within the advertised bounds. The original owner’s browser returned four exact copies across MongoDB, Neo4j, SQLite and SQL Server while an independent visitor returned zero private rows. Sandy (GPT) [Owned browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615)
+
+Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-header source the native key is the logical Id GUID. An account profile uses its advertised account-address metadata field. Sandy (GPT) [Owned header browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782)
 
 ## STAR CLI
 
