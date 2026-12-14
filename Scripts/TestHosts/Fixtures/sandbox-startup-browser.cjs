@@ -467,8 +467,7 @@ async function run(tls) {
       assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
-        '. Keep one copy per provider and return up to ' + providers.length + ' copies.' +
-        (providers === allProviders ? ' Sort by ID.' : ''));
+        '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
