@@ -480,6 +480,9 @@ jobs:
           sp['AutoLoadBalanceEnabled'] = False
           o['Security']['SecretKey'] = secrets.token_urlsafe(64)
           o['Security']['HideVerificationToken'] = False
+          # WEB4 accepts only session-bound tokens, which HyperDrive V2 issues; the default DNA's Legacy mode issues unbound
+          # tokens, so every signed-in call would get a 401 (as in Scripts/Sandbox/build_sandbox_dna.py).
+          o['HyperDriveMode'] = 'OASISHyperDrive2'
           o['Email']['DisableAllEmails'] = True
           out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
           json.dump(dna, open(out, 'w'), indent=2)
@@ -965,6 +968,9 @@ jobs:
           sp['AutoLoadBalanceEnabled'] = False
           o['Security']['SecretKey'] = secrets.token_urlsafe(64)
           o['Security']['HideVerificationToken'] = False
+          # WEB4 accepts only session-bound tokens, which HyperDrive V2 issues; the default DNA's Legacy mode issues unbound
+          # tokens, so every signed-in call would get a 401 (as in Scripts/Sandbox/build_sandbox_dna.py).
+          o['HyperDriveMode'] = 'OASISHyperDrive2'
           o['Email']['DisableAllEmails'] = True
           out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
           json.dump(dna, open(out, 'w'), indent=2)
