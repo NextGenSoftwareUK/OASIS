@@ -710,18 +710,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
-        public async Task<bool> DeleteOland(Guid olandId, Guid avatarId)
+        public async Task<bool> DeleteOland(Guid olandId,
+            [GraphQLDescription("Kept for existing clients and ignored: the authenticated caller is the acting avatar.")] Guid avatarId,
+            [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
-            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(Guid.Empty), Guid.Empty);
-            var r = await manager.DeleteOlandAsync(olandId, avatarId);
+            var caller = Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext);
+            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(caller), caller);
+            var r = await manager.DeleteOlandAsync(olandId, caller);
             return !r.IsError;
         }
 
-        public async Task<bool> SaveOland(string olandJson)
+        public async Task<bool> SaveOland(string olandJson, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
             var oland = System.Text.Json.JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.Oland>(olandJson);
             if (oland == null) return false;
-            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(Guid.Empty), Guid.Empty);
+            var caller = Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext);
+            var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.OLandManager(new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(caller), caller);
             var r = await manager.SaveOlandAsync(oland);
             return !r.IsError;
         }

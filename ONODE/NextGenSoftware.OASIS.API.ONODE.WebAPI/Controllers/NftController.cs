@@ -546,6 +546,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (request.ProviderType != null && request.ProviderType.Value != ProviderType.None)
                 providerType = request.ProviderType.Value;
 
+            // The authenticated Wizard is the acting avatar, never a body value.
+            request.ModifiedByAvatarId = AvatarId;
             return await NFTManager.UpdateWeb4NFTAsync(request, providerType);
         }
 

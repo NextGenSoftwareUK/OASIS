@@ -531,11 +531,13 @@ public sealed partial class HyperDriveProviderExecutionTests
         var manager = new AvatarManager(provider.Object, dna, runtime);
         var method = typeof(AvatarManager).GetMethod("PrepareToRegisterAvatar",
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        // Self-service registration: the authority that may create a User avatar.
+        var selfService = Enum.Parse(typeof(AvatarManager).GetNestedType("RegistrationAuthority", System.Reflection.BindingFlags.NonPublic)!, "SelfService");
 
         var result = (OASISResult<IAvatar>)method!.Invoke(manager, new object[]
         {
             "New Player", "New", "Player", email, "Password123!", username,
-            AvatarType.User, OASISType.OASISAPIREST
+            AvatarType.User, OASISType.OASISAPIREST, selfService
         })!;
 
         result.IsError.Should().BeFalse(result.Message);

@@ -18,7 +18,7 @@ Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g 
 ### Avatar tools
 
 #### `web4_avatar_register`
-Register a new OASIS avatar.
+Register a new OASIS avatar. Anyone can register a `User` avatar. Only an authenticated Wizard can register a `Wizard` avatar, and `System` avatars cannot be registered through any API (the OASIS creates its own system account at boot). Any other request is refused with error code `AVATAR_REGISTRATION_TYPE_FORBIDDEN`.
 
 **Parameters:**
 | Name | Type | Required | Description |
@@ -28,6 +28,7 @@ Register a new OASIS avatar.
 | `password` | string | yes | Password (hashed server-side) |
 | `firstName` | string | no | First name |
 | `lastName` | string | no | Last name |
+| `avatarType` | string | no | `User` (default) or `Wizard` (Wizard callers only) |
 
 **Returns:** The created avatar object including its assigned GUID.
 
@@ -198,7 +199,7 @@ Transfer an NFT to another avatar.
 ---
 
 #### `web4_nft_delete`
-Delete an NFT.
+Delete a Web4 NFT you created (a Wizard can delete any). The check runs before anything changes: no child Web3 NFT is deleted or burnt for an NFT you may not delete. A refusal has error code `OWNERSHIP_FORBIDDEN`.
 
 **Parameters:** `nftId` (string, GUID)
 
@@ -249,7 +250,7 @@ Find geo NFTs within a radius of a coordinate.
 ---
 
 #### `web4_geo_nft_delete`
-Delete a geo NFT.
+Delete a geo NFT you created (a Wizard can delete any). As with `web4_nft_delete`, nothing is deleted or burnt unless the check passes.
 
 **Parameters:** `nftId` (string, GUID)
 
@@ -477,7 +478,7 @@ Full FAHRN pipeline in one call. Recommended entry point.
 ---
 
 #### `web6_fahrn_register_agent`
-Register a new agent in the FAHRN network.
+Register a new agent in the FAHRN network. **Wizard only:** agents are shared records that steer every avatar's dispatches. Scores are clamped to 0-1 and a score that is not a number is refused.
 
 **Parameters:** `config` (AgentHolonConfig), `avatarId` (string, optional)
 
@@ -491,7 +492,7 @@ List all registered FAHRN agents.
 ---
 
 #### `web6_fahrn_seed_openserv_agents`
-Auto-seed the agent registry from the OpenSERV SERV catalogue.
+Auto-seed the agent registry from the OpenSERV SERV catalogue. **Wizard only.**
 
 **Parameters:** `avatarId` (string, optional)
 

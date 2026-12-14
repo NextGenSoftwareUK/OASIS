@@ -58,7 +58,7 @@ public partial class EthereumOASISIntegrationTests
             if (scenario=="preapproved") await token.GetFunction("approve").SendTransactionAndWaitForReceiptAsync(owner,
                 new HexBigInteger(200000),null,null,escrow.Address,units);
             var nonce = (await web3.Eth.Transactions.GetTransactionCount.SendRequestAsync(owner)).Value;
-            var locked = synchronous ? wallets.LockToken(request) : await wallets.LockTokenAsync(request);
+            var locked = synchronous ? wallets.LockToken(actor, request) : await wallets.LockTokenAsync(actor, request);
             if (scenario=="bad-runtime")
             {
                 Assert.IsTrue(locked.IsError);Assert.IsNull(locked.Result);
@@ -101,7 +101,7 @@ public partial class EthereumOASISIntegrationTests
             Assert.IsFalse((await escrow.GetFunction("deposits").CallDeserializingToObjectAsync<EthereumEscrowDeposit>(nativeId)).Released);
             provider.SigningKey=PrivateKey;
             provider.MultipleWallets=scenario=="multi-wallet";
-            var released=synchronous ? wallets.UnlockToken(unlockRequest):await wallets.UnlockTokenAsync(unlockRequest);
+            var released=synchronous ? wallets.UnlockToken(actor, unlockRequest):await wallets.UnlockTokenAsync(actor, unlockRequest);
             if(scenario=="unlock-loss")
             {
                 Assert.IsTrue(released.IsError);Assert.IsNull(released.Result);
