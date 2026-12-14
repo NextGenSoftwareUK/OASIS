@@ -852,8 +852,9 @@ async function run(tls) {
             if (publicMetadataAsk) {
               stage = 'public-metadata-ask';
               publicProofBeforeFailedAsk[profile.provider] = validated;
-              const publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              validated.publicAsk = await verifyPublicMetadataAsk(owner, profile);
               if (validated.routedStarknetQueries) {
+                stage = 'private-snapshot-ask';
                 const { recordId } = validated.routedStarknetQueries;
                 const sourceCopy = copyFacts.find(copy => copy.id === recordId);
                 const draft = await readAskFederation(owner, recordId);
@@ -873,7 +874,6 @@ async function run(tls) {
                 validated.routedStarknetAsk = { recordId, exactCopies: draft.copies.length, foreignRows: 0,
                   warmPromptTokens: draft.warmPromptTokens, web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
               }
-              validated.publicAsk = publicAsk;
               delete publicProofBeforeFailedAsk[profile.provider];
             }
             publicSources[profile.provider] = validated;
