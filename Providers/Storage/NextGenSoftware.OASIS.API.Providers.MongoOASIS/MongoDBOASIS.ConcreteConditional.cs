@@ -92,9 +92,23 @@ public partial class MongoDBOASIS
                     catch(Exception abort){result.ErrorCode="COSMIC_WRITE_RECONCILIATION_REQUIRED";result.Exception=new AggregateException(cause,abort);}
                 if (!commitAttempted && cause is not OperationCanceledException)
                 {
-                    var diagnostic = cause is MongoCommandException command
-                        ? $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}, server code {command.Code}."
-                        : $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}.";
+                    var diagnostic = $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}.";
+                    if (cause is MongoCommandException command)
+                    {
+                        // Only emit known command names, never command arguments or exception text.
+                        var commandName = command.Command is { ElementCount: > 0 } requestCommand
+                            ? requestCommand.GetElement(0).Name switch
+                            {
+                                "find" when requestCommand.Contains("collectionUUID") => "find with collection UUID",
+                                "find" => "find",
+                                "aggregate" => "aggregate",
+                                "getMore" => "getMore",
+                                "listCollections" => "listCollections",
+                                _ => "other"
+                            }
+                            : "unknown";
+                        diagnostic = $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}, server code {command.Code}, command {commandName}.";
+                    }
                     try { LoggingManager.Log(diagnostic, LogType.Error); }
                     catch { /* A logging failure must preserve the native write outcome. */ }
                 }
