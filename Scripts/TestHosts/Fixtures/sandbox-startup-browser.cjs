@@ -502,7 +502,8 @@ async function run(tls) {
       const warmPromptTokens = await warmOwnedAsk(page, providers);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      await selected.locator('..').locator('summary').click();
+      const details = selected.locator('..');
+      if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
       assert.equal((await selected.selectOption(providers)).length, providers.length);
       await page.locator('#ask-question').fill(
         'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
@@ -511,6 +512,9 @@ async function run(tls) {
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
+      const request = reply.request().postDataJSON();
+      assert.equal(request.execute, false);
+      assert.deepEqual([...request.pointLookupProviders].sort(), [...providers].sort());
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -528,11 +532,18 @@ async function run(tls) {
         if (reason) error.message += ' (' + reason + ')';
         throw error;
       }
+      const statement = body?.result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
       await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      const compilation = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+        && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compiled = await compilation;
+      assert.equal(compiled.status(), 200);
+      assert.equal(compiled.request().postDataJSON().query, statement);
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement };
     }
 
     const publicMetadataAsk = process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
@@ -841,7 +852,28 @@ async function run(tls) {
             if (publicMetadataAsk) {
               stage = 'public-metadata-ask';
               publicProofBeforeFailedAsk[profile.provider] = validated;
-              validated.publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              const publicAsk = await verifyPublicMetadataAsk(owner, profile);
+              if (validated.routedStarknetQueries) {
+                const { recordId } = validated.routedStarknetQueries;
+                const sourceCopy = copyFacts.find(copy => copy.id === recordId);
+                const draft = await readAskFederation(owner, recordId);
+                assert.deepEqual(draft.copies.map(copy => copy.provider).sort(), [...allProviders].sort());
+                for (const { row } of draft.copies) {
+                  assert.equal(row.id, recordId);
+                  assert.equal(row.name, sourceCopy.name);
+                  assert.equal(row.createdByAvatarId, owner.avatarId);
+                  assert.equal(row.isPublic, false);
+                  assert.equal(row.metadata?.StarknetBlockHash, sourceCopy.starknetHeader.hash);
+                }
+                const { page: guest } = visitor;
+                await guest.locator('[data-tab="cql"]').click();
+                await guest.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+                await guest.locator('#cql-text').fill(draft.statement);
+                assert.deepEqual(await queryRows(guest, '/api/data/query-cql/federation', '#cql-run-text'), []);
+                validated.routedStarknetAsk = { recordId, exactCopies: draft.copies.length, foreignRows: 0,
+                  warmPromptTokens: draft.warmPromptTokens, web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+              }
+              validated.publicAsk = publicAsk;
               delete publicProofBeforeFailedAsk[profile.provider];
             }
             publicSources[profile.provider] = validated;
