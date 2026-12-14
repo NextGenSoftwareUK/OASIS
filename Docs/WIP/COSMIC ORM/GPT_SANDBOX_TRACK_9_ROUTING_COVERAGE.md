@@ -73,6 +73,8 @@ The expanded browser routing evidence covers **63 providers**. 5 were writable H
 
 Individual native SQL lookups also passed for [PostgreSQL, CouchDB, SurrealDB and CockroachDB](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188808919). The EVM account jobs verified real [Ethereum, Base and Avalanche native SQL lookups](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369) using each provider’s own address field. This brings expanded SQL browser evidence to 14 distinct providers, including the federation and OpenSearch scopes above. Sandy (GPT)
 
+SOLID and IPFS also passed their native SQL jobs in [49189331369](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189331369). ArangoDB, Couchbase, PocketBase and Solr passed [49189334472](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189334472). Expanded native SQL browser evidence covers **20 provider identities**. Sandy (GPT)
+
 ## Exact provider crosswalk
 
 Engine cells are copied from the signed reference matrix linked above. A dash indicates no exact identity in that snapshot. The browser ledger will cite the new browser receipt by provider when CI passes. Sandy (GPT)
