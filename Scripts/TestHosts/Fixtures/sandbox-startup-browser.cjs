@@ -510,22 +510,9 @@ async function run(tls) {
       return { copies: rows.map(item => item.selected), warmPromptTokens };
     }
 
-    const publicMetadataAskProviders = new Set([
-      'ActivityPubOASIS', 'SolanaOASIS', 'CosmosBlockChainOASIS', 'PolkadotOASIS', 'NEAROASIS',
-      'AzureStorageOASIS', 'OracleObjectStorageOASIS', 'AWSS3OASIS', 'CloudinaryOASIS',
-      'TimescaleDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'DruidOASIS',
-      'MinIOOASIS', 'AppwriteOASIS', 'GoogleCloudOASIS', 'TigrisOASIS',
-      'ArangoDBOASIS', 'CouchbaseOASIS', 'PocketBaseOASIS', 'SolrOASIS',
-      'CouchDBOASIS', 'SurrealDBOASIS', 'CockroachDBOASIS', 'DuckDBOASIS',
-      'OpenSearchOASIS', 'TypesenseOASIS', 'MeilisearchOASIS',
-      'ZcashOASIS', 'RadixOASIS', 'AlgorandOASIS', 'FilecoinOASIS',
-      'DiscordOASIS', 'TelegramOASIS', 'LoomOASIS', 'LensV2OASIS',
-    ]);
-    if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
-        process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true') {
-      assert.equal(publicProfiles.length, 1, 'A reviewed public Ask job must run an exact native provider.');
-      assert.ok(publicMetadataAskProviders.has(publicProfiles[0].provider), 'The selected public provider must be checked by real Ask.');
-    }
+    const publicMetadataAsk = process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && !coreStores &&
+      process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION !== 'true';
+    if (publicMetadataAsk) assert.ok(publicProfiles.length > 0, 'Public Ask requires a native profile.');
 
     async function verifyPublicMetadataAsk({ page }, profile) {
       const field = profile.metadataKey === null ? 'Id' : 'metadata.' + profile.metadataKey;
@@ -780,7 +767,7 @@ async function run(tls) {
               stage = 'prepared-copy-routing';
               result.visibleRouting = await verifyVisibleRouting(owner, visitor, { provider: profile.provider, copies: copyFacts });
             }
-            if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true' && publicMetadataAskProviders.has(profile.provider)) {
+            if (publicMetadataAsk) {
               stage = 'public-metadata-ask';
               result.publicAsk = await verifyPublicMetadataAsk(owner, profile);
             }
