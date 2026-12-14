@@ -81,6 +81,8 @@ if os.path.exists(na_file):
     demote=verdicts.pop('_demote',{}).get('methods',{})
     vreal=verdicts.pop('_verified_real',{}).get('methods',{})
     fake=verdicts.pop('_fake_backend',{}).get('providers',{})
+    retired=verdicts.pop('_retired',{}).get('providers',{})
+    for key in [k for k in res if k.split('/')[1].replace('NextGenSoftware.OASIS.API.Providers.','') in retired]: del res[key]
     for key,ms in res.items():
         for n in list(ms):
             if n in ignore and ms[n]=='stub': del ms[n]
