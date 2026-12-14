@@ -376,6 +376,38 @@ public class SuiUnlockReadbackFailureTests
         });
     }
 
+    // NFTManager.ValidateNFTRequest is the one recipient rule: it accepts any wallet linked to the recipient avatar (not
+    // only its default) and sets SendToAddressAfterMinting. The provider mints to that address and looks up no wallet.
+    [TestMethod]
+    public async Task MintToAnAddressLinkedToTheRecipientAvatarUsesThatAddress()
+    {
+        await WithProcessFixture(async provider =>
+        {
+            var result = await provider.MintNFTAsync(new MintWeb3NFTRequest { Title = "identity/short-recipient", NumberToMint = 2,
+                SendToAvatarAfterMintingId = Guid.NewGuid(), SendToAvatarAfterMintingUsername = "recipient",
+                SendToAvatarAfterMintingEmail = "recipient@example.invalid", SendToAddressAfterMinting = "0xab" });
+            Assert.IsFalse(result.IsError, result.Message);
+            Assert.AreEqual(2, result.Result.Web3NFTs.Count());
+        });
+    }
+
+    // A recipient avatar with no address never passed the manager's rule, so it is refused before the mint is signed,
+    // and the NFT is never minted to the signer instead.
+    [DataTestMethod]
+    [DataRow("id")] [DataRow("username")] [DataRow("email")]
+    public async Task MintToARecipientAvatarWithoutAnAddressIsRefusedBeforeSigning(string selector)
+    {
+        await WithProcessFixture(async provider =>
+        {
+            var result = await provider.MintNFTAsync(new MintWeb3NFTRequest { Title = "identity/valid", NumberToMint = 2,
+                SendToAvatarAfterMintingId = selector == "id" ? Guid.NewGuid() : Guid.Empty,
+                SendToAvatarAfterMintingUsername = selector == "username" ? "recipient" : null,
+                SendToAvatarAfterMintingEmail = selector == "email" ? "recipient@example.invalid" : null });
+            Assert.IsTrue(result.IsError); Assert.IsNull(result.Result);
+            StringAssert.Contains(result.Message, "SendToAddressAfterMinting");
+        });
+    }
+
     [DataTestMethod]
     [DataRow("valid", false)]
     [DataRow("valid", true)]

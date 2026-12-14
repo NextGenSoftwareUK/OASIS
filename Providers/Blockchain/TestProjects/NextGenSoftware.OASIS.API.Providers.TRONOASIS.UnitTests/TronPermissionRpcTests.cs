@@ -185,7 +185,13 @@ public class TronPermissionRpcTests
                 Core.Holons.Avatar Record(Guid actor,string address,string username)=>new(){Id=actor,Username=username,Email=username+"@example.invalid",IsActive=true,
                     ProviderWallets=new(){[Core.Enums.ProviderType.TRONOASIS]=new(){new Core.Objects.ProviderWallet{Id=Guid.NewGuid(),AvatarId=actor,
                         ProviderType=Core.Enums.ProviderType.TRONOASIS,IsDefaultWallet=true,WalletAddress=address,PrivateKey=ciphertext}}}};
-                var minterRecord=Record(minter,owner,"minter");var recipientRecord=Record(recipient,contract,"recipient");
+                // The recipient's default wallet is another address; the NFT goes to the non-default wallet linked to it,
+                // which NFTManager.ValidateNFTRequest checked and set as SendToAddressAfterMinting. The provider looks up no
+                // recipient wallet, so it mints to that linked address.
+                var recipientDefault=new TronNet.TronECKey(new string('0',63)+"4",TronNet.TronNetwork.MainNet).GetPublicAddress();
+                var minterRecord=Record(minter,owner,"minter");var recipientRecord=Record(recipient,recipientDefault,"recipient");
+                recipientRecord.ProviderWallets[Core.Enums.ProviderType.TRONOASIS].Add(new Core.Objects.ProviderWallet{Id=Guid.NewGuid(),AvatarId=recipient,
+                    ProviderType=Core.Enums.ProviderType.TRONOASIS,WalletAddress=contract});
                 var (manager,storage)=TronNativeStorageIndependenceTests.WalletManagerFor(minterRecord,recipientRecord);
                 var provider=new TRONOASIS(nativeTransfers:runtime.NativeTransfers,walletManager:manager);
                 var request=new Core.Objects.NFT.Requests.MintWeb3NFTRequest{Amount=1,MintedByAvatarId=minter,
@@ -194,7 +200,7 @@ public class TronPermissionRpcTests
                     SendToAvatarAfterMintingId=mode.EndsWith("-id")||mode.EndsWith("-all")?recipient:Guid.Empty,
                     SendToAvatarAfterMintingUsername=mode.EndsWith("-username")||mode.EndsWith("-all")?"recipient":null,
                     SendToAvatarAfterMintingEmail=mode.EndsWith("-email")||mode.EndsWith("-all")?"recipient@example.invalid":null,
-                    SendToAddressAfterMinting=mode.EndsWith("-all")?contract:null};
+                    SendToAddressAfterMinting=contract};
                 var result=await provider.MintNFTAsync(request);Assert.False(result.IsError,result.Message);
                 Assert.Equal(contract,result.Result.Web3NFT.SendToAddressAfterMinting);
                 Assert.Equal(Core.Enums.NFTStandardType.TRC721,result.Result.Web3NFT.NFTStandardType.Value);
