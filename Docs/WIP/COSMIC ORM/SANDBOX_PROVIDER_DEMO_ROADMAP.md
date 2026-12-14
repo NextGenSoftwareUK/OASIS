@@ -228,7 +228,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 The expanded browser routing evidence covers **142 provider identities**. Verified routing covers **137/226** providers in the historical roster plus 5 additional identities. Six providers were used as native writable targets and 136 provided original-owner snapshots. Historical end-to-end qualification remains **195/226**. Sandy (GPT)
 
-Verified typed CQL covers **190/226** providers in the historical roster, browser SQL **72/226**, and real WEB6 Ask **7/226**. The per-provider receipt names the exact browser scenario and predicate. Sandy (GPT)
+Verified typed CQL covers **190/226** providers in the historical roster, browser SQL **72/226**, and real WEB6 Ask **8/226**. The per-provider receipt names the exact browser scenario and predicate. Sandy (GPT)
 
 [Real WEB6 Ask browser CI 49193338656](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49193338656) drafted an exact GUID lookup across MongoDB, Neo4j and SQLite and returned one exact copy per store. The owned WEB6 service used the pinned Ollama model. The focused canonical prompt used 150 tokens in the warm-up request. Sandy (GPT)
 
