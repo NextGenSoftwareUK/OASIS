@@ -2792,7 +2792,7 @@ def verify_owned_firebase_row(seed, record, owner, *, is_public=False):
             'exactNativeRow': True, 'anonymousNativeReadDenied': True}
 
 
-def verify_owned_litestream_replica(work, record, owner):
+def verify_owned_litestream_replica(work, record, owner, teaching_id=None):
     import io
     import sqlite3
     import tarfile
@@ -2817,12 +2817,12 @@ def verify_owned_litestream_replica(work, record, owner):
     runtime.chmod(0o700)
 
     source, replica, restored = work / 'source.db', work / 'replica', work / 'restored.db'
-    def row(database):
+    def row(database, row_id):
         with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
             return connection.execute('SELECT data_json FROM oasis_holons WHERE id = ? AND is_deleted = 0',
-                                      (record['id'],)).fetchone()
+                                      (row_id,)).fetchone()
 
-    original = row(source)
+    original = row(source, record['id'])
     if original is None:
         raise RuntimeError('The browser row was not written to the native Litestream storage target.')
     projection = json.loads(original[0])
@@ -2835,10 +2835,20 @@ def verify_owned_litestream_replica(work, record, owner):
         raise RuntimeError('The native Litestream daemon did not acknowledge replication.')
     subprocess.run([str(runtime), 'restore', '-o', str(restored), replica.as_uri()],
                    check=True, capture_output=True, text=True, timeout=80)
-    if row(restored) != original:
+    if row(restored, record['id']) != original:
         raise RuntimeError('The restored Litestream replica did not contain the exact original browser row.')
-    return {'runtime': '0.5.17', 'source': 'LitestreamOASIS', 'exactRestoredRow': True,
-            'privateOwnerPreserved': True}
+    proof = {'runtime': '0.5.17', 'source': 'LitestreamOASIS', 'exactRestoredRow': True,
+             'privateOwnerPreserved': True}
+    if teaching_id is not None:
+        teaching = row(source, teaching_id)
+        if teaching is None or row(restored, teaching_id) != teaching:
+            raise RuntimeError('The public teaching row was missing from the native Litestream source or replica.')
+        projection = json.loads(teaching[0])
+        if (projection.get('id'), projection.get('name'), projection.get('createdByAvatarId'),
+                projection.get('isPublic')) != (teaching_id, 'Owned Litestream teaching record', owner, True):
+            raise RuntimeError('The native Litestream teaching row did not preserve the public record identity.')
+        proof['exactRestoredTeachingRow'] = True
+    return proof
 
 
 def seed_owned_polybase(docker, network, marker, created, directory, source):
@@ -7603,7 +7613,7 @@ def main():
             data_mount = []
             litestream_work = None
             firebase_seed = None
-            firebase_query_id = None
+            storage_query_id = None
             gun_ids = None
             orbit_seed = None
             teaching = tuple(provider for provider in public_providers if provider in ('GUNOASIS', 'OrbitDBOASIS'))
@@ -7819,14 +7829,15 @@ def main():
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
                 configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
-                if firebase_seed is not None and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
-                    firebase_query_id = str(uuid4())
-                    fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({'FirebaseOASIS': [firebase_query_id]})
-                    request = {'provider': 'FirebaseOASIS', 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
+                if routed_store in ('FirebaseOASIS', 'LitestreamOASIS') and os.environ.get('OASIS_SANDBOX_BROWSER_ASK') == 'true':
+                    storage_query_id = str(uuid4())
+                    fixture_env['CQL_PUBLIC_READ_CATALOGUES_JSON'] = json.dumps({routed_store: [storage_query_id]})
+                    request = {'provider': routed_store, 'orderBy': 'None', 'take': 1, 'includeMetadata': True,
                                'filters': [{'field': 'Id', 'scalar': 'Guid', 'operator': 'Equal',
-                                            'value': firebase_query_id}]}
-                    fixture_env['CQL_HOSTED_QUERY_EXAMPLES__FirebaseOASIS'] = json.dumps([{
-                        'id': 'public-records', 'label': 'Owned Firebase teaching record', 'request': request}])
+                                            'value': storage_query_id}]}
+                    fixture_env['CQL_HOSTED_QUERY_EXAMPLES__' + routed_store] = json.dumps([{
+                        'id': 'public-records', 'label': 'Owned ' + routed_store.removesuffix('OASIS') + ' teaching record',
+                        'request': request}])
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids,
@@ -8130,8 +8141,8 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
-            if firebase_query_id:
-                browser_env['OASIS_SANDBOX_FIREBASE_QUERY_ID'] = firebase_query_id
+            if storage_query_id:
+                browser_env['OASIS_SANDBOX_STORAGE_QUERY_ID'] = storage_query_id
             if ask_browser:
                 from owned_sandbox_ask import start_web6
                 start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
@@ -8243,12 +8254,12 @@ const limits = () => ({
                     expected_core['ordinarySqlServerFederation'] = {
                         'providers': providers + ['SQLServerDBOASIS'], 'sqlCopies': 4,
                         'typedCqlCopies': 4, 'foreignRows': 0}
-                if firebase_query_id:
-                    assert native_record['id'] != firebase_query_id
-                    warm_tokens = core_storage['firebaseQueries']['warmPromptTokens']
+                if storage_query_id:
+                    assert native_record['id'] != storage_query_id
+                    warm_tokens = core_storage['nativeStorageQueries']['warmPromptTokens']
                     assert type(warm_tokens) is int and warm_tokens > 0
-                    expected_core['firebaseQueries'] = {
-                        'source': 'FirebaseOASIS', 'recordId': firebase_query_id, 'typedRows': 1,
+                    expected_core['nativeStorageQueries'] = {
+                        'source': routed_store, 'recordId': storage_query_id, 'typedRows': 1,
                         'sqlRows': 1, 'askRows': 1, 'warmPromptTokens': warm_tokens,
                         'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
                 assert core_storage == expected_core
@@ -8314,12 +8325,12 @@ const limits = () => ({
                 proof['dynamoPricing'] = verify_owned_dynamo_pricing(docker, mongo, marker)
             if litestream_work is not None:
                 proof['litestreamReplica'] = verify_owned_litestream_replica(
-                    litestream_work, native_record, cohort['ownerAvatarId'])
+                    litestream_work, native_record, cohort['ownerAvatarId'], storage_query_id)
             if firebase_seed is not None:
                 proof['firebaseNative'] = verify_owned_firebase_row(firebase_seed, native_record, cohort['ownerAvatarId'])
-                if firebase_query_id:
+                if storage_query_id:
                     proof['firebaseNativeTeachingRecord'] = verify_owned_firebase_row(firebase_seed,
-                        {'id': firebase_query_id, 'name': 'Owned Firebase teaching record'},
+                        {'id': storage_query_id, 'name': 'Owned Firebase teaching record'},
                         cohort['ownerAvatarId'], is_public=True)
             proof['sqliteReadinessRetries'] = sqlite_readiness_retries
             if core_storage is not None:

@@ -40,7 +40,7 @@ async function run(tls) {
 
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
-  const firebaseQueryId = process.env.OASIS_SANDBOX_FIREBASE_QUERY_ID;
+  const storageQueryId = process.env.OASIS_SANDBOX_STORAGE_QUERY_ID;
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
   if (queryOnly) assert.equal(coreStores, true);
   const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
@@ -51,7 +51,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting) + Number(Boolean(firebaseQueryId)),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting) + Number(Boolean(storageQueryId)),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -471,9 +471,9 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function verifyFirebaseQueries(owner, id) {
-      const provider = 'FirebaseOASIS';
-      const name = 'Owned Firebase teaching record';
+    async function verifyOwnedStorageQueries(owner, provider, id) {
+      assert.ok(['FirebaseOASIS', 'LitestreamOASIS'].includes(provider));
+      const name = 'Owned ' + provider.replace(/OASIS$/, '') + ' teaching record';
       const written = await owner.page.evaluate(async ({ id, name, provider }) => {
         const response = await call('POST', 'data/save-holon', {
           operationId: crypto.randomUUID(),
@@ -497,7 +497,7 @@ async function run(tls) {
       assert.equal(catalogueResponse.status(), 200);
       const catalogue = (await catalogueResponse.json()).result;
       const exposed = catalogue.find(entry => entry.provider === provider);
-      assert.ok(exposed?.available, 'The owned Firebase adapter must be available after the native write');
+      assert.ok(exposed?.available, 'The owned storage adapter must be available after the native write');
       assert.ok(exposed.examples?.some(example => example.id === 'public-records'
         && example.text && example.request?.filters?.[0]?.value === id));
       await page.locator('#cql-provider').selectOption(provider);
@@ -518,7 +518,7 @@ async function run(tls) {
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider, publicExample: true });
-      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the reviewed Firebase example');
+      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the reviewed storage example');
       await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
       await page.locator('#ask-preview').click();
       exact(await queryRows(page, '/api/data/query-cql'));
@@ -795,7 +795,7 @@ async function run(tls) {
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
-          if (firebaseQueryId) coreStorage.firebaseQueries = await verifyFirebaseQueries(owner, firebaseQueryId);
+          if (storageQueryId) coreStorage.nativeStorageQueries = await verifyOwnedStorageQueries(owner, additionalStore, storageQueryId);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
