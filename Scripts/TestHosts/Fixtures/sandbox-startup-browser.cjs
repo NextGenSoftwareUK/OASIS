@@ -302,11 +302,40 @@ async function run(tls) {
         return [validator.address, validator];
       }) : []);
       if (checkZkSyncOS) assert.equal(nativeValidators.size, 3);
+      const checkOrion = profile.provider === 'OrionProtocolOASIS';
+      const settlementFacts = row => {
+        const metadata = row.metadata;
+        assert.equal(String(metadata?.OrionChainId), '1');
+        assert.equal(metadata.OrionExchange, '0xb5599f568d3f3e6113b286d010d2bca40a7745aa');
+        for (const key of ['OrionTransactionHash', 'OrionBlockHash'])
+          assert.match(metadata[key], /^0x[a-f0-9]{64}$/);
+        for (const key of ['OrionBuyer', 'OrionSeller', 'OrionBaseAsset', 'OrionQuoteAsset'])
+          assert.match(metadata[key], /^0x[a-f0-9]{40}$/);
+        const rawAmounts = ['OrionFilledPriceRaw', 'OrionFilledAmountRaw', 'OrionQuoteAmountRaw'];
+        for (const key of rawAmounts) assert.match(metadata[key], /^(?:0|[1-9][0-9]*)$/);
+        const blockNumber = String(metadata.OrionBlockNumber);
+        const logIndex = String(metadata.OrionLogIndex);
+        assert.match(blockNumber, /^[1-9][0-9]*$/);
+        assert.match(logIndex, /^(?:0|[1-9][0-9]*)$/);
+        return {
+          event: metadata.OrionTransactionHash + ':' + logIndex,
+          blockNumber, blockHash: metadata.OrionBlockHash,
+          buyer: metadata.OrionBuyer, seller: metadata.OrionSeller,
+          baseAsset: metadata.OrionBaseAsset, quoteAsset: metadata.OrionQuoteAsset,
+          amounts: rawAmounts.map(key => metadata[key])
+        };
+      };
+      const nativeSettlements = new Map(checkOrion ? native.map(row => {
+        const settlement = settlementFacts(row);
+        return [settlement.event, settlement];
+      }) : []);
+      if (checkOrion) assert.equal(nativeSettlements.size, 3);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
         ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
         ...(checkZkSyncOS ? { validator: validatorFacts(row) } : {}),
+        ...(checkOrion ? { settlement: settlementFacts(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
@@ -314,6 +343,9 @@ async function run(tls) {
       if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
       if (checkZkSyncOS) for (const row of copies) {
         assert.deepEqual(row.validator, nativeValidators.get(row.validator.address));
+      }
+      if (checkOrion) for (const row of copies) {
+        assert.deepEqual(row.settlement, nativeSettlements.get(row.settlement.event));
       }
       if (mapFields.length) {
         for (const copy of copies) {
