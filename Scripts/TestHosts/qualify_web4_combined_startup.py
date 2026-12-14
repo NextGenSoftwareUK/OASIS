@@ -8263,8 +8263,7 @@ const limits = () => ({
                         assert len(expected_public['nativeSql']['exactMapboxLayers']) == 1
                     if ask_browser and provider not in pre_ask_proof:
                         layers = public_ask['exactMapboxLayers']
-                        assert layers == sorted(set(layers)) and len(layers) == public_ask['rows']
-                        assert all(layer in source_by_layer for layer in layers)
+                        assert layers == layer_ids and public_ask['rows'] == len(layer_ids)
                     expected_public['mapboxExport'] = {'style': 'basic-v8', 'reviewedLayers': 3,
                                                         'layerIds': layer_ids, 'sourceRecordIds': source_ids,
                                                         'exactReplicaPayloads': 2}

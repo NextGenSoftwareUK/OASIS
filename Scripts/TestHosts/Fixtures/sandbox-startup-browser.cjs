@@ -673,7 +673,10 @@ async function run(tls) {
       await page.locator('#ask-use-example').click();
       const question = await page.locator('#ask-question').inputValue();
       const keys = profile.keys.filter(key => question.includes("'" + key.replace(/'/g, "''") + "'"));
-      assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
+      if (profile.provider === 'MapboxOASIS')
+        assert.deepEqual(keys, profile.keys, 'The reviewed Mapbox example must name every fixture layer');
+      else
+        assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
