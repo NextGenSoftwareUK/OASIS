@@ -28,6 +28,12 @@ public sealed class CqlTextCompiler
   const keys = Object.entries(profiles).filter(([provider]) => !example || provider === only).map(([provider, { key, scalar, maximumKeys }]) => provider + ':' + (scalar === 'Guid' ? key : 'metadata.' + key) + '(' + maximumKeys + ')');
   if (example && only) {
     const source = sources.find(source => source.provider === only);
+    const statements = Object.values(CqlText.publicExampleTexts(source ? [source] : [], profiles));
+    const reviewedSql = statements.join('\n');
+    if (reviewedSql && reviewedSql.length <= 2900) {
+      return 'For this public example, answer with one CQL statement from the reviewed choices below. Match every requested key and keep the exact provider, field, single quotes, and timeout. Use the requested LIMIT only if it covers the matched keys and stays within the example limit. If no example matches, answer UNSUPPORTED. No markdown.\n'
+        + reviewedSql;
+    }
     const reviewed = source?.examples?.filter(item => item.available !== false && item.operation === 'Rows'
       && ['public-records', 'public-posts', 'public-subset'].includes(item.id) && item.request?.filters?.length === 1) ?? [];
     const filter = reviewed[0]?.request.filters[0];
