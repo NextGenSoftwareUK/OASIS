@@ -26,6 +26,17 @@ public sealed class CqlTextCompiler
     .filter(provider => !only || provider === only);
   if (!ready.length) return null;
   const keys = Object.entries(profiles).filter(([provider]) => !example || provider === only).map(([provider, { key, scalar, maximumKeys }]) => provider + ':' + (scalar === 'Guid' ? key : 'metadata.' + key) + '(' + maximumKeys + ')');
+  if (example && only) {
+    const source = sources.find(source => source.provider === only);
+    const preset = source?.examples?.find(item => item.available !== false && item.operation === 'Rows'
+      && ['public-records', 'public-posts', 'public-subset'].includes(item.id) && item.request?.filters?.length === 1);
+    const filter = preset?.request?.filters?.[0];
+    const field = filter?.field === 'Id' ? 'Id'
+      : filter?.metadataPath?.length === 1 && /^[A-Za-z][A-Za-z0-9_]*$/.test(filter.metadataPath[0])
+        ? 'metadata.' + filter.metadataPath[0] : null;
+    if (field) return CqlAsk.publicExampleInstructions(only, field) +
+      (keys.length ? '\nReviewed source: ' + keys.join(', ') + '.' : '');
+  }
   const headerProviders = ready.filter(provider => profiles[provider]?.scalar === 'Guid');
   return CqlAsk.queryInstructions(ready, headerProviders) + '\n' + 'Use only these currently available WEB4 providers: ' + ready.join(', ') + '.' +
     (keys.length ? '\nAdditional ready sources (provider:field, maximum IN keys). Use SELECT * and one equality on a supplied quoted key. IN is allowed only when the bound is positive. No ORDER BY or aggregation. ' + keys.join(', ') : '') +

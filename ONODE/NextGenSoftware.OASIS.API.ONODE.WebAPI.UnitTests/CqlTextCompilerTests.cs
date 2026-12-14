@@ -200,7 +200,8 @@ public class CqlTextCompilerTests
         filter.GetProperty("value").GetArrayLength().Should().Be(2);
         compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
         compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
-            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id");
+            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id")
+            .And.Contain("SELECT * FROM XataOASIS WHERE Id IN (");
 
         Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
