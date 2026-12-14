@@ -47,6 +47,7 @@
   );
 
   const providerInstructions = [
+    [['SQLServerDBOASIS'], 'For ordinary SQL Server rows use SELECT * with a single bounded Id equality or IN on supplied GUIDs, and no ORDER BY or aggregation. A compatible multi-provider row query can share the same Id predicate.'],
     [['HoloOASIS'], 'HoloOASIS supports SELECT * with optional Id equality or IN, LIMIT and OFFSET. Use IDs supplied by the user. Do not invent IDs or use other filters, COUNT, or ORDER BY with HoloOASIS.'],
     [['SolanaOASIS'], 'SolanaOASIS supports SELECT * with optional metadata.SolanaAccountAddress equality or IN, LIMIT and OFFSET. Use addresses supplied by the user. Do not invent addresses or use other filters, COUNT, or ORDER BY with SolanaOASIS.'],
     [['EthereumOASIS', 'PolygonOASIS', 'ArbitrumOASIS'], 'EthereumOASIS, PolygonOASIS, and ArbitrumOASIS support SELECT * with LIMIT and OFFSET and an optional equality or IN filter on their own metadata key: EthereumAccountAddress, PolygonAccountAddress, or ArbitrumAccountAddress. Use only addresses supplied by the user. Do not use COUNT, ORDER BY, or mix account networks.'],

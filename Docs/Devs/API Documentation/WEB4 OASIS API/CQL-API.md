@@ -103,6 +103,8 @@ The SQL request can use a named pattern parameter with execute:false to review t
 
 The typed filter accepts an optional escape string and a pattern of at most 512 UTF-16 code units. Selected-result and grouped filters retain their existing pattern subset. General patterns require a native stored-row provider. Virtual mapping filters have their own feature set.
 
+The bounded SQL-like named federation can include an admitted SQLServerDBOASIS source with the same Id GUID predicate as the other named providers. Use one equality or an IN list on Id, omit ORDER BY and aggregation, and stay within the advertised bounds. The original owner’s browser returned four exact copies across MongoDB, Neo4j, SQLite and SQL Server while an independent visitor returned zero private rows. Sandy (GPT) [Owned browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49197389615)
+
 ## STAR CLI
 
 `star cql variants`, `star cql example`, `star cql run <variant> --file query.json [--web4 <url>] [--idempotency-key <key>]`.

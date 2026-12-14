@@ -461,6 +461,16 @@ async function run(tls) {
       return { providers, typedCqlCopies: 2, sqlCopies: 2 };
     }
 
+    async function readTypedSqlServerCohort({ page }, record, providers) {
+      const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
+        take: providers.length, maximumProviderAttempts: providers.length,
+        source: { orderBy: 'None', includeMetadata: true, take: 1,
+          filters: [{ field: 'Id', scalar: 'Guid', operator: 'Equal', value: record }] } };
+      await page.locator('[data-tab="cql"]').click();
+      await page.locator('#cql-preset').selectOption('federation');
+      await page.locator('#cql-request').fill(JSON.stringify(body));
+      return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
+    }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {
       const page = owner.page;
@@ -631,9 +641,21 @@ async function run(tls) {
             assert.deepEqual(await readSqlFederation(visitor, id), []);
             sqlFederation = { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 };
           }
+          let ordinarySqlServerFederation;
+          if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
+            const providers = [...allProviders, 'SQLServerDBOASIS'];
+            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+              assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+              for (const copy of copies) exactCopy(copy.row);
+            }
+            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
+            ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
+          }
           coreStorage = { ids, providers: allProviders, native: [3, 2], federation: [9, 6],
             replicas: replicaProviders, exactReplicaRows: 3, foreignPrivateRows: 0,
-            ...(sqlFederation ? { sqlFederation } : {}) };
+            ...(sqlFederation ? { sqlFederation } : {}),
+            ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
