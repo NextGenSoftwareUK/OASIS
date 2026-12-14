@@ -565,7 +565,7 @@ async function run(tls) {
       await page.locator('#ask-use-example').click();
       const question = await page.locator('#ask-question').inputValue();
       const keys = profile.keys.filter(key => question.includes("'" + key.replace(/'/g, "''") + "'"));
-      assert.ok(keys.length > 0, 'The public example should name actual fixture keys');
+      assert.deepEqual(keys, profile.keys, 'The reviewed Connext example must name every fixture transfer');
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
@@ -594,7 +594,8 @@ async function run(tls) {
         assert.deepEqual(payload, nativeRecords.get(payload[0]));
       }
       return { source: profile.provider, field, rows: rows.length, warmPromptTokens,
-        exactNativePayloads: rows.length, web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
+        exactNativePayloads: rows.length, transferIds: rows.map(row => row.metadata.ConnextTransferId).sort(),
+        web6Digest: process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST };
     }
 
     async function readAskFederation({ page }, record, providers = allProviders) {

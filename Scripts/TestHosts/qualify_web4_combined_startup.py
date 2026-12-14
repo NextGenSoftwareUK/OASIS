@@ -8089,12 +8089,13 @@ const limits = () => ({
                         expected_public['nativeSql']['exactNativeReplicaPayload'] = True
                 if ask_browser and provider == 'ConnextOASIS':
                     public_ask = provider_proof['publicAsk']
-                    assert type(public_ask['rows']) is int and 1 <= public_ask['rows'] <= 3
+                    expected_transfers = sorted(profiles_by_provider[provider]['keys'])
+                    assert len(expected_transfers) == 3
                     assert type(public_ask['warmPromptTokens']) is int and public_ask['warmPromptTokens'] > 0
                     assert public_ask == {
                         'source': provider, 'field': 'metadata.ConnextTransferId',
-                        'rows': public_ask['rows'], 'warmPromptTokens': public_ask['warmPromptTokens'],
-                        'exactNativePayloads': public_ask['rows'],
+                        'rows': len(expected_transfers), 'warmPromptTokens': public_ask['warmPromptTokens'],
+                        'exactNativePayloads': len(expected_transfers), 'transferIds': expected_transfers,
                         'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
                     }
                     expected_public['publicAsk'] = public_ask
