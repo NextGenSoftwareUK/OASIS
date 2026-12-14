@@ -559,6 +559,9 @@ async function run(tls) {
           ['WEB6 could not be reached', 'WEB6 connectivity'],
           ['WEB6 returned no CQL statement', 'empty model response'],
           ['The drafted statement is not valid CQL', 'model produced invalid CQL'],
+          ['does not support a federated ID lookup', 'provider not admitted for ID lookup'],
+          ['did not preserve the exact ID and selected providers', 'draft changed the exact record or providers'],
+          ['cannot be expressed as a CQL query', 'model returned UNSUPPORTED'],
         ];
         const reason = reasons.find(([phrase]) => message.includes(phrase))?.[1];
         if (reason) error.message += ' (' + reason + ')';
