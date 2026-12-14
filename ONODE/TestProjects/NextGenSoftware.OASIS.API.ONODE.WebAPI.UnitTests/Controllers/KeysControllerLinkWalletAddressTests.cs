@@ -21,11 +21,24 @@ public sealed class KeysControllerLinkWalletAddressTests
 {
     private const string Unauthorized = "Unauthorized. You can only manage keys for your own avatar.";
 
-    private static KeysController NewController(IAvatar caller)
+    private static KeysController NewController(IAvatar caller, params IAvatar[] stored)
     {
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
-        provider.As<IOASISLocalStorageProvider>();
+        var local = provider.As<IOASISLocalStorageProvider>();
+        var avatars = stored.ToDictionary(a => a.Id);
+        provider.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>()))
+            .Returns((Guid id, int v) => avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
+        provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
+            .ReturnsAsync((Guid id, int v) => avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
+        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar a) => new OASISResult<IAvatar>(a));
+        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar a) => new OASISResult<IAvatar>(a));
+        local.Setup(p => p.SaveProviderWalletsForAvatarById(It.IsAny<Guid>(), It.IsAny<Dictionary<ProviderType, List<IProviderWallet>>>()))
+            .Returns(new OASISResult<bool>(true));
+        local.Setup(p => p.LoadProviderWalletsForAvatarById(It.IsAny<Guid>()))
+            .Returns((Guid id) => new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(avatars.TryGetValue(id, out var a) ? a.ProviderWallets : new()));
+        local.Setup(p => p.LoadProviderWalletsForAvatarByIdAsync(It.IsAny<Guid>()))
+            .ReturnsAsync((Guid id) => new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(avatars.TryGetValue(id, out var a) ? a.ProviderWallets : new()));
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "keys-controller-test";
@@ -85,5 +98,35 @@ public sealed class KeysControllerLinkWalletAddressTests
         var other = new CoreAvatar { Id = Guid.NewGuid(), Username = "buyer", Email = "buyer@example.test" };
         var result = Link(NewController(wizard), route, other);
         Assert.NotEqual(Unauthorized, result.Message);
+    }
+
+    // The Founders site links a paid order's wallet as the platform Wizard, for an avatar whose email is not verified.
+    // That wallet is linked (any linked wallet may receive a mint) but never becomes the avatar's default, even when the
+    // avatar has no Solana default, so nothing sent to the avatar without an explicit address goes to it.
+    [Fact]
+    public void AWizardLinkForAnotherAvatarWithNoSolanaDefaultIsLinkedButNotTheDefault()
+    {
+        var wizard = Caller(AvatarType.Wizard);
+        var buyer = new CoreAvatar { Id = Guid.NewGuid(), Username = "buyer", Email = "buyer@example.test" };
+
+        var result = Link(NewController(wizard, buyer), "id", buyer);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.False(result.Result.IsDefaultWallet);
+        var wallets = buyer.ProviderWallets[ProviderType.SolanaOASIS];
+        Assert.Contains(wallets, w => w.WalletAddress == "11111111111111111111111111111111");
+        Assert.DoesNotContain(wallets, w => w.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void TheOwnerLinkingAnAddressOnlyWalletIsNotTheDefaultEither()
+    {
+        var owner = Caller(AvatarType.User);
+
+        var result = Link(NewController(owner, owner), "id", owner);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.False(result.Result.IsDefaultWallet);
+        Assert.DoesNotContain(owner.ProviderWallets[ProviderType.SolanaOASIS], w => w.IsDefaultWallet);
     }
 }
