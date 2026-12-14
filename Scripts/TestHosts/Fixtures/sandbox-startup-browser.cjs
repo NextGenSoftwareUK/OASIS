@@ -41,6 +41,7 @@ async function run(tls) {
   const urbitState = process.env.OASIS_SANDBOX_URBIT_BROWSER_STATE;
   const coreStores = process.env.OASIS_SANDBOX_BROWSER_CORE_STORES === 'true';
   const queryOnly = process.env.OASIS_SANDBOX_BROWSER_QUERY_ONLY === 'true';
+  const postgresQueryId = process.env.OASIS_SANDBOX_POSTGRES_ROUTING_QUERY_ID;
   if (queryOnly) assert.equal(coreStores, true);
   const visibleRouting = coreStores && !queryOnly && process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true';
   const routesPreparedCopy = process.env.OASIS_SANDBOX_BROWSER_PREPARED_ROUTING === 'true';
@@ -50,7 +51,7 @@ async function run(tls) {
   let origin;
   const expectedPosts = {
     '/api/sandbox/session': 2,
-    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting),
+    '/api/data/save-holon': 1 + 2 * (publicProfiles.length + Number(Boolean(urbitState)) + Number(coreStores)) + Number(visibleRouting) + Number(Boolean(postgresQueryId)),
     '/api/avatar/revoke-token': 2
   };
   const observedPosts = Object.fromEntries(Object.keys(expectedPosts).map(route => [route, 0]));
@@ -527,6 +528,9 @@ async function run(tls) {
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
       const reply = await response;
+      const request = reply.request().postDataJSON();
+      assert.equal(request.execute, false);
+      assert.deepEqual([...request.pointLookupProviders].sort(), [...providers].sort());
       const body = await reply.json().catch(() => null);
       if (reply.status() !== 200) {
         const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
@@ -544,11 +548,19 @@ async function run(tls) {
         if (reason) error.message += ' (' + reason + ')';
         throw error;
       }
-      await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      const statement = body?.result?.sql;
+      assert.ok(typeof statement === 'string' && statement.trim());
+      await page.waitForFunction(() => !document.querySelector('#ask-preview').disabled);
+      const compiled = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/sql'
+        && reply.request().method() === 'POST' && reply.request().postDataJSON()?.execute === false);
       await page.locator('#ask-preview').click();
+      const compilation = await compiled;
+      assert.equal(compilation.status(), 200);
+      assert.equal(compilation.request().postDataJSON().query, statement);
+      await page.waitForFunction(text => document.querySelector('#cql-text').value === text, statement);
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       const rows = await queryRows(page, '/api/data/query-cql/federation');
-      return { copies: rows.map(item => item.selected), warmPromptTokens };
+      return { copies: rows.map(item => item.selected), warmPromptTokens, statement };
     }
 
     async function verifyNativeGuidFederation({ page }) {
@@ -591,7 +603,7 @@ async function run(tls) {
       return receipt;
     }
 
-    async function readTypedSqlServerCohort({ page }, record, providers) {
+    async function readNamedTypedFederation({ page }, record, providers) {
       const body = { scope: 'Named', providers, identityMode: 'PreserveCopies',
         take: providers.length, maximumProviderAttempts: providers.length,
         source: { orderBy: 'None', includeMetadata: true, take: 1,
@@ -600,6 +612,59 @@ async function run(tls) {
       await page.locator('#cql-preset').selectOption('federation');
       await page.locator('#cql-request').fill(JSON.stringify(body));
       return (await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected);
+    }
+
+    async function verifyPostgresPrivateQueries(owner, visitor, route) {
+      const provider = 'PostgreSQLOASIS';
+      const providers = [...allProviders, provider];
+      assert.match(postgresQueryId, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i);
+      assert.notEqual(postgresQueryId, route.recordId);
+      const written = await owner.page.evaluate(async ({ id, provider }) => {
+        const reply = await call('POST', 'data/save-holon', {
+          operationId: crypto.randomUUID(),
+          holon: { id, name: 'Owned PostgreSQL teaching record', isPublic: true },
+          providerType: provider, expectedRevisions: { [id]: null },
+          saveChildren: false, autoReplicationMode: 'OFF'
+        });
+        return { saved: reply.isSaved, id: reply.result?.id, public: reply.result?.isPublic };
+      }, { id: postgresQueryId, provider });
+      assert.deepEqual(written, { saved: true, id: postgresQueryId, public: true });
+      for (const { page } of [owner, visitor]) {
+        await page.locator('[data-tab="cql"]').click();
+        const refreshed = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/providers'
+          && reply.request().method() === 'GET');
+        await page.locator('#cql-refresh').click();
+        const reply = await refreshed;
+        assert.equal(reply.status(), 200);
+        const source = (await reply.json()).result.find(entry => entry.provider === provider);
+        assert.equal(source?.federationAvailable, true);
+        assert.ok(source.examples.some(example => example.id === 'public-records'
+          && example.request?.filters?.[0]?.value === postgresQueryId));
+      }
+      const exact = copies => {
+        assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
+        for (const { row } of copies) {
+          assert.equal(row.id, route.recordId);
+          assert.equal(row.name, route.recordName);
+          assert.equal(row.createdByAvatarId, owner.avatarId);
+          assert.equal(row.isPublic, false);
+        }
+      };
+      exact(await readNamedTypedFederation(owner, route.recordId, providers));
+      exact(await readSqlFederation(owner, route.recordId, providers));
+      assert.deepEqual(await readNamedTypedFederation(visitor, route.recordId, providers), []);
+      assert.deepEqual(await readSqlFederation(visitor, route.recordId, providers), []);
+      const draft = await readAskFederation(owner, route.recordId, providers);
+      exact(draft.copies);
+      const { page: guest } = visitor;
+      await guest.locator('[data-tab="cql"]').click();
+      await guest.locator('#cql-text-editor').evaluate(editor => { editor.open = true; });
+      await guest.locator('#cql-text').fill(draft.statement);
+      assert.deepEqual(await queryRows(guest, '/api/data/query-cql/federation', '#cql-run-text'), []);
+      const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+      assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
+      return { recordId: route.recordId, providers, typedCqlCopies: 4, sqlCopies: 4,
+        askCopies: draft.copies.length, foreignPrivateRows: 0, warmPromptTokens: draft.warmPromptTokens, web6Digest };
     }
 
     async function verifyVisitorCannotRoute(visitorPage, recordId) {
@@ -832,11 +897,11 @@ async function run(tls) {
           let ordinarySqlServerFederation;
           if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
             const providers = [...allProviders, 'SQLServerDBOASIS'];
-            for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
+            for (const copies of [await readNamedTypedFederation(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
             }
-            assert.deepEqual(await readTypedSqlServerCohort(visitor, id, providers), []);
+            assert.deepEqual(await readNamedTypedFederation(visitor, id, providers), []);
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
           }
@@ -845,6 +910,10 @@ async function run(tls) {
             ...(sqlFederation ? { sqlFederation } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (visibleRouting) coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor);
+          if (postgresQueryId) {
+            coreStorage.postgreSqlPrivateQueries = await verifyPostgresPrivateQueries(
+              owner, visitor, coreStorage.visibleRouting);
+          }
         }
         if (process.env.OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION === 'true') nativeGuidFederation = await verifyNativeGuidFederation(owner);
         for (const profile of publicProfiles) {
