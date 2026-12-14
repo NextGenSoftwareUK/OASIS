@@ -513,18 +513,25 @@ async function run(tls) {
       return warm.usage.prompt_tokens;
     }
 
-    async function readAskFederation({ page }, record, providers = allProviders, question = null) {
+    async function readAskFederation({ page }, record, providers = allProviders, question = null, fromPrivateHandoff = false) {
       const endpoint = '/api/data/query-cql/ask';
       const warmPromptTokens = await warmOwnedAsk(page, providers, question !== null);
       await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
       const details = selected.locator('..');
       if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
-      await page.locator('#ask-scope-mode').selectOption(question ? 'rows' : 'guid');
-      assert.equal((await selected.selectOption(providers)).length, providers.length);
-      await page.locator('#ask-question').fill(question ??
-        'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
-        '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      if (fromPrivateHandoff) {
+        assert.equal(await page.locator('#ask-scope-mode').inputValue(), 'guid');
+        assert.ok((await page.locator('#ask-question').inputValue()).includes(record));
+        const chosen = await selected.evaluate(element => Array.from(element.selectedOptions, option => option.value));
+        assert.deepEqual(chosen.sort(), [...providers].sort());
+      } else {
+        await page.locator('#ask-scope-mode').selectOption(question ? 'rows' : 'guid');
+        assert.equal((await selected.selectOption(providers)).length, providers.length);
+        await page.locator('#ask-question').fill(question ??
+          'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
+          '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      }
       const response = page.waitForResponse(reply => reply.url() === origin + endpoint
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
@@ -824,7 +831,7 @@ async function run(tls) {
             assert.deepEqual(await readSqlFederation(visitor, id), []);
             sqlFederation = { providers: allProviders, exactCopies: sqlCopies.length, foreignRows: 0 };
           }
-          let ordinarySqlServerFederation, fourStoreAsk;
+          let ordinarySqlServerFederation, fourStoreAsk, sqlServerRouting;
           if (process.env.OASIS_SANDBOX_BROWSER_ROUTING_STORE === 'SQLServerDBOASIS') {
             const providers = [...allProviders, 'SQLServerDBOASIS'];
             for (const copies of [await readTypedSqlServerCohort(owner, id, providers), await readSqlFederation(owner, id, providers)]) {
@@ -835,7 +842,14 @@ async function run(tls) {
             assert.deepEqual(await readSqlFederation(visitor, id, providers), []);
             ordinarySqlServerFederation = { providers, sqlCopies: 4, typedCqlCopies: 4, foreignRows: 0 };
             if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
-              const { copies, statement, warmPromptTokens } = await readAskFederation(owner, id, providers);
+              await owner.page.locator('[data-tab="ask"]').click();
+              await owner.page.locator('#ask-scope-mode').selectOption('rows');
+              await owner.page.locator('#ask-question').fill('Find stored rows whose name contains the word second.');
+              sqlServerRouting = await verifyVisibleRouting(owner, visitor, {
+                privateRecord: true, copies: [{ id, name: title }]
+              });
+              await owner.page.locator('#fo-ask-copy').click();
+              const { copies, statement, warmPromptTokens } = await readAskFederation(owner, id, providers, null, true);
               assert.deepEqual(copies.map(copy => copy.provider).sort(), [...providers].sort());
               for (const copy of copies) exactCopy(copy.row);
               await visitor.page.locator('[data-tab="cql"]').click();
@@ -868,9 +882,7 @@ async function run(tls) {
             ...(fourStoreAsk ? { fourStoreAsk } : {}),
             ...(ordinarySqlServerFederation ? { ordinarySqlServerFederation } : {}) };
           if (routeSqlServerQueryRecord) {
-            coreStorage.visibleRouting = await verifyVisibleRouting(owner, visitor, {
-              privateRecord: true, copies: [{ id, name: title }]
-            });
+            coreStorage.visibleRouting = sqlServerRouting;
             const { page: guest } = visitor;
             await guest.getByRole('tab', { name: 'Failover & Replication' }).click();
             await guest.getByText('Use an existing private holon', { exact: true }).click();
