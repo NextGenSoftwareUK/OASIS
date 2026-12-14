@@ -8096,6 +8096,11 @@ const limits = () => ({
                     expected_public['visibleRouting'] = routing_proof
                 if provider == 'StarknetOASIS':
                     expected_public['exactStarknetReplicaHeaders'] = 2
+                    if prepared_routes:
+                        routed_queries = provider_proof['routedStarknetQueries']
+                        assert routed_queries['recordId'] in copies
+                        expected_public['routedStarknetQueries'] = {
+                            'recordId': routed_queries['recordId'], 'typedCopies': 3, 'sqlCopies': 3, 'foreignRows': 0}
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
