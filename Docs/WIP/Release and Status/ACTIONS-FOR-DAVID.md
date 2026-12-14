@@ -976,6 +976,8 @@ and hosted federation and replication verification.
 
 - **Track 9 isolated CI follow-up (2026-12-06).** Provide an approved development or CI license that enables native RavenDB read-only client certificates, or provide access to a dedicated nonproduction instance with that feature enabled. Store credentials in the repository secret store. Official RavenDB reached verified TLS administration, then returned HTTP 402 during native fixture provisioning ([CI 47604999725](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47604999725)). The qualification requires a database-restricted certificate that cannot write. [RavenDB read-only certificates](https://docs.ravendb.net/6.2/studio/server/certificates/read-only-access-level). Sandy (GPT)
 
+- **14 December CI confirmation.** The owned RavenDB engine again returned HTTP 402 while provisioning the database-restricted read-only certificate in [49190684902](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49190684902). The expanded browser routing check needs the approved license or dedicated test instance described above. The historical RavenDB qualification remains recorded. Sandy (GPT)
+
 - Status: pending review before installation/use; bootstrap preparation remains agent-owned.
 - Context: RavenDB bounded CQL controls pass and native read fixture compiles.
   The pinned official RavenDB.Embedded 7.0.1 package declares
