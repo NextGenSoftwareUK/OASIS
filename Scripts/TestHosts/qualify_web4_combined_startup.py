@@ -7946,8 +7946,10 @@ const limits = () => ({
                 model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
-                browser = run_owned_browser(browser_command, browser_env,
-                                            timeout=150 + 70 * len(public_providers) + (300 if ask_browser else 0))
+                public_timeout = 150 + 70 * len(public_providers) + (300 if ask_browser else 0)
+                if ask_browser and len(public_providers) == 4 and os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
+                    public_timeout += 120 * len(public_providers)
+                browser = run_owned_browser(browser_command, browser_env, timeout=public_timeout)
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -8007,6 +8009,7 @@ const limits = () => ({
             private_urbit = proof.pop('privateUrbit', None)
             core_storage = proof.pop('coreStorage', None)
             native_guid_federation = proof.pop('nativeGuidFederation', None)
+            four_sources = native_guid_federation is not None and len(public_providers) == 4
             if os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true':
                 source_count = len(public_providers)
                 expected_native = {'providers': sorted(public_providers),
@@ -8066,6 +8069,9 @@ const limits = () => ({
                 public_stages += ('native-sql',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
+            if four_sources:
+                assert prepared_routes and ask_browser
+                public_stages += ('private-snapshot-query', 'private-snapshot-ask')
             assert all(stage in public_stages for stage in failed_stages.values())
             assert isinstance(failed_queries, dict) and set(failed_queries) <= set(failed_public)
             for failure in failed_queries.values():
@@ -8090,6 +8096,14 @@ const limits = () => ({
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
                     expected_public['visibleRouting'] = routing_proof
+                if four_sources:
+                    snapshot_providers = ['MongoDBOASIS', *proof['replicaProviders']]
+                    count = len(snapshot_providers)
+                    expected_public['ownerSnapshot'] = {
+                        'replicaProviders': snapshot_providers, 'foreignPrivateRows': 0,
+                        'typedCqlCopies': count, 'sqlCopies': count, 'askCopies': count,
+                        'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                    }
                 assert provider_proof == expected_public
                 ids.extend(copies)
             if urbit_source is not None:
