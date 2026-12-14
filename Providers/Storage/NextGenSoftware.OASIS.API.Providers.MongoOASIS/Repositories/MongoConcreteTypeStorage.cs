@@ -49,19 +49,44 @@ internal sealed class MongoConcreteTypeStorage
         }
         // Unrelated native user tables, including tpc_-prefixed names, are not
         // owned by this catalog and do not participate in its namespace checks.
-        using var cursor=await database.ListCollectionsAsync(new ListCollectionsOptions{
-            Filter=new BsonDocument("name",new BsonDocument("$in",new BsonArray(names)))},token).ConfigureAwait(false);
-        var result=new Dictionary<string,Guid>(StringComparer.Ordinal);
-        while(await cursor.MoveNextAsync(token).ConfigureAwait(false))foreach(var entry in cursor.Current)
+        if (names.Count > 4098)
+            throw new InvalidDataException("A bounded physical native collection UUID inventory is required.");
+
+        var result = new Dictionary<string, Guid>(StringComparer.Ordinal);
+        async Task ReadNamespacesAsync(BsonValue nameFilter)
         {
-            if(result.Count>=4098||entry.GetValue("type",BsonNull.Value)!="collection"
-                ||entry.GetValue("info",BsonNull.Value) is not BsonDocument info
-                ||info.GetValue("uuid",BsonNull.Value) is not BsonBinaryData uuid||uuid.SubType!=BsonBinarySubType.UuidStandard)
-                throw new InvalidDataException("A bounded physical native collection UUID inventory is required.");
-            var value=uuid.ToGuid(GuidRepresentation.Standard);if(value==Guid.Empty||!result.TryAdd(entry["name"].AsString,value))
-                throw new InvalidDataException("The physical concrete namespace identity is empty or duplicated.");
+            using var cursor = await database.ListCollectionsAsync(new ListCollectionsOptions
+            {
+                Filter = new BsonDocument("name", nameFilter)
+            }, token).ConfigureAwait(false);
+            while (await cursor.MoveNextAsync(token).ConfigureAwait(false))
+            foreach (var entry in cursor.Current)
+            {
+                if (entry.GetValue("name", BsonNull.Value) is not BsonString name || !names.Contains(name.Value)
+                    || entry.GetValue("type", BsonNull.Value) != "collection"
+                    || entry.GetValue("info", BsonNull.Value) is not BsonDocument info
+                    || info.GetValue("uuid", BsonNull.Value) is not BsonBinaryData uuid
+                    || uuid.SubType != BsonBinarySubType.UuidStandard)
+                    throw new InvalidDataException("A bounded physical native collection UUID inventory is required.");
+                var value = uuid.ToGuid(GuidRepresentation.Standard);
+                if (value == Guid.Empty || !result.TryAdd(name.Value, value))
+                    throw new InvalidDataException("The physical concrete namespace identity is empty or duplicated.");
+            }
         }
-        return new System.Collections.ObjectModel.ReadOnlyDictionary<string,Guid>(result);
+
+        try
+        {
+            await ReadNamespacesAsync(new BsonDocument("$in", new BsonArray(names))).ConfigureAwait(false);
+        }
+        catch (MongoCommandException error) when (error.Code == 8000 && result.Count == 0)
+        {
+            // Atlas can reject the multi-name filter. Exact-name lookups retain
+            // full UUID metadata and leave transactional UUID admission intact.
+            foreach (var name in names)
+                await ReadNamespacesAsync(new BsonString(name)).ConfigureAwait(false);
+        }
+
+        return new System.Collections.ObjectModel.ReadOnlyDictionary<string, Guid>(result);
     }
     internal MongoConcreteTypeStorage(IMongoDatabase database,IClientSessionHandle session,
         CosmicStorageIdentity identity,IReadOnlyDictionary<string,Guid> collectionUuids,
