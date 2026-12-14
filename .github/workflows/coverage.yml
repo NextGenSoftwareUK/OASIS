@@ -69,6 +69,16 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Start the real CockroachDB engine the CockroachDB provider unit tests require
+        run: |
+          set -euo pipefail
+          docker run --detach --name coverage-cockroach --network host cockroachdb/cockroach:v25.4.23 start-single-node --insecure --listen-addr=127.0.0.1:26257 --http-addr=127.0.0.1:8080
+          for attempt in $(seq 1 90); do
+            if docker exec coverage-cockroach ./cockroach sql --insecure --execute 'SELECT 1' >/dev/null 2>&1; then echo "OASIS_COCKROACH_TEST_CONNECTION=Host=127.0.0.1;Port=26257;Username=root;Database=defaultdb;SslMode=Disable;Pooling=false" >> "$GITHUB_ENV"; exit 0; fi
+            sleep 1
+          done
+          docker logs coverage-cockroach | tail -20
+          exit 1
       - name: Run the unit tests with coverage
         working-directory: OASIS
         env:
