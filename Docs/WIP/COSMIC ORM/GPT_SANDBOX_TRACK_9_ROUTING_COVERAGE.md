@@ -30,7 +30,7 @@ Development `417d86e11e` integrated the verified routing and query changes and R
 
 [Owned SQL Server browser CI 49183949973](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49183949973) verified real replica writes to SQL Server, MongoDB, Neo4j and SQLite, failover with each store offline in turn, and one round-robin read served by each store. The four-store test used WEB4 `30f3da0130` and Web4Site `eb113a1038`. The host still supplies the cohort and explicit tariffs for its configured stores. Sandy (GPT)
 
-The expanded browser routing evidence covers **57 providers**. 4 were writable HyperDrive targets in owned CI. The other 53 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
+The expanded browser routing evidence covers **58 providers**. 5 were writable HyperDrive targets in owned CI. The other 53 supplied original-owner private copies with verified replication, failover and round-robin reads. Historical provider qualification remains **195/226**. Sandy (GPT)
 
 ## Provider-level browser routing receipts
 
@@ -57,6 +57,7 @@ The expanded browser routing evidence covers **57 providers**. 4 were writable H
 | Original-owner copy | BNBChainOASIS, LineaOASIS, OptimismOASIS, ScrollOASIS | [49188976956](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49188976956) | Sandy (GPT) |
 | Original-owner copy | CosmosBlockChainOASIS, PolkadotOASIS, SolanaOASIS | [49189404895](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189404895) | Sandy (GPT) |
 | Original-owner copy | DuckDBOASIS, ScyllaDBOASIS | [49189641774](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189641774) | Sandy (GPT) |
+| Native writable cohort | OracleDBOASIS | [49189154377](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49189154377) | Sandy (GPT) |
 
 ## Browser query evidence
 
