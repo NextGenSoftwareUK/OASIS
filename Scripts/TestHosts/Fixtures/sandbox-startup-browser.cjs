@@ -155,10 +155,12 @@ async function run(tls) {
       const operation = await reply.headerValue('x-oasis-operation-id');
       assert.match(operation ?? '', /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,
         'The shipping usage ledger did not acknowledge the CQL operation');
-      await page.waitForFunction(() => {
+      await page.waitForFunction(id => {
         const run = document.querySelector('#cql-run');
-        return !run.disabled && document.querySelector('#cql-response').textContent.length > 0;
-      });
+        const acknowledgement = document.querySelector('#cql-operation').textContent.split('\n');
+        return !run.disabled && acknowledgement.includes('Operation ID: ' + id)
+          && document.querySelector('#cql-response').textContent.length > 0;
+      }, operation);
       const response = JSON.parse(await page.locator('#cql-response').textContent());
       const result = response.result && typeof response.result.isError === 'boolean' ? response.result : response;
       if (result.isError !== false) throw cqlFailure(endpoint, reply.status(), result.errorCode);
