@@ -8397,7 +8397,7 @@ const limits = () => ({
                     assert isinstance(keys, list) and 1 <= len(keys) <= 3
                     assert all(isinstance(key, str) for key in keys)
                     assert keys == sorted(set(keys)) and set(keys) <= set(profile['keys'])
-                    if provider == 'MapboxOASIS':
+                    if provider in {'MapboxOASIS', 'ConnextOASIS'}:
                         assert keys == sorted(profile['keys'])
                     tokens = ask['warmPromptTokens']
                     assert type(tokens) is int and tokens > 0
