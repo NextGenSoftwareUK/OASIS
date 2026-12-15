@@ -23,6 +23,8 @@ const ENV = arg('--env');
 if (!['dev', 'staging', 'production'].includes(ENV)) throw new Error('--env dev|staging|production is required');
 const APPLY = has('--apply'), REDEPLOY = has('--redeploy'), JOINS = has('--image-joins-parts'), BACKUP = arg('--backup-dir');
 const only = arg('--service');
+const SET_ONLY = has('--set-only');
+if (SET_ONLY && !process.argv.includes('--set')) throw new Error('--set-only needs at least one --set');
 // --set PATH=JSON changes one existing value, e.g. --set OASIS.Sandbox.Sidecars.HoloNET=true (dotted: Git Bash rewrites a leading /). Repeatable. The key must already
 // exist with a scalar value, and the read-back must show that only these paths changed.
 const SETS = process.argv.flatMap((a, i) => a === '--set' ? [process.argv[i + 1]] : []).map(s => {
@@ -63,7 +65,7 @@ function verify(name, before, after) {
   if (unset.length) throw new Error(`${name}: --set ${unset[0].path} did not take effect`);
   const keys = new Set(j.paths(JSON.parse(after)));
   const missing = tplPaths.filter(p => !keys.has(p));
-  if (missing.length) throw new Error(`${name}: still missing ${missing.length} keys`);
+  if (missing.length && !SET_ONLY) throw new Error(`${name}: still missing ${missing.length} keys`);
 }
 
 // Replaces the value of each --set path in place, so every other byte stays as it was. The key name must occur exactly once
@@ -105,7 +107,8 @@ for (const service of selected) {
   if (v.OASIS_DNA_JSON === undefined) throw new Error(`${service}: OASIS_DNA_JSON is not set`);
   const oldNames = partNames(v);
   const before = dnaOf(v);
-  let { text, added } = merge(before, tpl, {}, { compact: true });
+  // --set-only changes just the --set values and adds no template keys, so the variable keeps its size and part count.
+  let { text, added } = SET_ONLY ? { text: before, added: [] } : merge(before, tpl, {}, { compact: true });
   const set = applySets(service, text);
   text = set;
   verify(service, before, text);
