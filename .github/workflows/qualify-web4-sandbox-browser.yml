@@ -187,13 +187,14 @@ jobs:
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           NATIVE_ASK_WEB6_DIGEST: ${{ inputs.ask_web6_digest }}
+          ROUTING_UI_MATRIX: ${{ inputs.ui_matrix }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
             case "$ROUTING_SCENARIO" in
               mapbox-export|infura-community|orion-settlements|zksync-os)
-                [[ "$ROUTING_COPY" == true && "$NATIVE_SQL" == true ]]
+                [[ "$ROUTING_UI_MATRIX" == true && "$ROUTING_COPY" == true && "$NATIVE_SQL" == true ]]
                 [[ "$NATIVE_ASK_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
                 ;;
               postgres-search-federation|core-stores)

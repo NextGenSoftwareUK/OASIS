@@ -8345,13 +8345,17 @@ const limits = () => ({
                 assert core_storage == expected_core
             else:
                 assert core_storage is None
-            assert bool(failed_public) == bool(browser.returncode)
+            if browser.returncode and not failed_public:
+                raise RuntimeError('Owned WEB4 browser acceptance failed: ' + browser.stderr[-3000:])
+            assert not failed_public or browser.returncode
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
             prepared_routes = os.environ.get('OASIS_SANDBOX_BROWSER_PREPARED_ROUTING') == 'true'
             public_stages = ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
             native_sql = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_SQL') == 'true'
             if native_sql:
                 public_stages += ('native-sql',)
+            if ask_browser and os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') != 'true':
+                public_stages += ('native-ask',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
             assert all(stage in public_stages for stage in failed_stages.values())
