@@ -54,9 +54,11 @@ public sealed class CqlOrionNativeSettlementCatalogueTests
         foreach (var request in new[] { JsonSerializer.SerializeToElement(rowsRequest, options), compiled.Body })
         {
             var typed = request.Deserialize<CqlV1Request>(options)!;
-            var query = CqlV1Compiler.Compile(typed, actor, provider);
+            var access = new CqlPublicReadCatalogue(provider, ids).Authorize(actor, provider);
+            Assert.False(access.IsError, access.Message);
+            var query = CqlV1Compiler.Compile(typed, actor, provider, access.Result);
             var plan = CosmicQueryPlanner.Plan(query, provider, new[] { new CosmicQueryTarget(provider, source.QueryCapabilities) });
-            Assert.False(plan.IsError, plan.ErrorCode);
+            Assert.False(plan.IsError, $"{plan.ErrorCode}: {plan.Message}");
             var response = await source.ExecuteCosmicQueryAsync(plan.Result, maximumResults: 3, cancellationToken: deadline.Token);
 
             Assert.False(response.IsError, response.ErrorCode);
