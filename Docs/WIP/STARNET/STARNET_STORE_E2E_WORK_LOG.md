@@ -6,14 +6,14 @@ Owner — Lumen (GPT). Opened 2026-12-14.
 
 Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. The registry declares **21** catalogue types. The request refers to 24. Reconcile the three-type difference against the guides and WEB5 before finalizing the count. Shared catalogue controls below are provisional until each type capability is traced. Count one check per semicolon-delimited acceptance item. A check is done when a real isolated browser run proves it on both projects, with independent API readback and cleanup for writes. Menu, dialog and form sub-actions will be expanded into individual checks as their specs are enumerated.
 
-**Browser acceptance: 0/463**
+**Browser acceptance: 0/464**
 
 | Screen or area | Route or surface | Acceptance checks | Done/total |
 |---|---|---|---:|
 | Store | `/store` | Anonymous sign-in banner; published sections; search; group chips; catalogue tiles; See all; exact result card navigation | 0/7 |
 | Navigation | `Navbar and sidebar` | Logo; mobile drawer open and close; every group and registered menu entry; active route; STAR menu; ignite; reconnect; demo setting; Beam In; signup; account menu; My Creations; OPORTAL avatar; settings; sign out; external OPORTAL developer link | 0/16 |
 | My Creations | `/dashboard` | Anonymous gate; owned counts and list; type shortcuts; all Create menu entries; empty-state creation; exact item navigation | 0/6 |
-| OAPP Builder | `/oapp-builder` | Anonymous gate; all component tabs; add and remove component; select component; edit name; add/edit/remove typed fields; add/remove connections; preview open and close; Save OAPP dialog and persisted record | 0/9 |
+| OAPP Builder | `/oapp-builder` | Anonymous gate; all component tabs; add and remove component; select component; edit name; add/edit/remove typed fields; add/remove connections; preview open and close; Save OAPP dialog and persisted record; Deploy OAPP from preview | 0/10 |
 | Quest Builder | `/quest-builder and /quest-builder/:id` | Anonymous draft; sign-in gate on existing quest; load exact quest; objectives and events palettes; add and drag objectives; reorder; remove; attach and remove events; quest fields and rewards; prerequisites; game selection; save draft and reopen exact quest | 0/12 |
 | NFT mint | `/nfts/mint` | Anonymous gate; NFT; GeoNFT; chain and standard; metadata storage; wallet destination; geolocation grant and refusal; spawn parameters; mint and independent chain/API readback | 0/9 |
 | Competition | `/competition` | Leaderboard selector and results; own rank, score and league; anonymous board; empty results | 0/4 |
@@ -84,6 +84,8 @@ Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. Th
 
 | ID | Screen | Action | Symptom | Root cause | Fix | Test | State |
 |---|---|---|---|---|---|---|---|
+| STARNET-11-001 | OAPP Builder | Deploy OAPP from preview | The visible Deploy OAPP button has no action. | The preview renders the button without an event handler or navigation destination. | Pending deployment action contract and wiring. | Builder browser case covers preview and Save OAPP. Deployment acceptance remains open. | Source-confirmed, open |
+| STARNET-11-002 | Quest Builder | Retry after a partially completed save | A successful draft creation followed by a failed update leaves a draft and retry can create a second one. | The new draft ID lives only in the failed save call. The retry still takes the fresh create path. | Pending fix for owned draft identity through save failures. | Builder browser case reads back the exact created and reopened quest. A live partial-save regression case stays open. | Source-confirmed, open |
 
 ## Evidence and cleanup
 
@@ -98,3 +100,4 @@ Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. Th
 - 2026-12-15 — Added [authenticated browser cases](https://github.com/NextGenSoftwareUK/STARNET/commit/69c3c8f457f496159b261ac5c73a69251ebc1957) for WEB4 sign-in and sign-out and for catalogue create, edit, Mine, search, publish, ZIP download, unpublish and deletion across every registered type. The CI starter creates separate disposable browser and smoke avatars using the WEB4 dev signup contract. Authenticated failures attach stage names and HTTP status events without retaining request bodies, form values or tokens. Anonymous failures still retain Playwright traces. Local TypeScript validation passed and Playwright discovered 122 cases. Live acceptance remains 0/463.
 - 2026-12-15 — Confirmed all 21 registry entries resolve their declared methods in locked WEB5 SDK 1.0.6. The SDK's map entities, OAssets and portals modules expose game/map operations without a matching store catalogue route or the shared publication lifecycle. The three guides do not enumerate a 24-type store registry. Catalogue count remains 21 on this revision. The 24-type expectation remains open for reconciliation against any other shipping revision.
 - 2026-12-15 — [Authenticated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49467550363) is queued. Removed the local npm install after static validation and test discovery. No browser was launched locally and no fixture was created locally.
+- 2026-12-15 — Added [desktop and mobile cases for OAPP Builder, Quest Builder, Competition, Settings, STAR CLI and Help](https://github.com/NextGenSoftwareUK/STARNET/commit/f7a5117b94b1c718598a1f299d5c1108c951d8a6). Builder tests independently read the saved layout and quest objectives from STAR by exact ID and delete their owned drafts. Settings and Competition check actual browser calls to owned APIs. Playwright discovered 134 cases and TypeScript passed. Corrected the Store status assertion to use the shipping STAR controller's direct response. Added the dead Deploy OAPP control to the inventory, bringing it to 464 checks. No live acceptance has been counted.

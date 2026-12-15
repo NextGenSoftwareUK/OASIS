@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '69c3c8f457f496159b261ac5c73a69251ebc1957' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'f7a5117b94b1c718598a1f299d5c1108c951d8a6' }}
     steps:
       - uses: actions/checkout@v7
         with:
