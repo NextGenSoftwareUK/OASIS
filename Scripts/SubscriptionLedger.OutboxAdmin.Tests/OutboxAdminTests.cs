@@ -145,7 +145,7 @@ public sealed class OutboxAdminTests : IDisposable
         string database = "usage_operator_test_" + Guid.NewGuid().ToString("N");
         try
         {
-            var store = new MongoUsageOutboxStore(connection, database, "WEB6"); await store.InitializeAsync(default);
+            var store = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, database, "WEB6"); await store.InitializeAsync(default);
             var settlement = new UsageSettlementRequest { OperationId = _operation, UserId = Guid.NewGuid().ToString("D"), ConsumingService = "WEB6", Outcome = "succeeded", ActualCostUsd = 0.25m };
             var operation = new UsageOutboxOperation { Id = _operation, UserId = settlement.UserId, Service = "WEB6", Fingerprint = new string('a', 64),
                 State = "deadletter", Settlement = settlement, ExecutionOwner = Guid.NewGuid().ToString("D"), CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow, LastError = "401 credential rotated" };

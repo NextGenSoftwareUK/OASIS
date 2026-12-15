@@ -72,7 +72,7 @@ public sealed class CosmosReviewedFinalFeeTests(Xunit.Abstractions.ITestOutputHe
         var identity=await Invoke("restoreKey",new{});var sender=identity.GetProperty("address").GetString()!;
         async Task<BigInteger> Balance()=>BigInteger.Parse((await Invoke("balance",new{walletAddress=sender,denom="stake"})).GetProperty("amount").GetString()!,System.Globalization.CultureInfo.InvariantCulture);
         var before=await Balance();
-        var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing");
         var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new CosmosIndependentRoutingTests.TestAuthority(user));
         var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.invalid","WEB6","test-only-key");
         var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6"}).BeginAsync("test-only",user,id.ToString("D"),new string('f',64),
@@ -109,7 +109,7 @@ public sealed class CosmosReviewedFinalFeeTests(Xunit.Abstractions.ITestOutputHe
             var resolver=new PreparedNativeUsageRecoveryResolver(store,new[]{reader});Assert.True(resolver.CanResolve(operation));
             Assert.Null(await resolver.ResolveAsync(operation,token));
             var recovered=await store.GetAsync(execution.OperationId,token);Assert.Equal(3,recovered.Receipts.Count);Assert.Null(recovered.ObservedOutcome);Assert.Null(recovered.Settlement);
-            var reloaded=await new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing").GetAsync(execution.OperationId,token);
+            var reloaded=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing").GetAsync(execution.OperationId,token);
             foreach(var receipt in reloaded.Receipts){
                 Assert.NotNull(receipt.NativeFeeAudit);receipt.NativeFeeAudit.Validate(receipt.Provider,receipt.ProviderRequestId,"oasis-cosmos-local");
                 using var audit=JsonDocument.Parse(receipt.NativeFeeAudit.PayloadJson);

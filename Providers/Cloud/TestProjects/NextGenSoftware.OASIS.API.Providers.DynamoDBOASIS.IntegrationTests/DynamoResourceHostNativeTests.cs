@@ -68,7 +68,7 @@ public sealed class DynamoResourceHostNativeTests
         settings.ReadConcern=ReadConcern.Majority;settings.ReadPreference=ReadPreference.Primary;
         var collection=new MongoClient(settings).GetDatabase(Database).GetCollection<BsonDocument>("subscription_usage_outbox_v1");
         Assert.AreEqual(0L,await collection.CountDocumentsAsync(new BsonDocument("Service",Service)),"An unresolved earlier join fixture must be reviewed, not hidden by a fresh fixture.");
-        var store=new MongoUsageOutboxStore(uri!,Database);await store.InitializeAsync(default);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri!,Database);await store.InitializeAsync(default);
         var user=Guid.NewGuid().ToString("D");var key="resource-join-"+Guid.NewGuid().ToString("N");
         var id=Guid.NewGuid();var marker="owned-resource-host-"+id.ToString("N");
         var avatarId=lifecycle?Guid.NewGuid():Guid.Empty;
@@ -111,7 +111,7 @@ public sealed class DynamoResourceHostNativeTests
                 Assert.IsTrue(result.IsError,"Synthetic absent GUID should retain its provider absence result.");Assert.IsNull(result.Result);
                 Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,result.ErrorCode,result.Exception?.ToString());
             }
-            var captured=await new MongoUsageOutboxStore(uri!,Database).GetAsync(execution.OperationId,default);
+            var captured=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri!,Database).GetAsync(execution.OperationId,default);
             var expectedBatches=write?2:1;
             var attempt=captured.ProviderAttempts.Single();Assert.IsTrue(attempt.ResourceCaptureExpected);Assert.AreEqual(expectedBatches,attempt.ResourceCaptureCount);
             var batches=captured.ResourceObservations.OrderBy(batch=>batch.Sequence).ToArray();

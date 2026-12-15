@@ -18,7 +18,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         // Exercise class-map resolution before the store, as another host component could do.
         BsonSerializer.LookupSerializer<NativeFeePriceQuote>();
         BsonSerializer.LookupSerializer<NativeFeeValuation>();
-        var store=new MongoUsageOutboxStore(uri,database);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);
         await store.InitializeAsync(token);
         var operationId=Guid.NewGuid();var owner=Guid.NewGuid().ToString("D");
         var now=DateTime.UtcNow.AddSeconds(-1).AddTicks(1234);
@@ -37,7 +37,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             ActualCostUsd=rate,CostSource="serialization-only",PricingCatalogueVersion="fixture-v1",NativeFeeValuations=new(){valuation}},token);
         // Reconstruct provider and store after both sets of BSON maps have frozen.
         new MongoDBOASIS(uri,database);
-        var loaded=await new MongoUsageOutboxStore(uri,database).GetAsync(operationId.ToString("D"),token);
+        var loaded=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(operationId.ToString("D"),token);
         loaded.ProviderAttempts.Single().NativePreparation.PriceQuotes.Single().Should().Be(quote);
         loaded.Receipts.Single().NativeFeeValuations.Single().Should().Be(valuation);
         loaded.Receipts.Single().ActualCostUsd.Should().Be(rate);

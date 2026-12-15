@@ -151,7 +151,7 @@ public class SuiAdmittedNftFacadeTests
         Core.Interfaces.IProviderWallet? managedWallet=null;
         var previousActor=Core.OASISRequestContext.CurrentAvatar;
         try {
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=walletAvatar.ToString("D");using var http=new HttpClient(new SuiPreparedLedgerTests.TestAuthority(user));
             Core.OASISRequestContext.CurrentAvatar=new Core.Holons.Avatar{Id=walletAvatar};
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://test-authority.invalid","WEB6","test-key");

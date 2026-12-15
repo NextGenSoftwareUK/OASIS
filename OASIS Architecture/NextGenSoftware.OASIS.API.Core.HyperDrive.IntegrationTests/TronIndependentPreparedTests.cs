@@ -82,7 +82,7 @@ public sealed class TronIndependentPreparedTests(Xunit.Abstractions.ITestOutputH
         using(var names=await mongo.ListDatabaseNamesAsync(cancellationToken:token))Assert.DoesNotContain(database,await names.ToListAsync(token));
         var key="oasis/independent-prepared-native/"+Guid.NewGuid().ToString("N");Assert.Null(await backend.GetAsync(key,token));
         using var file=new FileStream(journal,FileMode.CreateNew,FileAccess.Write,FileShare.Read);var complete=false;
-        var store=new MongoUsageOutboxStore(connection,database);string? operationId=null;
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);string? operationId=null;
         try{
             await store.InitializeAsync(token);var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new TestAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.invalid","WEB6","test-only-key");
@@ -107,7 +107,7 @@ public sealed class TronIndependentPreparedTests(Xunit.Abstractions.ITestOutputH
             Assert.Equal("isolated prepared TRON fixture",await backend.GetAsync(key,token));
             await provider.ExecutePreparedStorageAsync(async()=>{await backend.DeleteAsync(key,token);return true;},execution,"cleanup",owner,token);
             Assert.Null(await backend.GetAsync(key,token));
-            var operation=await new MongoUsageOutboxStore(connection,database).GetAsync(operationId,token);Assert.Equal(2,operation.ProviderAttempts.Count);
+            var operation=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(operationId,token);Assert.Equal(2,operation.ProviderAttempts.Count);
             var originals=new List<object>();
             foreach(var attempt in operation.ProviderAttempts){
                 Assert.Equal("tron-account-permissions-v1",attempt.NativePreparation.SigningAuthority.Scheme);Assert.Null(attempt.AcknowledgedAtUtc);

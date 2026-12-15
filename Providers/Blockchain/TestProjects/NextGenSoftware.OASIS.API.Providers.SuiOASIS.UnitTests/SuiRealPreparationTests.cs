@@ -131,7 +131,7 @@ public class SuiRealPreparationTests
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"),"Use the exclusive retained owned replica, not a user Mongo service.");
         var database="usage_sui_signed_test_"+Guid.NewGuid().ToString("N");
         var mongo=new MongoDB.Driver.MongoClient(connection);
-        var store=new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.MongoUsageOutboxStore(connection,database);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);
         try {
             await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");

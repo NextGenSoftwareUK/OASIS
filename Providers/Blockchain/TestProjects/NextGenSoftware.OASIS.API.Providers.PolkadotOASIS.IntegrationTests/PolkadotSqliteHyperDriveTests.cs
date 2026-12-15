@@ -49,7 +49,7 @@ public sealed class PolkadotSqliteHyperDriveTests
         const string mongoEndpoint = "mongodb://127.0.0.1:27029/?serverSelectionTimeoutMS=5000";
         Assert.AreEqual(mongoEndpoint, Required("OASIS_POLKADOT_ROUTING_MONGO"));
         var database = $"oasis_polkadot_routing_{Guid.NewGuid():N}";
-        var outbox = new MongoUsageOutboxStore(mongoEndpoint, database);
+        var outbox = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(mongoEndpoint, database);
         var operation = new UsageOutboxOperation
         {
             Id = Guid.NewGuid().ToString("D"),
@@ -93,7 +93,7 @@ public sealed class PolkadotSqliteHyperDriveTests
                     removed.Message);
             }
             Assert.AreEqual(0, (await native.ListKeysAsync("")).Count);
-            var persisted = await new MongoUsageOutboxStore(mongoEndpoint, database).GetAsync(operation.Id, default);
+            var persisted = await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(mongoEndpoint, database).GetAsync(operation.Id, default);
             Assert.IsNotNull(persisted);
             var originals = persisted.ProviderAttempts.Where(attempt => attempt.NativePreparation != null).ToArray();
             Assert.IsTrue(originals.Length >= 4, "Both replicated saves and exact cleanup must persist native originals.");

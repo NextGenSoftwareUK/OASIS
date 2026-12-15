@@ -176,12 +176,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             public DateTime? ExpiresAtUtc { get; set; }
         }
 
-        private MongoUsageOutboxStore Outbox(string service)
+        private HolonUsageOutboxStore Outbox(string service)
         {
             if (service is not ("WEB5" or "WEB6" or "WEB7" or "WEB8" or "WEB9" or "WEB10"))
                 throw new ArgumentException("Service must be WEB5 through WEB10.");
-            return new MongoUsageOutboxStore(UsageOutboxConfiguration.ConnectionString(_configuration),
-                UsageOutboxConfiguration.DatabaseName(_configuration, service), service);
+            // The outbox is holons in the booted main storage provider, not a connection of its own.
+            return new HolonUsageOutboxStore(UsageOutboxStorage.MainProvider(), service);
         }
 
         private async Task<IActionResult> Execute<T>(Func<Task<T>> query)

@@ -152,7 +152,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         var user = Guid.NewGuid().ToString("D");
         await ledger.CreateSandboxSubscriptionAsync(user, clock.Now, clock.Now.AddHours(24), default);
         var uri = Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION")!;
-        var outbox = new MongoUsageOutboxStore(uri, Database, "WEB4");
+        var outbox = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri, Database, "WEB4");
         await outbox.InitializeAsync(default);
         var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
         http.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[] {
@@ -162,7 +162,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         var authority = new LocalUsageReservationAuthority(subscriptions, ledger,
             new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = http }, (_, _) => Task.FromResult(0));
         var executor = new Web4UsageExecution(authority, outbox, new Web4UsageLedgerOptions {
-            Service = "WEB4", MongoConnectionString = uri, Database = Database
+            Service = "WEB4"
         });
         var policy = new UsageEndpointPolicy {
             MeterCategory = "api.request", ReservedUnits = 1, RequiresProviderMeasurement = true,

@@ -278,7 +278,7 @@ public class CosmosPreparationTests
         try{
             using(var databases=await mongo.ListDatabaseNamesAsync(cancellationToken:deadline.Token))
                 Assert.IsFalse((await MongoDB.Driver.IAsyncCursorExtensions.ToListAsync(databases,deadline.Token)).Contains(database),"Prior signed outbox requires inspection; do not overwrite/delete it.");
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new OfflineAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
             var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6",PersistenceTimeout=TimeSpan.FromSeconds(5)})
@@ -365,7 +365,7 @@ public class CosmosPreparationTests
                     using var reader=new StreamReader(pipe);Assert.IsNull(await reader.ReadLineAsync(deadline.Token));
                 }
                 Assert.IsNull(boundedServer.PreparedTransactionId);
-                var bounded=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,deadline.Token);
+                var bounded=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,deadline.Token);
                 Assert.AreEqual(1,bounded.ProviderAttempts.Count);Assert.AreEqual(attemptBudget?1:512,bounded.Policy.MaximumProviderAttempts);
                 Assert.AreEqual(stored.NativeFeeExposureUsd,bounded.NativeFeeExposureUsd);
                 Assert.AreEqual(stored.NativePreparationBytes,bounded.NativePreparationBytes);Assert.AreEqual(stored.EvidenceRevision,bounded.EvidenceRevision);

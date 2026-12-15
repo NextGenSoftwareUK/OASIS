@@ -67,11 +67,11 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static WebApplication ShippingReadHost(ShippingQuerySources sources, ShippingReadPolicy policy,
-        ProviderType provider, MongoUsageOutboxStore outbox, Authority authority, string secret)
+        ProviderType provider, HolonUsageOutboxStore outbox, Authority authority, string secret)
         => ShippingReadHost(sources, policy, new[] { provider }, outbox, authority, secret);
 
     private static WebApplication ShippingReadHost(ShippingProviders sources, ShippingPolicy policy,
-        ProviderType[] providers, MongoUsageOutboxStore outbox, IUsageReservationAuthority authority, string secret,
+        ProviderType[] providers, HolonUsageOutboxStore outbox, IUsageReservationAuthority authority, string secret,
         ShippingWeb4::NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql.CqlFederationCursorHost? cursors = null)
     {
         var builder = WebApplication.CreateBuilder();
@@ -115,7 +115,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static async Task<int> VerifyShippingReadPolicy(Dictionary<ProviderType, IOASISStorageProvider> providers,
-        MongoUsageOutboxStore outbox, Authority authority, string secret, Guid actor, Guid[] ids, Guid[] childIds,
+        HolonUsageOutboxStore outbox, Authority authority, string secret, Guid actor, Guid[] ids, Guid[] childIds,
         string tag, Func<string, object?, Task> journal)
     {
         var requests = 0;

@@ -29,7 +29,7 @@ public sealed class CosmosRoutingInspectionTests(Xunit.Abstractions.ITestOutputH
         using var intent=JsonDocument.Parse(File.ReadAllText(journal));
         var avatarId=intent.RootElement.GetProperty("avatarId").GetGuid();var leafId=intent.RootElement.GetProperty("holonId").GetGuid();
         const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
-        var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing");
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(150));var token=deadline.Token;
         var originalBefore=JsonSerializer.Serialize(await store.GetAsync("366bd44d-a0f6-ba07-b9f4-b79f5f1d2bbe",token));
         using var cosmos=CosmosBlockChainOASIS.CreateWithNativeFeeLimits(
@@ -111,7 +111,7 @@ public sealed class CosmosRoutingInspectionTests(Xunit.Abstractions.ITestOutputH
         Assert.Equal("oasis-cosmos-local",Environment.GetEnvironmentVariable("OASIS_COSMOS_TEST_CHAIN"));
         Assert.Equal(intent.RootElement.GetProperty("contract").GetString(),Environment.GetEnvironmentVariable("OASIS_COSMOS_TEST_CONTRACT"));
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(90));var token=deadline.Token;
-        var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing");
         var operation=await store.GetAsync(operationId,token);Assert.NotNull(operation);
         var before=JsonSerializer.Serialize(operation);Assert.Null(operation.Settlement);
         using var cosmos=new CosmosBlockChainOASIS(rpcEndpoint:"http://127.0.0.1:26657",chainId:"oasis-cosmos-local",
@@ -168,7 +168,7 @@ public sealed class CosmosRoutingInspectionTests(Xunit.Abstractions.ITestOutputH
         var originalId = outageIncident?"366bd44d-a0f6-ba07-b9f4-b79f5f1d2bbe":"537d7453-bfa6-12e7-8cb8-e3af7c758df5";
         const string connection = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(150)); var token = deadline.Token;
-        var store = new MongoUsageOutboxStore(connection, "usage_cosmos_independent_routing");
+        var store = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, "usage_cosmos_independent_routing");
         var original = await store.GetAsync(originalId, token); var originalSnapshot = JsonSerializer.Serialize(original);
         var sender = original.ProviderAttempts.First(attempt => attempt.Provider == "CosmosBlockChainOASIS").NativePreparation.Sender;
         using var cosmos = CosmosBlockChainOASIS.CreateWithNativeFeeLimits(
@@ -268,7 +268,7 @@ public sealed class CosmosRoutingInspectionTests(Xunit.Abstractions.ITestOutputH
         Assert.Equal(connection, Required("SUBSCRIPTION_TEST_MONGODB_URI"));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var token = deadline.Token;
-        var store = new MongoUsageOutboxStore(connection, "usage_cosmos_independent_routing");
+        var store = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, "usage_cosmos_independent_routing");
         var operation = await store.GetAsync("537d7453-bfa6-12e7-8cb8-e3af7c758df5", token);
         Assert.NotNull(operation);
         var before = JsonSerializer.Serialize(operation);

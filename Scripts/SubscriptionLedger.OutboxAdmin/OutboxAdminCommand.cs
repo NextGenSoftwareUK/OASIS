@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
@@ -26,9 +26,9 @@ public static class OutboxAdminCommand
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(TimeSpan.FromSeconds(30));
             string actor = await AuthenticateAdministratorAsync(configuration, deadline.Token);
-            string connection = UsageOutboxConfiguration.ConnectionString(configuration);
-            string database = UsageOutboxConfiguration.DatabaseName(configuration, args[1]);
-            var store = new MongoUsageOutboxStore(connection, database, args[1]);
+            string connection = OasisMainMongo.ConnectionString(configuration);
+            string database = OasisMainMongo.DatabaseName(configuration);
+            var store = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, database, args[1]);
             // No InitializeAsync here: the operator role needs find/update on the existing outbox, not schema-management privileges.
             await store.RequeueDeadletterAsync(args[1], args[2], args[3], actor, args[4], deadline.Token);
             await output.WriteLineAsync(JsonSerializer.Serialize(new { isError = false, code = "DEADLETTER_REQUEUED", service = args[1], operationId = args[2], actionId = args[3], actor,
@@ -39,12 +39,12 @@ public static class OutboxAdminCommand
         { await WriteErrorAsync(error, "ADMIN_AUTHENTICATION_FAILED", "Administrator JWT signature, issuer, audience, lifetime or avatar binding is invalid."); return 3; }
         catch (UnauthorizedAccessException)
         { await WriteErrorAsync(error, "ADMIN_AUTHORIZATION_FAILED", "An authenticated JWT with the subscription administrator claim and an allowlisted avatar is required."); return 3; }
+        catch (UsageProtocolException ex) when (ex.Code is "OUTBOX_STORAGE_UNAVAILABLE" or "OUTBOX_CONTENDED")
+        { await WriteErrorAsync(error, "OUTBOX_STORAGE_UNAVAILABLE", "The outbox action was not acknowledged. Restore storage access and retry the same action UUID; connection details are intentionally omitted."); return 5; }
         catch (UsageProtocolException ex)
         { await WriteErrorAsync(error, ex.Code, ex.Message); return 4; }
         catch (OperationCanceledException)
         { await WriteErrorAsync(error, "REQUEUE_ACKNOWLEDGEMENT_UNKNOWN", "The action timed out or was cancelled. Retry the same action UUID and reason to determine its durable outcome."); return 5; }
-        catch (MongoException)
-        { await WriteErrorAsync(error, "OUTBOX_STORAGE_UNAVAILABLE", "The outbox action was not acknowledged. Restore storage access and retry the same action UUID; connection details are intentionally omitted."); return 5; }
         catch (Exception ex) when (ex is InvalidOperationException || ex is ArgumentException || ex is JsonException || ex is IOException || ex is KeyNotFoundException)
         { await WriteErrorAsync(error, "OPERATOR_CONFIGURATION_INVALID", "Required protected configuration or deployed OASIS DNA is missing or invalid. No credential values are printed."); return 2; }
     }

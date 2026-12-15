@@ -39,7 +39,7 @@ public sealed class CosmosReviewedRoutingRecoveryTests(Xunit.Abstractions.ITestO
         const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         Assert.Equal(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(180));var token=deadline.Token;
-        var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing");
         var before=await store.GetAsync(operationId,token);Assert.NotNull(before);Assert.Null(before.ObservedOutcome);Assert.Null(before.Settlement);
         var originalAttempts=JsonSerializer.Serialize(before.ProviderAttempts);var previous=before.Receipts.ToArray();
         Assert.Equal(expectedOriginals,before.ProviderAttempts.Count(attempt=>attempt.Provider=="CosmosBlockChainOASIS"));
@@ -54,7 +54,7 @@ public sealed class CosmosReviewedRoutingRecoveryTests(Xunit.Abstractions.ITestO
         var reader=new RegisteredNativeFeeReader(ProviderType.CosmosBlockChainOASIS,review.ChainId,new IOASISProvider[]{cosmos});
         var resolver=new PreparedNativeUsageRecoveryResolver(store,new[]{reader});Assert.True(resolver.CanResolve(before));
         Assert.Null(await resolver.ResolveAsync(before,token));
-        var after=await new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing").GetAsync(operationId,token);
+        var after=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing").GetAsync(operationId,token);
         Assert.Equal(expectedOriginals,after.Receipts.Count);Assert.Equal(originalAttempts,JsonSerializer.Serialize(after.ProviderAttempts));
         Assert.Equal(before.NativeFeeExposureUsd,after.NativeFeeExposureUsd);Assert.Null(after.ObservedOutcome);Assert.Null(after.Settlement);
         foreach(var receipt in previous)Assert.Equal(JsonSerializer.Serialize(receipt),JsonSerializer.Serialize(Assert.Single(after.Receipts.Where(row=>row.ProviderRequestId==receipt.ProviderRequestId))));

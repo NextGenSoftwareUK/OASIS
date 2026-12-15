@@ -16,8 +16,6 @@ See the [dated validation record](../../Devs/WEB4_SUBSCRIPTION_USAGE_VALIDATION.
 | SUBSCRIPTION_SERVICE_KEY_WEB5 through WEB10 | WEB4 | Distinct randomly generated secrets, at least 32 bytes each |
 | SUBSCRIPTION_SERVICE_KEY_WEBn | Corresponding consumer only | Its own matching service credential |
 | WEB4_API_BASE_URL | WEB5–WEB10 | HTTPS authority URL; loopback HTTP is permitted for local tests |
-| SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING | WEB5–WEB10 | Optional override; defaults to the deployed OASIS DNA MongoDB connection |
-| SUBSCRIPTION_OUTBOX_DATABASE | WEB5–WEB10 | Optional override; defaults to `oasis_webN_subscription_outbox` for the consuming service |
 | SUBSCRIPTION_ADMIN_AVATAR_IDS | WEB4 | Comma-separated canonical avatar UUID allowlist; administrator JWT claim is also required |
 | SUBSCRIPTION_MIGRATION_APPROVAL_KEY | WEB4 and offline manifest signer | Required only when importing existing accounting state; at least 32 bytes and never given to consuming services |
 | SUBSCRIPTION_OTLP_METRICS_ENDPOINT | WEB4–WEB10 | Full operator-controlled HTTPS HTTP/protobuf metrics endpoint, e.g. collector /v1/metrics; HTTP only for loopback |
@@ -32,7 +30,7 @@ WEB6 provider/model prices live in `NextGenSoftware.OASIS.Web6.Core/Configuratio
 
 The ledger does not require another MongoDB server. WEB4 may reuse the live MongoDB deployment already configured for `MongoDBOASIS`; it uses the official MongoDB driver against the separate database named by `SUBSCRIPTION_MONGODB_DATABASE`. Dedicated collections and roles are required because accounting needs cross-document transactions, purpose-specific unique indexes, Decimal128 money, immutable audit/evidence permissions and indexed reconciliation queries that the shared `holons` collection cannot enforce.
 
-Each consuming service uses a separate outbox database on the same deployment or another persistent transaction-capable deployment. Give WEB4 and every outbox a distinct least-privilege database user. Sharing the cluster is supported; sharing the accounting database, outbox databases or broad application roles is not.
+Every consuming service stores its outbox operations as holons in the environment's main OASIS database (the DNA `MongoDBOASIS` settings). There is no outbox database, collection or connection setting to provision; the deployed provider must run on a transaction-capable replica set.
 
 ## Cutover and release order
 
@@ -41,7 +39,7 @@ Each consuming service uses a separate outbox database on the same deployment or
    - **New installation with no users:** set `SUBSCRIPTION_LEDGER_INITIAL_STATE=empty-new-installation`. The first transactional write checks every ledger, billing and legacy source collection and records an immutable initialization marker only when all are empty. Any existing record fails closed.
    - **Installation with existing users or accounting records:** inventory WEB4 legacy aggregates, old WEB6 usage keys, Holon subscription/order records, provider evidence and Stripe records, then run the reviewed signed opening-balance import. Never set the empty-installation value on this path.
 3. Verify the initialization marker and remove `SUBSCRIPTION_LEDGER_INITIAL_STATE` after the first successful deployment. The stored marker remains the durable fence.
-4. Provision required service credentials, durable outboxes, Mongo indexes/permissions, reviewed pricing and the OTLP collector. Test transactions against the actual replica set.
+4. Provision required service credentials, durable outboxes (holons in the main database), reviewed pricing and the OTLP collector. Test transactions against the actual replica set.
 5. Build the parent repository with the exact API Core, STAR ODK and WEB6 gitlinks recorded in `Docker/oasis-dependency-versions.env`. Change each affected submodule gitlink and manifest SHA together. Do not clone moving branch tips.
 6. Run all focused suites, all seven Release publishes and the dependency/source validators. Apply the documented Development → component main → parent master release workflow; feature branch tests alone do not authorize a production source-graph substitution.
 7. Deploy WEB4 and the matching consumers as a coordinated cutover. Mixed old/new billing clients are unsupported; authorize-request returns 410 and does not increment anything.

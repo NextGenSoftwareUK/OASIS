@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 public partial class Web3NativeStorageTests
 {
     private static async Task VerifyPreparedReplicationAsync(PolygonOASIS.PolygonOASIS polygon,Web3CoreOASIS native,
-        Web4UsageExecution executor,string user,UsageEndpointPolicy policy,MongoUsageOutboxStore store)
+        Web4UsageExecution executor,string user,UsageEndpointPolicy policy,HolonUsageOutboxStore store)
     {
         var path=Path.GetFullPath("TestResults/Web3CoreRouting/routing.db");
         Assert.IsFalse(File.Exists(path),"Retained SQLite fixture requires review; refusing overwrite.");

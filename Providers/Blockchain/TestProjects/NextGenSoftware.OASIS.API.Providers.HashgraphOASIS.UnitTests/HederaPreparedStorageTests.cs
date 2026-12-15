@@ -50,7 +50,7 @@ public partial class HederaPreparationTests
         var database="usage_hedera_missing_policy_"+Guid.NewGuid().ToString("N");var mongo=new MongoDB.Driver.MongoClient(connection);
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(10));
         try{
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new OfflineAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
             var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6"})
@@ -106,7 +106,7 @@ public partial class HederaPreparationTests
             CollectionAssert.DoesNotContain(await MongoDB.Driver.IAsyncCursorExtensions.ToListAsync(databases),database);
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(30));var completed=false;
         try {
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new OfflineAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
             var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions {Service="WEB6"})
@@ -196,7 +196,7 @@ public partial class HederaPreparationTests
                 Assert.IsFalse(provider.IsProviderActivated);
                 if(alternate){Assert.AreEqual(0,alternateBackend.Touches,"Operation-budget rejection must not become fallback activation/read/write.");Assert.IsFalse(alternateProvider.IsProviderActivated);}
                 Assert.AreEqual(0,File.ReadAllLines(log).Length,"No storage mutation may be submitted after query admission exhausted the operation budget.");
-                var retained=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,deadline.Token);
+                var retained=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,deadline.Token);
                 Assert.AreEqual(attemptBudget?1:512,retained.Policy.MaximumProviderAttempts);Assert.AreEqual(1,retained.ProviderAttempts.Count);
                 var query=retained.ProviderAttempts.Single();
                 Assert.AreEqual("hedera-query-payment-v1",query.NativePreparation.SigningAuthority.Scheme);
@@ -257,7 +257,7 @@ public partial class HederaPreparationTests
                 }
             }
             if(acceptAggregateBudget){
-                var all=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,deadline.Token);
+                var all=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,deadline.Token);
                 Assert.AreEqual(durable.ProviderAttempts.Count+(routed?1:0),all.ProviderAttempts.Count);
                 var expectedExposure=all.ProviderAttempts.Sum(attempt=>NativeFeeMaximumAccounting.ValueUsd(attempt.NativePreparation.FeeMaximums,attempt.NativePreparation.PriceQuotes));
                 Assert.AreEqual(expectedExposure,all.NativeFeeExposureUsd);Assert.IsTrue(expectedExposure>0m&&expectedExposure<=10m);
@@ -280,7 +280,7 @@ public partial class HederaPreparationTests
         }
     }
 
-    private static async Task VerifyBudgetedStorageRecoveryAsync(HashgraphOASIS provider,MongoUsageOutboxStore store,UsageOutboxOperation operation,CancellationToken token)
+    private static async Task VerifyBudgetedStorageRecoveryAsync(HashgraphOASIS provider,HolonUsageOutboxStore store,UsageOutboxOperation operation,CancellationToken token)
     {
         var verifier=typeof(HashgraphOASIS).GetMethod("VerifyOriginalSignedIdentityAsync",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
         var originals=new Dictionary<string,(string Hash,bool Query)>();

@@ -26,7 +26,7 @@ Red line (AGENTS.md, David): no raw Mongo collections, not even inside the main 
 1. Core capabilities. 2. Billing and outboxes (staging/prod depend on them). 3. Gardens, places, OLAND. One PR, all holons; tell the Tech Lead before it is ready to merge.
 
 ## Progress (done/total)
-Survey 1/1. Core gaps 0/3. Outboxes 0/1. Billing ledger 0/30 files. Gardens/places/OLAND 0/3. Tests, docs 0/3.
+Survey 1/1. Core gaps 0/3. Outboxes 1/1 (code done, CI replica-set run pending). Billing ledger 0/30 files. Gardens/places/OLAND 0/3. Tests, docs 0/3.
 
 ## Review notes carried into the holon work (Sonnet High review of the interim billing change)
 - Ledger scope (`oasis_ledger_scope`) is now DBName: old-scope Stripe objects are ignored (confirm no live Stripe objects before prod); release gate must assert staging and prod DBName differ; local runs sharing OASISAPI_DEV share a scope.

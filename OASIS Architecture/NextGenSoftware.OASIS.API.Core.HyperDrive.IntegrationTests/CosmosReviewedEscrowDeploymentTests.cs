@@ -38,7 +38,7 @@ public sealed class CosmosReviewedEscrowDeploymentTests(Xunit.Abstractions.ITest
         var sender=(await Invoke("restoreKey",new{})).GetProperty("address").GetString()!;
         async Task<decimal> Balance(CancellationToken cancellation){var value=await provider.GetAccountBalanceAsync(sender,cancellation);Assert.False(value.IsError,value.Message);return value.Result;}
         var before=await Balance(token);var user=Guid.NewGuid().ToString("D");
-        var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing");
         using var http=new HttpClient(new CosmosIndependentRoutingTests.TestAuthority(user));
         var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.invalid","WEB6","test-only-key");
         var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6"}).BeginAsync("test-only",user,id.ToString("D"),new string('d',64),
@@ -63,7 +63,7 @@ public sealed class CosmosReviewedEscrowDeploymentTests(Xunit.Abstractions.ITest
             using var recoveryDeadline=new CancellationTokenSource(TimeSpan.FromSeconds(180));var recoveryToken=recoveryDeadline.Token;
             var resolver=new PreparedNativeUsageRecoveryResolver(store,new[]{new RegisteredNativeFeeReader(ProviderType.CosmosBlockChainOASIS,"oasis-cosmos-local",new IOASISProvider[]{provider})});
             var operation=await store.GetAsync(execution.OperationId,recoveryToken);Assert.Equal(2,operation.ProviderAttempts.Count);Assert.Null(await resolver.ResolveAsync(operation,recoveryToken));
-            operation=await new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing").GetAsync(execution.OperationId,recoveryToken);
+            operation=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing").GetAsync(execution.OperationId,recoveryToken);
             Assert.Equal(2,operation.Receipts.Count);Assert.False(resolver.CanResolve(operation));Assert.Null(operation.ObservedOutcome);Assert.Null(operation.Settlement);
             var originals=new[]{uploaded.Result.TransactionHash,created.Result.TransactionHash};Assert.Equal(2,originals.Distinct().Count());decimal actualFees=0;
             foreach(var receipt in operation.Receipts){Assert.Contains(receipt.ProviderRequestId,originals);Assert.Equal(true,receipt.NativeExecutionSucceeded);Assert.NotNull(receipt.NativeFeeAudit);receipt.Validate();
