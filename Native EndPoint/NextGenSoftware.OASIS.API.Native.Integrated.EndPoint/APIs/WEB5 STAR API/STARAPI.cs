@@ -307,7 +307,7 @@ namespace NextGenSoftware.OASIS.API.Native.EndPoint
                 if (_parks == null)
                 {
                     if (OASISAPI.IsOASISBooted)
-                        _parks = new ParkManager(ProviderManager.Instance.CurrentStorageProvider, AvatarManager.LoggedInAvatar.AvatarId, OASISBootLoader.OASISBootLoader.OASISDNA);
+                        _parks = new ParkManager(ProviderManager.Instance.CurrentStorageProvider, AvatarManager.LoggedInAvatar.AvatarId, OASISBootLoader.OASISBootLoader.OASISDNA, STARDNA);
                     else
                         throw new OASISException("OASIS is not booted. Please boot the OASIS before accessing the Parks property!");
                 }
