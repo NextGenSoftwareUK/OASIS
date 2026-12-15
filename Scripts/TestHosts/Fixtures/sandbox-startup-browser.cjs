@@ -631,20 +631,45 @@ async function run(tls) {
         }
       };
 
-      exact(await readTypedStorageFederation(owner, record.id, providers));
-      exact(await readSqlFederation(owner, record.id, providers));
+      const usesHandoff = provider === 'AWSOASIS';
+      if (usesHandoff) {
+        const { page } = owner;
+        await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+        const handoff = page.waitForResponse(response => response.url() === origin + '/api/data/query-cql/sql'
+          && response.request().method() === 'POST' && response.request().postDataJSON()?.execute === false);
+        await page.locator('#fo-query-copy').click();
+        assert.equal((await handoff).status(), 200);
+        await page.waitForFunction(id => document.querySelector('#cql-text').value.includes(id)
+          && document.activeElement?.id === 'cql-text', record.id);
+        exact((await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected));
+        exact((await queryRows(page, '/api/data/query-cql/federation', '#cql-run-text')).map(item => item.selected));
+      } else {
+        exact(await readTypedStorageFederation(owner, record.id, providers));
+        exact(await readSqlFederation(owner, record.id, providers));
+      }
       assert.deepEqual(await readTypedStorageFederation(visitor, record.id, providers), []);
       assert.deepEqual(await readSqlFederation(visitor, record.id, providers), []);
 
       const { page } = owner;
       const warmPromptTokens = await warmOwnedAsk(page, providers);
-      await page.locator('[data-tab="ask"]').click();
       const selected = page.locator('#ask-point-lookup-providers');
-      const disclosure = selected.locator('xpath=ancestor::details[1]');
-      if (!await disclosure.evaluate(details => details.open)) await disclosure.locator('summary').click();
-      assert.equal((await selected.selectOption(providers)).length, providers.length);
-      const question = 'Show the record with ID ' + record.id + ' in all selected providers. Return four copies.';
-      await page.locator('#ask-question').fill(question);
+      if (usesHandoff) {
+        await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await page.locator('#fo-ask-copy').click();
+        await page.waitForFunction(id => document.querySelector('#ask-question').value.includes(id)
+          && document.querySelector('#ask-scope-mode').value === 'guid'
+          && document.activeElement?.id === 'ask-question', record.id);
+        const selectedProviders = await selected.evaluate(control =>
+          Array.from(control.selectedOptions, opt => opt.value));
+        assert.deepEqual(selectedProviders.sort(), [...providers].sort());
+      } else {
+        await page.locator('[data-tab="ask"]').click();
+        const disclosure = selected.locator('xpath=ancestor::details[1]');
+        if (!await disclosure.evaluate(details => details.open)) await disclosure.locator('summary').click();
+        assert.equal((await selected.selectOption(providers)).length, providers.length);
+        await page.locator('#ask-question').fill('Show the record with ID ' + record.id + ' in all selected providers. Return four copies.');
+      }
+      const question = await page.locator('#ask-question').inputValue();
       const asked = page.waitForResponse(reply => reply.url() === origin + '/api/data/query-cql/ask'
         && reply.request().method() === 'POST', { timeout: 115000 });
       await page.locator('#ask-generate').click();
@@ -677,7 +702,8 @@ async function run(tls) {
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
       assert.match(web6Digest, /^sha256:[a-f0-9]{64}$/);
       return { providers, typedCqlCopies: 4, sqlCopies: 4, askCopies: 4,
-        foreignPrivateRows: 0, warmPromptTokens, web6Digest };
+        foreignPrivateRows: 0, warmPromptTokens, web6Digest,
+        ...(usesHandoff ? { handoffRecordId: record.id } : {}) };
     }
 
     async function verifyVisibleRouting(owner, visitor, prepared = null) {

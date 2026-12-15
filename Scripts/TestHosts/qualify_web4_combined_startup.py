@@ -8553,6 +8553,8 @@ const limits = () => ({
                         'providers': providers + [routed_store], 'typedCqlCopies': 4, 'sqlCopies': 4,
                         'askCopies': 4, 'foreignPrivateRows': 0, 'warmPromptTokens': federation_tokens,
                         'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST']}
+                    if routed_store == 'AWSOASIS':
+                        expected_core['nativeStorageFederation']['handoffRecordId'] = native_record['id']
                 assert core_storage == expected_core
                 if storage_query_id:
                     core_storage['visibleRouting']['nativeRoutingRow'] = native_record

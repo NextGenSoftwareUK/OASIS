@@ -158,7 +158,7 @@ jobs:
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_STORE" == AWSOASIS ]]; then
             readonly reviewed_revision='3ffa6b7ce59836ce1c02381eeccd343574b6afb2'
-            readonly reviewed_site_revision='f4c36bd66eba22b7ec308fe09d75182621706041'
+            readonly reviewed_site_revision='a07a3bbf71270383718656539766ab8a5d4124d1'
             [[ "$REQUESTED_API_SOURCE" == "$reviewed_revision" && "$API_SOURCE" == "$reviewed_revision" &&
                "$ROUTING_SITE_SOURCE" == "$reviewed_site_revision" ]] || exit 1
           fi
