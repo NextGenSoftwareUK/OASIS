@@ -2834,3 +2834,11 @@ Steps:
 ### ZKsync SSO deployment for the current WEB4 sandbox
 
 14 December 2026 UTC. The reviewed SSO v0.4.3 catalogue was on Era Sepolia chain 300. The pinned public RPC now serves chain 312, and all three reviewed addresses returned empty code at its finalized block 43000. Provide an official replacement deployment manifest for the account factory, passkey validator and session validator on chain 312, or identify an approved archive endpoint that still reports chain 300 and serves the reviewed contracts. For a replacement deployment, include each validator’s implementation address. Existing historical qualification is retained. [Official ZKsync testnet migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
+
+### STARNET Track 11 Stripe Sandbox checkout
+
+Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.
+
+David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+
+Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
