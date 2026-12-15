@@ -45,6 +45,22 @@ Authorization: Bearer YOUR_TOKEN
 
 ## GeoHotSpot Operations
 
+### Publish GeoHotSpot
+
+```http
+POST /api/geohotspots/{geoHotSpotId}/publish
+Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+
+{
+  "registerOnSTARNET": true,
+  "generateBinary": true,
+  "uploadToCloud": false
+}
+```
+
+STAR publishes the owned GeoHotSpot identified by `geoHotSpotId`. Omit source and output paths to use the draft’s saved configuration.
+
 ### Trigger GeoHotSpot
 ```http
 POST /api/geohotspots/{geoHotSpotId}/trigger
