@@ -232,6 +232,39 @@ def collection():
              {"provider": "{{provider}}", "operation": "LongCount", "filters": [cql_filter]}, headers=idem),
         item("Projection", "POST", "/api/data/query-cql/projection",
              {"provider": "{{provider}}", "filters": [cql_filter], "columns": [{"alias": "name", "field": "Name"}], "take": 10}, headers=idem),
+        item("Draft a SQL-like query", "POST", "/api/data/query-cql/sql",
+             {"query": "SELECT * FROM MongoDBOASIS WHERE Name LIKE '%coffee%' LIMIT 10", "execute": False},
+             headers=idem, description="Compiles through WEB4. Review the typed request before enabling execution."),
+        item("Draft Ask for a known record across providers", "POST", "/api/data/query-cql/ask",
+             {"question": "Find the record with Id {{queryHolonId}} across the selected providers.", "execute": False,
+              "pointLookupProviders": ["MongoDBOASIS", "Neo4jOASIS", "SQLLiteDBOASIS"]},
+             headers=idem, description="Set queryHolonId to the exact record GUID. WEB6 drafts the query and WEB4 validates the named sources."),
+        item("Draft Ask for matching names across providers", "POST", "/api/data/query-cql/ask",
+             {"question": "Show up to 10 records with names containing coffee across the selected providers.", "execute": False,
+              "rowSearchProviders": ["MongoDBOASIS", "Neo4jOASIS", "SQLLiteDBOASIS"]},
+             headers=idem, description="Requires the WEB4 row-search Ask release and WEB6 inference. Drafts use only fields supported by every selected provider."),
+        item("Draft Ask for the reviewed public Algorand catalogue", "POST", "/api/data/query-cql/ask",
+             {"question": 'Show up to 3 public records from AlgorandOASIS with metadata.AlgorandAddress '
+                          'matching any of these keys: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ", '
+                          '"AAAAAAAAAATLOVN6WSNYBWSCZGEO4PS5BKS7KGB4PPJXA6WCTIII35HJZE", '
+                          '"AAAAAAAAACV43GFSJHXLCG7ZLTNYZJJLUDOQT35CK4ZB74U3CGSAMNCUBA". '
+                          'Use a query timeout of 30000 milliseconds.', "execute": False,
+              "provider": "AlgorandOASIS", "publicExample": True},
+             headers=idem, description="Use a sandbox with the reviewed Algorand catalogue enabled. WEB6 drafts the exact "
+                                       "public request and WEB4 validates the scope before execution."),
+        item("Run SQL over the original owner’s exact private copies", "POST", "/api/data/query-cql/sql",
+             {"query": "SELECT * FROM MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS "
+                       "WHERE Id = '{{queryHolonId}}' LIMIT 3", "execute": True},
+             headers=idem, description="Use the same queryHolonId as the typed federation request. Sign in as "
+                                       "the original owner of the private record. The selected stores must be "
+                                       "admitted for this sandbox session."),
+        item("Read the original owner’s exact private copies", "POST", "/api/data/query-cql/federation",
+             {"scope": "Named", "providers": ["MongoDBOASIS", "Neo4jOASIS", "SQLLiteDBOASIS"],
+              "identityMode": "PreserveCopies", "take": 3, "maximumProviderAttempts": 3,
+              "source": {"orderBy": "None", "take": 1, "includeMetadata": True,
+                         "filters": [{"field": "Id", "scalar": "Guid", "operator": "Equal", "value": "{{queryHolonId}}"}]}},
+             headers=idem, description="Set queryHolonId to a previously saved private record and sign in as its original "
+                                       "owner. The result includes each admitted physical copy and its serving provider."),
         item("Federation across providers", "POST", "/api/data/query-cql/federation",
              {"scope": "CurrentDefault", "providers": [], "identityMode": "PreserveCopies",
               "source": {"filters": [cql_filter], "orderBy": "Name", "take": 10}, "take": 25}, headers=idem,
@@ -335,6 +368,7 @@ def collection():
             {"key": "redisPassword", "value": ""},
             {"key": "pgHost", "value": ""},
             {"key": "pgDatabase", "value": ""},
+            {"key": "queryHolonId", "value": "00000000-0000-4000-8000-000000000001"},
             {"key": "pgUsername", "value": ""},
             {"key": "pgPassword", "value": ""},
         ],

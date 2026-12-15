@@ -878,7 +878,7 @@
     "Sidecars": {
       "OnDemand": false,
       "IdleMinutes": 10,
-      "AlwaysOn": ""
+      "AlwaysOn": "", "IPFS": false, "Solid": false, "PouchDB": false, "OrbitDB": false, "Gun": false, "Waku": false, "DuckDB": false, "NATS": false, "Dapr": false, "OpenVINO": false, "HoloNET": false
     },
     "EnableDevelopmentWeb4Preview": false,
     "Enabled": false,
