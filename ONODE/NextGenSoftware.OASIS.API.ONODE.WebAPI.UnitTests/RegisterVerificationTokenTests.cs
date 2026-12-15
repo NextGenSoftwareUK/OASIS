@@ -27,8 +27,8 @@ using CoreAvatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
 /// <summary>
 /// A registration answers with the new avatar's verification token only when the caller may verify the avatar without the
 /// emailed link: a Wizard, or a permitted programmatic signup (operator switch on, a development server and a ".invalid"
-/// email). It is written once, at <c>result.result.verificationToken</c> in REST and <c>verification_token</c> in gRPC, and
-/// never in any other avatar response. Registrations run through the shipping controller, gRPC service and AvatarManager
+/// email). It is written once, at <c>result.result.verificationToken</c> in REST and the avatar's own <c>verification_token</c> in gRPC, and
+/// never in any other avatar response (AvatarManager hides it from every avatar it returns unless the caller asks). Registrations run through the shipping controller, gRPC service and AvatarManager
 /// against an in-memory storage fixture, and the REST JSON is written with the API's own options.
 /// </summary>
 [Collection("COSMIC hosted global state")]
@@ -113,52 +113,52 @@ public sealed class RegisterVerificationTokenTests
         Assert.NotNull(stored);
         Assert.False(string.IsNullOrEmpty(stored!.VerificationToken));
 
-        var registered = RegisterAvatarResponse.Parser.ParseFrom(response);
+        var registered = AvatarResponse.Parser.ParseFrom(response);
         Assert.False(registered.IsError, registered.Message);
         Assert.Equal(stored.Id.ToString(), registered.Avatar.Id);
-        Assert.Equal(expectToken ? stored.VerificationToken : string.Empty, registered.VerificationToken);
-
-        // Fields 1-3 are AvatarResponse's, so a client built against the old definition still reads the avatar.
-        var legacy = AvatarResponse.Parser.ParseFrom(response);
-        Assert.Equal(stored.Id.ToString(), legacy.Avatar.Id);
+        // The token travels in the avatar's own verification_token field, and only for a caller who may have it.
+        Assert.Equal(expectToken ? stored.VerificationToken : string.Empty, registered.Avatar.VerificationToken);
+        if (!expectToken)
+            Assert.DoesNotContain(stored.VerificationToken, System.Text.Encoding.UTF8.GetString(response));
     }
 
-    /// <summary>The token's only channel: the two register routes are the only actions that return <see cref="RegisteredAvatar"/>.</summary>
+    /// <summary>The register routes answer with the avatar itself again: there is no separate registration payload type.</summary>
     [Fact]
-    public void OnlyTheRegisterRoutesReturnTheRegistrationPayload()
+    public void TheRegisterRoutesReturnTheAvatarItself()
     {
-        var actions = typeof(AvatarAuthController).Assembly.GetTypes()
-            .Where(type => typeof(ControllerBase).IsAssignableFrom(type) && !type.IsAbstract)
-            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly))
-            .Where(method => Mentions(method.ReturnType, typeof(RegisteredAvatar)))
-            .Select(method => $"{method.DeclaringType!.Name}.{method.Name} {method.GetCustomAttribute<HttpMethodAttribute>()?.Template}")
-            .OrderBy(name => name, StringComparer.Ordinal)
+        var assembly = typeof(AvatarAuthController).Assembly;
+        Assert.DoesNotContain(assembly.GetTypes(), type => type.Name == "RegisteredAvatar");
+
+        var registerReturns = typeof(AvatarAuthController).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(method => method.Name == "Register")
+            .Select(method => method.ReturnType)
             .ToArray();
 
-        Assert.Equal(new[]
-        {
-            "AvatarAuthController.Register register",
-            "AvatarAuthController.Register register/{providerType}/{setGlobally}"
-        }, actions);
+        Assert.Equal(2, registerReturns.Length);
+        Assert.All(registerReturns, type => Assert.Equal(typeof(Task<OASISHttpResponseMessage<IAvatar>>), type));
     }
 
-    /// <summary>In gRPC the token's only field is RegisterAvatarResponse.verification_token.</summary>
+    /// <summary>In gRPC the token's only field is the avatar message's own verification_token (reset tokens have none).</summary>
     [Fact]
-    public void OnlyTheRegisterResponseMessageHasATokenField()
+    public void OnlyTheAvatarMessageHasATokenField()
     {
-        var fields = typeof(RegisterAvatarResponse).Assembly.GetTypes()
+        var fields = typeof(AvatarResponse).Assembly.GetTypes()
             .Where(type => typeof(IMessage).IsAssignableFrom(type) && type.GetProperty("Descriptor", BindingFlags.Public | BindingFlags.Static) != null)
             .Select(type => (Google.Protobuf.Reflection.MessageDescriptor)type.GetProperty("Descriptor", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!)
             .SelectMany(message => message.Fields.InDeclarationOrder().Select(field => (message.FullName, field.Name)))
             .Where(field => field.Name.EndsWith("verification_token", StringComparison.OrdinalIgnoreCase) || field.Name.EndsWith("reset_token", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
-        Assert.Equal(new[] { ("oasis.web4.RegisterAvatarResponse", "verification_token") }, fields);
+        Assert.Equal(new[] { ("oasis.web4.AvatarMessage", "verification_token") }, fields);
     }
 
-    /// <summary>Every other avatar response (load, search, update, authenticate and the rest) leaves the token out.</summary>
+    /// <summary>
+    /// The JSON contract keeps the password hash and reset token out of every avatar response. The verification token is
+    /// not in that list because AvatarManager hides it from every avatar it returns (see AvatarAuthDetailsReplyTests); the
+    /// register route is the one caller that asks for it, so it travels in the avatar's own property.
+    /// </summary>
     [Fact]
-    public void OtherAvatarResponsesNeverIncludeTheToken()
+    public void TheJsonContractStripsThePasswordAndResetTokenButNotTheVerificationToken()
     {
         var avatar = new CoreAvatar
         {
@@ -175,26 +175,47 @@ public sealed class RegisterVerificationTokenTests
         foreach (var json in new[] { single, list, concrete })
         {
             Assert.Contains("holder@example.org", json);
-            Assert.DoesNotContain("stored-verification-token", json);
             Assert.DoesNotContain("stored-reset-token", json);
             Assert.DoesNotContain("stored-password-hash", json);
-            Assert.DoesNotContain("verificationToken", json, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("stored-verification-token", json);
         }
     }
 
-    /// <summary>A registration payload with no token writes no <c>verificationToken</c> key at all, and never the avatar's own.</summary>
-    [Fact]
-    public void RegistrationPayloadWritesOnlyItsOwnToken()
+    /// <summary>
+    /// The registration reply is Core's own hidden copy: the token is shown on it only for a caller who may have it, and a
+    /// caller who may not, when Core kept the token because no email went out, is told the email was not sent.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RegistrationReplyShowsTheTokenOnlyToACallerWhoMayHaveIt(bool callerMayReceiveToken)
     {
-        var avatar = new CoreAvatar { Id = Guid.NewGuid(), Username = "new", VerificationToken = "core-kept-token", AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
-        var withheld = RegisteredAvatar.From(new OASISResult<IAvatar>(avatar) { IsSaved = true }, callerMayReceiveToken: false);
-        string json = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(withheld), ApiJson());
+        IAvatar? stored = null;
+        var (reply, original) = await WithRegistrationFixture(true, false, null, avatar => stored = avatar, () =>
+        {
+            var manager = (AvatarManager)typeof(Program).GetField("_avatarManager", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            var avatar = new CoreAvatar { Id = Guid.NewGuid(), Username = "new", Password = "stored-password-hash", VerificationToken = "core-kept-token", AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
+            var registration = new OASISResult<IAvatar>(avatar) { IsSaved = true, Message = "Core: the verification token is in the result." };
+            return Task.FromResult((Services.ProgrammaticVerificationPolicy.RegistrationReply(manager, registration, callerMayReceiveToken), avatar));
+        });
 
-        Assert.Null(avatar.VerificationToken);
-        Assert.Equal(RegisteredAvatar.EmailNotSentMessage, withheld.Message);
-        Assert.DoesNotContain("core-kept-token", json);
-        Assert.DoesNotContain("verificationToken", json, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(avatar.Id.ToString(), JsonNode.Parse(json)!["result"]!["result"]!["id"]!.GetValue<string>());
+        Assert.Null(reply.Result.Password);
+        Assert.Equal("core-kept-token", original.VerificationToken);   // the avatar Core holds is never changed
+        string json = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(reply), ApiJson());
+        if (callerMayReceiveToken)
+        {
+            Assert.Equal("core-kept-token", reply.Result.VerificationToken);
+            Assert.Equal("Core: the verification token is in the result.", reply.Message);
+        }
+        else
+        {
+            Assert.Null(reply.Result.VerificationToken);
+            Assert.Equal(Services.ProgrammaticVerificationPolicy.EmailNotSentMessage, reply.Message);
+            Assert.DoesNotContain("core-kept-token", json);
+            Assert.DoesNotContain("verificationToken", json, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.DoesNotContain("stored-password-hash", json);
+        Assert.Equal(original.Id.ToString(), JsonNode.Parse(json)!["result"]!["result"]!["id"]!.GetValue<string>());
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────────────────────────────────────────

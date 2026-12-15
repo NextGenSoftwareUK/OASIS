@@ -383,7 +383,7 @@ Authorization: Bearer YOUR_TOKEN
 
 The gRPC `Register` call follows the same rule, including the Wizard case, and reads the same operator switch. Server-internal sandbox registrations are unaffected.
 
-**What you get back.** The register response carries the new avatar's `verificationToken` only when the caller may verify it without the emailed link: a **Wizard** caller, or a request whose `suppressVerificationEmail` was honoured as above. It sits next to the avatar's fields, at `result.result.verificationToken`:
+**What you get back.** The register response carries the new avatar's `verificationToken` only when the caller may verify it without the emailed link: a **Wizard** caller, or a request whose `suppressVerificationEmail` was honoured as above. It is the avatar's own `verificationToken` property, at `result.result.verificationToken` (the same property every avatar has; the API hides it, together with the password hash, refresh tokens and wallet private keys, from every avatar it returns except this one case):
 
 ```json
 {
@@ -401,7 +401,7 @@ The gRPC `Register` call follows the same rule, including the Wizard case, and r
 }
 ```
 
-(Avatar fields shortened.) In every other case the key is left out: the avatar verifies through the emailed link. If the server could not send that email, the response `message` says so (and still carries no token). The token is never written in any other avatar response (load, search, update, authenticate and the rest). In gRPC, `Register` returns `RegisterAvatarResponse`, whose `verification_token` (field 4) follows the same rule; fields 1 to 3 are the same as `AvatarResponse`. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
+(Avatar fields shortened.) In every other case the key is left out: the avatar verifies through the emailed link. If the server could not send that email, the response `message` says so (and still carries no token). The token is never written in any other avatar response (load, search, update, authenticate and the rest). In gRPC, `Register` returns an `AvatarResponse` like every other avatar call; the token is the avatar's own `verification_token` field (field 13 of `AvatarMessage`), which follows the same rule and is empty in every other response. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
 
 **Worked example: creating many test accounts (PIPER does this).** PIPER creates test staff accounts for each role so its admin screens can be tested without mailboxes. On the dev server:
 

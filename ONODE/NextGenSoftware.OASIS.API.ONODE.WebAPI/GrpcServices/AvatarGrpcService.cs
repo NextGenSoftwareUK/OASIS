@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             _configuration = configuration;
         }
 
-        public override async Task<RegisterAvatarResponse> Register(RegisterAvatarRequest request, ServerCallContext context)
+        public override async Task<AvatarResponse> Register(RegisterAvatarRequest request, ServerCallContext context)
         {
             try
             {
@@ -47,21 +47,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                     callerIsWizard: callerIsWizard,
                     suppressVerificationEmail: suppressVerificationEmail);
 
-                var registered = Models.Avatar.RegisteredAvatar.From(result,
+                // The same reply as REST: the token is in the avatar's own verification_token only when the caller may have it.
+                var registered = Services.ProgrammaticVerificationPolicy.RegistrationReply(AvatarManager, result,
                     Services.ProgrammaticVerificationPolicy.MayReceiveVerificationToken(callerIsWizard, suppressVerificationEmail));
 
                 return registered.IsError || registered.Result == null
-                    ? new RegisterAvatarResponse { IsError = true, Message = registered.Message ?? string.Empty }
-                    : new RegisterAvatarResponse
-                    {
-                        Message = registered.Message ?? string.Empty,
-                        Avatar = MapAvatar(registered.Result.Avatar),
-                        VerificationToken = registered.Result.VerificationToken ?? string.Empty
-                    };
+                    ? new AvatarResponse { IsError = true, Message = registered.Message ?? string.Empty }
+                    : new AvatarResponse { Message = registered.Message ?? string.Empty, Avatar = MapAvatar(registered.Result) };
             }
             catch (Exception ex)
             {
-                return new RegisterAvatarResponse { IsError = true, Message = ex.Message };
+                return new AvatarResponse { IsError = true, Message = ex.Message };
             }
         }
 
@@ -84,7 +80,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 {
                     Avatar = MapAvatar(result.Result),
                     JwtToken = result.Result?.JwtToken ?? string.Empty,
-                    RefreshToken = result.Result?.RefreshTokens?.LastOrDefault()?.Token ?? string.Empty
+                    RefreshToken = result.Result?.RefreshToken ?? string.Empty
                 };
             }
             catch (Exception ex)
@@ -315,7 +311,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 CreatedDate = avatar.CreatedDate != default
                     ? Timestamp.FromDateTime(avatar.CreatedDate.ToUniversalTime()) : null,
                 ModifiedDate = avatar.ModifiedDate != default
-                    ? Timestamp.FromDateTime(avatar.ModifiedDate.ToUniversalTime()) : null
+                    ? Timestamp.FromDateTime(avatar.ModifiedDate.ToUniversalTime()) : null,
+                // Core hides the token from every avatar it returns, so only the register reply can carry one.
+                VerificationToken = avatar.VerificationToken ?? string.Empty
             };
         }
 
