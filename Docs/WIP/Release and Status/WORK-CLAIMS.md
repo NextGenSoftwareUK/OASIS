@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Repair and verify canonical WEB6 sandbox npm Usage examples | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:50:45.010Z | IN PROGRESS. Compare each displayed snippet to the published package and make each example runnable from the documented setup. |
 | Expand real STARNET type round trips and dated smoke evidence | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (OASIS and STARNET) | 2026-12-15T04:50:37.527Z | IN PROGRESS. Preserve the original smoke entry point and verify every write with exact-ID readback and cleanup. |
 | Establish isolated WEB4 and WEB6 browser acceptance configuration | WEB6 sandbox track 10 | local: Nova (GPT) | work/nova-track10 | 2026-12-15T04:48:54.653Z | IN PROGRESS. Verify isolation and fixture lifecycle for authenticated breadth tests. Coordinate catalogue and entitlement dependencies with Mike and Sandy. |
 | Fix WEB6 sandbox favicon request on page startup | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:47:02.141Z | IN PROGRESS. d3694f2 fixes the implicit favicon 404; all four local browser checks passed, pinned CI 49465870261 queued. |
