@@ -8016,6 +8016,12 @@ const limits = () => ({
             browser_command = ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')]
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
+            if browser_env.get('OASIS_SANDBOX_UI_MATRIX') == 'true':
+                test_root = Path(sandbox_site) / 'tests' / 'e2e'
+                runtime = Path(browser_env['OASIS_PROFILE_BROWSER_RUNTIME'])
+                browser_command = ['node', str(runtime / 'node_modules/@playwright/test/cli.js'), 'test',
+                                   '--config', str(test_root / 'playwright.config.cjs'),
+                                   '--output', str(Path(browser_env['OASIS_SANDBOX_UI_SCREENSHOTS']).parent / 'web4-test-results')]
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
             if ask_browser:
                 from owned_sandbox_ask import start_web6

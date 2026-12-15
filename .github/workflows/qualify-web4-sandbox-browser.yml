@@ -206,7 +206,7 @@ jobs:
           expected="$(node -p "require(process.argv[1]).integrity" "$pin")"
           actual="$(npm view "playwright-core@$version" dist.integrity --registry https://registry.npmjs.org --cache "$runtime/cache")"
           test "$actual" = "$expected"
-          npm install --prefix "$runtime" --cache "$runtime/cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version" axe-core@4.10.3
+          npm install --prefix "$runtime" --cache "$runtime/cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version" "@playwright/test@$version"@4.10.3
           if [[ "$UI_MATRIX" == true ]]; then
             PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/oasis-sandbox-runtime/browsers" node "$runtime/node_modules/playwright-core/cli.js" install --with-deps "$PLAYWRIGHT_ENGINE"
           fi
@@ -244,10 +244,11 @@ jobs:
         env:
           OASIS_RESERVOIR_REFERENCE_ROOT: ${{ github.workspace }}/sandy-reservoir-reference
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
+          NODE_PATH: ${{ runner.temp }}/oasis-sandbox-runtime/node_modules
+          UI_SCENARIO: ${{ matrix.candidate }}
           OASIS_SANDBOX_UI_MATRIX: ${{ inputs.ui_matrix }}
           OASIS_SANDBOX_UI_ENGINE: ${{ matrix.engine }}
           OASIS_SANDBOX_UI_SIZE: ${{ matrix.size }}
-          UI_BASELINES: ${{ github.workspace }}/Scripts/TestHosts/Baselines/web4/${{ matrix.candidate }}/${{ matrix.engine }}/${{ matrix.size }}
           OASIS_SANDBOX_UI_SCREENSHOTS: ${{ runner.temp }}/oasis-web4-ui-screenshots
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/oasis-sandbox-runtime/browsers
           OASIS_PROFILE_BROWSER_RUNTIME: ${{ runner.temp }}/oasis-sandbox-runtime
@@ -271,7 +272,7 @@ jobs:
           target=Scripts/TestHosts
           mkdir -p "$target/Fixtures"
           cp "$source"/{qualify_web4_full_package,qualify_web4_combined_startup,owned_docker_resources,owned_web5_startup,owned_overpass_proxy,owned_reservoir_startup,owned_sandbox_ask}.py "$target/"
-          cp "$source/Fixtures/"{sandbox-startup-browser,sandbox-visual-review}.cjs "$target/Fixtures/"
+          cp "$source/Fixtures/sandbox-startup-browser.cjs" "$target/Fixtures/"
           if [[ "$OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS" == "MinIOOASIS" ]]; then
             cp -r "$source/Fixtures/MinioSandboxSeed" "$target/Fixtures/"
           fi
@@ -310,17 +311,17 @@ jobs:
           python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE" "${teaching[@]}"
           python3 -B "$target/qualify_web4_combined_startup.py" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE"
       - uses: actions/upload-artifact@v7
-        if: always() && inputs.ui_matrix
+        if: failure() && inputs.ui_matrix
         with:
           name: web4-review-${{ matrix.candidate }}-${{ matrix.engine }}-${{ matrix.size }}
           path: ${{ runner.temp }}/oasis-web4-ui-screenshots
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Diagnose the reviewed Fhenix public RPC reads
         if: failure() && matrix.candidate == 'integration-fhenix'
         run: python3 -B Scripts/TestHosts/diagnose_fhenix_public_rpc.py
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && !inputs.ui_matrix
         with:
           name: ${{ inputs.ui_matrix && format('owned-web4-{0}-{1}-{2}', matrix.candidate, matrix.engine, matrix.size) || inputs.routing_batch != 'none' && format('owned-web4-sandbox-browser-{0}', matrix.candidate) || 'owned-web4-sandbox-browser' }}
 
@@ -329,7 +330,7 @@ jobs:
             sandbox-api-source/TestResults/Web4CombinedStartup/*.json
             sandbox-api-source/TestResults/Web4CombinedStartup/process.log
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Remove the owned JetStream seed
         if: always() && inputs.nats_seed_run != ''
         run: |
@@ -346,30 +347,3 @@ jobs:
             rm -f -- "$seed/store-qualified.sqlite3" "$seed/archive-qualified.json"
             rmdir -- "$seed"
           fi
-
-  review-gallery:
-    needs: owned-browser
-    if: always() && inputs.ui_matrix
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: web4-review-*
-          path: review-captures
-      - name: Assemble one self-contained review page
-        run: |
-          mkdir -p review-captures
-          python3 Scripts/TestHosts/build_sandbox_review_gallery.py review-captures index.html
-      - uses: actions/upload-artifact@v7
-        id: gallery
-        with:
-          name: web4-review-gallery
-          path: index.html
-          if-no-files-found: error
-      - name: Link review gallery from the CI run
-        env:
-          GALLERY_URL: ${{ steps.gallery.outputs.artifact-url }}
-        run: printf '[Download the screenshot review gallery](%s)\n' "$GALLERY_URL" >> "$GITHUB_STEP_SUMMARY"

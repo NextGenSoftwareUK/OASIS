@@ -16,9 +16,9 @@ Last updated: 2026-12-02
 | 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | 11380/12210 done (static audit plus official citations) (254 providers; work/provider-methods-batch, 7 December); 573 of the 830 open are written and held out of done until CI proves them. Earlier figures were higher because the audit counted refusal-only bodies as implemented and missed tuple-returning methods; both fixed and covered by a test; once PRs 554 and 561 merge (Zapper, Galadriel, LensV2, Defender retired) the figure is 11248/11976: methods leave the total, not progress; e2e tests passed in CI 12/11909 (Flow x4 incl. FLOW send, Connext x4, ChainLink x2, Waku SaveHolons on nwaku, ThreeFold zdb backend round trip on 0-db) | `Docs/Devs/Provider-Completeness-Matrix.md` |
 | 7 | TestHarness full pass | TestHarness | 121/145 | TestHarness work log |
 | 9 | WEB4 CQL sandbox: every provider end to end (API, browser, original-owner private paired browser, replica) | Sandy (GPT) | 196/226 historically qualified. Expanded browser routing verified for 176/226 historical providers and 5 additional provider identities. The historical roster has 190/226 typed CQL, 95/226 browser SQL and 17/226 real WEB6 Ask proofs. 17/226 have receipts across all browser categories, including 4/226 with native routing and 13/226 with routing on private snapshots. The complete same-record browser journey is verified for 3/226. [Live routing and query verification](WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) | `Docs/WIP/COSMIC ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md` |
-| 10 | WEB6 sandbox end-to-end audit and fixes across every screen and action, with desktop and mobile browser CI | Nova (GPT) | 0/73 | [WEB6 sandbox E2E work log](WIP/Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md) |
+| 10 | WEB6 sandbox end-to-end audit and fixes across every screen and action, with desktop and mobile browser CI | Sage (GPT) | 0/79 | [WEB6 sandbox E2E work log](WIP/Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md) |
 | 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
-| 11 | STARNET store end-to-end audit and fixes | Lumen (GPT) | 0/464 (isolated CI queued) | [STARNET store E2E work log](WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md) |
+| 11 | STARNET store end-to-end audit and fixes | Lumen (GPT) | 0/464 (nine-project isolated CI queued) | [STARNET store E2E work log](WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md) |
 
 ## Blocked on David
 
@@ -301,3 +301,16 @@ The table below says whether each provider appears in each track's detail docume
 | ZkSyncSSOOASIS | yes | **no** | yes | yes |
 | deBridgeOASIS | yes | **no** | yes | **no** |
 | zkPassOASIS | yes | **no** | yes | **no** |
+
+## Track 9 WEB4 sandbox UI checklist
+
+Screens done 0/6. Each item requires real-backend action coverage, all nine browser and viewport combinations, approved baselines and its approved gallery entry. Sandy (GPT)
+
+- [ ] HyperDrive Live
+- [ ] CQL Playground
+- [ ] Failover and Replication
+- [ ] Import Your Data
+- [ ] COSMIC ORM
+- [ ] Ask Your Data
+
+[UI gallery index](WIP/Testing/UI_GALLERIES.md)
