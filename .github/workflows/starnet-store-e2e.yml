@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '19da6f750d875a08630d6efd3611110771a0ede1' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '8f850b5c865b93f4287e8429bab1620f3a8b542d' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -168,16 +168,38 @@ jobs:
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
         run: python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
-      - name: Link the STARNET review gallery
+      - name: Summarize STARNET qualification and link the review gallery
         if: always()
         run: |
-          echo '[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/blob/work/lumen-track11/tests/e2e/gallery/index.html) (available after approval)' >> "$GITHUB_STEP_SUMMARY"
+          python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import collections, json
+          from pathlib import Path
+
+          print('### STARNET isolated verification\n')
+          results = Path('starnet-source/tests/e2e/test-results')
+          browser = results / 'report.json'
+          if browser.is_file():
+              stats = json.loads(browser.read_text())['stats']
+              print(f"- Playwright — {int(stats['expected'])} passed, {int(stats['unexpected'])} failed, "
+                    f"{int(stats['skipped'])} skipped, {int(stats['flaky'])} flaky.")
+          else:
+              print('- Playwright report was unavailable.')
+          for smoke in sorted(results.glob('smoke-star-*.json')):
+              report = json.loads(smoke.read_text())
+              failed = collections.Counter(row['status'] for row in report['rows']
+                                           if not row['ok'] and type(row['status']) is int)
+              print(f"- API smoke — {int(report['passed'])}/{int(report['total'])} passed.")
+              if failed:
+                  codes = ', '.join(f'HTTP {code}: {count}' for code, count in sorted(failed.items()))
+                  print(f'  Failed checks by recorded HTTP status — {codes}.')
+          print('\n[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/blob/work/lumen-track11/tests/e2e/gallery/index.html) (available after approval)')
+          PY
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: starnet-owned-browser
+          name: starnet-result-diagnostics
           path: |
-            starnet-source/tests/e2e/test-results/
+            starnet-source/tests/e2e/test-results/*.json
             OASIS/TestResults/Web4FullPackage/acknowledged.json
             OASIS/TestResults/Web4FullPackage/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
@@ -186,6 +208,13 @@ jobs:
             OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json
           retention-days: 30
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: starnet-browser-attachments
+          path: starnet-source/tests/e2e/test-results/artifacts/
+          retention-days: 30
+          if-no-files-found: ignore
       - name: Remove owned runner outputs
         if: always()
         run: |
