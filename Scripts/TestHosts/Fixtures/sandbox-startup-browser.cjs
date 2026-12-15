@@ -23,7 +23,18 @@ async function run(tls) {
   assert.equal(api.href, api.origin + '/');
   const siteRoot = await fs.realpath(process.env.OASIS_SANDBOX_SITE_ROOT);
   const runtime = await fs.realpath(process.env.OASIS_PROFILE_BROWSER_RUNTIME);
-  const { chromium } = require(path.join(runtime, 'node_modules/playwright-core'));
+  const playwright = require(path.join(runtime, 'node_modules/playwright-core'));
+  const matrix = process.env.OASIS_SANDBOX_UI_MATRIX === 'true';
+  const engine = process.env.OASIS_SANDBOX_UI_ENGINE || 'chromium';
+  const size = process.env.OASIS_SANDBOX_UI_SIZE || 'desktop';
+  const profiles = { desktop: { width: 1440, height: 900 }, ipad: playwright.devices['iPad (gen 7)'].viewport,
+    pixel7: playwright.devices['Pixel 7'].viewport };
+  assert.ok(['chromium', 'firefox', 'webkit'].includes(engine) && Object.hasOwn(profiles, size));
+  const screenshots = process.env.OASIS_SANDBOX_UI_SCREENSHOTS;
+  if (matrix) {
+    assert.ok(path.isAbsolute(screenshots), 'Use an owned screenshot directory');
+    await fs.mkdir(screenshots, { recursive: true });
+  }
   const html = await fs.readFile(path.join(siteRoot, 'web4-sandbox.html'), 'utf8');
   assert.ok(html.includes("const SANDBOX = '" + developmentOrigin + "';"));
   const publicProfiles = JSON.parse(process.env.OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES || '[]');
@@ -112,9 +123,9 @@ async function run(tls) {
   const title = 'Owned CQL ' + randomUUID();
   let browser;
   try {
-    browser = await chromium.launch({ channel: 'chrome', headless: true });
-    async function session() {
-      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true });
+    browser = await playwright[engine].launch(matrix ? { headless: true } : { channel: 'chrome', headless: true });
+    async function session(review = false) {
+      const context = await browser.newContext({ serviceWorkers: 'block', ignoreHTTPSErrors: true, ...(matrix ? { viewport: profiles[size], hasTouch: size !== 'desktop', isMobile: engine !== 'firefox' && size !== 'desktop' } : {}) });
       await context.route('**/*', route => {
         if (new URL(route.request().url()).origin === origin) return route.continue();
         return route.abort();
@@ -123,7 +134,23 @@ async function run(tls) {
       await page.goto(origin + '/web4-sandbox.html');
       const issued = page.waitForResponse(response => response.url() === origin + '/api/sandbox/session'
         && response.request().method() === 'POST');
-      await page.locator('#demo-btn').click();
+      let release;
+      if (matrix && review) {
+        const pending = new Promise(resolve => { release = resolve; });
+        await page.route(origin + '/api/sandbox/session', async route => {
+          await pending;
+          await route.continue();
+        }, { times: 1 });
+      }
+      try {
+        const button = page.locator('#demo-btn');
+        await button.click();
+        if (release) {
+          await page.locator('#sandbox-wait progress').waitFor({ state: 'visible' });
+          assert.match(await page.locator('#sandbox-wait-message').innerText(), /demo avatar/i);
+          assert.ok(await button.isDisabled(), 'Demo account control must be disabled while waiting');
+        }
+      } finally { release?.(); }
       const reply = await issued;
       assert.equal(reply.status(), 200, 'Owned demo session was not issued');
       const { isError, result } = await reply.json();
@@ -131,6 +158,16 @@ async function run(tls) {
       assert.match(result.id, /^[0-9a-f-]{36}$/i);
       assert.ok((await context.cookies()).some(cookie => cookie.name === 'refreshToken' && cookie.secure && cookie.httpOnly));
       await page.locator('#signout-btn').waitFor({ state: 'visible' });
+      if (matrix && review) {
+        const screens = ['hyperdrive', 'cql', 'failover', 'import', 'cosmic', 'ask'];
+        assert.deepEqual((await page.getByRole('tab').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab))).sort(), [...screens].sort());
+        for (const name of screens) {
+          await page.locator('[data-tab="' + name + '"]').click();
+          await page.locator('#panel-' + name).waitFor({ state: 'visible' });
+          await page.screenshot({ path: path.join(screenshots, name + '.png'), fullPage: true });
+        }
+        await page.locator('[data-tab="hyperdrive"]').click();
+      }
       return { context, page, avatarId: result.id };
     }
     const replicaProviders = ['Neo4jOASIS', 'SQLLiteDBOASIS'];
@@ -441,7 +478,7 @@ async function run(tls) {
       }
     }
 
-    const owner = await session();
+    const owner = await session(true);
     let urbitIds;
     let privateUrbit;
     let coreStorage, nativeGuidFederation;
