@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS;
 public sealed class PinataPublicBlockQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "pinata-public-ipfs-block";
+    internal const string Source = "pinata-public-ipfs-block";
     private const string Root = "QmP4eZj61tDxCmtb6aqSwQsrxRQAN2gwxTEXkTed9TujHh";
     private static readonly HashSet<string> Reviewed = new(StringComparer.Ordinal)
     {
@@ -81,10 +81,49 @@ public sealed class PinataPublicBlockQuerySource : KeyValueStorageProviderBase, 
         backend.Dispose();
     }
 
+    internal const string Gateway = "https://gateway.pinata.cloud";
+    private const string RawBlockMediaType = "application/vnd.ipld.raw";
+    private const int MaximumBlockBytes = 512 * 1024;
+
+    internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+    {
+        if (handler is null)
+        {
+            var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+            transport.UseCookies = false;
+            handler = transport;
+        }
+        return new HttpClient(handler);
+    }
+
+    internal static async Task<NativeRecord> ReadBlockAsync(HttpClient client, Cid block, CancellationToken token)
+    {
+        var cid = block.Encode();
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{Gateway}/ipfs/{cid}?format=raw");
+        request.Headers.Accept.ParseAdd(RawBlockMediaType);
+        request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentType?.MediaType != RawBlockMediaType)
+            throw new InvalidDataException("Pinata must return the requested IPFS raw block representation.");
+
+        await response.Content.LoadIntoBufferAsync(MaximumBlockBytes, token);
+        var bytes = await response.Content.ReadAsByteArrayAsync(token);
+        if (bytes.Length == 0 || !block.Hash.Matches(bytes))
+            throw new InvalidDataException("The Pinata block bytes differ from the requested CID.");
+
+        return new NativeRecord(Source, cid, new Dictionary<string, object>
+        {
+            ["name"] = cid,
+            ["PinataCid"] = cid,
+            ["PinataBlockBytes"] = bytes.Length,
+            ["PinataBlockSha256"] = Convert.ToHexStringLower(block.Hash.Digest),
+            ["PinataBlockCodec"] = block.ContentType
+        });
+    }
+
     private sealed class BlockBackend : IKeyValueBackend, IDisposable
     {
-        private const string RawBlockMediaType = "application/vnd.ipld.raw";
-        private const int MaximumBlockBytes = 512 * 1024;
         private readonly Guid owner;
         private readonly Dictionary<Guid, Cid> blocks;
         private readonly HttpClient client;
@@ -93,13 +132,7 @@ public sealed class PinataPublicBlockQuerySource : KeyValueStorageProviderBase, 
         {
             this.owner = owner;
             blocks = Reviewed.ToDictionary(value => LogicalId(owner, value), Cid.Decode);
-            if (handler is null)
-            {
-                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-                transport.UseCookies = false;
-                handler = transport;
-            }
-            client = new HttpClient(handler);
+            client = CreateReadClient(handler);
         }
 
         public async Task<string> ReadAsync(Guid id, CancellationToken token)
@@ -107,28 +140,8 @@ public sealed class PinataPublicBlockQuerySource : KeyValueStorageProviderBase, 
             if (!blocks.TryGetValue(id, out var block))
                 throw new InvalidDataException("The selected ID is outside the reviewed Pinata block catalogue.");
 
-            var cid = block.Encode();
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://gateway.pinata.cloud/ipfs/{cid}?format=raw");
-            request.Headers.Accept.ParseAdd(RawBlockMediaType);
-            request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentType?.MediaType != RawBlockMediaType)
-                throw new InvalidDataException("Pinata must return the requested IPFS raw block representation.");
-
-            await response.Content.LoadIntoBufferAsync(MaximumBlockBytes, token);
-            var bytes = await response.Content.ReadAsByteArrayAsync(token);
-            if (bytes.Length == 0 || !block.Hash.Matches(bytes))
-                throw new InvalidDataException("The Pinata block bytes differ from the requested CID.");
-
-            var record = new NativeRecord(Source, cid, new Dictionary<string, object>
-            {
-                ["name"] = cid,
-                ["PinataCid"] = cid,
-                ["PinataBlockBytes"] = bytes.Length,
-                ["PinataBlockSha256"] = Convert.ToHexStringLower(block.Hash.Digest),
-                ["PinataBlockCodec"] = block.ContentType
-            });
+            var record = await ReadBlockAsync(client, block, token);
+            var cid = record.NativeKey;
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.PinataOASIS, record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var holon = mapped.Result;

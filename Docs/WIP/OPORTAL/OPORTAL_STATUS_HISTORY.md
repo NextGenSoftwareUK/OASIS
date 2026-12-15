@@ -1,5 +1,62 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+
+## 14 December 2026 — Founders test orders and Sandboxes
+
+Mike (GPT) verified both Founder payments in Stripe test mode. Issuance stopped at WEB4 service authentication before either activation link was sent. Four new Sandbox links passed on hosted dev. Breadth **2358/2373**, release checklist **19/24**. [Founders evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) · [Sandboxes evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
+
+## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
+
+Mike (GPT) ran one David-approved catalogue publish through dev OPORTAL. Validation passed. Atlas returned Mongo command code 8000 during write observation, before commit. A refresh confirmed the original version stayed active. The scoped command-name diagnostic is qualifying against an owned real Mongo replica set. Inventory remains **2354/2369** and the release checklist **19/24**. [Hosted evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49214090794)
+
+## 2026-12-13 — Five hosted companion links verified
+
+All four deployed companion clients signed in to dev WEB4 and displayed the same numeric Karma balance. The five exact links opened their intended apps from shipping OPORTAL dev. Breadth is **2354/2369** and the roadmap is **19/24**. [Hosted companion evidence](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
+
+## 2026-12-13 — Fixed portal preview build inputs and identified Founder Redis authentication failure
+
+OPORTAL dev `4c282dd` keeps the endpoint-drift script and its allowlist in Vercel’s build input. A clean checkout filtered by the updated ignore rules passed installation and the full build. Vercel blocked automatic deployment because it could not match the commit author email to a GitHub account. A manual Preview redeploy is awaiting Vercel identity verification. [Deployment](https://vercel.com/oasis-team/oportal/HDEyBhDKadHAXXwE245dvnQkEsxp)
+
+13 December 2026, Mike (GPT). The active Founders dev Vercel deployment `48CEaspz62JVXEbg8kXDbTdZ39X7` uses Founders source `2f3f0d9`. Its runtime logs report Redis `WRONGPASS invalid username-password pair`, including calls to `/api/sendEmail`. The dev project lists no marketplace storage integration. Update the deployment secret with the current credential for the approved isolated Redis instance, then verify the config route returns HTTP 200 before issuing fixtures. [Runtime logs](https://vercel.com/oasis-team/nft-founders-landing-page-dev/logs?deploymentIds=dpl_48CEaspz62JVXEbg8kXDbTdZ39X7) Breadth is **2349/2369** and the roadmap is **19/24**.
+
+## 2026-12-13 — Developer Contact opened the correct Outlook draft
+
+13 December 2026, Mike (GPT). In regular Windows Edge, the shipping development Developer Portal at `/developer` opened Microsoft Outlook when I clicked the exact footer Contact control. Outlook opened a new unsent compose window. Its recipient chip showed NextGen World Enquiries, and its contact card showed `enquiries@nextgenworld.co.uk`. The subject and body were empty. I closed the compose window without sending. This completes one device handoff. Breadth is **2349/2369** and the roadmap is **19/24**. [Device evidence](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md)
+
+## 2026-12-13 — Founder dev still cannot connect to Redis
+
+Founder dev source `2f3f0d9` already routes its public configuration, activation and resend through the reconnecting Redis client. Its public dev configuration still returns HTTP 503 with a Redis connection error. Restore and verify the isolated dev deployment’s `REDIS_URL` and service connectivity before issuing fresh and expired activation fixtures. OPORTAL dev still serves the activation page without the keyboard fix. Vercel returned HTTP 403 for the OASIS team, and GitHub reported zero self-hosted runners available to the portal repository. Breadth is **2348/2369** and the roadmap is **19/24**.
+
+## 2026-12-13 — GitHub rejected portal checks before runner assignment
+
+GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059) All 52 checks passed locally on Node 22. Breadth is **2348/2369** and the roadmap is **19/24**.
+
+Development contains the reviewed native WEB6 catalogue verifier in `68c69321d3` and the reviewed native WEB5 Our World verifier in `64ac3abc5b`. Those scoped merges carry the applicable changes from the original branches, whose histories also contain other work.
+
+## 2026-12-13 — Founder activation keyboard fix verified locally
+
+OPORTAL dev `2831491` restricts Enter submission to the password fields and respects the disabled Activate button. Headless Edge verified the exact committed file on loopback, and all 52 normal portal checks passed locally on Node 22. The Vercel preview failed, and hosted dev still serves the previous page. The Founders API returns HTTP 503 from its Redis-backed configuration. Hosted activation and resend remain open. Breadth is **2348/2369** and the roadmap is **19/24**. [Evidence](Evidence/OPORTAL_HOSTED_FOUNDER_ACTIVATION_DRAFTS_2026-12-06.md)
+
+## 2026-12-13 — Normal Mongo integration passed after fixture correction
+
+The normal Development run passed the OPORTAL merge’s MongoDB integration job. The standalone job excludes the replica-set-only name-claim tests, which remain in the dedicated native workflow. Security Scan, Solution Integrity, Weaviate and Qdrant still failed in that run. The portal remains **2348/2369** and the roadmap remains **19/24**. [Normal CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49070803219)
+
+## 2026-12-12 — Scoped Subscription Admin verifier passed
+
+The shipping browser submitted the exact publish reason, activated the isolated WEB6 catalogue and matched the refreshed editor with an independent Mongo-backed API read. Hosted activation is open. Breadth is **2348/2369** and the roadmap is **19/24**. [Scoped integration CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965055870)
+
+## 2026-12-12 — Both Our World menus passed after the Development merge
+
+A signed-in browser opened the default and grouped Our World links. Both displayed the exact published game record read from isolated WEB5. The grouped menu waited for the signed-in dashboard and its nested submenu before the click. Breadth is **2348/2369** and the roadmap is **19/24**. [Merged-branch CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48964262522)
+
+## 2026-12-12 — Reran merged Subscription Admin and Our World
+
+Subscription Admin submitted the exact publish reason, activated the new catalogue and read it back through real WEB6 on isolated Mongo. Hosted activation is open. The Our World shipping browser rerun failed and both menu checks returned to pending. Breadth is **2346/2369** and the roadmap is **19/24**. [Subscription Admin CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166787) [Our World CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48945166942)
+
+## 2026-12-06 — Hosted app overage consent passed
+
+The shipping app-owner Usage panel saved bound consent and the USD 0.50 cap. WEB4 readback verified the saved policy. The browser restored disabled overages, then admin cleanup disabled the app and removed the owner. No statements or charges. Breadth is **2348/2369**. [Hosted evidence](Evidence/OPORTAL_HOSTED_APP_OVERAGE_CONSENT_2026-12-06.md)
+
 ## 2026-12-06 — Hosted personal overage consent and companion readiness
 
 The shipping Usage page saved bound personal consent and the USD 0.50 cap, then restored disabled future overages with no charges or statements. The four companion builds passed sign-in through real dev WEB4 and are on review branches. Companion live deployment is open. Breadth is **2347/2369** and roadmap is **19/24**. [Billing receipt](Evidence/OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md)

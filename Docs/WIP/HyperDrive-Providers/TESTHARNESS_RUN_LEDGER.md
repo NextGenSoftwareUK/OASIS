@@ -95,7 +95,7 @@ or server with a local fixture in the repository now runs.
    it needs a real BigQuery account.
 3. Rows that need accounts or keys: `HARNESS-PROVIDER-ACCOUNTS-2026-12-01` and `PROVIDER-API-KEYS-2026-11-30` in
    ACTIONS-FOR-DAVID.
-4. Fhenix, Ronin and ImmutableZkEVM have no TestHarness project.
+4. Done, 7 December 2026 (Tess (Claude)): Fhenix, Ronin and ImmutableZkEVM now have TestHarness projects that run a round trip on the local Anvil chain in the EVM job.
 5. The legacy (V1) `EthereumOASIS` and `ArbitrumOASIS` constructors use an older contract layout and are not covered;
    their harness round trips use the HyperDrive V2 `_Web3Core` providers.
 

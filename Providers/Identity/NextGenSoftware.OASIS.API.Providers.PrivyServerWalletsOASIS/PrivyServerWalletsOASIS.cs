@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
     {
         private readonly HttpClient _http;
         private readonly string _appId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public PrivyServerWalletsOASIS(string appId = "", string appSecret = "", Uri apiBaseAddress = null)
         {

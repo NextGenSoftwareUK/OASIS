@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-label="npm downloads per week"><style>
+svg{--bg:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e6e6e6;--s1:#257de0;--s2:#f47230;--neg:#ec4647}
+@media (prefers-color-scheme:dark){svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}}
+text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink2)}
+.t{font-size:15px;font-weight:600;fill:var(--ink)}.v{fill:var(--ink)}.g{stroke:var(--grid);stroke-width:1}
+</style><rect width="900" height="340" style="fill:var(--bg)"/><text class="t" x="16" y="26">npm downloads per week</text><text x="16" y="45">Weeks end on the last full day. NuGet joins once it has four weeks of daily snapshots.</text>
+<line class="g" x1="60" x2="880" y1="300.0" y2="300.0"/><text x="54" y="304.0" text-anchor="end">0</text>
+<line class="g" x1="60" x2="880" y1="247.5" y2="247.5"/><text x="54" y="251.5" text-anchor="end">2,000</text>
+<line class="g" x1="60" x2="880" y1="195.0" y2="195.0"/><text x="54" y="199.0" text-anchor="end">4,000</text>
+<line class="g" x1="60" x2="880" y1="142.5" y2="142.5"/><text x="54" y="146.5" text-anchor="end">6,000</text>
+<line class="g" x1="60" x2="880" y1="90.0" y2="90.0"/><text x="54" y="94.0" text-anchor="end">8,000</text>
+<path d="M65.8,300V110.5Q65.8,106.5 69.8,106.5H85.8Q89.8,106.5 89.8,110.5V300Z" style="fill:var(--s1)"><title>week to 2026-07-12: 7,371</title></path>
+<text x="77.8" y="318" text-anchor="middle">12 Jul</text>
+<path d="M101.5,300V277.7Q101.5,273.7 105.5,273.7H121.5Q125.5,273.7 125.5,277.7V300Z" style="fill:var(--s1)"><title>week to 2026-07-19: 1,001</title></path>
+<path d="M137.1,300V293.7Q137.1,289.7 141.1,289.7H157.1Q161.1,289.7 161.1,293.7V300Z" style="fill:var(--s1)"><title>week to 2026-07-26: 394</title></path>
+<path d="M172.8,300V296.5Q172.8,293.0 176.3,293.0H193.3Q196.8,293.0 196.8,296.5V300Z" style="fill:var(--s1)"><title>week to 2026-08-02: 268</title></path>
+<path d="M208.4,300V296.7Q208.4,293.4 211.7,293.4H229.1Q232.4,293.4 232.4,296.7V300Z" style="fill:var(--s1)"><title>week to 2026-08-09: 251</title></path>
+<text x="220.4" y="318" text-anchor="middle">09 Aug</text>
+<path d="M244.1,300V296.6Q244.1,293.2 247.5,293.2H264.7Q268.1,293.2 268.1,296.6V300Z" style="fill:var(--s1)"><title>week to 2026-08-16: 259</title></path>
+<path d="M279.7,300V295.8Q279.7,291.8 283.7,291.8H299.7Q303.7,291.8 303.7,295.8V300Z" style="fill:var(--s1)"><title>week to 2026-08-23: 313</title></path>
+<path d="M315.4,300V296.5Q315.4,293.0 318.9,293.0H335.9Q339.4,293.0 339.4,296.5V300Z" style="fill:var(--s1)"><title>week to 2026-08-30: 267</title></path>
+<path d="M351.0,300V290.0Q351.0,286.0 355.0,286.0H371.0Q375.0,286.0 375.0,290.0V300Z" style="fill:var(--s1)"><title>week to 2026-09-06: 533</title></path>
+<text x="363.0" y="318" text-anchor="middle">06 Sep</text>
+<path d="M386.7,300V296.4Q386.7,292.7 390.3,292.7H407.1Q410.7,292.7 410.7,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-09-13: 277</title></path>
+<path d="M422.3,300V296.4Q422.3,292.9 425.9,292.9H442.8Q446.3,292.9 446.3,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-09-20: 271</title></path>
+<path d="M458.0,300V295.3Q458.0,291.3 462.0,291.3H478.0Q482.0,291.3 482.0,295.3V300Z" style="fill:var(--s1)"><title>week to 2026-09-27: 332</title></path>
+<path d="M493.7,300V296.9Q493.7,293.9 496.7,293.9H514.6Q517.7,293.9 517.7,296.9V300Z" style="fill:var(--s1)"><title>week to 2026-10-04: 233</title></path>
+<text x="505.7" y="318" text-anchor="middle">04 Oct</text>
+<path d="M529.3,300V275.3Q529.3,271.3 533.3,271.3H549.3Q553.3,271.3 553.3,275.3V300Z" style="fill:var(--s1)"><title>week to 2026-10-11: 1,093</title></path>
+<path d="M565.0,300V290.8Q565.0,286.8 569.0,286.8H585.0Q589.0,286.8 589.0,290.8V300Z" style="fill:var(--s1)"><title>week to 2026-10-18: 504</title></path>
+<path d="M600.6,300V293.5Q600.6,289.5 604.6,289.5H620.6Q624.6,289.5 624.6,293.5V300Z" style="fill:var(--s1)"><title>week to 2026-10-25: 400</title></path>
+<path d="M636.3,300V248.5Q636.3,244.5 640.3,244.5H656.3Q660.3,244.5 660.3,248.5V300Z" style="fill:var(--s1)"><title>week to 2026-11-01: 2,113</title></path>
+<text x="648.3" y="318" text-anchor="middle">01 Nov</text>
+<path d="M671.9,300V291.2Q671.9,287.2 675.9,287.2H691.9Q695.9,287.2 695.9,291.2V300Z" style="fill:var(--s1)"><title>week to 2026-11-08: 486</title></path>
+<path d="M707.6,300V294.4Q707.6,290.4 711.6,290.4H727.6Q731.6,290.4 731.6,294.4V300Z" style="fill:var(--s1)"><title>week to 2026-11-15: 366</title></path>
+<path d="M743.2,300V296.0Q743.2,292.0 747.2,292.0H763.2Q767.2,292.0 767.2,296.0V300Z" style="fill:var(--s1)"><title>week to 2026-11-22: 304</title></path>
+<path d="M778.9,300V296.1Q778.9,292.3 782.7,292.3H799.0Q802.9,292.3 802.9,296.1V300Z" style="fill:var(--s1)"><title>week to 2026-11-29: 294</title></path>
+<text x="790.9" y="318" text-anchor="middle">29 Nov</text>
+<path d="M814.5,300V273.4Q814.5,269.4 818.5,269.4H834.5Q838.5,269.4 838.5,273.4V300Z" style="fill:var(--s1)"><title>week to 2026-12-06: 1,167</title></path>
+<path d="M850.2,300V285.3Q850.2,281.3 854.2,281.3H870.2Q874.2,281.3 874.2,285.3V300Z" style="fill:var(--s1)"><title>week to 2026-12-13: 711</title></path>
+<text x="862.2" y="318" text-anchor="middle">13 Dec</text>
+<polyline points="184.8,240.7 220.4,287.4 256.1,292.3 291.7,292.8 327.4,292.8 363.0,291.0 398.7,290.9 434.3,291.2 470.0,290.7 505.7,292.7 541.3,287.3 577.0,285.8 612.6,285.4 648.3,273.0 683.9,277.0 719.6,277.9 755.2,278.5 790.9,290.5 826.5,286.0 862.2,283.8" style="fill:none;stroke:var(--s2);stroke-width:2;stroke-linejoin:round"/>
+<rect x="60" y="60" width="12" height="12" rx="2" style="fill:var(--s1)"/><text x="78" y="71">Week</text><line x1="124" x2="144" y1="66" y2="66" style="stroke:var(--s2);stroke-width:2"/><text x="150" y="71">4-week rolling average</text>
+</svg>

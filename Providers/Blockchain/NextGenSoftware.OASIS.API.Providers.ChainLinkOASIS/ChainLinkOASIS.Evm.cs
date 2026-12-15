@@ -61,6 +61,21 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             _evmPrivateKey = chainPrivateKey;
             _evmStorageContract = storageContractAddress;
             _evm = null;
+            // Avatar and holon records live in the OASIS storage contract; Chainlink itself holds none.
+            _store = new Web3CoreOASISBaseProvider(_rpcEndpoint, chainPrivateKey, storageContractAddress, ParseChainId(_chainId)) { ProviderName = ProviderName, ProviderType = ProviderType };
+        }
+
+        private Web3CoreOASISBaseProvider _store;
+
+        /// <summary>As <see cref="ConfigureEvm(string, string)"/>, for a chain other than the one the provider was created with.</summary>
+        public ChainLinkOASIS ConfigureEvm(string rpcUrl, string chainPrivateKey, string storageContractAddress, BigInteger chainId)
+        {
+            if (string.IsNullOrWhiteSpace(rpcUrl) || string.IsNullOrWhiteSpace(chainPrivateKey) || string.IsNullOrWhiteSpace(storageContractAddress) || chainId <= 0)
+                throw new ArgumentException("An RPC URL, signing key, storage contract address and chain id are required.");
+            _rpcEndpoint = rpcUrl;
+            _chainId = chainId.ToString();
+            ConfigureEvm(chainPrivateKey, storageContractAddress);
+            return this;
         }
 
         private static BigInteger ParseChainId(string chainId)

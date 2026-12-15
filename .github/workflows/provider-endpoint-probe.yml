@@ -24,7 +24,6 @@ jobs:
             https://api.gelato.digital/oracles/1/conversionRate \
             https://api.gelato.digital/tasks/status/0x0000000000000000000000000000000000000000000000000000000000000000 \
             https://api.gelato.digital/relays/v2/relay-chains \
-            https://devnet.galadriel.com \
             https://query.main.net.espresso.network/v0/status/block-height; do
             printf '%s ' "$u"; curl -s -m 25 -o /dev/null -w '%{http_code}\n' "$u" || echo "curl-failed"
           done

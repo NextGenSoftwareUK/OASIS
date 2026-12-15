@@ -16,7 +16,7 @@ public sealed class AWSS3NativeCqlTests
         var url = Required("COSMIC_AWSS3_NATIVE_URL");
         var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
         var client = new Amazon.S3.AmazonS3Client(Required("AWS_ACCESS_KEY_ID"), Required("AWS_SECRET_ACCESS_KEY"),
-            new Amazon.S3.AmazonS3Config { ServiceURL = url, ForcePathStyle = true, AuthenticationRegion = "us-east-1" });
+            new Amazon.S3.AmazonS3Config { ServiceURL = url, ForcePathStyle = true, AuthenticationRegion = "us-east-1", MaxErrorRetry = 0 });
         var provider = new AWSS3OASIS(client, "cosmic-cql", () => (byte[])key.Clone());
         await NativeStorageCqlConformance.RunAsync(provider, Console.Out, deadline.Token);
     }

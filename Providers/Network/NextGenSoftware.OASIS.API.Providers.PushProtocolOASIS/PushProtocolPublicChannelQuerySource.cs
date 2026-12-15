@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS;
 public sealed class PushProtocolPublicChannelQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "push-protocol-public-channel/eip155:1";
+    internal const string Source = "push-protocol-public-channel/eip155:1";
     private const string Probe = "0xb88460bb2696cab9d66013a05dff29a28330689d";
     private static readonly HashSet<string> Reviewed = new(StringComparer.Ordinal)
     {
@@ -80,9 +80,43 @@ public sealed class PushProtocolPublicChannelQuerySource : KeyValueStorageProvid
         backend.Dispose();
     }
 
+    private const string Route = "https://backend.epns.io/apis/v1/channels/eip155:1:";
+
+    internal static async Task<NativeRecord> ReadChannelAsync(HttpClient client, string address, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, Route + address);
+        request.Headers.Accept.ParseAdd("application/json");
+        request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentType?.MediaType != "application/json")
+            throw new InvalidDataException("Push Protocol must return a JSON channel representation.");
+
+        await response.Content.LoadIntoBufferAsync(128 * 1024, token);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token),
+            new JsonDocumentOptions { MaxDepth = 16 });
+        var channel = document.RootElement;
+        var fields = new HashSet<string>(StringComparer.Ordinal);
+        if (channel.ValueKind != JsonValueKind.Object || channel.EnumerateObject().Any(field => !fields.Add(field.Name)))
+            throw new InvalidDataException("Push Protocol must return a unique-field channel object.");
+
+        var name = channel.GetProperty("name").GetString();
+        if (!string.Equals(channel.GetProperty("channel").GetString(), address, StringComparison.OrdinalIgnoreCase) ||
+            name is not { Length: >= 1 and <= 160 } || string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl) ||
+            !channel.GetProperty("verified_status").TryGetInt32(out var verification) || verification is < 0 or > 2)
+            throw new InvalidDataException("Push Protocol must return the exact channel identity and valid public metadata.");
+
+        return new NativeRecord(Source, address, new Dictionary<string, object>
+        {
+            ["name"] = name,
+            ["PushChannelAddress"] = address,
+            ["PushChannelChainId"] = "eip155:1",
+            ["PushChannelVerification"] = verification
+        });
+    }
+
     private sealed class ChannelBackend : IKeyValueBackend, IDisposable
     {
-        private const string Route = "https://backend.epns.io/apis/v1/channels/eip155:1:";
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> channels;
         private readonly HttpClient client;
@@ -106,35 +140,7 @@ public sealed class PushProtocolPublicChannelQuerySource : KeyValueStorageProvid
             if (!channels.TryGetValue(id, out var address))
                 throw new InvalidDataException("The selected ID is outside the reviewed Push Protocol channel catalogue.");
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, Route + address);
-            request.Headers.Accept.ParseAdd("application/json");
-            request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentType?.MediaType != "application/json")
-                throw new InvalidDataException("Push Protocol must return a JSON channel representation.");
-
-            await response.Content.LoadIntoBufferAsync(128 * 1024, token);
-            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token),
-                new JsonDocumentOptions { MaxDepth = 16 });
-            var channel = document.RootElement;
-            var fields = new HashSet<string>(StringComparer.Ordinal);
-            if (channel.ValueKind != JsonValueKind.Object || channel.EnumerateObject().Any(field => !fields.Add(field.Name)))
-                throw new InvalidDataException("Push Protocol must return a unique-field channel object.");
-
-            var name = channel.GetProperty("name").GetString();
-            if (!string.Equals(channel.GetProperty("channel").GetString(), address, StringComparison.OrdinalIgnoreCase) ||
-                name is not { Length: >= 1 and <= 160 } || string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl) ||
-                !channel.GetProperty("verified_status").TryGetInt32(out var verification) || verification is < 0 or > 2)
-                throw new InvalidDataException("Push Protocol must return the exact channel identity and valid public metadata.");
-
-            var record = new NativeRecord(Source, address, new Dictionary<string, object>
-            {
-                ["name"] = name,
-                ["PushChannelAddress"] = address,
-                ["PushChannelChainId"] = "eip155:1",
-                ["PushChannelVerification"] = verification
-            });
+            var record = await ReadChannelAsync(client, address, token);
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.PushProtocolOASIS, record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var row = mapped.Result;

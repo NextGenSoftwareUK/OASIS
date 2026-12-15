@@ -1,11 +1,11 @@
 # Subscriber remaining action coverage
 
-6 December 2026, Mike (GPT). The live inventory contains 66 distinct Subscription actions, with 59 accepted and 7 open. The historical Plans readiness run read the active Free subscription after native authentication. That result is already represented by Read subscription. Signed-in dev Plans and Manage billing both passed in the hosted browser. [Hosted browser evidence](OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md) [Historical Plans readiness](../OPORTAL_PLAN_READINESS_2026-12-01.md) [Exact Plans browser evidence](OPORTAL_NATIVE_SUBSCRIPTION_PLANS_TAB_2026-12-06.md)
+6 December 2026, Mike (GPT). The live inventory contains 66 distinct Subscription actions, with 61 accepted and 5 open. The personal and app overage consent controls passed in hosted dev and both settings were restored. [Personal consent](OPORTAL_HOSTED_PERSONAL_OVERAGE_CONSENT_2026-12-06.md) [App consent](OPORTAL_HOSTED_APP_OVERAGE_CONSENT_2026-12-06.md) The historical Plans readiness run read the active Free subscription after native authentication. That result is already represented by Read subscription. Signed-in dev Plans and Manage billing both passed in the hosted browser. [Hosted browser evidence](OPORTAL_HOSTED_DEV_PLANS_AND_BILLING_2026-12-06.md) [Historical Plans readiness](../OPORTAL_PLAN_READINESS_2026-12-01.md) [Exact Plans browser evidence](OPORTAL_NATIVE_SUBSCRIPTION_PLANS_TAB_2026-12-06.md)
 
 | Open area | Count | Exact actions |
 | --- | ---: | --- |
-| Personal overage authorization and Stripe invoice | 3 | Enable paid overages or update cap and consent · Retry this invoice · View or pay Stripe invoice |
-| App billing authorization and statement collection | 3 | Turn on or update app overage · View app statement invoice (when available) · Retry app invoice (for a recoverable statement) |
+| Personal Stripe Sandbox invoices | 2 | Retry this invoice · View or pay Stripe invoice |
+| App Stripe Sandbox invoices | 2 | View app statement invoice (when available) · Retry app invoice (for a recoverable statement) |
 | Desktop Enterprise mail draft | 1 | Enterprise Contact Sales |
 
 The isolated no-charge and retry runs confirmed the original request identities and empty statements. [Personal billing Retry](OPORTAL_NATIVE_PERSONAL_BILLING_RETRY_2026-12-06.md) [App billing no-charge result](OPORTAL_NATIVE_APP_EMPTY_MONTH_BILLING_2026-12-06.md) [Owner actions](../../Release%20and%20Status/ACTIONS-FOR-DAVID.md)
@@ -20,4 +20,8 @@ The spare Sandbox Bronze avatar also showed US$0.00 incurred and US$0.00 reserve
 
 A third owner-authorized dev avatar also authenticated successfully. The actual WEB4 personal statements and owned-app read routes both returned HTTP 200 with zero rows. Its identity and credentials are omitted. Existing accounts still do not supply any eligible invoice.
 
-The current subscription protocol CI exercises Stripe receipt parsing from supplied JSON and reconciliation against its local test ledger. The Railway helper validates test-mode webhook configuration. Neither path supplies owned personal or app overage invoices for the six shipping browser actions. The ordinary subscription checkout and invoice download receipts cover their own actions.
+The current subscription protocol CI exercises Stripe receipt parsing from supplied JSON and reconciliation against its local test ledger. The Railway helper validates test-mode webhook configuration. Neither path supplies owned personal or app overage invoices for the four remaining shipping invoice actions. The ordinary subscription checkout and invoice download receipts cover their own actions.
+
+13 December 2026, Mike (GPT). Signed-in dev WEB4 returned HTTP 200 with zero personal overage statements and zero active owned billing apps for the approved account. No invoice view or retry could be exercised with this account. No billing action was submitted.
+
+Two additional authorized spare accounts signed in and each returned zero personal overage statements and zero owned billing apps. The third spare did not return a signed-in session. No existing invoice fixture was available among the accounts successfully checked.

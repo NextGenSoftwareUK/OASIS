@@ -70,4 +70,32 @@ public sealed class WakuPublishE2ETests
         Assert.IsFalse(near.IsError, near.Message);
         Assert.IsNotNull(Find(near.Result), "near-me must find the holon at the same location");
     }
+
+    [TestMethod]
+    public async Task PublishedAvatarDetailIsLoadedAndExportedAndImportPublishes()
+    {
+        var provider = new WakuOASIS(Node());
+        Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+        var marker = Guid.NewGuid().ToString("N");
+        var detail = new AvatarDetail { Id = Guid.NewGuid(), Username = "u" + marker, Email = marker + "@example.com" };
+        var saved = await provider.SaveAvatarDetailAsync(detail);
+        Assert.IsFalse(saved.IsError, saved.Message);
+        var imported = new Holon { Id = Guid.NewGuid(), Name = "waku-import-" + marker, CreatedByAvatarId = detail.Id };
+        var import = await provider.ImportAsync(new IHolon[] { imported });
+        Assert.IsFalse(import.IsError, import.Message);
+
+        // The store archives asynchronously.
+        for (var attempt = 0; attempt < 20 && (await provider.LoadAvatarDetailAsync(detail.Id)).IsError; attempt++)
+            await Task.Delay(500);
+
+        Assert.AreEqual(detail.Username, (await provider.LoadAvatarDetailAsync(detail.Id)).Result?.Username);
+        Assert.AreEqual(detail.Id, (await provider.LoadAvatarDetailByEmailAsync(detail.Email)).Result?.Id);
+        Assert.AreEqual(detail.Id, (await provider.LoadAvatarDetailByUsernameAsync(detail.Username)).Result?.Id);
+        Assert.IsTrue((await provider.LoadAllAvatarDetailsAsync()).Result.Any(d => d.Id == detail.Id));
+        foreach (var export in new[] { await provider.ExportAllDataForAvatarByEmailAsync(detail.Email), await provider.ExportAllDataForAvatarByUsernameAsync(detail.Username) })
+        {
+            Assert.IsFalse(export.IsError, export.Message);
+            Assert.IsTrue(export.Result.Any(h => h.Id == imported.Id));
+        }
+    }
 }

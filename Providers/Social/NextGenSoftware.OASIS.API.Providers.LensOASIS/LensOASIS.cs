@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
     /// Writing (creating posts/profiles) requires an EVM wallet signature and is exposed via
     /// CreatePostAsync (returns the typed-data hash for the caller to sign and broadcast).
     ///
-    /// API endpoint: https://api.lens.xyz/graphql (Lens Protocol v2 mainnet)
+    /// API endpoint: https://api.lens.xyz/graphql (Lens Protocol v3 mainnet)
     /// Docs: https://docs.lens.xyz/docs/sdk-overview
     /// </summary>
     public class LensOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
 
         private readonly HttpClient _httpClient;
         private const string GraphQlEndpoint = "https://api.lens.xyz/graphql";
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         /// <param name="accessToken">
         /// Optional Lens Protocol JWT access token for write operations.

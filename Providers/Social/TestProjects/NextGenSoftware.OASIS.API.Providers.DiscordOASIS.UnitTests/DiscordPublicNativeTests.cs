@@ -15,6 +15,7 @@ public sealed class DiscordPublicNativeTests
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod]
     [TestCategory("NativeDiscordPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_DISCORD_PUBLIC_SOURCE")

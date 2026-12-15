@@ -14,7 +14,7 @@ public class S3CompatibleStorageConformanceTests
     public async Task SharedMinioStorageInterface(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_MINIO_STORAGE_CONFORMANCE") != "1")
-            Assert.Inconclusive("Explicit retained MinIO conformance opt-in required.");
+            Assert.Fail("Explicit retained MinIO conformance opt-in required. Set the opt-in and run the NativeEngineFixture category.");
         static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
             ? value : throw new InvalidOperationException($"Missing {name}.");
         var endpoint = Required("OASIS_MINIO_CONFORMANCE_ENDPOINT");
@@ -44,9 +44,6 @@ public class S3CompatibleStorageConformanceTests
         using var provider = new NextGenSoftware.OASIS.API.Providers.AWSS3OASIS.AWSS3OASIS(client, bucket, () => key, "oasis-conformance/");
         var report = await CoreStorageConformance.RunAsync(provider, "AWSS3OASIS-MinIO", "native", synchronous, checkpoint.WriteAsync, expectedDefaultDeletion: "absent");
         Assert.IsTrue(report.Succeeded, report.CurrentCase + ": " + report.FailureType);
-        var after = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket, MaxKeys = 1 });
-        Assert.AreEqual(System.Net.HttpStatusCode.OK, after.HttpStatusCode);
-        Assert.AreEqual(0, after.S3Objects.Count, "Successful fixture cleanup must leave the bucket empty.");
-        Assert.IsFalse(after.IsTruncated);
+        await S3FixtureCleanup.AssertNothingLiveThenEmptyAsync(client, bucket);
     }
 }

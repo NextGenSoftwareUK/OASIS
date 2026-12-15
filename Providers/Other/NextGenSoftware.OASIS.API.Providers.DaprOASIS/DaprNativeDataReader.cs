@@ -150,7 +150,7 @@ public sealed class DaprNativeDataReader : INativeDataQueryProvider
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Dapr application state read timed out.");
         }
         catch (Exception cause) when (cause is ArgumentException or InvalidOperationException or HttpRequestException
-            or JsonException or IOException or FormatException)
+            or JsonException or InvalidDataException or IOException or FormatException)
         {
             return Error<T>("NATIVE_IMPORT_READ_FAILED", "The Dapr application state could not be read.");
         }

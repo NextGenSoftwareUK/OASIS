@@ -50,6 +50,7 @@ jobs:
           repository: NextGenSoftwareUK/OASIS-WEB6
           ref: ${{ steps.pin.outputs.sha }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
           path: web6
 
       - uses: actions/setup-python@v7
@@ -105,6 +106,6 @@ jobs:
           path: dist/
 
       - name: Publish
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist/

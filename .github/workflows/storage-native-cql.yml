@@ -1,4 +1,4 @@
-name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB, Neon, Druid)
+name: Storage native CQL against real engines (LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Tigris, GUN, OrbitDB, Neon, Druid)
 
 on:
   workflow_dispatch:
@@ -57,7 +57,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Upstash, Tigris, GUN, OrbitDB, Neon, Druid]
+        # Upstash is not here: its provider requires the upstash-sync-token that only the hosted service returns on
+        # writes, so no local Redis REST emulator can verify it (see ACTIONS-FOR-DAVID.md).
+        provider: [LanceDB, Milvus, Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo, Pinot, Turso, Neo4j2, Neo4jAura, VercelKV, Tigris, GUN, OrbitDB, Neon, Druid]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -242,14 +244,14 @@ jobs:
               container="$(docker run -d -p 127.0.0.1:17687:7687 -e NEO4J_AUTH="neo4j/$password" neo4j:5)"
               wait_for "docker exec $container cypher-shell -u neo4j -p $password 'RETURN 1'"
               export COSMIC_NEO4J_NATIVE_URL=bolt://127.0.0.1:17687 COSMIC_NEO4J_NATIVE_PASSWORD="$password" ;;
-            VercelKV|Upstash)
+            VercelKV)
               container="$(docker run -d --network host redis:7.4 redis-server --port 16379 --bind 127.0.0.1)"
               wait_for "docker exec $container redis-cli -p 16379 ping"
               rest="$(docker run -d --network host -e SRH_MODE=env -e SRH_TOKEN="$password" -e SRH_PORT=18079 -e SRH_CONNECTION_STRING=redis://127.0.0.1:16379 hiett/serverless-redis-http:latest)"
               container="$container $rest"
-              wait_for "curl -fsS -H 'Authorization: Bearer $password' http://127.0.0.1:18079/ping"
-              export COSMIC_REDIS_REST_URL=http://127.0.0.1:18079 COSMIC_REDIS_REST_TOKEN="$password"
-              export OASIS_UPSTASH_STORAGE_KEY="$(openssl rand -base64 32)" ;;
+              # serverless-redis-http serves commands only as POSTed JSON arrays; it has no /ping route.
+              wait_for "curl -fsS -H 'Authorization: Bearer $password' -H 'Content-Type: application/json' -d '[\"PING\"]' http://127.0.0.1:18079/"
+              export COSMIC_REDIS_REST_URL=http://127.0.0.1:18079 COSMIC_REDIS_REST_TOKEN="$password" ;;
             GUN)
               relay_dir="$PWD/Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.GUNOASIS.IntegrationTests/relay"
               npm ci --prefix "$relay_dir" --no-audit --no-fund

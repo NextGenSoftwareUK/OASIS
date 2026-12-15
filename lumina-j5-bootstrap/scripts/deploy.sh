@@ -154,9 +154,9 @@ show_status() {
     # Service URLs
     echo "Service URLs:"
     echo "  - Lumina J5 API: http://localhost:8080"
-    echo "  - Grafana: http://localhost:3000 (admin/admin123)"
+    echo "  - Grafana: http://localhost:3000 (admin / LUMINA_GRAFANA_ADMIN_PASSWORD from .env)"
     echo "  - Prometheus: http://localhost:9090"
-    echo "  - MinIO: http://localhost:9001 (minioadmin/minioadmin123)"
+    echo "  - MinIO: http://localhost:9001 (minioadmin / LUMINA_MINIO_ROOT_PASSWORD from .env)"
     echo "  - Vault: http://localhost:8200 (root token: root)"
     
     echo ""

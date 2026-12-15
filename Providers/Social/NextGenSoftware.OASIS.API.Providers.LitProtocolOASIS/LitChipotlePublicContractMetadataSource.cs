@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using PType = NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
 
 namespace NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS;
@@ -16,6 +17,8 @@ public sealed class LitChipotlePublicContractMetadataSource : EvmPublicAccountMe
 {
     public const string AddressMetadata = "LitChipotleContractAddress";
     private const string RpcHost = "mainnet.base.org";
+    internal const string NativeSource = "litchipotle-public-accounts:0x2105";
+    internal static readonly Uri Endpoint = new("https://" + RpcHost + "/");
     private sealed record Module(string Role, string Sha256, string Implementation = null, string ImplementationSha256 = null);
 
     // Lit Protocol V3 whitepaper, Table 2.
@@ -38,6 +41,17 @@ public sealed class LitChipotlePublicContractMetadataSource : EvmPublicAccountMe
     public static LitChipotlePublicContractMetadataSource FromJson(string json) => CreateFromJson(json,
         (client, rpc, chain, addresses, owner, ownsClient) => new LitChipotlePublicContractMetadataSource(
             client, rpc, chain, addresses, owner, ownsClient));
+
+    internal static bool IsReviewedAddress(string address) => Modules.ContainsKey(address);
+
+    internal static async Task<IReadOnlyList<NativeRecord>> ReadContractsAsync(HttpClient client,
+        IReadOnlyList<string> addresses, CancellationToken token)
+    {
+        // The backend’s owner participates in holon identity. Raw metadata does not include it.
+        using var backend = new AccountsBackend(client, Endpoint, BaseMainnet.ChainId, addresses,
+            Guid.NewGuid(), ownsClient: false, BaseMainnet);
+        return await backend.ReadNativeRecordsAsync(addresses, token);
+    }
 
     private static Uri RequireOrigin(Uri rpc) => rpc.Host == RpcHost && rpc.IsDefaultPort ? rpc :
         throw new ArgumentException("The official Base mainnet RPC endpoint is required.", nameof(rpc));

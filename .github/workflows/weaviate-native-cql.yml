@@ -7,10 +7,13 @@ on:
       PRIVATE_SUBMODULE_PAT:
         required: true
   push:
-    branches: [Development, work/cosmic-cql-ton-public]
+    branches: [work/cosmic-cql-ton-public, work/mira-track4]
     paths:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateCqlNativeTests.cs"
+      - "Providers/Shared/TestSupport/LinuxMongoDemoEnvironmentTests.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests/WeaviateMongoCqlNativeTests.cs"
+      - "Scripts/TestHosts/run-cosmic-vector-mongo-ci.sh"
       - "Scripts/TestHosts/Create-CosmicWeaviateEnvironment.py"
       - ".github/workflows/weaviate-native-cql.yml"
 
@@ -89,3 +92,5 @@ jobs:
           PY
           done
           test -f "$state/demo-seed.json" && test -f "$state/source-snapshot.json"
+          bash Scripts/TestHosts/run-cosmic-vector-mongo-ci.sh "$project" WeaviateMongoCqlNativeTests
+          test ! -e "$state/mongo.pending.json"

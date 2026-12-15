@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 295" width="900" height="295" role="img" aria-label="All-time downloads over time"><style>
+svg{--bg:#ffffff;--ink:#191919;--ink2:#666666;--grid:#e6e6e6;--s1:#257de0;--s2:#f47230;--neg:#ec4647}
+@media (prefers-color-scheme:dark){svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}}
+text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink2)}
+.t{font-size:15px;font-weight:600;fill:var(--ink)}.v{fill:var(--ink)}.g{stroke:var(--grid);stroke-width:1}
+</style><rect width="900" height="295" style="fill:var(--bg)"/><text class="t" x="16" y="26">All-time downloads over time</text><text x="16" y="45">Each panel has its own scale. NuGet and combined dots are dated snapshots; npm is daily.</text>
+<line class="g" x1="60" x2="290" y1="260.0" y2="260.0"/><text x="54" y="264.0" text-anchor="end">0</text>
+<line class="g" x1="60" x2="290" y1="218.8" y2="218.8"/><text x="54" y="222.8" text-anchor="end">250K</text>
+<line class="g" x1="60" x2="290" y1="177.5" y2="177.5"/><text x="54" y="181.5" text-anchor="end">500K</text>
+<line class="g" x1="60" x2="290" y1="136.2" y2="136.2"/><text x="54" y="140.2" text-anchor="end">750K</text>
+<line class="g" x1="60" x2="290" y1="95.0" y2="95.0"/><text x="54" y="99.0" text-anchor="end">1000K</text>
+<text class="v" x="60" y="83">Combined: 786,027</text>
+<polyline points="60.0,217.8 150.3,209.1 277.6,142.3 281.3,141.0 282.6,140.7 283.8,140.4 285.1,137.9 287.5,133.2 290.0,130.3" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="60.0" cy="217.8" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-06-11: 256,000</title></circle>
+<circle cx="150.3" cy="209.1" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-08-23: 308,409</title></circle>
+<circle cx="277.6" cy="142.3" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-04: 713,603</title></circle>
+<circle cx="281.3" cy="141.0" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-07: 720,951</title></circle>
+<circle cx="282.6" cy="140.7" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-08: 723,311</title></circle>
+<circle cx="283.8" cy="140.4" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-09: 725,129</title></circle>
+<circle cx="285.1" cy="137.9" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-10: 740,202</title></circle>
+<circle cx="287.5" cy="133.2" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-12: 768,578</title></circle>
+<circle cx="290.0" cy="130.3" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-14: 786,027</title></circle>
+<text x="60" y="278">11 Jun 2026</text><text x="290" y="278" text-anchor="end">14 Dec 2026</text>
+<line class="g" x1="350" x2="580" y1="260.0" y2="260.0"/><text x="344" y="264.0" text-anchor="end">0</text>
+<line class="g" x1="350" x2="580" y1="218.8" y2="218.8"/><text x="344" y="222.8" text-anchor="end">200K</text>
+<line class="g" x1="350" x2="580" y1="177.5" y2="177.5"/><text x="344" y="181.5" text-anchor="end">400K</text>
+<line class="g" x1="350" x2="580" y1="136.2" y2="136.2"/><text x="344" y="140.2" text-anchor="end">600K</text>
+<line class="g" x1="350" x2="580" y1="95.0" y2="95.0"/><text x="344" y="99.0" text-anchor="end">800K</text>
+<text class="v" x="350" y="83">NuGet: 764,259</text>
+<polyline points="350.0,207.2 440.3,199.0 567.6,117.0 571.3,115.7 572.6,115.2 573.8,114.8 575.1,111.8 577.5,106.0 580.0,102.4" style="fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="350.0" cy="207.2" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-06-11: 256,000</title></circle>
+<circle cx="440.3" cy="199.0" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-08-23: 295,992</title></circle>
+<circle cx="567.6" cy="117.0" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-04: 693,423</title></circle>
+<circle cx="571.3" cy="115.7" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-07: 699,821</title></circle>
+<circle cx="572.6" cy="115.2" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-08: 702,111</title></circle>
+<circle cx="573.8" cy="114.8" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-09: 703,840</title></circle>
+<circle cx="575.1" cy="111.8" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-10: 718,767</title></circle>
+<circle cx="577.5" cy="106.0" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-12: 746,863</title></circle>
+<circle cx="580.0" cy="102.4" r="4" style="fill:var(--s1);stroke:var(--bg);stroke-width:2"><title>2026-12-14: 764,259</title></circle>
+<text x="350" y="278">11 Jun 2026</text><text x="580" y="278" text-anchor="end">14 Dec 2026</text>
+<line class="g" x1="640" x2="870" y1="260.0" y2="260.0"/><text x="634" y="264.0" text-anchor="end">0</text>
+<line class="g" x1="640" x2="870" y1="218.8" y2="218.8"/><text x="634" y="222.8" text-anchor="end">7,500</text>
+<line class="g" x1="640" x2="870" y1="177.5" y2="177.5"/><text x="634" y="181.5" text-anchor="end">15K</text>
+<line class="g" x1="640" x2="870" y1="136.2" y2="136.2"/><text x="634" y="140.2" text-anchor="end">22.5K</text>
+<line class="g" x1="640" x2="870" y1="95.0" y2="95.0"/><text x="634" y="99.0" text-anchor="end">30K</text>
+<text class="v" x="640" y="83">npm: 21,768</text>
+<polyline points="640.0,250.5 641.4,248.1 642.8,247.4 644.2,246.0 645.6,245.9 647.0,241.9 648.4,227.4 649.8,226.1 651.2,216.6 652.5,214.9 653.9,214.3 655.3,205.4 656.7,203.3 658.1,202.7 659.5,202.5 660.9,202.4 662.3,200.8 663.7,200.1 665.1,199.9 666.5,199.7 667.9,199.4 669.3,198.9 670.7,198.8 672.1,198.7 673.5,198.1 674.8,197.7 676.2,197.6 677.6,197.5 679.0,197.3 680.4,196.6 681.8,196.5 683.2,196.3 684.6,196.2 686.0,196.2 687.4,196.1 688.8,196.1 690.2,196.0 691.6,195.5 693.0,195.1 694.4,194.9 695.8,194.6 697.2,194.1 698.5,193.9 699.9,193.8 701.3,193.7 702.7,193.7 704.1,193.4 705.5,193.1 706.9,192.9 708.3,192.8 709.7,192.7 711.1,192.7 712.5,192.6 713.9,191.7 715.3,191.6 716.7,191.5 718.1,191.3 719.5,191.2 720.8,190.9 722.2,190.7 723.6,190.2 725.0,190.1 726.4,190.0 727.8,189.9 729.2,187.6 730.6,187.5 732.0,187.5 733.4,187.3 734.8,187.1 736.2,187.0 737.6,186.9 739.0,186.8 740.4,186.7 741.8,186.2 743.2,185.8 744.5,185.4 745.9,185.2 747.3,185.1 748.7,184.7 750.1,184.6 751.5,184.4 752.9,184.3 754.3,184.1 755.7,183.9 757.1,183.7 758.5,183.5 759.9,183.3 761.3,182.8 762.7,182.5 764.1,182.3 765.5,182.1 766.8,181.9 768.2,181.8 769.6,181.6 771.0,181.5 772.4,181.2 773.8,180.5 775.2,180.0 776.6,179.4 778.0,179.3 779.4,178.9 780.8,178.8 782.2,175.2 783.6,174.4 785.0,173.9 786.4,173.5 787.8,173.2 789.2,173.0 790.5,172.7 791.9,172.4 793.3,172.1 794.7,171.7 796.1,171.5 797.5,171.0 798.9,170.7 800.3,170.4 801.7,170.2 803.1,170.0 804.5,168.9 805.9,161.8 807.3,160.3 808.7,159.4 810.1,158.8 811.5,158.6 812.8,158.3 814.2,157.8 815.6,157.5 817.0,157.2 818.4,156.8 819.8,156.4 821.2,155.9 822.6,155.6 824.0,155.2 825.4,154.8 826.8,154.7 828.2,154.4 829.6,154.2 831.0,153.9 832.4,153.6 833.8,153.5 835.2,153.3 836.5,153.0 837.9,152.8 839.3,152.6 840.7,152.2 842.1,151.8 843.5,151.6 844.9,151.3 846.3,151.1 847.7,150.8 849.1,150.7 850.5,150.6 851.9,149.8 853.3,149.6 854.7,149.4 856.1,149.1 857.5,149.0 858.8,148.1 860.2,144.2 861.6,143.8 863.0,143.4 864.4,142.9 865.8,142.1 867.2,141.4 868.6,140.6 870.0,140.3" style="fill:none;stroke:var(--s2);stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>
+<circle cx="870.0" cy="140.3" r="4" style="fill:var(--s2);stroke:var(--bg);stroke-width:2"><title>2026-12-13: 21,768</title></circle>
+<text x="640" y="278">01 Jul 2026</text><text x="870" y="278" text-anchor="end">13 Dec 2026</text>
+</svg>

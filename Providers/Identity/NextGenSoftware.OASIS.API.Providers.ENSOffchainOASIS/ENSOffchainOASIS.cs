@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
     public class ENSOffchainOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _http;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public ENSOffchainOASIS() : this(new Uri("https://api.web3.bio/")) { }
 

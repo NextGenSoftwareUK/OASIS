@@ -30,7 +30,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 /// ledger is the authority: each write or delete is a signed (Ed25519), validated AccountSet whose memo commits the key
 /// and the envelope's CID and SHA-256. Avatar, avatar-detail and holon semantics come from KeyValueStorageProviderBase.
 /// </summary>
-public sealed class XRPLOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider
+public sealed partial class XRPLOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider
 {
     /// <summary>Unconfigured instance: storage operations fail with an explicit configuration error.</summary>
     public XRPLOASIS() : this(new UnconfiguredXrplBackend()) { }
@@ -60,7 +60,7 @@ public sealed class XRPLOASIS : KeyValueStorageProviderBase, IOASISStorageProvid
         if (encryptionKey == null || encryptionKey.Length != 32)
             throw new ArgumentException("XRPL storage requires an explicit 32-byte record encryption key.", nameof(encryptionKey));
         var ledger = new XrplLedgerKeyValueBackend(rpcEndpoint, privateKeyHex, kuboApi);
-        return new AddressedBackend(new PrivateKeyValueBackend(ledger, encryptionKey, compress: true), ledger.Address);
+        return new AddressedBackend(new PrivateKeyValueBackend(ledger, encryptionKey, compress: true), ledger);
     }
 
     public string GetProviderVersion() => "1.0.0";
@@ -69,9 +69,10 @@ public sealed class XRPLOASIS : KeyValueStorageProviderBase, IOASISStorageProvid
     /// <summary>Classic address of the storage account.</summary>
     public static string AddressForPrivateKey(string privateKeyHex) => new XrplEd25519Signer(privateKeyHex).Address;
 
-    private sealed class AddressedBackend(PrivateKeyValueBackend inner, string address) : IKeyValueBackend, IDisposable
+    private sealed class AddressedBackend(PrivateKeyValueBackend inner, XrplLedgerKeyValueBackend ledger) : IKeyValueBackend, IDisposable
     {
-        public string Address { get; } = address;
+        public XrplLedgerKeyValueBackend Ledger { get; } = ledger;
+        public string Address => Ledger.Address;
         public Task<string> GetAsync(string key, CancellationToken cancellationToken = default) => inner.GetAsync(key, cancellationToken);
         public Task PutAsync(string key, string value, CancellationToken cancellationToken = default) => inner.PutAsync(key, value, cancellationToken);
         public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => inner.DeleteAsync(key, cancellationToken);
@@ -90,38 +91,4 @@ public sealed class XRPLOASIS : KeyValueStorageProviderBase, IOASISStorageProvid
         public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) => Task.FromException<IReadOnlyList<string>>(Missing());
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Task.FromException(Missing());
     }
-
-    #region Wallet, token and geo members (not part of XRPL storage)
-
-    private static OASISResult<T> NotSupported<T>(string method)
-    {
-        var r = new OASISResult<T>();
-        OASISErrorHandling.HandleError(ref r, $"{method} is not implemented by XRPLOASIS.");
-        return r;
-    }
-    private static Task<OASISResult<T>> NotSupportedAsync<T>(string method) => Task.FromResult(NotSupported<T>(method));
-
-    public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(SendToken));
-    public Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(SendTokenAsync));
-    public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(MintToken));
-    public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(MintTokenAsync));
-    public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(BurnToken));
-    public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(BurnTokenAsync));
-    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(LockToken));
-    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(LockTokenAsync));
-    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => NotSupported<ITransactionResponse>(nameof(UnlockToken));
-    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => NotSupportedAsync<ITransactionResponse>(nameof(UnlockTokenAsync));
-    public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => NotSupported<double>(nameof(GetBalance));
-    public Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request) => NotSupportedAsync<double>(nameof(GetBalanceAsync));
-    public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => NotSupported<IList<IWalletTransaction>>(nameof(GetTransactions));
-    public Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request) => NotSupportedAsync<IList<IWalletTransaction>>(nameof(GetTransactionsAsync));
-    public OASISResult<IKeyPairAndWallet> GenerateKeyPair() => NotSupported<IKeyPairAndWallet>(nameof(GenerateKeyPair));
-    public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => NotSupportedAsync<IKeyPairAndWallet>(nameof(GenerateKeyPairAsync));
-    public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default) => NotSupportedAsync<(string, string, string)>(nameof(CreateAccountAsync));
-    public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default) => NotSupportedAsync<(string, string)>(nameof(RestoreAccountAsync));
-    public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) => NotSupportedAsync<BridgeTransactionResponse>(nameof(WithdrawAsync));
-    public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => NotSupportedAsync<BridgeTransactionResponse>(nameof(DepositAsync));
-    public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default) => NotSupportedAsync<BridgeTransactionStatus>(nameof(GetTransactionStatusAsync));
-
-    #endregion
 }
