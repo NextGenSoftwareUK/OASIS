@@ -1,7 +1,7 @@
 'use strict';
 
 const { execFileSync, spawn } = require('node:child_process');
-const { mkdir, writeFile } = require('node:fs/promises');
+const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { createOwnedAvatar } = require('./startup-authentication.cjs');
 
@@ -38,6 +38,39 @@ function verifyOwnedAvatar(username, avatarId) {
     )?.[1];
     throw new Error('Owned avatar verification failed.');
   }
+}
+
+function verifyBrowserReport(report) {
+  const projects = ['chromium', 'firefox', 'webkit'].flatMap((engine) =>
+    ['desktop', 'tablet', 'phone'].map((viewport) => engine + '-' + viewport)).sort();
+  if (report.errors.length || report.stats.unexpected || report.stats.flaky || report.stats.skipped) {
+    throw new Error('Playwright reported a browser error, failure, retry recovery or skip.');
+  }
+
+  function verifySuite(suite) {
+    let checks = 0;
+    for (const spec of suite.specs) {
+      const actualProjects = spec.tests.map((test) => test.projectName).sort();
+      if (actualProjects.join(',') !== projects.join(',')) {
+        throw new Error('A STARNET browser case did not run in all nine projects.');
+      }
+      for (const test of spec.tests) {
+        if (test.expectedStatus !== 'passed' || test.status !== 'expected' ||
+            test.results.length !== 1 || test.results[0].status !== 'passed') {
+          throw new Error('A STARNET browser case did not pass on its first execution.');
+        }
+        checks++;
+      }
+    }
+    for (const child of suite.suites ?? []) checks += verifySuite(child);
+    return checks;
+  }
+
+  const checks = report.suites.reduce((count, suite) => count + verifySuite(suite), 0);
+  if (!checks || checks !== report.stats.expected) {
+    throw new Error('The STARNET browser report does not account for all passing executions.');
+  }
+  return checks;
 }
 
 async function main() {
@@ -77,9 +110,17 @@ async function main() {
       else reject(new Error('Owned STARNET checks failed.'));
     });
   });
+  if (check === 'browser') {
+    stage = 'verify full STARNET Playwright execution';
+    const reportPath = path.join(checkout, 'tests', 'e2e', 'test-results', 'report.json');
+    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')));
+    console.log(`Verified ${checks} passing STARNET browser executions across all nine projects.`);
+  }
 }
 
-main().catch(async () => {
+module.exports = { verifyBrowserReport };
+
+if (require.main === module) main().catch(async () => {
   console.error('Owned STARNET setup or checks failed.');
   process.exitCode = 1;
   const [checkout, check] = process.argv.slice(2);

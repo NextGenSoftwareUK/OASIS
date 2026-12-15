@@ -171,7 +171,7 @@ jobs:
       - name: Link the STARNET review gallery
         if: always()
         run: |
-          echo '[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/tree/work/lumen-track11/tests/e2e/gallery)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/blob/work/lumen-track11/tests/e2e/gallery/index.html) (available after approval)' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
