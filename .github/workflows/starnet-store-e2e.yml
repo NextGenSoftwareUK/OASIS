@@ -36,8 +36,8 @@ jobs:
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
-      WEB5_OASIS_SOURCE: b2f80d3ed6c1d5758973ed802501be3b23fbaeba
-      STAR_SOURCE: e1350b271383ff55fb71c69133e11f2cec44fa92
+      WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
+      STAR_SOURCE: 9cc4c6a8302a074acc134ff3690053ad3f63e479
     steps:
       - uses: actions/checkout@v7
         with:
