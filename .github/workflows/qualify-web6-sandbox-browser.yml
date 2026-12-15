@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: 6cd0590ce3ff5f9e62bb29f488186a2533a3add6
+          ref: d3f07e68ee35a89abcffad0d225db0c5ceb17f19
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -77,6 +77,6 @@ jobs:
           report = json.loads(Path('test-results/model-results.json').read_text())
           stats = report['stats']
           assert len(report['config']['projects']) == 9
-          assert stats['expected'] == 63 and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
+          assert stats['expected'] == 72 and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
           print(f"Offline-model browser and published npm checks passed: {stats['expected']}.")
           PY
