@@ -89,7 +89,7 @@ def validate_sandbox_routing(proof, providers, require_balance):
     assert set(proof) == fields
 
 
-def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None):
+def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None, ui_matrix=False):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
@@ -97,6 +97,8 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         stores.extend(routing_storage)
     oasis = sandbox_dna['OASIS']
     oasis['Sandbox']['Providers'] = ','.join(stores)
+    if ui_matrix:
+        oasis.setdefault('NativeImport', {})['ConnectionEncryptionKey'] = secrets.token_hex(32)
     # Both browser contexts and their discovery requests share one owned runner address.
     oasis['Security']['RateLimiting']['RequestsPerWindow'] = 300
     storage = oasis['StorageProviders']
@@ -131,6 +133,14 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         {'method': 'POST', 'path': '/api/data/query-cql/federation',
          'policy': dict(query, maximumProviderAttempts=len(stores))},
     ]
+    if ui_matrix:
+        connection_route = '/api/native-data/MongoDBOASIS/connections'
+        sandbox_admission['routes'] += [{'method': verb, 'path': route, 'policy': dict(query, maximumProviderAttempts=16)}
+            for verb, route in (('GET', connection_route), ('PUT', connection_route + '/matrix-owned-connection'),
+                                ('DELETE', connection_route + '/matrix-owned-connection'))]
+        sandbox_admission['storageTariffs'] += [
+            {'provider': 'MongoDBOASIS', 'operation': verb, 'costUsd': 0, 'catalogueVersion': catalogue}
+            for verb in ('LoadAvatar', 'LoadAvatarDetail', 'SaveAvatarDetail')]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
@@ -7737,7 +7747,7 @@ def main():
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
-                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage, ui_matrix=ui_matrix)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     if nostr_seed is not None:
