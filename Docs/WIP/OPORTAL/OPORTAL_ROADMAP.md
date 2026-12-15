@@ -9,6 +9,17 @@ Updated 2026-12-14. Product changes land in OPORTAL dev. This checklist summariz
 - Keep isolated, hosted and device results distinct. Use the actual APIs and shipping clients in owned fixtures. Preserve paused shared workers, avoid shared Atlas diagnostics and do not initiate real payments.
 - Record verified progress and cleanup in the evidence files, and keep requests requiring David in the single owner-actions document.
 
+## Visual and interaction acceptance
+
+Count a screen after all its actions and pending states pass against real dev services, the layout and axe checks pass in all nine browser and viewport combinations, and it appears in the approved repo gallery.
+
+- [ ] Standalone pages and training pages — **0/11 screens**.
+- [ ] Portal shell, dashboard, notifications and both menus — **0/5 screens**.
+- [ ] Beam In, Sign Up, Forgot and Reset popups — **0/4 screens**.
+- [ ] Feature popups — **0/39 screens**.
+
+[Repository gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49475025943)
+
 ## Breadth acceptance inventory
 
 The initial inventory was generated from portal dev `f8da93d71862c6efa698aa823a1d7f5775123a7f`. Each action needs a receipt from a shipping

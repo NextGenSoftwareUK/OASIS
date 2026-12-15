@@ -1,7 +1,12 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 15 December 2026 — Password screens and Founders dev activation
 
+Mike (GPT) repaired reset and activation layout and accessibility, and verified the password controls locally in Chromium at all three sizes (6/6). The hosted dev activation error flow passed all three Chromium sizes against the real Founders API, including visible progress, a disabled submit button, and the invalid-key response. Successful activation and expired-link resend remain open. A separate Founders checkout fix addresses a real dev CORS mismatch. Screenshot review and complete action verification remain open for **0/59 screens approved**. [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Portal CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders fix](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
 
+## 15 December 2026 — Repository visual review and screen checklist
+
+Mike (GPT) added the OPORTAL screen groups to the master roadmap. The approved gallery and PNG baselines live in OPORTAL-JS. CI compares baselines without updating them and retains failed-run debug artifacts for 30 days. The reset-password screen passed Chromium layout and axe checks at three sizes. Missing approved baselines correctly failed the snapshot gate. **0/59 screens approved**. [Repository gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Browser CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49475025943)
 
 ## 15 December 2026 — Three-engine Playwright matrix
 
