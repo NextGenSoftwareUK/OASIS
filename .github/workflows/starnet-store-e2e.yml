@@ -8,6 +8,7 @@ on:
       - Scripts/TestHosts/qualify_web4_full_package.py
       - Scripts/TestHosts/qualify_web4_combined_startup.py
       - Scripts/TestHosts/Fixtures/starnet-checks.cjs
+      - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
   workflow_dispatch:
     inputs:
       starnet_revision:
@@ -25,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '8892ac895cdc6a79c57840505491dc8f79f8b79d' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'e862ff72a219222910a1b5c982f00291ff234d9d' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -62,7 +63,7 @@ jobs:
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
                        'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
-          for name in ('starnet-checks.cjs', 'startup-authentication.cjs'):
+          for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
               shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
                               Path('OASIS/Scripts/TestHosts/Fixtures') / name)
           PY

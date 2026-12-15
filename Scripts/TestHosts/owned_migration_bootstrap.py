@@ -9,13 +9,15 @@ import tarfile
 
 
 def prepare(root, api, owner, fixture="migration-wizard-bootstrap.cs"):
-    if fixture not in ("migration-wizard-bootstrap.cs", "eggs-collection-bootstrap.cs"):
+    if fixture not in ("migration-wizard-bootstrap.cs", "eggs-collection-bootstrap.cs", "starnet-avatar-verification.cs"):
         raise ValueError("Unsupported owned native fixture.")
     if os.environ.get('GITHUB_ACTIONS')!='true' or not re.fullmatch(r'oasis_startup_[0-9]+_[0-9]+',owner) or api!=owner+'_api':
         raise ValueError('Owned cloud migration fixture required.')
     workspace=Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
-    runtime=Path(os.environ['OASIS_PROFILE_BROWSER_RUNTIME']).resolve(strict=True)
-    expected=(workspace/'portal-startup-owned'/'runtime',workspace/'portal-web5-owned'/'browser')
+    starnet = fixture == "starnet-avatar-verification.cs"
+    runtime=Path(os.environ['OASIS_STARTUP_WEB5_APP' if starnet else 'OASIS_PROFILE_BROWSER_RUNTIME']).resolve(strict=True)
+    expected=((workspace/'portal-web5-owned'/'app',) if starnet
+              else (workspace/'portal-startup-owned'/'runtime',workspace/'portal-web5-owned'/'browser'))
     if runtime not in expected or runtime.is_symlink():
         raise ValueError('Exact owned browser runtime required.')
     owned=runtime.parent/'migration-bootstrap'
@@ -41,14 +43,16 @@ def prepare(root, api, owner, fixture="migration-wizard-bootstrap.cs"):
         source=root/'Scripts/TestHosts/Fixtures'/fixture
         shutil.copyfile(source,owned/'Program.cs')
         (owned/'NuGet.Config').write_text('<configuration><packageSources><clear /></packageSources></configuration>')
-        project=owned/'OwnedMigrationBootstrap.csproj'
+        assembly = 'OwnedStarnetVerification' if starnet else 'OwnedMigrationBootstrap'
+        project=owned/(assembly+'.csproj')
         project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup><ItemGroup><Reference Include="refs/*.dll"><Private>false</Private></Reference></ItemGroup></Project>')
         # References are frozen private copies from this exact image; no Core/provider build or shared output mutation.
         built=subprocess.run(['dotnet','build',str(project),'-c','Release','-o',str(owned/'out'),'-m:2','-nr:false','-p:UseSharedCompilation=false','-p:ImportDirectoryBuildProps=false','-p:ImportDirectoryBuildTargets=false','-p:BaseIntermediateOutputPath='+str(owned/'obj')+'/', '-p:MSBuildProjectExtensionsPath='+str(owned/'obj')+'/', '-p:RestorePackagesPath='+str(owned/'packages'),'-v:minimal'],capture_output=True,text=True,timeout=120)
         if built.returncode:
             errors=[line for line in (built.stdout+'\n'+built.stderr).splitlines() if re.search(r'error [A-Z]+[0-9]+',line)]
             raise RuntimeError('Owned fixture build failed: '+'\n'.join(errors[-5:]))
-        subprocess.run(['docker','cp',str(owned/'out/OwnedMigrationBootstrap.dll'),api+':/app/OwnedMigrationBootstrap.dll'],capture_output=True,check=True,timeout=20)
+        library = assembly + '.dll'
+        subprocess.run(['docker','cp',str(owned/'out'/library),api+':/app/'+library],capture_output=True,check=True,timeout=20)
     finally:
         if owned.resolve()!=runtime.parent/'migration-bootstrap' or owned.is_symlink() or (owned/'.owner').read_text()!=owner:
             raise ValueError('Refusing cleanup outside the owned native bootstrap.')

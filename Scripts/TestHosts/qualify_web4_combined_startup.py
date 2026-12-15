@@ -8262,6 +8262,8 @@ const limits = () => ({
         if starnet_root:
             api_state = json.loads(docker('inspect', api).stdout)[0]
             assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
+            from owned_migration_bootstrap import prepare
+            prepare(root, api, marker, 'starnet-avatar-verification.cs')
             private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
             bridge = processes.enter_context(OwnedApiBridge(private_ip))
             web5_dna = json.loads(fixture_env['OASIS_DNA_JSON'])
@@ -8269,7 +8271,8 @@ const limits = () => ({
             web5_env['WEB4_API_BASE_URL'] = bridge.url
             web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
-                               OASIS_STARTUP_WEB5_URL=web5_process.url)
+                               OASIS_STARTUP_WEB5_URL=web5_process.url,
+                               OASIS_STARNET_OWNED_MONGO_HOST=selected_ip)
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
             browser = run_owned_browser(checks + ['browser'], browser_env, timeout=3600)
             smoke = run_owned_browser(checks + ['smoke'], browser_env, timeout=900)
