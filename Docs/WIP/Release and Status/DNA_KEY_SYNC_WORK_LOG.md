@@ -118,3 +118,12 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - 14 Dec: HyperDriveMode default -> OASISHyperDrive2 (WEB4 needs session-bound tokens, V2 only). C# default, empty
   normalisation, all 24 OASIS copies (OASIS#650), 2 STAR templates (STAR-ODK#39), DEV/LIVE backups. Guard test added.
   Open: staging WEB4-10 still Legacy -> needs David's yes + his staging Mongo rotation first.
+- 15 Dec (staging HyperDriveMode, David approved in this session): OASIS.HyperDriveMode Legacy -> OASISHyperDrive2 in
+  OASIS_DNA_JSON on staging WEB4-WEB10, only that value changed (read back each, 1 part, no keys added), all 7
+  redeployed. Health 200 on all 7 (WEB4 is /api/health). Signed-in call NOT tested (no staging test account here).
+  Staging logs show ACCESS_LOG_OVERRIDE_REFRESH_FAILED MongoCommandException on WEB4: not from this change; likely the
+  new Atlas user lacking access to a database, part of the holon conversion the Tech Lead is tracking.
+  Tool: railway-dna-sync --set-only (on #640 branch, 1b78e886a6). Production untouched (on hold).
+- Still staging/prod short of the full key set: staging ~93 keys, production ~113-120 keys (dry run 15 Dec). Writes
+  wait for the Tech Lead's hold on production and a go-ahead for staging.
+- Stopped at the 88% usage ceiling (15 Dec). Open: merge #640, #648, #650, #653 when green; docs to master at release.
