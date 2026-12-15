@@ -1,12 +1,36 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/79**.
+Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/11 screens** and **0/79 inventory checks**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes in Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
 ### Browser matrix and artifacts
 
-Effective 15 December 2026, Track 10 requires nine size and engine combinations. Each produces review screenshots for the header and all ten tabs. Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
+Effective 15 December 2026, screen acceptance is **0/11 screens**. Track 10 requires nine size and engine combinations for the header and ten tabs. A screen earns acceptance after the real journeys, layout and accessibility checks, and approved screenshot comparisons pass in CI.
+
+The approved review gallery lives in Web6Site at `tests/e2e/gallery/index.html`. Each screen has a grid linking to its nine approved images in `tests/e2e/__screenshots__`. The gallery points to those same files so it does not duplicate them. CI compares committed baselines and does not create missing snapshots. Only a failed browser run retains diagnostic artifacts, for 30 days. Missing baselines fail and contribute candidate PNGs to that run’s diagnostics; CI never adds them to the repository. No WEB6 gallery has been approved yet.
+
+After an approved run, update the baseline PNGs and run `node tests/e2e/review-gallery.cjs` in Web6Site to regenerate the single gallery. Commit the approved PNGs and the gallery together. CI checks the committed gallery against the same data, and its summary links the version it checked. The OASIS gallery index and this log record the approved gallery and date.
+
+Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
+
+### Screen acceptance checklist
+
+Each row requires all action journeys, applicable wait checks, automated layout and axe checks and a matching approved screenshot across the nine CI projects. The central [UI gallery index](../Testing/UI_GALLERIES.md) records the latest approved run.
+
+| Screen | Done/total | Remaining acceptance |
+| --- | --- | --- |
+| Header and sign-in | 0/1 | Isolated authentication, all-engine layout and approved screenshots |
+| Agent Chat | 0/1 | Streaming, agent tools and feedback against isolated Development, all-engine layout and approved screenshots |
+| Channels | 0/1 | Grant lifecycle, link-code verification and linked-chat reads, all-engine layout and approved screenshots |
+| Schedules | 0/1 | Grant lifecycle, scheduling, run history and cleanup, all-engine layout and approved screenshots |
+| vs Router and Hermes | 0/1 | All-engine layout, link verification and approved screenshots |
+| Platform | 0/1 | Authenticated readiness and usage, all-engine layout and approved screenshots |
+| BRAID | 0/1 | Exact graph application proof, all-engine layout and approved screenshots |
+| FAHRN + OpenServ | 0/1 | Live catalogue, registry, estimates and dispatch, all-engine layout and approved screenshots |
+| Memory Hierarchy | 0/1 | Live memory readback, search, permitted propagation and cleanup, all-engine layout and approved screenshots |
+| Cost Comparison | 0/1 | All-engine calculator and layout coverage and approved screenshots |
+| npm Usage | 0/1 | Run the displayed examples against isolated Development, all-engine layout and approved screenshots |
 
 ## Inventory
 
@@ -115,6 +139,7 @@ Effective 15 December 2026, Track 10 requires nine size and engine combinations.
 | T10-017 | Channels | Generate link code and My linked chats | Failed or stale code responses could leave a prior code visible. A missing list could display as no linked chats | The browser lacked receipt validation and did not invalidate outputs on session or channel changes | Web6Site e1f33c5 validates channel and expiration, clears stale codes and expects an actual array for linked chats | Desktop and mobile passed anonymous preconditions. Live code readback and authorized linking remain pending | Local pass |
 | T10-018 | Header | Sign in | Sign-in validation removed the signup link and usage explanation | The sign-in handler replaced the entire account note with status text | 2f48f05 renders sign-in feedback in a separate live region | Header tests passed at all three sizes in local Edge | CI pending |
 | T10-019 | All tabs | Tablet navigation | The npm Usage tab was outside the hit-testable tab strip on iPad size | Horizontal scrolling was enabled only at widths of 620px or less | 2f48f05 allows the tab strip to scroll at every width | Every tab opened and all 33 screenshots were captured at the three local Edge sizes | CI pending |
+| T10-020 | Header and ten tabs | Visual acceptance | Navigation could overflow, some text and controls were undersized, and controls lacked labels | Spacing, text sizes and labels were defined ad hoc in the page | Web6Site 45889db uses shared spacing tokens, accessible labels, wrap-safe controls and layout gates | 33/33 local Edge layout and axe checks passed. The candidate capture produced 33 PNGs locally in failure diagnostics. Approved nine-project CI and real isolated journeys remain pending | Local pass, pending full acceptance |
 
 ## Coordination and evidence
 
