@@ -2547,6 +2547,10 @@ Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configura
 
 Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping control opened the public collection and the interactive browser rendered the collection heading and item count. The Windows and Linux CI outcomes remain recorded as timeouts. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md)
 
+## OPORTAL public dev sandbox aliases
+
+14 December 2026, Mike (GPT). Confirm the intended public dev sandbox domains for Web4Site and Web6Site and publish their Vercel-provided DNS records in the authoritative DNS zone. The configured `sandbox.web4.oasisomniverse.one` and `sandbox.web6.oasisomniverse.one` returned DNS ENOTFOUND, as did `dev.web4.oasisomniverse.one`. Their branch-preview URLs require Vercel sign-in. OPORTAL currently opens the public WEB4 and WEB6 sandbox pages from both portal environments. Agent work after the alias change is to wire the environment-specific URLs and verify both configurations in the browser. [Hosted sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
+
 ## OPORTAL desktop email handoffs
 
 14 December 2026, Mike (GPT). Both hosted browser controls dispatched the intended recipients after real WEB4 sign-in. The browser stopped before calling Windows, so both unsent Outlook draft checks still need desktop verification. [Hosted preflight](../OPORTAL/Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
