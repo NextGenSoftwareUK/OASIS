@@ -2,7 +2,7 @@
 
 ## 14 December 2026 — Developer Portal Sandboxes
 
-Mike (GPT) added links to the standalone WEB4 and WEB6 sandboxes, HoloNET sandbox, and STARNET Store on OPORTAL dev `9da2b237f5`. Edge opened the intended public page in a new tab for all four links under both dev and live portal configuration, 8/8. The branded WEB4 and WEB6 dev aliases did not resolve and the Vercel branch previews required sign-in. Their public site pages already expose the dev APIs. Removed the copied WEB6 sandbox, its Docker asset copy, local launcher, and sandbox-specific WEB6 static middleware on the scoped OASIS branch. Hosted image deployment still needs verification.
+Mike (GPT) added links to the standalone WEB4 and WEB6 sandboxes, HoloNET sandbox, and STARNET Store on OPORTAL dev `9da2b237f5`. Edge opened the intended public page in a new tab for all four links under both dev and live portal configuration, 8/8. The branded WEB4 and WEB6 dev aliases did not resolve and the Vercel branch previews required sign-in. Their public site pages already expose the dev APIs. Removed the copied WEB6 sandbox, its Docker asset copy, local launcher, and sandbox-specific WEB6 static middleware on the scoped OASIS branch. Hosted dev passed all four new-tab browser checks, 4/4. The WEB6 image removal is pending the [OASIS dependency CI check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49425071991).
 
 ## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
 
