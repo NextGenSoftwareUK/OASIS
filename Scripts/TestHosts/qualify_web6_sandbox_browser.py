@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import time
 
+from owned_sandbox_ask import _ML_IMAGE, _MODEL, _MODEL_SHA
 from qualify_web4_combined_startup import configuration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,10 +20,10 @@ DATABASE = "OASISAPI_DEV"
 PROXY = PREFIX + "host"
 
 
-def docker(*args):
+def docker(*args, timeout=120):
     return subprocess.run(
         ["docker", *args], check=True, text=True, stdout=subprocess.PIPE,
-        timeout=120,
+        timeout=timeout,
     ).stdout.strip()
 
 
@@ -42,13 +43,16 @@ def await_probe(container, command, expected):
     raise RuntimeError(f"{container} failed readiness")
 
 
-def backend_environment():
+def backend_environment(use_local_model=False):
     uri = "mongodb://mongo:27017/?replicaSet=rs0"
     env = configuration(ROOT, uri, "web6_track10", "cql-api")
     dna = json.loads(env["OASIS_DNA_JSON"])
     dna["OASIS"]["StorageProviders"]["MongoDBOASIS"]["DBName"] = DATABASE
     # All nine browser projects share one loopback ingress address.
     dna["OASIS"]["Security"]["RateLimiting"]["RequestsPerWindow"] = 600
+    if use_local_model:
+        dna["OASIS"]["Web6"]["DefaultProvider"] = "Ollama"
+        env.update(OLLAMA_BASE_URL="http://ollama:11434", OLLAMA_FREE_MODEL=_MODEL.split(":")[0])
     env["OASIS_DNA_JSON"] = json.dumps(dna, separators=(",", ":"))
     del env["SUBSCRIPTION_OUTBOX_DATABASE"]
     del env["SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING"]
@@ -62,7 +66,56 @@ def backend_environment():
     return env
 
 
-def start_fixture(stack, web4_image, web6_image):
+def prepare_local_model(stack):
+    volume = PREFIX + "model-" + secrets.token_hex(6)
+    docker("pull", _ML_IMAGE, timeout=720)
+    docker("volume", "create", volume)
+    stack.callback(discard, "volume", "rm", volume)
+    name = volume + "-download"
+    with ExitStack() as download:
+        docker(
+            "run", "-d", "--name", name,
+            "--mount", f"type=volume,source={volume},target=/root/.ollama",
+            "--env", "OLLAMA_NO_CLOUD=1", _ML_IMAGE,
+        )
+        download.callback(discard, "rm", "-fv", name)
+        for _ in range(35):
+            result = subprocess.run(["docker", "exec", name, "ollama", "list"], check=False,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=8)
+            if result.returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError("The Ollama download service never became ready.")
+        docker("exec", name, "ollama", "pull", _MODEL, timeout=900)
+    return volume
+
+
+def start_local_model(stack, volume):
+    name = PREFIX + "ollama"
+    docker("volume", "inspect", volume)
+    docker(
+        "run", "-d", "--name", name, "--network", NETWORK, "--network-alias", "ollama",
+        "--mount", f"type=volume,source={volume},target=/root/.ollama",
+        "--env", "OLLAMA_NO_CLOUD=1", "--env", "OLLAMA_NUM_PARALLEL=1", _ML_IMAGE,
+    )
+    stack.callback(discard, "rm", "-fv", name)
+    model, tag = _MODEL.split(":", 1)
+    digest_file = f"/root/.ollama/models/manifests/registry.ollama.ai/library/{model}/{tag}"
+    digest = docker("exec", name, "sha256sum", digest_file).split()[0]
+    if digest != _MODEL_SHA:
+        raise RuntimeError("The Ollama model manifest does not match its pin.")
+    for _ in range(35):
+        try:
+            if docker("exec", name, "ollama", "list").find(_MODEL) >= 0:
+                return
+        except subprocess.CalledProcessError:
+            pass
+        time.sleep(1)
+    raise RuntimeError("The pinned Ollama model did not become ready.")
+
+
+def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
@@ -77,7 +130,9 @@ def start_fixture(stack, web4_image, web6_image):
         "rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]})",
     )
     await_probe(MONGO, ("mongosh", "--quiet", "--eval", "print(db.hello().isWritablePrimary)"), "true")
-    env = backend_environment()
+    if ollama_model_volume:
+        start_local_model(stack, ollama_model_volume)
+    env = backend_environment(bool(ollama_model_volume))
     with tempfile.TemporaryDirectory(prefix="web6-track10-") as scratch:
         for api, port, image in (("web4", 8080, web4_image), ("web6", 8081, web6_image)):
             name = PREFIX + api
@@ -111,13 +166,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
     parser.add_argument("--web6-image", default="oasis-track10-web6:local")
+    model = parser.add_mutually_exclusive_group()
+    model.add_argument("--ollama-model-volume", help="Preloaded volume containing the pinned offline Ollama model.")
+    model.add_argument("--prepare-ollama", action="store_true", help="Prepare and remove a disposable pinned model volume.")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         parser.error("supply a command to run under the fixture after --")
     with ExitStack() as stack:
-        start_fixture(stack, args.web4_image, args.web6_image)
+        volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
+        start_fixture(stack, args.web4_image, args.web6_image, volume)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         return subprocess.run(command, check=False).returncode
 

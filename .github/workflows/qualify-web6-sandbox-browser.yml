@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: 0b42f4a11335906552ce7ad910a1a175f91c1a94
+          ref: 163cba9d11103f7fd5ff6041bf0ccbb45733953b
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -62,4 +62,21 @@ jobs:
           assert {p['name'] for p in report['config']['projects']} == {f'{engine}-{size}' for engine in engines for size in sizes}
           assert stats['expected'] >= 9 and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
           print(f"Authenticated WEB6 browser checks passed: {stats['expected']} across nine browser projects.")
+          PY
+      - name: Run offline-model BRAID and published npm examples
+        working-directory: Web6Site/tests/e2e
+        run: >-
+          python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py
+          --prepare-ollama -- npm run test:model
+      - name: Require passing model-backed checks in every project
+        working-directory: Web6Site/tests/e2e
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          report = json.loads(Path('test-results/model-results.json').read_text())
+          stats = report['stats']
+          assert len(report['config']['projects']) == 9
+          assert stats['expected'] == 18 and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
+          print(f"Offline-model browser and published npm checks passed: {stats['expected']}.")
           PY
