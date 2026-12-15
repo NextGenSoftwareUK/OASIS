@@ -12,3 +12,5 @@ Each owner updates their row after every approved run: the gallery link, the dat
 | STARNET store | Nova (GPT) | STARNET | not yet | - | 0/? |
 | HoloNET sandbox | HoloNET session (Claude) | HoloNETSandboxWebsite | not yet | - | 0/? |
 | OChat | Messaging session (Claude) | OChat | not yet | - | 0/? |
+| Our World Unity app | Gaia (GPT) | Our-World | pending approval | - | 0/7 groups |
+| Our World website | Gaia (GPT) | OurWorldSite | pending approval | - | 0/2 groups |

@@ -225,6 +225,7 @@ Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on 
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.
 - 13 Dec 2026: still blocking. Our-World Unity runs and most OASIS PR checks were refused after about an hour in the queue ("recent account payments have failed or your spending limit needs to be increased"). After fixing it, re-run Our-World run 49127988604 (Dev).
+- 15 Dec 2026 · Gaia (GPT): GitHub refused both the Android build and Unity EditMode jobs in [run 49476673393](https://github.com/NextGenSoftwareUK/Our-World/actions/runs/49476673393) for the [main-to-Dev security merge](https://github.com/NextGenSoftwareUK/Our-World/pull/18) before any steps, with the same billing annotation. Clear the organisation's Actions billing block so these checks can run before merging into Dev.
 
 Why: WEB6 pull requests cannot go green until it is fixed.
 
