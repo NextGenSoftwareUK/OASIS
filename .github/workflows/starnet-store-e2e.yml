@@ -26,11 +26,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '88aeb78ef4bf6ba3479cf2065bf24b63fed36eb1' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'db73991967c621eb42e0b4b63c1807e1a7dc0504' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
-      STAR_SOURCE: e39dd6432bb229e97f319f90c9491bddd994a964
+      STAR_SOURCE: ebbf12fd21ccc0cf77f5506422f65a30943bc97e
     steps:
       - uses: actions/checkout@v7
         with:
@@ -172,7 +172,7 @@ jobs:
           dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
-      - name: Verify STAR creation request metadata
+      - name: Verify STAR Smart Brick write contracts
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -180,7 +180,8 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
         run: |
           dotnet test 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj' \
-            -c Release --filter FullyQualifiedName~SmartBrickCreateContractTests -m:2 -nr:false -p:UseSharedCompilation=false
+            -c Release --filter 'FullyQualifiedName~SmartBrickCreateContractTests|FullyQualifiedName~StarHolonWriteContractTests' \
+            -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
