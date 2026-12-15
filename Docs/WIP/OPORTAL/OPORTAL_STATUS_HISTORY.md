@@ -1,8 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
-## 14 December 2026 — Developer Portal Sandboxes
 
-Mike (GPT) added links to the standalone WEB4 and WEB6 sandboxes, HoloNET sandbox, and STARNET Store on OPORTAL dev `9da2b237f5`. Edge opened the intended public page in a new tab for all four links under both dev and live portal configuration, 8/8. The branded WEB4 and WEB6 dev aliases did not resolve and the Vercel branch previews required sign-in. Their public site pages already expose the dev APIs. Removed the copied WEB6 sandbox, its Docker asset copy, local launcher, and sandbox-specific WEB6 static middleware on the scoped OASIS branch. Hosted dev passed all four new-tab browser checks, 4/4. The WEB6 image removal is pending the [OASIS dependency CI check](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49425071991).
+## 14 December 2026 — Founders test orders and Sandboxes
+
+Mike (GPT) verified both Founder payments in Stripe test mode. Issuance stopped at WEB4 service authentication before either activation link was sent. Four new Sandbox links passed on hosted dev. Breadth **2358/2373**, release checklist **19/24**. [Founders evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) · [Sandboxes evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
 
 ## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
 
