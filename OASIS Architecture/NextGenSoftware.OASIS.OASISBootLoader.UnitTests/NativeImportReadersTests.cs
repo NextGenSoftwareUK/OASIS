@@ -32,6 +32,58 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         }
 
         [Fact]
+        public async Task ActivityPubReaderValidatesThePublicOriginAndExactStatusSelection()
+        {
+            var reader = Assert.IsAssignableFrom<INativeDataQueryProvider>(
+                NativeImportReaders.Create(ProviderType.ActivityPubOASIS));
+            using var lifetime = Assert.IsAssignableFrom<IDisposable>(reader);
+            var connection = new NativeConnection
+            {
+                ["instanceUrl"] = "https://mastodon.example/",
+                ["publicStatusIds"] = "200,100"
+            };
+
+            Assert.Equal("https://mastodon.example/", reader.DescribeNativeConnection(connection));
+            Assert.Equal("https://mastodon.example/", reader.DescribeVirtualQueryConnection(connection));
+
+            var wrongSource = await reader.ReadNativeRecordsAsync("unrelated", null!, 1, connection);
+            Assert.Equal("NATIVE_IMPORT_READ_FAILED", wrongSource.ErrorCode);
+            var foreignCursor = await reader.ReadNativeRecordsAsync("mastodon-public-statuses", "foreign", 1, connection);
+            Assert.Equal("NATIVE_IMPORT_READ_FAILED", foreignCursor.ErrorCode);
+
+            connection["publicStatusIds"] = "100,100";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+            connection["publicStatusIds"] = "100";
+            connection["instanceUrl"] = "https://mastodon.example/api/";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
+        public async Task MongoReaderDescribesTheApplicationDatabaseAndRejectsSystemSources()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.MongoDBOASIS)!;
+            var fakeUserInfo = new UriBuilder { UserName = "reader", Password = "fixture-password" }.Uri.UserInfo;
+            var connection = new NativeConnection
+            {
+                ["uri"] = $"mongodb://{fakeUserInfo}@beta.example:27018,alpha.example:27017/source"
+            };
+
+            Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/source",
+                reader.DescribeNativeConnection(connection));
+            connection["database"] = "other";
+            Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/other",
+                reader.DescribeNativeConnection(connection));
+
+            var systemCollection = await reader.ReadNativeRecordsAsync("system.profile", null!, 1, connection);
+            Assert.Equal("NATIVE_IMPORT_UNAVAILABLE", systemCollection.ErrorCode);
+            var invalidPage = await reader.ReadNativeRecordsAsync("records", null!, 0, connection);
+            Assert.Equal("NATIVE_IMPORT_UNAVAILABLE", invalidPage.ErrorCode);
+
+            connection["database"] = "admin";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
         public async Task PublicAzureBlobReaderValidatesTheAccountAndContainerBeforeReading()
         {
             var reader = NativeImportReaders.Create(ProviderType.AzureStorageOASIS)!;

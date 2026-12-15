@@ -181,7 +181,13 @@ def build():
             if key == ("GET", "/v1/admin/config/catalogue"):
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
             if key == ("POST", "/api/data/query-cql/ask"):
-                request["description"] = "Set pointLookupProviders to two to eight ready providers and include one record GUID in question to draft an exact federated lookup. This scope is exclusive with publicExample and virtualMappingId."
+                request["description"] = (
+                    "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders "
+                    "with two to eight distinct ready providers and one record GUID in question. On releases "
+                    "with row-search Ask, rowSearchProviders accepts one to eight distinct ready providers "
+                    "with shared searchable fields. Choose only one drafting scope. Public examples use "
+                    "provider and publicExample; saved virtual mappings use provider and virtualMappingId. "
+                    "See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.")
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

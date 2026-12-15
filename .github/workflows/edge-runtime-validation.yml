@@ -243,6 +243,17 @@ jobs:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           persist-credentials: false
       - uses: DeterminateSystems/nix-installer-action@21a544727d0c62386e78b4befe52d19ad12692e3 # v17
+      # The build fetches the Gradle distribution and plugins (com.vanniktech.maven.publish and the
+      # Android plugin) on every run. One failed fetch from the plugin portal failed the job on
+      # 13 Dec 2026 although the plugin was there. The script keeps -CleanSource away from this folder,
+      # so a cache keyed on the pin and the script makes the job independent of those downloads.
+      - name: Cache the pinned runtime's Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            OASIS/artifacts/holochain-android-runtime/gradle-user-home/caches/modules-2
+            OASIS/artifacts/holochain-android-runtime/gradle-user-home/wrapper/dists
+          key: holochain-android-gradle-${{ hashFiles('OASIS/Scripts/holochain_android_runtime.version.json', 'OASIS/Scripts/build_holochain_android_runtime.ps1') }}
       - name: Build pinned Holochain Android runtime
         shell: pwsh
         working-directory: OASIS

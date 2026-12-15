@@ -81,8 +81,12 @@ jobs:
         if: always()
         shell: bash
         run: |
+          # Sort into a file first: piping into head under the default pipefail fails the step with SIGPIPE
+          # whenever there are more than 200 findings, which made every report-only full-history scan fail.
           if [ -f gitleaks-report.json ]; then
-            jq -r '.[] | "\(.RuleID)\t\(.File):\(.StartLine)\t\(.Commit[0:10])"' gitleaks-report.json | sort | uniq | head -200 >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.[] | "\(.RuleID)\t\(.File):\(.StartLine)\t\(.Commit[0:10])"' gitleaks-report.json | sort -u > "$RUNNER_TEMP/gitleaks-findings.txt"
+            echo "gitleaks findings: $(wc -l < "$RUNNER_TEMP/gitleaks-findings.txt") (rule, file:line, commit; the first 200 are listed)" >> "$GITHUB_STEP_SUMMARY"
+            head -n 200 "$RUNNER_TEMP/gitleaks-findings.txt" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
