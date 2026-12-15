@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Qualify WEB4 and HoloNET sandbox browser matrices | WEB4 and HoloNET sandbox UI | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:36:26.430Z | IN PROGRESS. Three engines and three sizes, real isolated backends and review screenshots. Sandy (GPT) |
 | Apply the three-size three-engine browser rule to STARNET | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET and OASIS) | 2026-12-15T05:33:13.346Z | IN PROGRESS. Use all nine browser and viewport combinations, screenshots and real wait-state assertions. |
 | OPORTAL Playwright matrix on three sizes and engines | OPORTAL CI | Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev | 2026-12-15T05:33:03.891Z | IN PROGRESS. CI run pending. |
 | Expand WEB6 sandbox to three sizes and three engines | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:32:40.212Z | IN PROGRESS. David assigned WEB6 to Sage (GPT). Prior Track 10 work by this session remains on the same branch. Cover Chromium, Firefox and WebKit and capture each screen. |
