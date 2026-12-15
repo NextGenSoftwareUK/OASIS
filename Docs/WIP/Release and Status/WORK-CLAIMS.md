@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Add streaming completion to canonical WEB6 Agent Chat | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:58:54.597Z | IN PROGRESS. Existing streaming endpoint and agent endpoint support different capabilities. Preserve the tool-enabled agent run and expose the completion stream explicitly. |
 | Report WEB6 schedule history read failures and preserve successful writes | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:56:41.269Z | IN PROGRESS. Keep refresh errors and Retry separate from schedule creation. |
 | Correct and verify the WEB6 sandbox feature comparison and outbound links | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10; OASIS work/nova-track10 | 2026-12-15T04:53:49.914Z | IN PROGRESS. Check public product documentation and align WEB6 comparison docs. |
 | Repair and verify canonical WEB6 sandbox npm Usage examples | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:50:45.010Z | IN PROGRESS. Compare each displayed snippet to the published package and make each example runnable from the documented setup. |
