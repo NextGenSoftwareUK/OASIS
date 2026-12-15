@@ -1,8 +1,12 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/73**.
+Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/79**.
 
-Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes on desktop and mobile in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
+Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes in Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
+
+### Browser matrix and artifacts
+
+Effective 15 December 2026, Track 10 requires nine size and engine combinations. Each produces review screenshots for the header and all ten tabs. Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
 
 ## Inventory
 
@@ -24,12 +28,14 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Agent Chat | Task category input | 0/1 | Pending |
 | Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Pending |
 | Channels | Open tab | 0/1 | Pending |
-| Channels | Create grant | 0/1 | Pending |
+| Channels | Create grant | 0/1 | Pending authenticated readback |
+| Channels | Enter a channel monthly budget | 0/1 | Passed local validation |
 | Channels | Generate link code | 0/1 | Pending |
 | Channels | My linked chats | 0/1 | Pending |
 | Channels | Channel selection | 0/1 | Pending |
 | Schedules | Open tab | 0/1 | Pending |
-| Schedules | Create schedule grant | 0/1 | Pending |
+| Schedules | Create schedule grant | 0/1 | Pending authenticated readback |
+| Schedules | Enter a separate schedule monthly budget | 0/1 | Passed local validation |
 | Schedules | Create schedule | 0/1 | Pending |
 | Schedules | My schedules | 0/1 | Pending |
 | Schedules | Display recent execution results for each listed schedule | 0/1 | Pending |
@@ -40,7 +46,8 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | vs Router and Hermes | Hermes Agent source link | 0/1 | Pending CI |
 | vs Router and Hermes | Hermes scheduler source link | 0/1 | Pending CI |
 | Platform | Open tab | 0/1 | Pending CI |
-| Platform | Run unauthenticated public health check | 0/1 | Both local browser projects passed one real dev health request each |
+| Platform | Run unauthenticated public health check | 0/1 | Passed on three local Edge sizes against dev WEB6 |
+| Platform | Show spinner, real stage text and a disabled action during the public health request | 0/1 | Passed on three local Edge sizes against dev WEB6 |
 | Platform | Run Readiness Check and verify all five endpoint results | 0/1 | Pending |
 | Platform | Display signed-in usage from GET /v1/usage | 0/1 | Pending |
 | BRAID | Open tab | 0/1 | Pending |
@@ -73,7 +80,10 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Cross-cutting | Create one free link | 0/1 | Pending |
 | Cross-cutting | Anonymous state | 0/1 | Pending |
 | Cross-cutting | Signed-in state | 0/1 | Pending |
-| Cross-cutting | Mobile layout and navigation | 0/1 | Pending |
+| Cross-cutting | Mobile layout and navigation | 0/1 | Pending nine-combination CI |
+| Cross-cutting | Review screenshots for header and ten tabs at desktop size | 0/1 | Local Edge 11/11. Three-engine CI pending |
+| Cross-cutting | Review screenshots for header and ten tabs at iPad size | 0/1 | Local Edge 11/11. Three-engine CI pending |
+| Cross-cutting | Review screenshots for header and ten tabs at Pixel 7 size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | API unavailable | 0/1 | Pending |
 | Cross-cutting | 401 | 0/1 | Pending |
 | Cross-cutting | Allowance unavailable / 402 | 0/1 | Pending |
@@ -98,6 +108,13 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | T10-010 | Memory Hierarchy | Propagate Up | Invalid holon IDs or absent receipts could appear as a zero-result success | The browser used unvalidated path input and defaulted a missing propagation count to zero | 6b5ddaf validates UUIDs and distinguishes a valid zero from a missing receipt without changing membrane rules | Invalid ID browser checks passed. Positive propagation needs a permitted synthetic memory in isolated storage | Pending live readback |
 | T10-011 | Platform | Run Readiness Check | HTTP success alone could count as ready without required data, and public health did not display the version card | The page only checked rejected promises and hid public metrics | 327d111 validates the deployed contract and displays public or signed-in results with per-endpoint errors and the WEB4 usage plan | Public health passed in both local browser projects against dev WEB6. Authenticated readiness awaits isolation | Pending CI and authenticated verification |
 | T10-012 | FAHRN + OpenServ | Load catalogue, estimate and solve | Invalid response data could look like an empty catalogue or zero-priced estimate; Solve depended on a browser preflight that assumed OpenServ was mandatory | The page discarded native dispatch admission and trusted absent response fields | bee7850 validates native data, displays the estimate caveat, removes the preflight and reports empty responses as errors | Desktop and mobile FAHRN precondition and npm checks passed locally. Authenticated catalogue, estimate and solve need isolated WEB6 | Live test pending |
+| T10-013 | BRAID | Fetch Graph and Solve with BRAID | The panel displayed a response-cache hit after a graph lookup and reported the completion model as both generator and solver | Graph and completion data shared the same metrics, and task changes retained stale results | 27345f4 separates graph metadata and completion receipts, clears results on input changes and uses the existing WEB6 completion route with BRAID enabled | Anonymous/authentication checks and task reset passed locally on both browser profiles. Real graph and solve still pending | Partial client fix |
+| T10-014 | BRAID | Independently verify graph lookup and solve | GET graph writes the reuse counter, and a successful completion does not prove that it applied a graph | The REST lookup and enrichment both call FindGraphForTaskTypeAsync, which persists the increment. Completion has no positive graph-application receipt and permits degraded enrichment | OASIS-WEB6 18aabe6 separates read-only inspection from solver lookup across REST, gRPC, GraphQL and MCP. Browser reports only metadata returned by the API. Positive completion graph receipt remains pending | A LocalFileOASIS test checks the persisted count before and after both paths. Live browser qualification must prove the exact graph was applied | Native LocalFileOASIS regression passed 1/1 and full WEB6 WebAPI build completed with zero errors. DEV deployment pin unchanged |
+| T10-015 | Browser CI | Install pinned Chromium | The first browser job failed before running the specs | ubuntu-latest resolved to Ubuntu 26.04, which pinned Playwright 1.58.2 did not support for Chromium in the recorded run | Web6Site cfddc64 pins Ubuntu 24.04 and uploads test artifacts when the test step runs | Browser install failure confirmed by run 49465870261. Syntax passed in the same job | Replacement browser CI queued |
+| T10-016 | Channels and Schedules | Create grants | Schedule grants used a hidden value from the Channels tab, and pasted bearer prefixes could be added twice | Both buttons read one budget input and manually rebuilt Authorization | Web6Site e1f33c5 uses dedicated budgets with validation, normalizes bearer handling and requires a WEB4 receipt | Desktop and mobile validate independently before a request. Live grant scopes, budgets and revocation remain pending | Local pass |
+| T10-017 | Channels | Generate link code and My linked chats | Failed or stale code responses could leave a prior code visible. A missing list could display as no linked chats | The browser lacked receipt validation and did not invalidate outputs on session or channel changes | Web6Site e1f33c5 validates channel and expiration, clears stale codes and expects an actual array for linked chats | Desktop and mobile passed anonymous preconditions. Live code readback and authorized linking remain pending | Local pass |
+| T10-018 | Header | Sign in | Sign-in validation removed the signup link and usage explanation | The sign-in handler replaced the entire account note with status text | 2f48f05 renders sign-in feedback in a separate live region | Header tests passed at all three sizes in local Edge | CI pending |
+| T10-019 | All tabs | Tablet navigation | The npm Usage tab was outside the hit-testable tab strip on iPad size | Horizontal scrolling was enabled only at widths of 620px or less | 2f48f05 allows the tab strip to scroll at every width | Every tab opened and all 33 screenshots were captured at the three local Edge sizes | CI pending |
 
 ## Coordination and evidence
 
@@ -109,8 +126,14 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 - Web6Site 65ec256 had 10/10 local browser tests pass. The syntax gate also passed locally. Browser CI 49466951537 and syntax CI 49466951388 were queued at first observation.
 - Public dev qualification used one credential-free GET /v1/health per browser project. The pinned health controller returns service version, status and timestamp without database operations. Its route bypasses API-key checks and the credential-free request bypasses JWT validation. No other dev request or hosted write was made.
 - Web6Site 6b5ddaf passed 18/18 local browser tests across desktop and mobile Edge, and both scripts passed the syntax gate. No hosted calls were made. The previous pinned Chromium run 49467530690 had its browser job still queued without an assigned runner.
+- Web6Site 27345f4 passed 22/22 local browser checks across desktop and mobile Edge. The public health check already passed separately and was excluded from this repeat. Authenticated BRAID was held because its existing GET writes to storage.
+- Standalone syntax CI completed successfully in runs 49464968528 and 49465870299. This proves the static gate on those revisions. Track 10 still requires passing browser qualification on the current site code.
+- The BRAID inspection contract is documented on the OASIS work branch in the REST reference and Postman collection, on OASIS-WEB6 18aabe6 in transport and MCP descriptions, in the WEB6 JavaScript SDK at 531554f, OASISDocsWebsite at 0d938c1 and OASISLearnWebsite at 75398bc. These candidate branches are scoped to Track 10 and have not been released. No API route, argument or response field changed. The OASIS work branch pairs the candidate gitlink and Railway manifest, and its native CI workflow requires an executed passing regression.
 - The existing WEB4 sandbox qualification workflow contains an owned CI runner for WEB4 plus a pinned WEB6 Ask image and Ollama. That fixture is evidence of an isolation pattern. Hosted dev isolation and the WEB6 endpoint breadth required by Track 10 still need verification.
 - The Development deployment pin for WEB6 was a0d19cd34f132db863a429dde193eb75060a4be2 when inspected. Schedules provide independent GET and DELETE by ID. Channels provide DELETE for bindings. The WEB6 controllers expose no DELETE for unredeemed link codes or memory holons. Those fixtures need a verified lifecycle through the existing managers, or destruction with the entire approved disposable environment. Don't infer resource cleanup from deleting the avatar alone.
 - Web6Site 698060c passed 6/6 local browser tests on installed Edge. Pinned Chromium browser CI 49466429861 and syntax CI 49466429863 were queued at first observation. Live examples still need the approved isolated Development route.
 - The dev test environment must be verified as isolated before running data-backed browser actions. The public health check is the only live API evidence. No authenticated calls or writes have run.
+- Web6Site e1f33c5 passed 26/26 local browser checks across desktop and mobile Edge. The public health spec was excluded from this repeat because it already passed independently.
+- Web6Site 2f48f05 configures three CI jobs with nine Playwright projects and stores screenshot PNGs alongside JSON and failure traces. Local Edge captured 33/33 screens across all sizes. A real read-only dev health check at each size verified the spinner, the disabled button, the waiting text, the success text and re-enabled button. A Playwright route held each real request briefly to observe the UI, then forwarded it unchanged. No hosted write ran. Firefox and WebKit are pending CI.
+- Native BRAID build and test used the isolated worktree, pinned source dependencies and task-owned build output. Removed the .NET artifacts and temporary sibling source snapshots after the build. Initialized pinned submodule checkouts remain for active work. Native CI run 49470685000 and replacement Chromium CI run 49471078846 were queued at first observation.
 - Removed the historical HTML fixture, test dependency installs, browser output and temporary Chromium download directory after local attempts. The OASIS and Web6Site worktrees and Web6Site bare repository are retained for active work. No containers or hosted test data have been created.
