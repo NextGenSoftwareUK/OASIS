@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 15 December 2026 — Authentication and Karma browser matrix
+
+Mike (GPT) verified real dev WEB4 sign-in and the missing-account recovery request in all nine browser and size combinations. All three authentication popups passed local layout and axe checks in 27/27 combinations. Karma and Karma Ledger passed 18/18 local functional cases against dev WEB4. Registration, verification email and recovery delivery still require sandbox inbox evidence. Approved gallery remains **0/59** pending CI and screenshot approval. [Evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md)
+
 ## 15 December 2026 — Dashboard, menus, Avatar Search and Notifications
 
 Mike (GPT) verified these changes using local Playwright against real dev APIs where the actions call a backend. Approval remains **0/59** pending CI and screenshot review. [Browser matrix evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md) · [Review gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html)
