@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'b3b2b85224fa1bf4405cb192d9349145ac39d950' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'b3c6bb4bc2f4d7aa0e1f14b6afea16eeeca806d4' }}
       # Build WEB4 image run 49412162450 published this exact source and digest.
       OASIS_SOURCE: dd13e05fca325e6a40cb64a0727d3c8af052a727
       WEB4_DIGEST: sha256:ac29f0cb0de202f9ab3d2b500979b73304142faed0a74ca6607e1bbcafad3116
@@ -182,6 +182,7 @@ jobs:
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
+            OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json
           retention-days: 30
           if-no-files-found: warn
       - name: Remove owned runner outputs

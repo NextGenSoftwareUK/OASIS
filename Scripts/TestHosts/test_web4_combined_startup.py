@@ -7,6 +7,37 @@ import unittest
 
 
 class StartupProbeTests(unittest.TestCase):
+    def test_starnet_starts_without_unconfigured_metered_storage_admission(self):
+        import json
+        import runpy
+        file = Path(__file__).resolve().with_name('qualify_web4_combined_startup.py')
+        configure = runpy.run_path(str(file))['configuration']
+        root = file.parents[2]
+        env = configure(root, 'mongodb://owned-mongo:27017', 'oasis_startup_1_1', starnet=True)
+        self.assertEqual(env['SUBSCRIPTION_USAGE_ENABLED'], 'false')
+        self.assertNotIn('PREPARED_STORAGE_ADMISSION_JSON', env)
+        self.assertNotIn('SUBSCRIPTION_MONGODB_DATABASE', env)
+        dna_path = root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'
+        default_storage = json.loads(dna_path.read_text(encoding='utf-8-sig'))['OASIS']['StorageProviders']
+        configured_storage = json.loads(env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']
+        self.assertEqual(configured_storage['MongoDBOASIS']['DBName'], default_storage['MongoDBOASIS']['DBName'])
+        self.assertEqual(configured_storage['MongoDBOASIS']['ConnectionString'], 'mongodb://owned-mongo:27017')
+
+    def test_web4_startup_diagnostic_retains_types_and_frames_without_log_payloads(self):
+        import runpy
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        log = (
+            'Unhandled exception. System.InvalidOperationException: protected message\n'
+            ' ---> MongoDB.Driver.MongoConfigurationException: protected connection\n'
+            '   at NextGenSoftware.OASIS.API.Web.Startup.Configure(String protectedArgument) in /protected/path\n'
+            '   at System.Environment.FailFast(String protectedArgument)\n'
+        )
+        self.assertEqual(probe['startup_failure_summary']({'ExitCode': 134, 'OOMKilled': False}, log), {
+            'exitCode': 134, 'outOfMemory': False,
+            'exceptionTypes': ['System.InvalidOperationException', 'MongoDB.Driver.MongoConfigurationException'],
+            'applicationFrames': ['NextGenSoftware.OASIS.API.Web.Startup.Configure'],
+        })
+
 
     def test_sandbox_browser_configuration_admits_only_owned_stores(self):
         import json

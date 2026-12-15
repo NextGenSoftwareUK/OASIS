@@ -57,13 +57,13 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
         'queryTariffs':[{'provider':p,'costUsd':0,'catalogueVersion':'package-startup-v1'} for p in ['MongoDBOASIS'] + query_only],
         'routes':[{'method':'POST','path':'/api/data/query-cql','policy':policy}]}
     env = {'OASIS_DNA_JSON':json.dumps(dna,separators=(',',':')),
-        'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
     if starnet:
         env.update(SUBSCRIPTION_USAGE_ENABLED='false', OASIS_ENVIRONMENT='development',
                    OASIS_ALLOW_PROGRAMMATIC_VERIFICATION='true', STRIPE_SECRET_KEY='', STRIPE_WEBHOOK_SECRET='')
     else:
         env.update(
+            PREPARED_STORAGE_ADMISSION_JSON=json.dumps(admission,separators=(',',':')),
             SUBSCRIPTION_USAGE_ENABLED='true', SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
             SUBSCRIPTION_MONGODB_DATABASE=marker+'_accounting',
             SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=mongo, SUBSCRIPTION_OUTBOX_DATABASE=marker+'_outbox',
@@ -7348,6 +7348,22 @@ def image_health_ready(state):
     return True
 
 
+def startup_failure_summary(state, output):
+    # Keep only runtime type and method identifiers. Exception messages,
+    # environment values, and source paths can contain protected fixture data.
+    exception_types = re.findall(
+        r'(?m)^\s*(?:Unhandled exception\.\s+|--->\s+)((?:System|Microsoft|MongoDB|NextGenSoftware)\.[\w.]*Exception):',
+        output,
+    )
+    frames = re.findall(r'(?m)^\s+at (NextGenSoftware\.[\w.+<>]+)\(', output)
+    return {
+        'exitCode': state['ExitCode'],
+        'outOfMemory': state['OOMKilled'],
+        'exceptionTypes': list(dict.fromkeys(exception_types))[:8],
+        'applicationFrames': list(dict.fromkeys(frames))[:12],
+    }
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--digest',required=True);p.add_argument('--profile',choices=['full','tron-api','maplibre','cql-api'],default='full');o=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and re.fullmatch('sha256:[a-f0-9]{64}',o.digest)
@@ -7943,7 +7959,12 @@ console.log(JSON.stringify(b));
             deadline=time.monotonic()+180
             while True:
                 state=json.loads(docker('inspect',api).stdout)[0]
-                if not state['State']['Running']: raise RuntimeError('Combined API process exited before readiness.')
+                if not state['State']['Running']:
+                    assert state['Config']['Labels']['oasis.startup.owner'] == marker
+                    logs = docker('logs', '--tail', '240', api, check=False, timeout=15)
+                    failure = startup_failure_summary(state['State'], logs.stdout + '\n' + logs.stderr)
+                    (out / 'web4-startup-failure.json').write_text(json.dumps(failure, indent=2))
+                    raise RuntimeError('Combined API process exited before readiness: ' + json.dumps(failure))
                 r=docker('exec',api,'node','-e',probe,check=False,timeout=8)
                 if r.returncode==0: break
                 if r.returncode!=2:
