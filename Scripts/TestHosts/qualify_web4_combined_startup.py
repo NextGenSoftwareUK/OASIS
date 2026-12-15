@@ -7364,6 +7364,15 @@ def startup_failure_summary(state, output):
     }
 
 
+def starnet_web5_dna(fixture_environment):
+    """Budget the aggregate request stream from one isolated runner address."""
+    dna = json.loads(fixture_environment['OASIS_DNA_JSON'])
+    # All browser projects, anonymous requests and SDK readbacks share one IP.
+    # Keep the limiter active without imposing a single visitor's quota on the suite.
+    dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'] = 1200
+    return dna
+
+
 def run_starnet_checks(command, environment, runner=run_owned_browser):
     results = {}
     for phase, timeout in (('smoke', 900), ('browser', 3600)):
@@ -8281,7 +8290,7 @@ const limits = () => ({
             prepare(root, api, marker, 'starnet-avatar-verification.cs')
             private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
             bridge = processes.enter_context(OwnedApiBridge(private_ip))
-            web5_dna = json.loads(fixture_env['OASIS_DNA_JSON'])
+            web5_dna = starnet_web5_dna(fixture_env)
             web5_env = {key: value for key, value in fixture_env.items() if key != 'OASIS_DNA_JSON'}
             web5_env['WEB4_API_BASE_URL'] = bridge.url
             web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
@@ -8299,6 +8308,7 @@ const limits = () => ({
                 'web5Source': subprocess.check_output(
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': False,
+                'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
             }, indent=2))
             if not browser_passed or not smoke_passed:

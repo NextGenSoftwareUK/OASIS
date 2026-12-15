@@ -7,6 +7,21 @@ import unittest
 
 
 class StartupProbeTests(unittest.TestCase):
+    def test_starnet_web5_request_budget_is_scoped_to_the_owned_dna_copy(self):
+        import json
+        import runpy
+
+        file = Path(__file__).with_name('qualify_web4_combined_startup.py')
+        startup = runpy.run_path(str(file))
+        env = startup['configuration'](file.resolve().parents[2], 'mongodb://owned-mongo:27017',
+                                       'oasis_startup_1_1', starnet=True)
+        web4_rate = json.loads(env['OASIS_DNA_JSON'])['OASIS']['Security']['RateLimiting']
+        web5_rate = startup['starnet_web5_dna'](env)['OASIS']['Security']['RateLimiting']
+        self.assertEqual(web5_rate, {**web4_rate, 'RequestsPerWindow': 1200})
+        self.assertTrue(web5_rate['Enabled'])
+        self.assertEqual(web4_rate['RequestsPerWindow'], 100)
+        self.assertEqual(json.loads(env['OASIS_DNA_JSON'])['OASIS']['Security']['RateLimiting'], web4_rate)
+
     def test_starnet_qualifies_both_phases_when_smoke_times_out(self):
         import runpy
         from subprocess import CompletedProcess
