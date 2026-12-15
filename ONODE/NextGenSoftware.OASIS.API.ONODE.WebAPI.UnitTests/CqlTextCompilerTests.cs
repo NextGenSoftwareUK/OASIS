@@ -219,6 +219,9 @@ public class CqlTextCompilerTests
             var uncertified = sources.Replace("\"federationAvailable\":true", "\"federationAvailable\":false");
             compiler.ExampleTexts(uncertified).Should().BeEmpty();
             compiler.SystemPrompt(uncertified, provider).Should().BeNull();
+            var unreviewed = sources.Replace("\"field\":\"Id\"", "\"field\":\"Name\"");
+            compiler.ExampleTexts(unreviewed).Should().BeEmpty();
+            compiler.SystemPrompt(unreviewed, provider).Should().BeNull();
         }
     }
 
