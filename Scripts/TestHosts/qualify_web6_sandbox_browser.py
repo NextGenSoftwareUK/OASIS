@@ -47,6 +47,8 @@ def backend_environment():
     env = configuration(ROOT, uri, "web6_track10", "cql-api")
     dna = json.loads(env["OASIS_DNA_JSON"])
     dna["OASIS"]["StorageProviders"]["MongoDBOASIS"]["DBName"] = DATABASE
+    # All nine browser projects share one loopback ingress address.
+    dna["OASIS"]["Security"]["RateLimiting"]["RequestsPerWindow"] = 600
     env["OASIS_DNA_JSON"] = json.dumps(dna, separators=(",", ":"))
     del env["SUBSCRIPTION_OUTBOX_DATABASE"]
     del env["SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING"]

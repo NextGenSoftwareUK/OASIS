@@ -170,6 +170,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+- The authenticated Channels spec verifies the budgeted grant through a separate WEB4 read, exercises the real WEB6 rejection and confirmed Retry without a configured Telegram adapter, and verifies the linked-chat empty state. Channels and Platform passed 18 checks across nine local projects after raising only the disposable fixture’s shared loopback quota. Successful link-code persistence and chat linking need the provider’s test-mode configuration. The fixture destroyed leftover grant and avatar data.
+
 - Nova (GPT) claimed the roadmap and inventory on the claims branch. Sandy (GPT) owns wait feedback and control eligibility. Mike (GPT) owns Atlas namespace and catalogue publication. The claims ledger records the integration request.
 - Canonical Web6Site main already contains Sandy (GPT)'s wait feedback and control eligibility changes at 6f16d83 and 98325a3. The Track 10 checkout starts at 98325a3. The shared site's dirty checkout was left untouched.
 - Web6Site 3ea5dfb adds pinned desktop/mobile Playwright coverage for anonymous tab navigation and calculator arithmetic. Browser CI run 49465225899 was queued at first observation. These initial browser specs exercise client behavior without API actions.
