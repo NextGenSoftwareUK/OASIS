@@ -30,7 +30,8 @@ jobs:
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
-      STAR_SOURCE: ebbf12fd21ccc0cf77f5506422f65a30943bc97e
+      WEB5_OASIS_SOURCE: d15142d09717467a08f8c789046b4343b6c5535c
+      STAR_SOURCE: 8dd029b9bb5dccd337ed7120dc43a99bf61709ee
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,16 +45,26 @@ jobs:
           import os, re
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STAR_SOURCE'])
           assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('starnet=' + os.environ['STARNET_REVISION'], file=output)
               print('source=' + os.environ['OASIS_SOURCE'], file=output)
+              print('web5=' + os.environ['WEB5_OASIS_SOURCE'], file=output)
               print('star=' + os.environ['STAR_SOURCE'], file=output)
           PY
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pins.outputs.source }}
+          path: web4-source
+          persist-credentials: false
+          sparse-checkout: |
+            Docker
+            Scripts/TestHosts
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pins.outputs.web5 }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           submodules: recursive
           path: OASIS
@@ -76,14 +87,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - name: Verify the shipping WEB4 package
-        working-directory: OASIS
+        working-directory: web4-source
         run: |
+          cp ../control/Scripts/TestHosts/{qualify_web4_full_package,owned_docker_resources}.py Scripts/TestHosts/
           python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
             --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full --standard-image
       - name: Verify WEB5 dependencies
         id: dependencies
         run: |
-          test "$(git -C OASIS rev-parse HEAD)" = "$OASIS_SOURCE"
+          test "$(git -C OASIS rev-parse HEAD)" = "$WEB5_OASIS_SOURCE"
           python3 -B OASIS/Scripts/validate_railway_dependency_manifest.py --require-gitlinks
           python3 -B - <<'PY'
           import os, re
@@ -221,8 +233,8 @@ jobs:
           name: starnet-result-diagnostics
           path: |
             starnet-source/tests/e2e/test-results/*.json
-            OASIS/TestResults/Web4FullPackage/acknowledged.json
-            OASIS/TestResults/Web4FullPackage/cleanup.json
+            web4-source/TestResults/Web4FullPackage/acknowledged.json
+            web4-source/TestResults/Web4FullPackage/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
