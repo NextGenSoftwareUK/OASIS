@@ -189,3 +189,5 @@ Count a screen after its actions, layout, spacing, axe and visual comparisons pa
 - 2026-12-15. The gallery generator and CI now share the 78-screen inventory from STARNET. After Playwright passes, CI checks for a PNG attachment for every required screen on all nine projects, so a removed or unexecuted capture fails verification even if the test report is green. A local report check accepted complete evidence and rejected a missing WebKit phone screenshot. Real browser verification remains pending.
 
 - 2026-12-15. The screenshot verification step now reports all missing screen and project pairs in one failure and records the same list in the failure-only JSON receipt. A local synthetic report with missing Chromium desktop and WebKit phone captures returned both pairs.
+
+- 2026-12-15. STARNET f8347582d extends the layout audit to detect text and controls outside the horizontal viewport, including cases where clipping prevents a document scrollbar from appearing. JavaScript syntax and diff checks passed. The exact revision is pinned for the nine-project browser run.
