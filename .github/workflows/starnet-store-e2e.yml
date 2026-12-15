@@ -24,7 +24,6 @@ jobs:
     timeout-minutes: 45
     env:
       STARNET_REVISION: ${{ inputs.starnet_revision || '6f2f4c6980e885249c2253e99fe852c5f736a167' }}
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +41,7 @@ jobs:
           for key in ('source', 'imageSource', 'core', 'star'):
               assert re.fullmatch(r'[a-f0-9]{40}', receipt[key])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('starnet=' + os.environ['STARNET_REVISION'], file=output)
               for key in ('source', 'imageSource', 'core', 'star', 'image', 'packageRun', 'packageArtifact'):
                   print(f'{key}={receipt[key]}', file=output)
           PY
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: NextGenSoftwareUK/STARNET
-          ref: ${{ env.STARNET_REVISION }}
+          ref: ${{ steps.pins.outputs.starnet }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: starnet-source
           persist-credentials: false
@@ -120,6 +120,7 @@ jobs:
       - name: Install locked STARNET dependencies and its pinned Chromium
         working-directory: starnet-source
         env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
           GIT_CONFIG_COUNT: '2'
           GIT_CONFIG_KEY_0: url.file://${{ github.workspace }}/web4-sdk/.insteadOf
           GIT_CONFIG_VALUE_0: ssh://git@github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4.git
@@ -176,6 +177,7 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
           DIGEST: ${{ steps.pins.outputs.image }}
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
