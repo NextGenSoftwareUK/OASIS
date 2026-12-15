@@ -151,6 +151,12 @@ The `model` field drives provider routing: `claude-*` → Anthropic, `gpt-*` / `
 
 ---
 
+### Pinning a BRAID graph
+
+Fetch `GET /v1/holonic-braid/graph/{taskType}` and pass the returned ID, version and task type in `requiredBraidGraph` when calling `/v1/complete`, `/v1/complete/stream` or `/v1/complete/tool-result`. A pinned request bypasses the semantic cache. WEB6 returns HTTP 409 with `BRAID_GRAPH_NOT_APPLIED` before dispatch when the selected graph has changed, is unavailable or cannot fit in full.
+
+A successful provider completion returns `result.appliedBraidGraph` with `graphId`, `version` and `taskType`. In SSE it appears as `AppliedBraidGraph` on the terminal event. Compare the receipt to the fetched graph before treating the solve as verified. gRPC uses the same identity in `required_braid_graph` and `applied_braid_graph`. The GraphQL `complete` mutation uses `requiredBraidGraph` and `appliedBraidGraph`, and MCP `web6_complete` uses the same completion request and result models.
+
 ### POST `/v1/complete/stream`
 
 Streaming SSE completion. Same request body as `/v1/complete`. Returns `text/event-stream`.
