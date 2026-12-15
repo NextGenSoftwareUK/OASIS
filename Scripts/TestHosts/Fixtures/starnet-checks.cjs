@@ -8,6 +8,7 @@ const { createOwnedAvatar } = require('./startup-authentication.cjs');
 let stage = 'validate arguments';
 let verificationFailure;
 let registrationHttp;
+let missingScreens;
 const observeHttp = (fact) => { registrationHttp = fact; };
 
 function verifyOwnedAvatar(username, avatarId) {
@@ -77,11 +78,13 @@ function verifyBrowserReport(report, requiredScreens) {
   if (!checks || checks !== report.stats.expected) {
     throw new Error('The STARNET browser report does not account for all passing executions.');
   }
-  for (const project of projects) {
-    const missing = [...requiredScreens].filter((screen) => !capturedScreens.get(project).has(screen));
-    if (missing.length) {
-      throw new Error('Missing screenshot evidence for ' + project + ': ' + missing.join(', '));
-    }
+  const missing = projects.flatMap((project) => {
+    const screens = [...requiredScreens].filter((screen) => !capturedScreens.get(project).has(screen));
+    return screens.length ? [{ project, screens }] : [];
+  });
+  if (missing.length) {
+    const description = missing.map(({ project, screens }) => project + ': ' + screens.join(', ')).join('\n');
+    throw Object.assign(new Error('Missing STARNET screenshot evidence:\n' + description), { missingScreens: missing });
   }
   return checks;
 }
@@ -134,15 +137,16 @@ async function main() {
 
 module.exports = { verifyBrowserReport };
 
-if (require.main === module) main().catch(async () => {
-  console.error('Owned STARNET setup or checks failed.');
+if (require.main === module) main().catch(async (error) => {
+  missingScreens = error.missingScreens;
+  console.error(missingScreens ? error.message : 'Owned STARNET setup or checks failed.');
   process.exitCode = 1;
   const [checkout, check] = process.argv.slice(2);
   if (!checkout || (check !== 'browser' && check !== 'smoke')) return;
   const directory = path.join(checkout, 'tests', 'e2e', 'test-results');
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, 'owned-' + check + '-failure.json'), JSON.stringify({
-    observedAt: new Date().toISOString(), stage, verificationFailure, registrationHttp,
+    observedAt: new Date().toISOString(), stage, verificationFailure, registrationHttp, missingScreens,
   }, null, 2) + '\n');
 }).catch(() => {
   console.error('Could not write the owned STARNET failure receipt.');
