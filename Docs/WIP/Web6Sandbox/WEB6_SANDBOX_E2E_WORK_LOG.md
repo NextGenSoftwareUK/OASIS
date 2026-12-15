@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/70**.
+Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/71**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes on desktop and mobile in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -12,7 +12,8 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Header | Wait bar, elapsed time and Retry | 0/1 | Pending |
 | Header | Paste an existing WEB4 JWT and load authenticated chat choices | 0/1 | Pending |
 | Agent Chat | Open and load model and agent selectors | 0/1 | Pending |
-| Agent Chat | Stream Send | 0/1 | Pending |
+| Agent Chat | Stream Send | 0/1 | Live stream pending |
+| Agent Chat | Select streamed chat or run the tool-enabled agent | 0/1 | Local mode and controls pass. Live agent run pending |
 | Agent Chat | New conversation | 0/1 | Pending |
 | Agent Chat | Thumbs up | 0/1 | Pending |
 | Agent Chat | Thumbs down | 0/1 | Pending |
@@ -84,7 +85,7 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | ID | Screen | Action | Symptom | Root cause | Fix | Test | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | T10-001 | All | Page startup | A syntax error stopped script execution before Web6Site commit 87b249e | An apostrophe terminated a single-quoted billing error message | Web6Site d550651 adds a syntax gate for classic and module scripts | Current source and 87b249e pass locally. The parent of 87b249e fails at the unescaped apostrophe | Syntax CI run 49464968528 queued |
-| T10-002 | Agent Chat | Send | The requested token stream is absent from the interactive action | At Web6Site 98325a3, `agentSend` awaits JSON from `POST /v1/agent/run`. The `/v1/complete/stream` route appears in the npm example | Verify the streaming contract and preserve agent features while wiring real progress and output | Assert streamed output before completion on desktop and mobile | Confirmed in source. Live test pending |
+| T10-002 | Agent Chat | Send | The requested token stream is absent from the interactive action | At Web6Site 98325a3, `agentSend` awaits JSON from `POST /v1/agent/run`. The `/v1/complete/stream` route appears in the npm example | Web6Site 7c2d226 adds explicit streaming and tool-enabled agent modes using the existing APIs | Desktop and mobile passed mode, keyboard, anonymous error and conversation reset checks. Still need real output before completion and agent readback | Local suite passed 16/16. Live transport pending |
 | T10-003 | Schedules | My schedules | Failed run lookups can make a schedule appear to have no runs | The per-schedule runs request silently catches errors | Web6Site fdb151e keeps the creation receipt, shows per-schedule errors and routes Retry to the history read | Anonymous read Retry passed on desktop and mobile. Real list and per-schedule endpoint failure coverage is pending isolated fixture | Local suite passed 12/12. Live test pending |
 | T10-004 | All | Page startup | The browser requested a missing favicon and generated a 404 | The sandbox did not declare an icon and the site had no default favicon | Web6Site d3694f2 declares and ships the WEB6 sandbox icon | Navigation checks require the declared icon to return a successful response and fail on any console error | Passed on desktop and mobile locally. Browser CI queued |
 | T10-005 | npm Usage | Run examples in Node | FAHRN and OpenServ rely on a client from another snippet, streaming relies on an undeclared JWT, and examples omit response checks | Browser documentation embeds fragments with neither shared setup instructions nor self-contained setup | Web6Site 698060c provides standalone modules using the published 2.2.0 SDK and real error checks | Both browser projects read the visible examples and launch the exact text with Node, verifying imports and the missing-token error | Passed locally without a token. DEV API execution remains pending |

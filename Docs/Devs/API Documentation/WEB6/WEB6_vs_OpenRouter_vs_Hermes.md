@@ -129,3 +129,5 @@ You don't have to choose. Point OpenRouter-style code at WEB6's OpenAI-compatibl
 - REST reference: [WEB6_REST_API_Reference.md](WEB6_REST_API_Reference.md)
 - Leela integration guide: [WEB6-Leela-AI-Integration-Guide.md](WEB6-Leela-AI-Integration-Guide.md)
 - Getting started: [WEB6-Getting-Started-Guide.md](WEB6-Getting-Started-Guide.md)
+
+In Agent Chat, **Streaming chat** displays tokens from `POST /v1/complete/stream` as they arrive. Select **Agent with tools** for `POST /v1/agent/run` with Holonic Memory, SkillOpt, the code sandbox or remote MCP tools. Agent mode also shows the model-call count and estimated cost returned by the run.
