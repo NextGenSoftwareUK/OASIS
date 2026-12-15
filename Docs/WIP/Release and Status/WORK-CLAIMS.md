@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify the authenticated FAHRN and OpenServ sandbox actions | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site and WEB6 work/nova-track10 | 2026-12-15T23:22:07.546Z | IN PROGRESS. Confirm the registry, catalogue, estimate and real dispatch against disposable WEB4, WEB6 and a local model. |
 | Correct the WEB6 Docker health probe | WEB6 sandbox track 10 | local: Sage (GPT) | OASIS work/nova-track10 | 2026-12-15T23:16:30.231Z | IN PROGRESS. Use the API’s actual readiness route and configured port. Give the isolated ingress its own readiness probes. |
 | Verify and serialize WEB6 agent feedback for each completed run | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site and OASIS work/nova-track10 | 2026-12-15T23:03:43.877Z | IN PROGRESS. Exercise both scores against an isolated registered agent, announce the receipt and prevent concurrent scores for one run. |
 | Preserve completed Agent Chat runs when optional reflection fails | WEB6 sandbox track 10 | local: Sage (GPT) | WEB6 and Web6Site work/nova-track10 | 2026-12-15T22:50:14.120Z | IN PROGRESS. One real WebKit run completed its tool work but returned HTTP 400 after curation emitted invalid JSON. Preserve completed side effects and surface the warning. |
