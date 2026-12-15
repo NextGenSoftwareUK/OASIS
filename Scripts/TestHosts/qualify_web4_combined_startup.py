@@ -8243,12 +8243,9 @@ const limits = () => ({
             web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_STARTUP_WEB5_URL=web5_process.url)
-            browser = run_owned_browser(
-                ['npm', '--prefix', starnet_root, 'run', 'test:e2e'],
-                browser_env, timeout=900)
-            smoke = run_owned_browser(
-                ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-smoke.cjs'), starnet_root],
-                browser_env, timeout=900)
+            checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
+            browser = run_owned_browser(checks + ['browser'], browser_env, timeout=1800)
+            smoke = run_owned_browser(checks + ['smoke'], browser_env, timeout=900)
             starnet_source = subprocess.check_output(
                 ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
             (out / 'starnet-browser.json').write_text(json.dumps({
