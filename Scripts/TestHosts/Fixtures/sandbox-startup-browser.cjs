@@ -1,3 +1,4 @@
+const { captureAndAudit } = require('./sandbox-visual-review.cjs');
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -30,6 +31,7 @@ async function run(tls) {
   const profiles = { desktop: { width: 1440, height: 900 }, ipad: playwright.devices['iPad (gen 7)'].viewport,
     pixel7: playwright.devices['Pixel 7'].viewport };
   assert.ok(['chromium', 'firefox', 'webkit'].includes(engine) && Object.hasOwn(profiles, size));
+  const visualFailures = [];
   const screenshots = process.env.OASIS_SANDBOX_UI_SCREENSHOTS;
   if (matrix) {
     assert.ok(path.isAbsolute(screenshots), 'Use an owned screenshot directory');
@@ -164,7 +166,7 @@ async function run(tls) {
         for (const name of screens) {
           await page.locator('[data-tab="' + name + '"]').click();
           await page.locator('#panel-' + name).waitFor({ state: 'visible' });
-          await page.screenshot({ path: path.join(screenshots, name + '.png'), fullPage: true });
+          await captureAndAudit(page, name, screenshots, visualFailures);
         }
         await page.locator('[data-tab="hyperdrive"]').click();
       }
@@ -897,6 +899,7 @@ async function run(tls) {
       publicSources, ...(nativeGuidFederation ? { nativeGuidFederation } : {}), ...(privateUrbit ? { privateUrbit } : {}), ...(coreStorage ? { coreStorage } : {}),
       failedPublicSources: publicFailures, failedPublicStages, failedPublicQueries,
       cohort: { ownerAvatarId: owner.avatarId, visitorAvatarId: visitorId, recordId: id, version } }) + '\n');
+    assert.equal(visualFailures.length, 0, visualFailures.join('\n'));
     if (publicFailures.length) {
       throw new Error('Public browser checks failed for ' + publicFailures.join(', '));
     }

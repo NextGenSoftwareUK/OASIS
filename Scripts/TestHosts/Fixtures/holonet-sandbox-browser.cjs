@@ -1,3 +1,4 @@
+const { captureAndAudit } = require('./sandbox-visual-review.cjs');
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -44,7 +45,8 @@ async function run() {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(120000);
-    const shot = name => page.screenshot({ path: path.join(screenshots, name + '.png'), fullPage: true });
+    const visualFailures = [];
+    const shot = name => captureAndAudit(page, name, screenshots, visualFailures);
     const action = async (button, method, predicate, stage) => {
       let release;
       const gate = new Promise(resolve => { release = resolve; });
@@ -103,6 +105,7 @@ async function run() {
       assert.doesNotMatch(await page.locator('#demo-out').innerText(), /^(?:\s*|\(no output\)|Running.*|The result appears here\.)$/);
       await shot('demo-' + name);
     }
+    assert.equal(visualFailures.length, 0, visualFailures.join('\n'));
   } finally {
     try { await browser?.close(); }
     finally {

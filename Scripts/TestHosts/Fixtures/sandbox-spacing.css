@@ -1,0 +1,24 @@
+:root {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+}
+body { font-size: 16px; line-height: 1.5; }
+button, input:not([type=hidden]), select, textarea, summary, a[href] {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  line-height: 1.5;
+}
+button, input:not([type=hidden]), select, textarea, .card { padding: var(--space-12); }
+button, input, select, textarea { max-inline-size: 100%; }
+.tab, nav a { display: inline-flex; align-items: center; }
+.tab, button, input, select, textarea, .card { box-sizing: border-box; }
+.tab-bar, .tabs, .demo-tabs, .row { gap: var(--space-8); }
+@media (max-width: 600px) {
+  p, li, label, .note, .lead { font-size: 16px; line-height: 1.5; }
+  .tab-bar, .tabs, .demo-tabs, .row { flex-wrap: wrap; }
+}
