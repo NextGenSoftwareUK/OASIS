@@ -5,6 +5,7 @@ on:
     branches: [work/lumen-track11]
     paths:
       - .github/workflows/starnet-store-e2e.yml
+      - Scripts/TestHosts/qualify_web4_full_package.py
       - Scripts/TestHosts/qualify_web4_combined_startup.py
       - Scripts/TestHosts/Fixtures/starnet-checks.cjs
   workflow_dispatch:
@@ -24,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '3080bb47265dcfdda87532eee2fe0d1cc1fc1b07' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'b737caf5140e3cf195fa9f27eb1ee7775e4495f4' }}
       # Build WEB4 image run 49412162450 published this exact source and digest.
       OASIS_SOURCE: dd13e05fca325e6a40cb64a0727d3c8af052a727
       WEB4_DIGEST: sha256:ac29f0cb0de202f9ab3d2b500979b73304142faed0a74ca6607e1bbcafad3116
@@ -162,7 +163,7 @@ jobs:
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
         run: |
           python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
-            --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full
+            --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full --standard-image
           python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
       - name: Link the STARNET review gallery
         if: always()

@@ -23,6 +23,10 @@ class ImageFlavorContract(unittest.TestCase):
                 self.assertEqual(self.repository + self.source + '-teaching',
                                  image_tag(self.source, profile))
 
+    def test_standard_full_package_uses_the_published_commit_tag(self):
+        self.assertEqual(self.repository + self.source,
+                         image_tag(self.source, 'full', standard_image=True))
+
 
 if __name__ == '__main__':
     unittest.main()
