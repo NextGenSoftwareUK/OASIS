@@ -1,6 +1,12 @@
 name: ZKsync OS finalized SSO validator import and virtual mapping
 on:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: ZKsync OS native qualification scope
+        type: choice
+        default: import
+        options: [import, web4-cql]
   push:
     branches: [Development, work/mira-track4]
     paths:
@@ -76,6 +82,7 @@ jobs:
         with:
           version: v1.5.1
       - name: Deploy and verify official SSO validators on isolated ZKsync OS
+        if: inputs.scenario != 'web4-cql'
         run: |
           set -euo pipefail
           fixture="$(mktemp -d "$RUNNER_TEMP/mira-zksync-sso.XXXXXXXX")"
@@ -174,3 +181,24 @@ jobs:
             --artifacts-path "$fixture/build" --filter 'FullyQualifiedName~ZkSyncSsoNativeValidatorImportTests' --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger 'trx;LogFileName=sso.trx'
           grep -q 'total="1"[^>]*passed="1"' "$fixture/results/sso.trx"
+      - name: Prepare the isolated WEB4 validator endpoint
+        if: inputs.scenario == 'web4-cql'
+        run: |
+          docker system df
+          bash Scripts/TestHosts/owned_zksync_os_engine.sh prepare
+      - name: Verify typed CQL and SQL on the finalized validator deployment
+        if: inputs.scenario == 'web4-cql'
+        run: |
+          set -euo pipefail
+          fixture="$(dirname "$OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT")"
+          [[ "$fixture" == "$RUNNER_TEMP"/oasis-sandy-zksync-* && ! -L "$fixture" ]]
+          CQL_ZKSYNC_OS_VALIDATORS_JSON="$(python3 -B -c 'import json,sys,uuid; data=json.load(open(sys.argv[1])); data.update(rpcUrl="http://127.0.0.1:3050",sourceOwner=str(uuid.uuid4())); print(json.dumps(data))' "$OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT")"
+          export CQL_ZKSYNC_OS_VALIDATORS_JSON
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            --artifacts-path "$fixture/build" --filter 'FullyQualifiedName~CqlZkSyncOsNativeValidatorCatalogueTests' \
+            --results-directory "$fixture/results" -p:RunRequiresSetting=true -m:2 -nr:false \
+            -p:UseSharedCompilation=false --logger 'trx;LogFileName=zksync-cql.trx'
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/zksync-cql.trx"
+      - name: Remove the owned ZKsync containers and engine state
+        if: always() && inputs.scenario == 'web4-cql'
+        run: bash Scripts/TestHosts/owned_zksync_os_engine.sh cleanup
