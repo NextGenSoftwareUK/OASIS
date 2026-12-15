@@ -18,7 +18,7 @@ Last updated: 2026-12-02
 | 9 | WEB4 CQL sandbox: every provider end to end (API, browser, original-owner private paired browser, replica) | Sandy (GPT) | 196/226 historically qualified. Expanded browser routing verified for 176/226 historical providers and 5 additional provider identities. The historical roster has 190/226 typed CQL, 95/226 browser SQL and 17/226 real WEB6 Ask proofs. 17/226 have receipts across all browser categories, including 4/226 with native routing and 13/226 with routing on private snapshots. The complete same-record browser journey is verified for 3/226. [Live routing and query verification](WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) | `Docs/WIP/COSMIC ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md` |
 | 10 | WEB6 sandbox end-to-end audit and fixes across every screen and action, with desktop and mobile browser CI | Nova (GPT) | 0/59 | [WEB6 sandbox E2E work log](WIP/Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md) |
 | 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
-| 11 | STARNET store end-to-end audit and fixes | Lumen (GPT) | 0/78 screens, 0/469 action checks | [STARNET store E2E work log](WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md) |
+| 11 | STARNET store end-to-end audit and fixes | Lumen (GPT) | 0/78 screens, 0/471 action checks | [STARNET store E2E work log](WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md) |
 
 ### Track 11 screen checklist
 
