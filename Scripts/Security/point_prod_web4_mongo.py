@@ -44,6 +44,8 @@ if now == value:
     sys.exit("Already set to that value; nothing changed.")
 if a.dry_run:
     sys.exit("Dry run: nothing changed.")
-new = r.set_path_text(raw, PATH, value)
-r.write_dna(eid, svc["id"], new, nparts, (), r.upsert_variable)
-print("Written. Railway redeploys this one service now; check its /health.")
+updated, compared = r.set_path_text(raw, PATH, value)
+written = r.write_dna(eid, svc["id"], updated, nparts, [r.esc(value)], r.upsert_variable)
+back, back_parts = r.dna_of(eid, svc["id"])
+print("Written and read back OK" if back == updated and back_parts == written else "WRITE NOT CONFIRMED - check this service",
+      f"({written} part(s), {compared} other settings unchanged). Railway redeploys this one service now; check its /health.")
