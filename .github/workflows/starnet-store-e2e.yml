@@ -200,7 +200,10 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
-        run: python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
+        run: |
+          install -D "$GITHUB_WORKSPACE/web4-source/TestResults/Web4FullPackage/acknowledged.json" \
+            TestResults/Web4FullPackage/acknowledged.json
+          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
       - name: Summarize STARNET qualification and link the review gallery
         if: always()
         run: |
