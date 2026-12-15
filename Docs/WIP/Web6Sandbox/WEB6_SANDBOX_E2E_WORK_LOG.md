@@ -14,6 +14,12 @@ After an approved run, update the baseline PNGs and run `node tests/e2e/review-g
 
 Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
 
+### Schedule creation and storage
+
+Web6Site `b22dfec` validates schedule inputs before submission and checks WEB6’s creation receipt before reporting success. When WEB6 returns an incomplete receipt, the page asks the user to check My schedules before submitting again. Schedule refresh continues to report its own result. The syntax gate and six focused Playwright checks passed in local Chromium at desktop, tablet and phone sizes. Those runs covered validation and anonymous read retry. Authenticated creation, readback and cleanup remain open.
+
+The active WEB6 registration constructs `MongoAgentScheduleStore` from ledger configuration; schedules and runs use direct collections. Native schedule storage, including worker lease and audit semantics, is claimed on the OASIS claims branch at `53707309ff`. The direct store was inspected without connecting to its database.
+
 ### Screen acceptance checklist
 
 Each row requires all action journeys, applicable wait checks, automated layout and axe checks and a matching approved screenshot across the nine CI projects. The central [UI gallery index](../Testing/UI_GALLERIES.md) records the latest approved run.
