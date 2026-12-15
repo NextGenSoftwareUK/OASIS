@@ -49,9 +49,11 @@ public sealed class CqlInfuraNativeCatalogueTests
         var actor = Guid.NewGuid();
         foreach (var body in new[] { JsonSerializer.SerializeToElement(request, options), compiled.Body })
         {
-            var query = CqlV1Compiler.Compile(body.Deserialize<CqlV1Request>(options)!, actor, provider);
+            var access = new CqlPublicReadCatalogue(provider, expected.Keys.ToArray()).Authorize(actor, provider);
+            Assert.False(access.IsError, access.Message);
+            var query = CqlV1Compiler.Compile(body.Deserialize<CqlV1Request>(options)!, actor, provider, access.Result);
             var plan = CosmicQueryPlanner.Plan(query, provider, new[] { new CosmicQueryTarget(provider, source.QueryCapabilities) });
-            Assert.False(plan.IsError, plan.ErrorCode);
+            Assert.False(plan.IsError, $"{plan.ErrorCode}: {plan.Message}");
             var response = await source.ExecuteCosmicQueryAsync(plan.Result, maximumResults: expected.Count, cancellationToken: deadline.Token);
             Assert.False(response.IsError, response.ErrorCode);
             Assert.Equal(expected.Keys.Order(), response.Result.Select(row => row.Id).Order());
