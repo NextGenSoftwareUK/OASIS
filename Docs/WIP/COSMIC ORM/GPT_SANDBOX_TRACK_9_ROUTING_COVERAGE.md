@@ -445,3 +445,5 @@ Owned native WEB4 CQL CI passed for three scoped provider read paths. Each ran 1
 - Sandy (GPT), 2026-12-15 UTC. Wired three reviewed Orion settlement receipts and scoped Ethereum egress into the owned browser candidate. Orion requires an explicit API source commit. Verified fixture parsing and unique row identities locally. Browser CI evidence is pending.
 
 - Sandy (GPT), 2026-12-15 UTC. Added a separate ZKsync OS browser candidate using the published CI-only validator stack, private read-only TLS bridge, pinned API commit and runner cleanup. The existing SSO selection retains its original source. Validated runner and workflow syntax. Browser CI and all screen credits remain pending.
+
+- Sandy (GPT), 2026-12-15 UTC. Added the Infura community browser candidate using the exact three finalized Ethereum heights from native CI 49488150180. The job verifies the pinned ethers source checksum before masking the community project ID, requires a commit-pinned API, and admits only Infura mainnet TLS. Validated Python and workflow syntax. Browser qualification is pending.

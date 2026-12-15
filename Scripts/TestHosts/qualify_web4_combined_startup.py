@@ -1375,6 +1375,15 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'InfuraOASIS' in requested:
+        project = os.environ.get('OASIS_INFURA_COMMUNITY_PROJECT_ID', '')
+        if not re.fullmatch(r'[a-fA-F0-9]{32}', project):
+            raise RuntimeError('The owned Infura fixture requires the documented ethers community project.')
+        environment['CQL_INFURA_ETHEREUM_CATALOGUE_OWNER'] = str(uuid4())
+        environment['CQL_INFURA_API_KEY'] = project
+        infura_ids = [str(UUID(bytes=sha256(f'infura-ethereum-finalized-blocks:{height}'.encode()).digest()[:16]))
+                      for height in (19694600, 24031164, 24031165)]
+        catalogues.append(('InfuraOASIS', None, None, infura_ids, 30000, {}))
     if 'OrionProtocolOASIS' in requested:
         configuration, keys = orion_settlement_fixture()
         environment['CQL_ORION_SETTLEMENTS_JSON'] = configuration
