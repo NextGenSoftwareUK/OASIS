@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify STARNET service, leaderboard, CLI and help screens | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET) | 2026-12-15T05:04:23.912Z | IN PROGRESS. Browser coverage for Settings, Competition, STAR CLI and Contact. |
 | Verify STARNET OAPP and Quest Builder browser workflows | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (OASIS and STARNET) | 2026-12-15T05:02:12.105Z | IN PROGRESS. Browser writes and independent exact-ID readback for both builder screens. |
 | Repair canonical WEB6 Memory Hierarchy request and receipt contracts | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:02:04.563Z | IN PROGRESS. Use the existing memory and embeddings APIs, preserve private propagation defaults, and verify client preconditions. |
 | Add streaming completion to canonical WEB6 Agent Chat | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:58:54.597Z | IN PROGRESS. Existing streaming endpoint and agent endpoint support different capabilities. Preserve the tool-enabled agent run and expose the completion stream explicitly. |
