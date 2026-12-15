@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Make WEB6 sandbox BRAID graph and completion receipts truthful | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:10:36.573Z | IN PROGRESS. Separate graph state from completion state and record backend proof gaps without changing catalogue ownership. |
 | Correct WEB6 sandbox FAHRN dispatch prerequisites and receipts | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:07:30.579Z | IN PROGRESS. Use native dispatch admission and validate estimate, registry and outcome responses. Provider catalogue work remains with Mike. |
 | Make WEB6 sandbox Platform readiness check validate each native response | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:05:31.151Z | IN PROGRESS. Qualify public health without credentials, and validate authenticated readiness data without contacting shared Atlas. |
 | Verify STARNET service, leaderboard, CLI and help screens | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET) | 2026-12-15T05:04:23.912Z | IN PROGRESS. Browser coverage for Settings, Competition, STAR CLI and Contact. |
