@@ -177,6 +177,26 @@ def mastodon_public_status_ids():
     return ids
 
 
+def orion_settlement_fixture():
+    """Return the reviewed public deployment receipts and their CQL identities."""
+    events = [
+        {'transactionHash': '0xa51fad3a95a6b1e2054e76d7ffb7e00be95afde4d212966dab64653aa508599b',
+         'blockHash': '0x0b12c8ef990702d986fbee23380d6df337110223c908a82fcb64e525578eb51f',
+         'blockNumber': 15500684, 'logIndex': 65},
+        {'transactionHash': '0x5defa3704b8ee53b1cab33d0721ad14c2160da6a308f2fcc709dcfcc2f83b80e',
+         'blockHash': '0xba65a75d0797079fa28beb4ed97e6cdfe0f93fe4c1eb7c2a304cb7d308e7d6f6',
+         'blockNumber': 15503530, 'logIndex': 690},
+        {'transactionHash': '0x5052282f46f1110912ab71d56e7d66013d2caa53c8420379687e52c1bc123576',
+         'blockHash': '0xd24425742e284a21097b486da4914f4fc78982197ea9d518c35c8a70820fe409',
+         'blockNumber': 19178692, 'logIndex': 157},
+    ]
+    keys = [str(UUID(bytes=sha256(('orion-ethereum-trades:' + event['transactionHash'] + ':' +
+                                  str(event['logIndex'])).encode('ascii')).digest()[:16])) for event in events]
+    configuration = json.dumps(
+        {'sourceOwner': str(uuid4()), 'events': events}, separators=(',', ':'))
+    return configuration, keys
+
+
 def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nostr_seed=None, nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -1333,6 +1353,10 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'OrionProtocolOASIS' in requested:
+        configuration, keys = orion_settlement_fixture()
+        environment['CQL_ORION_SETTLEMENTS_JSON'] = configuration
+        catalogues.append(('OrionProtocolOASIS', None, None, keys, 30000, {}))
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
         raise ValueError('Select distinct supported browser catalogue providers.')
     dna = json.loads(environment['OASIS_DNA_JSON'])
