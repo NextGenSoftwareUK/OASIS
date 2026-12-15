@@ -66,10 +66,21 @@ def validate_sandbox_routing(proof, providers, require_balance):
     assert proof['storedCopies'] == providers
     assert proof['failoverSources'] == providers
     assert proof['visitorFaultsIsolated'] is True
-    fields = {'storedCopies', 'failoverSources', 'visitorFaultsIsolated'}
+    holon_id = proof['holonId']
+    assert str(UUID(holon_id)) == holon_id and UUID(holon_id).int != 0
+    failover_routes = proof['failoverRoutes']
+    assert [route['requested'] for route in failover_routes] == providers
+    for route in failover_routes:
+        assert set(route) == {'holonId', 'requested', 'serving'}
+        assert route['holonId'] == holon_id
+        assert route['serving'] in providers and route['serving'] != route['requested']
+    fields = {'holonId', 'storedCopies', 'failoverSources', 'failoverRoutes', 'visitorFaultsIsolated'}
     if require_balance:
-        assert sorted(proof['balancedReads']) == sorted(providers)
-        fields.add('balancedReads')
+        routes = proof['balancedRoutes']
+        serving = [route['serving'] for route in routes]
+        assert proof['balancedReads'] == serving and sorted(serving) == sorted(providers)
+        assert all(set(route) == {'holonId', 'serving'} and route['holonId'] == holon_id for route in routes)
+        fields.update({'balancedReads', 'balancedRoutes'})
     assert set(proof) == fields
 
 

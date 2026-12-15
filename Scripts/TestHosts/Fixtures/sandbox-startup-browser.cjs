@@ -767,6 +767,7 @@ async function run(tls) {
       }
 
       const failoverSources = [];
+      const failoverRoutes = [];
       for (const provider of routingProviders) {
         await page.locator('#fo-provider').selectOption(provider);
         try {
@@ -807,12 +808,14 @@ async function run(tls) {
           await page.locator('#fo-trace').getByText(new RegExp('Failover happened:.*' + provider + ' refused')).waitFor();
           assert.ok((await page.locator('#fo-load-note').textContent()).includes('Loaded "' + demoName + '"'));
           failoverSources.push(provider);
+          failoverRoutes.push({ holonId: result.result.id, requested: provider, serving: route.ServingProvider });
         } finally {
           await page.locator('#fo-online').click();
           await page.locator('#fo-faults').getByText('All providers online', { exact: true }).waitFor();
         }
       }
       let balancedReads;
+      let balancedRoutes;
       if (process.env.OASIS_SANDBOX_BROWSER_BALANCING === 'true') {
         const responses = [];
         const capture = response => {
@@ -828,7 +831,7 @@ async function run(tls) {
           page.off('response', capture);
         }
         assert.equal(responses.length, routingProviders.length);
-        const receiptProviders = [];
+        balancedRoutes = [];
         for (const response of responses) {
           assert.equal(response.status(), 200);
           assert.equal(response.request().postDataJSON().id, routedId);
@@ -839,14 +842,15 @@ async function run(tls) {
           const route = JSON.parse(receipt.metaData?.hyperDriveRoute || 'null');
           assert.equal(route?.Succeeded, true);
           assert.equal(route.RequestedStrategy, 'RoundRobin');
-          receiptProviders.push(route.ServingProvider);
+          balancedRoutes.push({ holonId: receipt.result.id, serving: route.ServingProvider });
         }
+        const receiptProviders = balancedRoutes.map(route => route.serving);
         balancedReads = await page.locator('#fo-balance-results tbody tr td:nth-child(2)').allTextContents();
         assert.deepEqual(balancedReads, receiptProviders);
         assert.deepEqual([...receiptProviders].sort(), [...routingProviders].sort());
       }
-      return { storedCopies: routingProviders, failoverSources, visitorFaultsIsolated: true,
-        ...(balancedReads ? { balancedReads } : {}) };
+      return { holonId: routedId, storedCopies: routingProviders, failoverSources, failoverRoutes, visitorFaultsIsolated: true,
+        ...(balancedReads ? { balancedReads, balancedRoutes } : {}) };
     }
 
 
