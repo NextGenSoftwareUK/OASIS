@@ -42,7 +42,7 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
     {
         using var document = ParseConfiguration(configuration);
         var root = document.RootElement;
-        var owner = ProjectionOwner(root, 4);
+        var owner = ProjectionOwner(root, 5);
         var modules = ThreeRecords(root, "modules");
         var chainId = root.GetProperty("chainId").GetString()!;
         var genesis = root.GetProperty("genesisHash").GetString()!;
