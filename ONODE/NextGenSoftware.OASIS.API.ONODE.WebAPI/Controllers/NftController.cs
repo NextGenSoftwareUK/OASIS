@@ -558,14 +558,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await UpdateWeb4NftAsync(request, providerType);
         }
 
+        private static bool AreGeoCoordinatesValid(double latitude, double longitude) =>
+            double.IsFinite(latitude) && Math.Abs(latitude) <= 90 &&
+            double.IsFinite(longitude) && Math.Abs(longitude) <= 180;
+
         [Authorize]
         [HttpPost]
         [Route("place-geo-nft")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> PlaceGeoNFTAsync(Models.NFT.PlaceGeoSpatialNFTRequest request)
         {
             if (request == null || request.OriginalOASISNFTId == Guid.Empty ||
-                double.IsNaN(request.Lat) || double.IsInfinity(request.Lat) || Math.Abs(request.Lat) > 90 ||
-                double.IsNaN(request.Long) || double.IsInfinity(request.Long) || Math.Abs(request.Long) > 180 ||
+                !AreGeoCoordinatesValid(request.Lat, request.Long) ||
                 !GeoNFTCollectionPolicy.AreLimitsValid(request.GlobalSpawnQuantity, request.PlayerSpawnQuantity, request.RespawnDurationInSeconds))
                 return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "A valid NFT, GPS coordinates and spawn quantities of -1, 0, or a positive value are required." };
 
@@ -618,6 +621,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("mint-and-place-geo-nft")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> MintAndPlaceGeoNFTAsync(Models.NFT.MintAndPlaceGeoSpatialNFTRequest request)
         {
+            if (request == null || !AreGeoCoordinatesValid(request.Lat, request.Long) ||
+                !GeoNFTCollectionPolicy.AreLimitsValid(request.GlobalSpawnQuantity, request.PlayerSpawnQuantity, request.RespawnDurationInSeconds))
+                return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "Valid GPS coordinates and spawn quantities of -1, 0, or a positive value are required." };
+
             ProviderType onChainProvider = ProviderType.None;
             ProviderType offChainProvider = ProviderType.None;
             ProviderType geoNFTMetaDataProvider = ProviderType.None;
@@ -694,8 +701,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 WaitTillNFTSent = request.WaitTillNFTSent,
                 WaitForNFTToSendInSeconds = request.WaitForNFTToSendInSeconds,
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
-                Lat = (long)request.Lat,
-                Long = (long)request.Long,
+                Lat = request.Lat,
+                Long = request.Long,
                 AllowOtherPlayersToAlsoCollect = request.AllowOtherPlayersToAlsoCollect,
                 PermSpawn = request.PermSpawn,
                 GlobalSpawnQuantity = request.GlobalSpawnQuantity,

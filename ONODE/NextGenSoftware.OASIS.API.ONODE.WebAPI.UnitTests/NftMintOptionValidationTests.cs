@@ -53,6 +53,29 @@ public class NftMintOptionValidationTests
         var result = await controller.MintNftAsync(null!);
         Assert.True(result.IsError); Assert.Null(result.Result); Assert.Contains("body",result.Message);
     }
+
+    [Theory]
+    [InlineData(90.000001, 15.5)]
+    [InlineData(-90.000001, -15.5)]
+    [InlineData(30.5, 180.000001)]
+    [InlineData(-30.5, -180.000001)]
+    [InlineData(double.NaN, 15.5)]
+    [InlineData(30.5, double.PositiveInfinity)]
+    public async Task InvalidGeoCoordinatesAreRejectedBeforeMinting(double latitude, double longitude)
+    {
+        var controller = new NftController();
+        var result = await controller.MintAndPlaceGeoNFTAsync(new MintAndPlaceGeoSpatialNFTRequest
+        {
+            Lat = latitude,
+            Long = longitude,
+            GlobalSpawnQuantity = 10,
+            PlayerSpawnQuantity = 1
+        });
+
+        Assert.True(result.IsError);
+        Assert.Null(result.Result);
+        Assert.Contains("GPS coordinates", result.Message);
+    }
     [Theory]
     [InlineData("OnChainProvider")]
     [InlineData("OffChainProvider")]
