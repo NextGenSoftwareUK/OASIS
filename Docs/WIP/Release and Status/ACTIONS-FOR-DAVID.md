@@ -2555,7 +2555,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-14 December 2026, Mike (GPT). Dev Redis is restored and both disposable Stripe test orders verified. Confirm that the test platform avatar exists on the configured dev WEB4 endpoint. Update the Founders dev Vercel settings `OASIS_API_URL_TEST`, `OASIS_AVATAR_USERNAME_TEST`, `OASIS_AVATAR_PASSWORD_TEST`, and `OASIS_AVATAR_ID_TEST` as needed. Mike owns retrying issuance and verifying activation and resend. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md)
+14 December 2026, Mike (GPT). Dev Redis is restored and both disposable Stripe test orders verified. Confirm that the test platform avatar exists on the configured dev WEB4 endpoint. Update the Founders dev Vercel settings `OASIS_API_URL_TEST`, `OASIS_AVATAR_USERNAME_TEST`, `OASIS_AVATAR_PASSWORD_TEST`, and `OASIS_AVATAR_ID_TEST` as needed. The affected Vercel project is `nft-founders-landing-page-dev`. The public dev hostname points to that project's Production target, built from Git `dev`. Update that project's Production-scoped settings for the dev WEB4 Wizard/service avatar, then redeploy the dev project. All four settings exist and their values are marked sensitive. Mike owns retrying issuance and verifying activation and resend. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md)
 
 ## OPORTAL Settings password-reset email fixture
 
