@@ -1,12 +1,44 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/79**.
+Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/11 screens** and **0/79 inventory checks**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes in Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
 ### Browser matrix and artifacts
 
-Effective 15 December 2026, Track 10 requires nine size and engine combinations. Each produces review screenshots for the header and all ten tabs. Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
+Effective 15 December 2026, screen acceptance is **0/11 screens**. Track 10 requires nine size and engine combinations for the header and ten tabs. A screen earns acceptance after the real journeys, layout and accessibility checks, and approved screenshot comparisons pass in CI.
+
+The approved review gallery lives in Web6Site at `tests/e2e/gallery/index.html`. Each screen has a grid linking to its nine approved images in `tests/e2e/__screenshots__`. The gallery points to those same files so it does not duplicate them. CI compares committed baselines and does not create missing snapshots. Only a failed browser run retains diagnostic artifacts, for 30 days. Missing baselines fail and contribute candidate PNGs to that run’s diagnostics; CI never adds them to the repository. No WEB6 gallery has been approved yet.
+
+After an approved run, update the baseline PNGs and run `node tests/e2e/review-gallery.cjs` in Web6Site to regenerate the single gallery. Commit the approved PNGs and the gallery together. CI checks the committed gallery against the same data, and its summary links the version it checked. The OASIS gallery index and this log record the approved gallery and date.
+
+Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
+
+Browser CI [49476099452](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49476099452) completed on all three engines. In each engine the three screenshot gates failed because approved baselines were missing, and the phone comparison check tried to verify an element before scrolling to it. Web6Site `dea0680` scrolls the WEB6 header into view, then verifies both horizontal bounds and the absence of sideways scrolling. Final browser acceptance is still pending.
+
+### Schedule creation and storage
+
+Web6Site `b22dfec` validates schedule inputs before submission and checks WEB6’s creation receipt before reporting success. When WEB6 returns an incomplete receipt, the page asks the user to check My schedules before submitting again. Schedule refresh continues to report its own result. The syntax gate and six focused Playwright checks passed in local Chromium at desktop, tablet and phone sizes. Those runs covered validation and anonymous read retry. Authenticated creation, readback and cleanup remain open.
+
+The active WEB6 registration constructs `MongoAgentScheduleStore` from ledger configuration; schedules and runs use direct collections. Native schedule storage, including worker lease and audit semantics, is claimed on the OASIS claims branch at `53707309ff`. The direct store was inspected without connecting to its database.
+
+### Screen acceptance checklist
+
+Each row requires all action journeys, applicable wait checks, automated layout and axe checks and a matching approved screenshot across the nine CI projects. The central [UI gallery index](../Testing/UI_GALLERIES.md) records the latest approved run.
+
+| Screen | Done/total | Remaining acceptance |
+| --- | --- | --- |
+| Header and sign-in | 0/1 | Isolated authentication, all-engine layout and approved screenshots |
+| Agent Chat | 0/1 | Streaming, agent tools and feedback against isolated Development, all-engine layout and approved screenshots |
+| Channels | 0/1 | Grant lifecycle, link-code verification and linked-chat reads, all-engine layout and approved screenshots |
+| Schedules | 0/1 | Grant lifecycle, scheduling, run history and cleanup, all-engine layout and approved screenshots |
+| vs Router and Hermes | 0/1 | All-engine layout, link verification and approved screenshots |
+| Platform | 0/1 | Authenticated readiness and usage, all-engine layout and approved screenshots |
+| BRAID | 0/1 | Exact graph application proof, all-engine layout and approved screenshots |
+| FAHRN + OpenServ | 0/1 | Live catalogue, registry, estimates and dispatch, all-engine layout and approved screenshots |
+| Memory Hierarchy | 0/1 | Live memory readback, search, permitted propagation and cleanup, all-engine layout and approved screenshots |
+| Cost Comparison | 0/1 | All-engine calculator and layout coverage and approved screenshots |
+| npm Usage | 0/1 | Run the displayed examples against isolated Development, all-engine layout and approved screenshots |
 
 ## Inventory
 
@@ -115,6 +147,9 @@ Effective 15 December 2026, Track 10 requires nine size and engine combinations.
 | T10-017 | Channels | Generate link code and My linked chats | Failed or stale code responses could leave a prior code visible. A missing list could display as no linked chats | The browser lacked receipt validation and did not invalidate outputs on session or channel changes | Web6Site e1f33c5 validates channel and expiration, clears stale codes and expects an actual array for linked chats | Desktop and mobile passed anonymous preconditions. Live code readback and authorized linking remain pending | Local pass |
 | T10-018 | Header | Sign in | Sign-in validation removed the signup link and usage explanation | The sign-in handler replaced the entire account note with status text | 2f48f05 renders sign-in feedback in a separate live region | Header tests passed at all three sizes in local Edge | CI pending |
 | T10-019 | All tabs | Tablet navigation | The npm Usage tab was outside the hit-testable tab strip on iPad size | Horizontal scrolling was enabled only at widths of 620px or less | 2f48f05 allows the tab strip to scroll at every width | Every tab opened and all 33 screenshots were captured at the three local Edge sizes | CI pending |
+| T10-020 | Header and ten tabs | Visual acceptance | Navigation could overflow, some text and controls were undersized, and controls lacked labels | Spacing, text sizes and labels were defined ad hoc in the page | Web6Site 45889db uses shared spacing tokens, accessible labels, wrap-safe controls and layout gates | 33/33 local Edge layout and axe checks passed. The candidate capture produced 33 PNGs locally in failure diagnostics. Approved nine-project CI and real isolated journeys remain pending | Local pass, pending full acceptance |
+| T10-021 | Agent Chat | Enter, Shift+Enter and Retry | Firefox placed typed text before the newline after the second End key. Retry also re-read the current draft instead of using the original turn | The keyboard assertion assumed engine-specific caret navigation, and the shared Retry closure called a handler that re-read mutable DOM controls | bab98b6 verifies the newline first and binds Retry to the original draft, settings, account, conversation and idempotency key | 9/9 local Edge checks across the three sizes. Firefox CI and authenticated replay pending | Local pass |
+| T10-022 | Shared wait controls | Block repeated action and report progress | Most actions showed aria-busy and rejected second calls in JavaScript, but the buttons still appeared actionable | Wait handling did not use the browser’s disabled state consistently | 685dfda makes the shared helper own native disabled and aria-busy state while preserving the prior progress and Retry UI | Header, chat and actual dev health passed 15/15 locally across three sizes. The enhanced desktop health test independently confirmed one request, elapsed time and the button re-enabled | CI pending |
 
 ## Coordination and evidence
 
@@ -135,5 +170,5 @@ Effective 15 December 2026, Track 10 requires nine size and engine combinations.
 - The dev test environment must be verified as isolated before running data-backed browser actions. The public health check is the only live API evidence. No authenticated calls or writes have run.
 - Web6Site e1f33c5 passed 26/26 local browser checks across desktop and mobile Edge. The public health spec was excluded from this repeat because it already passed independently.
 - Web6Site 2f48f05 configures three CI jobs with nine Playwright projects and stores screenshot PNGs alongside JSON and failure traces. Local Edge captured 33/33 screens across all sizes. A real read-only dev health check at each size verified the spinner, the disabled button, the waiting text, the success text and re-enabled button. A Playwright route held each real request briefly to observe the UI, then forwarded it unchanged. No hosted write ran. Firefox and WebKit are pending CI.
-- Native BRAID build and test used the isolated worktree, pinned source dependencies and task-owned build output. Removed the .NET artifacts and temporary sibling source snapshots after the build. Initialized pinned submodule checkouts remain for active work. Native CI run 49470685000 and replacement Chromium CI run 49471078846 were queued at first observation.
+- Native BRAID build and test used the isolated worktree, pinned source dependencies and task-owned build output. Removed the .NET artifacts and temporary sibling source snapshots after the build. Initialized pinned submodule checkouts remain for active work. Native CI run 49470685000 passed. The read-only BRAID candidate remains on the work branch pending scoped integration. Replacement Chromium CI run 49471078846 was queued at first observation.
 - Removed the historical HTML fixture, test dependency installs, browser output and temporary Chromium download directory after local attempts. The OASIS and Web6Site worktrees and Web6Site bare repository are retained for active work. No containers or hosted test data have been created.
