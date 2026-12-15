@@ -8028,6 +8028,7 @@ const limits = () => ({
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
             ui_matrix = browser_env.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
             if ui_matrix:
+                browser_env['OASIS_SANDBOX_API_SOURCE_ROOT'] = str(root.resolve(strict=True))
                 test_root = Path(sandbox_site) / 'tests' / 'e2e'
                 runtime = Path(browser_env['OASIS_PROFILE_BROWSER_RUNTIME'])
                 browser_command = ['node', str(runtime / 'node_modules/@playwright/test/cli.js'), 'test',
