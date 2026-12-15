@@ -1,5 +1,10 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+
+## 14 December 2026 — Founders test orders and Sandboxes
+
+Mike (GPT) verified both Founder payments in Stripe test mode. Issuance stopped at WEB4 service authentication before either activation link was sent. Four new Sandbox links passed on hosted dev. Breadth **2358/2373**, release checklist **19/24**. [Founders evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) · [Sandboxes evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
+
 ## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
 
 Mike (GPT) ran one David-approved catalogue publish through dev OPORTAL. Validation passed. Atlas returned Mongo command code 8000 during write observation, before commit. A refresh confirmed the original version stayed active. The scoped command-name diagnostic is qualifying against an owned real Mongo replica set. Inventory remains **2354/2369** and the release checklist **19/24**. [Hosted evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49214090794)
