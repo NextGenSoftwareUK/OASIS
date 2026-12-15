@@ -19,6 +19,19 @@ Last updated: 2026-12-02
 | 10 | WEB6 sandbox end-to-end audit and fixes across every screen and action, with desktop and mobile browser CI | Sage (GPT) | 0/79 | [WEB6 sandbox E2E work log](WIP/Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md) |
 | 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
 | 11 | STARNET store end-to-end audit and fixes | Lumen (GPT) | 0/464 (nine-project isolated CI queued) | [STARNET store E2E work log](WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md) |
+| 12 | Our World app and website end to end | Gaia (GPT) | 0/9 screen groups | [Our World work log](https://github.com/NextGenSoftwareUK/Our-World/blob/Dev/Docs/WIP/Track-12-Work-Log.md) |
+
+### Track 12 screen groups
+
+- [ ] App authentication and onboarding
+- [ ] App avatar and main menu
+- [ ] App map, places and GeoNFT actions
+- [ ] App AR, portals and seed interactions
+- [ ] App quests, tracker and walking routes
+- [ ] App inventory, wallet and OLAND
+- [ ] App HUD and settings
+- [ ] Website navigation and overview
+- [ ] Website gameplay, media and outbound actions
 
 ## Blocked on David
 
