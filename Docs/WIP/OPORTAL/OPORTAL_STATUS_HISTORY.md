@@ -2,6 +2,11 @@
 
 
 
+
+## 15 December 2026 — Three-engine Playwright matrix
+
+Mike (GPT) pushed OPORTAL dev `b340b7a1dfa814df7d21f6bf93db3c33b29c1bba`. CI splits Chromium, Firefox, and WebKit, each at desktop 1440×900, iPad, and Pixel 7 sizes. Checkout tests use the dev WEB4 origin. CI retains review screenshots, including popup captures before close. The real dev sign-in passed the disabled button and Beaming in stage check locally. Firefox launch on the Windows workstation remains unverified. This is matrix infrastructure and existing coverage, with per-action and screenshot coverage still incomplete. [CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49472652938)
+
 ## 14 December 2026 — Hosted release readiness
 
 Mike (GPT) verified current WEB6 tariff validation without activating a version. The HyperDrive browser confirmed the three cache controls remain disabled while dev WEB4 reports the feature unavailable. Both subscriber and Settings mail actions reached their expected addresses in a hosted browser preflight. The Windows Outlook draft readbacks remain open. Breadth **2358/2373**, release checklist **19/24**. [WEB6 evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [HyperDrive evidence](Evidence/OPORTAL_HOSTED_HYPERDRIVE_CACHE_GATE_2026-12-14.md) · [Contact evidence](Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
