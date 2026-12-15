@@ -57,10 +57,11 @@ jobs:
           --results-directory "$RUNNER_TEMP/braid-results"
           -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Require a passing BRAID result
-        run: grep -Eq 'executed="6" passed="6" failed="0"' "$RUNNER_TEMP/braid-results/braid-lookup.trx"
+        run: grep -Eq 'executed="7" passed="7" failed="0"' "$RUNNER_TEMP/braid-results/braid-lookup.trx"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: web6-braid-native-test
           path: ${{ runner.temp }}/braid-results/
-          if-no-files-found: error
+          if-no-files-found: ignore
+          retention-days: 30
