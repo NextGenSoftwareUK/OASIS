@@ -36,3 +36,8 @@ Survey 1/1. Core gaps 0/3. Outboxes 1/1 (code done, CI replica-set run pending).
 
 ## State at pause (14 Dec 2026, weekly usage 86%, ceiling 88%)
 Batch 1 (Core gaps) was stopped mid-way: WIP committed on Core branch chore/three-databases (HolonManager-BoundedCounter.cs, GeoHelper.cs change, tests/CosmicBoundedCounterTests.cs in Core.UnitTests): unfinished and untested. Geo-near query and decimal-precision test not started. Resume the builder agent or start a fresh one with the batch 1 brief (see plan above). Nothing in billing/outboxes/gardens/places/OLAND is converted; PR #651 is the held interim step. Progress: 1/8 steps.
+
+## State at second pause (15 Dec 2026, owner said "pause all")
+Done 3/8: survey, Core gaps (bounded counter `HolonManager.AddToBoundedCounterAsync`, `GeoHelper.OrderByDistance`; geo predicate and decimal precision already existed), usage outbox on holons (`HolonUsageOutboxStore`, Core b35f897, parent 8ad423b948; replica-set suites run only in CI).
+Partial, on branch `wip/three-databases-partial` (uncommitted work of stopped builders, not verified to compile): billing foundation (BootstrapAuthority, repository base/Migration, Startup) and gardens/places/OLAND (HolonOLandOrderStore, GardenService, GeoapifyPlaceSource, tests, workflow our-world-holons-native.yml). Owner deferred gardens/places/OLAND until after the weekly reset (20 Dec).
+Not started: billing partials (b),(c),(d) per the surveyor's split (foundation+BootstrapAuthority; usage/billing partials; grants/app accounts/overages/pool/sandbox; reconciler, callers, tests, DI), Telegram, sandbox import follow-up, holons-only CI check against raw GetCollection/MongoClient, final Sonnet High review, rework PR #651.
