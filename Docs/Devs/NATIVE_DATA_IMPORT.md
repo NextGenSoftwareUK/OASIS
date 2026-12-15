@@ -62,8 +62,8 @@ counted and reported (`IsWarning`); a listing or reading failure stops the impor
 
 One reader per provider imports whatever the caller points it at. Every call carries a `NativeConnection`: a set of named
 settings supplied by the person importing, so no server configuration is needed to import your own database. The
-settings in server DNA (`NativeImportDBName`, `NativeImportLabels`, ...) now only define the optional **demo store** that
-is read when no connection is sent.
+settings in server DNA define the configured source when no connection is sent. On the WEB4 sandbox, MongoDB, SQLite and
+Neo4j demo requests instead use the calling avatar's private teaching source. Explicit user connections use the corresponding native reader.
 
 ```csharp
 Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(NativeConnection connection = null, CancellationToken ct = default);
@@ -724,11 +724,12 @@ The PostgreSQL reader also reports exact scalar catalog types, nullability and p
 
 ## Sandbox
 
-`POST api/sandbox/native-demo` (sandbox nodes only) writes a fixed demo shop: MongoDB `SANDBOX_NATIVE_APPS` gets
-`customers` (ObjectId keys), `products` (SKU keys, decimal prices, tag arrays) and `orders` (numeric keys, nested items);
-when configured, the SQLite native file gets `suppliers` and Neo4j gets `ShopLoyaltyMember` nodes. The
-sandbox page's Import tab seeds it, previews native records beside their holons, imports, and re-imports to show that
-holons are updated rather than duplicated. Choosing "Import my own database" swaps the demo shop for a form for any of the ten database types: a MongoDB, Neo4j, Cosmos, SOLID, ActivityPub, IPFS, Solana or Arweave connection, or an uploaded SQLite or DuckDB file. The same preview, mapping and import steps then run against the visitor's own data.
+On sandbox nodes, `POST /api/sandbox/native-demo` creates the calling avatar's private teaching source through
+the holon manager. The source includes MongoDB-style customers, products and orders, SQLite-style suppliers and
+Neo4j-style loyalty records. The browser lists these sources and uses the same preview, mapping and import actions
+as other native sources. Each avatar gets an independent demo, and re-import preserves the derived holon IDs.
+Choose **Import my own database** to use a native reader and your own connection or upload.
+
 
 ## Azure Cosmos DB (`AzureCosmosDBOASIS.NativeDataImport.cs`)
 
