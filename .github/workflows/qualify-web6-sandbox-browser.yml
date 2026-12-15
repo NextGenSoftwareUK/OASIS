@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: d3f07e68ee35a89abcffad0d225db0c5ceb17f19
+          ref: 4be8041eadbdfb431e71971e03b78f8bd86bb270
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -80,3 +80,14 @@ jobs:
           assert stats['expected'] == 72 and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
           print(f"Offline-model browser and published npm checks passed: {stats['expected']}.")
           PY
+      - name: Export safe authenticated browser failure traces
+        if: failure() && hashFiles('Web6Site/tests/e2e/collect-isolated-failure-traces.py') != ''
+        working-directory: Web6Site/tests/e2e
+        run: python3 -B collect-isolated-failure-traces.py test-results test-results/published-failure-traces
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: isolated-web6-browser-failure-traces
+          path: Web6Site/tests/e2e/test-results/published-failure-traces/
+          if-no-files-found: ignore
+          retention-days: 30
