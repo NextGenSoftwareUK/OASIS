@@ -14,6 +14,16 @@ async function main() {
   const star = process.env.OASIS_STARTUP_WEB5_URL;
   stage = 'register and verify the owned WEB4 avatar';
   const { username, password, avatar } = await createOwnedAvatar(web4);
+  let reader = {};
+  if (check === 'browser') {
+    stage = 'register and verify the owned messaging recipient';
+    const recipient = await createOwnedAvatar(web4);
+    reader = {
+      OASIS_READER_USER: recipient.username,
+      OASIS_READER_PASS: recipient.password,
+      OASIS_STARTUP_READER_ID: recipient.avatar.id,
+    };
+  }
   const command = check === 'browser' ? 'npm' : process.execPath;
   const args = check === 'browser' ? ['run', 'test:e2e'] : ['scripts/smoke-star.js'];
   // Enclose the generated credentials in the owned process only. Neither the
@@ -23,7 +33,7 @@ async function main() {
     const child = spawn(command, args, {
       cwd: checkout,
       env: {
-        ...process.env, WEB4_HOST: web4, STAR_HOST: star,
+        ...process.env, ...reader, WEB4_HOST: web4, STAR_HOST: star,
         OASIS_USER: username, OASIS_PASS: password, OASIS_STARTUP_AVATAR_ID: avatar.id,
       },
       stdio: 'inherit',

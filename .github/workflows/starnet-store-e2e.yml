@@ -24,27 +24,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'f7a5117b94b1c718598a1f299d5c1108c951d8a6' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'ef3e9966b36c6d8555d9e5b3aa2e0614caea38b3' }}
+      # Build WEB4 image run 49412162450 published this exact source and digest.
+      OASIS_SOURCE: dd13e05fca325e6a40cb64a0727d3c8af052a727
+      WEB4_DIGEST: sha256:ac29f0cb0de202f9ab3d2b500979b73304142faed0a74ca6607e1bbcafad3116
     steps:
       - uses: actions/checkout@v7
         with:
           path: control
           persist-credentials: false
-      - name: Resolve immutable checkout and WEB4 package pins
+          sparse-checkout: Scripts/TestHosts
+      - name: Validate immutable checkout and WEB4 package pins
         id: pins
         run: |
           python3 -B - <<'PY'
-          import json, os, re
-          from pathlib import Path
+          import os, re
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
-          receipt = json.loads(Path('control/Docs/WIP/OPORTAL/OPORTAL_WEB5_RECORDS_2026-11-28.json').read_text())
-          assert re.fullmatch(r'sha256:[a-f0-9]{64}', receipt['image'])
-          for key in ('source', 'imageSource', 'core', 'star'):
-              assert re.fullmatch(r'[a-f0-9]{40}', receipt[key])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
+          assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('starnet=' + os.environ['STARNET_REVISION'], file=output)
-              for key in ('source', 'imageSource', 'core', 'star', 'image', 'packageRun', 'packageArtifact'):
-                  print(f'{key}={receipt[key]}', file=output)
+              print('source=' + os.environ['OASIS_SOURCE'], file=output)
           PY
       - uses: actions/checkout@v7
         with:
@@ -55,12 +55,8 @@ jobs:
           persist-credentials: false
       - name: Verify WEB5 dependencies
         id: dependencies
-        env:
-          CORE: ${{ steps.pins.outputs.core }}
-          STAR: ${{ steps.pins.outputs.star }}
         run: |
-          test "$(git -C OASIS rev-parse 'HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')" = "$CORE"
-          test "$(git -C OASIS rev-parse 'HEAD:STAR ODK')" = "$STAR"
+          test "$(git -C OASIS rev-parse HEAD)" = "$OASIS_SOURCE"
           python3 -B OASIS/Scripts/validate_railway_dependency_manifest.py --require-gitlinks
           python3 -B - <<'PY'
           import os, re
@@ -141,32 +137,12 @@ jobs:
           dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
-      - uses: actions/download-artifact@v7
-        with:
-          artifact-ids: ${{ steps.pins.outputs.packageArtifact }}
-          run-id: ${{ steps.pins.outputs.packageRun }}
-          github-token: ${{ github.token }}
-          path: accepted-receipt
-      - name: Install the exact package receipt and owned runner
-        env:
-          IMAGE_SOURCE: ${{ steps.pins.outputs.imageSource }}
-          DIGEST: ${{ steps.pins.outputs.image }}
+      - name: Install the owned runner
         run: |
           python3 -B - <<'PY'
-          import json, os, shutil
+          import shutil
           from pathlib import Path
-          matches = []
-          for path in Path('accepted-receipt').rglob('acknowledged.json'):
-              data = json.loads(path.read_text())
-              if (data.get('source') == os.environ['IMAGE_SOURCE'] and data.get('profile') == 'cql-api'
-                      and data.get('image') == 'ghcr.io/nextgensoftwareuk/oasis-web4@' + os.environ['DIGEST']
-                      and data.get('checks', {}).get('packagedSourceHashes') is True):
-                  matches.append(path)
-          assert len(matches) == 1, 'One exact original package receipt is required.'
-          target = Path('OASIS/TestResults/Web4FullPackage')
-          target.mkdir(parents=True, exist_ok=False)
-          shutil.copyfile(matches[0], target / 'acknowledged.json')
-          for name in ('qualify_web4_combined_startup.py', 'owned_docker_resources.py',
+          for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
                        'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs'):
@@ -182,18 +158,19 @@ jobs:
         working-directory: OASIS
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
-          DIGEST: ${{ steps.pins.outputs.image }}
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
         run: |
-          docker pull "ghcr.io/nextgensoftwareuk/oasis-web4@$DIGEST"
-          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile cql-api
+          python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
+            --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full
+          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: starnet-owned-browser
           path: |
             starnet-source/tests/e2e/test-results/
+            OASIS/TestResults/Web4FullPackage/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
@@ -209,8 +186,7 @@ jobs:
           temp = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
           for base, names in (
               (workspace, ('starnet-source', 'OASIS', 'NextGenSoftware-Libraries',
-                           'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned',
-                           'accepted-receipt')),
+                           'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned')),
               (temp, ('starnet-chromium', 'starnet-dotnet', 'starnet-nuget',
                       'starnet-nuget-http', 'starnet-npm'))
           ):

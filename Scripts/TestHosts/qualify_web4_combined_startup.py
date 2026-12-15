@@ -45,7 +45,8 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
     policy = {'requiresProviderMeasurement':True,'meterCategory':'cql.package-startup','reservedUnits':1,'fixedCostUsd':0,
               'estimatedCostUsd':0,'maximumNativeFeeCostUsd':0,'maximumProviderAttempts':1,
               'pricingCatalogueVersion':'package-startup-v1'}
-    query_only = ['IntelOpenVINOOASIS'] if profile == 'full' else []
+    uses_model_server = profile == 'full' and not starnet
+    query_only = ['IntelOpenVINOOASIS'] if uses_model_server else []
     admission = {'nativeProviders':[], 'ordinaryProviders':['MongoDBOASIS'],
         'queryOnlyProviders':query_only, 'storageTariffs':[],
         'queryTariffs':[{'provider':p,'costUsd':0,'catalogueVersion':'package-startup-v1'} for p in ['MongoDBOASIS'] + query_only],
@@ -62,7 +63,7 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
             SUBSCRIPTION_MONGODB_DATABASE=marker+'_accounting',
             SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=mongo, SUBSCRIPTION_OUTBOX_DATABASE=marker+'_outbox',
             SUBSCRIPTION_LEDGER_INITIAL_STATE='empty-new-installation')
-    if profile == 'full':
+    if uses_model_server:
         env.update(OASIS_SANDBOX_OPENVINO='true', CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER='a5808c3e-7031-47e7-92de-48a659568f1b')
     else:
         env['OASIS_SANDBOX_OPENVINO'] = 'false'
@@ -7365,7 +7366,7 @@ def main():
         expected = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True) / 'starnet-source'
         if candidate.is_symlink() or candidate.resolve(strict=True) != expected:
             raise ValueError('The exact owned STARNET checkout is required.')
-        if (o.profile != 'cql-api' or not web5_app or sandbox_site or
+        if (o.profile not in ('full', 'cql-api') or not web5_app or sandbox_site or
                 os.environ.get('OASIS_STARTUP_PORTAL_ROOT') or
                 os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'):
             raise ValueError('Use only the owned WEB4 and WEB5 services for STARNET.')
@@ -8512,11 +8513,11 @@ print(JSON.stringify(facts));
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
-        if o.profile == 'full':
+        if o.profile == 'full' and not starnet_root:
             docker('exec',api,'node','-e',native,timeout=20)
         docker('stop','--time','20',api,timeout=30)
         state=json.loads(docker('inspect',api).stdout)[0];assert state['State']['ExitCode']==0 and not state['State']['OOMKilled']
-        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full','gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else popup_group),'web6ImageDigest':web6_digest if places_mcp else None,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
+        (out/'acknowledged.json').write_text(json.dumps({'source':package['source'],'image':image,'apiHealth':True,'dockerHealthVerified':o.profile in ('full', 'maplibre'),'nativeMetadata':o.profile == 'full' and not starnet_root,'gracefulExit':0,'authentication':auth_checked,'portalBrowser':portal_checked,'portalWeb5Browser':portal_checked and bool(web5_process),'portalPopupBreadth':portal_checked and (popup_breadth or popup_group != 'none'),'portalPopupGroup':('map-places-mcp' if places_mcp else None if starnet_root else popup_group),'web6ImageDigest':web6_digest if places_mcp else None,'web5GracefulExit':web5_process.graceful_exit if web5_process else None,'internalNetwork':True,'liveDeployment':False,'cqlAcceptance':False},indent=2))
     finally:
         shutdown_error=None
         try:
