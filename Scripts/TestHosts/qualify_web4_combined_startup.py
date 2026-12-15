@@ -8311,6 +8311,8 @@ const limits = () => ({
                 'starnet': starnet_source, 'web4Image': image,
                 'web5Source': subprocess.check_output(
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
+                'starSource': subprocess.check_output(
+                    ['git', '-C', str(root / 'STAR ODK'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': False,
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results

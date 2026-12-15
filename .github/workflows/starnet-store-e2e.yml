@@ -30,6 +30,7 @@ jobs:
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
+      STAR_SOURCE: e39dd6432bb229e97f319f90c9491bddd994a964
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,10 +44,12 @@ jobs:
           import os, re
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STAR_SOURCE'])
           assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('starnet=' + os.environ['STARNET_REVISION'], file=output)
               print('source=' + os.environ['OASIS_SOURCE'], file=output)
+              print('star=' + os.environ['STAR_SOURCE'], file=output)
           PY
       - uses: actions/checkout@v7
         with:
@@ -138,6 +141,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/STAR-ODK
+          ref: ${{ steps.pins.outputs.star }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS/STAR ODK
+          persist-credentials: false
       - name: Install locked STARNET dependencies and all three pinned browser engines
         working-directory: starnet-source
         env:
@@ -158,9 +168,19 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
           DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
         run: |
+          test "$(git -C 'OASIS/STAR ODK' rev-parse HEAD)" = "$STAR_SOURCE"
           dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Verify STAR creation request metadata
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          dotnet test 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj' \
+            -c Release --filter FullyQualifiedName~SmartBrickCreateContractTests -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
