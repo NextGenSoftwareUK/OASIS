@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OLand;
 
@@ -17,14 +16,13 @@ public sealed class OLandQuoteRequest
     public string IntendedUse { get; set; }
 }
 public sealed class OLandPaymentRequest { public string TransactionId { get; set; } }
-[BsonIgnoreExtraElements]
 public sealed class OLandOrder
 {
     public string Id { get; set; }
     public string AvatarId { get; set; }
     public string RequestId { get; set; }
     public string Fingerprint { get; set; }
-    [BsonIgnoreIfNull] public string ActiveAvatar { get; set; }
+    public string ActiveAvatar { get; set; }
     public List<string> ParcelIds { get; set; } = new();
     public long AmountMinorUsd { get; set; }
     public string Currency { get; set; } = "usd";
@@ -60,7 +58,6 @@ public sealed class OLandOrder
     public string MintTransactionId { get; set; }
     public string MintMessage { get; set; }
 }
-[BsonIgnoreExtraElements]
 public sealed class OLandParcelClaim
 {
     public string Id { get; set; }

@@ -1,19 +1,16 @@
 using System;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
-    [BsonIgnoreExtraElements]
     public class SubscriptionRecord
     {
-        [BsonIgnore] public bool IsBillingAdmissionOpen => AccountClosureOperationId == null && !AccountClosureStartedAtUtc.HasValue;
+        [System.Text.Json.Serialization.JsonIgnore] public bool IsBillingAdmissionOpen => AccountClosureOperationId == null && !AccountClosureStartedAtUtc.HasValue;
         public bool IsActiveAt(DateTime utcNow) => IsBillingAdmissionOpen && (Status is "active" or "trialing" or "free") &&
             (!CurrentPeriodEnd.HasValue || CurrentPeriodEnd.Value > utcNow);
-        [BsonIgnoreIfNull] public string AccountClosureOperationId { get; set; }
-        [BsonIgnoreIfNull] public DateTime? AccountClosureStartedAtUtc { get; set; }
+        public string AccountClosureOperationId { get; set; }
+        public DateTime? AccountClosureStartedAtUtc { get; set; }
 
-        [BsonId] public string UserId { get; set; }
+        public string UserId { get; set; }
         public DateTime? StripeSubscriptionCreatedAtUtc { get; set; }
         public DateTime? LastStripeEventCreatedAtUtc { get; set; }
         public string LastStripeEventId { get; set; }
@@ -35,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public string PaidOverageTermsVersion { get; set; }
         public string PaidOverageTermsSha256 { get; set; }
         public DateTime? PaidOverageTermsAcceptedAtUtc { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal MonthlyOverageLimitUsd { get; set; }
+        public decimal MonthlyOverageLimitUsd { get; set; }
         public bool CancelAtPeriodEnd { get; set; }
         public bool OveragePaymentBlocked { get; set; }
         public DateTime? CurrentPeriodStart { get; set; }
@@ -63,12 +60,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public string UserId { get; set; }
         public string PlanId { get; set; }
         public string StripeInvoiceId { get; set; }
-        [BsonIgnoreIfNull] public string HostedInvoiceUrl { get; set; }
-        [BsonIgnoreIfNull] public string InvoicePdfUrl { get; set; }
+        public string HostedInvoiceUrl { get; set; }
+        public string InvoicePdfUrl { get; set; }
         public string Description { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal Amount { get; set; }
+        public decimal Amount { get; set; }
         public string Currency { get; set; } = "USD";
-        [BsonRepresentation(BsonType.Decimal128)] public decimal? BilledAmount { get; set; }
+        public decimal? BilledAmount { get; set; }
         public string Status { get; set; } = "paid"; // paid, open, void, uncollectible
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

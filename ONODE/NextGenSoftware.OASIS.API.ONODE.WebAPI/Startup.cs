@@ -499,9 +499,17 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.Places.PlaceVisitService>();
             services.AddSingleton<Services.Gardens.GardenService>();
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Gardens.GardenRewardWorker>(services, Configuration);
+            // The ledger scope is the environment's one database name (OASISAPI_DEV/STAGING/LIVE/SANDBOX). Resolve it now so a
+            // missing or wrong DNA setting stops start-up with a clear message instead of failing the first billing request.
+            var subscriptionLedgerScope = Services.Subscription.SubscriptionMongoConfiguration.DatabaseName(Configuration);
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton(services, _ => Services.OurWorld.OurWorldHolonStore.ForHost());
+            services.AddSingleton(provider => new Services.Subscription.Ledger.LedgerStore(provider.GetRequiredService<Services.OurWorld.OurWorldHolonStore>()));
             services.AddSingleton(provider => new Services.Subscription.MongoSubscriptionUsageRepository(
-                provider.GetRequiredService<IConfiguration>(),
-                () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true));
+                provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>(), subscriptionLedgerScope, TimeProvider.System,
+                initializeEmptyLedger: Services.Subscription.SubscriptionMongoConfiguration.InitializeEmptyLedger(provider.GetRequiredService<IConfiguration>()),
+                appPayAsYouGoEnabled: () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true));
+            services.AddSingleton(provider => new Services.Subscription.HolonBootstrapAuthority(
+                provider.GetRequiredService<Services.Subscription.Ledger.LedgerStore>()));
             services.AddSingleton<Services.Subscription.AccountClosureAdmissionService>();
             services.AddSingleton<Services.Subscription.ISubscriptionUsageRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.ISubscriptionBillingRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());

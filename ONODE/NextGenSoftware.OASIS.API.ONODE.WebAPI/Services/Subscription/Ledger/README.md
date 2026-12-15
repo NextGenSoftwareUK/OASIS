@@ -1,0 +1,91 @@
+# Subscription ledger on holons
+
+Every former Mongo collection of the subscription accounting is now one **ledger kind**: each record is an ordinary holon saved through
+the Core COSMIC session (native transaction, per-holon revision checks, unique keys, replication), owned by the OASIS system account,
+in the environment's one database. No raw collection, `MongoClient` or index exists in this code.
+
+Built on `OurWorldHolonStore` (`Services/OurWorld`): the same manager/provider acquisition, conflict exception and `kind` metadata key.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `LedgerKind<T>` / `ILedgerKind` / `LedgerFields` | Describes one document type: former collection name, natural key, scalar query projections, alternate unique keys. Declare once as `static readonly`. |
+| `LedgerKinds*.cs` | The kinds (`LedgerKinds.UsageEvents`, ...). Add yours as `partial class LedgerKinds` in your own file. |
+| `LedgerKeys*.cs` | Compile-time constants for projected field keys (`LedgerKeys.UserId` = `"ledger_UserId"`). Add yours as `partial class LedgerKeys`. |
+| `LedgerStore` | Acquires the host store; `RunAsync(callback, ct, onRetry)` = one retried unit of work. |
+| `LedgerSession` | One attempt of a unit of work (replaces `IClientSessionHandle`). |
+| `LedgerDocument` | Schemaless record (replaces free-form `BsonDocument` rows). |
+| `LedgerRecords.cs` | Small record classes: `UsageReceiptRecord`, `UsageMigrationRecord`. |
+
+## Model
+
+* **Identity**: holon id = first 16 bytes of SHA-256(`"<kind name>:<natural key>"`). Create-only therefore means "unique key"; two replicas inserting the same key conflict at commit.
+* **Document**: the full record is one `System.Text.Json` string (`ledger_document`), so decimals are exact. The document is the source of truth.
+* **Projections**: only fields you filter or order by are also written as scalar metadata (`ledger_<Field>`): strings, longs, bools; times are UTC **ticks** (`long`); lists are one delimited string `"|a|b|"` (membership = `Contains("|a|")` in memory or a string match).
+* **Unique keys**: each former *non-primary* unique index becomes a `LedgerUniqueKey<T>(scope, selector)` on the kind (null selector result = no claim). Declared per session on first use of the kind.
+* **Transactions**: `LedgerStore.RunAsync` runs the callback on a fresh `LedgerSession` per attempt, commits (one native transaction), and on a lost race (`COSMIC_CONCURRENCY_CONFLICT`, concurrent write, `COSMIC_UNIQUE_KEY_CONFLICT`, create-only identity already held) re-runs the **whole callback** after a jittered back-off, 12 attempts, then throws `SubscriptionUsageConflictException`. So callbacks must re-read everything they decide on and must not keep state between attempts. Domain exceptions (`SubscriptionUsageLimitException`, ...) pass straight through and nothing is committed.
+* **Fences**: a write that only exists to serialize (e.g. `AuthorizationVersion + 1` on the subscription) is a normal `Replace`; the revision check does the serializing.
+* **Reads**: `GetAsync` returns one canonical instance per record per attempt, so it sees this attempt's own `Insert`/`Replace` (and returns `null` for something deleted in it). `FindAsync`/`AnyAsync`/`CountAsync` read **committed** data only and do not see this attempt's pending writes; if a flow needs both (e.g. history including rows it just inserted), track them locally (see `ImportOpeningBalanceAsync`).
+* **Nothing is written magically**: only documents passed to `Insert`, `Replace` or `Delete` are written, exactly like the Mongo operations they replace. `Replace`/`Delete` need a document read in this attempt with tracking (`GetAsync`, `GetOrCreateAsync`, tracked `FindAsync`); otherwise they throw.
+* **Legacy v1 collections** (aggregates, un-fingerprinted operations, legacy archive) are treated as empty. The opening-balance marker holon (`UsageMigrations`, id `v1-opening-balance`) and the empty-new-installation setting keep their meaning.
+
+## LedgerSession API
+
+```csharp
+Task<T>       GetAsync<T>(LedgerKind<T> kind, string key, CancellationToken ct = default)            // tracked, null if absent
+Task<T>       GetOrCreateAsync<T>(kind, key, Func<T> create, ct)                                       // missing => Insert(create())
+Task<List<T>> FindAsync<T>(kind, Expression<Func<Holon,bool>> filter = null,
+                           Func<IQueryable<Holon>,IQueryable<Holon>> shape = null,                     // ordering / Skip / Take
+                           int maximum = 10000, bool track = true, CancellationToken token = default)
+Task<T>       FirstOrDefaultAsync<T>(kind, filter, shape, track, token)
+Task<bool>    AnyAsync(ILedgerKind kind, filter, ct)
+Task<int>     CountAsync(ILedgerKind kind, filter, ct)
+IAsyncEnumerable<T> StreamAsync<T>(kind, filter, Func<IQueryable<Holon>,IOrderedQueryable<Holon>> order, int pageSize = 500, ct)  // untracked pages; order MUST be total
+T             Insert<T>(kind, T value)      // create-only; returns value, now tracked
+void          Replace<T>(kind, T value)     // revision-checked; value must have been read (or inserted) in this attempt
+void          Delete<T>(kind, T value)      // permanent, releases unique keys; value must have been read in this attempt
+bool          HasChanges
+```
+
+Filters are CQL expressions over the holon row; always use `CosmicQueryMetadata.Value<T>(row, LedgerKeys.X)` with constants:
+
+```csharp
+await session.FindAsync(LedgerKinds.UsageAudit,
+    row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId
+        && CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc) >= startTicks,   // LedgerFields.Ticks(DateTime)
+    q => q.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc)).Take(50));
+```
+
+`$group` / `$sum` / `$lookup` / `$facet` become: `StreamAsync` (or paged `FindAsync` with `Skip`/`Take`) and fold in memory with `decimal` (exact). A `$lookup` is a second keyed `GetAsync`/`FindAsync` (membership of many ids: filter `ids.Contains(...)` on a projected field, or `GetAsync` per id).
+
+## How to port a partial
+
+| Mongo code | Holon code |
+|---|---|
+| `IClientSessionHandle session` parameter | `LedgerSession session` |
+| `TransactAsync((session, ct) => ...)` | unchanged (same name, now `LedgerSession`); read-only paths without a commit use `ReadAsync(...)` |
+| `coll.Find(session, x => x.Key == v).FirstOrDefaultAsync(ct)` (key = the kind's key) | `await session.GetAsync(LedgerKinds.X, v, ct)` |
+| `coll.Find(session, x => x.A == a && x.B == b).ToListAsync(ct)` | `await session.FindAsync(LedgerKinds.X, row => Value<string>(row, LedgerKeys.A) == a && ..., token: ct)` (project A, B in the kind) |
+| `.Sort(...).Limit(n)` | `shape: q => q.OrderBy...(...).Take(n)` |
+| `Find(...).AnyAsync` / `CountDocumentsAsync` | `AnyAsync(kind, filter)` / `CountAsync(kind, filter)` |
+| `coll.InsertOneAsync(session, doc)` | `session.Insert(LedgerKinds.X, doc)` |
+| `coll.ReplaceOneAsync(session, filter, doc)` | `session.Replace(LedgerKinds.X, doc)` after reading `doc` with `GetAsync`/tracked `FindAsync` |
+| `ReplaceOne(..., IsUpsert = true)` | `var e = await GetAsync(...); var v = e ?? new ...; ...; if (e == null) Insert else Replace` |
+| `UpdateOneAsync(filter, $set/$inc ...)` | read the document, change it, `Replace` (the revision check makes `$inc` safe) |
+| `UpdateOne(filter with conditions)` + `ModifiedCount == 0` | read, check the same conditions in code, throw the same exception, else `Replace` |
+| `DeleteOneAsync` | `session.Delete(kind, doc)` |
+| `BsonDocument` rows | `LedgerDocument` (`Create`, `Set`, `Text`, `Money`, `Time`, `Get<T>`) in a `LedgerKind<LedgerDocument>` |
+| `Aggregate` with `$group`/`$sum` | `StreamAsync` + in-memory fold with `decimal` |
+| unique index | the kind's key (primary) or a `LedgerUniqueKey<T>` (other) |
+| non-unique index | a projected field in the kind (`LedgerFields.Text/Number/Time/...`) |
+| `_database.DatabaseNamespace.DatabaseName` | `_scope` |
+| `[BsonId]`, `[BsonRepresentation]`, `[BsonIgnore*]` | remove; `[JsonIgnore]` for computed/derived properties |
+| retry-on-duplicate-key handling | remove: `RunAsync` already re-runs the callback on a lost race |
+
+Kinds already defined: `UsageEvents`, `UsageBuckets`, `UsageAudit`, `UsageReceipts`, `UsageMigrations`, `Subscriptions`, `Orders`, `BillingAudit`.
+Add every other kind to `LedgerKinds.<Area>.cs`, its field keys to `LedgerKeys.<Area>.cs`, and (if it must be empty before an empty-new-installation ledger is initialised) to `LedgerKinds.ProtectedFromEmptyInitialization`.
+
+## Tests
+
+Real tests run on the disposable replica set CI provides (`SUBSCRIPTION_TEST_MONGODB_URI=mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs`) through `OurWorldNativeFixture` (a real MongoDB provider and HyperDrive V2 manager; the fixture drops its throwaway database). See `BootstrapAuthorityNativeTests`.

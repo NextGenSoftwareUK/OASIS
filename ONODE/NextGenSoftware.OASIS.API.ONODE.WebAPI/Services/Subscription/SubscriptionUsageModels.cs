@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
@@ -18,14 +16,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public decimal MonthlySpendUsd { get; set; }
         public int DailyCallLimit { get; set; }
         public long DailyTokenLimit { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal MonthlyBudgetUsd { get; set; }
+        public decimal MonthlyBudgetUsd { get; set; }
         public long DailyCallsRemaining { get; set; }
         public long DailyTokensRemaining { get; set; }
         public decimal MonthlyBudgetRemainingUsd { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
     }
 
-    [BsonIgnoreExtraElements]
     public class SubscriptionUsageEvent
     {
         /// <summary>Set when the request carried valid app credentials (see AppAccountRecord). Usage is still recorded against UserId.</summary>
@@ -39,8 +36,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public AppRequestChargeTerms AppRequestChargeTerms { get; set; }
         public string AppBillingStatementId { get; set; }
         public long AppChargeVersion { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedAppRequestOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledAppRequestOverageUsd { get; set; }
+        public decimal ReservedAppRequestOverageUsd { get; set; }
+        public decimal SettledAppRequestOverageUsd { get; set; }
         public string OperationId { get; set; }
         public string UserId { get; set; }
         public string ConsumingService { get; set; }
@@ -59,29 +56,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public long Units { get; set; }
         public long PromptTokens { get; set; }
         public long CompletionTokens { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedCostUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledCostUsd { get; set; }
+        public decimal ReservedCostUsd { get; set; }
+        public decimal SettledCostUsd { get; set; }
         public string CostSource { get; set; }
         public string PricingCatalogueVersion { get; set; }
         public string SettlementFingerprint { get; set; }
         public string PaidOveragePricingVersion { get; set; }
         public PersonalOverageChargeTerms PersonalOverageChargeTerms { get; set; }
         public long PersonalChargeVersion { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal PersonalAiCorrectionUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal PersonalAiWriteOffUsd { get; set; }
+        public decimal PersonalAiCorrectionUsd { get; set; }
+        public decimal PersonalAiWriteOffUsd { get; set; }
         public string BillingStatementId { get; set; }
         public long SettledSequence { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedRequestOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledRequestOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledAiOverageUsd { get; set; }
+        public decimal ReservedOverageUsd { get; set; }
+        public decimal ReservedRequestOverageUsd { get; set; }
+        public decimal SettledRequestOverageUsd { get; set; }
+        public decimal SettledAiOverageUsd { get; set; }
         public DateTime AuthorizedAtUtc { get; set; }
         public DateTime ExpiresAtUtc { get; set; }
         public DateTime? SettledAtUtc { get; set; }
         public string ProviderReceiptsJson { get; set; }
         /// <summary>Delegated grant that authorized this reservation; null for avatar-bearer reservations.</summary>
         public string GrantId { get; set; }
-        [BsonIgnore] public bool AlreadyAuthorized { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore] public bool AlreadyAuthorized { get; set; }
     }
 
     public class SubscriptionUsageAggregate
@@ -96,16 +93,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public long ReservedUnits { get; set; }
         public decimal ReservedCostUsd { get; set; }
         public decimal SettledCostUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedAppRequestOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledAppRequestOverageUsd { get; set; }
+        public decimal ReservedOverageUsd { get; set; }
+        public decimal SettledOverageUsd { get; set; }
+        public decimal ReservedAppRequestOverageUsd { get; set; }
+        public decimal SettledAppRequestOverageUsd { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
     }
 
     public sealed class SubscriptionUsageBucket
     {
-        [BsonId] public string Id { get; set; }
+        public string Id { get; set; }
         public string UserId { get; set; }
         public string PeriodType { get; set; }
         public string Period { get; set; }
@@ -113,19 +110,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public long SettlementSequence { get; set; }
         public long ReservedUnits { get; set; }
         public long SettledUnits { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedCostUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledCostUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedAppRequestOverageUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledAppRequestOverageUsd { get; set; }
+        public decimal ReservedCostUsd { get; set; }
+        public decimal SettledCostUsd { get; set; }
+        public decimal ReservedOverageUsd { get; set; }
+        public decimal SettledOverageUsd { get; set; }
+        public decimal ReservedAppRequestOverageUsd { get; set; }
+        public decimal SettledAppRequestOverageUsd { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
     }
 
     /// <summary>Append-only financial history; corrections append signed deltas without changing existing entries.</summary>
     public sealed class SubscriptionUsageAuditEntry
     {
-        [BsonId] public string Id { get; set; }
+        public string Id { get; set; }
         public string OperationId { get; set; }
         public string UserId { get; set; }
         public string ConsumingService { get; set; }
@@ -138,13 +135,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public long RequestsDelta { get; set; }
         public long ReservedUnitsDelta { get; set; }
         public long SettledUnitsDelta { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedCostDeltaUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledCostDeltaUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedOverageDeltaUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledOverageDeltaUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedAppRequestOverageDeltaUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal SettledAppRequestOverageDeltaUsd { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal OverageWriteOffDeltaUsd { get; set; }
+        public decimal ReservedCostDeltaUsd { get; set; }
+        public decimal SettledCostDeltaUsd { get; set; }
+        public decimal ReservedOverageDeltaUsd { get; set; }
+        public decimal SettledOverageDeltaUsd { get; set; }
+        public decimal ReservedAppRequestOverageDeltaUsd { get; set; }
+        public decimal SettledAppRequestOverageDeltaUsd { get; set; }
+        public decimal OverageWriteOffDeltaUsd { get; set; }
         public PersonalChargeMovement[] PersonalChargeMovements { get; set; }
         public string PayloadJson { get; set; }
         public string ExternalReference { get; set; }
@@ -172,7 +169,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public int MonthlyRequestLimit { get; set; }
         public int DailyCallLimit { get; set; }
         public long DailyTokenLimit { get; set; }
-        [BsonRepresentation(BsonType.Decimal128)] public decimal MonthlyBudgetUsd { get; set; }
+        public decimal MonthlyBudgetUsd { get; set; }
     }
 
     public static class SubscriptionUsagePolicyEvaluator

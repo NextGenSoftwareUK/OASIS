@@ -7,9 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
-using MongoDB.Bson;
-using MongoDB.Driver;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OurWorld;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 
@@ -17,18 +15,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
 public sealed class GeoapifyPlaceSource
 {
     private readonly string key;
-    private readonly MongoPlaceCreditBudget budget;
+    private readonly PlaceCreditBudget budget;
     private static readonly HttpClient Http = new() { Timeout=TimeSpan.FromSeconds(20) };
-    public GeoapifyPlaceSource(IConfiguration configuration)
+    public GeoapifyPlaceSource(IConfiguration configuration, OurWorldHolonStore store)
     {
         key=configuration["GEOAPIFY_API_KEY"];
         if(string.IsNullOrWhiteSpace(key))throw new InvalidOperationException("Geoapify's free-project key is not configured.");
-        budget=new MongoPlaceCreditBudget(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)).GetDatabase(SubscriptionMongoConfiguration.DatabaseName(configuration))
-            .GetCollection<BsonDocument>("place_provider_daily_budget"));
+        budget=new PlaceCreditBudget(store);
     }
     public async Task<WorldscapePlace[]> Search(string category,double latitude,double longitude,CancellationToken token)
     {
-        // <=100 results costs at most5 credits. The majority-acknowledged shared counter
+        // <=100 results costs at most5 credits. The shared holon counter
         // reserves those credits before I/O, including failures, across every API replica.
         const int limit=100;
         var (categories,name,conditions)=Parameters(category);

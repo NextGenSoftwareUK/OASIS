@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 using NextGenSoftware.OASIS.API.Core.Enums;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
@@ -22,29 +22,29 @@ public sealed class BootstrapAuthorityRecord
 }
 
 /// <summary>
-/// Mongo-only authority: no ProviderManager, native reader or paid-chain fallback.
+/// Holon-only authority: no ProviderManager, native reader or paid-chain fallback. Each avatar's record is one holon of the
+/// ledger store; every transition is a revision-checked read-decide-write, so concurrent writers cannot both win.
 /// Writers must invalidate BEFORE changing canonical security/karma state, then publish
 /// against the exact returned revision. A failed or uncertain write stays unavailable.
 /// </summary>
-public sealed class MongoBootstrapAuthority
+public sealed class HolonBootstrapAuthority
 {
-    private readonly IMongoCollection<BootstrapAuthorityRecord> _records;
+    /// <summary>One record per avatar. Key: the canonical avatar id.</summary>
+    public static readonly LedgerKind<BootstrapAuthorityRecord> Records = new("private_bootstrap_authority", x => x.Id);
+
+    private readonly LedgerStore _ledger;
     private readonly TimeProvider _clock;
-    public MongoBootstrapAuthority(IMongoDatabase database, TimeProvider clock = null)
+    public HolonBootstrapAuthority(LedgerStore ledger, TimeProvider clock = null)
     {
-        ArgumentNullException.ThrowIfNull(database);
+        _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
         _clock = clock ?? TimeProvider.System;
-        _records = database.GetCollection<BootstrapAuthorityRecord>("private_bootstrap_authority")
-            .WithReadConcern(ReadConcern.Majority).WithReadPreference(ReadPreference.Primary)
-            .WithWriteConcern(WriteConcern.WMajority);
     }
 
     public async Task<BootstrapAuthorityRecord> ReadAsync(Guid avatarId, long tokenVersion,
         CancellationToken token = default)
     {
         RequireId(avatarId);
-        var record = await _records.Find(x => x.Id == avatarId.ToString("D"))
-            .SingleOrDefaultAsync(token);
+        var record = await _ledger.RunAsync((session, ct) => session.GetAsync(Records, avatarId.ToString("D"), ct), token);
         token.ThrowIfCancellationRequested();
         // Never reuse a timestamp captured before a slow database read.
         Validate(record, avatarId, tokenVersion, _clock.GetUtcNow().UtcDateTime);
@@ -61,7 +61,15 @@ public sealed class MongoBootstrapAuthority
         if (verified.Revision != 1)
             throw new ArgumentException("Initial authority revision must be exactly one.", nameof(verified));
         ValidatePublication(verified);
-        await _records.InsertOneAsync(verified, cancellationToken: token);
+        // Create-only: an existing record is a conflict. The store retries a lost race once it re-reads, and the
+        // existence check below then refuses instead of overwriting.
+        await _ledger.RunAsync(async (session, ct) =>
+        {
+            if (await session.GetAsync(Records, verified.Id, ct) != null)
+                throw new InvalidOperationException("Bootstrap authority already exists; reconcile it instead of provisioning again.");
+            session.Insert(Records, verified);
+            return true;
+        }, token);
     }
 
     /// <summary>
@@ -93,12 +101,16 @@ public sealed class MongoBootstrapAuthority
         RequireId(avatarId);
         if (expectedRevision < 1 || expectedRevision == long.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(expectedRevision));
-        var result = await _records.UpdateOneAsync(
-            x => x.Id == avatarId.ToString("D") && x.Revision == expectedRevision && x.Ready,
-            Builders<BootstrapAuthorityRecord>.Update.Set(x => x.Ready, false).Inc(x => x.Revision, 1),
-            cancellationToken: token);
-        if (result.ModifiedCount != 1)
-            throw new InvalidOperationException("Bootstrap invalidation conflicted; canonical mutation must not start.");
+        await _ledger.RunAsync(async (session, ct) =>
+        {
+            var current = await session.GetAsync(Records, avatarId.ToString("D"), ct);
+            if (current == null || current.Revision != expectedRevision || !current.Ready)
+                throw new InvalidOperationException("Bootstrap invalidation conflicted; canonical mutation must not start.");
+            current.Ready = false;
+            current.Revision = checked(current.Revision + 1);
+            session.Replace(Records, current);
+            return true;
+        }, token);
         return expectedRevision + 1;
     }
 
@@ -106,15 +118,22 @@ public sealed class MongoBootstrapAuthority
         CancellationToken token = default)
     {
         ValidatePublication(verified);
-        var result = await _records.ReplaceOneAsync(
-            x => x.Id == verified.Id && x.Revision == verified.Revision && !x.Ready
-                && (x.TokenVersion < verified.TokenVersion
-                    || (x.TokenVersion == verified.TokenVersion && x.Enabled == verified.Enabled && x.Role == verified.Role))
-                && (x.KarmaVersion < verified.KarmaVersion
-                    || (x.KarmaVersion == verified.KarmaVersion && x.Karma == verified.Karma)),
-            verified, cancellationToken: token);
-        if (result.ModifiedCount != 1)
-            throw new InvalidOperationException("Bootstrap publication conflicted; authority remains unavailable.");
+        await _ledger.RunAsync(async (session, ct) =>
+        {
+            var current = await session.GetAsync(Records, verified.Id, ct);
+            if (current == null || current.Revision != verified.Revision || current.Ready
+                || !(current.TokenVersion < verified.TokenVersion
+                    || (current.TokenVersion == verified.TokenVersion && current.Enabled == verified.Enabled && current.Role == verified.Role))
+                || !(current.KarmaVersion < verified.KarmaVersion
+                    || (current.KarmaVersion == verified.KarmaVersion && current.Karma == verified.Karma)))
+                throw new InvalidOperationException("Bootstrap publication conflicted; authority remains unavailable.");
+            // The stored holon is replaced by the verified projection (same identity, same revision, now ready).
+            current.Ready = verified.Ready; current.Enabled = verified.Enabled; current.Role = verified.Role;
+            current.TokenVersion = verified.TokenVersion; current.KarmaVersion = verified.KarmaVersion;
+            current.Karma = verified.Karma; current.VerifiedUntilUtc = verified.VerifiedUntilUtc;
+            session.Replace(Records, current);
+            return true;
+        }, token);
     }
 
     private void ValidatePublication(BootstrapAuthorityRecord verified)

@@ -1,15 +1,15 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
-using MongoDB.Bson;
-using MongoDB.Driver;
-using MongoDB.Driver.GeoJsonObjectModel;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Places;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OurWorld;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Gardens;
 
@@ -35,131 +35,125 @@ public sealed class GardenRewardDelivery
     public string Message {get;set;}
 }
 
-/// <summary>Shared gardening aggregates and reward outbox commit together in Mongo transactions.
-/// An outbox credit is acknowledged only after the idempotent Karma ledger has committed.</summary>
+/// <summary>Shared gardening aggregates (gardeners, plants, care visits, reward outbox) are holons. A gameplay action and its
+/// reward outbox row commit together in ONE native unit of work with revision conditions, so concurrent replicas can neither
+/// double-spend water or seeds nor lose a reward. An outbox credit is acknowledged only after the idempotent Karma ledger has committed.</summary>
 public sealed class GardenService
 {
-    private readonly IMongoClient client;
-    private readonly IMongoDatabase db;
+    private const string GardenerKind="garden.gardener",PlantKind="garden.plant",CareKind="garden.care",RewardKind="garden.reward",LeaseKind="garden.lease";
+    private const string Pending="pending",Credited="credited";
+    private readonly OurWorldHolonStore store;
     private readonly WorldscapePlaceCatalogue places;
-    private readonly Lazy<Task> indexes;
-    private readonly string prefix="garden_";
     private readonly Func<string,double,double,CancellationToken,Task<WorldscapePlace>> resolve;
     private readonly Func<Guid,Guid,Guid,int,string,DateTime,Task<NextGenSoftware.OASIS.Common.OASISResult<long>>> credit;
-    private IMongoCollection<BsonDocument> Plants=>db.GetCollection<BsonDocument>(prefix+"plants");
-    private IMongoCollection<BsonDocument> Gardeners=>db.GetCollection<BsonDocument>(prefix+"gardeners");
-    private IMongoCollection<BsonDocument> Care=>db.GetCollection<BsonDocument>(prefix+"care");
-    private IMongoCollection<BsonDocument> Rewards=>db.GetCollection<BsonDocument>(prefix+"reward_outbox");
-    private static FilterDefinition<BsonDocument> Id(string id)=>Builders<BsonDocument>.Filter.Eq("_id",id);
-    public GardenService(IConfiguration configuration,WorldscapePlaceCatalogue places)
+    public GardenService(IConfiguration configuration,WorldscapePlaceCatalogue places,OurWorldHolonStore store)
     {
-        client=NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration));
-        db=client.GetDatabase(SubscriptionMongoConfiguration.DatabaseName(configuration)).WithWriteConcern(WriteConcern.WMajority);
-        this.places=places;
+        this.store=store;this.places=places;
         GardenRules.Configure(configuration.GetSection("Gardens:Species").Get<SeedSpecies[]>());
         resolve=async(id,lat,lon,t)=>{var place=await places.Resolve(id,lat,lon,t);await OsmPlaceGeometry.Enrich(place,t);return place;};
         credit=(a,o,p,n,d,t)=>KarmaManager.Instance.CreditGardenRewardAsync(a,o,p,n,d,t);
-        indexes=new Lazy<Task>(CreateIndexes);
     }
-    public GardenService(IMongoClient client,IMongoDatabase database,string collectionPrefix,
+    public GardenService(OurWorldHolonStore store,
         Func<string,double,double,CancellationToken,Task<WorldscapePlace>> resolver,
         Func<Guid,Guid,Guid,int,string,DateTime,Task<NextGenSoftware.OASIS.Common.OASISResult<long>>> credit)
-    {this.client=client;db=database.WithWriteConcern(WriteConcern.WMajority);prefix=collectionPrefix;resolve=resolver;this.credit=credit;indexes=new Lazy<Task>(CreateIndexes);}
-    private Task CreateIndexes()=>Task.WhenAll(
-        Plants.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Geo2DSphere("location"))),
-        Care.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("avatar").Ascending("plant"))),
-        Rewards.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("avatar").Ascending("credited"))));
+    {this.store=store;resolve=resolver;this.credit=credit;}
+
+    private static string Actor(Guid actor)=>actor.ToString("D");
+    private static string Day=>GardenRules.Day(DateTime.UtcNow);
+    private static Guid GardenerId(Guid actor)=>OurWorldHolonStore.IdFor(GardenerKind,Actor(actor));
+    private static Guid CareId(Guid actor,string plant,string day)=>OurWorldHolonStore.IdFor(CareKind,Actor(actor)+":"+plant+":"+day);
+    private static Guid MatureId(Guid actor,string plant)=>OurWorldHolonStore.IdFor(CareKind,"mature:"+Actor(actor)+":"+plant);
+    private static Guid LeaseId(Guid actor)=>OurWorldHolonStore.IdFor(LeaseKind,Actor(actor));
+    private static Guid? PlantGuid(string plantId)=>Guid.TryParse(plantId,out var id)?id:null;
+    private static string Seed(string species)=>"seed_"+species;
     private static void Location(GardenLocation location)
     {
         if(location==null)throw new ArgumentException("Location is required.");
         GardenRules.ValidateObservation(location.ObservedUtc,DateTime.UtcNow);
         WorldscapePlaceCatalogue.ValidateCoordinates(location.Latitude,location.Longitude);
     }
-    private static string Actor(Guid actor)=>actor.ToString("D");
-    private static string Day=>GardenRules.Day(DateTime.UtcNow);
-    private static BsonDocument NewGardener(Guid actor)=>new(){
-        {"_id",Actor(actor)},{"waterDay",Day},{"water",GardenRules.WaterCapacity},
-        // One starter packet per species, granted exactly once with the gardener aggregate.
-        {"seeds",new BsonDocument(GardenRules.Species.Select(s=>new BsonElement(s.Id,1)))}};
-    private async Task<BsonDocument> Gardener(IClientSessionHandle session,Guid actor,CancellationToken token)
+
+    /// <summary>The gardener aggregate for this avatar: created on first use with one starter packet per species, topped up with a full can each new UTC day.</summary>
+    private async Task<Holon> Gardener(OurWorldHolonStore.HolonUnit unit,Guid actor,CancellationToken token)
     {
-        var gardener=await Gardeners.Find(session,Id(Actor(actor))).SingleOrDefaultAsync(token);
-        if(gardener==null){gardener=NewGardener(actor);await Gardeners.InsertOneAsync(session,gardener,cancellationToken:token);}
-        if(gardener["waterDay"].AsString!=Day){gardener["waterDay"]=Day;gardener["water"]=GardenRules.WaterCapacity;}
+        var gardener=await unit.Find(GardenerId(actor),GardenerKind,token);
+        if(gardener==null)
+        {
+            gardener=unit.New(GardenerKind,GardenerId(actor));
+            gardener.Set("avatar",Actor(actor));gardener.Set("waterDay",Day);gardener.Set("water",GardenRules.WaterCapacity);
+            foreach(var species in GardenRules.Species)gardener.Set(Seed(species.Id),1);
+            unit.Add(gardener);
+            return gardener;
+        }
+        if(gardener.Str("waterDay")!=Day){gardener.Set("waterDay",Day);gardener.Set("water",GardenRules.WaterCapacity);unit.Update(gardener);}
         return gardener;
     }
-    private async Task EnsureGardener(Guid actor,CancellationToken token)
+    private static void Spend(Holon gardener,string key,int by)=>gardener.Set(key,gardener.Int(key)+by);
+    private static void MarkChanged(OurWorldHolonStore.HolonUnit unit,Holon holon){unit.Update(holon);}
+
+    private Holon NewReward(OurWorldHolonStore.HolonUnit unit,Guid actor,Guid plant,int amount,string description)
     {
-        try{await Gardeners.UpdateOneAsync(Id(Actor(actor)),new BsonDocument("$setOnInsert",NewGardener(actor)),new UpdateOptions{IsUpsert=true},token);}
-        catch(MongoWriteException ex)when(ex.WriteError.Category==ServerErrorCategory.DuplicateKey)
-        {if(!await Gardeners.Find(Id(Actor(actor))).AnyAsync(token))throw; /* Concurrent first-use creation committed the same avatar aggregate. */}
+        // The reward identity is server-generated from the committed gameplay action, never a client reward amount.
+        var reward=unit.New(RewardKind,Guid.NewGuid());
+        reward.Set("avatar",Actor(actor));reward.Set("plant",plant.ToString("D"));reward.Set("amount",amount);reward.Set("description",description);
+        reward.Set("at",DateTime.UtcNow);reward.Set("state",Pending);
+        return unit.Add(reward);
     }
-    private Task SaveGardener(IClientSessionHandle session,BsonDocument gardener,CancellationToken token)
-        =>Gardeners.ReplaceOneAsync(session,Id(gardener["_id"].AsString),gardener,cancellationToken:token);
-    private async Task<T> Transaction<T>(Func<IClientSessionHandle,CancellationToken,Task<T>> operation,CancellationToken token)
-    {
-        await indexes.Value;
-        using var session=await client.StartSessionAsync(cancellationToken:token);
-        return await session.WithTransactionAsync(operation,new TransactionOptions(ReadConcern.Snapshot,writeConcern:WriteConcern.WMajority),token);
-    }
-    private async Task Reward(IClientSessionHandle session,Guid actor,string id,string plant,int amount,string description,CancellationToken token)
-    {
-        // ID is server-generated from the committed gameplay action, never a client reward amount.
-        await Rewards.InsertOneAsync(session,new BsonDocument{{"_id",id},{"avatar",Actor(actor)},{"plant",plant},
-            {"amount",amount},{"description",description},{"at",DateTime.UtcNow},{"credited",false}},cancellationToken:token);
-    }
+
     public async Task<object> Wallet(Guid actor,CancellationToken token)
     {
-        await EnsureGardener(actor,token);
-        var gardener=await Transaction(async(s,t)=>{
-            var before=await Gardeners.Find(s,Id(Actor(actor))).SingleAsync(t);
-            if(before["waterDay"].AsString==Day)return before;
-            var g=await Gardener(s,actor,t);await SaveGardener(s,g,t);return g;
+        var gardener=await store.Run(async unit=>
+        {
+            var g=await Gardener(unit,actor,token);await unit.Commit(token);
+            return(Water:g.Int("water"),Seeds:GardenRules.Species.ToDictionary(s=>s.Id,s=>g.Int(Seed(s.Id))));
         },token);
         var delivery=await Settle(actor,token);
-        return new{Water=gardener["water"].AsInt32,Capacity=GardenRules.WaterCapacity,Reset="Daily at 00:00 UTC",
-            Seeds=gardener["seeds"].AsBsonDocument.Elements.ToDictionary(e=>e.Name,e=>e.Value.AsInt32),PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
+        return new{Water=gardener.Water,Capacity=GardenRules.WaterCapacity,Reset="Daily at 00:00 UTC",
+            Seeds=gardener.Seeds,PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
     }
+
     public async Task<object> Plant(Guid actor,PlantSeedRequest request,CancellationToken token)
     {
         if(request==null)throw new ArgumentException("A planting request is required.");
         WorldscapePlaceCatalogue.ValidateCoordinates(request.Latitude,request.Longitude);var species=GardenRules.Get(request.SpeciesId);
         if(request.OperationId==Guid.Empty)throw new ArgumentException("A planting operation ID is required.");
         string id=request.OperationId.ToString("D");
-        var existing=await Plants.Find(Id(id)).SingleOrDefaultAsync(token);
-        if(existing==null)
+        bool exists;
+        using(var probe=store.Begin())exists=await probe.Find(request.OperationId,PlantKind,token)!=null;
+        if(!exists)
         {
             Location(request);
-            await EnsureGardener(actor,token);
             var park=await resolve(request.ParkId,request.Latitude,request.Longitude,token);
             if(park.Category!="Park"&&park.Category!="Forest"&&park.Category!="Woodland")throw new ArgumentException("Plant seeds in a park or nature area.");
             if(WorldscapePlaceCatalogue.DistanceToPlace(park,request.Latitude,request.Longitude)>15)
                 throw new ArgumentException("Move inside the selected park before planting.");
-            try{await Transaction(async(s,t)=>{
-                var prior=await Plants.Find(s,Id(id)).SingleOrDefaultAsync(t);
-                if(prior!=null)return true;
-                var gardener=await Gardener(s,actor,t);var seeds=gardener["seeds"].AsBsonDocument;
-                if(seeds[species.Id].AsInt32<1)throw new InvalidOperationException("You have no seeds of this species. Mature plants give their helpers another seed.");
-                seeds[species.Id]=seeds[species.Id].AsInt32-1;
-                var plant=new BsonDocument{{"_id",id},{"owner",Actor(actor)},{"species",species.Id},{"speciesName",species.Name},
-                    {"growthDays",species.GrowthDays},{"careRequired",species.CareRequired},{"matureKarma",species.MatureKarma},{"questId",species.QuestId==null?BsonNull.Value:new BsonString(species.QuestId)},
-                    {"park",park.Id},{"parkName",park.Name},
-                    {"latitude",request.Latitude},{"longitude",request.Longitude},{"location",new BsonDocument{{"type","Point"},{"coordinates",new BsonArray{request.Longitude,request.Latitude}}}},
-                    {"plantedUtc",DateTime.UtcNow},{"water",0},{"love",0}};
-                await Plants.InsertOneAsync(s,plant,cancellationToken:t);await SaveGardener(s,gardener,t);
-                await Reward(s,actor,Guid.NewGuid().ToString("D"),id,GardenRules.PlantKarma,"Planted "+species.Name+" at "+park.Name,t);
+            // Planting, the spent seed and the reward outbox row commit together; a replay that lost the race finds the plant and does nothing.
+            await store.Run(async unit=>
+            {
+                if(await unit.Find(request.OperationId,PlantKind,token)!=null)return true;
+                var gardener=await Gardener(unit,actor,token);
+                if(gardener.Int(Seed(species.Id))<1)throw new InvalidOperationException("You have no seeds of this species. Mature plants give their helpers another seed.");
+                Spend(gardener,Seed(species.Id),-1);if(!gardener.IsNewHolon)MarkChanged(unit,gardener);
+                var plant=unit.New(PlantKind,request.OperationId);
+                plant.Set("owner",Actor(actor));plant.Set("species",species.Id);plant.Set("speciesName",species.Name);plant.Set("growthDays",species.GrowthDays);
+                plant.Set("careRequired",species.CareRequired);plant.Set("matureKarma",species.MatureKarma);plant.Set("questId",species.QuestId??"");
+                plant.Set("park",park.Id);plant.Set("parkName",park.Name);plant.Set("latitude",request.Latitude);plant.Set("longitude",request.Longitude);
+                plant.Set("plantedUtc",DateTime.UtcNow);plant.Set("water",0);plant.Set("love",0);
+                unit.Add(plant);
+                NewReward(unit,actor,request.OperationId,GardenRules.PlantKarma,"Planted "+species.Name+" at "+park.Name);
+                await unit.Commit(token);
                 return true;
-            },token);}
-            catch(MongoWriteException ex)when(ex.WriteError.Category==ServerErrorCategory.DuplicateKey)
-            {if(!await Plants.Find(Id(id)).AnyAsync(token))throw; /* Idempotent planting race: the request binding is verified below. */}
+            },token);
         }
-        var saved=await Plants.Find(Id(id)).SingleAsync(token);
-        if(saved["owner"]!=Actor(actor)||saved["species"]!=species.Id||saved["park"]!=request.ParkId)
+        Holon saved;
+        using(var read=store.Begin())saved=await read.Find(request.OperationId,PlantKind,token)??throw new InvalidOperationException("That planting operation could not be read back.");
+        if(saved.Str("owner")!=Actor(actor)||saved.Str("species")!=species.Id||saved.Str("park")!=request.ParkId)
             throw new InvalidOperationException("That planting operation belongs to a different request.");
-        if(WorldscapePlaceCatalogue.Distance(saved["latitude"].ToDouble(),saved["longitude"].ToDouble(),request.Latitude,request.Longitude)>1)
+        if(WorldscapePlaceCatalogue.Distance(saved.Dbl("latitude"),saved.Dbl("longitude"),request.Latitude,request.Longitude)>1)
             throw new InvalidOperationException("That planting operation was recorded at a different location.");
         var delivery=await Settle(actor,token);return new{Plant=View(saved),PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
     }
+
     public async Task<object> Locations(string category,double latitude,double longitude,CancellationToken token)
     {
         if(category!="Park"&&category!="River"&&category!="Stream")throw new ArgumentException("Choose a park, river or stream.");
@@ -167,164 +161,219 @@ public sealed class GardenService
         foreach(var row in rows){await OsmPlaceGeometry.Enrich(row,token);row.DistanceMetres=WorldscapePlaceCatalogue.DistanceToPlace(row,latitude,longitude);}
         return rows.OrderBy(p=>p.DistanceMetres).ToArray();
     }
-    private static void Near(BsonDocument plant,GardenLocation location)
+    private static void Near(Holon plant,GardenLocation location)
     {
-        if(WorldscapePlaceCatalogue.Distance(plant["latitude"].ToDouble(),plant["longitude"].ToDouble(),location.Latitude,location.Longitude)>30)
+        if(WorldscapePlaceCatalogue.Distance(plant.Dbl("latitude"),plant.Dbl("longitude"),location.Latitude,location.Longitude)>30)
             throw new ArgumentException("Move within 30 metres of this seed.");
     }
+    private static async Task<Holon> Seed(OurWorldHolonStore.HolonUnit unit,string plantId,CancellationToken token)
+        =>(PlantGuid(plantId) is {} id?await unit.Find(id,PlantKind,token):null)??throw new ArgumentException("Seed not found.");
+
     public async Task<object> BeginVisit(Guid actor,string plantId,GardenLocation location,CancellationToken token)
     {
         Location(location);
-        BsonDocument visit;
-        try{visit=await Transaction(async(s,t)=>{
-            var plant=await Plants.Find(s,Id(plantId)).SingleOrDefaultAsync(t)??throw new ArgumentException("Seed not found.");Near(plant,location);
-            string key=Actor(actor)+":"+plantId+":"+Day;
-            var row=await Care.Find(s,Id(key)).SingleOrDefaultAsync(t);
-            if(row==null){row=new BsonDocument{{"_id",key},{"avatar",Actor(actor)},{"plant",plantId},{"day",Day},{"startedUtc",DateTime.UtcNow},
-                {"expiresUtc",DateTime.UtcNow.AddMinutes(30)},{"water",false},{"love",false},{"closed",false}};await Care.InsertOneAsync(s,row,cancellationToken:t);}
-            return row;
-        },token);}
-        catch(MongoWriteException ex)when(ex.WriteError.Category==ServerErrorCategory.DuplicateKey)
-        {visit=await Care.Find(Id(Actor(actor)+":"+plantId+":"+Day)).SingleOrDefaultAsync(token);if(visit==null)throw;}
-        return new{Watered=visit["water"].AsBoolean,Loved=visit["love"].AsBoolean,
-            CanCare=!visit["closed"].AsBoolean&&visit["expiresUtc"].ToUniversalTime()>DateTime.UtcNow,
-            ExpiresUtc=visit["expiresUtc"].ToUniversalTime(),Message="One care visit per seed each UTC day; Water and Give love are both available during this visit."};
+        var visit=await store.Run(async unit=>
+        {
+            var plant=await Seed(unit,plantId,token);Near(plant,location);
+            string day=Day;var care=await unit.Find(CareId(actor,plantId,day),CareKind,token);
+            if(care==null)
+            {
+                care=unit.New(CareKind,CareId(actor,plantId,day));
+                care.Set("avatar",Actor(actor));care.Set("plant",plantId);care.Set("day",day);care.Set("startedUtc",DateTime.UtcNow);
+                care.Set("expiresUtc",DateTime.UtcNow.AddMinutes(30));care.Set("water",false);care.Set("love",false);care.Set("closed",false);
+                unit.Add(care);await unit.Commit(token);
+            }
+            return care;
+        },token);
+        return new{Watered=visit.Bool("water"),Loved=visit.Bool("love"),
+            CanCare=!visit.Bool("closed")&&visit.Utc("expiresUtc")>DateTime.UtcNow,
+            ExpiresUtc=visit.Utc("expiresUtc"),Message="One care visit per seed each UTC day; Water and Give love are both available during this visit."};
     }
+
     public async Task<object> CareFor(Guid actor,string plantId,GardenActionRequest request,CancellationToken token)
     {
         Location(request);GardenRules.ValidateAction(request.Action);
-        await EnsureGardener(actor,token);
-        await Transaction(async(s,t)=>{
-            var plant=await Plants.Find(s,Id(plantId)).SingleOrDefaultAsync(t)??throw new ArgumentException("Seed not found.");Near(plant,request);
-            var visit=await Care.Find(s,Id(Actor(actor)+":"+plantId+":"+Day)).SingleOrDefaultAsync(t)
+        await store.Run(async unit=>
+        {
+            var plant=await Seed(unit,plantId,token);Near(plant,request);
+            var visit=await unit.Find(CareId(actor,plantId,Day),CareKind,token)
                 ??throw new InvalidOperationException("Open Water Seed to begin today's care visit.");
-            if(visit[request.Action].AsBoolean)return true; // Acknowledged replay never spends water or grants again.
-            if(visit["closed"].AsBoolean||visit["expiresUtc"].ToUniversalTime()<=DateTime.UtcNow)throw new InvalidOperationException("Today's visit has ended. Come back tomorrow.");
-            var gardener=await Gardener(s,actor,t);
+            if(visit.Bool(request.Action))return true; // Acknowledged replay never spends water or grants again.
+            if(visit.Bool("closed")||visit.Utc("expiresUtc")<=DateTime.UtcNow)throw new InvalidOperationException("Today's visit has ended. Come back tomorrow.");
+            var gardener=await Gardener(unit,actor,token);
             if(request.Action=="water"){
-                if(gardener["water"].AsInt32<=0)throw new InvalidOperationException("Your watering can is empty. Refill near a river or stream, or return after the daily reset.");
-                gardener["water"]=gardener["water"].AsInt32-1;
+                if(gardener.Int("water")<=0)throw new InvalidOperationException("Your watering can is empty. Refill near a river or stream, or return after the daily reset.");
+                Spend(gardener,"water",-1);
             }
-            visit[request.Action]=true;plant[request.Action]=plant[request.Action].AsInt32+1;
-            await Care.ReplaceOneAsync(s,Id(visit["_id"].AsString),visit,cancellationToken:t);
-            await Plants.ReplaceOneAsync(s,Id(plantId),plant,cancellationToken:t);await SaveGardener(s,gardener,t);
-            var species=SpeciesFor(plant);
-            await Reward(s,actor,Guid.NewGuid().ToString("D"),plantId,GardenRules.CareKarma,
-                (request.Action=="water"?"Watered ":"Gave love to ")+species.Name+" at "+plant["parkName"].AsString,t);
+            if(!gardener.IsNewHolon)unit.Update(gardener);
+            visit.Set(request.Action,true);plant.Set(request.Action,plant.Int(request.Action)+1);
+            unit.Update(visit);unit.Update(plant);
+            NewReward(unit,actor,plant.Id,GardenRules.CareKarma,
+                (request.Action=="water"?"Watered ":"Gave love to ")+SpeciesFor(plant).Name+" at "+plant.Str("parkName"));
+            await unit.Commit(token);
             return true;
         },token);
-        var delivery=await Settle(actor,token);return new{Plant=View(await Plants.Find(Id(plantId)).SingleAsync(token)),PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
+        var delivery=await Settle(actor,token);return new{Plant=View(await Read(plantId,token)),PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
     }
-    public async Task CloseVisit(Guid actor,string plantId,CancellationToken token)
-        =>await Care.UpdateOneAsync(Id(Actor(actor)+":"+plantId+":"+Day),Builders<BsonDocument>.Update.Set("closed",true),cancellationToken:token);
+    private async Task<Holon> Read(string plantId,CancellationToken token)
+    {
+        using var unit=store.Begin();return await Seed(unit,plantId,token);
+    }
+    public Task CloseVisit(Guid actor,string plantId,CancellationToken token)
+        =>store.Run(async unit=>
+        {
+            var visit=await unit.Find(CareId(actor,plantId,Day),CareKind,token);
+            if(visit==null||visit.Bool("closed"))return true;
+            visit.Set("closed",true);unit.Update(visit);await unit.Commit(token);return true;
+        },token);
     public async Task<object> Refill(Guid actor,string waterId,GardenLocation location,CancellationToken token)
     {
         Location(location);var water=await resolve(waterId,location.Latitude,location.Longitude,token);
         if((water.Category!="River"&&water.Category!="Stream")||WorldscapePlaceCatalogue.DistanceToPlace(water,location.Latitude,location.Longitude)>30)
             throw new ArgumentException("Move near a mapped river or stream to refill your can.");
-        await EnsureGardener(actor,token);
-        await Transaction(async(s,t)=>{var g=await Gardener(s,actor,t);g["water"]=GardenRules.WaterCapacity;await SaveGardener(s,g,t);return true;},token);
+        await store.Run(async unit=>
+        {
+            var g=await Gardener(unit,actor,token);g.Set("water",GardenRules.WaterCapacity);
+            if(!g.IsNewHolon)unit.Update(g);
+            await unit.Commit(token);return true;
+        },token);
         return await Wallet(actor,token);
     }
+
     public async Task<object> MatureReward(Guid actor,string plantId,GardenLocation location,CancellationToken token)
     {
         Location(location);
-        await EnsureGardener(actor,token);
         bool awarded=false;
-        try{await Transaction(async(s,t)=>{
+        await store.Run(async unit=>
+        {
             awarded=false;
-            var plant=await Plants.Find(s,Id(plantId)).SingleOrDefaultAsync(t)??throw new ArgumentException("Seed not found.");Near(plant,location);
+            var plant=await Seed(unit,plantId,token);Near(plant,location);
             var species=SpeciesFor(plant);
             if(Progress(plant)<1)throw new InvalidOperationException("This plant is still growing.");
-            bool helper=plant["owner"]==Actor(actor)||await Care.Find(s,Builders<BsonDocument>.Filter.Eq("avatar",Actor(actor))&
-                Builders<BsonDocument>.Filter.Eq("plant",plantId)&(Builders<BsonDocument>.Filter.Eq("water",true)|Builders<BsonDocument>.Filter.Eq("love",true))).AnyAsync(t);
+            string avatar=Actor(actor);
+            bool helper=plant.Str("owner")==avatar||(await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==CareKind
+                &&CosmicQueryMetadata.Value<string>(row,"avatar")==avatar&&CosmicQueryMetadata.Value<string>(row,"plant")==plantId,token))
+                .Any(v=>v.Bool("water")||v.Bool("love"));
             if(!helper)throw new InvalidOperationException("Help this plant before claiming its thank-you reward.");
-            string claim="mature:"+Actor(actor)+":"+plantId;
-            if(await Care.Find(s,Id(claim)).AnyAsync(t))return true;
-            await Care.InsertOneAsync(s,new BsonDocument{{"_id",claim},{"avatar",Actor(actor)},{"plant",plantId},{"matureClaim",true},{"startedUtc",DateTime.UtcNow}},cancellationToken:t);
-            var g=await Gardener(s,actor,t);var seeds=g["seeds"].AsBsonDocument;seeds[species.Id]=seeds[species.Id].AsInt32+1;await SaveGardener(s,g,t);
-            await Reward(s,actor,Guid.NewGuid().ToString("D"),plantId,species.MatureKarma,"Thank-you from mature "+species.Name+" at "+plant["parkName"].AsString,t);awarded=true;return true;
-        },token);}
-        catch(MongoWriteException ex)when(ex.WriteError.Category==ServerErrorCategory.DuplicateKey)
-        {if(!await Care.Find(Id("mature:"+Actor(actor)+":"+plantId)).AnyAsync(token))throw;awarded=false;}
-        var delivery=await Settle(actor,token);var species=SpeciesFor(await Plants.Find(Id(plantId)).SingleAsync(token));
-        return new{Message=awarded?"Thank you for helping me grow! Take this seed and share the love.":"Thank you for visiting again! You have already received my gift.",Karma=awarded?species.MatureKarma:0,Seed=species.Id,SeedAwarded=awarded,QuestId=species.QuestId,PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
+            var claimId=MatureId(actor,plantId);
+            if(await unit.Find(claimId,CareKind,token)!=null)return true;
+            var claim=unit.New(CareKind,claimId);
+            claim.Set("avatar",avatar);claim.Set("plant",plantId);claim.Set("matureClaim",true);claim.Set("startedUtc",DateTime.UtcNow);
+            unit.Add(claim);
+            var g=await Gardener(unit,actor,token);Spend(g,Seed(species.Id),1);if(!g.IsNewHolon)unit.Update(g);
+            NewReward(unit,actor,plant.Id,species.MatureKarma,"Thank-you from mature "+species.Name+" at "+plant.Str("parkName"));
+            await unit.Commit(token);awarded=true;return true;
+        },token);
+        var delivery=await Settle(actor,token);var species2=SpeciesFor(await Read(plantId,token));
+        return new{Message=awarded?"Thank you for helping me grow! Take this seed and share the love.":"Thank you for visiting again! You have already received my gift.",Karma=awarded?species2.MatureKarma:0,Seed=species2.Id,SeedAwarded=awarded,QuestId=species2.QuestId,PendingKarma=delivery.Pending,RewardMessage=delivery.Message};
     }
-    private static SeedSpecies SpeciesFor(BsonDocument p)=>new(){Id=p["species"].AsString,Name=p["speciesName"].AsString,GrowthDays=p["growthDays"].AsInt32,CareRequired=p["careRequired"].AsInt32,MatureKarma=p["matureKarma"].AsInt32,QuestId=p["questId"].IsBsonNull?null:p["questId"].AsString};
-    private static double Progress(BsonDocument p)=>GardenRules.Progress(SpeciesFor(p),p["plantedUtc"].ToUniversalTime(),DateTime.UtcNow,p["water"].AsInt32,p["love"].AsInt32);
-    private static object View(BsonDocument p)=>new{Id=p["_id"].AsString,OwnerId=p["owner"].AsString,SpeciesId=p["species"].AsString,
-        Name=p["speciesName"].AsString,ParkName=p["parkName"].AsString,Latitude=p["latitude"].ToDouble(),Longitude=p["longitude"].ToDouble(),
-        PlantedUtc=p["plantedUtc"].ToUniversalTime(),Water=p["water"].AsInt32,Love=p["love"].AsInt32,Progress=Progress(p),Stage=GardenRules.Stage(Progress(p))};
+    private static SeedSpecies SpeciesFor(Holon p)=>new(){Id=p.Str("species"),Name=p.Str("speciesName"),GrowthDays=p.Int("growthDays"),CareRequired=p.Int("careRequired"),MatureKarma=p.Int("matureKarma"),QuestId=string.IsNullOrEmpty(p.Str("questId"))?null:p.Str("questId")};
+    private static double Progress(Holon p)=>GardenRules.Progress(SpeciesFor(p),p.Utc("plantedUtc"),DateTime.UtcNow,p.Int("water"),p.Int("love"));
+    private static object View(Holon p)=>new{Id=p.Id.ToString("D"),OwnerId=p.Str("owner"),SpeciesId=p.Str("species"),
+        Name=p.Str("speciesName"),ParkName=p.Str("parkName"),Latitude=p.Dbl("latitude"),Longitude=p.Dbl("longitude"),
+        PlantedUtc=p.Utc("plantedUtc"),Water=p.Int("water"),Love=p.Int("love"),Progress=Progress(p),Stage=GardenRules.Stage(Progress(p))};
+
+    /// <summary>Plants within 2 km, nearest first. The radius is the native COSMIC geo predicate; an over-budget result is an error, never a truncated list.</summary>
     public async Task<object> Nearby(double latitude,double longitude,CancellationToken token)
     {
         WorldscapePlaceCatalogue.ValidateCoordinates(latitude,longitude);
-        await indexes.Value;
-        var f=Builders<BsonDocument>.Filter;
-        var rows=await Plants.Find(f.NearSphere("location",new GeoJsonPoint<GeoJson2DGeographicCoordinates>(new GeoJson2DGeographicCoordinates(longitude,latitude)),2000)).Limit(500).ToListAsync(token);
-        return rows.Select(p=>new{Plant=p,Distance=WorldscapePlaceCatalogue.Distance(latitude,longitude,p["latitude"].ToDouble(),p["longitude"].ToDouble())})
-            .Where(p=>p.Distance<=2000).OrderBy(p=>p.Distance).Select(p=>View(p.Plant)).ToArray();
+        using var unit=store.Begin();
+        var rows=await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==PlantKind
+            &&CosmicQueryGeo.WithinKilometres(CosmicQueryMetadata.Value<double>(row,"latitude"),CosmicQueryMetadata.Value<double>(row,"longitude"),latitude,longitude,2),token,maximum:500);
+        return GeoHelper.OrderByDistance(rows,latitude,longitude,p=>(p.Dbl("latitude"),p.Dbl("longitude"))).Select(p=>View(p.Item)).ToArray();
     }
+
     public async Task<object> History(Guid actor,int offset,CancellationToken token)
     {
         if(offset<0)throw new ArgumentException("Invalid history page.");var delivery=await Settle(actor,token);
-        var cf=Builders<BsonDocument>.Filter;
-        var helped=await Care.Find(cf.Eq("avatar",Actor(actor))&(cf.Eq("water",true)|cf.Eq("love",true)|cf.Eq("matureClaim",true))).ToListAsync(token);
-        var f=Builders<BsonDocument>.Filter;
-        var filter=f.Eq("owner",Actor(actor))|f.In("_id",helped.Select(h=>h["plant"].AsString).Distinct());
-        long total=await Plants.CountDocumentsAsync(filter,cancellationToken:token);
-        var rows=await Plants.Find(filter).Sort(Builders<BsonDocument>.Sort.Descending("plantedUtc")).Skip(offset).Limit(50).ToListAsync(token);
-        var rewards=await Rewards.Find(f.Eq("avatar",Actor(actor))&f.In("plant",rows.Select(p=>p["_id"].AsString))).ToListAsync(token);
-        return new{Items=rows.Select(p=>new{Plant=View(p),Karma=rewards.Where(r=>r["plant"]==p["_id"]).Sum(r=>r["amount"].AsInt32),
-            PendingKarma=rewards.Where(r=>r["plant"]==p["_id"]&&!r["credited"].AsBoolean).Sum(r=>r["amount"].AsInt32),
-            CareHistory=helped.Where(v=>v["plant"]==p["_id"]).OrderByDescending(v=>v["startedUtc"]).Select(v=>new{VisitedUtc=v["startedUtc"].ToUniversalTime(),Watered=v.GetValue("water",false).AsBoolean,Loved=v.GetValue("love",false).AsBoolean,MatureReward=v.GetValue("matureClaim",false).AsBoolean})}),Total=total,NextOffset=offset+50<total?(int?)(offset+50):null,RewardMessage=delivery.Message};
+        string avatar=Actor(actor);
+        using var unit=store.Begin();
+        var helped=(await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==CareKind&&CosmicQueryMetadata.Value<string>(row,"avatar")==avatar,token))
+            .Where(c=>c.Bool("water")||c.Bool("love")||c.Bool("matureClaim")).ToList();
+        var plants=new Dictionary<Guid,Holon>();
+        foreach(var plant in await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==PlantKind&&CosmicQueryMetadata.Value<string>(row,"owner")==avatar,token))plants[plant.Id]=plant;
+        foreach(var chunk in helped.Select(h=>PlantGuid(h.Str("plant"))).Where(g=>g.HasValue).Select(g=>g.Value).Distinct().Where(g=>!plants.ContainsKey(g)).Chunk(100))
+            foreach(var plant in await unit.Query(row=>chunk.Contains(row.Id),token))if(plant.IsLoadedKind(PlantKind))plants[plant.Id]=plant;
+        var ordered=plants.Values.OrderByDescending(p=>p.Utc("plantedUtc")).ToList();
+        long total=ordered.Count;var page=ordered.Skip(offset).Take(50).ToList();
+        var rewards=(await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==RewardKind&&CosmicQueryMetadata.Value<string>(row,"avatar")==avatar,token))
+            .Where(r=>page.Any(p=>p.Id.ToString("D")==r.Str("plant"))).ToList();
+        return new{Items=page.Select(p=>{string pid=p.Id.ToString("D");return new{Plant=View(p),Karma=rewards.Where(r=>r.Str("plant")==pid).Sum(r=>r.Int("amount")),
+            PendingKarma=rewards.Where(r=>r.Str("plant")==pid&&r.Str("state")!=Credited).Sum(r=>r.Int("amount")),
+            CareHistory=helped.Where(v=>v.Str("plant")==pid).OrderByDescending(v=>v.Utc("startedUtc")).Select(v=>new{VisitedUtc=v.Utc("startedUtc"),Watered=v.Bool("water"),Loved=v.Bool("love"),MatureReward=v.Bool("matureClaim")}).ToArray()};}).ToArray(),
+            Total=total,NextOffset=offset+50<total?(int?)(offset+50):null,RewardMessage=delivery.Message};
     }
-    private async Task<int> Pending(Guid actor,CancellationToken token)
-    {var rows=await Rewards.Find(Builders<BsonDocument>.Filter.Eq("avatar",Actor(actor))&Builders<BsonDocument>.Filter.Eq("credited",false)).Project(Builders<BsonDocument>.Projection.Include("amount")).ToListAsync(token);return rows.Sum(r=>r["amount"].AsInt32);}
+
+    private async Task<int> PendingAmount(Guid actor,CancellationToken token)
+    {
+        string avatar=Actor(actor);using var unit=store.Begin();
+        return(await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==RewardKind&&CosmicQueryMetadata.Value<string>(row,"avatar")==avatar
+            &&CosmicQueryMetadata.Value<string>(row,"state")==Pending,token)).Sum(r=>r.Int("amount"));
+    }
+
+    /// <summary>Delivers this gardener's pending Karma. A per-gardener lease holon (revision-checked, six minutes, renewed before each
+    /// credit) keeps replicas from working the same outbox at once; the Karma ledger is idempotent by reward id, so a lapsed lease can
+    /// at worst repeat an acknowledged credit, never double it.</summary>
     public async Task<GardenRewardDelivery> Settle(Guid actor,CancellationToken token)
     {
-        await indexes.Value;
-        string lease=Guid.NewGuid().ToString("D");var f=Builders<BsonDocument>.Filter;
-        // Cross-replica ownership is held while the Core ledger/audit is credited. Six minutes
-        // exceeds the bounded provider timeout; renew before each additional outbox row.
-        var locked=await Gardeners.FindOneAndUpdateAsync(Id(Actor(actor))&(f.Exists("creditLeaseUntil",false)|f.Lt("creditLeaseUntil",DateTime.UtcNow)),
-            Builders<BsonDocument>.Update.Set("creditLease",lease).Set("creditLeaseUntil",DateTime.UtcNow.AddMinutes(6)),cancellationToken:token);
-        if(locked==null)return new(){Pending=await Pending(actor,token),Message="Gardening rewards are being processed."};
-        using var renewalCancellation=new CancellationTokenSource();
-        var renewal=RenewCreditLease(actor,lease,renewalCancellation.Token);
+        string holder=Guid.NewGuid().ToString("D");
         try
         {
-        var pending=await Rewards.Find(Builders<BsonDocument>.Filter.Eq("avatar",Actor(actor))&Builders<BsonDocument>.Filter.Eq("credited",false)).Sort(Builders<BsonDocument>.Sort.Ascending("at")).Limit(100).ToListAsync(token);
-        foreach(var reward in pending){
-            var renewed=await Gardeners.UpdateOneAsync(Id(Actor(actor))&f.Eq("creditLease",lease),Builders<BsonDocument>.Update.Set("creditLeaseUntil",DateTime.UtcNow.AddMinutes(6)),cancellationToken:token);
-            if(renewed.MatchedCount!=1)throw new InvalidOperationException("Gardening reward credit ownership changed; the outbox remains pending.");
-            var result=await credit(actor,Guid.Parse(reward["_id"].AsString),Guid.Parse(reward["plant"].AsString),
-                reward["amount"].AsInt32,reward["description"].AsString,reward["at"].ToUniversalTime());
-            if(renewal.IsCompleted)await renewal;
-            if(result.IsError)return new(){Pending=await Pending(actor,token),Message="Your gardening actions are saved; Karma delivery is pending: "+result.Message};
-            await Rewards.UpdateOneAsync(Id(reward["_id"].AsString),Builders<BsonDocument>.Update.Set("credited",true),cancellationToken:token);
+            await store.Run(async unit=>
+            {
+                var lease=await unit.Find(LeaseId(actor),LeaseKind,token);
+                if(lease!=null&&!string.IsNullOrEmpty(lease.Str("holder"))&&lease.Utc("until")>DateTime.UtcNow)throw new LeaseHeldException();
+                if(lease==null){lease=unit.New(LeaseKind,LeaseId(actor));lease.Set("avatar",Actor(actor));unit.Add(lease);}
+                else unit.Update(lease);
+                lease.Set("holder",holder);lease.Set("until",DateTime.UtcNow.AddMinutes(6));
+                await unit.Commit(token);return true;
+            },token,attempts:1);
         }
-        return new(){Pending=await Pending(actor,token)};
+        catch(Exception ex)when(ex is LeaseHeldException||ex is HolonConflictException)
+        {return new(){Pending=await PendingAmount(actor,token),Message="Gardening rewards are being processed."};}
+        try
+        {
+            List<Holon> pending;
+            string avatar=Actor(actor);
+            using(var read=store.Begin())
+                pending=(await read.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==RewardKind&&CosmicQueryMetadata.Value<string>(row,"avatar")==avatar
+                    &&CosmicQueryMetadata.Value<string>(row,"state")==Pending,token)).OrderBy(r=>r.Utc("at")).Take(100).ToList();
+            foreach(var reward in pending){
+                await store.Run(async unit=>
+                {
+                    var lease=await unit.Find(LeaseId(actor),LeaseKind,token);
+                    if(lease==null||lease.Str("holder")!=holder)throw new InvalidOperationException("Gardening reward credit ownership changed; the outbox remains pending.");
+                    lease.Set("until",DateTime.UtcNow.AddMinutes(6));unit.Update(lease);await unit.Commit(token);return true;
+                },token);
+                var result=await credit(actor,reward.Id,Guid.Parse(reward.Str("plant")),reward.Int("amount"),reward.Str("description"),reward.Utc("at"));
+                if(result.IsError)return new(){Pending=await PendingAmount(actor,token),Message="Your gardening actions are saved; Karma delivery is pending: "+result.Message};
+                await store.Run(async unit=>
+                {
+                    var row=await unit.Find(reward.Id,RewardKind,token);
+                    if(row==null||row.Str("state")==Credited)return true;
+                    row.Set("state",Credited);unit.Update(row);await unit.Commit(token);return true;
+                },token);
+            }
+            return new(){Pending=await PendingAmount(actor,token)};
         }
-        finally{
-            renewalCancellation.Cancel();
-            try{await renewal;}catch(OperationCanceledException)when(renewalCancellation.IsCancellationRequested){}
-            await Gardeners.UpdateOneAsync(Id(Actor(actor))&f.Eq("creditLease",lease),Builders<BsonDocument>.Update.Unset("creditLease").Unset("creditLeaseUntil"),cancellationToken:CancellationToken.None);
+        finally
+        {
+            await store.Run(async unit=>
+            {
+                var lease=await unit.Find(LeaseId(actor),LeaseKind,token);
+                if(lease==null||lease.Str("holder")!=holder)return true;
+                lease.Set("holder","");lease.Set("until",DateTime.UnixEpoch);unit.Update(lease);await unit.Commit(token);return true;
+            },CancellationToken.None);
         }
     }
-    private async Task RenewCreditLease(Guid actor,string lease,CancellationToken token)
-    {
-        var f=Builders<BsonDocument>.Filter;
-        while(true){
-            await Task.Delay(TimeSpan.FromSeconds(30),token);
-            var renewed=await Gardeners.UpdateOneAsync(Id(Actor(actor))&f.Eq("creditLease",lease)&f.Gt("creditLeaseUntil",DateTime.UtcNow),
-                Builders<BsonDocument>.Update.Set("creditLeaseUntil",DateTime.UtcNow.AddMinutes(6)),cancellationToken:token);
-            if(renewed.MatchedCount!=1)throw new InvalidOperationException("Gardening credit lease expired; its durable outbox remains pending.");
-        }
-    }
+    private sealed class LeaseHeldException:Exception{}
+
     public async Task<int> RetryPending(CancellationToken token)
     {
-        await indexes.Value;
-        var actors=await Rewards.Aggregate().Match(Builders<BsonDocument>.Filter.Eq("credited",false)).Group(new BsonDocument("_id","$avatar")).Limit(20).ToListAsync(token);
-        int pending=0;foreach(var actor in actors){var delivery=await Settle(Guid.Parse(actor["_id"].AsString),token);if(delivery.Pending>0)pending++;}return pending;
+        List<Guid> actors;
+        using(var unit=store.Begin())
+            actors=(await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==RewardKind&&CosmicQueryMetadata.Value<string>(row,"state")==Pending,token))
+                .Select(r=>r.Str("avatar")).Distinct().Take(20).Select(Guid.Parse).ToList();
+        int pending=0;foreach(var actor in actors){var delivery=await Settle(actor,token);if(delivery.Pending>0)pending++;}return pending;
     }
 }
