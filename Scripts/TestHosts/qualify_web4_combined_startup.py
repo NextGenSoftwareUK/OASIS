@@ -78,7 +78,7 @@ def require_holon_storage(environment, service):
         raise RuntimeError(f'{service} UI matrix requires holon-backed storage. Remove legacy settings: ' + ', '.join(configured))
 
 
-def validate_sandbox_routing(proof, providers, require_balance):
+def validate_sandbox_routing(proof, providers, require_balance, *, require_lookup=False):
     assert proof['storedCopies'] == providers
     assert proof['failoverSources'] == providers
     assert proof['visitorFaultsIsolated'] is True
@@ -86,6 +86,14 @@ def validate_sandbox_routing(proof, providers, require_balance):
     if require_balance:
         assert sorted(proof['balancedReads']) == sorted(providers)
         fields.add('balancedReads')
+    if require_lookup:
+        lookup = proof['routedLookup']
+        tokens = lookup['warmPromptTokens']
+        assert type(tokens) is int and tokens > 0
+        assert lookup == {'typedCopies': len(providers), 'sqlCopies': len(providers),
+                          'askCopies': len(providers), 'warmPromptTokens': tokens,
+                          'visitorPrivateCopies': 0}
+        fields.add('routedLookup')
     assert set(proof) == fields
 
 
@@ -8327,7 +8335,8 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
+                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True,
+                                             require_lookup=ui_matrix)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
                     expected_core['ordinarySqlServerFederation'] = {
@@ -8383,7 +8392,8 @@ const limits = () => ({
                     }
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
-                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
+                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True,
+                                             require_lookup=ui_matrix and ask_browser)
                     expected_public['visibleRouting'] = routing_proof
                 assert provider_proof == expected_public
                 ids.extend(copies)

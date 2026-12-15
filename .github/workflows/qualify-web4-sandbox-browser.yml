@@ -14,7 +14,7 @@ on:
         description: Exact Web4Site commit SHA for the expanded routing browser scenario
         type: string
       routing_ask:
-        description: Run real WEB6 Ask against the owned core stores or PostgreSQL and Elasticsearch
+        description: Run real WEB6 Ask against the owned stores or a reviewed native provider
         default: false
         type: boolean
       ask_web6_digest:
