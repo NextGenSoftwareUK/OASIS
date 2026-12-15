@@ -26,6 +26,15 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| App authentication and onboarding | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.341Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| App avatar and main menu | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| App map, places and GeoNFT actions | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| App AR, portals and seed interactions | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| App quests, tracker and walking routes | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| App inventory, wallet and OLAND | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| App HUD and settings | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| Website navigation and overview | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
+| Website gameplay, media and outbound actions | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
 | Make the canonical WEB6 sandbox use native disabled controls while pending | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T06:02:31.790Z | IN PROGRESS. Build on Sandy’s published 6f16d83 and 98325a3, both present on main. This claim applies only to Web6Site and adds native disable semantics with real health coverage. Sandy’s WEB4 and OPORTAL work is outside this claim. |
 | WEB4 sandbox UI: HyperDrive Live | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
 | WEB4 sandbox UI: CQL Playground | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
