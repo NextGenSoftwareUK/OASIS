@@ -134,7 +134,7 @@ def main() -> int:
     if args.check or args.check_ref:
         return 1
 
-    MANIFEST.write_text(updated, encoding="utf-8")
+    MANIFEST.write_text(updated, encoding="utf-8", newline="\n")
     print(f"Updated {MANIFEST.relative_to(ROOT)}")
     return 0
 
