@@ -64,15 +64,10 @@ def main():
             if attempt or time.monotonic() + 2 >= deadline or not any(
                 message in result.stderr.lower() for message in transfer_errors
             ):
-                raise RuntimeError('Package image pull failed: ' + result.stderr[-2000:])
+                raise RuntimeError(f'Package image pull failed for {reference}: ' + result.stderr[-2000:])
             print('Registry transfer interrupted. Retrying the same image reference once.', flush=True)
             time.sleep(2)
 
-    pull(image)
-    pull(tag)
-    metadata = json.loads(docker('image', 'inspect', image).stdout)[0]
-    tagged = json.loads(docker('image', 'inspect', tag).stdout)[0]
-    assert image in metadata['RepoDigests'] and tagged['Id'] == metadata['Id']
     mapping = {'Docker/host-sandbox-ipfs.cjs': '/app/host-sandbox-ipfs.cjs'}
     if o.profile == 'maplibre':
         mapping['Docker/host-sandbox-waku.cjs'] = '/app/host-sandbox-waku.cjs'
@@ -155,6 +150,11 @@ versions=pins.versions;
 console.log(JSON.stringify({packagedSourceHashes:true,assemblies:names.length+(requireTron?1:0)+(requireUrbit?1:0)+(requireInfura?1:0),tronReaderPackaged:requireTron,urbitReaderPackaged:requireUrbit,infuraReaderPackaged:requireInfura,modelVersions:versions,modelHashes:profile==='full',cqlRuntimeGraphVerified:profile==='cql-api',apiQualified:false}));
 '''
     try:
+        pull(image)
+        pull(tag)
+        metadata = json.loads(docker('image', 'inspect', image).stdout)[0]
+        tagged = json.loads(docker('image', 'inspect', tag).stdout)[0]
+        assert image in metadata['RepoDigests'] and tagged['Id'] == metadata['Id']
         docker('create', '--name', name, '--label', 'oasis.package.owner=' + name,
                '--network', 'none', '--read-only', '--cpus', '1', '--memory', '256m',
                '--entrypoint', 'node', image, '-e', probe, json.dumps(expected), json.dumps(require_tron), o.profile, json.dumps(o.require_urbit_reader), json.dumps(o.require_infura_reader))

@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'b737caf5140e3cf195fa9f27eb1ee7775e4495f4' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'ce2278172b5a82ac56729fce52c7b35e202d769d' }}
       # Build WEB4 image run 49412162450 published this exact source and digest.
       OASIS_SOURCE: dd13e05fca325e6a40cb64a0727d3c8af052a727
       WEB4_DIGEST: sha256:ac29f0cb0de202f9ab3d2b500979b73304142faed0a74ca6607e1bbcafad3116
@@ -54,6 +54,28 @@ jobs:
           submodules: recursive
           path: OASIS
           persist-credentials: false
+      - name: Install the owned runner
+        run: |
+          python3 -B - <<'PY'
+          import shutil
+          from pathlib import Path
+          for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
+              shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
+          for name in ('starnet-checks.cjs', 'startup-authentication.cjs'):
+              shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
+                              Path('OASIS/Scripts/TestHosts/Fixtures') / name)
+          PY
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Verify the shipping WEB4 package
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
+            --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full --standard-image
       - name: Verify WEB5 dependencies
         id: dependencies
         run: |
@@ -138,33 +160,13 @@ jobs:
           dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
-      - name: Install the owned runner
-        run: |
-          python3 -B - <<'PY'
-          import shutil
-          from pathlib import Path
-          for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
-                       'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
-              shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
-          for name in ('starnet-checks.cjs', 'startup-authentication.cjs'):
-              shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
-                              Path('OASIS/Scripts/TestHosts/Fixtures') / name)
-          PY
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
-        run: |
-          python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
-            --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full --standard-image
-          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
+        run: python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
       - name: Link the STARNET review gallery
         if: always()
         run: |
@@ -176,6 +178,7 @@ jobs:
           path: |
             starnet-source/tests/e2e/test-results/
             OASIS/TestResults/Web4FullPackage/acknowledged.json
+            OASIS/TestResults/Web4FullPackage/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
