@@ -7,6 +7,9 @@ on:
         description: Exact commit SHA of a built WEB4 API image for browser qualification
         required: false
         type: string
+      routing_site_source:
+        description: Exact Web4Site SHA for the owner-private routing controls
+        type: string
       scope:
         type: choice
         options: [compile, native-http, transport, native-web4, native-federation, native-browser, mongo-transport]
@@ -159,7 +162,7 @@ jobs:
         if: inputs.scope == 'native-browser'
         with:
           repository: NextGenSoftwareUK/Web4Site
-          ref: 2136ce006e3c9a759990fe20670121e00059a2c9
+          ref: ${{ inputs.routing_site_source || '2136ce006e3c9a759990fe20670121e00059a2c9' }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: sandbox-site-source
           persist-credentials: false
@@ -169,6 +172,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate the pinned owner-private routing website
+        if: inputs.routing_site_source != ''
+        env:
+          ROUTING_SITE_SOURCE: ${{ inputs.routing_site_source }}
+          URBIT_SCOPE: ${{ inputs.scope }}
+        run: |
+          [[ "$ROUTING_SITE_SOURCE" =~ ^[a-f0-9]{40}$ && "$URBIT_SCOPE" == native-browser ]]
+          printf '%s\n' OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING=true OASIS_SANDBOX_BROWSER_BALANCING=true >> "$GITHUB_ENV"
       - name: Prepare the pinned shipping browser and API
         if: inputs.scope == 'native-browser'
         working-directory: sandbox-api-source

@@ -338,6 +338,10 @@
       "value": ""
     },
     {
+      "key": "queryHolonId",
+      "value": "00000000-0000-4000-8000-000000000001"
+    },
+    {
       "key": "pgUsername",
       "value": ""
     },
@@ -1990,6 +1994,198 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"provider\": \"{{provider}}\",\n  \"filters\": [\n    {\n      \"field\": \"Name\",\n      \"scalar\": \"String\",\n      \"operator\": \"Contains\",\n      \"value\": \"coffee\"\n    }\n  ],\n  \"columns\": [\n    {\n      \"alias\": \"name\",\n      \"field\": \"Name\"\n    }\n  ],\n  \"take\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Draft a SQL-like query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Compiles through WEB4. Review the typed request before enabling execution.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"SELECT * FROM MongoDBOASIS WHERE Name LIKE '%coffee%' LIMIT 10\",\n  \"execute\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Draft Ask for a known record across providers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
+            "description": "Set queryHolonId to the exact record GUID. WEB6 drafts the query and WEB4 validates the named sources.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Find the record with Id {{queryHolonId}} across the selected providers.\",\n  \"execute\": false,\n  \"pointLookupProviders\": [\n    \"MongoDBOASIS\",\n    \"Neo4jOASIS\",\n    \"SQLLiteDBOASIS\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Draft Ask for matching names across providers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
+            "description": "Requires the WEB4 row-search Ask release and WEB6 inference. Drafts use only fields supported by every selected provider.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Show up to 10 records with names containing coffee across the selected providers.\",\n  \"execute\": false,\n  \"rowSearchProviders\": [\n    \"MongoDBOASIS\",\n    \"Neo4jOASIS\",\n    \"SQLLiteDBOASIS\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Draft Ask for the reviewed public Algorand catalogue",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
+            "description": "Use a sandbox with the reviewed Algorand catalogue enabled. WEB6 drafts the exact public request and WEB4 validates the scope before execution.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Show up to 3 public records from AlgorandOASIS with metadata.AlgorandAddress matching any of these keys: \\\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ\\\", \\\"AAAAAAAAAATLOVN6WSNYBWSCZGEO4PS5BKS7KGB4PPJXA6WCTIII35HJZE\\\", \\\"AAAAAAAAACV43GFSJHXLCG7ZLTNYZJJLUDOQT35CK4ZB74U3CGSAMNCUBA\\\". Use a query timeout of 30000 milliseconds.\",\n  \"execute\": false,\n  \"provider\": \"AlgorandOASIS\",\n  \"publicExample\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Run SQL over the original owner\u2019s exact private copies",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/sql",
+            "description": "Use the same queryHolonId as the typed federation request. Sign in as the original owner of the private record. The selected stores must be admitted for this sandbox session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"SELECT * FROM MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS WHERE Id = '{{queryHolonId}}' LIMIT 3\",\n  \"execute\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read the original owner\u2019s exact private copies",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "description": "Required; use a new value for each new intent. Reusing one is refused with 409."
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/data/query-cql/federation",
+            "description": "Set queryHolonId to a previously saved private record and sign in as its original owner. The result includes each admitted physical copy and its serving provider.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scope\": \"Named\",\n  \"providers\": [\n    \"MongoDBOASIS\",\n    \"Neo4jOASIS\",\n    \"SQLLiteDBOASIS\"\n  ],\n  \"identityMode\": \"PreserveCopies\",\n  \"take\": 3,\n  \"maximumProviderAttempts\": 3,\n  \"source\": {\n    \"orderBy\": \"None\",\n    \"take\": 1,\n    \"includeMetadata\": true,\n    \"filters\": [\n      {\n        \"field\": \"Id\",\n        \"scalar\": \"Guid\",\n        \"operator\": \"Equal\",\n        \"value\": \"{{queryHolonId}}\"\n      }\n    ]\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

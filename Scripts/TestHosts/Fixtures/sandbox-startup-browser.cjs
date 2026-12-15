@@ -8,7 +8,7 @@ const path = require('node:path');
 const { once } = require('node:events');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const developmentOrigin = 'https://dev.api.web4.oasisomniverse.one';
@@ -71,7 +71,8 @@ async function run(tls) {
           observedPosts[url.pathname]++;
           assert.ok(observedPosts[url.pathname] <= expectedPosts[url.pathname], 'Unexpected repeat of an owned sandbox write');
         }
-        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(45000) };
+        const timeout = url.pathname === '/api/data/query-cql/ask' ? 110000 : 45000;
+        const options = { method, headers, redirect: 'manual', signal: AbortSignal.timeout(timeout) };
         if (method !== 'GET' && method !== 'HEAD') {
           options.body = Readable.toWeb(request);
           options.duplex = 'half';
@@ -267,13 +268,44 @@ async function run(tls) {
       }[profile.provider] ?? [];
       const mapPayload = row => Object.fromEntries(mapFields.map(key => [key, row.metadata?.[key]]));
       const observedMaps = new Map(mapFields.length ? native.map(row => [row.metadata[mapFields[0]], mapPayload(row)]) : []);
+      const checkHolonym = profile.provider === 'HolonymOASIS';
+      const holonymFields = ['HolonymNativeId', 'HolonymSchemaId', 'HolonymChainId', 'HolonymAttester',
+        'HolonymCircuitIdRaw', 'HolonymPublicValuesJson', 'HolonymDataHex', 'HolonymTransactionHash',
+        'HolonymAttestTimestamp', 'HolonymValidUntil', 'HolonymRevoked', 'HolonymRevokeTimestamp', 'HolonymRecipientsJson'];
+      const holonymPayload = row => {
+        const fields = holonymFields.map(key => {
+          assert.ok(Object.hasOwn(row.metadata, key), 'Missing reviewed attestation field ' + key);
+          return row.metadata[key];
+        });
+        return { id: fields[0], digest: createHash('sha256').update(JSON.stringify(fields)).digest('hex') };
+      };
+      const nativeHolonym = new Map(checkHolonym ? native.map(row => {
+        const payload = holonymPayload(row);
+        return [payload.id, payload.digest];
+      }) : []);
+      const checkOwnedNostr = profile.provider === 'NostrOASIS' && process.env.OASIS_SANDBOX_OWNED_NOSTR === 'true';
+      const nostrFields = ['NostrEventId', 'NostrPublicKey', 'NostrCreatedAt', 'NostrKind', 'NostrContent',
+        'NostrTagsJson', 'NostrSignature', 'NostrObservationPolicy'];
+      const signedNote = row => Object.fromEntries(nostrFields.map(key => {
+        const value = row.metadata?.[key];
+        assert.equal(typeof value, 'string', 'Missing native signed note field ' + key);
+        return [key, value];
+      }));
+      const nativeNotes = new Map(checkOwnedNostr ? native.map(row => [row.metadata.NostrEventId, signedNote(row)]) : []);
       const copyFacts = rows => rows.map(row => ({
         id: row.id, name: row.name, description: row.description, version: row.version,
         ...(profile.provider === 'ActivityPubOASIS' ? { repliesCount: row.metadata?.MastodonRepliesCount } : {}),
+        ...(checkHolonym ? { holonym: holonymPayload(row) } : {}),
+        ...(checkOwnedNostr ? { nostr: signedNote(row) } : {}),
         ...(mapFields.length ? { mapPayload: mapPayload(row) } : {}),
       })).sort((a, b) => a.id.localeCompare(b.id));
       const copies = copyFacts(picked(all, 'MongoDBOASIS'));
       assert.equal(copies.length, 2);
+      if (checkOwnedNostr) for (const copy of copies) {
+        assert.match(copy.nostr.NostrSignature, /^[0-9a-f]{128}$/);
+        assert.deepEqual(copy.nostr, nativeNotes.get(copy.nostr.NostrEventId));
+      }
+      if (checkHolonym) for (const row of copies) assert.equal(row.holonym.digest, nativeHolonym.get(row.holonym.id));
       if (mapFields.length) {
         for (const copy of copies) {
           assert.equal(typeof copy.mapPayload[mapFields[1]], 'string');
@@ -380,8 +412,22 @@ async function run(tls) {
       await assert.rejects(privateUrbitRows(visitor, nativeIds), error =>
         error.cqlFailure?.status === 403 && error.cqlFailure.code === 'CQL_ACCESS_FORBIDDEN');
       for (const store of allProviders) assert.deepEqual(await read(visitor, ids, store), []);
-      return { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
+      const result = { native: [3, 2], paired: [5, 4], copies: ids, replicaProviders, foreignPrivateRows: 0,
         foreignNativeDenied: true, ownerSessionReused: true };
+      if (process.env.OASIS_SANDBOX_BROWSER_PRIVATE_ROUTING === 'true') {
+        const visitorPage = visitor.page;
+        await visitorPage.getByRole('tab', { name: 'Failover & Replication' }).click();
+        await visitorPage.getByText('Use an existing private holon', { exact: true }).click();
+        await visitorPage.locator('#fo-private-id').fill(expectedCopies[0].id);
+        await visitorPage.locator('#fo-private-load').click();
+        await visitorPage.waitForFunction(() => document.querySelector('#fo-save-note').textContent.includes('is missing'));
+        assert.equal(await visitorPage.getByRole('cell', { name: 'STORED', exact: true }).count(), 0);
+        assert.equal(await visitorPage.locator('#fo-load').isDisabled(), true);
+        assert.equal(await visitorPage.locator('#fo-balance').isDisabled(), true);
+        result.visibleRouting = await verifyVisibleRouting(owner, visitor, { privateRecord: true, copies: expectedCopies });
+        result.foreignRoutingDenied = true;
+      }
+      return result;
     }
 
     async function finish({ context, page }) {
@@ -567,6 +613,44 @@ async function run(tls) {
       return executed;
     }
 
+    async function readAskFederation({ page }, record, providers = allProviders) {
+      const endpoint = '/api/data/query-cql/ask';
+      const warmPromptTokens = await warmOwnedAsk(page, providers);
+      await page.locator('[data-tab="ask"]').click();
+      const selected = page.locator('#ask-point-lookup-providers');
+      await selected.locator('..').locator('summary').click();
+      assert.equal((await selected.selectOption(providers)).length, providers.length);
+      await page.locator('#ask-question').fill(
+        'Show all fields for the record whose ID is ' + record + ' in ' + providers.join(', ') +
+        '. Keep one copy per provider and return up to ' + providers.length + ' copies.');
+      const response = page.waitForResponse(reply => reply.url() === origin + endpoint
+        && reply.request().method() === 'POST', { timeout: 115000 });
+      await page.locator('#ask-generate').click();
+      const reply = await response;
+      const body = await reply.json().catch(() => null);
+      if (reply.status() !== 200) {
+        const error = cqlFailure(endpoint, reply.status(), body?.result?.errorCode ?? body?.errorCode);
+        const message = body?.result?.message ?? body?.message ?? '';
+        const reasons = [
+          ['remaining daily AI token allowance', 'daily token allowance'],
+          ['Free AI drafting is temporarily unavailable', 'free route unavailable'],
+          ['could not confirm usage', 'usage settlement'],
+          ['did not answer in time', 'WEB6 deadline'],
+          ['WEB6 could not be reached', 'WEB6 connectivity'],
+          ['WEB6 returned no CQL statement', 'empty model response'],
+          ['The drafted statement is not valid CQL', 'model produced invalid CQL'],
+        ];
+        const reason = reasons.find(([phrase]) => message.includes(phrase))?.[1];
+        if (reason) error.message += ' (' + reason + ')';
+        throw error;
+      }
+      await page.waitForFunction(() => document.querySelector('#ask-preview').disabled === false);
+      await page.locator('#ask-preview').click();
+      await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
+      const rows = await queryRows(page, '/api/data/query-cql/federation');
+      return { copies: rows.map(item => item.selected), warmPromptTokens };
+    }
+
     async function verifyNativeGuidFederation({ page }) {
       const names = publicProfiles.some(profile => profile.provider === 'PostgreSQLOASIS')
         ? { ElasticsearchOASIS: 'Owned Elasticsearch record 1', PostgreSQLOASIS: 'Owned postgres record 1' }
@@ -594,7 +678,17 @@ async function run(tls) {
       await page.locator('#cql-request').fill(JSON.stringify(body));
       exact((await queryRows(page, '/api/data/query-cql/federation')).map(copy => copy.selected));
       exact(await readSqlFederation({ page }, record, providers));
-      return { providers, typedCqlCopies: 2, sqlCopies: 2 };
+      const receipt = { providers, typedCqlCopies: 2, sqlCopies: 2 };
+      if (process.env.OASIS_SANDBOX_BROWSER_ASK === 'true') {
+        const { copies, warmPromptTokens } = await readAskFederation({ page }, record, providers);
+        exact(copies);
+        receipt.warmPromptTokens = warmPromptTokens;
+        const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
+        assert.match(web6Digest ?? '', /^sha256:[a-f0-9]{64}$/);
+        receipt.askCopies = 2;
+        receipt.web6Digest = web6Digest;
+      }
+      return receipt;
     }
 
     async function readTypedStorageFederation({ page }, record, providers) {
@@ -714,10 +808,17 @@ async function run(tls) {
       let demoName = title + ' routing';
       let nativeRoutingRow;
       if (prepared) {
-        await page.locator('[data-tab="cql"]').click();
+        if (prepared.privateRecord) {
+          await page.getByRole('tab', { name: 'Failover & Replication' }).click();
+          await page.getByText('Use an existing private holon', { exact: true }).click();
+          await page.locator('#fo-private-id').fill(prepared.copies[0].id);
+        } else {
+          await page.locator('[data-tab="cql"]').click();
+        }
         const direct = page.waitForResponse(reply => new URL(reply.url()).pathname === '/api/data/load-holon'
           && reply.request().method() === 'POST');
-        await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
+        if (prepared.privateRecord) await page.locator('#fo-private-load').click();
+        else await page.getByRole('button', { name: 'TRY HYPERDRIVE ON MY ' + prepared.provider + ' COPY' }).click();
         const response = await direct;
         const receipt = await response.json();
         const id = response.request().postDataJSON().id;
