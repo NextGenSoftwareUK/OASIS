@@ -2559,7 +2559,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-14 December 2026, Mike (GPT). Dev Redis is restored and both disposable Stripe test orders verified. Confirm that the test platform avatar exists on the configured dev WEB4 endpoint. Update the Founders dev Vercel settings `OASIS_API_URL_TEST`, `OASIS_AVATAR_USERNAME_TEST`, `OASIS_AVATAR_PASSWORD_TEST`, and `OASIS_AVATAR_ID_TEST` as needed. Mike owns retrying issuance and verifying activation and resend. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md)
+14 December 2026, Mike (GPT). Dev Redis is restored and both disposable Stripe test orders verified. Confirm that the test platform avatar exists on the configured dev WEB4 endpoint. Update the Founders dev Vercel settings `OASIS_API_URL_TEST`, `OASIS_AVATAR_USERNAME_TEST`, `OASIS_AVATAR_PASSWORD_TEST`, and `OASIS_AVATAR_ID_TEST` as needed. The affected Vercel project is `nft-founders-landing-page-dev`. The public dev hostname points to that project's Production target, built from Git `dev`. Update that project's Production-scoped settings for the dev WEB4 Wizard/service avatar, then redeploy the dev project. All four settings exist and their values are marked sensitive. Mike owns retrying issuance and verifying activation and resend. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md)
 
 ## OPORTAL Settings password-reset email fixture
 
@@ -2575,6 +2575,8 @@ Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sa
 
 An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
+14 December 2026, Mike (GPT). [The hosted invoice runner](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/verify-overage-invoices.cjs) verifies the four browser controls against dev WEB4 and Stripe Sandbox. It rejects live-mode keys before network use and requires a test key, the disposable avatar, its app ID, and the exact statement and Stripe invoice IDs for both scopes. Railway dev WEB4 lists its Stripe setting. The connected Railway credential exposes only variable names, and there is no attached isolated runner. The existing Founders purchase orders do not create WEB4 overage statements. Keep any runner key in its secret store.
+
 ## OPORTAL WEB6 chat and image acceptance
 
 Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configuration and permitted test limits for OpenAI or Stability. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. A positive image-generation call through either gateway needs that approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Hosted chat now passes on the spare Bronze avatar with both requests metered within its allowance. Image generation remains open. [Hosted chat evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md) With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
@@ -2583,7 +2585,13 @@ Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configura
 
 Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping control opened the public collection and the interactive browser rendered the collection heading and item count. The Windows and Linux CI outcomes remain recorded as timeouts. [Browser evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WINDOWS_OPENSEA_FOLLOWUP_2026-12-06.md)
 
+## OPORTAL public dev sandbox aliases
+
+14 December 2026, Mike (GPT). Confirm the intended public dev sandbox domains for Web4Site and Web6Site and publish their Vercel-provided DNS records in the authoritative DNS zone. The configured `sandbox.web4.oasisomniverse.one` and `sandbox.web6.oasisomniverse.one` returned DNS ENOTFOUND, as did `dev.web4.oasisomniverse.one`. Their branch-preview URLs require Vercel sign-in. OPORTAL currently opens the public WEB4 and WEB6 sandbox pages from both portal environments. Agent work after the alias change is to wire the environment-specific URLs and verify both configurations in the browser. [Hosted sandbox evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
+
 ## OPORTAL desktop email handoffs
+
+14 December 2026, Mike (GPT). Both hosted browser controls dispatched the intended recipients after real WEB4 sign-in. The browser stopped before calling Windows, so both unsent Outlook draft checks still need desktop verification. [Hosted preflight](../OPORTAL/Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
 
 Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action is visible after portal sign-in, and the in-app browser blocked its external mail handoff. Developer Portal Contact passed in regular Windows Edge and Outlook on 13 December. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
 
