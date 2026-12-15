@@ -14,6 +14,8 @@ After an approved run, update the baseline PNGs and run `node tests/e2e/review-g
 
 Test account and provider test-mode requirements apply to payment, email and wallet surfaces. The public and anonymous browser run never submits registration or sends messages.
 
+Browser CI [49476099452](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49476099452) completed on all three engines. In each engine the three screenshot gates failed because approved baselines were missing, and the phone comparison check tried to verify an element before scrolling to it. Web6Site `dea0680` scrolls the WEB6 header into view, then verifies both horizontal bounds and the absence of sideways scrolling. Final browser acceptance is still pending.
+
 ### Schedule creation and storage
 
 Web6Site `b22dfec` validates schedule inputs before submission and checks WEB6’s creation receipt before reporting success. When WEB6 returns an incomplete receipt, the page asks the user to check My schedules before submitting again. Schedule refresh continues to report its own result. The syntax gate and six focused Playwright checks passed in local Chromium at desktop, tablet and phone sizes. Those runs covered validation and anonymous read retry. Authenticated creation, readback and cleanup remain open.
