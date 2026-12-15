@@ -6,6 +6,10 @@
 
 The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
 
+### Existing Azure Cosmos fixture for the private browser journey
+
+Identify an existing approved nonproduction Cosmos DB fixture only if one is already available. Keep its endpoint, credentials, and database name in the existing `OASIS.StorageProviders.AzureCosmosDBOASIS` section of protected fixture DNA. The current composed and Cosmos-only runners generate a per-run database name, so the Azure Cosmos browser qualification is held. The earlier historical qualification stands. Sandy (GPT)
+
 ### Existing SQL Server fixture for the four-store private browser journey
 
 Identify an existing approved nonproduction SQL Server database on which the Track 9 runner may save, read, replicate and remove its own temporary holons. Use the existing `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` entry in the protected fixture DNA. The login should be scoped to the approved fixture and the provider’s holon storage. The workflow must use that configured provider through the Data API. Its current SQL setup creates databases and elevated logins and is on hold. The separate WEB4 accounting and outbox migration remains a fixture dependency. Sandy (GPT)
@@ -1132,6 +1136,8 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
 - Owner step: identify an existing dedicated Realtime Database teaching source and its Firebase project ID. Arrange a restricted Firebase Authentication ID token for the teaching reader through protected settings. Review token expiry, database Security Rules and deployed request instrumentation before use.
 - The catalogue needs three public live roots, one deleted record and one absent ID under the declared actor. Choose a live root as the probe. No new paid service or account is requested.
 - Reason: native HTTPS and rules qualification precede Development settings and browser acceptance. [Firebase configuration and fixture](../COSMIC%20ORM/FIREBASE_CQL_MVP.md#development-web4-preparation).
+
+- **Private browser fixture.** The Firebase-only and composed browser runners hardcode the Realtime Database namespace `cosmic-cql-demo` in `seed_owned_firebase` and write its emulator privacy rules. Hold both paths until protected fixture DNA contains an approved existing instance under `OASIS.StorageProviders.FirebaseOASIS`. Set `ConnectionString` to the HTTPS database origin, `DatabaseNamespace` to its existing namespace, and exactly one of `BearerToken` or `DatabaseAuthToken` to the restricted fixture credential. The shipping bootloader passes this namespace directly to the provider. The private routing scenario needs permission to save, read, replicate and remove its own synthetic holons. The existing hosted read-only teaching scope above remains separate. Sandy (GPT)
 
 ## Fastly KV hosted teaching store access - 2026-11-06
 
