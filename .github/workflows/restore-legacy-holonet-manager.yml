@@ -47,11 +47,47 @@ jobs:
           echo '4ba4a146e63c9f96fe0d8a5b73174ac0c2b5c76764ce363272afd978779d03f5  HoloNET-Manager-v3.1.0.msi' > SHA256SUMS
           sha256sum -c SHA256SUMS
           cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
-      - name: Publish the original Windows MSI
-        if: inputs.publish
+      - name: Verify or publish the original Windows MSI
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
+          set -euo pipefail
+          tag=holonet-manager-v3.1.0
+          files=(dist/HoloNET-Manager-v3.1.0.msi dist/SHA256SUMS)
+
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+              --jq '.assets[] | [.name, .digest] | @tsv' > published-assets.tsv; then
+            missing=()
+            for file in "${files[@]}"; do
+              name=${file##*/}
+              row=$(awk -F '\t' -v name="$name" '$1 == name { print; exit }' published-assets.tsv)
+              if [[ -z "$row" ]]; then
+                missing+=("$file")
+                continue
+              fi
+              expected=$(sha256sum "$file" | cut -d ' ' -f 1)
+              if [[ "${row#*$'\t'}" != "sha256:$expected" ]]; then
+                echo "::error::Published $name does not match the verified original."
+                exit 1
+              fi
+            done
+            if (( ${#missing[@]} == 0 )); then
+              echo "The existing public release contains both verified assets."
+            elif [[ "$PUBLISH" == true ]]; then
+              gh release upload "$tag" "${missing[@]}" --repo "$GITHUB_REPOSITORY"
+            else
+              printf 'Missing public asset: %s\n' "${missing[@]}"
+              exit 1
+            fi
+            exit 0
+          fi
+
+          if [[ "$PUBLISH" != true ]]; then
+            echo "Could not verify the existing public release."
+            exit 1
+          fi
+
           cat > release-notes.md <<'EOF'
           ## HoloNET Manager v3.1.0 for Windows
 
@@ -63,7 +99,7 @@ jobs:
           - Compare the file’s SHA-256 hash with `SHA256SUMS` before installing.
           - The [HoloNET documentation](https://docs.holonet.oasisomniverse.one/) covers current HoloNET packages and conductor setup.
           EOF
-          gh release create holonet-manager-v3.1.0 dist/HoloNET-Manager-v3.1.0.msi dist/SHA256SUMS \
+          gh release create "$tag" "${files[@]}" \
             --repo "$GITHUB_REPOSITORY" --latest=false \
             --title 'HoloNET Manager v3.1.0' \
             --notes-file release-notes.md
