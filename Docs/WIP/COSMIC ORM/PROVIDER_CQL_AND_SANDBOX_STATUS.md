@@ -3,7 +3,11 @@
 
 Updated 12 November 2026 from the accepted Development baseline and retained qualification evidence. The live demo is usable within its enrolled scopes; the full provider programme and EF/NHibernate parity remain incomplete.
 
-## Current coverage
+## Track 9 sandbox coverage
+
+The [current 226-provider crosswalk](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md#exact-provider-crosswalk) records the accepted receipts for historical qualification, visible HyperDrive routing, typed CQL, browser SQL, live WEB6 Ask and the complete original-owner private browser journey. The [sandbox roadmap](SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) links the outstanding prerequisites. Sandy (GPT)
+
+## 12 November 2026 checkpoint
 
 | Area | Evidence-backed status | Meaning and remaining work |
 |---|---|---|
