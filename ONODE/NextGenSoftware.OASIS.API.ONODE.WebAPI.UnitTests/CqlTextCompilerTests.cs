@@ -267,6 +267,23 @@ public class CqlTextCompilerTests
         compiler.SystemPrompt(source, provider, publicExample: true).Should()
             .Contain(query).And.NotContain("metadata.Id");
 
+        var privateId = Guid.Parse("1b216cb4-9d2a-4594-b08d-a12de58db311");
+        string[] providers = ["MongoDBOASIS", "Neo4jOASIS", "SQLLiteDBOASIS", provider];
+        var sharedSources = """
+            [{"provider":"MongoDBOASIS","available":true},
+             {"provider":"Neo4jOASIS","available":true},
+             {"provider":"SQLLiteDBOASIS","available":true},
+            """ + source[1..];
+        compiler.PointLookupPrompt(sharedSources, providers, privateId).Should()
+            .Contain($"WHERE Id = '{privateId:D}' LIMIT {providers.Length}").And.NotContain(id);
+        var federation = compiler.Compile(
+            $"SELECT * FROM {string.Join(", ", providers)} WHERE Id = '{privateId:D}' LIMIT {providers.Length}",
+            sourcesJson: sharedSources);
+        CqlTextCompiler.MatchesPointLookup(federation, providers, privateId).Should().BeTrue();
+        CqlTextCompiler.MatchesPointLookup(federation, providers, Guid.Parse(id)).Should().BeFalse();
+        compiler.PointLookupPrompt(sharedSources.Replace("\"federationAvailable\":true", "\"federationAvailable\":false"),
+            providers, privateId).Should().BeNull();
+
         var offline = source.Replace("\"available\":true", "\"available\":false");
         var unreviewed = source.Replace("public-records", "unreviewed");
         compiler.SystemPrompt(offline, provider, publicExample: true).Should().BeNull();
