@@ -26,6 +26,12 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| WEB4 sandbox UI: HyperDrive Live | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
+| WEB4 sandbox UI: CQL Playground | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
+| WEB4 sandbox UI: Failover and Replication | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
+| WEB4 sandbox UI: Import Your Data | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
+| WEB4 sandbox UI: COSMIC ORM | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
+| WEB4 sandbox UI: Ask Your Data | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:51:15.958Z | IN PROGRESS. All actions, nine browser combinations, approved baselines and gallery. Sandy (GPT) |
 | Enforce STARNET visual baselines, review gallery and layout gates | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET and OASIS) | 2026-12-15T05:42:46.420Z | IN PROGRESS. Implement the expanded AGENTS.md visual and accessibility requirements and count qualifying screens across all nine projects. |
 | OPORTAL visual acceptance gallery and layout checks | OPORTAL browser acceptance | Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev | 2026-12-15T05:42:23.103Z | IN PROGRESS. Gallery, approved baseline gate, layout checks, and screen fixes. CI pending. |
 | Add the WEB6 screenshot review gallery and visual acceptance gates | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:42:05.015Z | IN PROGRESS. Publish the full review matrix, gate visual changes with approved baselines, and audit accessibility and layout. |
