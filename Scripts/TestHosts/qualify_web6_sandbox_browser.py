@@ -155,7 +155,7 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
     await_probe(PREFIX + "web6", ("node", "-e", probe, "http://127.0.0.1:8081/v1/health"), "200")
     proxy_source = ROOT / "Scripts/TestHosts/Fixtures/web6-isolated-ingress.cjs"
     docker(
-        "run", "-d", "--name", PROXY,
+        "run", "-d", "--name", PROXY, "--no-healthcheck",
         "-p", "127.0.0.1:18080:18080", "-p", "127.0.0.1:18081:18081",
         "--mount", f"type=bind,source={proxy_source},target=/local-proxy.cjs,readonly",
         "--entrypoint", "node", web6_image, "/local-proxy.cjs",
