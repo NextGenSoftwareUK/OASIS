@@ -16,11 +16,15 @@ Test account and provider test-mode requirements apply to payment, email and wal
 
 Browser CI [49476099452](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49476099452) completed on all three engines. In each engine the three screenshot gates failed because approved baselines were missing, and the phone comparison check tried to verify an element before scrolling to it. Web6Site `dea0680` scrolls the WEB6 header into view, then verifies both horizontal bounds and the absence of sideways scrolling. Final browser acceptance is still pending.
 
+The scoped BRAID inspection fix is on OASIS Development at `8d3a6bf99e`, with the WEB6 submodule and Railway manifest both pointing to `18aabe6892`. Isolated native CI [49470685000](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49470685000) passed before integration. Development qualification [49477321768](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49477321768) is pending. Exact graph-application evidence is still outstanding.
+
+Web6Site `dea0680` passed 12 focused Playwright checks in local Chromium across all three sizes. Browser CI [49477046218](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49477046218) is pending.
+
 ### Schedule creation and storage
 
 Web6Site `b22dfec` validates schedule inputs before submission and checks WEB6’s creation receipt before reporting success. When WEB6 returns an incomplete receipt, the page asks the user to check My schedules before submitting again. Schedule refresh continues to report its own result. The syntax gate and six focused Playwright checks passed in local Chromium at desktop, tablet and phone sizes. Those runs covered validation and anonymous read retry. Authenticated creation, readback and cleanup remain open.
 
-The active WEB6 registration constructs `MongoAgentScheduleStore` from ledger configuration; schedules and runs use direct collections. Native schedule storage, including worker lease and audit semantics, is claimed on the OASIS claims branch at `53707309ff`. The direct store was inspected without connecting to its database.
+The active WEB6 registration constructs `MongoAgentScheduleStore` from ledger configuration; schedules and runs use direct collections. Native schedule storage, including worker lease and audit semantics, is claimed on the OASIS claims branch at `53707309ff`. The direct store was inspected without connecting to its database. Core task commit `62c0468` adds a protected conditional batch write that requires an explicit create or revision precondition for every system record. The net10.0 Core build passed against the pinned source dependencies. WEB6 still needs to wire the store and verify competing leases, audit retention and legacy migration before a deployment.
 
 ### Screen acceptance checklist
 
