@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'f6744004b6d9e9cf7ea8f8358335fff7db72fc88' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '01b7f0b4d6b2f0b64d86f8937d59cbdf27ba026e' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
