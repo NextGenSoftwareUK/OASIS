@@ -185,13 +185,6 @@ jobs:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: sandbox-site-source
           persist-credentials: false
-      - name: Reject legacy per-run accounting storage for UI matrix
-        if: inputs.ui_matrix
-        run: |
-          if grep -Eq "marker.*_(accounting|outbox)" Scripts/TestHosts/qualify_web4_combined_startup.py; then
-            echo "UI matrix requires the holon-backed sandbox accounting and outbox fixture." >&2
-            exit 1
-          fi
       - name: Prepare the pinned Playwright browser driver
         env:
           UI_MATRIX: ${{ inputs.ui_matrix }}

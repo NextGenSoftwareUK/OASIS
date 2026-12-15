@@ -43,13 +43,12 @@ def start_model(docker, marker, network, created):
     return state['NetworkSettings']['Networks'][network]['IPAddress']
 
 
-def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
+def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created, *, validate_storage=None):
     web6 = marker+'_sandbox_web6'
     digest = os.environ.get('OASIS_SANDBOX_ASK_WEB6_DIGEST', '')
     if not re.fullmatch(r'sha256:[a-f0-9]{64}', digest):
         raise RuntimeError('The isolated Ask test requires an immutable WEB6 image digest')
     image = _WEB6_REPO + '@' + digest
-    docker('pull', image, timeout=240)
     web6_env = {
         'OASIS_DNA_JSON': fixture_env['OASIS_DNA_JSON'],
         'PORT': '8081',
@@ -63,6 +62,9 @@ def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
         'OLLAMA_BASE_URL': 'http://sandbox-ollama:11434',
         'OLLAMA_FREE_MODEL': _MODEL.split(':', 1)[0],
     }
+    if validate_storage is not None:
+        validate_storage(web6_env, 'WEB6')
+    docker('pull', image, timeout=240)
     directory = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-ask-', dir=os.environ['RUNNER_TEMP']))
     envfile = Path(directory)/'web6-environment'
     envfile.touch(mode=0o600)

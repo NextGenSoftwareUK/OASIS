@@ -61,6 +61,14 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
+def require_holon_storage(environment, service):
+    legacy = ('SUBSCRIPTION_MONGODB_CONNECTION_STRING', 'SUBSCRIPTION_MONGODB_DATABASE',
+              'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_DATABASE')
+    configured = [key for key in legacy if environment.get(key)]
+    if configured:
+        raise RuntimeError(f'{service} UI matrix requires holon-backed storage. Remove legacy settings: ' + ', '.join(configured))
+
+
 def validate_sandbox_routing(proof, providers, require_balance):
     assert proof['storedCopies'] == providers
     assert proof['failoverSources'] == providers
@@ -7692,6 +7700,8 @@ def main():
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
             fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            if os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true':
+                require_holon_storage(fixture_env, 'WEB4')
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
@@ -8026,7 +8036,8 @@ const limits = () => ({
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
             if ask_browser:
                 from owned_sandbox_ask import start_web6
-                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created,
+                           validate_storage=require_holon_storage if ui_matrix else None)
                 model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
