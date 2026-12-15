@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Preserve completed Agent Chat runs when optional reflection fails | WEB6 sandbox track 10 | local: Sage (GPT) | WEB6 and Web6Site work/nova-track10 | 2026-12-15T22:50:14.120Z | IN PROGRESS. One real WebKit run completed its tool work but returned HTTP 400 after curation emitted invalid JSON. Preserve completed side effects and surface the warning. |
 | Route auto Ollama completions to the configured local model | WEB6 sandbox track 10 | local: Sage (GPT) | WEB6 work/nova-track10 | 2026-12-15T22:21:12.851Z | IN PROGRESS. Fix the verified local model selection failure in authenticated BRAID and exercise exact graph receipts. |
 | Migrate WEB4 demo-shop seed and import sources to owned holons | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-native-demo-holons | 2026-12-15T08:25:21.003Z | IN PROGRESS. Replace the legacy demo-shop database writes with owner-scoped holons through existing managers and keep the native preview/import actions and real browser checks usable. Sandy (GPT) |
 | Clarify WEB6 authentication, allowance and rate-limit errors | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T07:27:47.871Z | IN PROGRESS. Normalize the client error envelope and recovery text; preserve shared wait UI and real-API acceptance scope. |
