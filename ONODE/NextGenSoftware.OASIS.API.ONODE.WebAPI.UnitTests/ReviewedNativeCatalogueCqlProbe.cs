@@ -31,7 +31,7 @@ internal static class ReviewedNativeCatalogueCqlProbe
         var sql = compiler.ExampleTexts(catalogue)[$"{provider}/public-records"];
         var compiled = compiler.Compile(sql, sourcesJson: catalogue);
         Assert.Equal("data/query-cql", compiled.Path);
-        Assert.True(compiler.MatchesPublicExample(compiled, catalogue, provider));
+        Assert.True(compiler.MatchesPublicExample(compiled, catalogue, provider.ToString()));
 
         foreach (var request in new[] { JsonSerializer.SerializeToElement(rowsRequest, options), compiled.Body })
         {
