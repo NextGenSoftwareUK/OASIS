@@ -1,0 +1,90 @@
+# STARNET store end-to-end work log
+
+Owner — Lumen (GPT). Opened 2026-12-14.
+
+## Inventory
+
+Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. The registry declares **21** catalogue types. The request refers to 24. Reconcile the three-type difference against the guides and WEB5 before finalizing the count. Shared catalogue controls below are provisional until each type capability is traced. Count one check per semicolon-delimited acceptance item. A check is done when a real isolated browser run proves it on both projects, with independent API readback and cleanup for writes. Menu, dialog and form sub-actions will be expanded into individual checks as their specs are enumerated.
+
+**Browser acceptance: 0/463**
+
+| Screen or area | Route or surface | Acceptance checks | Done/total |
+|---|---|---|---:|
+| Store | `/store` | Anonymous sign-in banner; published sections; search; group chips; catalogue tiles; See all; exact result card navigation | 0/7 |
+| Navigation | `Navbar and sidebar` | Logo; mobile drawer open and close; every group and registered menu entry; active route; STAR menu; ignite; reconnect; demo setting; Beam In; signup; account menu; My Creations; OPORTAL avatar; settings; sign out; external OPORTAL developer link | 0/16 |
+| My Creations | `/dashboard` | Anonymous gate; owned counts and list; type shortcuts; all Create menu entries; empty-state creation; exact item navigation | 0/6 |
+| OAPP Builder | `/oapp-builder` | Anonymous gate; all component tabs; add and remove component; select component; edit name; add/edit/remove typed fields; add/remove connections; preview open and close; Save OAPP dialog and persisted record | 0/9 |
+| Quest Builder | `/quest-builder and /quest-builder/:id` | Anonymous draft; sign-in gate on existing quest; load exact quest; objectives and events palettes; add and drag objectives; reorder; remove; attach and remove events; quest fields and rewards; prerequisites; game selection; save draft and reopen exact quest | 0/12 |
+| NFT mint | `/nfts/mint` | Anonymous gate; NFT; GeoNFT; chain and standard; metadata storage; wallet destination; geolocation grant and refusal; spawn parameters; mint and independent chain/API readback | 0/9 |
+| Competition | `/competition` | Leaderboard selector and results; own rank, score and league; anonymous board; empty results | 0/4 |
+| STAR CLI | `/star-cli` | Every command tab; copy command including arguments; access flags and links | 0/3 |
+| Plans | `/subscription/plans` | Read plans; select each eligible plan; sign-in gate; current plan state; Stripe test checkout; contact link | 0/6 |
+| Checkout return | `/subscription/success` | Anonymous return after sign-in; missing session; check again; retry error; confirmed subscription; dashboard and back-to-plans links | 0/6 |
+| Settings | `/settings` | Anonymous Beam In; signed-in identity; each service status | 0/3 |
+| Messaging | `/messaging` | Anonymous gate; load inbox and conversation; compose and send; offline queue and real reconnect delivery; push enable and disable; service worker registration and receipt | 0/6 |
+| Contact | `/contact` | Support destinations; linked resources and mail handoff | 0/2 |
+| Sign-in | `/avatar/signin` | Username and email sign-in; password visibility; validation; rejected credential; successful protected return; signup link | 0/6 |
+| Signup | `/avatar/signup` | Required fields; password confirmation and visibility; terms link and consent; submission and independent avatar readback; Beam In link | 0/5 |
+| OPORTAL handoff | `/avatars` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/karma` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/wallets` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/my-data` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/hyperdrive` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/onet` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/ONET` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/onode` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/oasisdna` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/map` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/hypernet` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/keys` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/social` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/video` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/eggs` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/dev-portal` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/subscription/usage` | Destination link and Back to Store | 0/1 |
+| OPORTAL handoff | `/subscription/manage` | Destination link and Back to Store | 0/1 |
+| OPORTAL detail handoff | `/karma/:id` | Destination link and Back to Store | 0/1 |
+| OPORTAL detail handoff | `/avatars/:id` | Destination link and Back to Store | 0/1 |
+| OPORTAL detail handoff | `/my-data/:id` | Destination link and Back to Store | 0/1 |
+| Redirect | `/` | Exact destination | 0/1 |
+| Redirect | `/home` | Exact destination | 0/1 |
+| Redirect | `/starnet-store` | Exact destination | 0/1 |
+| Redirect | `/starnet-store/:id` | Exact destination | 0/1 |
+| Redirect | `/store/:id` | Exact destination | 0/1 |
+| Redirect | `/metadata` | Exact destination | 0/1 |
+| Redirect | `/star-plugins` | Exact destination | 0/1 |
+| Redirect | `/chat` | Exact destination | 0/1 |
+| Redirect | `/messages` | Exact destination | 0/1 |
+| Unknown route | `404` | 404 screen; Back to the Store | 0/2 |
+| Cross-cutting | `Browser projects` | Desktop journey; mobile journey; anonymous boundaries; owner and non-owner boundaries; no console errors; no uncaught exceptions | 0/6 |
+| Error and wait states | `Every applicable API-backed action` | API down and recovery; real 401; real 403; empty catalogue; slow service; immediate indicator; disabled trigger; real stage text; cold-start notice; elapsed time; timeout; readable error and Retry | 0/12 |
+| OAPPs | `/oapps` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Templates | `/templates` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Quests | `/quests` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; edit in Quest Builder; CLI command display and copy | 0/16 |
+| Missions | `/missions` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Chapters | `/chapters` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Games | `/games` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit (Mine unavailable in registry); CLI command display and copy | 0/14 |
+| NFTs | `/nfts` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| GeoNFTs | `/geonfts` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Geo HotSpots | `/geo-hotspots` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Inventory Items | `/inventory` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Celestial Bodies | `/celestial-bodies` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine | 0/14 |
+| Celestial Spaces | `/celestial-spaces` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine | 0/14 |
+| Parks | `/parks` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine | 0/14 |
+| Holons | `/holons` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Zomes | `/zomes` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Runtimes | `/runtimes` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; Publish Runtime with custom and existing runtime; upload stages; CLI command display and copy | 0/17 |
+| Libraries | `/libraries` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Plugins | `/plugins` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Celestial Body MetaData | `/metadata/celestial-bodies` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine | 0/14 |
+| Holon MetaData | `/metadata/holons` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+| Zome MetaData | `/metadata/zomes` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
+
+## Defects
+
+| ID | Screen | Action | Symptom | Root cause | Fix | Test | State |
+|---|---|---|---|---|---|---|---|
+
+## Evidence and cleanup
+
+- 2026-12-14 — Source inventory started from App, navigation, the catalogue registry and page controls. Browser and real API audit pending. No test data or runtimes created.

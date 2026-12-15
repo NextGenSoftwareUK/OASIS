@@ -24,6 +24,7 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Mike | GPT | OPORTAL portal, breadth first |
 | Mira | GPT | Import and virtual mapping on every provider (track 4) |
 | Sandy | GPT | WEB4 CQL sandbox on every provider (track 9) |
+| Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
 
 The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
 
