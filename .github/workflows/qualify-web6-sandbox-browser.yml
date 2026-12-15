@@ -1,0 +1,65 @@
+name: Qualify authenticated WEB6 sandbox browser
+
+on:
+  push:
+    branches: [Development, 'work/nova-track10']
+    paths:
+      - .github/workflows/qualify-web6-sandbox-browser.yml
+      - Docker/Dockerfile.web4
+      - Docker/Dockerfile.web6
+      - Docker/oasis-dependency-versions.env
+      - WEB6
+      - Scripts/TestHosts/build_web6_sandbox_browser_images.py
+      - Scripts/TestHosts/qualify_web6_sandbox_browser.py
+      - Scripts/TestHosts/Fixtures/web6-isolated-ingress.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NextGenSoftwareUK/Web6Site
+          ref: 48fbbf67291582f75f2f70f610c3e34d6833097a
+          path: Web6Site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned Playwright browsers
+        working-directory: Web6Site/tests/e2e
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium firefox webkit
+      - name: Build APIs from verified local source
+        working-directory: OASIS
+        run: python3 -B Scripts/TestHosts/build_web6_sandbox_browser_images.py
+      - name: Run signed-in browser checks with disposable MongoDB
+        working-directory: Web6Site/tests/e2e
+        run: >-
+          python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py
+          -- npm run test:isolated
+      - name: Verify the complete matrix
+        working-directory: Web6Site/tests/e2e
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          report = json.loads(Path('test-results/results.json').read_text())
+          stats = report['stats']
+          sizes = {'desktop', 'tablet', 'phone'}
+          engines = {'chromium', 'firefox', 'webkit'}
+          assert {p['name'] for p in report['config']['projects']} == {f'{engine}-{size}' for engine in engines for size in sizes}
+          assert stats['expected'] >= 9 and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
+          print(f"Authenticated WEB6 browser checks passed: {stats['expected']} across nine browser projects.")
+          PY
