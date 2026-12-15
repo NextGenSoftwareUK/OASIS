@@ -31,7 +31,7 @@ jobs:
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: d15142d09717467a08f8c789046b4343b6c5535c
-      STAR_SOURCE: 8dd029b9bb5dccd337ed7120dc43a99bf61709ee
+      STAR_SOURCE: c70188af2d7c39be4384f1f041d8080fb816d762
     steps:
       - uses: actions/checkout@v7
         with:
