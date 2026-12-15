@@ -155,6 +155,28 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int IdleMinutes { get; set; } = 10;
         /// <summary>Comma-separated source providers whose sidecars always run, for example during a live demo.</summary>
         public string AlwaysOn { get; set; } = "";
+        /// <summary>Runs the sandbox IPFS (Kubo) node. The environment variable OASIS_SANDBOX_IPFS (true or false), when set, overrides this.</summary>
+        public bool IPFS { get; set; } = false;
+        /// <summary>Runs the sandbox Solid community server. The environment variable OASIS_SANDBOX_SOLID (true or false), when set, overrides this.</summary>
+        public bool Solid { get; set; } = false;
+        /// <summary>Runs the sandbox PouchDB source. The environment variable OASIS_SANDBOX_POUCHDB (true or false), when set, overrides this.</summary>
+        public bool PouchDB { get; set; } = false;
+        /// <summary>Runs the sandbox OrbitDB source. The environment variable OASIS_SANDBOX_ORBITDB (true or false), when set, overrides this.</summary>
+        public bool OrbitDB { get; set; } = false;
+        /// <summary>Runs the sandbox Gun relay. The environment variable OASIS_SANDBOX_GUN (true or false), when set, overrides this.</summary>
+        public bool Gun { get; set; } = false;
+        /// <summary>Runs the sandbox Waku (Logos Delivery) node. The environment variable OASIS_SANDBOX_WAKU (true or false), when set, overrides this.</summary>
+        public bool Waku { get; set; } = false;
+        /// <summary>Runs the sandbox DuckDB source. The environment variable OASIS_SANDBOX_DUCKDB (true or false), when set, overrides this.</summary>
+        public bool DuckDB { get; set; } = false;
+        /// <summary>Runs the sandbox NATS server. The environment variable OASIS_SANDBOX_NATS (true or false), when set, overrides this.</summary>
+        public bool NATS { get; set; } = false;
+        /// <summary>Runs the sandbox Dapr sidecar. The environment variable OASIS_SANDBOX_DAPR (true or false), when set, overrides this.</summary>
+        public bool Dapr { get; set; } = false;
+        /// <summary>Runs the sandbox OpenVINO model server. The environment variable OASIS_SANDBOX_OPENVINO (true or false), when set, overrides this.</summary>
+        public bool OpenVINO { get; set; } = false;
+        /// <summary>Runs the sandbox HoloNET sandbox (it uses WEB4's own Holochain conductor and needs OnDemand). The environment variable OASIS_SANDBOX_HOLONET (true or false), when set, overrides this.</summary>
+        public bool HoloNET { get; set; } = false;
     }
 
     /// <summary>The public sandbox: whether this node is one, how its throwaway demo avatars are named, limited and cleaned up.</summary>

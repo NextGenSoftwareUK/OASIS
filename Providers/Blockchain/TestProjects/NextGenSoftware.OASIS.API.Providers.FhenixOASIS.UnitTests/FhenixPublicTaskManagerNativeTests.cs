@@ -9,12 +9,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FhenixOASIS.UnitTests;
 [TestClass]
 public sealed class FhenixPublicTaskManagerNativeTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeFhenixPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_FHENIX_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = FhenixPublicTaskManagerSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);
