@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify live STARNET messaging, offline delivery and push controls | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET) | 2026-12-15T05:13:45.679Z | IN PROGRESS. Verify the existing messaging safety and push commit on the audit branch with real owned WEB4. |
 | Preserve the exact Quest Builder draft across failed saves | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET) | 2026-12-15T05:11:46.329Z | IN PROGRESS. Fix STARNET-11-002 and guard updates against loading or stale route IDs. |
 | Make WEB6 sandbox BRAID graph and completion receipts truthful | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:10:36.573Z | IN PROGRESS. Separate graph state from completion state and record backend proof gaps without changing catalogue ownership. |
 | Correct WEB6 sandbox FAHRN dispatch prerequisites and receipts | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:07:30.579Z | IN PROGRESS. Use native dispatch admission and validate estimate, registry and outcome responses. Provider catalogue work remains with Mike. |
