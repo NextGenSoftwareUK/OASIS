@@ -202,3 +202,5 @@ Count a screen after its actions, layout, spacing, axe and visual comparisons pa
 ### 2026-12-15 CI receipt handoff
 
 The STAR contract suite passed all 17 tests. Browser startup stopped because the verified WEB4 package receipt was in the separate WEB4 checkout. Commit `47118d0788` hands that receipt to the existing startup verifier, which still checks the exact package digest and profile. The browser run is pending. [Contract results](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49500040104) · [Receipt fix verification](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49644892253)
+
+The earlier isolated run passed 207/245 API smoke checks and 156/765 browser executions, with 609 unexpected browser results and zero skips. Its API report shows Chapter creation followed by a failed detail read and multiple deletions without confirmed absence. Mission and Game updates returned HTTP 500 on that earlier revision. [Diagnostic run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49494521154)
