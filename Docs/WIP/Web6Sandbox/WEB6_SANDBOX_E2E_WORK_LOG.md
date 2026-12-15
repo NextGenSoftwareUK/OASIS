@@ -170,6 +170,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+- The authenticated Schedules browser spec passed all nine local projects. It creates and independently verifies the schedule-specific WEB4 grant, checks the real WEB6 creation receipt and the displayed next run, independently reads the saved schedule and run history, and deletes the schedule through the idempotent WEB6 API with list readback. The schedule remains in the future throughout the run. Schedule action feedback now uses an announced status region. Actual worker execution and linked-chat delivery remain pending.
+
 - The authenticated Channels spec verifies the budgeted grant through a separate WEB4 read, exercises the real WEB6 rejection and confirmed Retry without a configured Telegram adapter, and verifies the linked-chat empty state. Channels and Platform passed 18 checks across nine local projects after raising only the disposable fixture’s shared loopback quota. Successful link-code persistence and chat linking need the provider’s test-mode configuration. The fixture destroyed leftover grant and avatar data.
 
 - Nova (GPT) claimed the roadmap and inventory on the claims branch. Sandy (GPT) owns wait feedback and control eligibility. Mike (GPT) owns Atlas namespace and catalogue publication. The claims ledger records the integration request.
