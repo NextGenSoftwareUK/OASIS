@@ -8016,7 +8016,8 @@ const limits = () => ({
             browser_command = ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')]
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
-            if browser_env.get('OASIS_SANDBOX_UI_MATRIX') == 'true':
+            ui_matrix = browser_env.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+            if ui_matrix:
                 test_root = Path(sandbox_site) / 'tests' / 'e2e'
                 runtime = Path(browser_env['OASIS_PROFILE_BROWSER_RUNTIME'])
                 browser_command = ['node', str(runtime / 'node_modules/@playwright/test/cli.js'), 'test',
@@ -8029,8 +8030,10 @@ const limits = () => ({
                 model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
+                provider_timeout = 150 + 70 * len(public_providers) + (300 if ask_browser else 0)
+                # Allow Playwright's 20-minute test timeout and reporter cleanup.
                 browser = run_owned_browser(browser_command, browser_env,
-                                            timeout=150 + 70 * len(public_providers) + (300 if ask_browser else 0))
+                                            timeout=1230 if ui_matrix else provider_timeout)
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]

@@ -61,7 +61,7 @@ permissions:
 jobs:
   owned-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
+    timeout-minutes: ${{ inputs.ui_matrix && 45 || inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
     name: Owned WEB4 browser (${{ matrix.candidate }}, ${{ matrix.engine }}, ${{ matrix.size }})
     strategy:
       fail-fast: false
@@ -314,8 +314,10 @@ jobs:
         if: failure() && inputs.ui_matrix
         with:
           name: web4-review-${{ matrix.candidate }}-${{ matrix.engine }}-${{ matrix.size }}
-          path: ${{ runner.temp }}/oasis-web4-ui-screenshots
-          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/oasis-web4-ui-screenshots
+            ${{ runner.temp }}/web4-test-results
+          if-no-files-found: warn
           retention-days: 30
       - name: Diagnose the reviewed Fhenix public RPC reads
         if: failure() && matrix.candidate == 'integration-fhenix'
