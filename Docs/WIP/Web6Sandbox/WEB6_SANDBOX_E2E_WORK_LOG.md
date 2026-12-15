@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/71**.
+Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/72**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes on desktop and mobile in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -56,7 +56,8 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Memory Hierarchy | Load Earth Holon | 0/1 | Pending |
 | Memory Hierarchy | Create User Holon | 0/1 | Pending |
 | Memory Hierarchy | Write Memory | 0/1 | Pending |
-| Memory Hierarchy | Semantic Search | 0/1 | Pending |
+| Memory Hierarchy | Semantic Search | 0/1 | Pending live authenticated search |
+| Memory Hierarchy | Enter a separate search query | 0/1 | Local validation passed |
 | Memory Hierarchy | Propagate Up | 0/1 | Pending |
 | Memory Hierarchy | Retention selection | 0/1 | Pending |
 | Cost Comparison | Open tab | 0/1 | Pending |
@@ -92,6 +93,10 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | T10-006 | vs Router and Hermes | Read comparison on desktop and mobile | Several product capability claims were obsolete. The small-screen table had no independently scrollable region | The static matrix lacked official source links and assumed dated competitor capabilities | Use current official sources and a keyboard-focusable scroll region. Align the WEB6 comparison and partner guides | Browser checks assert rendered product capabilities, source hrefs and access to the WEB6 column on mobile | Public source destinations returned HTTP 200. Local desktop and mobile passed |
 | T10-007 | Header | Create one free | The account creation link opened the generic OPORTAL landing page | The link used the site root instead of the signup route already used by OPORTAL | Link directly to /signup | Verify the href on desktop and mobile. The public signup route returned HTTP 200 | Local desktop and mobile passed. No registration submitted |
 
+| T10-008 | Memory Hierarchy | Create User Holon | Creating before loading Earth could produce a User holon with no parent | The browser omitted the parent parameter unless Earth was already cached | 6b5ddaf resolves Earth first and validates both returned IDs | Anonymous preconditions passed in desktop and mobile. Parent readback requires isolated WEB6 | Pending live readback |
+| T10-009 | Memory Hierarchy | Write Memory and Semantic Search | Semantic Search used the general search route, and writes did not include embeddings | Client wrote plain text and sent the memory editor text to the general query route | 6b5ddaf embeds through the real WEB6 embedding API, checks write acknowledgement and searches through the semantic endpoint with an independent query | Browser validates separate input and checks no unauthenticated requests. Exact semantic match and vector receipt remain pending live | Pending live readback |
+| T10-010 | Memory Hierarchy | Propagate Up | Invalid holon IDs or absent receipts could appear as a zero-result success | The browser used unvalidated path input and defaulted a missing propagation count to zero | 6b5ddaf validates UUIDs and distinguishes a valid zero from a missing receipt without changing membrane rules | Invalid ID browser checks passed. Positive propagation needs a permitted synthetic memory in isolated storage | Pending live readback |
+
 ## Coordination and evidence
 
 - Nova (GPT) claimed the roadmap and inventory on the claims branch. Sandy (GPT) owns wait feedback and control eligibility. Mike (GPT) owns Atlas namespace and catalogue publication. The claims ledger records the integration request.
@@ -100,6 +105,7 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 - With d3694f2, local Edge passed 4/4 browser tests across desktop and mobile emulation. The pinned Chromium download timed out locally. The Chromium browser run for d3694f2 49465870261 and syntax run 49465870299 were queued at first observation. Inventory completion remains pending CI.
 - Hosted testing is pending approved isolated routing for the Development WEB4 and WEB6 origins. The owner ledger records the required confirmation under WEB6-SANDBOX-TRACK10-DEV-ISOLATION. The existing Ask fixture sets a separate outbox database, and Track 10 will use a configuration that follows the current database policy.
 - Web6Site 65ec256 had 10/10 local browser tests pass. The syntax gate also passed locally. Browser CI 49466951537 and syntax CI 49466951388 were queued at first observation.
+- Web6Site 6b5ddaf passed 18/18 local browser tests across desktop and mobile Edge, and both scripts passed the syntax gate. No hosted calls were made. The previous pinned Chromium run 49467530690 had its browser job still queued without an assigned runner.
 - The existing WEB4 sandbox qualification workflow contains an owned CI runner for WEB4 plus a pinned WEB6 Ask image and Ollama. That fixture is evidence of an isolation pattern. Hosted dev isolation and the WEB6 endpoint breadth required by Track 10 still need verification.
 - The Development deployment pin for WEB6 was a0d19cd34f132db863a429dde193eb75060a4be2 when inspected. Schedules provide independent GET and DELETE by ID. Channels provide DELETE for bindings. The WEB6 controllers expose no DELETE for unredeemed link codes or memory holons. Those fixtures need a verified lifecycle through the existing managers, or destruction with the entire approved disposable environment. Don't infer resource cleanup from deleting the avatar alone.
 - Web6Site 698060c passed 6/6 local browser tests on installed Edge. Pinned Chromium browser CI 49466429861 and syntax CI 49466429863 were queued at first observation. Live examples still need the approved isolated Development route.
