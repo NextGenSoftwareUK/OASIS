@@ -530,8 +530,10 @@ async function run(tls) {
       await page.locator('#ask-generate').click();
       const reply = await asked;
       assert.deepEqual(reply.request().postDataJSON(), { question, execute: false, provider, publicExample: true });
-      assert.equal(reply.status(), 200, 'Real WEB6 did not draft the reviewed storage example');
-      const draft = (await reply.json()).result?.sql;
+      const body = await reply.json().catch(() => null);
+      if (reply.status() !== 200)
+        throw cqlFailure('/api/data/query-cql/ask', reply.status(), body?.result?.errorCode ?? body?.errorCode);
+      const draft = body?.result?.sql;
       await openExactAskDraft(page, draft);
       exact(await queryRows(page, '/api/data/query-cql'));
       const web6Digest = process.env.OASIS_SANDBOX_ASK_WEB6_DIGEST;
