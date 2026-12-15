@@ -1384,6 +1384,24 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
         infura_ids = [str(UUID(bytes=sha256(f'infura-ethereum-finalized-blocks:{height}'.encode()).digest()[:16]))
                       for height in (19694600, 24031164, 24031165)]
         catalogues.append(('InfuraOASIS', None, None, infura_ids, 30000, {}))
+    if 'MapboxOASIS' in requested:
+        from urllib.request import urlopen
+
+        url = ('https://raw.githubusercontent.com/mapbox/mapbox-gl-styles/'
+               'cdaa4c195b007a59129c812843be141c4d9a1978/styles/basic-v8.json')
+        digest = '8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582'
+        with urlopen(url, timeout=25) as response:
+            if response.geturl() != url:
+                raise RuntimeError('Mapbox Basic style export redirected from its pinned official URL.')
+            archive = response.read(24577)
+        if len(archive) != 23859 or sha256(archive).hexdigest() != digest:
+            raise RuntimeError('The official Mapbox Basic v8 export digest does not match the reviewed source.')
+        scope = 'mapbox-style-layers:basic-v8:' + digest
+        layer_ids = ('background', 'landuse_overlay_national_park', 'landuse_park')
+        keys = [str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16])) for layer in layer_ids]
+        environment.update(CQL_MAPBOX_BASIC_STYLE_OWNER=str(uuid4()),
+                           CQL_MAPBOX_BASIC_STYLE_BASE64=b64encode(archive).decode('ascii'))
+        catalogues.append(('MapboxOASIS', None, None, keys, 30000, {}))
     if 'OrionProtocolOASIS' in requested:
         configuration, keys = orion_settlement_fixture()
         environment['CQL_ORION_SETTLEMENTS_JSON'] = configuration
@@ -7515,7 +7533,7 @@ def main():
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
-        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS',
+        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS', 'MapboxOASIS',
     }
     zksync_os_deployment = None
     if descriptor := os.environ.get('OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT'):
