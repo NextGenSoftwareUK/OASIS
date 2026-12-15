@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/64**.
+Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/70**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes on desktop and mobile in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -33,6 +33,11 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Schedules | My schedules | 0/1 | Pending |
 | Schedules | Display recent execution results for each listed schedule | 0/1 | Pending |
 | vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Pending |
+| vs Router and Hermes | OpenRouter server tools source link | 0/1 | Pending CI |
+| vs Router and Hermes | OpenRouter workspaces source link | 0/1 | Pending CI |
+| vs Router and Hermes | OpenRouter retrieval source link | 0/1 | Pending CI |
+| vs Router and Hermes | Hermes Agent source link | 0/1 | Pending CI |
+| vs Router and Hermes | Hermes scheduler source link | 0/1 | Pending CI |
 | Platform | Open tab | 0/1 | Pending |
 | Platform | Run Readiness Check and verify all five endpoint results | 0/1 | Pending |
 | Platform | Display signed-in usage from GET /v1/usage | 0/1 | Pending |
@@ -72,6 +77,7 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Cross-cutting | 429 | 0/1 | Pending |
 | Cross-cutting | Timeout | 0/1 | Pending |
 | Cross-cutting | Parse both page scripts | 0/1 | Pending |
+| Cross-cutting | Load the explicit favicon without a console error | 0/1 | Pending CI |
 
 ## Defects
 
@@ -82,6 +88,8 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | T10-003 | Schedules | My schedules | Failed run lookups can make a schedule appear to have no runs | The per-schedule runs request silently catches errors | Expose the real per-schedule read error while preserving successful schedule data | Verify recent run readback and error rendering | Confirmed in source. Live test pending |
 | T10-004 | All | Page startup | The browser requested a missing favicon and generated a 404 | The sandbox did not declare an icon and the site had no default favicon | Web6Site d3694f2 declares and ships the WEB6 sandbox icon | Navigation checks require the declared icon to return a successful response and fail on any console error | Passed on desktop and mobile locally. Browser CI queued |
 | T10-005 | npm Usage | Run examples in Node | FAHRN and OpenServ rely on a client from another snippet, streaming relies on an undeclared JWT, and examples omit response checks | Browser documentation embeds fragments with neither shared setup instructions nor self-contained setup | Web6Site 698060c provides standalone modules using the published 2.2.0 SDK and real error checks | Both browser projects read the visible examples and launch the exact text with Node, verifying imports and the missing-token error | Passed locally without a token. DEV API execution remains pending |
+| T10-006 | vs Router and Hermes | Read comparison on desktop and mobile | Several product capability claims were obsolete. The small-screen table had no independently scrollable region | The static matrix lacked official source links and assumed dated competitor capabilities | Use current official sources and a keyboard-focusable scroll region. Align the WEB6 comparison and partner guides | Browser checks assert rendered product capabilities, source hrefs and access to the WEB6 column on mobile | Public source destinations returned HTTP 200. Local desktop and mobile passed |
+| T10-007 | Header | Create one free | The account creation link opened the generic OPORTAL landing page | The link used the site root instead of the signup route already used by OPORTAL | Link directly to /signup | Verify the href on desktop and mobile. The public signup route returned HTTP 200 | Local desktop and mobile passed. No registration submitted |
 
 ## Coordination and evidence
 
@@ -90,8 +98,9 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 - Web6Site 3ea5dfb adds pinned desktop/mobile Playwright coverage for anonymous tab navigation and calculator arithmetic. Browser CI run 49465225899 was queued at first observation. These initial browser specs exercise client behavior without API actions.
 - With d3694f2, local Edge passed 4/4 browser tests across desktop and mobile emulation. The pinned Chromium download timed out locally. The Chromium browser run for d3694f2 49465870261 and syntax run 49465870299 were queued at first observation. Inventory completion remains pending CI.
 - Hosted testing is pending approved isolated routing for the Development WEB4 and WEB6 origins. The owner ledger records the required confirmation under WEB6-SANDBOX-TRACK10-DEV-ISOLATION. The existing Ask fixture sets a separate outbox database, and Track 10 will use a configuration that follows the current database policy.
+- Web6Site 65ec256 had 10/10 local browser tests pass. The syntax gate also passed locally. Browser CI 49466951537 and syntax CI 49466951388 were queued at first observation.
 - The existing WEB4 sandbox qualification workflow contains an owned CI runner for WEB4 plus a pinned WEB6 Ask image and Ollama. That fixture is evidence of an isolation pattern. Hosted dev isolation and the WEB6 endpoint breadth required by Track 10 still need verification.
 - The Development deployment pin for WEB6 was a0d19cd34f132db863a429dde193eb75060a4be2 when inspected. Schedules provide independent GET and DELETE by ID. Channels provide DELETE for bindings. The WEB6 controllers expose no DELETE for unredeemed link codes or memory holons. Those fixtures need a verified lifecycle through the existing managers, or destruction with the entire approved disposable environment. Don't infer resource cleanup from deleting the avatar alone.
-- Web6Site 698060c passed 6/6 local browser tests on installed Edge. Pinned Chromium browser CI 49466429861 and syntax CI 49466429863 were queued at first observation. Both checks retain the hosted/API inventory at 0/64.
+- Web6Site 698060c passed 6/6 local browser tests on installed Edge. Pinned Chromium browser CI 49466429861 and syntax CI 49466429863 were queued at first observation. Live examples still need the approved isolated Development route.
 - The dev test environment must be verified as isolated before running data-backed browser actions. No live API checks or writes have run.
 - Removed the historical HTML fixture, test dependency installs, browser output and temporary Chromium download directory after local attempts. The OASIS and Web6Site worktrees and Web6Site bare repository are retained for active work. No containers or hosted test data have been created.
