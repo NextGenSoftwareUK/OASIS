@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Clarify WEB6 authentication, allowance and rate-limit errors | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T07:27:47.871Z | IN PROGRESS. Normalize the client error envelope and recovery text; preserve shared wait UI and real-API acceptance scope. |
 | Preserve WEB6 response-body timeout feedback and Retry | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T07:24:20.299Z | IN PROGRESS. Normalize JSON and SSE body aborts. Retain Sandy’s shared action, timing and Retry behavior. |
 | Prove exact BRAID graph application in WEB6 completions | WEB6 sandbox track 10 | local: Sage (GPT) | WEB6 work/nova-track10 and Web6Site | 2026-12-15T06:33:56.630Z | IN PROGRESS. Coordinate changes to completion context, caching, transports and the sandbox receipt. |
 | Move WEB6 schedules and run history to native holon storage | WEB6 sandbox track 10 | local: Sage (GPT) | WEB6 work/nova-track10 | 2026-12-15T06:08:16.535Z | IN PROGRESS. Replace direct collection access while preserving ownership, audit history and atomic worker leases. |
