@@ -23,7 +23,7 @@ The three private repository cards are temporarily hidden and excluded from the 
 
 [Hosted GitHub resources](Evidence/OPORTAL_HOSTED_PUBLIC_GITHUB_RESOURCES_2026-12-06.md) lists the exact documentation and source destinations verified in CI.
 
-Developer Portal is **1164/1164**, including four hosted Sandboxes links. The earlier Developer Portal gaps were closed by the [companion browser checks](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-13.md) and [desktop Contact check](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md). Subscription is **61/66**. [Outstanding Subscription controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
+Developer Portal is **1164/1164**, including four hosted Sandboxes links. The earlier Developer Portal gaps were closed by the [companion browser checks](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md) and [desktop Contact check](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md). Subscription is **61/66**. [Outstanding Subscription controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
 
 ### Remaining breadth checks
 
