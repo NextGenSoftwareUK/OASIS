@@ -614,6 +614,7 @@ async function run(tls) {
       assert.equal(compilation.status(), 200);
       assert.equal(compilation.request().postDataJSON().query, draft);
       await page.waitForFunction(text => document.querySelector('#cql-text').value === text, draft);
+      return (await compilation.json()).result;
     }
 
     async function verifyOwnedStorageFederation(owner, visitor, record, provider) {
@@ -654,7 +655,14 @@ async function run(tls) {
       if (reply.status() !== 200)
         throw cqlFailure('/api/data/query-cql/ask', reply.status(), drafted?.result?.errorCode ?? drafted?.errorCode);
       assert.match(drafted.result.sql, /^SELECT\s/i);
-      await openExactAskDraft(page, drafted.result.sql);
+      const compiled = await openExactAskDraft(page, drafted.result.sql);
+      assert.equal(compiled.path, 'data/query-cql/federation');
+      assert.equal(compiled.body.scope, 'Named');
+      assert.equal(compiled.body.identityMode, 'PreserveCopies');
+      assert.deepEqual([...compiled.body.providers].sort(), [...providers].sort());
+      assert.deepEqual(compiled.body.source.filters, [
+        { field: 'Id', scalar: 'Guid', operator: 'Equal', value: record.id },
+      ]);
       await page.getByText('POST /api/data/query-cql/federation', { exact: true }).waitFor();
       exact((await queryRows(page, '/api/data/query-cql/federation')).map(item => item.selected));
 
