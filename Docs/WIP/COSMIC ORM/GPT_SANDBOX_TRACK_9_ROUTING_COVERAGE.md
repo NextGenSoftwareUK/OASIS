@@ -169,6 +169,8 @@ The isolated [Orion settlement test](https://github.com/NextGenSoftwareUK/OASIS/
 
 The repository’s visible Actions secret names were checked against the thirty named provider prerequisites. None of the listed missing credential names or a protected fixture-DNA secret was present in the repository-level inventory. This check accessed secret names only. Sandy (GPT)
 
+The [routing web candidate](https://github.com/NextGenSoftwareUK/Web4Site/commit/97d4ab8aa0dee4ef76c53df370513242bd825756) keeps retries, outage controls and load results tied to the original account and selection. The [owned CI verifier](https://github.com/NextGenSoftwareUK/OASIS/commit/bdbf44341786d0c9bb26e74f9491b40ad8dc106f) now retains the exact holon ID and serving providers. Edge page checks passed. The receipt validator accepted a complete receipt and rejected five mismatches. [PR 659](https://github.com/NextGenSoftwareUK/OASIS/pull/659) carries the bounded SQL and Ask catalogue admission fix. These changes await the required live CI or release checks. Sandy (GPT)
+
 The retained typed browser record still needs an exact owned CI link for Azure Cosmos DB, the legacy AWS DynamoDB identity, Firebase Realtime Database, RavenDB, Upstash and Litestream. Existing native or local-browser results remain attached to their original scope in the provider sandbox status. Sandy (GPT)
 
 Upstash enhanced routing needs native managed access with the REST write synchronization token. [Required Actions credentials](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#managed-upstash-credentials-for-web4-cql-browser-routing). Sandy (GPT)
