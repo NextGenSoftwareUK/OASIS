@@ -7403,6 +7403,7 @@ def main():
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     fixture_workspace = None
+    starnet_package_store = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     starnet_root = os.environ.get('OASIS_STARTUP_STARNET_ROOT', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
@@ -8293,6 +8294,9 @@ const limits = () => ({
             web5_dna = starnet_web5_dna(fixture_env)
             web5_env = {key: value for key, value in fixture_env.items() if key != 'OASIS_DNA_JSON'}
             web5_env['WEB4_API_BASE_URL'] = bridge.url
+            starnet_package_store = Path(processes.enter_context(tempfile.TemporaryDirectory(
+                prefix='starnet-packages-', dir=os.environ['RUNNER_TEMP'])))
+            web5_env['STARNET_PACKAGE_STORE'] = str(starnet_package_store)
             web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_STARTUP_WEB5_URL=web5_process.url,
@@ -8604,7 +8608,12 @@ print(JSON.stringify(facts));
             assert absent(kind,name)
         if fixture_workspace is not None:
             fixture_workspace.cleanup()
-        (out/'cleanup.json').write_text(json.dumps({'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}))
+        cleanup = {'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}
+        if starnet_package_store is not None:
+            cleanup['starnetPackageStoreAbsent'] = not starnet_package_store.exists()
+        (out/'cleanup.json').write_text(json.dumps(cleanup))
+        if starnet_package_store is not None and not cleanup['starnetPackageStoreAbsent']:
+            raise RuntimeError('The isolated STARNET package store was not removed.')
         if shutdown_error:
             raise RuntimeError('Owned process cleanup failed ('+shutdown_error+').')
 
