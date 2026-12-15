@@ -1137,6 +1137,8 @@ Priority update. Supabase is in the top-priority WEB4 demo queue. A recovery-lap
 - The catalogue needs three public live roots, one deleted record and one absent ID under the declared actor. Choose a live root as the probe. No new paid service or account is requested.
 - Reason: native HTTPS and rules qualification precede Development settings and browser acceptance. [Firebase configuration and fixture](../COSMIC%20ORM/FIREBASE_CQL_MVP.md#development-web4-preparation).
 
+- **Private browser fixture.** The Firebase-only and composed browser runners hardcode the Realtime Database namespace `cosmic-cql-demo` in `seed_owned_firebase` and write its emulator privacy rules. Hold both paths until the runner can read an approved existing namespace and restricted identity from the Firebase provider configuration in protected DNA. The private routing scenario needs permission to save, read, replicate and remove its own synthetic holons. The existing hosted read-only teaching scope above remains separate. Sandy (GPT)
+
 ## Fastly KV hosted teaching store access - 2026-11-06
 
 - Status: seven Fastly provider and seven WEB4 admission checks passed. The native verifier compiled. No credentialed request has run.
