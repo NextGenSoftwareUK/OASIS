@@ -25,6 +25,12 @@ jobs:
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        engine: [chromium, firefox, webkit]
+        viewport: [desktop, tablet, phone]
     env:
       STARNET_REVISION: ${{ inputs.starnet_revision || 'bf2993e64b496750823be7d673167e06f3e87dd0' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
@@ -160,7 +166,7 @@ jobs:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: OASIS/STAR ODK
           persist-credentials: false
-      - name: Install locked STARNET dependencies and all three pinned browser engines
+      - name: Install locked STARNET dependencies and pinned browser engine
         working-directory: starnet-source
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
@@ -171,7 +177,7 @@ jobs:
           GIT_CONFIG_VALUE_1: always
         run: |
           npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
-          ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
+          ./node_modules/.bin/playwright install --with-deps '${{ matrix.engine }}'
       - name: Publish the shipping WEB5 entry point
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
@@ -199,6 +205,7 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
+          OASIS_STARTUP_STARNET_PROJECT: ${{ matrix.engine }}-${{ matrix.viewport }}
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
         run: |
           install -D "$GITHUB_WORKSPACE/web4-source/TestResults/Web4FullPackage/acknowledged.json" \
@@ -233,7 +240,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: starnet-result-diagnostics
+          name: starnet-result-diagnostics-${{ matrix.engine }}-${{ matrix.viewport }}
           path: |
             starnet-source/tests/e2e/test-results/*.json
             web4-source/TestResults/Web4FullPackage/acknowledged.json
@@ -247,7 +254,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: starnet-browser-attachments
+          name: starnet-browser-attachments-${{ matrix.engine }}-${{ matrix.viewport }}
           path: starnet-source/tests/e2e/test-results/artifacts/
           retention-days: 30
           if-no-files-found: ignore

@@ -41,9 +41,15 @@ function verifyOwnedAvatar(username, avatarId) {
   }
 }
 
-function verifyBrowserReport(report, requiredScreens) {
-  const projects = ['chromium', 'firefox', 'webkit'].flatMap((engine) =>
+function browserProjects() {
+  return ['chromium', 'firefox', 'webkit'].flatMap((engine) =>
     ['desktop', 'tablet', 'phone'].map((viewport) => engine + '-' + viewport)).sort();
+}
+
+function verifyBrowserReport(report, requiredScreens, project) {
+  const available = browserProjects();
+  if (project && !available.includes(project)) throw new Error('Unknown STARNET browser project.');
+  const projects = project ? [project] : available;
   if (!requiredScreens.size) throw new Error('Required STARNET screenshot inventory is empty.');
   const capturedScreens = new Map(projects.map((project) => [project, new Set()]));
   if (report.errors.length || report.stats.unexpected || report.stats.flaky || report.stats.skipped) {
@@ -55,7 +61,7 @@ function verifyBrowserReport(report, requiredScreens) {
     for (const spec of suite.specs) {
       const actualProjects = spec.tests.map((test) => test.projectName).sort();
       if (actualProjects.join(',') !== projects.join(',')) {
-        throw new Error('A STARNET browser case did not run in all nine projects.');
+        throw new Error('A STARNET browser case did not run in every required project.');
       }
       for (const test of spec.tests) {
         if (test.expectedStatus !== 'passed' || test.status !== 'expected' ||
@@ -92,6 +98,8 @@ function verifyBrowserReport(report, requiredScreens) {
 async function main() {
   const [checkout, check] = process.argv.slice(2);
   if (check !== 'browser' && check !== 'smoke') throw new Error('Unknown owned check.');
+  const project = process.env.OASIS_STARTUP_STARNET_PROJECT;
+  if (project && !browserProjects().includes(project)) throw new Error('Unknown STARNET browser project.');
   const web4 = process.env.OASIS_STARTUP_API_URL;
   const star = process.env.OASIS_STARTUP_WEB5_URL;
   stage = 'register and verify the owned WEB4 avatar';
@@ -108,6 +116,7 @@ async function main() {
   }
   const command = check === 'browser' ? 'npm' : process.execPath;
   const args = check === 'browser' ? ['run', 'test:e2e'] : ['scripts/smoke-star.js'];
+  if (check === 'browser' && project) args.push('--', '--project', project);
   // Enclose the generated credentials in the owned process only. Neither the
   // arguments nor the Playwright artifacts carry the account or its session.
   stage = 'execute STARNET ' + check + ' checks';
@@ -130,8 +139,8 @@ async function main() {
     stage = 'verify full STARNET Playwright execution';
     const reportPath = path.join(checkout, 'tests', 'e2e', 'test-results', 'report.json');
     const { requiredScreens } = require(path.resolve(checkout, 'tests', 'e2e', 'review-inventory.cjs'));
-    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens);
-    console.log(`Verified ${checks} passing STARNET browser executions across all nine projects.`);
+    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project);
+    console.log(`Verified ${checks} passing STARNET browser executions for ${project || 'all nine projects'}.`);
   }
 }
 
