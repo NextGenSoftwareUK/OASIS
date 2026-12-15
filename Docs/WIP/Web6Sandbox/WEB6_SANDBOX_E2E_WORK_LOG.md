@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/73**.
+Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/75**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes on desktop and mobile in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -24,12 +24,14 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Agent Chat | Task category input | 0/1 | Pending |
 | Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Pending |
 | Channels | Open tab | 0/1 | Pending |
-| Channels | Create grant | 0/1 | Pending |
+| Channels | Create grant | 0/1 | Pending authenticated readback |
+| Channels | Enter a channel monthly budget | 0/1 | Passed local validation |
 | Channels | Generate link code | 0/1 | Pending |
 | Channels | My linked chats | 0/1 | Pending |
 | Channels | Channel selection | 0/1 | Pending |
 | Schedules | Open tab | 0/1 | Pending |
-| Schedules | Create schedule grant | 0/1 | Pending |
+| Schedules | Create schedule grant | 0/1 | Pending authenticated readback |
+| Schedules | Enter a separate schedule monthly budget | 0/1 | Passed local validation |
 | Schedules | Create schedule | 0/1 | Pending |
 | Schedules | My schedules | 0/1 | Pending |
 | Schedules | Display recent execution results for each listed schedule | 0/1 | Pending |
@@ -101,6 +103,8 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | T10-013 | BRAID | Fetch Graph and Solve with BRAID | The panel displayed a response-cache hit after a graph lookup and reported the completion model as both generator and solver | Graph and completion data shared the same metrics, and task changes retained stale results | 27345f4 separates graph metadata and completion receipts, clears results on input changes and uses the existing WEB6 completion route with BRAID enabled | Anonymous/authentication checks and task reset passed locally on both browser profiles. Real graph and solve still pending | Partial client fix |
 | T10-014 | BRAID | Independently verify graph lookup and solve | GET graph writes the reuse counter, and a successful completion does not prove that it applied a graph | The REST lookup and enrichment both call FindGraphForTaskTypeAsync, which persists the increment. Completion has no positive graph-application receipt and permits degraded enrichment | OASIS-WEB6 18aabe6 separates read-only inspection from solver lookup across REST, gRPC, GraphQL and MCP. Browser reports only metadata returned by the API. Positive completion graph receipt remains pending | A LocalFileOASIS test checks the persisted count before and after both paths. Live browser qualification must prove the exact graph was applied | Native LocalFileOASIS regression passed 1/1 and full WEB6 WebAPI build completed with zero errors. DEV deployment pin unchanged |
 | T10-015 | Browser CI | Install pinned Chromium | The first browser job failed before running the specs | ubuntu-latest resolved to Ubuntu 26.04, which pinned Playwright 1.58.2 did not support for Chromium in the recorded run | Web6Site cfddc64 pins Ubuntu 24.04 and uploads test artifacts when the test step runs | Browser install failure confirmed by run 49465870261. Syntax passed in the same job | Replacement browser CI queued |
+| T10-016 | Channels and Schedules | Create grants | Schedule grants used a hidden value from the Channels tab, and pasted bearer prefixes could be added twice | Both buttons read one budget input and manually rebuilt Authorization | Web6Site e1f33c5 uses dedicated budgets with validation, normalizes bearer handling and requires a WEB4 receipt | Desktop and mobile validate independently before a request. Live grant scopes, budgets and revocation remain pending | Local pass |
+| T10-017 | Channels | Generate link code and My linked chats | Failed or stale code responses could leave a prior code visible. A missing list could display as no linked chats | The browser lacked receipt validation and did not invalidate outputs on session or channel changes | Web6Site e1f33c5 validates channel and expiration, clears stale codes and expects an actual array for linked chats | Desktop and mobile passed anonymous preconditions. Live code readback and authorized linking remain pending | Local pass |
 
 ## Coordination and evidence
 
@@ -119,5 +123,6 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 - The Development deployment pin for WEB6 was a0d19cd34f132db863a429dde193eb75060a4be2 when inspected. Schedules provide independent GET and DELETE by ID. Channels provide DELETE for bindings. The WEB6 controllers expose no DELETE for unredeemed link codes or memory holons. Those fixtures need a verified lifecycle through the existing managers, or destruction with the entire approved disposable environment. Don't infer resource cleanup from deleting the avatar alone.
 - Web6Site 698060c passed 6/6 local browser tests on installed Edge. Pinned Chromium browser CI 49466429861 and syntax CI 49466429863 were queued at first observation. Live examples still need the approved isolated Development route.
 - The dev test environment must be verified as isolated before running data-backed browser actions. The public health check is the only live API evidence. No authenticated calls or writes have run.
+- Web6Site e1f33c5 passed 26/26 local browser checks across desktop and mobile Edge. The public health spec was excluded from this repeat because it already passed independently.
 - Native BRAID build and test used the isolated worktree, pinned source dependencies and task-owned build output. Removed the .NET artifacts and temporary sibling source snapshots after the build. Initialized pinned submodule checkouts remain for active work. Native CI run 49470685000 and replacement Chromium CI run 49471078846 were queued at first observation.
 - Removed the historical HTML fixture, test dependency installs, browser output and temporary Chromium download directory after local attempts. The OASIS and Web6Site worktrees and Web6Site bare repository are retained for active work. No containers or hosted test data have been created.
