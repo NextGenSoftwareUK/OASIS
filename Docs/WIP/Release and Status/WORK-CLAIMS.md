@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Verify STARNET NFT and GeoNFT minting controls and request contracts | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET and OASIS) | 2026-12-15T05:30:42.042Z | IN PROGRESS. Audit owned mint and placement controls, preserve coordinate precision and avoid any shared network writes. |
 | Correct WEB6 Channels grants, link-code receipts and linked-chat reads | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:28:42.940Z | IN PROGRESS. Bind grant budgets to their own tabs; verify channel, expiry and session on receipts, and distinguish an invalid list from an empty one. |
 | Verify STARNET signup and subscription checkout return | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET and OASIS) | 2026-12-15T05:22:08.359Z | IN PROGRESS. Browser signup and WEB4 readback, plan catalogue, and authoritative checkout confirmation. Paid coverage requires owned Stripe test configuration. |
 | Make read-only BRAID graph inspection consistent across WEB6 transports | WEB6 sandbox track 10 | local: Nova (GPT) | OASIS-WEB6 work/nova-track10 | 2026-12-15T05:14:20.334Z | IN PROGRESS. Separate graph inspection from solve-path reuse accounting. Preserve existing REST, gRPC, GraphQL, SDK and MCP operation names. |
