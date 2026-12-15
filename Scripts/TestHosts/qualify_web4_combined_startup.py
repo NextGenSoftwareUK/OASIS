@@ -12,17 +12,26 @@ from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_brows
 from owned_docker_resources import missing_resource
 
 
-def configuration(root, mongo, marker, profile='full'):
+def configuration(root, mongo, marker, profile='full', *, ui_matrix=False):
     if profile not in ('full', 'tron-api', 'maplibre', 'cql-api'):
         raise ValueError('Explicit known startup profile required.')
-    dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json').read_text(encoding='utf-8-sig'))
+    dna_root = root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA'
+    dna = json.loads((dna_root / 'Default/OASIS_DNA.json').read_text(encoding='utf-8-sig'))
     oasis = dna['OASIS']; storage = oasis['StorageProviders']
     oasis['HyperDriveMode'] = 'OASISHyperDrive2'
     for key in list(storage):
         if key.startswith('Auto') and isinstance(storage[key], bool): storage[key] = False
         if key.startswith('Auto') and isinstance(storage[key], str): storage[key] = 'MongoDBOASIS'
     storage['OASISProviderBootType'] = 'Warm'
-    storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
+    if ui_matrix:
+        # Use only the tracked development database name. The connection remains the owned CI container.
+        development = json.loads((dna_root / 'OASIS_DNA.Development.json').read_text(encoding='utf-8-sig'))
+        database = development['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
+        if not isinstance(database, str) or not database.strip():
+            raise RuntimeError('Development DNA must provide the MongoDB database name.')
+    else:
+        database = marker + '_avatars'
+    storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': database}
     hd = oasis['OASISHyperDriveConfig']
     for key in ['OfflineSyncEnabled','EnableHostedSync','EnableSyncHistoryCompaction','AutoFailoverEnabled','AutoReplicationEnabled','AutoLoadBalancingEnabled']: hd[key] = False
     for key in ['EnabledProviders','AutoFailoverProviders','AutoReplicationProviders','LoadBalancingProviders']: hd[key] = ['MongoDBOASIS']
@@ -7699,8 +7708,9 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
-            fixture_env=configuration(root,mongo_uri,marker,o.profile)
-            if os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true':
+            ui_matrix = os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+            fixture_env=configuration(root,mongo_uri,marker,o.profile,ui_matrix=ui_matrix)
+            if ui_matrix:
                 require_holon_storage(fixture_env, 'WEB4')
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
