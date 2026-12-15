@@ -167,6 +167,8 @@ The [backend CQL candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/9e
 
 The isolated [Orion settlement test](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49435280751) and [ZKsync OS validator test](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49435680118) are pending. They require the real native endpoint or chain engine and compare typed CQL and SQL over three exact public identities without an OASIS database. In the isolated production .NET/Jint host, all three reviewed Orion settlement IDs matched the generated SQL and public Ask prompt. A bounded live check through the production Orion client verified the newly staged third settlement against Ethereum finality and the indexed Exchange log. It matched block 19178692, log 157, and decoded the exact filled price 120228275. The full browser, Ask, private routing and replica gates still need their own receipts. Sandy (GPT)
 
+The repository’s visible Actions secret names were checked against the thirty named provider prerequisites. None of the listed missing credential names or a protected fixture-DNA secret was present in the repository-level inventory. This check accessed secret names only. Sandy (GPT)
+
 The retained typed browser record still needs an exact owned CI link for Azure Cosmos DB, the legacy AWS DynamoDB identity, Firebase Realtime Database, RavenDB, Upstash and Litestream. Existing native or local-browser results remain attached to their original scope in the provider sandbox status. Sandy (GPT)
 
 Upstash enhanced routing needs native managed access with the REST write synchronization token. [Required Actions credentials](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#managed-upstash-credentials-for-web4-cql-browser-routing). Sandy (GPT)
