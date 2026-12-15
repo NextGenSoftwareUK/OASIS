@@ -22,6 +22,8 @@ The refreshed candidates for [Connext](https://github.com/NextGenSoftwareUK/OASI
 
 The [legacy AWSOASIS candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/51e12730541c9e577af0dbad39a0d084ea72e0f3) uses the same routed private GUID through the typed CQL, SQL and real WEB6 Ask controls. The [SQL Server candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/513368c4b3264e9b9340f8956f545020ed0919e5) and legacy AWS each require the rendered operation ID to match the WEB4 receipt. All 28 focused tests for the [merged backend compiler](https://github.com/NextGenSoftwareUK/OASIS/commit/a3db85e545f7142ea8b0768522274ba6f156d1b6) passed with canonical scripts. These checks do not establish live provider qualification. Sandy (GPT)
 
+The [Nostr Ask API image](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49409772864) built successfully from WEB4 source `6d81e586eb`. The [Nostr browser candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/17ab357e70130fbf74fe56f1f71d7bc264cdc23a) still requires a compliant fixture and a real browser receipt for its three reviewed events. Sandy (GPT)
+
 ## Accepted browser evidence
 
 [Owned original-owner handoff CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49259532379/job/151549714816) opened the same private routed record in typed CQL, SQL and real WEB6 Ask. Each returned three exact physical copies across MongoDB, Neo4j and SQLite. The independent visitor saw zero private rows and was denied the owner controls. The same receipt verified replica delivery, failover and balanced reads on all three stores. Sandy (GPT)
