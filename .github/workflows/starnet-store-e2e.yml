@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/starnet-store-e2e.yml
       - Scripts/TestHosts/qualify_web4_combined_startup.py
+      - Scripts/TestHosts/Fixtures/starnet-smoke.cjs
   workflow_dispatch:
     inputs:
       starnet_revision:
@@ -21,9 +22,9 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '6f2f4c6980e885249c2253e99fe852c5f736a167' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'd6a62bb3a6040d5cccb46581c04ad719b4b532b1' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -168,6 +169,9 @@ jobs:
           for name in ('qualify_web4_combined_startup.py', 'owned_docker_resources.py',
                        'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
+          for name in ('starnet-smoke.cjs', 'startup-authentication.cjs'):
+              shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
+                              Path('OASIS/Scripts/TestHosts/Fixtures') / name)
           PY
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:

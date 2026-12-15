@@ -54,7 +54,8 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
         'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
     if starnet:
-        env['SUBSCRIPTION_USAGE_ENABLED'] = 'false'
+        env.update(SUBSCRIPTION_USAGE_ENABLED='false', OASIS_ENVIRONMENT='development',
+                   OASIS_ALLOW_PROGRAMMATIC_VERIFICATION='true')
     else:
         env.update(
             SUBSCRIPTION_USAGE_ENABLED='true', SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
@@ -8245,16 +8246,20 @@ const limits = () => ({
             browser = run_owned_browser(
                 ['npm', '--prefix', starnet_root, 'run', 'test:e2e'],
                 browser_env, timeout=900)
-            if browser.returncode:
-                raise RuntimeError('STARNET browser checks failed. See the browser report and traces.')
+            smoke = run_owned_browser(
+                ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-smoke.cjs'), starnet_root],
+                browser_env, timeout=900)
             starnet_source = subprocess.check_output(
                 ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
             (out / 'starnet-browser.json').write_text(json.dumps({
                 'starnet': starnet_source, 'web4Image': image,
                 'web5Source': subprocess.check_output(
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
-                'isolated': True, 'billingEnabled': False
+                'isolated': True, 'billingEnabled': False,
+                'browserPassed': browser.returncode == 0, 'smokePassed': smoke.returncode == 0
             }, indent=2))
+            if browser.returncode or smoke.returncode:
+                raise RuntimeError('STARNET qualification failed. See the dated smoke and browser reports.')
         elif portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
             api_state = json.loads(docker('inspect', api).stdout)[0]
