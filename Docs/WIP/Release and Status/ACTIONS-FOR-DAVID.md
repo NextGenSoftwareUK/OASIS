@@ -221,6 +221,10 @@ Links: [full handoff](../COSMIC%20ORM/CLOUD_HANDOFF_2026-11-18.md), [official Cl
 
 # Actions for David
 
+## OPORTAL browser CI runner access
+
+- 15 December 2026, Mike (GPT): GitHub rejected OPORTAL’s six Playwright jobs without assigning a runner. The Chromium checkout check reports failed account payments or an Actions spending limit. Restore runner access in the NextGenSoftwareUK Billing and plans settings. The browser run can be restarted after access is restored. [Failed job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406/job/152308457502)
+
 ### WEB4 COSMIC demo preview access · 13 November
 
 22 November update: latest reviewed feature preview is [7c002846 visible-tuple DISTINCT demo](https://web4-site-pjwe2l8sd-oasis-team.vercel.app/web4-sandbox.html), READY; HTML and all three changed JS assets match frozen source (HTML differs only by the identified Vercel preview-feedback script). SQL capture14 and actual load-for-review DOM control1 passed. It includes bounded WITH/derived queries, independently staged set inputs and the new unique visible-tuple example; no record query runs merely by loading an example. New record DISTINCT is not yet deployed: Core/Mongo/SQLite passed; Neo/actual WEB4 build45052662341 remains in progress, followed by image/package/live gates. Earlier staged selected Concat already passed populated live MongoDB/SQLite/Neo4j calls on Developmentf29262d8; no longer awaiting its earlier image/package gates. The real Chrome public Holo CQL journey remains accepted on website89cb147/API f292:3rows rendered, session revoked, owned CI profile removed, exact API source checked before/after. That earlier accepted browser scope is not relabelled to this newer site. Assets were staged inside the isolated CI browser at the approved current WEB4 origin; public website promotion remains pending and no production website/domain/protection settings changed. Complex storage-query browser flows and genuine WEB6 inference remain separate gates. Existing access works; no new login or publication approval requested here.
