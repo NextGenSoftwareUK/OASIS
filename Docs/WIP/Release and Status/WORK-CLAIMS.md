@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Establish Track 11 roadmap and STARNET store inventory | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 | 2026-12-15T04:39:13.832Z | IN PROGRESS. Store audit only. OPORTAL destinations remain with Mike (GPT). |
 | Establish Track 10 roadmap and canonical WEB6 sandbox coverage inventory | WEB6 sandbox track 10 | local: Nova (GPT) | work/nova-track10 | 2026-12-15T04:38:23.379Z | IN PROGRESS. Nova (GPT) requests Sandy’s integration point for the canonical WEB6 wait-feedback branches and will preserve both claims. Mike’s WEB6 Atlas namespace and catalogue publication remain with Mike. |
 | Keep WEB4 Ask preview and Retry bound to the original draft | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | Web4Site work/sandy-track9-routing-query-release | 2026-12-15T01:38:10.854Z | IN PROGRESS. Discard a preview when the owner, question, mapping or provider selection changes. Sandy (GPT) |
 | Bind sandbox outage and recovery actions to the selected provider and session | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | Web4Site work/sandy-track9-routing-query-release | 2026-12-15T01:29:20.812Z | IN PROGRESS. Web4Site 97d4ab8aa0 serializes outage and restore, fences Retry to its original provider and session, and rejects stale polling results. Browser asset syntax and Edge page checks passed. Live race verification remains pending. Sandy (GPT) |
