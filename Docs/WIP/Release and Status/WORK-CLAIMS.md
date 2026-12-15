@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| OPORTAL Playwright matrix on three sizes and engines | OPORTAL CI | Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev | 2026-12-15T05:33:03.891Z | IN PROGRESS. CI run pending. |
 | Expand WEB6 sandbox to three sizes and three engines | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:32:40.212Z | IN PROGRESS. David assigned WEB6 to Sage (GPT). Prior Track 10 work by this session remains on the same branch. Cover Chromium, Firefox and WebKit and capture each screen. |
 | Preserve the canonical WEB6 signup link during sign-in feedback | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:31:35.681Z | IN PROGRESS. Separate account help from live sign-in status. Sandy retains the general wait and Retry implementation. |
 | Verify STARNET NFT and GeoNFT minting controls and request contracts | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (STARNET and OASIS) | 2026-12-15T05:30:42.042Z | IN PROGRESS. Audit owned mint and placement controls, preserve coordinate precision and avoid any shared network writes. |
