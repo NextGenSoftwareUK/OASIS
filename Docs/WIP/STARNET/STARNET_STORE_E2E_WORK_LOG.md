@@ -195,3 +195,5 @@ Count a screen after its actions, layout, spacing, axe and visual comparisons pa
 - 2026-12-15. STARNET c7aa88ee7 expands independent API reads for the exact Park created by the browser. The SDK must read the draft through the versioned and nearby routes, and STAR must reject an out-of-range latitude. JavaScript syntax and diff checks passed. The workflow pins this revision.
 
 - 2026-12-15. The layout audit now reads the control gap and padding directly from the shared spacing tokens and fails at startup if any required token value changes. A local assertion confirmed the required token values. JavaScript syntax and diff checks passed.
+
+- 2026-12-15. Extracted the Playwright report from [the completed authentication-layout run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49490120718). It reported 147 passing and 600 unexpected executions out of 747, with zero skips or flaky passes. All nine executions were unexpected in several cases, including Store search, signup, Settings, Competition, and catalogue review. This is an earlier source revision and provides diagnostic counts only. Removed the temporary archive and extraction script.
