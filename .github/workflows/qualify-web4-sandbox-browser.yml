@@ -405,7 +405,7 @@ jobs:
           {
             printf "### WEB4 sandbox %s / %s / %s\n\n" "$REVIEW_SCENARIO" "$REVIEW_ENGINE" "$REVIEW_SIZE"
             printf "6/6 screen captures matched the approved Playwright baselines in this combination. Sandy (GPT)\n\n"
-            printf "Web4Site source commit `%s`.\n\n" "$site_commit"
+            printf "Web4Site source commit %s.\n\n" "$site_commit"
             printf "[WEB4 screenshot gallery](https://github.com/NextGenSoftwareUK/Web4Site/tree/%s/tests/e2e/gallery)\n" "$site_commit"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Clean up the owned ZKsync OS validator engine
