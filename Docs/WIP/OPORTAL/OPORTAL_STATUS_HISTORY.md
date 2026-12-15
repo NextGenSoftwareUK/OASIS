@@ -3,6 +3,11 @@
 
 
 
+
+## 15 December 2026 — Repository visual review and screen checklist
+
+Mike (GPT) added the OPORTAL screen groups to the master roadmap. The approved gallery and PNG baselines live in OPORTAL-JS. CI compares baselines without updating them and retains failed-run debug artifacts for 30 days. The reset-password screen passed Chromium layout and axe checks at three sizes. Missing approved baselines correctly failed the snapshot gate. **0/59 screens approved**. [Repository gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Browser CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49475025943)
+
 ## 15 December 2026 — Three-engine Playwright matrix
 
 Mike (GPT) pushed OPORTAL dev `b340b7a1dfa814df7d21f6bf93db3c33b29c1bba`. CI splits Chromium, Firefox, and WebKit, each at desktop 1440×900, iPad, and Pixel 7 sizes. Checkout tests use the dev WEB4 origin. CI retains review screenshots, including popup captures before close. The real dev sign-in passed the disabled button and Beaming in stage check locally. Firefox launch on the Windows workstation remains unverified. This is matrix infrastructure and existing coverage, with per-action and screenshot coverage still incomplete. [CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49472652938)
