@@ -161,6 +161,8 @@ Retained browser CI [48963336710](https://github.com/NextGenSoftwareUK/OASIS/act
 
 Some typed CQL links are marked Retained. Those runs are the accepted shipping-browser native and original-owner pairing journeys recorded in the [provider sandbox status](PROVIDER_CQL_AND_SANDBOX_STATUS.md). The shipping fixture ran native and paired queries through the typed CQL and federation endpoints. This links the original evidence without initiating new qualification runs. Sandy (GPT)
 
+The [composed AWS browser branch](https://github.com/NextGenSoftwareUK/OASIS/commit/ffad1914501630c267fdab9d26f1de33d6a79a9c) incorporates Development and retains the immutable API and browser pins. YAML and runner syntax passed. The AWS, Firebase, and Azure Cosmos same-record scenario still requires a manager-backed accounting and outbox runtime. The Cosmos-only and composed runners also generate a database named `oasis-sandy-track9-<uuid>` in `seed_owned_azure_cosmos`. That scenario is held until it can use an existing approved provider database from DNA. Sandy (GPT)
+
 The retained typed browser record still needs an exact owned CI link for Azure Cosmos DB, the legacy AWS DynamoDB identity, Firebase Realtime Database, RavenDB, Upstash and Litestream. Existing native or local-browser results remain attached to their original scope in the provider sandbox status. Sandy (GPT)
 
 Upstash enhanced routing needs native managed access with the REST write synchronization token. [Required Actions credentials](../Release%20and%20Status/ACTIONS-FOR-DAVID.md#managed-upstash-credentials-for-web4-cql-browser-routing). Sandy (GPT)
