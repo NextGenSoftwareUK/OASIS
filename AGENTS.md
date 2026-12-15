@@ -24,6 +24,7 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Mike | GPT | OPORTAL portal, breadth first |
 | Mira | GPT | Import and virtual mapping on every provider (track 4) |
 | Sandy | GPT | WEB4 CQL sandbox on every provider (track 9) |
+| Nova | GPT | Canonical WEB6 sandbox end-to-end audit and browser CI (track 10) |
 | Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
 
 The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
@@ -79,6 +80,10 @@ Any exception needs David's explicit approval with a very good reason, recorded 
 ## All scripts live in the OASIS repo's Scripts folder (GOLDEN RULE, David, 14 December 2026)
 
 Every script for OASIS (build, deploy, release, DNA and secret rotation, Railway, test hosts, migrations, maintenance) lives in the OASIS repo under `Scripts/`, in the subfolder for its area (for example `Scripts/DnaSync`, `Scripts/Sandbox`, `Scripts/TestHosts`). Never put scripts in OASISDocs or other docs repos, scratch or temp folders, work logs, or one-off locations. Before writing a script, look in `Scripts/` for an existing one to extend. Scripts never contain secrets: they read them from the environment, the DNA or hidden input.
+
+## Every UI is proven in a real browser on three sizes and three engines (David, 15 December 2026)
+
+Every website, portal, sandbox and app UI (OPORTAL, the WEB4, WEB6 and HoloNET sandboxes, STARNET, OChat and any other) has Playwright end-to-end tests that exercise every action on every screen against the real backend, and run in CI. Each test project runs at three sizes: desktop (1440x900), tablet (iPad) and phone (Pixel 7), on three engines: Chromium, Firefox and WebKit. Check that busy indicators and stage messages appear and buttons are disabled while an action waits. Take a screenshot of each screen at each size for a person to review. Test payments, email and wallets only in the provider's test mode with test accounts; never real money. A UI without these tests is incomplete.
 
 ## Root cause only — no hacks, fallbacks, or workarounds (all code)
 
