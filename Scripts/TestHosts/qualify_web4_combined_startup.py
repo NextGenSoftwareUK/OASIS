@@ -146,6 +146,17 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         sandbox_admission['routes'] += [{'method': verb, 'path': route, 'policy': dict(query, maximumProviderAttempts=16)}
             for verb, route in (('GET', connection_route), ('PUT', connection_route + '/matrix-owned-connection'),
                                 ('DELETE', connection_route + '/matrix-owned-connection'))]
+        product_route = '/api/native-data/MongoDBOASIS/sources/products'
+        sandbox_admission['routes'] += [
+            {'method': method, 'path': route, 'policy': dict(query, maximumProviderAttempts=limit)}
+            for method, route, limit in (
+                ('POST', '/api/sandbox/native-demo', 16),
+                ('GET', '/api/native-data/MongoDBOASIS/sources', 8),
+                ('PUT', product_route + '/mapping', 16),
+                ('POST', product_route + '/preview', 16),
+                ('POST', product_route + '/import', 32),
+            )
+        ]
         sandbox_admission['storageTariffs'] += [
             {'provider': 'MongoDBOASIS', 'operation': verb, 'costUsd': 0, 'catalogueVersion': catalogue}
             for verb in ('LoadAvatar', 'LoadAvatarDetail', 'SaveAvatarDetail')]
