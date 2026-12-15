@@ -7491,6 +7491,12 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
+    ui_matrix = os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+    if ui_matrix:
+        # Validate storage before starting any runner-owned provider or model.
+        preflight = configuration(root, 'mongodb://mongo:27017/?replicaSet=rs0', marker,
+                                  o.profile, ui_matrix=True)
+        require_holon_storage(preflight, 'WEB4')
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
@@ -7860,7 +7866,6 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
-            ui_matrix = os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
             fixture_env=configuration(root,mongo_uri,marker,o.profile,ui_matrix=ui_matrix)
             if ui_matrix:
                 require_holon_storage(fixture_env, 'WEB4')
