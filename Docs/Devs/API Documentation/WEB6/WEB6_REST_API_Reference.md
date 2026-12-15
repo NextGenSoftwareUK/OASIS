@@ -538,19 +538,19 @@ List or remove your linked chat identities.
 
 ### GET `/v1/holonic-braid/graph/{taskType}`
 
-Get the shared Mermaid reasoning graph for a task type, if one has been stored.
+Read the shared Mermaid reasoning graph for a task type. Inspection does not increment `timesReused`. The same read-only behavior applies to the gRPC graph query, the GraphQL `holonicBraidGraph` field and the `web6_braid_find_graph` MCP tool. A missing graph returns HTTP 404.
 
 **Response:**
 ```json
 {
   "result": {
-    "id": "graph-abc",
+    "id": "57c0a592-70cb-4404-af3d-58f66615b84e",
     "taskType": "architecture",
     "mermaidDiagram": "graph TD\n  A[Understand requirements]...",
     "generatedByModel": "gpt-4o",
-    "accuracyScore": 0.91,
+    "avgSolverAccuracy": 0.91,
     "version": 4,
-    "solverCount": 23
+    "timesReused": 23
   }
 }
 ```
@@ -996,7 +996,7 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `resolveDid(did)` | Resolve a W3C DID |
 | `externalMemoryProviders` | List configured external memory providers |
 | `fahrnBudgetEstimate(taskType, mode, agentCount)` | Cost/token estimate for a dispatch |
-| `holonicBraidGraph(taskType)` | Retrieve a cached Mermaid reasoning graph |
+| `holonicBraidGraph(taskType)` | Read the cached graph without incrementing reuse |
 | `earthHolon` | Get (or create) the root Earth holon |
 | `searchHolonMemory(holonId, query, topK)` | Keyword search within a holon (no AI provider call) |
 | `semanticSearchHolonMemory(holonId, query, topK, provider)` | Semantic search within a holon (one metered embedding call) |

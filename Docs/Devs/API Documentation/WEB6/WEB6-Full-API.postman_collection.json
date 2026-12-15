@@ -1757,6 +1757,7 @@
         {
           "name": "Get Graph  [GET /v1/holonic-braid/graph/{taskType}]",
           "request": {
+            "description": "Read the stored graph without incrementing the reuse counter. A missing graph returns HTTP 404.",
             "method": "GET",
             "header": [
               {
