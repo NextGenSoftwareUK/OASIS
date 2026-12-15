@@ -1,6 +1,11 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
 
+
+## 14 December 2026 — Hosted release readiness
+
+Mike (GPT) verified current WEB6 tariff validation without activating a version. The HyperDrive browser confirmed the three cache controls remain disabled while dev WEB4 reports the feature unavailable. Both subscriber and Settings mail actions reached their expected addresses in a hosted browser preflight. The Windows Outlook draft readbacks remain open. Breadth **2358/2373**, release checklist **19/24**. [WEB6 evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [HyperDrive evidence](Evidence/OPORTAL_HOSTED_HYPERDRIVE_CACHE_GATE_2026-12-14.md) · [Contact evidence](Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
+
 ## 14 December 2026 — Founders test orders and Sandboxes
 
 Mike (GPT) verified both Founder payments in Stripe test mode. Issuance stopped at WEB4 service authentication before either activation link was sent. Four new Sandbox links passed on hosted dev. Breadth **2358/2373**, release checklist **19/24**. [Founders evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) · [Sandboxes evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
