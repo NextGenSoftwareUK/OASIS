@@ -138,7 +138,7 @@ public sealed class CqlTextMiddleware
             ? compiler.RowSearchPrompt(sources, rowSearchProviders) : null;
         if (rowSearchProviders != null && rowScope == null)
             return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
-                "The selected providers are unavailable or share no searchable field.");
+                "The selected providers are unavailable, cannot federate, or share no searchable field.");
 
         var prompt = rowScope?.Prompt ?? (sources == null ? null : pointLookupProviders == null
             ? compiler.SystemPrompt(sources, only, mapping, publicExample)

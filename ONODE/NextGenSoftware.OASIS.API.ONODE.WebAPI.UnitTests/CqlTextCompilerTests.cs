@@ -17,8 +17,11 @@ public class CqlTextCompilerTests
         var providers = new[] { "MongoDBOASIS", "Neo4jOASIS" };
         var catalogue = System.Text.Json.JsonSerializer.Serialize(providers.Select(provider => new
         {
-            provider, available = true
+            provider, available = true, federationAvailable = true
         }));
+        var singleSourceOnly = catalogue.Replace("\"federationAvailable\":true", "\"federationAvailable\":false");
+        compiler.RowSearchPrompt(singleSourceOnly, providers).Should().BeNull();
+        compiler.RowSearchPrompt(singleSourceOnly, ["MongoDBOASIS"]).Should().NotBeNull();
         var scope = compiler.RowSearchPrompt(catalogue, providers);
         scope.Should().NotBeNull();
         scope.Value.Fields.Should().Equal("Id", "Name");
@@ -69,10 +72,12 @@ public class CqlTextCompilerTests
     {
         var providers = new[] { "MongoDBOASIS", "Neo4jOASIS" };
         const string sources = """
-            [{"provider":"MongoDBOASIS","available":true},
-             {"provider":"Neo4jOASIS","available":true},
+            [{"provider":"MongoDBOASIS","available":true,"federationAvailable":true},
+             {"provider":"Neo4jOASIS","available":true,"federationAvailable":true},
              {"provider":"SQLLiteDBOASIS","available":false}]
             """;
+        var unavailable = sources.Replace("\"federationAvailable\":true", "\"federationAvailable\":false");
+        compiler.PointLookupPrompt(unavailable, providers).Should().BeNull();
         var prompt = compiler.PointLookupPrompt(sources, providers);
         prompt.Should().Contain("MongoDBOASIS, Neo4jOASIS").And.NotContain("UNION").And.NotContain("SQLLiteDBOASIS");
         compiler.PointLookupPrompt(sources, ["MongoDBOASIS", "SQLLiteDBOASIS"]).Should().BeNull();
@@ -272,9 +277,9 @@ public class CqlTextCompilerTests
         var privateId = Guid.Parse("1b216cb4-9d2a-4594-b08d-a12de58db311");
         string[] providers = ["MongoDBOASIS", "Neo4jOASIS", "SQLLiteDBOASIS", provider];
         var sharedSources = """
-            [{"provider":"MongoDBOASIS","available":true},
-             {"provider":"Neo4jOASIS","available":true},
-             {"provider":"SQLLiteDBOASIS","available":true},
+            [{"provider":"MongoDBOASIS","available":true,"federationAvailable":true},
+             {"provider":"Neo4jOASIS","available":true,"federationAvailable":true},
+             {"provider":"SQLLiteDBOASIS","available":true,"federationAvailable":true},
             """ + source[1..];
         compiler.PointLookupPrompt(sharedSources, providers, privateId).Should()
             .Contain($"WHERE Id = '{privateId:D}' LIMIT {providers.Length}").And.NotContain(id);

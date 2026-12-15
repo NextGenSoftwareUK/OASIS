@@ -94,7 +94,7 @@ public sealed class CqlTextCompiler
   const profiles = CqlText.discoverKeyProfiles(sources);
   const fields = providers.map(provider => {
     const source = sources.find(source => source.provider === provider && source.available);
-    if (!source) return [];
+    if (!source || (providers.length > 1 && !source.federationAvailable)) return [];
     if (stored.has(provider)) return ['Id', 'Name'];
     if (provider === 'SQLServerDBOASIS' || profiles[provider]?.scalar === 'Guid') return ['Id'];
     const example = source.examples?.find(example => example.available !== false &&
@@ -161,7 +161,7 @@ public sealed class CqlTextCompiler
   const providers = JSON.parse(pointProvidersJson);
   const profiles = CqlText.discoverKeyProfiles(sources);
   const stored = new Set(['MongoDBOASIS', 'Neo4jOASIS', 'SQLLiteDBOASIS', 'SQLServerDBOASIS']);
-  if (!providers.every(provider => sources.some(source => source.provider === provider && source.available)
+  if (!providers.every(provider => sources.some(source => source.provider === provider && source.available && source.federationAvailable)
       && (stored.has(provider) || profiles[provider]?.scalar === 'Guid'))) return null;
   return CqlAsk.pointLookupInstructions(providers, typeof pointLookupId === 'string' ? pointLookupId : undefined);
 })()";
