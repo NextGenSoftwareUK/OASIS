@@ -173,3 +173,5 @@ Count a screen after its actions, layout, spacing, axe and visual comparisons pa
 - 2026-12-15. STARNET 876bd33c9 adds Parks Mine and version-history waiting assertions, reopens the exact owned draft, and checks published version history through an independent STAR SDK read. JavaScript syntax and diff checks passed. The isolated workflow now pins this revision.
 
 - 2026-12-15. STAR ODK d8dc036d8 routes Park search through the persisted catalogue and retains the existing boolean response payload for delete. STARNET ac2a1ce83 independently checks that the search returns the exact published Park ID and name. JavaScript syntax and diff checks passed. The isolated workflow pins both revisions.
+
+- 2026-12-15. STARNET 7a74abcc5 checks anonymous reads of the exact Park before publication, after publication, and after unpublication. The browser test requires 404 for the draft, 200 with the same ID for the published Park, and 404 after unpublication. JavaScript syntax and diff checks passed. The isolated workflow pins this revision.
