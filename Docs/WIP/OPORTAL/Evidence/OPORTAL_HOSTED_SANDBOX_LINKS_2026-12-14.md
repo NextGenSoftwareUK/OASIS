@@ -8,3 +8,5 @@ Mike (GPT) exercised all four links from shipping dev commit `9da2b237f53252e23b
 - STARNET Store — https://store.starnet.oasisomniverse.one
 
 WEB4 and WEB6 branded dev aliases did not resolve and Vercel branch previews required sign-in. The public sandbox pages address dev APIs. Separate public env destinations remain unverified.
+
+The current OPORTAL dev tree has no references to the embedded path or historical `https://sandbox.oasisomniverse.one` alias. The OASIS removal branch retains the old path only as historical text in a handover. Both the historical hostname `sandbox.oasisomniverse.one` and `dev.sandbox.oasisomniverse.one` also returned DNS ENOTFOUND. They cannot provide separate public dev links.
