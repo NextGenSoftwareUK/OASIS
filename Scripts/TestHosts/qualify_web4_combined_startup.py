@@ -147,11 +147,16 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
             for verb, route in (('GET', connection_route), ('PUT', connection_route + '/matrix-owned-connection'),
                                 ('DELETE', connection_route + '/matrix-owned-connection'))]
         product_route = '/api/native-data/MongoDBOASIS/sources/products'
+        loyalty_label = oasis['Sandbox']['DemoNeo4jLabel']
         sandbox_admission['routes'] += [
             {'method': method, 'path': route, 'policy': dict(query, maximumProviderAttempts=limit)}
             for method, route, limit in (
                 ('POST', '/api/sandbox/native-demo', 16),
                 ('GET', '/api/native-data/MongoDBOASIS/sources', 8),
+                ('GET', '/api/native-data/SQLLiteDBOASIS/sources', 8),
+                ('GET', '/api/native-data/Neo4jOASIS/sources', 8),
+                ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/preview', 16),
+                ('POST', f'/api/native-data/Neo4jOASIS/sources/{loyalty_label}/preview', 16),
                 ('PUT', product_route + '/mapping', 16),
                 ('POST', product_route + '/preview', 16),
                 ('POST', product_route + '/import', 32),
