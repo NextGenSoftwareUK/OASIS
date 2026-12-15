@@ -186,11 +186,21 @@ jobs:
           NATIVE_SQL: ${{ inputs.native_sql && 'true' || 'false' }}
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
+          NATIVE_ASK_WEB6_DIGEST: ${{ inputs.ask_web6_digest }}
         run: |
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == core-stores ) && "$ROUTING_COPY" == false ]]
+            case "$ROUTING_SCENARIO" in
+              mapbox-export|infura-community|orion-settlements|zksync-os)
+                [[ "$ROUTING_COPY" == true && "$NATIVE_SQL" == true ]]
+                [[ "$NATIVE_ASK_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+                ;;
+              postgres-search-federation|core-stores)
+                [[ "$ROUTING_COPY" == false ]]
+                ;;
+              *) exit 1 ;;
+            esac
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]

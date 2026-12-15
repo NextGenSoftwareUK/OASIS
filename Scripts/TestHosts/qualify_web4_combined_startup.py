@@ -8365,6 +8365,22 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if ask_browser and os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') != 'true':
+                    ask = provider_proof['publicAsk']
+                    profile = profiles_by_provider[provider]
+                    field = 'Id' if profile['metadataKey'] is None else 'metadata.' + profile['metadataKey']
+                    keys = ask['keys']
+                    assert isinstance(keys, list) and 1 <= len(keys) <= 3
+                    assert all(isinstance(key, str) for key in keys)
+                    assert keys == sorted(set(keys)) and set(keys) <= set(profile['keys'])
+                    if provider == 'MapboxOASIS':
+                        assert keys == sorted(profile['keys'])
+                    tokens = ask['warmPromptTokens']
+                    assert type(tokens) is int and tokens > 0
+                    expected_public['publicAsk'] = {
+                        'source': provider, 'field': field, 'rows': len(keys), 'keys': keys,
+                        'warmPromptTokens': tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                    }
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
                     validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
