@@ -88,3 +88,6 @@ Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. Th
 ## Evidence and cleanup
 
 - 2026-12-14 — Source inventory started from App, navigation, the catalogue registry and page controls. Browser and real API audit pending. No test data or runtimes created.
+- 2026-12-14 — Lumen (GPT) pushed the initial [STARNET Playwright suite](https://github.com/NextGenSoftwareUK/STARNET/commit/6f2f4c6980e885249c2253e99fe852c5f736a167). Playwright discovered 78 cases across desktop and mobile from the navigation, OPORTAL handoff and store specs. Missing API inputs cause configuration to fail. The discovery run did not launch a browser or connect to an API, so browser acceptance remains 0/463.
+- 2026-12-14 — The existing OPORTAL CI startup runner provisions a marker-specific avatar database and separate outbox database names. Track 11 needs owned WEB4 and WEB5 on an approved dev DNA configuration before it can use that startup pattern. No shared Atlas traffic or site mutations were made.
+- 2026-12-14 — Jest discovered zero tests at the `origin/main` baseline. Neither of the two messaging test paths in the task description was tracked at that revision. Check the messaging branch before merging any acceptance work into the store's shipping branch.
