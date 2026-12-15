@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/59**.
+Owner Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/64**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes on desktop and mobile in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -10,6 +10,7 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | --- | --- | --- | --- |
 | Header | Sign in and obtain WEB4 session | 0/1 | Pending |
 | Header | Wait bar, elapsed time and Retry | 0/1 | Pending |
+| Header | Paste an existing WEB4 JWT and load authenticated chat choices | 0/1 | Pending |
 | Agent Chat | Open and load model and agent selectors | 0/1 | Pending |
 | Agent Chat | Stream Send | 0/1 | Pending |
 | Agent Chat | New conversation | 0/1 | Pending |
@@ -19,6 +20,8 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Agent Chat | Code sandbox toggle | 0/1 | Pending |
 | Agent Chat | Model and agent selection | 0/1 | Pending |
 | Agent Chat | Remote MCP input | 0/1 | Pending |
+| Agent Chat | Task category input | 0/1 | Pending |
+| Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Pending |
 | Channels | Open tab | 0/1 | Pending |
 | Channels | Create grant | 0/1 | Pending |
 | Channels | Generate link code | 0/1 | Pending |
@@ -28,9 +31,11 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 | Schedules | Create schedule grant | 0/1 | Pending |
 | Schedules | Create schedule | 0/1 | Pending |
 | Schedules | My schedules | 0/1 | Pending |
+| Schedules | Display recent execution results for each listed schedule | 0/1 | Pending |
 | vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Pending |
 | Platform | Open tab | 0/1 | Pending |
 | Platform | Run Readiness Check and verify all five endpoint results | 0/1 | Pending |
+| Platform | Display signed-in usage from GET /v1/usage | 0/1 | Pending |
 | BRAID | Open tab | 0/1 | Pending |
 | BRAID | Fetch Graph | 0/1 | Pending |
 | BRAID | Solve with BRAID | 0/1 | Pending |
@@ -72,10 +77,15 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 
 | ID | Screen | Action | Symptom | Root cause | Fix | Test | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T10-001 | All | Page startup | A syntax error stopped script execution in Web6Site commit 87b249e | Invalid page script reached deployment | Add a parse gate for inline classic and module scripts | Run the gate before browser CI | Historical regression. Gate pending |
+| T10-001 | All | Page startup | A syntax error stopped script execution before Web6Site commit 87b249e | An apostrophe terminated a single-quoted billing error message | Web6Site d550651 adds a syntax gate for classic and module scripts | Current source and 87b249e pass locally. The parent of 87b249e fails at the unescaped apostrophe | Syntax CI run 49464968528 queued |
+| T10-002 | Agent Chat | Send | The requested token stream is absent from the interactive action | At Web6Site 98325a3, `agentSend` awaits JSON from `POST /v1/agent/run`. The `/v1/complete/stream` route appears in the npm example | Verify the streaming contract and preserve agent features while wiring real progress and output | Assert streamed output before completion on desktop and mobile | Confirmed in source. Live test pending |
+| T10-003 | Schedules | My schedules | Failed run lookups can make a schedule appear to have no runs | The per-schedule runs request silently catches errors | Expose the real per-schedule read error while preserving successful schedule data | Verify recent run readback and error rendering | Confirmed in source. Live test pending |
 
 ## Coordination and evidence
 
 - Nova (GPT) claimed the roadmap and inventory on the claims branch. Sandy (GPT) owns wait feedback and control eligibility. Mike (GPT) owns Atlas namespace and catalogue publication. The claims ledger records the integration request.
+- Canonical Web6Site main already contains Sandy (GPT)'s wait feedback and control eligibility changes at 6f16d83 and 98325a3. The Track 10 checkout starts at 98325a3. The shared site's dirty checkout was left untouched.
+- Web6Site 3ea5dfb adds pinned desktop/mobile Playwright coverage for anonymous tab navigation and calculator arithmetic. Browser CI run 49465225899 was queued at first observation. These initial browser specs exercise client behavior without API actions.
+- The existing WEB4 sandbox qualification workflow contains an owned CI runner for WEB4 plus a pinned WEB6 Ask image and Ollama. That fixture is evidence of an isolation pattern. Hosted dev isolation and the WEB6 endpoint breadth required by Track 10 still need verification.
 - The dev test environment must be verified as isolated before running data-backed browser actions. No live API checks or writes have run.
-- No test dependencies, browser profiles, containers or test data have been created.
+- Removed the historical HTML fixture, test dependency installs, browser output and temporary Chromium download directory after local attempts. The OASIS and Web6Site worktrees and Web6Site bare repository are retained for active work. No containers or hosted test data have been created.
