@@ -53,7 +53,6 @@ WORKDIR /app
 COPY --from=provider_node /usr/local/bin/node /usr/local/bin/node
 RUN node --version
 COPY --from=build /app/publish .
-COPY --from=build /src/Oportal-DevPortal/sandbox/index.html ./wwwroot/index.html
 COPY Docker/entrypoint.web6.sh /entrypoint.sh
 RUN sed -i 's/\r//' /entrypoint.sh && chmod +x /entrypoint.sh
 

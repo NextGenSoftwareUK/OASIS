@@ -19,8 +19,8 @@ SERVICES = [
     (1, "WEB5 STAR API (STARNET)", "https://dev.api.starnet.oasisomniverse.one/api/Health"),
     (3, "OPORTAL", "https://dev.oportal.oasisomniverse.one"),
     (5, "WEB4 API", "https://dev.api.web4.oasisomniverse.one/swagger/index.html"),
-    (5, "WEB4 sandbox page", "https://sandbox.web4.oasisomniverse.one"),
-    (6, "WEB6 sandbox page", "https://sandbox.web6.oasisomniverse.one"),
+    (5, "WEB4 sandbox page", "https://web4.oasisomniverse.one/web4-sandbox.html"),
+    (6, "WEB6 sandbox page", "https://web6.oasisomniverse.one/web6-sandbox.html"),
     (6, "WEB6 API", "https://dev.api.web6.oasisomniverse.one/v1/health"),
     (7, "HoloNET sandbox page", "https://sandbox.holonet.oasisomniverse.one"),
     # The page above is static; dev WEB4 runs the sandbox behind it. Asking for the status does not start the conductor.

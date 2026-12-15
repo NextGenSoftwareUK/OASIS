@@ -43,7 +43,7 @@ This document serves as a comprehensive index of all Wiki documentation availabl
 - **[WEB6 REST API Reference](API%20Documentation/WEB6/WEB6_REST_API_Reference.md)** — Full reference for all 123 REST endpoints
 - **[WEB6 MCP Tool Reference](API%20Documentation/WEB6/WEB6_MCP_Tool_Reference.md)** — Full reference for all 531 MCP tools
 - **[WEB6 User Guide](API%20Documentation/WEB6/WEB6_User_Guide.md)** — Getting started, common workflows, environment setup
-- **[OASIS Sandbox](https://sandbox.oasisomniverse.one)** — Try WEB4 / WEB5 / WEB6 live without installing anything
+- **[Developer Portal](https://oportal.oasisomniverse.one/devportal)** — The Sandboxes section links to the standalone WEB4, WEB6, HoloNET, and STARNET sites
 
 ### STAR ODK (Web5)
 - **[STAR ODK Overview](https://github.com/NextGenSoftwareUK/Our-World-OASIS-API-HoloNET-HoloUnity-And-.NET-HDK/wiki/STAR-ODK-Overview)** - STAR ODK introduction
