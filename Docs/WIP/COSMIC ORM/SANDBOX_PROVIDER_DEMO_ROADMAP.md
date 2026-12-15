@@ -251,6 +251,10 @@ The pending [Litestream bound-replica branch](https://github.com/NextGenSoftware
 
 The pending [RavenDB candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/adf97fa2e5d0ba2ec02fa9b5ee9889ff48a7dc54) writes binding, lineage and receipt records as native documents under `OasisReplicaBindings/`, `OasisReplicaHeads/` and `OasisReplicaReceipts/`. The pending [Upstash candidate](https://github.com/NextGenSoftwareUK/OASIS/commit/589be42c08a01bd213d3f272fce866326e028af2) writes equivalent native keys under `replica/store-identity`, `replica/head/` and `replica/receipt/` within its existing key prefix. These metadata writes are outside the holon model. Hold work on both persistence paths for the holon migration. The replacement must retain the existing atomicity and match the original owner, exact source, revision and operation receipt on replay. Sandy (GPT)
 
+### Routing evidence by provider role
+
+Of the 176 roster identities with a visible browser routing receipt, 6 used the named provider as an actual routing target and 170 routed an original-owner snapshot through sandbox stores. MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS, SQLServerDBOASIS, OracleDBOASIS and DynamoDBOASIS are the six native routing targets. Four of the six also have separate SQL and Ask receipts. The same-record owner-private journey remains verified for MongoDBOASIS, Neo4jOASIS and SQLLiteDBOASIS only. Sandy (GPT) [Provider-level receipts](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md)
+
 ## Remaining 30 Track 9 provider qualifications
 
 The published historical scope is **196/226 verified**. These 30 entries have named prerequisites. New provider credit requires the exact owned CI evidence recorded in the Sandy ledger. Sandy (GPT)
