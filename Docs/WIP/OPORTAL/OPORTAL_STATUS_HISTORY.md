@@ -1,5 +1,11 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 15 December 2026 — Standalone account and Developer Portal matrix checks
+
+Mike (GPT) ran local checkout tests using Chromium, Firefox and WebKit at desktop, iPad and Pixel 7 sizes. WEB4 rejected the synthetic email verification token and showed the correct waiting state in 9/9 combinations. The Developer Portal’s four Sandboxes destinations opened their published pages in 36/36 link checks, and both training PDFs opened in 18/18 checks. The Developer Portal layout passed in all nine combinations after the framework table reflow. Firefox axe still reports missing landmarks and headings inside the third-party YouTube documents. The current approved gallery count remains **0/59**. [Developer Portal layout](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/883c7bb) · [Provider Health changes](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/387685f8d1d4fa39a32b17fa1835a839fdb82089) · [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html)
+
+Provider Health issued all seven dev probes in each of the nine combinations. WEB4 returned a healthy result for manual and automatic refresh. The test verified the pending indicator, disabled manual button, polling toggle and dismissal. The popup passed layout and axe in all nine combinations and still needs screenshot approval. GitHub refused the current jobs before they started. [Runner annotation](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49486014984/job/152340799799)
+
 ## 15 December 2026 — GitHub Actions runner access
 
 The latest OPORTAL Playwright run ended before a runner started any test. GitHub flagged account payment or Actions spending limits. Local coverage can continue while the owner action is open. The approved gallery remains at **0/59**. Founders dev now returns the correct local checkout origin on preflight for the activation endpoint. [OPORTAL CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders change](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
