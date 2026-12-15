@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Fix WEB6 sandbox favicon request on page startup | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:47:02.141Z | IN PROGRESS. Strict real-browser startup exposed a 404 for the implicit favicon. |
 | Build browser CI harness and initial cross-tab journeys | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:41:44.331Z | IN PROGRESS. Start desktop/mobile Playwright browser coverage, error handling, JSON and retained failure diagnostics. Coordinate isolated WEB4 and WEB6 fixtures separately. |
 | Establish isolated real-API Playwright CI for the STARNET store | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (OASIS and STARNET) | 2026-12-15T04:41:14.189Z | IN PROGRESS. Start with startup isolation, authentication and store navigation. |
 | Gate canonical WEB6 sandbox script parsing in CI | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:40:01.656Z | IN PROGRESS. Web6Site d550651 passes current local source and fails the broken parent of 87b249e as expected. Syntax CI queued. |
