@@ -90,7 +90,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             string? email = null,
             string? username = null)
         {
-            var loadResult = await AvatarManager.LoadAvatarAsync(id);
+            // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
+            var loadResult = await AvatarManager.LoadAvatarAsync(id, false, false);
             if (loadResult.IsError || loadResult.Result == null)
                 return null;
             var avatar = loadResult.Result;
