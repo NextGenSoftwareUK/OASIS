@@ -40,9 +40,11 @@ function verifyOwnedAvatar(username, avatarId) {
   }
 }
 
-function verifyBrowserReport(report) {
+function verifyBrowserReport(report, requiredScreens) {
   const projects = ['chromium', 'firefox', 'webkit'].flatMap((engine) =>
     ['desktop', 'tablet', 'phone'].map((viewport) => engine + '-' + viewport)).sort();
+  if (!requiredScreens.size) throw new Error('Required STARNET screenshot inventory is empty.');
+  const capturedScreens = new Map(projects.map((project) => [project, new Set()]));
   if (report.errors.length || report.stats.unexpected || report.stats.flaky || report.stats.skipped) {
     throw new Error('Playwright reported a browser error, failure, retry recovery or skip.');
   }
@@ -59,6 +61,11 @@ function verifyBrowserReport(report) {
             test.results.length !== 1 || test.results[0].status !== 'passed') {
           throw new Error('A STARNET browser case did not pass on its first execution.');
         }
+        for (const attachment of test.results[0].attachments ?? []) {
+          if (attachment.contentType === 'image/png' && attachment.path && attachment.name.startsWith('screen-')) {
+            capturedScreens.get(test.projectName).add(attachment.name.slice('screen-'.length));
+          }
+        }
         checks++;
       }
     }
@@ -69,6 +76,12 @@ function verifyBrowserReport(report) {
   const checks = report.suites.reduce((count, suite) => count + verifySuite(suite), 0);
   if (!checks || checks !== report.stats.expected) {
     throw new Error('The STARNET browser report does not account for all passing executions.');
+  }
+  for (const project of projects) {
+    const missing = [...requiredScreens].filter((screen) => !capturedScreens.get(project).has(screen));
+    if (missing.length) {
+      throw new Error('Missing screenshot evidence for ' + project + ': ' + missing.join(', '));
+    }
   }
   return checks;
 }
@@ -113,7 +126,8 @@ async function main() {
   if (check === 'browser') {
     stage = 'verify full STARNET Playwright execution';
     const reportPath = path.join(checkout, 'tests', 'e2e', 'test-results', 'report.json');
-    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')));
+    const { requiredScreens } = require(path.resolve(checkout, 'tests', 'e2e', 'review-inventory.cjs'));
+    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens);
     console.log(`Verified ${checks} passing STARNET browser executions across all nine projects.`);
   }
 }
