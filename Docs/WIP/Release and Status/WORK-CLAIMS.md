@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Move WEB6 schedules and run history to native holon storage | WEB6 sandbox track 10 | local: Sage (GPT) | WEB6 work/nova-track10 | 2026-12-15T06:08:16.535Z | IN PROGRESS. Replace direct collection access while preserving ownership, audit history and atomic worker leases. |
 | App authentication and onboarding | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.341Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
 | App avatar and main menu | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
 | App map, places and GeoNFT actions | Track 12 Our World | local: Gaia (GPT) | work/gaia-track12 | 2026-12-15T06:04:25.354Z | IN PROGRESS. Inventory and qualifying CI evidence pending. |
