@@ -6,6 +6,10 @@
 
 The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
 
+### Existing SQL Server fixture for the four-store private browser journey
+
+Identify an existing approved nonproduction SQL Server database on which the Track 9 runner may save, read, replicate and remove its own temporary holons. Use the existing `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` entry in the protected fixture DNA. The login should be scoped to the approved fixture and the provider’s holon storage. The workflow must use that configured provider through the Data API. Its current SQL setup creates databases and elevated logins and is on hold. The separate WEB4 accounting and outbox migration remains a fixture dependency. Sandy (GPT)
+
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
 **David action complete, 13 December 2026.** Railway access is working and David approved the bounded dev Atlas catalogue publish. WEB6 validated the candidate, then Atlas returned Mongo command code 8000 during write observation. Refresh confirmed the original catalogue stayed active. Mike (GPT) is qualifying the command-name diagnostic before rollout. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
