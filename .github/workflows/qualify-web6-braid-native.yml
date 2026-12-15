@@ -48,16 +48,16 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.404'
-      - name: Test persisted graph reuse on the native LocalFile provider
+      - name: Test native graph reuse and complete context insertion
         working-directory: OASIS
         run: >
           dotnet test WEB6/NextGenSoftware.OASIS.Web6.Core.UnitTests/NextGenSoftware.OASIS.Web6.Core.UnitTests.csproj
-          --filter FullyQualifiedName~HolonicBraidGraphLookupTests
+          --filter "FullyQualifiedName~HolonicBraidGraphLookupTests|FullyQualifiedName~BraidContextInjectionTests"
           --logger "trx;LogFileName=braid-lookup.trx"
           --results-directory "$RUNNER_TEMP/braid-results"
           -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Require a passing BRAID result
-        run: grep -Eq 'executed="1" passed="1" failed="0"' "$RUNNER_TEMP/braid-results/braid-lookup.trx"
+        run: grep -Eq 'executed="4" passed="4" failed="0"' "$RUNNER_TEMP/braid-results/braid-lookup.trx"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
