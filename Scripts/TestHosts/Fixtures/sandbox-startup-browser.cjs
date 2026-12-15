@@ -633,7 +633,7 @@ async function run(tls) {
         }
       };
 
-      const usesHandoff = provider === 'AWSOASIS';
+      const usesHandoff = ['AWSOASIS', 'FirebaseOASIS', 'AzureCosmosDBOASIS'].includes(provider);
       if (usesHandoff) {
         const { page } = owner;
         await page.getByRole('tab', { name: 'Failover & Replication' }).click();
