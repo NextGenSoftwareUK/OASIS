@@ -127,3 +127,10 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - Still staging/prod short of the full key set: staging ~93 keys, production ~113-120 keys (dry run 15 Dec). Writes
   wait for the Tech Lead's hold on production and a go-ahead for staging.
 - Stopped at the 88% usage ceiling (15 Dec). Open: merge #640, #648, #650, #653 when green; docs to master at release.
+- 15 Dec (full key set on staging, started at David's word, then paused by him "till we get more tokens"): staging WEB5
+  written with the full set (+94 keys, 2 parts, read back OK) and redeploy requested; the new deployment was still
+  queued, so WEB5 health after the change is NOT yet confirmed (the 200 seen was the previous deployment). Rollback
+  source for WEB5: scratchpad stg2 backup (left in place until WEB5 is confirmed healthy, then delete).
+  Not done: staging WEB6-WEB10 (same command, one service at a time, check health between); staging WEB4 and
+  production WEB4 must wait for a master build that includes #618 (staging/prod build from master, which lacks it) or
+  they crash-loop on two parts; production is on the Tech Lead's hold (new Atlas user cannot reach billing/outbox).
