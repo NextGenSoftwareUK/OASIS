@@ -1926,6 +1926,8 @@ Status: code work continues without these; only David can do them.
 
 ## Infura native WEB4 CQL access after the IPFS sunset
 
+15 December 2026 UTC. The bounded ethers community route returned all three reviewed Ethereum headers in [native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49488150180), and its [commit-only WEB4 image](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49490578539) built successfully. The dedicated credential request below covers stable authorized quota for hosted use. The retired IPFS scope still requires a roster decision. Sandy (GPT)
+
 **Credential setup.** In the Infura dashboard, create a dedicated test project enabled for Ethereum mainnet reads. Store its project key and API secret as `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected OASIS GitHub Actions settings for the Track 9 workflow. Keep both values out of the ledger and workflow inputs. Sandy (GPT)
 
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
