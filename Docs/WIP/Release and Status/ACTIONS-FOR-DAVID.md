@@ -221,6 +221,8 @@ Not blocking: CI verifies the same things, later.
 
 ## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
 
+- 15 December 2026, Mike (GPT): GitHub rejected OPORTAL’s six Playwright jobs without assigning a runner. The Chromium checkout check reports failed account payments or an Actions spending limit. Restore runner access in the NextGenSoftwareUK Billing and plans settings. The browser run can be restarted after access is restored. [Failed job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406/job/152308457502)
+
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
 Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, fix the failed payment or raise the Actions spending limit, then tell the Tech Lead so the checks can be re-run.

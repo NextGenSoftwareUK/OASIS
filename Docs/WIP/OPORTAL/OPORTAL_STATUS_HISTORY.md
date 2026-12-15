@@ -1,5 +1,9 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+## 15 December 2026 — GitHub Actions runner access
+
+The latest OPORTAL Playwright run ended before a runner started any test. GitHub flagged account payment or Actions spending limits. Local coverage can continue while the owner action is open. The approved gallery remains at **0/59**. Founders dev now returns the correct local checkout origin on preflight for the activation endpoint. [OPORTAL CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders change](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
+
 ## 15 December 2026 — Password screens and Founders dev activation
 
 Mike (GPT) repaired reset and activation layout and accessibility, and verified the password controls locally in Chromium at all three sizes (6/6). The hosted dev activation error flow passed all three Chromium sizes against the real Founders API, including visible progress, a disabled submit button, and the invalid-key response. Successful activation and expired-link resend remain open. A separate Founders checkout fix addresses a real dev CORS mismatch. Screenshot review and complete action verification remain open for **0/59 screens approved**. [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Portal CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders fix](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
