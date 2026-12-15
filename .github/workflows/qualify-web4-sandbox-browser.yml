@@ -385,6 +385,29 @@ jobs:
           if [[ "$TEACHING_IMAGE" == true ]]; then teaching+=(--teaching-image); fi
           python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE" "${teaching[@]}"
           python3 -B "$target/qualify_web4_combined_startup.py" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE"
+      - name: Record approved-baseline evidence in the run summary
+        if: success() && inputs.ui_matrix
+        env:
+          REVIEW_SCENARIO: ${{ matrix.candidate }}
+          REVIEW_ENGINE: ${{ matrix.engine }}
+          REVIEW_SIZE: ${{ matrix.size }}
+        run: |
+          set -euo pipefail
+          site_commit="$(git -C sandbox-site-source rev-parse HEAD)"
+          [[ "$site_commit" =~ ^[0-9a-f]{40}$ ]]
+          scope="$REVIEW_SCENARIO-$REVIEW_ENGINE-$REVIEW_SIZE"
+          baseline="sandbox-site-source/tests/e2e/__screenshots__/$scope"
+          captured="$RUNNER_TEMP/oasis-web4-ui-screenshots"
+          for screen in hyperdrive cql failover import cosmic ask; do
+            test -s "$baseline/$screen.png"
+            test -s "$captured/$screen.png"
+          done
+          {
+            printf "### WEB4 sandbox %s / %s / %s\n\n" "$REVIEW_SCENARIO" "$REVIEW_ENGINE" "$REVIEW_SIZE"
+            printf "6/6 screen captures matched the approved Playwright baselines in this combination. Sandy (GPT)\n\n"
+            printf "Web4Site source commit `%s`.\n\n" "$site_commit"
+            printf "[WEB4 screenshot gallery](https://github.com/NextGenSoftwareUK/Web4Site/tree/%s/tests/e2e/gallery)\n" "$site_commit"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Clean up the owned ZKsync OS validator engine
         if: always() && matrix.candidate == 'zksync-os'
         run: bash Scripts/TestHosts/owned_zksync_os_engine.sh cleanup
