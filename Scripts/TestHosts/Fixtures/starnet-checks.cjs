@@ -126,6 +126,7 @@ async function main() {
       env: {
         ...process.env, ...reader, WEB4_HOST: web4, STAR_HOST: star,
         OASIS_USER: username, OASIS_PASS: password, OASIS_STARTUP_AVATAR_ID: avatar.id,
+        OASIS_STARNET_SIGNUP_VERIFIER: __filename,
       },
       stdio: 'inherit',
     });
@@ -144,7 +145,7 @@ async function main() {
   }
 }
 
-module.exports = { verifyBrowserReport };
+module.exports = { verifyBrowserReport, verifyOwnedAvatar };
 
 if (require.main === module) main().catch(async (error) => {
   missingScreens = error.missingScreens;
