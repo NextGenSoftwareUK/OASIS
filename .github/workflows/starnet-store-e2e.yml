@@ -1,0 +1,216 @@
+name: STARNET store real API browser tests
+
+on:
+  push:
+    branches: [work/lumen-track11]
+    paths:
+      - .github/workflows/starnet-store-e2e.yml
+      - Scripts/TestHosts/qualify_web4_combined_startup.py
+  workflow_dispatch:
+    inputs:
+      starnet_revision:
+        description: Exact STARNET commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+  actions: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STARNET_REVISION: ${{ inputs.starnet_revision || '6f2f4c6980e885249c2253e99fe852c5f736a167' }}
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: control
+          persist-credentials: false
+      - name: Resolve immutable checkout and WEB4 package pins
+        id: pins
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
+          receipt = json.loads(Path('control/Docs/WIP/OPORTAL/OPORTAL_WEB5_RECORDS_2026-11-28.json').read_text())
+          assert re.fullmatch(r'sha256:[a-f0-9]{64}', receipt['image'])
+          for key in ('source', 'imageSource', 'core', 'star'):
+              assert re.fullmatch(r'[a-f0-9]{40}', receipt[key])
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for key in ('source', 'imageSource', 'core', 'star', 'image', 'packageRun', 'packageArtifact'):
+                  print(f'{key}={receipt[key]}', file=output)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pins.outputs.source }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          submodules: recursive
+          path: OASIS
+          persist-credentials: false
+      - name: Verify WEB5 dependencies
+        id: dependencies
+        env:
+          CORE: ${{ steps.pins.outputs.core }}
+          STAR: ${{ steps.pins.outputs.star }}
+        run: |
+          test "$(git -C OASIS rev-parse 'HEAD:OASIS Architecture/NextGenSoftware.OASIS.API.Core')" = "$CORE"
+          test "$(git -C OASIS rev-parse 'HEAD:STAR ODK')" = "$STAR"
+          python3 -B OASIS/Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          python3 -B - <<'PY'
+          import os, re
+          from pathlib import Path
+          manifest = Path('OASIS/Docker/oasis-dependency-versions.env').read_text()
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for key in ('LIBRARIES_COMMIT', 'HOLOCHAIN_COMMIT'):
+                  pins = re.findall(rf'^{key}=([a-f0-9]{{40}})$', manifest, re.M)
+                  assert len(pins) == 1
+                  print(f'{key}={pins[0]}', file=output)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/STARNET
+          ref: ${{ env.STARNET_REVISION }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: starnet-source
+          persist-credentials: false
+      - name: Resolve the WEB4 SDK Git dependency from the lockfile
+        id: sdk
+        run: |
+          python3 -B - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          data = json.loads(Path('starnet-source/package-lock.json').read_text())
+          resolved = data['packages']['node_modules/@oasisomniverse/web4-api']['resolved']
+          match = re.fullmatch(r'git\+ssh://git@github\.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4\.git#([a-f0-9]{40})', resolved)
+          assert match, 'Expected the locked WEB4 SDK repository and a full revision.'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('revision=' + match[1], file=output)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4
+          ref: ${{ steps.sdk.outputs.revision }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: web4-sdk
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install locked STARNET dependencies and its pinned Chromium
+        working-directory: starnet-source
+        env:
+          GIT_CONFIG_COUNT: '2'
+          GIT_CONFIG_KEY_0: url.file://${{ github.workspace }}/web4-sdk/.insteadOf
+          GIT_CONFIG_VALUE_0: ssh://git@github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4.git
+          GIT_CONFIG_KEY_1: protocol.file.allow
+          GIT_CONFIG_VALUE_1: always
+        run: |
+          npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Publish the shipping WEB5 entry point
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+          DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+        run: |
+          dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
+            -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
+            -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
+      - uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ steps.pins.outputs.packageArtifact }}
+          run-id: ${{ steps.pins.outputs.packageRun }}
+          github-token: ${{ github.token }}
+          path: accepted-receipt
+      - name: Install the exact package receipt and owned runner
+        env:
+          IMAGE_SOURCE: ${{ steps.pins.outputs.imageSource }}
+          DIGEST: ${{ steps.pins.outputs.image }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          matches = []
+          for path in Path('accepted-receipt').rglob('acknowledged.json'):
+              data = json.loads(path.read_text())
+              if (data.get('source') == os.environ['IMAGE_SOURCE'] and data.get('profile') == 'cql-api'
+                      and data.get('image') == 'ghcr.io/nextgensoftwareuk/oasis-web4@' + os.environ['DIGEST']
+                      and data.get('checks', {}).get('packagedSourceHashes') is True):
+                  matches.append(path)
+          assert len(matches) == 1, 'One exact original package receipt is required.'
+          target = Path('OASIS/TestResults/Web4FullPackage')
+          target.mkdir(parents=True, exist_ok=False)
+          shutil.copyfile(matches[0], target / 'acknowledged.json')
+          for name in ('qualify_web4_combined_startup.py', 'owned_docker_resources.py',
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
+              shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
+          PY
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Test STARNET with owned shipping services
+        working-directory: OASIS
+        env:
+          DIGEST: ${{ steps.pins.outputs.image }}
+          OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
+          OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
+        run: |
+          docker pull "ghcr.io/nextgensoftwareuk/oasis-web4@$DIGEST"
+          python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$DIGEST" --profile cql-api
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: starnet-owned-browser
+          path: |
+            starnet-source/tests/e2e/test-results/
+            OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
+            OASIS/TestResults/Web4CombinedStartup/acknowledged.json
+            OASIS/TestResults/Web4CombinedStartup/cleanup.json
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Remove owned runner outputs
+        if: always()
+        run: |
+          python3 -B - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          temp = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          for base, names in (
+              (workspace, ('starnet-source', 'OASIS', 'NextGenSoftware-Libraries',
+                           'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned',
+                           'accepted-receipt')),
+              (temp, ('starnet-chromium', 'starnet-dotnet', 'starnet-nuget',
+                      'starnet-nuget-http', 'starnet-npm'))
+          ):
+              for name in names:
+                  target = base / name
+                  assert target.resolve() == target and not target.is_symlink()
+                  if target.exists():
+                      shutil.rmtree(target)
+          PY

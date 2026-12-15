@@ -12,7 +12,7 @@ from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_brows
 from owned_docker_resources import missing_resource
 
 
-def configuration(root, mongo, marker, profile='full'):
+def configuration(root, mongo, marker, profile='full', *, starnet=False):
     if profile not in ('full', 'tron-api', 'maplibre', 'cql-api'):
         raise ValueError('Explicit known startup profile required.')
     dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json').read_text(encoding='utf-8-sig'))
@@ -22,7 +22,12 @@ def configuration(root, mongo, marker, profile='full'):
         if key.startswith('Auto') and isinstance(storage[key], bool): storage[key] = False
         if key.startswith('Auto') and isinstance(storage[key], str): storage[key] = 'MongoDBOASIS'
     storage['OASISProviderBootType'] = 'Warm'
-    storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
+    if starnet:
+        # The same dev DNA database name on a disposable, labelled Mongo engine.
+        storage['MongoDBOASIS']['ConnectionString'] = mongo
+        oasis['UseTestDataWhenLiveDataNotAvailable'] = False
+    else:
+        storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
     hd = oasis['OASISHyperDriveConfig']
     for key in ['OfflineSyncEnabled','EnableHostedSync','EnableSyncHistoryCompaction','AutoFailoverEnabled','AutoReplicationEnabled','AutoLoadBalancingEnabled']: hd[key] = False
     for key in ['EnabledProviders','AutoFailoverProviders','AutoReplicationProviders','LoadBalancingProviders']: hd[key] = ['MongoDBOASIS']
@@ -47,11 +52,15 @@ def configuration(root, mongo, marker, profile='full'):
         'routes':[{'method':'POST','path':'/api/data/query-cql','policy':policy}]}
     env = {'OASIS_DNA_JSON':json.dumps(dna,separators=(',',':')),
         'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
-        'SUBSCRIPTION_USAGE_ENABLED':'true','SUBSCRIPTION_MONGODB_CONNECTION_STRING':mongo,
-        'SUBSCRIPTION_MONGODB_DATABASE':marker+'_accounting',
-        'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING':mongo,'SUBSCRIPTION_OUTBOX_DATABASE':marker+'_outbox',
-        'SUBSCRIPTION_LEDGER_INITIAL_STATE':'empty-new-installation',
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
+    if starnet:
+        env['SUBSCRIPTION_USAGE_ENABLED'] = 'false'
+    else:
+        env.update(
+            SUBSCRIPTION_USAGE_ENABLED='true', SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
+            SUBSCRIPTION_MONGODB_DATABASE=marker+'_accounting',
+            SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=mongo, SUBSCRIPTION_OUTBOX_DATABASE=marker+'_outbox',
+            SUBSCRIPTION_LEDGER_INITIAL_STATE='empty-new-installation')
     if profile == 'full':
         env.update(OASIS_SANDBOX_OPENVINO='true', CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER='a5808c3e-7031-47e7-92de-48a659568f1b')
     else:
@@ -7348,7 +7357,17 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
+    starnet_root = os.environ.get('OASIS_STARTUP_STARNET_ROOT', '')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
+    if starnet_root:
+        candidate = Path(starnet_root)
+        expected = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True) / 'starnet-source'
+        if candidate.is_symlink() or candidate.resolve(strict=True) != expected:
+            raise ValueError('The exact owned STARNET checkout is required.')
+        if (o.profile != 'cql-api' or not web5_app or sandbox_site or
+                os.environ.get('OASIS_STARTUP_PORTAL_ROOT') or
+                os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'):
+            raise ValueError('Use only the owned WEB4 and WEB5 services for STARNET.')
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
@@ -7691,7 +7710,7 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
-            fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            fixture_env=configuration(root,mongo_uri,marker,o.profile,starnet=bool(starnet_root))
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
@@ -8212,7 +8231,31 @@ const limits = () => ({
                 raise RuntimeError('Owned WEB4 sandbox public provider checks failed: ' + browser.stderr[-3000:])
         auth_checked = os.environ.get('OASIS_STARTUP_AUTHENTICATION') == 'true'
         portal_checked = False
-        if portal_root:
+        if starnet_root:
+            api_state = json.loads(docker('inspect', api).stdout)[0]
+            assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
+            private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
+            bridge = processes.enter_context(OwnedApiBridge(private_ip))
+            web5_dna = json.loads(fixture_env['OASIS_DNA_JSON'])
+            web5_env = {key: value for key, value in fixture_env.items() if key != 'OASIS_DNA_JSON'}
+            web5_env['WEB4_API_BASE_URL'] = bridge.url
+            web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
+            browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
+                               OASIS_STARTUP_WEB5_URL=web5_process.url)
+            browser = run_owned_browser(
+                ['npm', '--prefix', starnet_root, 'run', 'test:e2e'],
+                browser_env, timeout=900)
+            if browser.returncode:
+                raise RuntimeError('STARNET browser checks failed. See the browser report and traces.')
+            starnet_source = subprocess.check_output(
+                ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
+            (out / 'starnet-browser.json').write_text(json.dumps({
+                'starnet': starnet_source, 'web4Image': image,
+                'web5Source': subprocess.check_output(
+                    ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
+                'isolated': True, 'billingEnabled': False
+            }, indent=2))
+        elif portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
             api_state = json.loads(docker('inspect', api).stdout)[0]
             assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
