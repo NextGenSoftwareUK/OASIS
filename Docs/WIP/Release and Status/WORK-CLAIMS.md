@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Stage verified Connext coverage updates for master documentation | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-master-docs | 2026-12-15T00:07:00.805Z | IN PROGRESS. Prepare the accepted Connext evidence for master review without altering production code or dependency pins. Sandy (GPT) |
 | Replace the embedded OPORTAL WEB6 sandbox with canonical Sandboxes links | OPORTAL Development Portal | local: Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev; work/mike-oportal-sandboxes | 2026-12-14T23:52:51.458Z | IN PROGRESS. Remove duplicate OASIS static sandbox and hosting, link canonical sites, verify browser tabs. |
 | Preserve WEB4 sandbox control eligibility during wait cleanup | WEB4 CQL sandbox track 9 | local: Sandy (GPT) | work/sandy-track9-web4-wait-control | 2026-12-14T23:39:31.176Z | IN PROGRESS. Verify the wait cleanup correction on the standalone WEB4 release baseline. Sandy (GPT) |
 | Preserve WEB6 sandbox control eligibility during wait cleanup | WEB6 and OPORTAL sandbox wait feedback | local: Sandy (GPT) | work/sandy-track9-web6-wait-control | 2026-12-14T23:12:40.471Z | IN PROGRESS. Preserve control eligibility on the two assigned sandbox pages and verify in a real browser. Sandy (GPT) |
