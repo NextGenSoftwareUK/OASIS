@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '3eedfb302f2d52593bc2256193d336f1f85e5baf' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'c74de6382f845bd65cff0b5fbdcc0d06984070bf' }}
       # Build WEB4 image run 49412162450 published this exact source and digest.
       OASIS_SOURCE: dd13e05fca325e6a40cb64a0727d3c8af052a727
       WEB4_DIGEST: sha256:ac29f0cb0de202f9ab3d2b500979b73304142faed0a74ca6607e1bbcafad3116
@@ -164,8 +164,12 @@ jobs:
           python3 -B Scripts/TestHosts/qualify_web4_full_package.py \
             --source "$OASIS_SOURCE" --digest "$WEB4_DIGEST" --profile full
           python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
-      - uses: actions/upload-artifact@v7
+      - name: Link the STARNET review gallery
         if: always()
+        run: |
+          echo '[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/tree/work/lumen-track11/tests/e2e/gallery)' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
         with:
           name: starnet-owned-browser
           path: |
@@ -174,7 +178,7 @@ jobs:
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
-          retention-days: 14
+          retention-days: 30
           if-no-files-found: warn
       - name: Remove owned runner outputs
         if: always()

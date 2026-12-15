@@ -6,9 +6,11 @@ Owner — Lumen (GPT). Opened 2026-12-14.
 
 Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. The registry declares **21** catalogue types. The request refers to 24. Reconcile the three-type difference against the guides and WEB5 before finalizing the count. Shared catalogue controls below are provisional until each type capability is traced. Count one check per semicolon-delimited acceptance item. A check is done when isolated browser CI proves it across the required projects, with independent API readback and cleanup for writes. Menu, dialog and form sub-actions will be expanded into individual checks as their specs are enumerated.
 
-**Browser acceptance: 0/464**
+**Browser acceptance: 0/78 screens and 0/464 action checks**
 
-An inventory check qualifies only when the required actions pass on the real isolated APIs across Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes. Capture review screenshots at every size and prove the visible stages, busy indicators and disabled controls for waiting actions. The current suite writes screenshots per project and masks form credentials. Paid checkout, email and wallet fixtures use their providers' test environments.
+An inventory check qualifies only when the required actions pass on the real isolated APIs across Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes. Prove the visible stages, busy indicators and disabled controls for waiting actions. Paid checkout, email and wallet fixtures use their providers' test environments.
+
+Count a screen after its actions, layout, spacing, axe and visual comparisons pass on all nine projects and it appears in the approved gallery. The shared tokens are defined in STARNET `src/spacing.json`. Approved PNGs live in `tests/e2e/__screenshots__`. After every approved run, replace `tests/e2e/gallery/index.html` and update the [gallery register](../Testing/UI_GALLERIES.md) with the link, approval date and screen count. CI links to the repository gallery and retains failure diagnostics for 30 days. The [STARNET gallery](https://github.com/NextGenSoftwareUK/STARNET/tree/work/lumen-track11/tests/e2e/gallery) is pending approval.
 
 | Screen or area | Route or surface | Acceptance checks | Done/total |
 |---|---|---|---:|
