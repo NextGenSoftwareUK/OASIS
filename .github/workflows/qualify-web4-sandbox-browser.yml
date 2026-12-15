@@ -14,7 +14,7 @@ on:
         description: Exact Web4Site commit SHA for the expanded routing browser scenario
         type: string
       routing_ask:
-        description: Run real WEB6 Ask against the owned PostgreSQL and Elasticsearch fixtures
+        description: Run real WEB6 Ask against the owned core stores or PostgreSQL and Elasticsearch
         default: false
         type: boolean
       routing_store:
@@ -168,7 +168,7 @@ jobs:
           set -euo pipefail
           [[ "$ROUTING_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$ROUTING_ASK" == true ]]; then
-            [[ "$ROUTING_SCENARIO" == postgres-search-federation && "$ROUTING_COPY" == false ]]
+            [[ ( "$ROUTING_SCENARIO" == postgres-search-federation || "$ROUTING_SCENARIO" == core-stores ) && "$ROUTING_COPY" == false ]]
           fi
           if [[ "$ROUTING_STORE" != none ]]; then
             [[ "$ROUTING_SCENARIO" == core-stores && "$ROUTING_COPY" == false ]]
