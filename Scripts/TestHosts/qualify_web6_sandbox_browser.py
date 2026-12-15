@@ -2,6 +2,7 @@
 import argparse
 from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -133,11 +134,14 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
     if ollama_model_volume:
         start_local_model(stack, ollama_model_volume)
     env = backend_environment(bool(ollama_model_volume))
+    admin_key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="web6-track10-") as scratch:
         for api, port, image in (("web4", 8080, web4_image), ("web6", 8081, web6_image)):
             name = PREFIX + api
             env_file = Path(scratch) / api
             config = dict(env, PORT=str(port), ASPNETCORE_URLS=f"http://+:{port}")
+            if api == "web6":
+                config["WEB6_ADMIN_API_KEY"] = admin_key
             env_file.write_text("".join(f"{key}={value}\n" for key, value in config.items()), encoding="utf-8")
             docker("run", "-d", "--name", name, "--network", f"container:{MONGO}",
                    "--env-file", str(env_file), image)
@@ -160,6 +164,7 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
     docker("network", "connect", NETWORK, PROXY)
     await_probe(PROXY, ("node", "-e", probe, "http://127.0.0.1:18080/api/health"), "200")
     await_probe(PROXY, ("node", "-e", probe, "http://127.0.0.1:18081/v1/health"), "200")
+    return admin_key
 
 
 def main():
@@ -176,9 +181,9 @@ def main():
         parser.error("supply a command to run under the fixture after --")
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
-        start_fixture(stack, args.web4_image, args.web6_image, volume)
+        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
-        return subprocess.run(command, check=False).returncode
+        return subprocess.run(command, check=False, env=dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key)).returncode
 
 
 if __name__ == "__main__":
