@@ -26,6 +26,11 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
         # The same dev DNA database name on a disposable, labelled Mongo engine.
         storage['MongoDBOASIS']['ConnectionString'] = mongo
         oasis['UseTestDataWhenLiveDataNotAvailable'] = False
+        # The standard UI pass has no Stripe credentials. Paid tests require
+        # their own sandbox-only runner configuration.
+        stripe = (oasis.get('SubscriptionConfig') or {}).get('Stripe')
+        if stripe is not None:
+            stripe.update(SecretKey='', WebhookSecret='')
     else:
         storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
     hd = oasis['OASISHyperDriveConfig']
@@ -56,7 +61,7 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
     if starnet:
         env.update(SUBSCRIPTION_USAGE_ENABLED='false', OASIS_ENVIRONMENT='development',
-                   OASIS_ALLOW_PROGRAMMATIC_VERIFICATION='true')
+                   OASIS_ALLOW_PROGRAMMATIC_VERIFICATION='true', STRIPE_SECRET_KEY='', STRIPE_WEBHOOK_SECRET='')
     else:
         env.update(
             SUBSCRIPTION_USAGE_ENABLED='true', SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
