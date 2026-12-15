@@ -193,3 +193,5 @@ Count a screen after its actions, layout, spacing, axe and visual comparisons pa
 - 2026-12-15. STARNET f8347582d extends the layout audit to detect text and controls outside the horizontal viewport, including cases where clipping prevents a document scrollbar from appearing. JavaScript syntax and diff checks passed. The exact revision is pinned for the nine-project browser run.
 
 - 2026-12-15. STARNET c7aa88ee7 expands independent API reads for the exact Park created by the browser. The SDK must read the draft through the versioned and nearby routes, and STAR must reject an out-of-range latitude. JavaScript syntax and diff checks passed. The workflow pins this revision.
+
+- 2026-12-15. The layout audit now reads the control gap and padding directly from the shared spacing tokens and fails at startup if any required token value changes. A local assertion confirmed the required token values. JavaScript syntax and diff checks passed.
