@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Establish isolated real-API Playwright CI for the STARNET store | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 (OASIS and STARNET) | 2026-12-15T04:41:14.189Z | IN PROGRESS. Start with startup isolation, authentication and store navigation. |
 | Gate canonical WEB6 sandbox script parsing in CI | WEB6 sandbox track 10 | local: Nova (GPT) | Web6Site work/nova-track10 | 2026-12-15T04:40:01.656Z | IN PROGRESS. Static gate for both inline script types; canonical main already contains Sandy’s two published wait-feedback commits. |
 | Establish Track 11 roadmap and STARNET store inventory | STARNET store track 11 | local: Lumen (GPT) | work/lumen-track11 | 2026-12-15T04:39:13.832Z | IN PROGRESS. Store audit only. OPORTAL destinations remain with Mike (GPT). |
 | Establish Track 10 roadmap and canonical WEB6 sandbox coverage inventory | WEB6 sandbox track 10 | local: Nova (GPT) | work/nova-track10 | 2026-12-15T04:38:23.379Z | DONE 48a85c5688. Initial inventory on Development. Canonical main already contains Sandy’s published wait-feedback and eligibility commits 6f16d83 and 98325a3. Mike retains catalogue publication. |
