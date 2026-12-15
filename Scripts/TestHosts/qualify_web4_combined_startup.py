@@ -8,7 +8,7 @@ from base64 import b64encode
 from hashlib import file_digest, sha256
 from uuid import UUID, uuid4
 import socket
-from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
+from owned_web5_startup import OwnedApiBridge, OwnedProcessDeadline, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
 
@@ -7364,6 +7364,21 @@ def startup_failure_summary(state, output):
     }
 
 
+def run_starnet_checks(command, environment, runner=run_owned_browser):
+    results = {}
+    for phase, timeout in (('smoke', 900), ('browser', 3600)):
+        print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
+        started = time.monotonic()
+        try:
+            result = runner(command + [phase], environment, timeout=timeout)
+            status = 'passed' if result.returncode == 0 else 'failed'
+        except OwnedProcessDeadline:
+            status = 'timed-out'
+        results[phase] = {'status': status, 'elapsedMs': round((time.monotonic() - started) * 1000)}
+        print(f'STARNET {phase}: {status}.', flush=True)
+    return results
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--digest',required=True);p.add_argument('--profile',choices=['full','tron-api','maplibre','cql-api'],default='full');o=p.parse_args()
     assert os.environ.get('GITHUB_ACTIONS')=='true' and re.fullmatch('sha256:[a-f0-9]{64}',o.digest)
@@ -8274,8 +8289,9 @@ const limits = () => ({
                                OASIS_STARTUP_WEB5_URL=web5_process.url,
                                OASIS_STARNET_OWNED_MONGO_HOST=selected_ip)
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
-            browser = run_owned_browser(checks + ['browser'], browser_env, timeout=3600)
-            smoke = run_owned_browser(checks + ['smoke'], browser_env, timeout=900)
+            results = run_starnet_checks(checks, browser_env)
+            browser_passed = results['browser']['status'] == 'passed'
+            smoke_passed = results['smoke']['status'] == 'passed'
             starnet_source = subprocess.check_output(
                 ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
             (out / 'starnet-browser.json').write_text(json.dumps({
@@ -8283,9 +8299,9 @@ const limits = () => ({
                 'web5Source': subprocess.check_output(
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': False,
-                'browserPassed': browser.returncode == 0, 'smokePassed': smoke.returncode == 0
+                'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
             }, indent=2))
-            if browser.returncode or smoke.returncode:
+            if not browser_passed or not smoke_passed:
                 raise RuntimeError('STARNET qualification failed. See the dated smoke and browser reports.')
         elif portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'

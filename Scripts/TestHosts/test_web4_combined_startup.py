@@ -7,6 +7,24 @@ import unittest
 
 
 class StartupProbeTests(unittest.TestCase):
+    def test_starnet_qualifies_both_phases_when_smoke_times_out(self):
+        import runpy
+        from subprocess import CompletedProcess
+
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        calls = []
+
+        def runner(command, _, timeout):
+            calls.append((command[-1], timeout))
+            if command[-1] == 'smoke':
+                raise probe['OwnedProcessDeadline']('fixture exceeded its deadline')
+            return CompletedProcess(command, 0, '', '')
+
+        result = probe['run_starnet_checks'](['owned-fixture'], {}, runner=runner)
+        self.assertEqual(calls, [('smoke', 900), ('browser', 3600)])
+        self.assertEqual(result['smoke']['status'], 'timed-out')
+        self.assertEqual(result['browser']['status'], 'passed')
+
     def test_starnet_starts_without_unconfigured_metered_storage_admission(self):
         import json
         import runpy

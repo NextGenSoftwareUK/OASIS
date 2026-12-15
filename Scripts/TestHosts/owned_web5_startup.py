@@ -153,6 +153,10 @@ class OwnedWeb5Process:
             self.dna_path.unlink(missing_ok=True)
 
 
+class OwnedProcessDeadline(RuntimeError):
+    """The test process exceeded its deadline and its owned group was terminated."""
+
+
 def run_owned_browser(command, environment, timeout=150):
     """Bound the owned browser process tree, including Chromium, on the cloud runner."""
     if os.environ.get('GITHUB_ACTIONS') != 'true' or os.name != 'posix':
@@ -175,5 +179,5 @@ def run_owned_browser(command, environment, timeout=150):
             except ProcessLookupError:
                 process.wait(timeout=5)
             process.communicate(timeout=5)
-        raise RuntimeError('Owned portal browser exceeded its deadline; process group stopped.')
+        raise OwnedProcessDeadline('Owned test process exceeded its deadline; process group stopped.')
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
