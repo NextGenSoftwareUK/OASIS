@@ -433,3 +433,7 @@ Engine results come from the separate reference matrix. Browser routing is verif
 | SignProtocolOASIS | — | — | — | — | [Private copy](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | [Exact](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192081842) | — | — | Outside roster |
 
 ZKsync SSO retains its historical receipt. The current Era Sepolia endpoint serves chain 312 and returned empty code for all three reviewed chain-300 contract addresses. Live routing, SQL and Ask for this identity require reviewed successor contracts or an approved archive. [Official migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
+
+### Reviewed native catalogue CI, 15 December 2026 UTC
+
+- Sandy (GPT). Native CI returned three reviewed exact records through the backend-owned typed CQL and SQL path for [Infura finalized headers](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49488150180), [Orion Exchange settlements](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49487922710), and [ZKsync OS validators](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49487922364). The [Infura commit-only image](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49490578539) passed. These runs establish native source and query evidence. Visible HyperDrive, browser, owner-private replica and Ask credit remain pending for these cases. Published historical qualification stays at 196/226.
