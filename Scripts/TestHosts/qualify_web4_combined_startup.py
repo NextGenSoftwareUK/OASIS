@@ -8297,10 +8297,12 @@ const limits = () => ({
             starnet_package_store = Path(processes.enter_context(tempfile.TemporaryDirectory(
                 prefix='starnet-packages-', dir=os.environ['RUNNER_TEMP'])))
             web5_env['STARNET_PACKAGE_STORE'] = str(starnet_package_store)
+            web5_env['STARNET_RUNTIME_RELEASE_UPLOAD_TO_CLOUD'] = 'false'
             web5_process = processes.enter_context(OwnedWeb5Process(web5_app, web5_dna, web5_env))
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_STARTUP_WEB5_URL=web5_process.url,
-                               OASIS_STARNET_OWNED_MONGO_HOST=selected_ip)
+                               OASIS_STARNET_OWNED_MONGO_HOST=selected_ip,
+                               OASIS_STARTUP_STARNET_LOCAL_PACKAGES='true')
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
             results = run_starnet_checks(checks, browser_env)
             browser_passed = results['browser']['status'] == 'passed'
