@@ -70,7 +70,7 @@ public sealed class MongoNativeDataImportTests
             // Same-database mode (the public sandbox): only native_import_* collections are visible and readable, never OASIS collections.
             var ownDatabase = await provider.ListNativeDataSourcesAsync();
             Assert.False(ownDatabase.IsError, ownDatabase.Message);
-            Assert.All(ownDatabase.Result, source => Assert.StartsWith(MongoDBOASIS.SameDatabaseNativePrefix, source.Name));
+            Assert.All(ownDatabase.Result, source => Assert.StartsWith(MongoProvider.SameDatabaseNativePrefix, source.Name));
             Assert.True((await provider.ReadNativeRecordsAsync("OASIS_Holons", null, 2)).IsError);
 
             provider.NativeImportDatabaseName = nativeDatabase;

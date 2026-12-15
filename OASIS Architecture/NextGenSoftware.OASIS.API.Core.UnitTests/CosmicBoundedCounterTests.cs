@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
@@ -31,7 +32,7 @@ public partial class CosmicTrackingTests
                 {
                     if (store.Record == null)
                         return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "missing" };
-                    var copy = new Holon { Id = store.Record.Id, CreatedByAvatarId = store.Record.CreatedByAvatarId,
+                    var copy = new Holon { Id = store.Record.Id, ParentHolonId = store.Record.ParentHolonId, CreatedByAvatarId = store.Record.CreatedByAvatarId,
                         MetaData = new Dictionary<string, object>(store.Record.MetaData) };
                     CosmicConcurrency.SetProviderRevisionId(copy, ProviderType.SQLLiteDBOASIS, store.Revision);
                     return new OASISResult<IHolon>(copy) { IsLoaded = true };
@@ -52,10 +53,10 @@ public partial class CosmicTrackingTests
                         return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = CosmicConcurrencyException.Code, Message = "stale" };
                     }
                     var root = request.Roots.Single();
-                    store.Record = new Holon { Id = root.Id, CreatedByAvatarId = root.CreatedByAvatarId,
+                    store.Record = new Holon { Id = root.Id, ParentHolonId = root.ParentHolonId, CreatedByAvatarId = root.CreatedByAvatarId,
                         MetaData = new Dictionary<string, object>(root.MetaData) };
                     store.Revision = Guid.NewGuid();
-                    var saved = new Holon { Id = root.Id, CreatedByAvatarId = root.CreatedByAvatarId, MetaData = new Dictionary<string, object>(root.MetaData) };
+                    var saved = new Holon { Id = root.Id, ParentHolonId = root.ParentHolonId, CreatedByAvatarId = root.CreatedByAvatarId, MetaData = new Dictionary<string, object>(root.MetaData) };
                     CosmicConcurrency.SetProviderRevisionId(saved, ProviderType.SQLLiteDBOASIS, store.Revision);
                     return new OASISResult<IEnumerable<IHolon>>(new List<IHolon> { saved }) { IsSaved = true };
                 }
