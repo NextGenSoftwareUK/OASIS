@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| OPORTAL visual acceptance gallery and layout checks | OPORTAL browser acceptance | Mike (GPT), session 01a243d0-2f33-7ba2-920c-8ee067b4cf1d | OPORTAL-JS/dev | 2026-12-15T05:42:23.103Z | IN PROGRESS. Gallery, approved baseline gate, layout checks, and screen fixes. CI pending. |
 | Add the WEB6 screenshot review gallery and visual acceptance gates | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:42:05.015Z | IN PROGRESS. Publish the full review matrix, gate visual changes with approved baselines, and audit accessibility and layout. |
 | Add sandbox visual review gates and spacing tokens | WEB4 and HoloNET UI | local: Sandy (GPT) | work/sandy-track9-browser-matrix | 2026-12-15T05:41:37.959Z | IN PROGRESS. Review gallery, approved baselines, accessibility and layout gates. Sandy (GPT) |
 | Bind WEB6 Agent Chat Retry to its original turn and account | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-15T05:40:54.464Z | IN PROGRESS. Fix the chat-specific callback, preserve Sandy’s shared wait mechanism and verify validation without invoking billable APIs. |
