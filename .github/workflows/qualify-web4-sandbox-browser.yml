@@ -215,7 +215,11 @@ jobs:
           expected="$(node -p "require(process.argv[1]).integrity" "$pin")"
           actual="$(npm view "playwright-core@$version" dist.integrity --registry https://registry.npmjs.org --cache "$runtime/cache")"
           test "$actual" = "$expected"
-          npm install --prefix "$runtime" --cache "$runtime/cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "playwright-core@$version" "@playwright/test@$version"@4.10.3
+          packages=("playwright-core@$version")
+          if [[ "$UI_MATRIX" == true ]]; then
+            packages+=("@playwright/test@$version" "axe-core@4.14.1")
+          fi
+          npm install --prefix "$runtime" --cache "$runtime/cache" --registry https://registry.npmjs.org --ignore-scripts --no-audit --no-fund "${packages[@]}"
           if [[ "$UI_MATRIX" == true ]]; then
             PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/oasis-sandbox-runtime/browsers" node "$runtime/node_modules/playwright-core/cli.js" install --with-deps "$PLAYWRIGHT_ENGINE"
           fi
