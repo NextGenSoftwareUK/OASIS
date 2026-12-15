@@ -21,10 +21,10 @@ permissions:
 
 jobs:
   browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'c13544f52218f950afab35bc2ded6cae7e2527d7' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '3eedfb302f2d52593bc2256193d336f1f85e5baf' }}
       # Build WEB4 image run 49412162450 published this exact source and digest.
       OASIS_SOURCE: dd13e05fca325e6a40cb64a0727d3c8af052a727
       WEB4_DIGEST: sha256:ac29f0cb0de202f9ab3d2b500979b73304142faed0a74ca6607e1bbcafad3116
@@ -114,10 +114,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Install locked STARNET dependencies and its pinned Chromium
+      - name: Install locked STARNET dependencies and all three pinned browser engines
         working-directory: starnet-source
         env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           GIT_CONFIG_COUNT: '2'
           GIT_CONFIG_KEY_0: url.file://${{ github.workspace }}/web4-sdk/.insteadOf
           GIT_CONFIG_VALUE_0: ssh://git@github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4.git
@@ -125,7 +125,7 @@ jobs:
           GIT_CONFIG_VALUE_1: always
         run: |
           npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
-          ./node_modules/.bin/playwright install --with-deps chromium
+          ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
       - name: Publish the shipping WEB5 entry point
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
@@ -157,7 +157,7 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
-          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-chromium
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
         run: |
@@ -187,7 +187,7 @@ jobs:
           for base, names in (
               (workspace, ('starnet-source', 'OASIS', 'NextGenSoftware-Libraries',
                            'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned')),
-              (temp, ('starnet-chromium', 'starnet-dotnet', 'starnet-nuget',
+              (temp, ('starnet-browsers', 'starnet-dotnet', 'starnet-nuget',
                       'starnet-nuget-http', 'starnet-npm'))
           ):
               for name in names:

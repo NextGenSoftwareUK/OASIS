@@ -8250,7 +8250,7 @@ const limits = () => ({
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_STARTUP_WEB5_URL=web5_process.url)
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
-            browser = run_owned_browser(checks + ['browser'], browser_env, timeout=1800)
+            browser = run_owned_browser(checks + ['browser'], browser_env, timeout=3600)
             smoke = run_owned_browser(checks + ['smoke'], browser_env, timeout=900)
             starnet_source = subprocess.check_output(
                 ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
