@@ -212,3 +212,5 @@ The receipt-handoff run reached both suites. It passed 217/253 API smoke checks 
 The Runtime, Library and Plugin edit forms and smoke checks now send only the fields they change. The browser tests check the exact request body and independently read back the edit. CI pins STARNET `49e16e1` with the Park metadata fix in STAR ODK `32d4fa7`. The passing browser run and approved gallery remain pending.
 
 The diagnostic rerun passed 217/253 smoke checks and 162/765 browser executions, with 603 unexpected results and zero skips. Chapter detail still returned an error inside HTTP 200, and Game edit still returned HTTP 400. The SDK responses exposed no numeric STAR error code for either failure. [Diagnostic rerun](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49648798687)
+
+STARNET `bf2993e` preserves the two fixed string codes returned by the STAR detail mapper for a missing record or missing load result. The report still excludes response bodies and free-form error text. Syntax and diff checks passed. Chapter readback and screen approval remain pending. [Isolated read diagnostics](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49665988954)
