@@ -1,4 +1,5 @@
 """Build OASIS API images from the pinned local Git checkout without Docker credentials."""
+import argparse
 from pathlib import Path
 import re
 import subprocess
@@ -38,7 +39,7 @@ def verify_checkout():
         raise RuntimeError("Check out all seven backend dependencies at their parent gitlinks first.")
 
 
-def local_build(api, scratch):
+def local_build(api, scratch, builder=None):
     dockerfile = ROOT / "Docker" / f"Dockerfile.{api}"
     text = dockerfile.read_text(encoding="utf-8")
     # The seven verified source trees are already in the build context.
@@ -58,14 +59,20 @@ def local_build(api, scratch):
         local_source = local_source.replace(anchor, fixture + anchor)
     local_file = scratch / dockerfile.name
     local_file.write_text(local_source, encoding="utf-8")
-    args = ["docker", "build", "-f", str(local_file), "-t", f"oasis-track10-{api}:local"]
+    args = ["docker", "build"]
+    if builder:
+        args = ["docker", "buildx", "build", "--builder", builder, "--load"]
+    args.extend(["-f", str(local_file), "-t", f"oasis-track10-{api}:local"])
     if api == "web4":
         args += ["--build-arg", "OASIS_SANDBOX_RUNTIMES=false"]
     subprocess.run([*args, "."], cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--builder", help="Use a dedicated Docker Buildx builder for removable local cache.")
+    args = parser.parse_args()
     verify_checkout()
     with tempfile.TemporaryDirectory(prefix="web6-browser-build-") as scratch:
         for api in ("web4", "web6"):
-            local_build(api, Path(scratch))
+            local_build(api, Path(scratch), args.builder)
