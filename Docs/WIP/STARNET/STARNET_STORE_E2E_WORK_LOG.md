@@ -390,3 +390,5 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-16 — [Desktop functional run 49737301118](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49737301118) is pending and replaces 49737077287. It includes [STARNET a99b4be](https://github.com/NextGenSoftwareUK/STARNET/commit/a99b4be), which recognizes the STAR DNA casing used in the runtime ZIP and OAPP readbacks. Browser action evidence remains outstanding.
 
 - 2026-12-16 — Mint NFT · Chromium desktop left the Chain menu open after clicking Ethereum in [CI run 49734526488](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734526488); STARNET 14c7b3b waits for the menu to settle and asserts it closes with the new selection, pending a functional rerun.
+
+- 2026-12-16 — Catalogue detail activation · [Chromium desktop CI run 49734526488](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734526488) acknowledged deactivation but failed to show the new state in 20 lifecycle cases; current STARNET verifies independent STAR readback before success and recognizes explicit boolean or numeric flags, pending functional qualification.
