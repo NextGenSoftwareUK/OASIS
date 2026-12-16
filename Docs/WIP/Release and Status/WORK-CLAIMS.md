@@ -26,6 +26,7 @@ Keep claims small (one provider, one checklist row or one feature), so that work
 
 | Item | Area | Session (local/cloud + name) | Branch | Claimed (UTC) | Status |
 | --- | --- | --- | --- | --- | --- |
+| Migrate WEB4 sandbox usage accounting to transactional holon storage | Track 9 WEB4 sandbox | local: Sandy (GPT) | work/sandy-track9-holon-accounting | 2026-12-16T06:54:20.387Z | IN PROGRESS. Preserve atomic provisioning, reservation settlement and retirement through the existing Core managers. Sandy (GPT) |
 | Publish credential-safe diagnostics for authenticated WEB6 browser failures | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site and OASIS work/nova-track10 | 2026-12-15T23:45:36.739Z | IN PROGRESS. Preserve Playwright action and timing detail while excluding authenticated request data. Upload only on failure and expire after 30 days. |
 | Refresh isolated readbacks with the browser’s current WEB4 session | WEB6 sandbox track 10 | local: Sage (GPT) | Web6Site work/nova-track10 | 2026-12-16T00:03:55.023Z | IN PROGRESS. Fix the prior-session JWT used for independent grant readback after a browser sign-in. |
 | Fix repeated Ollama receipt IDs and keep test outbox in OASISAPI_DEV | WEB6 sandbox track 10 | local: Sage (GPT) | OASIS and Web6Site work/nova-track10 | 2026-12-16T01:07:57.907Z | DONE bd067bd86c. Nine Voting projects and six focused streaming checks passed. |
