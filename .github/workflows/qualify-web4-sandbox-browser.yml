@@ -261,7 +261,7 @@ jobs:
       - name: Select the immutable WEB6 Ask image
         if: inputs.routing_ask
         env:
-          ASK_WEB6_DIGEST: ${{ inputs.ask_web6_digest || 'sha256:366af3d87e75832df0e451869118272c3a8d3bd670da0f66e36a46febf140b28' }}
+          ASK_WEB6_DIGEST: ${{ inputs.ask_web6_digest }}
         run: |
           [[ "$ASK_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           printf 'OASIS_SANDBOX_ASK_WEB6_DIGEST=%s\n' "$ASK_WEB6_DIGEST" >> "$GITHUB_ENV"

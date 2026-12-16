@@ -8248,7 +8248,7 @@ const limits = () => ({
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
             if ask_browser:
                 from owned_sandbox_ask import start_web6
-                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created,
+                start_web6(docker, processes, marker, api, fixture_env, created,
                            validate_storage=require_holon_storage if require_browser_storage else None)
                 model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
