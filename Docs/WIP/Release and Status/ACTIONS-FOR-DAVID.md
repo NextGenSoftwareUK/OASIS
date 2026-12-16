@@ -1,3 +1,11 @@
+## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
+Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
+- Track 10 OpenServ: approve a test SERV credential and confirm the account for the npm Usage journey (Sage).
+- Track 10 Channels: create a dedicated Telegram test bot and test user for the protected CI secrets (Sage).
+- Founders dev: approve a dev-scoped Vercel credential binding for the test service avatar (Mike).
+- AI Generate Image: approve the WEB6 image rates and a test usage limit; provide a Stability credential if wanted (Mike).
+- NFT metadata: create a free CoinGecko Demo API key for the protected CI secrets (Mike).
+
 2026-11-19 — ATLAS/DEVELOPMENT CLARIFICATION COMPLETE: David clarified that Development updates were never frozen by his Atlas load restriction. Heavy database qualification stays isolated; small paced Atlas checks and verified Dev rollouts are authorized. Earlier cloud/stand-down wording below is historical and superseded on this point; no further owner confirmation or repeated sign-in is requested. Staging/production approval and PIPER data protections remain.
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
