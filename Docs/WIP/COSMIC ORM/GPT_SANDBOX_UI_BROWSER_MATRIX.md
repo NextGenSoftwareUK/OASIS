@@ -1,8 +1,21 @@
 # Track 9 sandbox UI
 
-WEB4 is 0/6. No real-backend matrix or gallery has been approved. The suite uses Playwright screenshot assertions and lives in [Web4Site tests](https://github.com/NextGenSoftwareUK/Web4Site/tree/1aac65b2d06e37ef394e615c9433d0edc85c0814/tests/e2e). The owned runner needs holon-backed accounting and outbox storage. Full action coverage is pending. The approved gallery and baselines belong in Web4Site. Failed-run diagnostic artifacts are kept 30 days. Sandy (GPT)
+WEB4 is 0/6. No real-backend matrix or gallery has been approved. The suite uses Playwright screenshot assertions and lives in [Web4Site tests](https://github.com/NextGenSoftwareUK/Web4Site/tree/f41ba4889b04f1e08905b6449797b9bf950b3bc8/tests/e2e). The owned runner needs holon-backed accounting and outbox storage. Full action coverage is pending. The approved gallery and baselines belong in Web4Site. Failed-run diagnostic artifacts are kept 30 days. Sandy (GPT)
 
 The prior [HoloNET contribution](https://github.com/NextGenSoftwareUK/HoloNETSandboxWebsite/tree/29ea68574eddf5d33515ff7112ebd334505ca99a/tests/e2e) is in its website repo. The gallery index identifies the HoloNET session (Claude) as owner. Sandy (GPT)
+
+## Screen and action inventory
+
+Shared across all six screens. Switch tabs by pointer or keyboard. Switch WEB4 environments, start a demo session, sign in with a test account, sign out, and retry a failed request where offered. **0/6 verified end to end.** Sandy (GPT)
+
+| Screen | Actions |
+| --- | --- |
+| HyperDrive Live | Refresh the authenticated provider list, toggle automatic refresh, and inspect or expand the live routing and provider state. Sandy (GPT) |
+| CQL Playground | Select an example and provider, reset the example, refresh providers, prepare Mongo records, and route a prepared private copy. Edit typed JSON, SQL-like CQL and parameters, preview the request, run either query and cancel. Load a public, parameter, grouped, unique count, grouped unique, join, version comparison, child join, text length, boolean, missing values, combined result, selected combined result, bounded, selected-page, combined selected-page, unique values, top-five or timestamp example. Select the four local Oracle launcher presets and open or collapse the SOLID walkthrough. Load customer, supplier and loyalty mappings, enter a mapping ID, list and select saved mappings. Sandy (GPT) |
+| Failover & Replication | Open the tab to refresh provider fault status, name a holon, save and replicate it, check private copies by ID, select and take a provider offline, bring it back, load the holon during failover, run balanced reads, and open the same copy in typed CQL, SQL or Ask. Sandy (GPT) |
+| Import Your Data | Create demo shop data, select a provider, enter or upload connection details, select, save or delete saved settings, list and select sources, preview, edit name-field and excluded-field choices, save mapping, import, verify the first holon on every provider, and create a virtual-field mapping. Sandy (GPT) |
+| COSMIC ORM | Save a bookshelf and children, load the same graph, list the children, and find the shelf by metadata. Sandy (GPT) |
+| Ask Your Data | Select a public example provider, load its question, edit the question, select providers for point lookups, generate a query draft, and open it in the CQL Playground. Sandy (GPT) |
 
 - 15 December 2026. Web4Site candidate `a57ec5b6286f1c55f8a01b260ef892047fa35dbf` makes provider lists and result cells wrap at narrow widths, removes the global overflow mask, and gives demo-session button state one owner. Inline scripts parse and the patch passes Git whitespace checks. The real-backend browser matrix and approved gallery are pending. Verified screens 0/6. Sandy (GPT)
 
