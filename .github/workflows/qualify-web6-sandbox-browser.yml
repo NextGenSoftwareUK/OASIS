@@ -34,6 +34,7 @@ on:
       - WEB6
       - Scripts/TestHosts/build_web6_sandbox_browser_images.py
       - Scripts/TestHosts/qualify_web6_sandbox_browser.py
+      - Scripts/TestHosts/verify_web6_browser_report.py
       - Scripts/TestHosts/Fixtures/web6-isolated-ingress.cjs
       - Scripts/TestHosts/Fixtures/Track10AllowanceFixture/**
 
@@ -70,9 +71,12 @@ jobs:
           if [[ "$FULL_BROWSER_MATRIX" == true ]]; then engines+=(firefox webkit); fi
           npx --no-install playwright install --with-deps "${engines[@]}"
       - name: Build APIs from verified local source
+        id: build_apis
         working-directory: OASIS
         run: python3 -B Scripts/TestHosts/build_web6_sandbox_browser_images.py
       - name: Run signed-in browser checks with disposable MongoDB
+        id: signed_in
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
           project=()
@@ -80,23 +84,13 @@ jobs:
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
             -- npm run test:isolated -- "${project[@]}"
       - name: Verify the complete matrix
+        if: ${{ !cancelled() && steps.signed_in.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import os
-          from pathlib import Path
-          report = json.loads(Path('test-results/results.json').read_text())
-          stats = report['stats']
-          sizes = {'desktop', 'tablet', 'phone'}
-          engines = {'chromium', 'firefox', 'webkit'}
-          full = os.environ['FULL_BROWSER_MATRIX'] == 'true'
-          expected_projects = {f'{engine}-{size}' for engine in engines for size in sizes} if full else {'chromium-desktop'}
-          assert expected_projects <= {p['name'] for p in report['config']['projects']}
-          assert stats['expected'] == 9 * len(expected_projects) and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
-          print(f"Authenticated WEB6 browser checks passed: {stats['expected']} across {len(expected_projects)} browser projects.")
-          PY
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/results.json 9 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Run offline-model BRAID and published npm examples
+        id: model_backed
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
           project=()
@@ -104,46 +98,30 @@ jobs:
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
             --prepare-ollama --allow-public-mcp -- npm run test:model -- "${project[@]}"
       - name: Require passing model-backed checks in every project
+        if: ${{ !cancelled() && steps.model_backed.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import os
-          from pathlib import Path
-          report = json.loads(Path('test-results/model-results.json').read_text())
-          stats = report['stats']
-          assert len(report['config']['projects']) == 9
-          projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
-          assert stats['expected'] == 22 * projects and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
-          print(f"Offline-model browser and published npm checks passed: {stats['expected']}.")
-          PY
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/model-results.json 22 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the real WEB6 rate limiter
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
           project=()
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
             --rate-limit-probe -- npx --no-install playwright test --config=playwright.rate-limit.config.cjs "${project[@]}"
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/rate-limit-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Qualify metered memory writes and semantic search on vLLM
-        if: env.FULL_BROWSER_MATRIX == 'true' || startsWith(github.ref, 'refs/tags/track10-embedding-review-') || inputs.embedding_fixture == true
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && (env.FULL_BROWSER_MATRIX == 'true' || startsWith(github.ref, 'refs/tags/track10-embedding-review-') || inputs.embedding_fixture == true) }}
         working-directory: Web6Site/tests/e2e
         run: |
           project=()
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
             --prepare-vllm -- npx --no-install playwright test --config=playwright.embedding.config.cjs "${project[@]}"
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import os
-          from pathlib import Path
-          report = json.loads(Path('test-results/embedding-results.json').read_text())
-          stats = report['stats']
-          projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
-          assert stats['expected'] == projects and all(stats[key] == 0 for key in ('unexpected', 'skipped', 'flaky')), stats
-          print(f"Metered memory write and semantic search passed in {projects} browser projects.")
-          PY
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/embedding-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Qualify Channels through the Telegram test servers
-        if: env.FULL_BROWSER_MATRIX == 'true' || startsWith(github.ref, 'refs/tags/track10-telegram-review-') || inputs.telegram_fixture == true
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && (env.FULL_BROWSER_MATRIX == 'true' || startsWith(github.ref, 'refs/tags/track10-telegram-review-') || inputs.telegram_fixture == true) }}
         working-directory: Web6Site/tests/e2e
         env:
           TRACK10_TELEGRAM_TEST_BOT_TOKEN: ${{ secrets.TRACK10_TELEGRAM_TEST_BOT_TOKEN }}
@@ -161,18 +139,9 @@ jobs:
           "$venv/bin/pip" install --quiet --disable-pip-version-check 'Telethon==1.45.0'
           TRACK10_TELEGRAM_PYTHON="$venv/bin/python" python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
             --telegram-test -- npx --no-install playwright test --config=playwright.telegram.config.cjs "${project[@]}"
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import os
-          from pathlib import Path
-          report = json.loads(Path('test-results/telegram-results.json').read_text())
-          stats = report['stats']
-          projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
-          assert stats['expected'] == projects and all(stats[key] == 0 for key in ('unexpected', 'skipped', 'flaky')), stats
-          print(f"Channels linking and populated chat list passed in {projects} browser projects.")
-          PY
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/telegram-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Qualify the published OpenServ npm example
-        if: env.FULL_BROWSER_MATRIX == 'true' || inputs.openserv_fixture == true
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && (env.FULL_BROWSER_MATRIX == 'true' || inputs.openserv_fixture == true) }}
         working-directory: Web6Site/tests/e2e
         env:
           TRACK10_OPENSERV_TEST_PROVISIONED: ${{ vars.TRACK10_OPENSERV_TEST_PROVISIONED }}
@@ -181,18 +150,9 @@ jobs:
           project=()
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py --openserv-test -- npx --no-install playwright test --config=playwright.openserv.config.cjs "${project[@]}"
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import os
-          from pathlib import Path
-          report = json.loads(Path('test-results/openserv-results.json').read_text())
-          stats = report['stats']
-          projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
-          assert stats['expected'] == projects and all(stats[key] == 0 for key in ('unexpected', 'skipped', 'flaky')), stats
-          print(f"The published OpenServ npm example returned a settled receipt in {projects} browser projects.")
-          PY
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/openserv-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Qualify Agent Chat code execution through Judge0
-        if: env.FULL_BROWSER_MATRIX == 'true' || inputs.judge0_fixture == true
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && (env.FULL_BROWSER_MATRIX == 'true' || inputs.judge0_fixture == true) }}
         working-directory: Web6Site/tests/e2e
         env:
           TRACK10_JUDGE0_TEST_PROVISIONED: ${{ vars.TRACK10_JUDGE0_TEST_PROVISIONED }}
@@ -202,16 +162,7 @@ jobs:
           project=()
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py --judge0-test --prepare-ollama -- npx --no-install playwright test --config=playwright.code-sandbox.config.cjs "${project[@]}"
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          import os
-          from pathlib import Path
-          report = json.loads(Path('test-results/code-sandbox-results.json').read_text())
-          stats = report['stats']
-          projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
-          assert stats['expected'] == projects and all(stats[key] == 0 for key in ('unexpected', 'skipped', 'flaky')), stats
-          print(f"Agent Chat code execution returned a measured Judge0 receipt in {projects} browser projects.")
-          PY
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/code-sandbox-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Export safe authenticated browser failure traces
         if: failure() && hashFiles('Web6Site/tests/e2e/collect-isolated-failure-traces.py') != ''
         working-directory: Web6Site/tests/e2e
