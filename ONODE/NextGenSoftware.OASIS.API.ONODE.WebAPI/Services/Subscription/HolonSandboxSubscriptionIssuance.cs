@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
@@ -184,6 +185,75 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         throw new SubscriptionUsageConflictException("Sandbox execution did not obtain a stable revision.");
     }
 
+
+    internal async Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate, bool AlreadySettled)> SettleAsync(
+        string userId, UsageSettlementRequest request, CancellationToken token)
+    {
+        UsageLedgerValidation.ValidateSettlement(userId, request);
+        var owner = Guid.ParseExact(userId, "D");
+        var fingerprint = UsageLedgerValidation.SettlementFingerprint(request);
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var snapshot = await ReadUsageAsync(owner, request.OperationId, time.GetUtcNow().UtcDateTime, token);
+            var operation = snapshot?.Event?.Value ??
+                throw new KeyNotFoundException("The usage authorization operation was not found.");
+            MongoSubscriptionUsageRepository.EnsureOwner(operation, userId, request.ConsumingService);
+            if (operation.Status == "settled")
+            {
+                if (operation.SettlementFingerprint != fingerprint)
+                    throw new SubscriptionUsageConflictException("The operation id was already settled with a different payload.");
+                return (operation, ProjectAggregate(owner, operation.AuthorizedAtUtc, snapshot.Day?.Value, snapshot.Month?.Value), true);
+            }
+
+            if (operation.Status is not ("executing" or "recovery-required"))
+                throw new SubscriptionUsageConflictException("The operation is not eligible for settlement.");
+
+            var now = time.GetUtcNow().UtcDateTime;
+            var audit = new SubscriptionUsageAuditEntry
+            {
+                Id = operation.OperationId + ":settled", OperationId = operation.OperationId,
+                UserId = userId, ConsumingService = operation.ConsumingService,
+                Kind = "settled", Actor = request.ConsumingService, OccurredAtUtc = now,
+                Day = BucketPeriod("day", operation.AuthorizedAtUtc), Month = BucketPeriod("month", operation.AuthorizedAtUtc),
+                ReservedUnitsDelta = operation.MeterCategory == "ai.tokens" ? -operation.RequestedUnits : 0,
+                ReservedCostDeltaUsd = -operation.ReservedCostUsd,
+                SettledUnitsDelta = checked(request.PromptTokens + request.CompletionTokens),
+                SettledCostDeltaUsd = request.ActualCostUsd.Value, PayloadJson = JsonSerializer.Serialize(request)
+            };
+
+            operation.Status = "settled";
+            operation.Outcome = request.Outcome;
+            operation.Provider = request.Provider;
+            operation.ProviderRequestId = request.ProviderRequestId;
+            operation.Model = request.Model;
+            operation.Units = request.Units;
+            operation.PromptTokens = request.PromptTokens;
+            operation.CompletionTokens = request.CompletionTokens;
+            operation.SettledCostUsd = request.ActualCostUsd.Value;
+            operation.CostSource = request.CostSource;
+            operation.PricingCatalogueVersion = request.PricingCatalogueVersion;
+            operation.SettlementFingerprint = fingerprint;
+            operation.SettledAtUtc = now;
+            operation.ProviderReceiptsJson = JsonSerializer.Serialize(request.ProviderReceipts);
+            try
+            {
+                var committed = await CommitUsageAsync(owner, operation, Guid.NewGuid(), snapshot.Subscription.Revision,
+                    snapshot.Event.Revision, snapshot.Day?.Revision, snapshot.Month?.Revision, audit, token, request.ProviderReceipts);
+                var saved = await ReadUsageAsync(owner, operation.OperationId, operation.AuthorizedAtUtc, token);
+                if (saved?.Event == null)
+                    throw new InvalidOperationException("The settled usage operation could not be read.");
+                return (committed, ProjectAggregate(owner, operation.AuthorizedAtUtc, saved.Day?.Value, saved.Month?.Value), false);
+            }
+            catch (SubscriptionUsageConflictException) when (attempt < 7)
+            {
+                token.ThrowIfCancellationRequested();
+            }
+        }
+
+        throw new SubscriptionUsageConflictException("Sandbox settlement did not obtain a stable revision.");
+    }
+
     private static SubscriptionUsageAggregate ProjectAggregate(Guid owner, DateTime authorizedUtc,
         SubscriptionUsageBucket day, SubscriptionUsageBucket month) => new()
     {
@@ -247,7 +317,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
 
     internal async Task<SubscriptionUsageEvent> CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
         Guid subscriptionRevision, Guid? eventRevision, Guid? dayRevision, Guid? monthRevision,
-        SubscriptionUsageAuditEntry audit, CancellationToken token)
+        SubscriptionUsageAuditEntry audit, CancellationToken token, IReadOnlyList<UsageProviderReceipt> receipts = null)
     {
         if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
             string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty ||
@@ -315,8 +385,24 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             [id] = subscriptionRevision, [eventId] = eventRevision,
             [daily.Id] = dayRevision, [monthly.Id] = monthRevision, [auditId] = null
         };
+        var records = new List<IHolon> { subscriptionRecord, usage, daily, monthly, auditRecord };
+        if (receipts != null)
+        {
+            foreach (var receipt in receipts)
+            {
+                // The ID is global so the same provider's immutable receipt cannot settle a second operation.
+                var receiptKey = JsonSerializer.Serialize(new[] { receipt.Provider, receipt.ProviderRequestId });
+                var receiptId = Identity(Guid.Empty, "provider-receipt:" + receiptKey);
+                var receiptRecord = Record(receiptId, owner, "sandboxSubscriptionAudit",
+                    JsonSerializer.Serialize(new { next.OperationId, next.ConsumingService, Receipt = receipt }));
+                receiptRecord.MetaData["SandboxUsageAuditKind"] = "provider-receipt";
+                receiptRecord.MetaData["SandboxUsageAuditOccurredUtcTicks"] = audit.OccurredAtUtc.Ticks;
+                expected.Add(receiptId, null);
+                records.Add(receiptRecord);
+            }
+        }
         token.ThrowIfCancellationRequested();
-        var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage, daily, monthly, auditRecord], owner,
+        var result = await manager.SaveConditionalSystemRecordsAsync(records, owner,
             new CosmicWriteOptions(operationId, expected), Authority);
         if (result == null || result.IsError || result.IsWarning)
         {
