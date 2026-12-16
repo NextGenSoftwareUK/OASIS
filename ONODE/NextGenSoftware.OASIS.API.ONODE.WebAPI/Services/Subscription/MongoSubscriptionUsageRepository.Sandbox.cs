@@ -11,11 +11,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscriptionStore
 {
-    public Task CreateSandboxSubscriptionAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
+    public async Task CreateSandboxSubscriptionAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
     {
         SandboxSubscriptionRules.ValidateIssuance(avatarId, createdUtc, expiresUtc, _time.GetUtcNow().UtcDateTime);
 
-        return TransactAsync(async (session, ct) => {
+        var sandbox = SandboxLedger;
+        if (sandbox != null)
+        {
+            var owner = Guid.ParseExact(avatarId, "D");
+            if (await sandbox.WasIssuedAsync(owner, token))
+            {
+                await sandbox.IssueAsync(avatarId, createdUtc, expiresUtc, token);
+                return;
+            }
+            // An existing guest keeps the balance from its current ledger until its original expiry.
+            var legacy = await Subscriptions.Find(record => record.UserId == avatarId).FirstOrDefaultAsync(token);
+            if (legacy == null)
+            {
+                await sandbox.IssueAsync(avatarId, createdUtc, expiresUtc, token);
+                return;
+            }
+            if (SandboxSubscriptionRules.IsIssuedFreeSubscription(legacy) &&
+                legacy.CreatedAt == createdUtc && legacy.SandboxExpiresAtUtc == expiresUtc)
+                return;
+            throw new SubscriptionUsageConflictException("Sandbox issuance cannot replace an existing subscription or change its lifetime.");
+        }
+
+        await TransactAsync(async (session, ct) => {
             await EnsureOpeningBalanceAsync(session, ct);
             var existing = await Subscriptions.Find(session, record => record.UserId == avatarId).FirstOrDefaultAsync(ct);
             if (existing != null) {
@@ -87,6 +109,14 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
                 return true;
             }, token);
             if (retired) removed++; else deferred++;
+        }
+        var sandbox = SandboxLedger;
+        var remaining = maximumRecords - removed;
+        if (sandbox != null && remaining > 0)
+        {
+            var holons = await sandbox.RetireDueAsync(SandboxQueryAdapter(), remaining, token);
+            removed += holons.Removed;
+            deferred += holons.Deferred;
         }
         return new(removed, deferred);
     }

@@ -37,22 +37,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             EnsureSubscriptionIndexes(BillingAudit, new CreateIndexModel<BsonDocument>(new BsonDocument { { "UserId", 1 }, { "OccurredAtUtc", -1 } }, new CreateIndexOptions { Name = "ix_user_billing_audit" }));
         }
 
-        public Task<SubscriptionRecord> GetSubscriptionAsync(string userId, CancellationToken cancellationToken = default) =>
-            Subscriptions.Find(x => x.UserId == userId).FirstOrDefaultAsync(cancellationToken);
+        public async Task<SubscriptionRecord> GetSubscriptionAsync(string userId, CancellationToken cancellationToken = default)
+        {
+            var sandbox = await FindSandboxLedgerAsync(userId, cancellationToken);
+            if (sandbox != null) return await sandbox.GetSubscriptionAsync(Guid.ParseExact(userId, "D"), cancellationToken);
+            return await Subscriptions.Find(x => x.UserId == userId).FirstOrDefaultAsync(cancellationToken);
+        }
         public Task<SubscriptionRecord> FindSubscriptionAsync(string stripeId, bool customer, CancellationToken cancellationToken = default) =>
             Subscriptions.Find(customer ? Builders<SubscriptionRecord>.Filter.Eq(x => x.StripeCustomerId, stripeId)
                 : Builders<SubscriptionRecord>.Filter.Eq(x => x.StripeSubscriptionId, stripeId)).FirstOrDefaultAsync(cancellationToken);
 
-        public Task SaveSubscriptionAsync(SubscriptionRecord record, CancellationToken cancellationToken = default)
+        public async Task SaveSubscriptionAsync(SubscriptionRecord record, CancellationToken cancellationToken = default)
         {
             ValidateSubscription(record);
             if (!record.IsBillingAdmissionOpen) throw new ArgumentException("Closure state is managed by the account closure protocol.");
             if (record.PlanId != "free" || record.StripeSubscriptionId != null)
                 throw new ArgumentException("Paid subscription state must arrive through the authenticated Stripe event protocol.");
+            if (await FindSandboxLedgerAsync(record.UserId, cancellationToken) != null)
+                throw new SubscriptionUsageConflictException("Sandbox subscriptions are issued and retired only by the sandbox lifecycle.");
             // MongoDB may rerun the whole callback after a write conflict. Keep the
             // request immutable and create each attempt's working state from it.
             string requestJson = JsonSerializer.Serialize(record);
-            return TransactAsync(async (session, ct) =>
+            await TransactAsync(async (session, ct) =>
             {
                 await EnsureOpeningBalanceAsync(session, ct);
                 var candidate = JsonSerializer.Deserialize<SubscriptionRecord>(requestJson);

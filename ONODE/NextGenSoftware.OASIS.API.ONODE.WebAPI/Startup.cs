@@ -511,7 +511,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Gardens.GardenRewardWorker>(services, Configuration);
             services.AddSingleton(provider => new Services.Subscription.MongoSubscriptionUsageRepository(
                 provider.GetRequiredService<IConfiguration>(),
-                () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true));
+                () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true,
+                () => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance));
             services.AddSingleton<Services.Subscription.AccountClosureAdmissionService>();
             services.AddSingleton<Services.Subscription.ISubscriptionUsageRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.ISubscriptionBillingRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
