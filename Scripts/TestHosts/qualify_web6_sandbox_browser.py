@@ -167,6 +167,45 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
     return admin_key
 
 
+def report_settlement_failure_counts():
+    # The disposable outbox keeps the authoritative WEB4 response in LastError.
+    # Aggregate only protocol codes and HTTP status. Never emit the response,
+    # provider request, operation ID or identity data.
+    script = r"""
+    const outbox = db.getSiblingDB(__DATABASE__).getCollection("subscription_usage_outbox_v1");
+    const states = ["deadletter", "pending", "recovery-required"];
+    const counts = new Map();
+    const rows = outbox.find({Service:"WEB6", State:{$in:states}}, {_id:0, State:1, LastError:1}).limit(100);
+    for (const row of rows) {
+        const match = /^HttpRequestException: WEB4 subscription usage endpoint returned ([45]\d{2}): ([\s\S]+)$/.exec(row.LastError ?? "");
+        let code = null;
+        if (match) {
+            try {
+                const data = JSON.parse(match[2]);
+                const value = data?.code ?? data?.Code;
+                if (typeof value === "string" && /^[A-Z][A-Z0-9_]{1,63}$/.test(value)) code = value;
+            } catch {
+                // A non-JSON HTTP error still contributes its status to the totals.
+            }
+        }
+        const key = JSON.stringify({state:row.State, status:match ? Number(match[1]) : null, code});
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    print(JSON.stringify(Array.from(counts, ([key,count]) => ({...JSON.parse(key),count}))));
+    """.replace("__DATABASE__", json.dumps(DATABASE))
+    try:
+        result = subprocess.run(
+            ["docker", "exec", MONGO, "mongosh", "--quiet", "--eval", script],
+            check=False, capture_output=True, text=True, timeout=15,
+        )
+        if result.returncode == 0:
+            print("Isolated WEB6 settlement failure counts:", json.dumps(json.loads(result.stdout)), flush=True)
+        else:
+            print("Could not collect isolated WEB6 settlement failure counts.", flush=True)
+    except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError):
+        print("Could not collect isolated WEB6 settlement failure counts.", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
@@ -183,7 +222,10 @@ def main():
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
-        return subprocess.run(command, check=False, env=dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key)).returncode
+        status = subprocess.run(command, check=False, env=dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key)).returncode
+        if status != 0:
+            report_settlement_failure_counts()
+        return status
 
 
 if __name__ == "__main__":
