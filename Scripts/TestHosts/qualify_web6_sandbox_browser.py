@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from owned_sandbox_ask import _ML_IMAGE, _MODEL, _MODEL_SHA
+from owned_sandbox_ask import _MODEL, _MODEL_SHA
 from qualify_web4_combined_startup import configuration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +17,9 @@ NETWORK = "web6-track10-local"
 PREFIX = "web6-track10-"
 MONGO = PREFIX + "mongo"
 MONGO_IMAGE = "mongo:8.0.15"
+# Ollama 0.13.5 uses a 999-value chat completion ID space. Pin the
+# release with high-entropy IDs so receipts stay distinct at the provider.
+OLLAMA_IMAGE = "ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06"
 DATABASE = "OASISAPI_DEV"
 PROXY = PREFIX + "host"
 
@@ -55,11 +58,11 @@ def backend_environment(use_local_model=False):
         dna["OASIS"]["Web6"]["DefaultProvider"] = "Ollama"
         env.update(OLLAMA_BASE_URL="http://ollama:11434", OLLAMA_FREE_MODEL=_MODEL.split(":")[0])
     env["OASIS_DNA_JSON"] = json.dumps(dna, separators=(",", ":"))
-    del env["SUBSCRIPTION_OUTBOX_DATABASE"]
     del env["SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING"]
     env.update(
         ASPNETCORE_ENVIRONMENT="Development",
         SUBSCRIPTION_MONGODB_DATABASE=DATABASE,
+        SUBSCRIPTION_OUTBOX_DATABASE=DATABASE,
         SUBSCRIPTION_SERVICE_KEY_WEB6=secrets.token_hex(32),
         WEB4_API_BASE_URL="http://127.0.0.1:8080",
         OASIS_WEB6_BASE_URL="http://127.0.0.1:8081",
@@ -69,7 +72,7 @@ def backend_environment(use_local_model=False):
 
 def prepare_local_model(stack):
     volume = PREFIX + "model-" + secrets.token_hex(6)
-    docker("pull", _ML_IMAGE, timeout=720)
+    docker("pull", OLLAMA_IMAGE, timeout=720)
     docker("volume", "create", volume)
     stack.callback(discard, "volume", "rm", volume)
     name = volume + "-download"
@@ -77,7 +80,7 @@ def prepare_local_model(stack):
         docker(
             "run", "-d", "--name", name,
             "--mount", f"type=volume,source={volume},target=/root/.ollama",
-            "--env", "OLLAMA_NO_CLOUD=1", _ML_IMAGE,
+            "--env", "OLLAMA_NO_CLOUD=1", OLLAMA_IMAGE,
         )
         download.callback(discard, "rm", "-fv", name)
         for _ in range(35):
@@ -98,7 +101,7 @@ def start_local_model(stack, volume):
     docker(
         "run", "-d", "--name", name, "--network", NETWORK, "--network-alias", "ollama",
         "--mount", f"type=volume,source={volume},target=/root/.ollama",
-        "--env", "OLLAMA_NO_CLOUD=1", "--env", "OLLAMA_NUM_PARALLEL=1", _ML_IMAGE,
+        "--env", "OLLAMA_NO_CLOUD=1", "--env", "OLLAMA_NUM_PARALLEL=1", OLLAMA_IMAGE,
     )
     stack.callback(discard, "rm", "-fv", name)
     model, tag = _MODEL.split(":", 1)
