@@ -7402,7 +7402,7 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    processes=ExitStack();web5_process=None;catalogue_proxy=None
+    processes=ExitStack();web5_process=None;catalogue_proxy=None;starnet_push_proxy=None
     fixture_workspace = None
     starnet_package_store = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
@@ -7927,7 +7927,6 @@ def main():
                 del generated,wallet_dna
             web4_fixture_env = dict(fixture_env)
             starnet_mint_env = {}
-            starnet_push_proxy = None
             if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
                 if not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PROJECT') != 'chromium-desktop':
                     raise RuntimeError('Real Chromium push requires the owned STARNET desktop job.')
@@ -8616,6 +8615,9 @@ print(JSON.stringify(facts));
             proof=catalogue_proxy.proof()
             assert 1<=proof['connections']<=proof['maximumConnections'] and 0<proof['ciphertextBytes']<=proof['maximumCiphertextBytes']
             assert proof['failures']==0 and proof['deniedConnections']==0 and proof['proxyStopped'] and proof['activeTunnels']==0
+        if starnet_push_proxy:
+            proof = starnet_push_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
@@ -8632,6 +8634,8 @@ print(JSON.stringify(facts));
             shutdown_error=type(cause).__name__
         if catalogue_proxy:
             (out/'catalogue-proxy.json').write_text(json.dumps(catalogue_proxy.proof(),indent=2))
+        if starnet_push_proxy:
+            (out/'starnet-push-relay.json').write_text(json.dumps(starnet_push_proxy.proof(), indent=2))
         if ('container',api) in created:
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker

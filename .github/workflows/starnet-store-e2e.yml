@@ -285,6 +285,10 @@ jobs:
           print('### STARNET isolated verification\n')
           if os.environ['CHROMIUM_PUSH_ONLY'] == 'true':
               print('- Scope: real Chromium notification subscription, delivery and removal.')
+              push_relay = Path('OASIS/TestResults/Web4CombinedStartup/starnet-push-relay.json')
+              if push_relay.is_file():
+                  relay = json.loads(push_relay.read_text())
+                  print(f"- Owned push relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
           contract_report = Path(os.environ['RUNNER_TEMP']) / 'starnet-star-contracts/star-write-contracts.trx'
           if contract_report.is_file():
               contract_results = ET.parse(contract_report).findall('.//{*}UnitTestResult')
@@ -325,6 +329,7 @@ jobs:
             web4-source/TestResults/Web4FullPackage/acknowledged.json
             web4-source/TestResults/Web4FullPackage/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-push-relay.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json
