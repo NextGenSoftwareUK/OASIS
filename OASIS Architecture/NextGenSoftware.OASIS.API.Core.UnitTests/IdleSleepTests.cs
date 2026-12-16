@@ -1,4 +1,6 @@
 using System;
+using System.Net;
+using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
@@ -60,6 +62,45 @@ public class IdleSleepTests : IDisposable
     }
 
     [Fact]
+    public async Task MongoDoesNotDialAgainWhileIdleAndReconnectsOnTheNextRequest()
+    {
+        Configure(true);
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var client = IdleAwareMongo.Create(new MongoClientSettings
+        {
+            Server = new MongoServerAddress("127.0.0.1", port),
+            DirectConnection = true,
+            HeartbeatInterval = TimeSpan.FromMilliseconds(500),
+            ConnectTimeout = TimeSpan.FromSeconds(2)
+        });
+        using var first = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        var buffer = new byte[4096];
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        // Wait for the real driver's initial hello, which is written only after socket registration.
+        Assert.True(await first.GetStream().ReadAsync(buffer, deadline.Token) > 0);
+
+        _now = _now.AddMinutes(6);
+        Assert.True(IdleSleep.SleepIfIdle());
+        while (await first.GetStream().ReadAsync(buffer, deadline.Token) > 0) { }
+
+        using var quiet = new CancellationTokenSource(TimeSpan.FromMilliseconds(1500));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            using var unexpected = await listener.AcceptTcpClientAsync(quiet.Token);
+        });
+
+        using (IdleSleep.BeginActivity())
+        using (var resumed = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(5)))
+        {
+            using var wakeDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            Assert.True(await resumed.GetStream().ReadAsync(buffer, wakeDeadline.Token) > 0);
+        }
+        Assert.False(IdleSleep.IsAsleep);
+    }
+
+    [Fact]
     public async Task AStoppingHostCancelsAWaitingWorker()
     {
         Configure(true);
@@ -93,8 +134,8 @@ public class IdleSleepNativeQualificationTests : IDisposable
         var settings = MongoClientSettings.FromConnectionString(Environment.GetEnvironmentVariable("OASIS_IDLE_MONGO"));
         settings.ApplicationName = "idle-sleep-test";
         settings.HeartbeatInterval = TimeSpan.FromMilliseconds(500);
-        var client = IdleAwareMongo.Create(settings);
-        var database = client.GetDatabase("oasis_idle_sleep_test");
+        using var client = IdleAwareMongo.Create(settings);
+        var database = client.GetDatabase("admin");
         var ping = new BsonDocumentCommand<BsonDocument>(new BsonDocument("ping", 1));
         await database.RunCommandAsync(ping);
         Assert.True(await ConnectionsFrom(client, "idle-sleep-test") > 0);
@@ -103,7 +144,7 @@ public class IdleSleepNativeQualificationTests : IDisposable
         Assert.True(IdleSleep.SleepIfIdle());
         await Task.Delay(1500);
         // A separate ungated client counts what the server still has open: only its own connections.
-        var observer = new MongoClient(Environment.GetEnvironmentVariable("OASIS_IDLE_MONGO"));
+        using var observer = new MongoClient(Environment.GetEnvironmentVariable("OASIS_IDLE_MONGO"));
         var whileAsleep = await ConnectionsFrom(observer, "idle-sleep-test");
 
         using (IdleSleep.BeginActivity())
@@ -112,7 +153,6 @@ public class IdleSleepNativeQualificationTests : IDisposable
             Assert.True(await ConnectionsFrom(observer, "idle-sleep-test") > 0);
         }
         Assert.Equal(0, whileAsleep);
-        client.GetDatabase("oasis_idle_sleep_test").Client.DropDatabase("oasis_idle_sleep_test");
     }
 
     private static async Task<int> ConnectionsFrom(IMongoClient client, string appName)
