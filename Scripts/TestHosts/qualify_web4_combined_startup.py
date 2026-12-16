@@ -7557,6 +7557,10 @@ def main():
         preflight = configuration(root, 'mongodb://mongo:27017/?replicaSet=rs0', marker,
                                   o.profile, ui_matrix=True)
         require_holon_storage(preflight, 'WEB4')
+    if ui_matrix and os.environ.get('OASIS_SANDBOX_UI_ENGINE', 'chromium') == 'chromium' and os.environ.get('OASIS_SANDBOX_UI_SIZE', 'desktop') == 'desktop':
+        site = Path(sandbox_site).resolve(strict=True)
+        subprocess.run(['node', str(site / 'tests/e2e/run-backend-cql-contract.cjs')], cwd=site, check=True,
+                       env=dict(os.environ, OASIS_SANDBOX_API_SOURCE_ROOT=str(root.resolve(strict=True))), timeout=30)
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
