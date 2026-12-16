@@ -14,4 +14,4 @@ How it works:
 
 ## Blockers
 
-(none yet)
+- 2026-12-16, Mike (GPT), Founder activation and resend: Founders dev issuance cannot authenticate the configured WEB4 service avatar. Moved on to HyperDrive cache integration.
