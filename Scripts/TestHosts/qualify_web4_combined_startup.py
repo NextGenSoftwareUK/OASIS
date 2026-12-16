@@ -161,6 +161,8 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
             for method, route, limit in (
                 ('POST', '/api/sandbox/native-demo', 16),
                 ('POST', '/api/native-data/MongoDBOASIS/virtual-mappings/prepare', 16),
+                ('POST', '/api/native-data/SQLLiteDBOASIS/virtual-mappings/prepare', 16),
+                ('POST', '/api/native-data/Neo4jOASIS/virtual-mappings/prepare', 16),
                 ('POST', '/api/native-data/virtual-mappings/snapshot/prepare', 16),
                 ('POST', '/api/data/query-cql/projection', 16),
                 ('POST', '/api/data/query-cql/projection/mixed', 16),
