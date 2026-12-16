@@ -426,3 +426,5 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-16 — Chromium desktop · [CI 49761885386](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49761885386) is waiting for a runner with the public Park and dependency fixes, exact publication readback, private mint chain and expanded smoke checks.
 - 2026-12-16 — Messaging notifications · [Dedicated CI 49764750748](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49764750748) was accepted for real Chrome FCM registration, service-worker receipt and removal with throwaway avatars and ephemeral VAPID. It does not qualify the rest of Track 11.
+
+- 2026-12-16 — Competition scoring · The two browser read journeys passed in [desktop CI 49752618867](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752618867). The native fixture proves stored rank rendering. The shipped publication and download managers still have no writer for the creator scoreboards, so automatic earning remains open.

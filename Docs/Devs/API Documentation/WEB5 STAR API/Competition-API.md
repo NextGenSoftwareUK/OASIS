@@ -1,111 +1,51 @@
 # Competition API
 
-## 📋 **Table of Contents**
+The STAR Competition API serves public leaderboards, leagues and tournaments. Authenticated avatars can read their own rank and stats and join an open tournament. The server persists ranking and tournament data through OASIS holon managers.
 
-- [Overview](#overview)
-- [Competition Management](#competition-management)
-- [Competition Operations](#competition-operations)
-- [Competition Analytics](#competition-analytics)
-- [Error Responses](#error-responses)
+## Leaderboards and rank
 
-## Overview
+Competition types include `PublishedSTARNETHolons`, `DownloadedSTARNETHolons` and `OAPPCreation`. Season values include `Weekly`, `Monthly`, `Quarterly` and `Yearly`.
 
-The Competition API provides competition management for the STAR ecosystem. It handles competition creation, participation, scoring, and leaderboards.
-
-## Competition Management
-
-### Get All Competitions
 ```http
-GET /api/competition
+GET /api/competition/leaderboard/PublishedSTARNETHolons/Monthly?limit=50&offset=0
+GET /api/competition/rank/{avatarId}/PublishedSTARNETHolons/Monthly
+```
+
+Read the signed-in avatar’s rank and statistics with its bearer token.
+
+```http
+GET /api/competition/my-rank/PublishedSTARNETHolons/Monthly
+Authorization: Bearer YOUR_TOKEN
+
+GET /api/competition/stats/PublishedSTARNETHolons/Monthly
 Authorization: Bearer YOUR_TOKEN
 ```
 
-### Get Competition by ID
+An empty leaderboard returns an empty collection. A rank lookup for an unranked avatar returns `OASIS_RECORD_NOT_FOUND` in the result envelope.
+
+## Leagues and tournaments
+
 ```http
-GET /api/competition/{competitionId}
+GET /api/competition/leagues/{competitionType}/{seasonType}
+GET /api/competition/league/{avatarId}/{competitionType}/{seasonType}
+GET /api/competition/tournaments?competitionType=OAPPCreation
+```
+
+```http
+GET /api/competition/my-league/{competitionType}/{seasonType}
+Authorization: Bearer YOUR_TOKEN
+
+POST /api/competition/tournaments/{tournamentId}/join?competitionType=OAPPCreation
 Authorization: Bearer YOUR_TOKEN
 ```
 
-### Create Competition
+A Wizard can publish the league list or save a tournament. The league request takes an array of league records. The tournament request takes one tournament record.
+
 ```http
-POST /api/competition
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Update Competition
-```http
-PUT /api/competition/{competitionId}
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Delete Competition
-```http
-DELETE /api/competition/{competitionId}
-Authorization: Bearer YOUR_TOKEN
-```
-
-## Competition Operations
-
-### Join Competition
-```http
-POST /api/competition/{competitionId}/join
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Submit Score
-```http
-POST /api/competition/{competitionId}/score
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Get Leaderboard
-```http
-GET /api/competition/{competitionId}/leaderboard
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Get Participants
-```http
-GET /api/competition/{competitionId}/participants
-Authorization: Bearer YOUR_TOKEN
-```
-
-## Competition Analytics
-
-### Get Competition Stats
-```http
-GET /api/competition/stats
-Authorization: Bearer YOUR_TOKEN
-```
-
-### Get Competition Performance
-```http
-GET /api/competition/performance
-Authorization: Bearer YOUR_TOKEN
-```
-
-## Error Responses
-
-### Competition Not Found
-```json
-{
-  "result": null,
-  "isError": true,
-  "message": "Competition not found"
-}
-```
-
-### Already Joined
-```json
-{
-  "result": null,
-  "isError": true,
-  "message": "Already joined competition"
-}
+PUT /api/competition/leagues/{competitionType}/{seasonType}
+PUT /api/competition/tournaments
 ```
 
 ---
-
-## Navigation
 
 **← Previous:** [Quests API](Quests-API.md) | **Next:** [Chat API](../WEB4%20OASIS%20API/Chat-API.md) →
