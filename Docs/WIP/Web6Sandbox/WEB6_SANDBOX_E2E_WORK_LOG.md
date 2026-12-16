@@ -61,17 +61,17 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Header | Sign in and obtain WEB4 session | 0/1 | Functional pass. The authenticated Playwright fixture signs in through the page using a verified disposable WEB4 avatar. Final acceptance pending |
 | Header | Wait bar, elapsed time and Retry | 0/1 | Pending |
 | Header | Paste an existing WEB4 JWT and load authenticated chat choices | 0/1 | Pending |
-| Agent Chat | Open and load model and agent selectors | 0/1 | Pending |
-| Agent Chat | Stream Send | 0/1 | The real streaming reply and published SSE example passed the local nine-project matrix. After the provider receipt fix, the focused retest passed Chromium desktop, Firefox tablet and WebKit phone. Pinned CI and screenshot approval pending |
-| Agent Chat | Select streamed chat or run the tool-enabled agent | 0/1 | Local mode and controls pass. Live agent run pending |
-| Agent Chat | New conversation | 0/1 | The real streaming journey verifies that reset clears the reply and turn count. Pinned CI and screenshot approval pending |
-| Agent Chat | Thumbs up | 0/1 | Feedback passed on all nine local projects, including busy controls, independent SkillOpt rollout readback and per-avatar ownership. Pinned CI and screenshot approval pending |
-| Agent Chat | Thumbs down | 0/1 | Feedback passed on all nine local projects, including busy controls, independent SkillOpt rollout readback and per-avatar ownership. Pinned CI and screenshot approval pending |
+| Agent Chat | Open and load model and agent selectors | 0/1 | Functional pass. The real catalogue supplied more than 60 models, the picker matched its count, and a newly registered agent appeared. Final acceptance pending |
+| Agent Chat | Stream Send | 0/1 | Functional pass. Desktop Chromium selected Ollama explicitly, sent that provider with llama3.2 to real WEB6, and displayed the returned stream. Final acceptance pending |
+| Agent Chat | Select streamed chat or run the tool-enabled agent | 0/1 | Functional pass. The desktop sweep completed both modes through real WEB6. Agent mode ran a memory tool and streaming rendered the live response. Final acceptance pending |
+| Agent Chat | New conversation | 0/1 | Functional pass. After a real streamed reply, desktop Chromium cleared the reply and restored a zero turn count. Final acceptance pending |
+| Agent Chat | Thumbs up | 0/1 | Functional pass. The completed agent run recorded a positive score, verified independently in the persisted SkillOpt rollout. Final acceptance pending |
+| Agent Chat | Thumbs down | 0/1 | Functional pass. The completed agent run recorded a negative score, verified independently in the persisted SkillOpt rollout. Final acceptance pending |
 | Agent Chat | Memory toggle | 0/1 | Functional pass. The desktop Chromium agent test enabled memory, ran the real memory tool and independently read the saved item. Final acceptance pending |
-| Agent Chat | Code sandbox toggle | 0/1 | Pending |
-| Agent Chat | Model and agent selection | 0/1 | Pending |
+| Agent Chat | Code sandbox toggle | 0/1 | Partial. Agent mode shows the toggle and the isolated test verifies it defaults off. An enabled run must execute benign code against a configured E2B, Judge0 or Daytona test adapter and confirm its output and usage. |
+| Agent Chat | Model and agent selection | 0/1 | Functional pass. Desktop Chromium selected llama3.2 on Ollama and the registered agent and completed the real agent run. Final acceptance pending |
 | Agent Chat | Remote MCP input | 0/1 | Pending |
-| Agent Chat | Task category input | 0/1 | Pending |
+| Agent Chat | Task category input | 0/1 | Functional pass. The browser selected a distinct category and the exact submitted feedback was read back under that category. Final acceptance pending |
 | Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Pending |
 | Channels | Open tab | 0/1 | Functional pass. Opened in the authenticated channel journey. Final acceptance pending |
 | Channels | Create grant | 0/1 | Functional pass. Real WEB4 created the grant, and a separate authenticated read confirmed its endpoint scope and amount. Final acceptance pending |
@@ -84,13 +84,13 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Schedules | Enter a separate schedule monthly budget | 0/1 | Schedule validation, missing-authentication Retry and account-switch cleanup passed 27 local browser checks across the nine projects. Screenshot approval pending |
 | Schedules | Create schedule | 0/1 | Functional pass. The browser created a schedule and independently read back its configuration, then deleted it. Final acceptance pending |
 | Schedules | My schedules | 0/1 | Functional pass. The browser loaded and displayed the new schedule, its run history and the empty state. Final acceptance pending |
-| Schedules | Display recent execution results for each listed schedule | 0/1 | A real due schedule completed on Chromium desktop, with independent WEB6 run history and settlement readback. The first run showed that the UI displayed only status. Updated history renders the result or failure message as well. The revised run passed on all nine local browser projects, displaying the exact model output. [Pinned CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49692050352) and screenshot approval remain pending |
+| Schedules | Display recent execution results for each listed schedule | 0/1 | Functional pass. The real worker completed the schedule, the independent read confirmed settlement and the next occurrence, and the screen displayed the output. Final acceptance pending |
 | vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Pending |
-| vs Router and Hermes | OpenRouter server tools source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
-| vs Router and Hermes | OpenRouter workspaces source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
-| vs Router and Hermes | OpenRouter retrieval source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
-| vs Router and Hermes | Hermes Agent source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
-| vs Router and Hermes | Hermes scheduler source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
+| vs Router and Hermes | OpenRouter server tools source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
+| vs Router and Hermes | OpenRouter workspaces source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
+| vs Router and Hermes | OpenRouter retrieval source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
+| vs Router and Hermes | Hermes Agent source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
+| vs Router and Hermes | Hermes scheduler source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
 | Platform | Open tab | 0/1 | Functional pass. Opened during the authenticated readiness journey. Final acceptance pending |
 | Platform | Run unauthenticated public health check | 0/1 | Passed on three local Edge sizes against dev WEB6 |
 | Platform | Show spinner, real stage text and a disabled action during the public health request | 0/1 | Passed on three local Edge sizes against dev WEB6 |
@@ -100,10 +100,10 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | BRAID | Fetch Graph | 0/1 | Functional pass. The real WEB6 graph matched its independently read stored ID and version. Final acceptance pending |
 | BRAID | Solve with BRAID | 0/1 | Functional pass. The desktop Chromium solve confirmed the exact published graph and returned a result from local Ollama. Final acceptance pending |
 | BRAID | Task type selection | 0/1 | Pending |
-| FAHRN + OpenServ | Open tab | 0/1 | Opened with a real WEB4 session in all nine local browser projects |
-| FAHRN + OpenServ | Load OpenServ Catalog | 0/1 | Real WEB6 catalogue and pending UI verified in all nine local browser projects |
-| FAHRN + OpenServ | List Agents | 0/1 | Registration, live registry readback, complete row count, and categories verified in all nine local browser projects |
-| FAHRN + OpenServ | Estimate Cost | 0/1 | Real serial mathematics estimate, 2,000 tokens and USD 0.015, verified in all nine local browser projects |
+| FAHRN + OpenServ | Open tab | 0/1 | Functional pass. Opened during the authenticated desktop Chromium catalogue and estimate test. Final acceptance pending |
+| FAHRN + OpenServ | Load OpenServ Catalog | 0/1 | Functional pass. Loaded and displayed the real WEB6 OpenServ catalogue and showed the pending stage. Final acceptance pending |
+| FAHRN + OpenServ | List Agents | 0/1 | Functional pass. Listed the real registry and displayed the registered fixture agent and its category. Final acceptance pending |
+| FAHRN + OpenServ | Estimate Cost | 0/1 | Functional pass. Submitted the selected mode and task type to real WEB6 and displayed the returned estimate. Final acceptance pending |
 | FAHRN + OpenServ | Solve Now | 0/1 | Serial solve and settled receipt checks passed in all nine local browser projects. The separate Chromium diagnostic also exercised concurrent parallel dispatch. Pinned CI and broader mode acceptance pending. See T10-035 |
 | FAHRN + OpenServ | Mode and task type selection | 0/1 | Serial and mathematics selections verified against the real estimate. Successful dispatch pending |
 | Memory Hierarchy | Open tab | 0/1 | Pending |
@@ -189,6 +189,10 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | T10-043 | Memory Hierarchy | Write a memory and semantic search | A short authenticated embedding request from a fresh local free-plan avatar returned HTTP 429 with DAILY_TOKEN_LIMIT_EXCEEDED before generating a vector | The embedding endpoint uses the default provider reservation. The Ollama adapter also explicitly refuses authenticated runs because its current response lacks a canonical provider receipt | Request-sized admission and a provider-backed receipt path are under investigation. Ledger checks stay enforced | Real isolated WEB4 account, free-plan activation, and WEB6 POST /v1/embed reproduced the 429. The candidate uses per-provider-call reservation across native REST, gRPC, GraphQL and MCP. Ten operation metering tests passed. With the candidate binaries in local WEB6, the same request passed admission and reached pricing validation, which returned HTTP 500 without generating a vector. The pinned Ollama response reports measured tokens without a receipt ID. | Open |
 
 ## Coordination and evidence
+
+Desktop Chromium passed all 19 model-backed functional tests against real isolated WEB4, WEB6, MongoDB and Ollama. The sweep included the published FAHRN, BRAID and SSE examples, both Agent Chat modes, both feedback scores, and scheduled worker execution. Explicit browser Parallel and Debate are follow-up cases.
+
+The desktop functional sweep confirmed registered-agent parallel and debate dispatch, budget rejection, native voting, browser Auto routing and browser Decomposed output. Browser coverage for explicit Parallel and Debate remains separate.
 
 David set the order for the remaining work. First, verify every action on every screen against the real backend and fix failures in the same pass. Use one reference browser and viewport for this functional sweep. Next, review general UI and UX. Then verify phone, iPad and desktop layouts. Finally, run the full cross-browser matrix and finish screenshot approval. Track functional action coverage separately from final screen acceptance so the latter still reflects all required gates.
 
