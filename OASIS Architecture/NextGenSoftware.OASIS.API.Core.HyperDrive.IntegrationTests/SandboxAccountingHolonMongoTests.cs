@@ -158,8 +158,21 @@ public sealed class SandboxAccountingHolonMongoTests
         Assert.Equal(2, recovery.Day.Value.Requests);
         await store.SettleAsync(userId, Settlement(userId, second.OperationId, Guid.NewGuid().ToString("D")), token);
 
+        var events = await store.GetEventsAsync(adapter, owner, 20, token);
+        Assert.Equal(3, events.Count);
+        Assert.Equal(2, events.Count(item => item.Status == "settled"));
+        Assert.Empty(await store.GetEventsAsync(adapter, Guid.NewGuid(), 20, token));
+        Assert.Equal(2, (await store.GetAggregateAsync(owner, now, token)).DailyCalls);
+        var firstPage = await store.GetAuditAsync(adapter, owner, null, 3, token);
+        var secondPage = await store.GetAuditAsync(adapter, owner, firstPage.Last().Id, 20, token);
+        Assert.Equal(3, firstPage.Count);
+        Assert.NotEmpty(secondPage);
+        Assert.Empty(firstPage.Select(item => item.Id).Intersect(secondPage.Select(item => item.Id)));
+
         clock.Utc = now.AddHours(2);
         Assert.Equal(new SandboxSubscriptionSweep(1, 0), await store.RetireDueAsync(adapter, 20, token));
+        Assert.Null(await store.GetSubscriptionAsync(owner, token));
+        Assert.True(await store.WasIssuedAsync(owner, token));
     }
 
     private sealed class FixtureClock(DateTime initial) : TimeProvider

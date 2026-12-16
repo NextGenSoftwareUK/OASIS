@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
@@ -376,6 +377,85 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         result != null && !result.IsError && !result.IsWarning && result.Result != null ? result.Result :
             throw new InvalidOperationException(result?.Message ?? "The sandbox accounting query failed.");
 
+
+    internal Task<SubscriptionRecord> GetSubscriptionAsync(Guid owner, CancellationToken token) =>
+        ReadAsync(owner, Identity(owner, "subscription"), "sandboxSubscription", token);
+
+    internal async Task<bool> WasIssuedAsync(Guid owner, CancellationToken token) =>
+        await ReadOwnedRecordAsync(owner, Identity(owner, "activation-audit"), "sandboxSubscriptionAudit", token) != null;
+
+    internal async Task<SubscriptionUsageAggregate> GetAggregateAsync(Guid owner, DateTime period, CancellationToken token)
+    {
+        var day = await ReadBucketAsync(owner, "day", period, token);
+        var month = await ReadBucketAsync(owner, "month", period, token);
+        return ProjectAggregate(owner, period, day?.Value, month?.Value);
+    }
+
+    internal async Task<IReadOnlyList<SubscriptionUsageEvent>> GetEventsAsync(ICosmicQueryStorageProvider adapter,
+        Guid owner, int limit, CancellationToken token)
+    {
+        var query = CosmicQuery<Holon>.Create(RequireQuery(CosmicQueryScope.Named(Authority)));
+        query = RequireQuery(query.WithReadAccess(RequireQuery(CosmicQueryReadAccess.OwnerOrPublic(owner))));
+        query = RequireQuery(query.Where(row => row.CreatedByAvatarId == owner && !row.IsPublic &&
+            CosmicQueryMetadata.Value<string>(row, RecordTypeKey) == "sandboxSubscriptionUsage"));
+        query = RequireQuery(query.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuthorizedUtcTicks")));
+        var rows = await QueryAsync(adapter, query, Math.Clamp(limit, 1, 500), token);
+        return rows.Select(row =>
+        {
+            var usage = ReadPayload<SubscriptionUsageEvent>(row);
+            if (row.IsPublic || row.CreatedByAvatarId != owner || usage.UserId != owner.ToString("D") ||
+                UsageId(usage.OperationId) != row.Id)
+                throw new InvalidOperationException("The sandbox usage query returned an invalid owner or operation.");
+            return usage;
+        }).ToArray();
+    }
+
+    internal async Task<IReadOnlyList<SubscriptionUsageAuditEntry>> GetAuditAsync(ICosmicQueryStorageProvider adapter,
+        Guid owner, string beforeId, int limit, CancellationToken token)
+    {
+        var query = CosmicQuery<Holon>.Create(RequireQuery(CosmicQueryScope.Named(Authority)));
+        query = RequireQuery(query.WithReadAccess(RequireQuery(CosmicQueryReadAccess.OwnerOrPublic(owner))));
+        query = RequireQuery(query.Where(row => row.CreatedByAvatarId == owner && !row.IsPublic &&
+            CosmicQueryMetadata.Value<string>(row, RecordTypeKey) == "sandboxSubscriptionAudit" &&
+            CosmicQueryMetadata.Exists(row, "SandboxUsageAuditSequenceHigh")));
+        if (!string.IsNullOrEmpty(beforeId))
+        {
+            if (beforeId.Length > 256) throw new ArgumentException("The usage audit cursor is invalid.", nameof(beforeId));
+            var cursorId = Identity(owner, "usage-audit:" + beforeId);
+            var cursor = await ReadOwnedRecordAsync(owner, cursorId, "sandboxSubscriptionAudit", token);
+            if (cursor == null) throw new KeyNotFoundException("The usage audit cursor was not found.");
+            var audit = ReadPayload<SubscriptionUsageAuditEntry>(cursor);
+            var occurred = audit.OccurredAtUtc.Ticks;
+            var (high, low) = AuditSequence(cursor.Id);
+            query = RequireQuery(query.Where(row =>
+                CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditOccurredUtcTicks") < occurred ||
+                (CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditOccurredUtcTicks") == occurred &&
+                (CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditSequenceHigh") < high ||
+                (CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditSequenceHigh") == high &&
+                 CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditSequenceLow") < low)))));
+        }
+
+        query = RequireQuery(query.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditOccurredUtcTicks")));
+        query = RequireQuery(query.ThenByDescending(row => CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditSequenceHigh")));
+        query = RequireQuery(query.ThenByDescending(row => CosmicQueryMetadata.Value<long>(row, "SandboxUsageAuditSequenceLow")));
+        var rows = await QueryAsync(adapter, query, Math.Clamp(limit, 1, 500), token);
+        return rows.Select(row =>
+        {
+            var audit = ReadPayload<SubscriptionUsageAuditEntry>(row);
+            if (row.IsPublic || row.CreatedByAvatarId != owner || audit.UserId != owner.ToString("D") ||
+                Identity(owner, "usage-audit:" + audit.Id) != row.Id)
+                throw new InvalidOperationException("The sandbox audit query returned an invalid owner or audit entry.");
+            return audit;
+        }).ToArray();
+    }
+
+    private static (long High, long Low) AuditSequence(Guid rowId)
+    {
+        Span<byte> bytes = stackalloc byte[16];
+        rowId.TryWriteBytes(bytes);
+        return (BinaryPrimitives.ReadInt64BigEndian(bytes), BinaryPrimitives.ReadInt64BigEndian(bytes[8..]));
+    }
+
     private static SubscriptionUsageAggregate ProjectAggregate(Guid owner, DateTime authorizedUtc,
         SubscriptionUsageBucket day, SubscriptionUsageBucket month) => new()
     {
@@ -497,12 +577,16 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var usage = existing ?? Record(eventId, owner, "sandboxSubscriptionUsage", payload);
         usage.MetaData[PayloadKey] = payload;
         usage.MetaData["SandboxUsageStatus"] = committedEvent.Status;
+        usage.MetaData["SandboxUsageAuthorizedUtcTicks"] = committedEvent.AuthorizedAtUtc.Ticks;
         usage.MetaData["SandboxUsageExpiryUtcTicks"] = committedEvent.ExpiresAtUtc.Ticks;
         usage.MetaData[UsageCommitKey] = operationId.ToString("D");
         usage.MetaData[UsageCommitFingerprintKey] = fingerprint;
         var auditId = Identity(owner, "usage-audit:" + audit.Id);
         var auditRecord = Record(auditId, owner, "sandboxSubscriptionAudit", auditPayload);
         auditRecord.MetaData["SandboxUsageAuditKind"] = audit.Kind;
+        var (auditHigh, auditLow) = AuditSequence(auditId);
+        auditRecord.MetaData["SandboxUsageAuditSequenceHigh"] = auditHigh;
+        auditRecord.MetaData["SandboxUsageAuditSequenceLow"] = auditLow;
         auditRecord.MetaData["SandboxUsageAuditOccurredUtcTicks"] = audit.OccurredAtUtc.Ticks;
         var expected = new Dictionary<Guid, Guid?>
         {
