@@ -20,7 +20,8 @@ MONGO_IMAGE = "mongo:8.0.15"
 # Ollama 0.13.5 uses a 999-value chat completion ID space. Pin the
 # release with high-entropy IDs so receipts stay distinct at the provider.
 OLLAMA_IMAGE = "ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06"
-DATABASE = "OASISAPI_DEV"
+DEV_DNA = ROOT / "OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json"
+DATABASE = json.loads(DEV_DNA.read_text(encoding="utf-8-sig"))["OASIS"]["StorageProviders"]["MongoDBOASIS"]["DBName"]
 PROXY = PREFIX + "host"
 
 
@@ -233,7 +234,8 @@ def main():
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
-        status = subprocess.run(command, check=False, env=dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key)).returncode
+        test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
+        status = subprocess.run(command, check=False, env=test_env).returncode
         if status != 0:
             report_settlement_failure_counts()
         return status
