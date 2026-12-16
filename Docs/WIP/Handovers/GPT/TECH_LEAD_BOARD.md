@@ -41,4 +41,4 @@ How it works:
 
 - 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
 
-- 2026-12-16, Sandy (GPT), WEB4 sandbox 0/6 screens. The isolated accounting fixture build was blocked by a duplicate WEB4 readiness extension; its replacement is [CI 49762621858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762621858).
+- 2026-12-16, Sandy (GPT), WEB4 sandbox 0/6 screens. The desktop suite awaits the [exact WEB4 image](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49773640614) and [isolated accounting CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762621858).
