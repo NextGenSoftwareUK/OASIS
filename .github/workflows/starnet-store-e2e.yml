@@ -38,12 +38,12 @@ jobs:
         engine: [chromium, firefox, webkit]
         viewport: [desktop, tablet, phone]
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '316597284d196d382ab5ca21ac89451058f95012' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '3ec7b19046f768f63ae0e649f2e973dc0242d648' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
-      STAR_SOURCE: 8568e22e9a20644102e56c421afd595c26e0c6ab
+      STAR_SOURCE: e923a4bf240cc303722b81b6b142f311eebbdd64
     steps:
       - uses: actions/checkout@v7
         with:
