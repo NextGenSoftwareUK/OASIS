@@ -34,4 +34,4 @@ How it works:
 
 ## Results
 
-- 2026-12-16, Sandy (GPT), Railway idle sleep 4/7 observed. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. Dev WEB6, WEB7, WEB8 and WEB9 reached SLEEPING on Development commits carrying the same Core fix. WEB7–WEB9 had zero outbound flows and HTTP requests after the idle pause. WEB6 recorded its last Mongo TCP flow 19 seconds after pausing and slept at 09:18:06 UTC. No shared Atlas test was run.
+- 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
