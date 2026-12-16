@@ -524,7 +524,7 @@ Set this URL as the webhook in each platform's console. These routes accept no O
 { "channel": "telegram", "grantId": "<WEB4 delegated usage grant id>" }
 ```
 
-Returns an 8-character code valid for 15 minutes. Send `link CODE` (or `/link CODE`) from the chat app to bind that identity to your avatar. Codes are single-use and stored only as hashes. The grant (create it with `POST /api/subscription/usage/grants` on WEB4) is what will pay for agent replies on that chat.
+Returns an 8-character code valid for 15 minutes. Send `link CODE` (or `/link CODE`) from the chat app to bind that identity to your avatar. Codes are single-use and stored only as hashes. Issue the WEB4 grant for the signed-in avatar and scope it to `CHANNEL /v1/channels message`. WEB6 returns HTTP 403 for a missing, expired, revoked or differently scoped grant. If WEB4 is unavailable, WEB6 returns HTTP 503 and preserves the action for retry.
 
 ### PUT `/v1/channels/bindings/{bindingId}/memory`
 
