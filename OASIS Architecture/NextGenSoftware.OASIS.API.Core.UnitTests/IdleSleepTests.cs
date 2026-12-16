@@ -1,10 +1,12 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using StackExchange.Redis;
 using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using Xunit;
 
@@ -149,6 +151,7 @@ public class IdleSleepNativeQualificationTests : IDisposable
     {
         Configure(true);
         var settings = MongoClientSettings.FromConnectionString(Environment.GetEnvironmentVariable("OASIS_IDLE_MONGO"));
+        Assert.All(settings.Servers, server => Assert.True(IPAddress.TryParse(server.Host, out var ip) && IPAddress.IsLoopback(ip)));
         settings.ApplicationName = "idle-sleep-test";
         settings.HeartbeatInterval = TimeSpan.FromMilliseconds(500);
         using var client = IdleAwareMongo.Create(settings);
@@ -170,6 +173,42 @@ public class IdleSleepNativeQualificationTests : IDisposable
             Assert.True(await ConnectionsFrom(observer, "idle-sleep-test") > 0);
         }
         Assert.Equal(0, whileAsleep);
+    }
+
+    [LocalMongoFact]
+    public async Task RedisClosesThePoolAtIdleAndCreatesANewConnectionAfterWake()
+    {
+        Configure(true);
+        var connectionString = Environment.GetEnvironmentVariable("OASIS_IDLE_REDIS");
+        Assert.False(string.IsNullOrWhiteSpace(connectionString), "The owned loopback Redis fixture is required.");
+        var settings = ConfigurationOptions.Parse(connectionString);
+        Assert.Single(settings.EndPoints);
+        Assert.All(settings.EndPoints, endpoint =>
+        {
+            var host = endpoint is IPEndPoint ip ? ip.Address.ToString() : ((DnsEndPoint)endpoint).Host;
+            Assert.True(IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address));
+        });
+        var observerSettings = settings.Clone();
+        observerSettings.AllowAdmin = true;
+        using var observer = await ConnectionMultiplexer.ConnectAsync(observerSettings);
+        var server = observer.GetServer(observer.GetEndPoints().Single());
+        settings.ClientName = "sandy-idle-redis-" + Guid.NewGuid().ToString("N");
+        using var connection = new IdleAwareRedis(settings);
+        var initial = await connection.GetConnectionAsync();
+        await initial.GetDatabase().PingAsync();
+        Assert.Contains(await server.ClientListAsync(), client => client.Name == settings.ClientName);
+
+        _now = _now.AddMinutes(6);
+        Assert.True(IdleSleep.SleepIfIdle());
+        Assert.DoesNotContain(await server.ClientListAsync(), client => client.Name == settings.ClientName);
+
+        using (IdleSleep.BeginActivity())
+        {
+            var resumed = await connection.GetConnectionAsync();
+            Assert.NotSame(initial, resumed);
+            await resumed.GetDatabase().PingAsync();
+            Assert.Contains(await server.ClientListAsync(), client => client.Name == settings.ClientName);
+        }
     }
 
     private static async Task<int> ConnectionsFrom(IMongoClient client, string appName)
