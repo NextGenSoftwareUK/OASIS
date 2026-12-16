@@ -190,6 +190,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+The split Ollama setup passed model verification. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065) passed 45 authenticated and 155 model-backed checks, including every scheduled worker case. Seven feedback tests failed to select newly registered agents because the UI only showed the first 50. Web6Site d32824d removes that UI limit. Pinned retest pending.
+
 WEB6 candidate `6e2af4b` contains the tested cross-transport embedding admission changes and model resolution. The parent branch still pins the prior WEB6 commit while runtime embedding and receipt verification remain open.
 
 The Ollama registry returned the pinned SHA-256 for the current llama3.2 tag. The registry did not serve the same manifest by digest URL, so the fixture continues to download by tag and verify the stored content against the pin before serving it. The replacement CI run is the first clean runner verification of the split downloader and serving runtimes. [Replacement CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065)
