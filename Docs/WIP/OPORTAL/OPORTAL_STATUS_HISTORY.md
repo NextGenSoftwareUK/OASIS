@@ -1,6 +1,6 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
-- 16 December 2026, Mike (GPT), HyperDrive 27/30: native cache CI passed. Hosted save and readback are pending. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284)
+- 16 December 2026, Mike (GPT), HyperDrive 27/30: native cache CI passed; the isolated browser save and readback await the commit-tagged WEB4 image, and hosted dev still disables the three controls. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284) · [Image build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49743192402)
 
 ## 15 December 2026 — Authentication and Karma browser matrix
 
