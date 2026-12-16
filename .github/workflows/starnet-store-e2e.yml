@@ -10,6 +10,8 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-checks.cjs
       - Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
+      - Scripts/TestHosts/owned_starnet_mint.py
+      - Scripts/TestHosts/Fixtures/StarnetMint/**
   workflow_dispatch:
     inputs:
       starnet_revision:
@@ -18,6 +20,10 @@ on:
         type: string
       full_matrix:
         description: Run the full browser and visual matrix
+        type: boolean
+        default: false
+      mint_sandbox:
+        description: Include the isolated Ethereum test chain for mint verification
         type: boolean
         default: false
 
@@ -92,11 +98,13 @@ jobs:
           import shutil
           from pathlib import Path
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
-                       'owned_web5_startup.py', 'owned_migration_bootstrap.py'):
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
               shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
                               Path('OASIS/Scripts/TestHosts/Fixtures') / name)
+          shutil.copytree('control/Scripts/TestHosts/Fixtures/StarnetMint',
+                          'OASIS/Scripts/TestHosts/Fixtures/StarnetMint', dirs_exist_ok=True)
           PY
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
@@ -218,6 +226,7 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
+          OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ (inputs.mint_sandbox || inputs.full_matrix) && 'true' || 'false' }}
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source

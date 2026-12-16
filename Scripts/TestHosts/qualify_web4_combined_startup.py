@@ -7924,7 +7924,15 @@ def main():
                 encryption['Rijndael256Key']=secrets.token_hex(16)
                 fixture_env['OASIS_DNA_JSON']=json.dumps(wallet_dna,separators=(',',':'))
                 del generated,wallet_dna
-            envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in fixture_env.items()));envfile.chmod(0o600)
+            web4_fixture_env = dict(fixture_env)
+            starnet_mint_env = {}
+            if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
+                if not starnet_root:
+                    raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
+                from owned_starnet_mint import start_owned_starnet_mint
+                starnet_mint_env = start_owned_starnet_mint(
+                    docker, network, marker, created, tmp, root, processes, web4_fixture_env)
+            envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in web4_fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
                                    or 'PouchDBOASIS' in public_providers or 'LocalFileOASIS' in public_providers):
@@ -8303,6 +8311,7 @@ const limits = () => ({
                                OASIS_STARTUP_WEB5_URL=web5_process.url,
                                OASIS_STARNET_OWNED_MONGO_HOST=selected_ip,
                                OASIS_STARTUP_STARNET_LOCAL_PACKAGES='true')
+            browser_env.update(starnet_mint_env)
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
             results = run_starnet_checks(checks, browser_env)
             browser_passed = results['browser']['status'] == 'passed'
@@ -8315,7 +8324,7 @@ const limits = () => ({
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
                 'starSource': subprocess.check_output(
                     ['git', '-C', str(root / 'STAR ODK'), 'rev-parse', 'HEAD'], text=True).strip(),
-                'isolated': True, 'billingEnabled': False,
+                'isolated': True, 'billingEnabled': False, 'mintSandbox': bool(starnet_mint_env),
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
             }, indent=2))
