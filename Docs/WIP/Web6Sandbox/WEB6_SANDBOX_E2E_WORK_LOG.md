@@ -58,7 +58,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 | Screen | Check | Done/total | Evidence |
 | --- | --- | --- | --- |
-| Header | Sign in and obtain WEB4 session | 0/1 | Pending |
+| Header | Sign in and obtain WEB4 session | 0/1 | Functional pass. The authenticated Playwright fixture signs in through the page using a verified disposable WEB4 avatar. Final acceptance pending |
 | Header | Wait bar, elapsed time and Retry | 0/1 | Pending |
 | Header | Paste an existing WEB4 JWT and load authenticated chat choices | 0/1 | Pending |
 | Agent Chat | Open and load model and agent selectors | 0/1 | Pending |
@@ -67,23 +67,23 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Agent Chat | New conversation | 0/1 | The real streaming journey verifies that reset clears the reply and turn count. Pinned CI and screenshot approval pending |
 | Agent Chat | Thumbs up | 0/1 | Feedback passed on all nine local projects, including busy controls, independent SkillOpt rollout readback and per-avatar ownership. Pinned CI and screenshot approval pending |
 | Agent Chat | Thumbs down | 0/1 | Feedback passed on all nine local projects, including busy controls, independent SkillOpt rollout readback and per-avatar ownership. Pinned CI and screenshot approval pending |
-| Agent Chat | Memory toggle | 0/1 | Pending |
+| Agent Chat | Memory toggle | 0/1 | Functional pass. The desktop Chromium agent test enabled memory, ran the real memory tool and independently read the saved item. Final acceptance pending |
 | Agent Chat | Code sandbox toggle | 0/1 | Pending |
 | Agent Chat | Model and agent selection | 0/1 | Pending |
 | Agent Chat | Remote MCP input | 0/1 | Pending |
 | Agent Chat | Task category input | 0/1 | Pending |
 | Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Pending |
-| Channels | Open tab | 0/1 | Pending |
-| Channels | Create grant | 0/1 | Pending authenticated readback |
-| Channels | Enter a channel monthly budget | 0/1 | Passed local validation |
+| Channels | Open tab | 0/1 | Functional pass. Opened in the authenticated channel journey. Final acceptance pending |
+| Channels | Create grant | 0/1 | Functional pass. Real WEB4 created the grant, and a separate authenticated read confirmed its endpoint scope and amount. Final acceptance pending |
+| Channels | Enter a channel monthly budget | 0/1 | Functional pass. The real WEB4 grant readback confirmed the entered USD 0.25. Final acceptance pending |
 | Channels | Generate link code | 0/1 | Pending |
-| Channels | My linked chats | 0/1 | Pending |
-| Channels | Channel selection | 0/1 | Pending |
-| Schedules | Open tab | 0/1 | Pending |
-| Schedules | Create schedule grant | 0/1 | Pending authenticated readback |
+| Channels | My linked chats | 0/1 | Partial. The signed-in WEB6 read returned the expected empty binding list for a fresh avatar. Populated bindings still need an external channel |
+| Channels | Channel selection | 0/1 | Functional pass. The authenticated browser selected Telegram and Discord and verified the corresponding link-code UI state. Final acceptance pending |
+| Schedules | Open tab | 0/1 | Functional pass. Opened in the authenticated schedule journey and real worker test. Final acceptance pending |
+| Schedules | Create schedule grant | 0/1 | Functional pass. The authenticated browser created a grant and independently confirmed its schedule scope and USD 0.50 limit in WEB4. Final acceptance pending |
 | Schedules | Enter a separate schedule monthly budget | 0/1 | Schedule validation, missing-authentication Retry and account-switch cleanup passed 27 local browser checks across the nine projects. Screenshot approval pending |
-| Schedules | Create schedule | 0/1 | Pending |
-| Schedules | My schedules | 0/1 | Pending |
+| Schedules | Create schedule | 0/1 | Functional pass. The browser created a schedule and independently read back its configuration, then deleted it. Final acceptance pending |
+| Schedules | My schedules | 0/1 | Functional pass. The browser loaded and displayed the new schedule, its run history and the empty state. Final acceptance pending |
 | Schedules | Display recent execution results for each listed schedule | 0/1 | A real due schedule completed on Chromium desktop, with independent WEB6 run history and settlement readback. The first run showed that the UI displayed only status. Updated history renders the result or failure message as well. The revised run passed on all nine local browser projects, displaying the exact model output. [Pinned CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49692050352) and screenshot approval remain pending |
 | vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Pending |
 | vs Router and Hermes | OpenRouter server tools source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
@@ -91,14 +91,14 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | vs Router and Hermes | OpenRouter retrieval source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
 | vs Router and Hermes | Hermes Agent source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
 | vs Router and Hermes | Hermes scheduler source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
-| Platform | Open tab | 0/1 | Pending CI |
+| Platform | Open tab | 0/1 | Functional pass. Opened during the authenticated readiness journey. Final acceptance pending |
 | Platform | Run unauthenticated public health check | 0/1 | Passed on three local Edge sizes against dev WEB6 |
 | Platform | Show spinner, real stage text and a disabled action during the public health request | 0/1 | Passed on three local Edge sizes against dev WEB6 |
 | Platform | Run Readiness Check and verify all five endpoint results | 0/1 | Pending |
-| Platform | Display signed-in usage from GET /v1/usage | 0/1 | Pending |
-| BRAID | Open tab | 0/1 | Pending |
-| BRAID | Fetch Graph | 0/1 | Pending |
-| BRAID | Solve with BRAID | 0/1 | Pending |
+| Platform | Display signed-in usage from GET /v1/usage | 0/1 | Functional pass. The real WEB6 response displayed the disposable avatar’s free plan. Final acceptance pending |
+| BRAID | Open tab | 0/1 | Functional pass. Opened during the desktop Chromium fixture run. Final acceptance pending |
+| BRAID | Fetch Graph | 0/1 | Functional pass. The real WEB6 graph matched its independently read stored ID and version. Final acceptance pending |
+| BRAID | Solve with BRAID | 0/1 | Functional pass. The desktop Chromium solve confirmed the exact published graph and returned a result from local Ollama. Final acceptance pending |
 | BRAID | Task type selection | 0/1 | Pending |
 | FAHRN + OpenServ | Open tab | 0/1 | Opened with a real WEB4 session in all nine local browser projects |
 | FAHRN + OpenServ | Load OpenServ Catalog | 0/1 | Real WEB6 catalogue and pending UI verified in all nine local browser projects |
@@ -116,12 +116,12 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Memory Hierarchy | Retention selection | 0/1 | Pending |
 | Cost Comparison | Open tab | 0/1 | Pending |
 | Cost Comparison | Calculate | 0/1 | Pending |
-| npm Usage | Open tab | 0/1 | Pending |
-| npm Usage | Install published package | 0/1 | Pending |
-| npm Usage | Run SDK setup example | 0/1 | Pending |
-| npm Usage | Run FAHRN example | 0/1 | Pending |
+| npm Usage | Open tab | 0/1 | Functional pass. Opened in the published SDK and SSE execution journeys. Final acceptance pending |
+| npm Usage | Install published package | 0/1 | Functional pass. The pinned public SDK package was installed by npm ci on the authenticated CI runner and imported by the displayed examples. Final acceptance pending |
+| npm Usage | Run SDK setup example | 0/1 | Functional pass. The exact displayed SDK completion example passed against isolated WEB6 and Ollama. Final acceptance pending |
+| npm Usage | Run FAHRN example | 0/1 | Functional pass on desktop Chromium. The exact published snippet ran on the installed SDK against isolated WEB6 and reported an answer with registered agent participation. The prior 8,000-token cap rejected parallel dispatch. The revised example caps each agent at 160 tokens and allows 12,000 total. Final acceptance pending |
 | npm Usage | Run OpenServ fetch example | 0/1 | Pending |
-| npm Usage | Run streaming fetch example | 0/1 | Pending |
+| npm Usage | Run streaming fetch example | 0/1 | Functional pass. The exact displayed SSE fetch example streamed a real reply from isolated WEB6 and Ollama. Final acceptance pending |
 | Cross-cutting | WEB6 home link | 0/1 | Pending |
 | Cross-cutting | Create one free link | 0/1 | Pending |
 | Cross-cutting | Anonymous state | 0/1 | Pending |
@@ -189,6 +189,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | T10-043 | Memory Hierarchy | Write a memory and semantic search | A short authenticated embedding request from a fresh local free-plan avatar returned HTTP 429 with DAILY_TOKEN_LIMIT_EXCEEDED before generating a vector | The embedding endpoint uses the default provider reservation. The Ollama adapter also explicitly refuses authenticated runs because its current response lacks a canonical provider receipt | Request-sized admission and a provider-backed receipt path are under investigation. Ledger checks stay enforced | Real isolated WEB4 account, free-plan activation, and WEB6 POST /v1/embed reproduced the 429. The candidate uses per-provider-call reservation across native REST, gRPC, GraphQL and MCP. Ten operation metering tests passed. With the candidate binaries in local WEB6, the same request passed admission and reached pricing validation, which returned HTTP 500 without generating a vector. The pinned Ollama response reports measured tokens without a receipt ID. | Open |
 
 ## Coordination and evidence
+
+David set the order for the remaining work. First, verify every action on every screen against the real backend and fix failures in the same pass. Use one reference browser and viewport for this functional sweep. Next, review general UI and UX. Then verify phone, iPad and desktop layouts. Finally, run the full cross-browser matrix and finish screenshot approval. Track functional action coverage separately from final screen acceptance so the latter still reflects all required gates.
 
 Agent Chat has a separate provider-selection defect. Nine model IDs are shared by multiple providers in the checked-in catalogue. The picker labels each option with its provider, but both chat modes send provider auto and use only the model ID. Web6Site e3270c0 gives each provider-model pair its own option and sends both fields in streaming and agent mode. Both real-backend browser specs now explicitly select Ollama and check the submitted fields. Syntax passed and pinned runtime verification remains pending.
 
