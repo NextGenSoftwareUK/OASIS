@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: 0263447c09590d59836f9805fec150738d73c2ea
+          ref: 7d991ba15d25625f918e42f3a528e20ab7799c8a
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -163,14 +163,14 @@ jobs:
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py --judge0-test --prepare-ollama -- npx --no-install playwright test --config=playwright.code-sandbox.config.cjs "${project[@]}"
           python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/code-sandbox-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
-      - name: Export safe authenticated browser failure traces
+      - name: Export safe authenticated browser failure diagnostics
         if: failure() && hashFiles('Web6Site/tests/e2e/collect-isolated-failure-traces.py') != ''
         working-directory: Web6Site/tests/e2e
         run: python3 -B collect-isolated-failure-traces.py test-results test-results/published-failure-traces
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: isolated-web6-browser-failure-traces
+          name: isolated-web6-browser-failure-diagnostics
           path: Web6Site/tests/e2e/test-results/published-failure-traces/
           if-no-files-found: ignore
           retention-days: 30
