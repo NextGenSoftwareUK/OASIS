@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -9,6 +10,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.Common;
 
@@ -303,6 +305,76 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
 
         throw new SubscriptionUsageConflictException("Sandbox expiry did not obtain a stable revision.");
     }
+
+
+    internal async Task<int> ExpireDueAsync(ICosmicQueryStorageProvider adapter, DateTime now, int maximumRecords,
+        CancellationToken token)
+    {
+        if (now.Kind != DateTimeKind.Utc) throw new ArgumentException("The expiry cutoff must be UTC.", nameof(now));
+        var cutoff = now.Ticks;
+        var query = CosmicQuery<Holon>.Create(RequireQuery(CosmicQueryScope.Named(Authority)));
+        // Trusted worker query. Every candidate is re-read by its stored owner before a revision-checked mutation.
+        query = RequireQuery(query.Where(row => !row.IsPublic &&
+            CosmicQueryMetadata.Value<string>(row, RecordTypeKey) == "sandboxSubscriptionUsage" &&
+            (CosmicQueryMetadata.Value<string>(row, "SandboxUsageStatus") == "authorized" ||
+             CosmicQueryMetadata.Value<string>(row, "SandboxUsageStatus") == "executing") &&
+            CosmicQueryMetadata.Value<long>(row, "SandboxUsageExpiryUtcTicks") <= cutoff));
+        query = RequireQuery(query.OrderBy(row => CosmicQueryMetadata.Value<long>(row, "SandboxUsageExpiryUtcTicks")));
+        var rows = await QueryAsync(adapter, query, maximumRecords, token);
+        int expired = 0;
+        foreach (var row in rows)
+        {
+            var operation = ReadPayload<SubscriptionUsageEvent>(row);
+            if (row.IsPublic || row.CreatedByAvatarId == Guid.Empty ||
+                operation.UserId != row.CreatedByAvatarId.ToString("D") || UsageId(operation.OperationId) != row.Id)
+                throw new InvalidOperationException("The expiry query returned a usage record with an invalid owner or identity.");
+            if (await ExpireLeaseAsync(row.CreatedByAvatarId, operation.OperationId, now, token))
+                expired++;
+        }
+        return expired;
+    }
+
+    internal async Task<SandboxSubscriptionSweep> RetireDueAsync(ICosmicQueryStorageProvider adapter, int maximumRecords,
+        CancellationToken token)
+    {
+        var cutoff = time.GetUtcNow().UtcDateTime.Ticks;
+        var query = CosmicQuery<Holon>.Create(RequireQuery(CosmicQueryScope.Named(Authority)));
+        query = RequireQuery(query.Where(row => !row.IsPublic &&
+            CosmicQueryMetadata.Value<string>(row, RecordTypeKey) == "sandboxSubscription" &&
+            CosmicQueryMetadata.Value<long>(row, ExpiryKey) <= cutoff));
+        query = RequireQuery(query.OrderBy(row => CosmicQueryMetadata.Value<long>(row, ExpiryKey)));
+        // Page eligible records first so older reservations awaiting recovery cannot starve later retirements.
+        var eligible = RequireQuery(query.Where(row => CosmicQueryMetadata.Value<int>(row, OutstandingUsageKey) == 0));
+        var pending = RequireQuery(query.Where(row => CosmicQueryMetadata.Value<int>(row, OutstandingUsageKey) > 0));
+        var candidates = await QueryAsync(adapter, eligible, maximumRecords, token);
+        int removed = 0;
+        foreach (var row in candidates)
+        {
+            if (row.IsPublic || row.CreatedByAvatarId == Guid.Empty || Identity(row.CreatedByAvatarId, "subscription") != row.Id)
+                throw new InvalidOperationException("The retirement query returned a subscription with an invalid owner or identity.");
+            if (await RetireAsync(row.CreatedByAvatarId, token))
+                removed++;
+        }
+        var deferred = await QueryAsync(adapter, pending, maximumRecords, token);
+        return new SandboxSubscriptionSweep(removed, deferred.Count);
+    }
+
+    private async Task<IReadOnlyList<IHolon>> QueryAsync(ICosmicQueryStorageProvider adapter, CosmicQuery<Holon> query,
+        int maximumRecords, CancellationToken token)
+    {
+        if (adapter == null || adapter.QueryProviderType != Authority || maximumRecords is < 1 or > 1000)
+            throw new ArgumentException("A bounded sandbox worker query requires its configured storage authority.");
+        query = RequireQuery(query.ThenBy(row => row.Id));
+        query = RequireQuery(query.Take(maximumRecords));
+        var plan = RequireQuery(CosmicQueryPlanner.Plan(query, Authority,
+            [new CosmicQueryTarget(Authority, adapter.QueryCapabilities)]));
+        var execution = RequireQuery(await manager.ExecuteQueryAsync(plan, [adapter], maximumRecords, token));
+        return execution.Providers.SelectMany(provider => provider.Rows).Cast<IHolon>().ToArray();
+    }
+
+    private static T RequireQuery<T>(OASISResult<T> result) =>
+        result != null && !result.IsError && !result.IsWarning && result.Result != null ? result.Result :
+            throw new InvalidOperationException(result?.Message ?? "The sandbox accounting query failed.");
 
     private static SubscriptionUsageAggregate ProjectAggregate(Guid owner, DateTime authorizedUtc,
         SubscriptionUsageBucket day, SubscriptionUsageBucket month) => new()

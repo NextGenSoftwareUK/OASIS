@@ -38,7 +38,7 @@ public sealed class SandboxAccountingHolonMongoTests
                 { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
             providers.RegisterProvider(native);
             var manager = new HolonManager(native, dna, providers);
-            await VerifySandboxLifecycleAsync(manager);
+            await VerifySandboxLifecycleAsync(manager, native);
             var owner = Guid.NewGuid();
             var subscriptionId = Guid.NewGuid();
             var activationId = Guid.NewGuid();
@@ -111,7 +111,7 @@ public sealed class SandboxAccountingHolonMongoTests
     }
 
 
-    private static async Task VerifySandboxLifecycleAsync(HolonManager manager)
+    private static async Task VerifySandboxLifecycleAsync(HolonManager manager, ICosmicQueryStorageProvider adapter)
     {
         var now = new DateTime(2026, 12, 16, 8, 0, 0, DateTimeKind.Utc);
         var clock = new FixtureClock(now);
@@ -151,16 +151,15 @@ public sealed class SandboxAccountingHolonMongoTests
         var unstarted = Operation(userId, now);
         await store.AuthorizeAsync(unstarted, 0, policy, token);
         clock.Utc = now.AddMinutes(16);
-        Assert.True(await store.ExpireLeaseAsync(owner, unstarted.OperationId, clock.Utc, token));
-        Assert.False(await store.ExpireLeaseAsync(owner, unstarted.OperationId, clock.Utc, token));
-        Assert.True(await store.ExpireLeaseAsync(owner, second.OperationId, clock.Utc, token));
+        Assert.Equal(2, await store.ExpireDueAsync(adapter, clock.Utc, 20, token));
+        Assert.Equal(0, await store.ExpireDueAsync(adapter, clock.Utc, 20, token));
         var recovery = await store.ReadUsageAsync(owner, second.OperationId, now, token);
         Assert.Equal("recovery-required", recovery.Event.Value.Status);
         Assert.Equal(2, recovery.Day.Value.Requests);
         await store.SettleAsync(userId, Settlement(userId, second.OperationId, Guid.NewGuid().ToString("D")), token);
 
         clock.Utc = now.AddHours(2);
-        Assert.True(await store.RetireAsync(owner, token));
+        Assert.Equal(new SandboxSubscriptionSweep(1, 0), await store.RetireDueAsync(adapter, 20, token));
     }
 
     private sealed class FixtureClock(DateTime initial) : TimeProvider
