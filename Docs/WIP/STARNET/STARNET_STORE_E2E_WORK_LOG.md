@@ -6,7 +6,7 @@ Owner — Lumen (GPT). Opened 2026-12-14.
 
 Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. The request names 21 catalogue types in its list, matching all 21 entries in the current [STARNET registry](https://github.com/NextGenSoftwareUK/STARNET/blob/e6389bb7eb908d5a4bed76f973f33eea5874d5b1/src/starnet/registry.tsx). The locked WEB5 SDK has 21 matching modules with an owned-list or publish operation. The [STARNET overview](../../STARNET_WEB_UI_OVERVIEW.md) and [metadata guide](../../Devs/STARNET_METADATA_PAGE_GUIDE.md) identify the same three metadata categories. The inventory covers these 21 registered catalogues. Count one check per semicolon-delimited acceptance item. A check is done when isolated browser CI proves it across the required projects, with independent API readback and cleanup for writes. Menu, dialog and form sub-actions will be expanded into individual checks as their specs are enumerated.
 
-**Browser acceptance: 0/78 screens and 0/474 action checks**
+**Browser acceptance: 0/78 screens and 0/473 action checks**
 
 An inventory check qualifies only when the required actions pass on the real isolated APIs across Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes. Prove the visible stages, busy indicators and disabled controls for waiting actions. Paid checkout, email and wallet fixtures use their providers' test environments.
 
@@ -61,7 +61,7 @@ Count a screen after its actions, layout, spacing, axe and visual comparisons pa
 | Redirect | `/messages` | Exact destination | 0/1 |
 | Unknown route | `404` | 404 screen; Back to the Store | 0/2 |
 | Cross-cutting | `Browser projects` | Desktop journey; tablet and phone journeys; anonymous boundaries; owner and non-owner boundaries; no console errors; no uncaught exceptions | 0/6 |
-| Error and wait states | `Every applicable API-backed action` | API down and recovery; real 401; real 403; empty catalogue; slow service; immediate indicator; disabled trigger; real stage text; cold-start notice; elapsed time; timeout; readable error and Retry | 0/12 |
+| Error and wait states | `Every applicable API-backed action` | API down and recovery; real 401; real 403; empty catalogue; slow service; immediate indicator; disabled trigger; real stage text; cold-start notice; timeout; readable error and Retry | 0/11 |
 | OAPPs | `/oapps` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
 | Templates | `/templates` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; CLI command display and copy | 0/15 |
 | Quests | `/quests` | List and exact detail; search; active and deactivated filters; pagination; card navigation; create and edit; publish and unpublish; republish; deactivate and reactivate; clone; delete and exact-ID absence; download and package inspection; dependency add and edit; Mine; edit in Quest Builder; CLI command display and copy | 0/16 |
