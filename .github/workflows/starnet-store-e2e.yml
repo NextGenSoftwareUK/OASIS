@@ -12,6 +12,7 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
       - Scripts/TestHosts/owned_starnet_mint.py
       - Scripts/TestHosts/Fixtures/StarnetMint/**
+      - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
   workflow_dispatch:
     inputs:
       starnet_revision:
@@ -45,18 +46,21 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'dc58db69c79cec2df6cba800232d3de2f5e7bb24' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '9c4bc4f7f7f3e4192d1a8b72d8fcc9c661f9a360' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: e1988b8468cd8b3da5ce99a594248a8e4129f78f
+      ONODE_CORE_SOURCE: 9aa592dd7c75397458b36467f717e2556c5ec592
     steps:
       - uses: actions/checkout@v7
         with:
           path: control
           persist-credentials: false
-          sparse-checkout: Scripts/TestHosts
+          sparse-checkout: |
+            Scripts/TestHosts
+            ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
       - name: Validate immutable checkout and WEB4 package pins
         id: pins
         run: |
@@ -66,12 +70,14 @@ jobs:
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STAR_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['ONODE_CORE_SOURCE'])
           assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('starnet=' + os.environ['STARNET_REVISION'], file=output)
               print('source=' + os.environ['OASIS_SOURCE'], file=output)
               print('web5=' + os.environ['WEB5_OASIS_SOURCE'], file=output)
               print('star=' + os.environ['STAR_SOURCE'], file=output)
+              print('onode=' + os.environ['ONODE_CORE_SOURCE'], file=output)
           PY
       - uses: actions/checkout@v7
         with:
@@ -183,6 +189,13 @@ jobs:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: OASIS/STAR ODK
           persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-ONODE-Core
+          ref: ${{ steps.pins.outputs.onode }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core
+          persist-credentials: false
       - name: Install locked STARNET dependencies and pinned browser engine
         working-directory: starnet-source
         env:
@@ -204,9 +217,23 @@ jobs:
           DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
         run: |
           test "$(git -C 'OASIS/STAR ODK' rev-parse HEAD)" = "$STAR_SOURCE"
+          test "$(git -C 'OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core' rev-parse HEAD)" = "$ONODE_CORE_SOURCE"
           dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Verify STAR catalogue lifecycle storage and ownership
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+          DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+        run: |
+          ownership='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs'
+          cp "control/$ownership" "OASIS/$ownership"
+          dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
+            -c Release --filter 'FullyQualifiedName~DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord' \
+            -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR Smart Brick write contracts
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet

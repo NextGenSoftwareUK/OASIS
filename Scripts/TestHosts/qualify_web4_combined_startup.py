@@ -8324,6 +8324,8 @@ const limits = () => ({
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
                 'starSource': subprocess.check_output(
                     ['git', '-C', str(root / 'STAR ODK'), 'rev-parse', 'HEAD'], text=True).strip(),
+                'onodeCoreSource': subprocess.check_output(
+                    ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': False, 'mintSandbox': bool(starnet_mint_env),
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results

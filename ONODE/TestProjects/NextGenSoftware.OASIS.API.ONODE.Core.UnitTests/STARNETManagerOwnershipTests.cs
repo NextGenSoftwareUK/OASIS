@@ -115,6 +115,29 @@ public sealed class STARNETManagerOwnershipTests
         world.Load(record.Id).Name.Should().Be("Renamed by A");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord(bool useAsync)
+    {
+        using var world = new World();
+        var record = world.SeedStarHolon(AvatarA, "Persisted title", published: true);
+        var detached = new STARHolon { Id = record.Id, Name = "Detached title", CreatedByAvatarId = AvatarB };
+        var attacker = world.ManagerFor(AvatarB);
+        var denied = useAsync ? await attacker.DeactivateAsync(AvatarB, detached) : attacker.Deactivate(AvatarB, detached);
+        denied.ErrorCode.Should().Be(STARHolonManager.PermissionDeniedErrorCode);
+        world.Load(record.Id).MetaData.Should().NotContainKey("Active");
+
+        var manager = world.ManagerFor(AvatarA);
+        var saved = useAsync ? await manager.DeactivateAsync(AvatarA, detached) : manager.Deactivate(AvatarA, detached);
+        saved.IsError.Should().BeFalse(saved.Message);
+        var stored = world.Load(record.Id);
+        stored.MetaData["Active"].Should().Be("0");
+        stored.Name.Should().Be("Persisted title");
+        stored.CreatedByAvatarId.Should().Be(AvatarA);
+        detached.MetaData.Should().NotContainKey("Active");
+    }
+
     // ---- delete ----------------------------------------------------------------------------------------------
 
     [Fact]

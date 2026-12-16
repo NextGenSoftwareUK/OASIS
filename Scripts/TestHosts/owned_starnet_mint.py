@@ -85,7 +85,15 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
         raise RuntimeError('The isolated Ethereum contract and genesis could not be verified.')
 
     dna = json.loads(environment['OASIS_DNA_JSON'])
-    provider = dna['OASIS']['StorageProviders']['EthereumOASIS']
+    oasis = dna['OASIS']
+    hyperdrive = oasis['OASISHyperDriveConfig']
+    if hyperdrive['AutoLoadBalancingEnabled'] or hyperdrive['EnabledProviders'] != ['MongoDBOASIS']:
+        raise RuntimeError('The mint fixture requires the isolated Mongo-default routing policy.')
+    # Warm startup registers providers from its routing lists. Automatic balancing
+    # stays disabled so the Ethereum entry is only used by explicit NFT operations.
+    hyperdrive['EnabledProviders'].append('EthereumOASIS')
+    hyperdrive['LoadBalancingProviders'].append('EthereumOASIS')
+    provider = oasis['StorageProviders']['EthereumOASIS']
     provider.update(ConnectionMode='Local', LocalAddress=f'http://{address}:{RPC_PORT}',
                     ConnectionString=f'http://{address}:{RPC_PORT}', ChainId=TEST_CHAIN_ID,
                     ContractAddress=settings['contractAddress'], ChainPrivateKey=settings['signingKey'])
