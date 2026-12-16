@@ -101,6 +101,23 @@ public class IdleSleepTests : IDisposable
     }
 
     [Fact]
+    public async Task ConnectionSetupDefersSleepWithoutResettingTheRequestIdleClock()
+    {
+        Configure(true);
+        using (await IdleSleep.BeginResourceActivityAsync(CancellationToken.None))
+        {
+            _now = _now.AddMinutes(6);
+            Assert.False(IdleSleep.SleepIfIdle());
+        }
+        Assert.True(IdleSleep.SleepIfIdle());
+        var reconnect = IdleSleep.BeginResourceActivityAsync(CancellationToken.None);
+        Assert.False(reconnect.IsCompleted);
+        using (IdleSleep.BeginActivity())
+        using (await reconnect.WaitAsync(TimeSpan.FromSeconds(5)))
+            Assert.False(IdleSleep.IsAsleep);
+    }
+
+    [Fact]
     public async Task AStoppingHostCancelsAWaitingWorker()
     {
         Configure(true);
