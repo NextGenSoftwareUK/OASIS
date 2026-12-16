@@ -19,6 +19,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     private const string RecordTypeKey = "oasisEntityType";
     private const string PayloadKey = "SandboxSubscriptionPayload";
     private const string OutstandingUsageKey = "SandboxOutstandingUsageCount";
+    private const string ExpiryKey = "SandboxSubscriptionExpiryUtcTicks";
     private const string UsageCommitKey = "SandboxUsageCommitId";
 
     internal async Task IssueAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
@@ -38,9 +39,12 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var subscription = SandboxSubscriptionRules.CreateIssuedFreeSubscription(
             owner.ToString("D"), createdUtc, expiresUtc, time.GetUtcNow().UtcDateTime);
         var payload = JsonSerializer.Serialize(subscription);
+        var subscriptionHolon = Record(id, owner, "sandboxSubscription", payload);
+        subscriptionHolon.MetaData[ExpiryKey] = expiresUtc.Ticks;
+        subscriptionHolon.MetaData[OutstandingUsageKey] = 0;
         IHolon[] records =
         [
-            Record(id, owner, "sandboxSubscription", payload),
+            subscriptionHolon,
             Record(auditId, owner, "sandboxSubscriptionAudit", payload)
         ];
         var expected = new Dictionary<Guid, Guid?> { [id] = null, [auditId] = null };
@@ -196,6 +200,12 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var subscription = ReadPayload<SubscriptionRecord>(record);
         if (subscription.UserId != owner.ToString("D"))
             throw new InvalidOperationException("The sandbox subscription payload has the wrong owner.");
+        if (recordType == "sandboxSubscription" &&
+            (!record.MetaData.TryGetValue(ExpiryKey, out var rawExpiry) ||
+             !long.TryParse(rawExpiry?.ToString(), System.Globalization.NumberStyles.None,
+                 System.Globalization.CultureInfo.InvariantCulture, out var expires) ||
+             expires != subscription.SandboxExpiresAtUtc?.Ticks))
+            throw new InvalidOperationException("The sandbox subscription expiry metadata disagrees with its payload.");
         return (record, subscription);
     }
 
@@ -234,7 +244,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         Name = type,
         CreatedByAvatarId = owner,
         IsPublic = false,
-        MetaData = new Dictionary<string, object> { [RecordTypeKey] = type, [PayloadKey] = payload, [OutstandingUsageKey] = 0 }
+        MetaData = new Dictionary<string, object> { [RecordTypeKey] = type, [PayloadKey] = payload }
     };
 
     private static Guid Identity(Guid owner, string purpose) =>
