@@ -74,6 +74,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (!HerzEnabled)
                 return NotFound(new { error = "HerzID is not enabled on this OASIS instance." });
+            if (!_seal.IsConfigured)
+                return StatusCode(503, new { error = QeaSealService.SeedMissingMessage });
 
             var avatar = Avatar;
             if (avatar == null) return Unauthorized();
@@ -222,6 +224,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (!HerzEnabled)
                 return NotFound(new { error = "HerzID is not enabled on this OASIS instance." });
+            if (!_seal.IsConfigured)
+                return StatusCode(503, new { error = QeaSealService.SeedMissingMessage });
 
             // Find avatar by HerzID
             var avatar = await FindAvatarByHerzIdAsync(herzId);

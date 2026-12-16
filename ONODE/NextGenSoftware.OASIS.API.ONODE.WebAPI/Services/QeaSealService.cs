@@ -34,6 +34,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
 
         /// <summary>Verifies that the seal embedded in a HerzID is correct for the given member data.</summary>
         Task<bool> VerifySealAsync(string herzId, int sequentialNumber, string countryCode, string qeaProfile, DateTime joinDate);
+
+        /// <summary>True when a private seed is configured. Seals cannot be computed or verified without one.</summary>
+        bool IsConfigured { get; }
     }
 
     public class QeaSealResult
@@ -52,6 +55,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
 
         private HerzIdSettings HerzCfg =>
             OASISDNAManager.OASISDNA?.OASIS?.Security?.HerzId ?? new HerzIdSettings();
+
+        /// <summary>The message shown when no seed is configured. Names the settings, never a value.</summary>
+        public const string SeedMissingMessage =
+            "HerzID QEA seed is not configured: set OASIS.Security.HerzId.QeaPrivateSeed in the DNA or the OASIS_HERZID_QEA_SEED environment variable.";
+
+        public bool IsConfigured => !string.IsNullOrEmpty(ConfiguredSeed());
 
         public Task<QeaSealResult> ComputeSealAsync(int sequentialNumber, string countryCode, string qeaProfile, DateTime joinDate)
         {
@@ -98,15 +107,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
                 : ((char)('A' + idx - 10)).ToString();
         }
 
+        // The environment variable takes priority over the DNA. There is deliberately no fallback to another secret or a fixed
+        // string: a seal computed from a different key would not verify once the real seed is set.
+        private string ConfiguredSeed()
+        {
+            var env = Environment.GetEnvironmentVariable("OASIS_HERZID_QEA_SEED");
+            return !string.IsNullOrEmpty(env) ? env : HerzCfg.QeaPrivateSeed;
+        }
+
         private string ResolvePrivateSeed()
         {
-            // Environment variable takes priority (for Railway secrets)
-            var env = Environment.GetEnvironmentVariable("OASIS_HERZID_QEA_SEED");
-            if (!string.IsNullOrEmpty(env)) return env;
-            var cfg = HerzCfg.QeaPrivateSeed;
-            if (!string.IsNullOrEmpty(cfg)) return cfg;
-            // Fallback: derive from the OASIS JWT secret (not ideal — set a dedicated seed in prod)
-            return OASISDNAManager.OASISDNA?.OASIS?.Security?.SecretKey ?? "oasis-herzid-default";
+            var seed = ConfiguredSeed();
+            if (string.IsNullOrEmpty(seed)) throw new InvalidOperationException(SeedMissingMessage);
+            return seed;
         }
 
         // ── Wiccian QEA Registry integration ─────────────────────────────────
