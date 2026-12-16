@@ -53,13 +53,13 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '9e1a41ac386a8af94c2ef67ef9ff042989140b4d' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'caf84a829dee6ecc455f9426757724cb63758617' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: e1988b8468cd8b3da5ce99a594248a8e4129f78f
-      ONODE_CORE_SOURCE: e5c01c4109a11fdb517aa6299666a6117806ac9c
+      ONODE_CORE_SOURCE: 92609733970c5048d0b75e09d2e87bc05eb1b5a3
     steps:
       - uses: actions/checkout@v7
         with:
