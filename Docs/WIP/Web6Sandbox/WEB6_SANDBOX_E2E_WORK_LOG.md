@@ -59,7 +59,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Screen | Check | Done/total | Evidence |
 | --- | --- | --- | --- |
 | Header | Sign in and obtain WEB4 session | 0/1 | Functional pass. The authenticated Playwright fixture signs in through the page using a verified disposable WEB4 avatar. Final acceptance pending |
-| Header | Wait bar, elapsed time and Retry | 0/1 | Pending |
+| Header | Wait bar, elapsed time and Retry | 0/1 | Functional pass. See Header evidence |
 | Header | Paste an existing WEB4 JWT and load authenticated chat choices | 0/1 | Functional pass. See Header evidence |
 | Agent Chat | Open and load model and agent selectors | 0/1 | Functional pass. The real catalogue supplied more than 60 models, the picker matched its count, and a newly registered agent appeared. Final acceptance pending |
 | Agent Chat | Stream Send | 0/1 | Functional pass. Desktop Chromium selected Ollama explicitly, sent that provider with llama3.2 to real WEB6, and displayed the returned stream. Final acceptance pending |
@@ -85,7 +85,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Schedules | Create schedule | 0/1 | Functional pass. The browser created a schedule and independently read back its configuration, then deleted it. Final acceptance pending |
 | Schedules | My schedules | 0/1 | Functional pass. The browser loaded and displayed the new schedule, its run history and the empty state. Final acceptance pending |
 | Schedules | Display recent execution results for each listed schedule | 0/1 | Functional pass. The real worker completed the schedule, the independent read confirmed settlement and the next occurrence, and the screen displayed the output. Final acceptance pending |
-| vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Pending |
+| vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Functional pass. See Comparison evidence |
 | vs Router and Hermes | OpenRouter server tools source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
 | vs Router and Hermes | OpenRouter workspaces source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
 | vs Router and Hermes | OpenRouter retrieval source link | 0/1 | Functional pass. Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
@@ -120,12 +120,12 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | npm Usage | Install published package | 0/1 | Functional pass. The pinned public SDK package was installed by npm ci on the authenticated CI runner and imported by the displayed examples. Final acceptance pending |
 | npm Usage | Run SDK setup example | 0/1 | Functional pass. The exact displayed SDK completion example passed against isolated WEB6 and Ollama. Final acceptance pending |
 | npm Usage | Run FAHRN example | 0/1 | Functional pass on desktop Chromium. The exact published snippet ran on the installed SDK against isolated WEB6 and reported an answer with registered agent participation. The prior 8,000-token cap rejected parallel dispatch. The revised example caps each agent at 160 tokens and allows 12,000 total. Final acceptance pending |
-| npm Usage | Run OpenServ fetch example | 0/1 | Pending |
+| npm Usage | Run OpenServ fetch example | 0/1 | Functional pass. See npm Usage evidence |
 | npm Usage | Run streaming fetch example | 0/1 | Functional pass. The exact displayed SSE fetch example streamed a real reply from isolated WEB6 and Ollama. Final acceptance pending |
-| Cross-cutting | WEB6 home link | 0/1 | Pending |
-| Cross-cutting | Create one free link | 0/1 | Pending |
-| Cross-cutting | Anonymous state | 0/1 | Pending |
-| Cross-cutting | Signed-in state | 0/1 | Pending |
+| Cross-cutting | WEB6 home link | 0/1 | Functional pass. See Cross-cutting evidence |
+| Cross-cutting | Create one free link | 0/1 | Functional pass. See Cross-cutting evidence |
+| Cross-cutting | Anonymous state | 0/1 | Functional pass. See Cross-cutting evidence |
+| Cross-cutting | Signed-in state | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Mobile layout and navigation | 0/1 | Pending nine-combination CI |
 | Cross-cutting | Review screenshots for header and ten tabs at desktop size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | Review screenshots for header and ten tabs at iPad size | 0/1 | Local Edge 11/11. Three-engine CI pending |
@@ -134,7 +134,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Cross-cutting | 401 | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Allowance unavailable / 402 | 0/1 | Pending |
 | Cross-cutting | 429 | 0/1 | Functional pass. See Cross-cutting evidence |
-| Cross-cutting | Timeout | 0/1 | Actual HTTP body-timeout and Retry passed at all nine engine and size combinations. Authenticated acceptance pending. |
+| Cross-cutting | Timeout | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Parse both page scripts | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Load the explicit favicon without a console error | 0/1 | Functional pass. See Cross-cutting evidence |
 
@@ -190,11 +190,15 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+- **Comparison** Desktop opened the comparison, verified the sourced capability rows and activated each outbound source link. [Browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
+
+- **npm Usage** Desktop Chromium ran the displayed OpenServ catalogue fetch with the published SDK against real WEB6. Live OpenServ inference still needs the approved test SERV credential. [Authenticated browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49735824513)
+
 - **Platform** Desktop authenticated readiness passed all six endpoints, and the public browser run verified the health response, pending stage, elapsed time, spinner and disabled button. [Public browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
 - **Schedules** The desktop browser created a grant with its own USD 0.50 budget, verified the amount in WEB4, and exercised worker execution and history. [Authenticated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065)
-- **Cross-cutting** Both inline scripts parsed and the desktop favicon loaded. Desktop verified real WEB6 401, rate-limit 429, and stopped-service 502 recovery, with successful browser Retry for 429 and 502. [Syntax CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49735817284)
+- **Cross-cutting** Both inline scripts parsed, the desktop favicon loaded, the WEB6 home and signup links activated their configured URLs, and browser tests confirmed health-only anonymous requests and authenticated usage with the disposable account. Desktop verified real WEB6 401, rate-limit 429, and stopped-service 502 recovery, and a paused-service timeout, with successful Retry after rate-limit clearance, restart and resume. [Syntax CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49735817284)
 
-- **Header** Desktop Chromium passed pasting a second disposable WEB4 JWT and loading agents and models with that identity. The new regression is verified locally and is awaiting CI. [Latest pinned authenticated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49735824513)
+- **Header** Desktop Chromium passed token paste and verified wait, elapsed time, password re-entry guidance and Retry through a real isolated WEB4 outage. The new regressions are verified locally and awaiting CI. [Latest pinned authenticated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49735824513)
 
 For remaining work, keep one concise evidence line per screen with its CI run link, check CI no more than once every 30 minutes, and use one claim per screen group.
 
