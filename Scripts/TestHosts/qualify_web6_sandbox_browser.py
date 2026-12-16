@@ -257,10 +257,16 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
     return admin_key
 
 
+def disconnect_fixture_network(network):
+    attached = json.loads(docker("network", "inspect", "--format", "{{json .Containers}}", network)) or {}
+    if any(container["Name"] == MONGO for container in attached.values()):
+        docker("network", "disconnect", "-f", network, MONGO)
+
+
 def prepare_temporary_egress(stack, network):
     docker("network", "create", network)
     stack.callback(discard, "network", "rm", network)
-    stack.callback(discard, "network", "disconnect", "-f", network, MONGO)
+    stack.callback(disconnect_fixture_network, network)
 
 
 def report_settlement_failure_counts():
