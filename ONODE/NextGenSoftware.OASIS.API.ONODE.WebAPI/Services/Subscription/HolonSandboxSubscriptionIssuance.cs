@@ -82,7 +82,10 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             previous.RequestFingerprint != next.RequestFingerprint)
             throw new SubscriptionUsageConflictException("The sandbox usage request does not match its stored operation.");
 
-        var delta = Outstanding(next.Status) - Outstanding(previous?.Status);
+        var previousStatus = previous?.Status;
+        if (!CanTransition(previousStatus, next.Status))
+            throw new SubscriptionUsageConflictException("The sandbox usage event cannot make that state transition.");
+        var delta = Outstanding(next.Status) - Outstanding(previousStatus);
         if (delta > 0 && (!subscription.IsBillingAdmissionOpen || subscription.SandboxExpiresAtUtc <= time.GetUtcNow().UtcDateTime))
             throw new SubscriptionUsageConflictException("The sandbox subscription is closed to new usage.");
         var outstanding = checked(ReadOutstandingUsage(subscriptionRecord) + delta);
@@ -99,6 +102,17 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (result == null || result.IsError || result.IsWarning)
             throw new SubscriptionUsageConflictException(result?.Message ?? "The usage transaction was not acknowledged.");
     }
+
+    private static bool CanTransition(string previous, string next) => (previous, next) switch
+    {
+        (null, "authorized") => true,
+        ("authorized", "executing" or "expired") => true,
+        ("executing", "settled" or "recovery-required") => true,
+        ("recovery-required", "recovery-required" or "settled" or "platform-exposure") => true,
+        ("platform-exposure", "platform-settled") => true,
+        ("settled", "settled") => true,
+        _ => false
+    };
 
     private static int Outstanding(string status) => status switch
     {
