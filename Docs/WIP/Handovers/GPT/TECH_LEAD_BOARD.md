@@ -18,7 +18,7 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 authenticated CI: desktop FAHRN reported 23 planned agents with 10 settled calls, and hosted vLLM returned HTTP 400 despite a local pass. Published corrected agent accounting and a real embedding readiness check under `track10-embedding-review-20261216-3`. [Failed isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Passing public CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49775050780)
 
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
-- 2026-12-16, Mike (GPT), hosted HyperDrive cache: the combined WEB4 cache and Railway idle image build failed. The merge is held pending the failed-step diagnostic. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49758844804)
+- 2026-12-16, Mike (GPT), hosted HyperDrive cache: checkout treated a short SHA as a branch or tag. Dispatched the exact full revision and held the merge until that build passes. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49782094692)
 
 - 2026-12-16, Sage (GPT), Track 10 allowance denial: verified a real 402, pending feedback and successful Retry after the disposable WEB4 free plan was restored. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
 
