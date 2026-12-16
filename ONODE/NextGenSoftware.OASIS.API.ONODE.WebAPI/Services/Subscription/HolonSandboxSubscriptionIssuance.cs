@@ -21,6 +21,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     private const string OutstandingUsageKey = "SandboxOutstandingUsageCount";
     private const string ExpiryKey = "SandboxSubscriptionExpiryUtcTicks";
     private const string UsageCommitKey = "SandboxUsageCommitId";
+    private const string UsageCommitFingerprintKey = "SandboxUsageCommitFingerprint";
 
     internal async Task IssueAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
     {
@@ -61,16 +62,23 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     }
 
     internal async Task CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
-        Guid subscriptionRevision, Guid? eventRevision, CancellationToken token)
+        Guid subscriptionRevision, Guid? eventRevision, SubscriptionUsageBucket day, Guid? dayRevision,
+        SubscriptionUsageBucket month, Guid? monthRevision, CancellationToken token)
     {
         if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
             string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty)
             throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
 
+        ValidateBucket(day, owner, "day", next.AuthorizedAtUtc);
+        ValidateBucket(month, owner, "month", next.AuthorizedAtUtc);
         var payload = JsonSerializer.Serialize(next);
+        var dayPayload = JsonSerializer.Serialize(day);
+        var monthPayload = JsonSerializer.Serialize(month);
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            JsonSerializer.Serialize(new[] { payload, dayPayload, monthPayload }))));
         var eventId = Identity(owner, "usage:" + next.OperationId);
         var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
-        if (IsExactUsageReplay(existing, operationId, payload)) return;
+        if (IsExactUsageReplay(existing, operationId, fingerprint)) return;
 
         var id = Identity(owner, "subscription");
         var observed = await ReadRecordAsync(owner, id, "sandboxSubscription", token);
@@ -103,22 +111,53 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var usage = existing ?? Record(eventId, owner, "sandboxSubscriptionUsage", payload);
         usage.MetaData[PayloadKey] = payload;
         usage.MetaData[UsageCommitKey] = operationId.ToString("D");
-        var expected = new Dictionary<Guid, Guid?> { [id] = subscriptionRevision, [eventId] = eventRevision };
+        usage.MetaData[UsageCommitFingerprintKey] = fingerprint;
+        var daily = await PrepareBucketAsync(owner, day, dayPayload, dayRevision, token);
+        var monthly = await PrepareBucketAsync(owner, month, monthPayload, monthRevision, token);
+        var expected = new Dictionary<Guid, Guid?>
+        {
+            [id] = subscriptionRevision, [eventId] = eventRevision,
+            [daily.Id] = dayRevision, [monthly.Id] = monthRevision
+        };
         token.ThrowIfCancellationRequested();
-        var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage], owner,
+        var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage, daily, monthly], owner,
             new CosmicWriteOptions(operationId, expected), Authority);
         if (result == null || result.IsError || result.IsWarning)
         {
             var committed = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
-            if (!IsExactUsageReplay(committed, operationId, payload))
+            if (!IsExactUsageReplay(committed, operationId, fingerprint))
                 throw new SubscriptionUsageConflictException(result?.Message ?? "The usage transaction was not acknowledged.");
         }
     }
 
-    private static bool IsExactUsageReplay(IHolon record, Guid operationId, string payload) =>
+    private static bool IsExactUsageReplay(IHolon record, Guid operationId, string fingerprint) =>
         record != null && record.MetaData.TryGetValue(UsageCommitKey, out var commit) &&
         Guid.TryParseExact(commit?.ToString(), "D", out var previousCommit) && previousCommit == operationId &&
-        string.Equals(record.MetaData[PayloadKey]?.ToString(), payload, StringComparison.Ordinal);
+        record.MetaData.TryGetValue(UsageCommitFingerprintKey, out var storedFingerprint) &&
+        string.Equals(storedFingerprint?.ToString(), fingerprint, StringComparison.Ordinal);
+
+    private static void ValidateBucket(SubscriptionUsageBucket bucket, Guid owner, string periodType, DateTime authorizedUtc)
+    {
+        var period = authorizedUtc.ToString(periodType == "day" ? "yyyy-MM-dd" : "yyyy-MM",
+            System.Globalization.CultureInfo.InvariantCulture);
+        if (authorizedUtc.Kind != DateTimeKind.Utc || bucket == null || bucket.UserId != owner.ToString("D") ||
+            bucket.PeriodType != periodType || bucket.Period != period)
+            throw new ArgumentException("The usage bucket must match the authorization owner and UTC period.");
+    }
+
+    private async Task<IHolon> PrepareBucketAsync(Guid owner, SubscriptionUsageBucket bucket, string payload,
+        Guid? expectedRevision, CancellationToken token)
+    {
+        const string type = "sandboxSubscriptionUsageBucket";
+        var id = Identity(owner, "bucket:" + bucket.PeriodType + ":" + bucket.Period);
+        var stored = await ReadOwnedRecordAsync(owner, id, type, token);
+        var revision = stored == null ? null : CosmicConcurrency.GetProviderRevisionId(stored, Authority);
+        if (revision != expectedRevision || (stored != null && !revision.HasValue))
+            throw new SubscriptionUsageConflictException("The sandbox usage bucket changed before commit.");
+        var result = stored ?? Record(id, owner, type, payload);
+        result.MetaData[PayloadKey] = payload;
+        return result;
+    }
 
     private static bool CanTransition(string previous, string next) => (previous, next) switch
     {
