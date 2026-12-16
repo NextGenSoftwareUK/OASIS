@@ -62,11 +62,11 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Header | Wait bar, elapsed time and Retry | 0/1 | Pending |
 | Header | Paste an existing WEB4 JWT and load authenticated chat choices | 0/1 | Pending |
 | Agent Chat | Open and load model and agent selectors | 0/1 | Pending |
-| Agent Chat | Stream Send | 0/1 | Live stream pending |
+| Agent Chat | Stream Send | 0/1 | The real streaming reply and published SSE example passed the local nine-project matrix. After the provider receipt fix, the focused retest passed Chromium desktop, Firefox tablet and WebKit phone. Pinned CI and screenshot approval pending |
 | Agent Chat | Select streamed chat or run the tool-enabled agent | 0/1 | Local mode and controls pass. Live agent run pending |
-| Agent Chat | New conversation | 0/1 | Pending |
-| Agent Chat | Thumbs up | 0/1 | Pending |
-| Agent Chat | Thumbs down | 0/1 | Pending |
+| Agent Chat | New conversation | 0/1 | The real streaming journey verifies that reset clears the reply and turn count. Pinned CI and screenshot approval pending |
+| Agent Chat | Thumbs up | 0/1 | Feedback passed on all nine local projects, including busy controls, independent SkillOpt rollout readback and per-avatar ownership. Pinned CI and screenshot approval pending |
+| Agent Chat | Thumbs down | 0/1 | Feedback passed on all nine local projects, including busy controls, independent SkillOpt rollout readback and per-avatar ownership. Pinned CI and screenshot approval pending |
 | Agent Chat | Memory toggle | 0/1 | Pending |
 | Agent Chat | Code sandbox toggle | 0/1 | Pending |
 | Agent Chat | Model and agent selection | 0/1 | Pending |
@@ -81,10 +81,10 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Channels | Channel selection | 0/1 | Pending |
 | Schedules | Open tab | 0/1 | Pending |
 | Schedules | Create schedule grant | 0/1 | Pending authenticated readback |
-| Schedules | Enter a separate schedule monthly budget | 0/1 | Passed local validation |
+| Schedules | Enter a separate schedule monthly budget | 0/1 | Schedule validation, missing-authentication Retry and account-switch cleanup passed 27 local browser checks across the nine projects. Screenshot approval pending |
 | Schedules | Create schedule | 0/1 | Pending |
 | Schedules | My schedules | 0/1 | Pending |
-| Schedules | Display recent execution results for each listed schedule | 0/1 | A real due schedule completed on Chromium desktop, with independent WEB6 run history and settlement readback. The first run showed that the UI displayed only status. Updated history renders the result or failure message as well. The revised Chromium desktop run passed and displayed the exact model output. The nine-project run and screenshot approval are pending |
+| Schedules | Display recent execution results for each listed schedule | 0/1 | A real due schedule completed on Chromium desktop, with independent WEB6 run history and settlement readback. The first run showed that the UI displayed only status. Updated history renders the result or failure message as well. The revised run passed on Chromium desktop, iPad and Pixel 7 and on Firefox desktop, displaying the exact model output. The remaining projects, pinned CI and screenshot approval are pending |
 | vs Router and Hermes | Open tab and verify comparison claims | 0/1 | Pending |
 | vs Router and Hermes | OpenRouter server tools source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
 | vs Router and Hermes | OpenRouter workspaces source link | 0/1 | Browser activation passed in nine projects and the live public destination returned HTML in CI. Gallery approval pending |
