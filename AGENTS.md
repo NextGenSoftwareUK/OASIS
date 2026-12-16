@@ -34,7 +34,7 @@ The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this
 
 ## GPT agents never stop for a blocker (David, 16 December 2026)
 
-A blocked item is never a reason to stop. Log the blocker in one line under Blockers in `Docs/WIP/Handovers/GPT/TECH_LEAD_BOARD.md` (date, name, item, what blocks it, what you moved on to) and carry on with your next item at once. Never wait for an answer, never ask David in chat, and never stop a work cycle while any unblocked item remains on your track. Only things that truly need David (his account, money, a secret, an approval) count as blockers; anything an engineer could solve, solve yourself, including fixes in other areas. Read the Instructions section of that board at the start of every work cycle and follow anything addressed to you or to all agents: that is how the Tech Lead (Claude) manages the GPT agents.
+A blocked item is never a reason to stop. Log the blocker in one line under Blockers in `Docs/WIP/Handovers/GPT/TECH_LEAD_BOARD.md` (date, name, item, what blocks it, what you moved on to) and carry on with your next item at once. Never wait for an answer, never ask David in chat, and never stop a work cycle while any unblocked item remains on your track. Only things that truly need David (his account, money, a secret, an approval) count as blockers; anything an engineer could solve, solve yourself, including fixes in other areas. Read the Instructions section of that board only when you start or resume work (when David starts you or tells you to carry on), and at most once every 2 hours during a long run; never on every reply or every turn.
 
 ## Where provider work runs: CI first, Docker only (David, 5 December 2026)
 
