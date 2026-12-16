@@ -183,8 +183,15 @@ def start_vllm_model(stack, volume):
     stack.callback(discard, "rm", "-fv", name)
     await_probe(name, (
         "python3", "-c",
-        "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/health', timeout=2).status)",
-    ), "200", attempts=120)
+        "import json, sys; from urllib.request import Request, urlopen; "
+        "body = json.dumps(dict(model=sys.argv[1], input=['embedding readiness probe'], encoding_format='float')).encode(); "
+        "request = Request('http://127.0.0.1:8000/v1/embeddings', data=body, "
+        "headers={'Content-Type': 'application/json'}); "
+        "response = urlopen(request, timeout=6); result = json.load(response); "
+        "assert result['id'] and result['model'] == sys.argv[1] and result['usage']['total_tokens'] > 0; "
+        "assert len(result['data']) == 1 and result['data'][0]['embedding']; print('ready')",
+        VLLM_MODEL,
+    ), "ready", attempts=120)
 
 
 def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None,
