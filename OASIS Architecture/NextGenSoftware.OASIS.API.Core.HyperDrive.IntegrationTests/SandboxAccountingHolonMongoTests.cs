@@ -39,6 +39,7 @@ public sealed class SandboxAccountingHolonMongoTests
             providers.RegisterProvider(native);
             var manager = new HolonManager(native, dna, providers);
             await VerifySandboxLifecycleAsync(manager, native);
+            await VerifyWeb4RepositoryAsync(manager, dna, origin, database);
             var owner = Guid.NewGuid();
             var subscriptionId = Guid.NewGuid();
             var activationId = Guid.NewGuid();
@@ -202,6 +203,44 @@ public sealed class SandboxAccountingHolonMongoTests
             }
         ]
     };
+
+
+    private static async Task VerifyWeb4RepositoryAsync(HolonManager manager, OASISDNA dna, Uri mongo, string database)
+    {
+        var existingDna = OASISDNAManager.OASISDNA;
+        try
+        {
+            dna.OASIS.Sandbox = new SandboxSettings { Enabled = true };
+            OASISDNAManager.OASISDNA = dna;
+            var now = new DateTime(2026, 12, 16, 9, 0, 0, DateTimeKind.Utc);
+            var clock = new FixtureClock(now);
+            using var client = new MongoDB.Driver.MongoClient(mongo.OriginalString);
+            var repository = new MongoSubscriptionUsageRepository(client, database, clock, sandboxHolonManager: () => manager);
+            ISandboxSubscriptionStore provisioning = repository;
+            ISubscriptionUsageRepository usage = repository;
+            ISubscriptionBillingRepository billing = repository;
+            var owner = Guid.NewGuid();
+            var userId = owner.ToString("D");
+            var token = CancellationToken.None;
+
+            await provisioning.CreateSandboxSubscriptionAsync(userId, now, now.AddHours(1), token);
+            Assert.True(SandboxSubscriptionRules.IsIssuedFreeSubscription(await billing.GetSubscriptionAsync(userId, token)));
+            var operation = Operation(userId, now);
+            Assert.Equal("authorized", (await usage.AuthorizeAsync(operation, 0, token)).Event.Status);
+            Assert.True((await usage.StartAsync(new UsageStartRequest
+                { UserId = userId, OperationId = operation.OperationId, ConsumingService = "WEB6" }, token)).Started);
+            var settlement = Settlement(userId, operation.OperationId, Guid.NewGuid().ToString("D"));
+            Assert.Equal("settled", (await usage.SettleAsync(userId, settlement, token)).Event.Status);
+            Assert.Equal(1, (await usage.GetAggregateAsync(userId, token)).DailyCalls);
+
+            var ledger = new HolonSandboxSubscriptionIssuance(manager, clock);
+            Assert.Equal("settled", (await ledger.ReadUsageAsync(owner, operation.OperationId, now, token)).Event.Value.Status);
+        }
+        finally
+        {
+            OASISDNAManager.OASISDNA = existingDna;
+        }
+    }
 
     private static string Required(string name) =>
         Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException(name + " is required.");
