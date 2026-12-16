@@ -15,6 +15,35 @@ public class SandboxSubscriptionLifecycleTests
     private static SandboxSubscriptionLifecycle Lifecycle(Func<ISandboxSubscriptionStore> store, bool enabled = true, bool admitted = true) =>
         new(store, () => admitted, () => new(enabled, "sandbox-", "sandbox.example.com", TimeSpan.FromHours(24)), new Clock());
 
+    [Fact]
+    public void IssuanceRulesCreateTheFreePlanWithTheExactDemoLifetime()
+    {
+        var avatarId = Guid.NewGuid().ToString("D");
+        var createdUtc = Now.AddSeconds(-1);
+        var expiresUtc = Now.AddHours(24);
+
+        SandboxSubscriptionRules.ValidateIssuance(avatarId, createdUtc, expiresUtc, Now);
+        var record = SandboxSubscriptionRules.CreateIssuedFreeSubscription(avatarId, createdUtc, expiresUtc, Now);
+
+        Assert.True(SandboxSubscriptionRules.IsIssuedFreeSubscription(record));
+        Assert.Equal(avatarId, record.UserId);
+        Assert.Equal(createdUtc, record.CurrentPeriodStart);
+        Assert.Equal(expiresUtc, record.CurrentPeriodEnd);
+        Assert.Equal(Now, record.FreePlanActivatedAtUtc);
+    }
+
+    [Fact]
+    public void IssuanceRulesRejectNoncanonicalUnalignedAndExpiredInputs()
+    {
+        var avatar = Guid.NewGuid();
+        var createdUtc = Now.AddSeconds(-1);
+        var expiresUtc = Now.AddHours(24);
+
+        Assert.Throws<ArgumentException>(() => SandboxSubscriptionRules.ValidateIssuance(avatar.ToString("N"), createdUtc, expiresUtc, Now));
+        Assert.Throws<ArgumentException>(() => SandboxSubscriptionRules.ValidateIssuance(avatar.ToString("D"), createdUtc.AddTicks(1), expiresUtc, Now));
+        Assert.Throws<ArgumentException>(() => SandboxSubscriptionRules.ValidateIssuance(avatar.ToString("D"), createdUtc, Now, Now));
+    }
+
     [Theory]
     [InlineData(false, true)] [InlineData(true, false)]
     public async Task DisabledFeatureDoesNotResolveBillingOrMutateAnything(bool enabled, bool admitted)
