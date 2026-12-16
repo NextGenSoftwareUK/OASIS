@@ -674,7 +674,7 @@ Bulk document ingestion with semantic deduplication. Chunks the document, embeds
 | `tags` | string[] | [] | Applied to every chunk; documentName is auto-added |
 | `retentionPolicy` | enum | `Persistent` | `Ephemeral` / `Session` / `Persistent` / `TimeLimited` |
 | `expiresUtc` | datetime? | null | Required for `TimeLimited` policy |
-| `embeddingProvider` | string | `auto` | Embedding provider for the chunks. Search with the same one. `openai` (`text-embedding-3-small`, Bronze and above) is the priced option on metered WEB6 |
+| `embeddingProvider` | string | `auto` | Configured embedding provider for the chunks. Metered ingestion requires a published rate for the selected model. Search with the same model, for example a configured vLLM pooling model |
 
 **Response:**
 ```json
@@ -744,6 +744,8 @@ Keyword search over all memory items in a holon, ranked by word overlap with the
 ### GET `/v1/holonic-memory/holons/{holonId}/memory/semantic-search`
 
 Semantic search over all memory items in a holon. The query is embedded once with `provider` and items are ranked by cosine similarity to their stored embeddings (items stored without an embedding are ranked by keyword overlap). Billed as one metered embedding call; if the query cannot be embedded the request fails rather than falling back to keyword search.
+
+When saving a vector from `POST /v1/embed`, use the same embedding provider and served model for later semantic queries. In a vLLM deployment, `VLLM_EMBEDDING_MODEL` provides the model for both calls when the selected provider is `vllm`. WEB6 settles each embedding against the vLLM response ID and measured token usage.
 
 | Param | Type | Default | Description |
 |---|---|---|---|
