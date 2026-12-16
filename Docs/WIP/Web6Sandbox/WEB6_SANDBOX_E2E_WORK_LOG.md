@@ -132,7 +132,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Cross-cutting | Review screenshots for header and ten tabs at Pixel 7 size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | API unavailable | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | 401 | 0/1 | Functional pass. See Cross-cutting evidence |
-| Cross-cutting | Allowance unavailable / 402 | 0/1 | Open. WEB4 auto-provisions new avatars. On the isolated backend, an approved subscription administrator can issue a short-lived free plan at `POST /api/subscription/admin/plan-grant`, let it expire, then verify a sandbox action returns `402 INACTIVE_SUBSCRIPTION` without payment. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
+| Cross-cutting | Allowance unavailable / 402 | 0/1 | Pending desktop CI. A fixture-only WEB4 utility compiled and rejected execution outside its disposable environment. The normal browser suite now lets a real free ledger grant expire, asserts `402 INACTIVE_SUBSCRIPTION`, restores the plan and retries. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Cross-cutting | 429 | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Timeout | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Parse both page scripts | 0/1 | Functional pass. See Cross-cutting evidence |
