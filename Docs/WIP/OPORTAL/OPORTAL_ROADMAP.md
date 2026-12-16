@@ -11,6 +11,13 @@ Updated 2026-12-14. Product changes land in OPORTAL dev. This checklist summariz
 
 ## Visual and interaction acceptance
 
+Finish each stage across the whole portal before beginning the next.
+
+1. Verify every action end to end against the real dev APIs and fix failures. Record action coverage independently of screenshot approval.
+2. Review and fix general UI/UX across the portal.
+3. Verify desktop, tablet, and phone layouts across the portal.
+4. Complete cross-browser verification and publish approved screenshots.
+
 Count a screen after all its actions and pending states pass against real dev services, the layout and axe checks pass in all nine browser and viewport combinations, and it appears in the approved repo gallery.
 
 - [ ] Standalone pages and training pages — **0/11 screens**.
