@@ -160,6 +160,9 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
             {'method': method, 'path': route, 'policy': dict(query, maximumProviderAttempts=limit)}
             for method, route, limit in (
                 ('POST', '/api/sandbox/native-demo', 16),
+                ('POST', '/api/native-data/MongoDBOASIS/virtual-mappings/prepare', 16),
+                ('POST', '/api/data/query-cql/projection', 16),
+                ('POST', '/api/data/query-cql/projection/mixed', 16),
                 ('GET', '/api/native-data/MongoDBOASIS/sources', 8),
                 ('GET', '/api/native-data/SQLLiteDBOASIS/sources', 8),
                 ('GET', '/api/native-data/Neo4jOASIS/sources', 8),
