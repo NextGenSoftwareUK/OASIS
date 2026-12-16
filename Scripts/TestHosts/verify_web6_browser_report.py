@@ -1,7 +1,6 @@
 """Require the expected Playwright pass count separately in every selected project."""
 
 import argparse
-from collections import Counter
 import json
 from pathlib import Path
 
@@ -10,7 +9,7 @@ def collect_tests(suites):
     for suite in suites:
         for spec in suite.get("specs", []):
             for test in spec["tests"]:
-                yield spec["title"], test
+                yield spec, test
         yield from collect_tests(suite.get("suites", []))
 
 
@@ -28,15 +27,26 @@ def verify(report, tests_per_project, full_matrix):
             any(stats[key] for key in ("unexpected", "skipped", "flaky"))):
         raise ValueError("Expected all selected Playwright tests to pass on their first attempt")
 
-    counts = Counter()
-    for title, test in collect_tests(report["suites"]):
+    cases = {project: set() for project in projects}
+    for spec, test in collect_tests(report["suites"]):
         project = test["projectName"]
+        if project not in cases:
+            raise ValueError(f"Unexpected browser project: {project}")
+        title = spec["title"]
         if (test["expectedStatus"] != "passed" or test["status"] != "expected" or
                 [attempt["status"] for attempt in test["results"]] != ["passed"]):
             raise ValueError(f"{project}: {title} did not pass on its first attempt")
-        counts[project] += 1
-    if counts != {project: tests_per_project for project in projects}:
+        case = (spec["file"], spec["line"], spec["column"], title)
+        if case in cases[project]:
+            raise ValueError(f"{project}: duplicated test case {title}")
+        cases[project].add(case)
+
+    counts = {project: len(results) for project, results in cases.items()}
+    if any(count != tests_per_project for count in counts.values()):
         raise ValueError(f"Expected exactly {tests_per_project} passes per selected project, got {dict(sorted(counts.items()))}")
+    desktop_cases = cases["chromium-desktop"]
+    if different := sorted(project for project, results in cases.items() if results != desktop_cases):
+        raise ValueError("Test cases differ from chromium-desktop in " + ", ".join(different))
     return sum(counts.values()), len(projects)
 
 
