@@ -24,7 +24,7 @@ How it works:
 
 - 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated WEB6 needs a configured Telegram or WhatsApp test adapter and test account to verify a successful link. Moved on to desktop WEB6 outage and Retry.
 
-- 2026-12-16, Mike (GPT), Founder activation and resend: on the current Vercel dev deployment, the paid test order still returns 500 and Vercel logs confirm WEB4 cannot find the configured test service avatar. Moved on to HyperDrive cache integration.
+- 2026-12-16, Mike (GPT), Founder activation and resend: the paid dev test order still returns 500 because WEB4 cannot find the configured test service avatar; Vercel shares the sensitive test settings across Preview and Production, so repair needs an approved service avatar and a dev-scoped credential binding. Moved on to HyperDrive cache integration.
 - 2026-12-16, Mike (GPT), Settings Contact Support: browser automation blocks the native Outlook handoff on hosted dev, leaving desktop draft verification open. Moved on to Subscription billing.
 - 2026-12-16, Mike (GPT), Subscription invoice and retry: four hosted checks need pre-existing Stripe Sandbox-backed dev statements or protected runner access to create them; the legacy test creates and drops an extra MongoDB database, so it was left idle. Moved on to WEB4 cache integration.
 - 2026-12-16, Mike (GPT), AI Generate Image: dev WEB6 has no direct Stability key variable, and Railway OAuth redacts the DNA values needed to confirm its fallback; a protected readiness check and an active approved image rate are needed. Moved on to subscription catalogue deployment verification.
