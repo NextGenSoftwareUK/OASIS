@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
 from hashlib import file_digest, sha256
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 import socket
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
@@ -56,11 +56,16 @@ def configuration(root, mongo, marker, profile='full', *, ui_matrix=False):
         'routes':[{'method':'POST','path':'/api/data/query-cql','policy':policy}]}
     env = {'OASIS_DNA_JSON':json.dumps(dna,separators=(',',':')),
         'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
-        'SUBSCRIPTION_USAGE_ENABLED':'true','SUBSCRIPTION_MONGODB_CONNECTION_STRING':mongo,
-        'SUBSCRIPTION_MONGODB_DATABASE':marker+'_accounting',
-        'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING':mongo,'SUBSCRIPTION_OUTBOX_DATABASE':marker+'_outbox',
+        'SUBSCRIPTION_USAGE_ENABLED':'true',
         'SUBSCRIPTION_LEDGER_INITIAL_STATE':'empty-new-installation',
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
+    if ui_matrix:
+        env['SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID'] = str(uuid5(NAMESPACE_URL, f'oasis-owned-web4-sandbox:{marker}'))
+    else:
+        env.update(SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
+                   SUBSCRIPTION_MONGODB_DATABASE=marker+'_accounting',
+                   SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=mongo,
+                   SUBSCRIPTION_OUTBOX_DATABASE=marker+'_outbox')
     if profile == 'full':
         env.update(OASIS_SANDBOX_OPENVINO='true', CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER='a5808c3e-7031-47e7-92de-48a659568f1b')
     else:
@@ -76,6 +81,9 @@ def require_holon_storage(environment, service):
     configured = [key for key in legacy if environment.get(key)]
     if configured:
         raise RuntimeError(f'{service} browser qualification requires holon-backed storage. Remove legacy settings: ' + ', '.join(configured))
+    owner = environment.get('SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID')
+    if not owner or UUID(owner).int == 0:
+        raise RuntimeError(f'{service} browser qualification requires a dedicated holon outbox owner.')
 
 
 def validate_sandbox_routing(proof, providers, require_balance, *, require_lookup=False):
