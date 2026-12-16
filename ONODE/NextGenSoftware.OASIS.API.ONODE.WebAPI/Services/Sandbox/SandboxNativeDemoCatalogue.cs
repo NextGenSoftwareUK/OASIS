@@ -106,10 +106,11 @@ internal sealed partial class SandboxNativeDemoCatalogue(HolonManager manager, G
     private async Task<OASISResult<Dictionary<string, StoredRow[]>>> LoadAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var result = await manager.LoadHolonAsync(RecordId, loadChildren: false,
-            providerType: ProviderType.MongoDBOASIS, allowMissing: true);
-        if (result.IsError) return Failure<Dictionary<string, StoredRow[]>>(result.Message);
-        if (result.Result is not { } holon) return new OASISResult<Dictionary<string, StoredRow[]>>();
+        var result = await manager.LoadHolonForWriteAsync(RecordId, owner, ProviderType.MongoDBOASIS);
+        if (result?.ErrorCode == OASISResultErrorCodes.RecordNotFound && result.Exception == null)
+            return new OASISResult<Dictionary<string, StoredRow[]>>();
+        if (result == null || result.IsError || result.IsWarning || result.Result?.Record is not { } holon)
+            return Failure<Dictionary<string, StoredRow[]>>(result?.Message ?? "The owned demo shop could not be read.");
         if (holon.Id != RecordId || holon.CreatedByAvatarId != owner || holon.IsPublic ||
             holon.MetaData == null || !holon.MetaData.TryGetValue(Payload, out var value) || value is not string payload)
             return Failure<Dictionary<string, StoredRow[]>>("The stored demo shop does not match this sandbox avatar.");
