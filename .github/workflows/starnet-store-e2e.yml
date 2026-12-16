@@ -53,7 +53,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'b123469d94a941fc970ccc8f1bd22e239564a8e6' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'baa45a0ea902f3d2c61cd48ca2459bf114743545' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -231,6 +231,24 @@ jobs:
           GIT_CONFIG_VALUE_1: always
         run: |
           npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
+          # Playwright installs its Linux dependencies from Ubuntu. Keep an unavailable
+          # unrelated Microsoft SDK repository from aborting Ubuntu's package index refresh.
+          source_backup="$(mktemp -d "$RUNNER_TEMP/starnet-apt.XXXXXX")"
+          restore_sources() {
+            for source in "$source_backup"/*; do
+              [ ! -f "$source" ] || sudo mv -- "$source" /etc/apt/sources.list.d/
+            done
+            rmdir "$source_backup"
+          }
+          trap restore_sources EXIT
+          microsoft_feed='https://packages.microsoft.com/ubuntu/24.04/prod'
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            [ -f "$source" ] || continue
+            if grep -Fq "$microsoft_feed" "$source" &&
+              awk -v feed="$microsoft_feed" '/^[[:space:]]*(deb(-src)?[[:space:]]|URIs:)/ && !index($0, feed) { exit 1 }' "$source"; then
+              sudo mv -- "$source" "$source_backup/"
+            fi
+          done
           ./node_modules/.bin/playwright install --with-deps '${{ matrix.engine }}'
       - name: Publish the shipping WEB5 entry point
         env:
