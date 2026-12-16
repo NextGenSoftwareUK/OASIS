@@ -132,7 +132,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Cross-cutting | Review screenshots for header and ten tabs at Pixel 7 size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | API unavailable | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | 401 | 0/1 | Functional pass. See Cross-cutting evidence |
-| Cross-cutting | Allowance unavailable / 402 | 0/1 | Pending desktop CI. A fixture-only WEB4 utility compiled and rejected execution outside its disposable environment. The normal browser suite now lets a real free ledger grant expire, asserts `402 INACTIVE_SUBSCRIPTION`, restores the plan and retries. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
+| Cross-cutting | Allowance unavailable / 402 | 0/1 | The isolated browser observed a real 402 and retried after WEB4 restored the free plan. CI failed at teardown because the expected console-response URL lacked the query string. The test now records the exact denied POST URL and still asserts the response code and recovery. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752680298) |
 | Cross-cutting | 429 | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Timeout | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Parse both page scripts | 0/1 | Functional pass. See Cross-cutting evidence |
