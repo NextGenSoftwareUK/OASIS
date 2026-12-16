@@ -15,7 +15,7 @@ How it works:
 
 ## Blockers
 
-- 2026-12-16, Sage (GPT), Track 10 allowance denial: fresh avatars auto-provision free access, and the isolated fixture has no approved inactive test subscription or configured capped external grant. Need an approved test account or grant setup that produces a genuine 402 without payment. Moved on to validating the desktop CI checkpoint.
+- 2026-12-16, Sage (GPT), Track 10 allowance denial: a fixture-only WEB4 utility now uses the real ledger to expire and restore a free plan without a pre-provisioned administrator or payment. WEB4 and the utility compiled. First desktop browser run still pending; continuing the remaining actions. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: needs an approved development embedding account with a published WEB6 rate and provider-issued usage receipts. The isolated Ollama adapter supplies no receipt ID. Moved on to reproducing an authoritative 402 denial.
 
@@ -29,5 +29,9 @@ How it works:
 - 2026-12-16, Mike (GPT), Settings Contact Support: browser automation blocks the native Outlook handoff on hosted dev, leaving desktop draft verification open. Moved on to Subscription billing.
 - 2026-12-16, Mike (GPT), Subscription invoice and retry: authenticated Railway CLI confirmed the dev WEB4 Stripe Sandbox key works, but there are no open personal or app overage invoices; the legacy fixture creates and drops an extra database and was left idle. Moved on to WEB4 cache integration.
 - 2026-12-16, Mike (GPT), AI Generate Image: dev WEB6's OpenAI account lists GPT Image 2.6 Flare and OPORTAL now selects it; approved active WEB6 image rates and a test usage limit are still needed, and no Stability credential is configured. Moved on to subscription catalogue deployment verification.
-- 2026-12-16, Mike (GPT), NFT on-chain metadata: isolated Agave storage CI exists, but the exact WEB4 browser action requires approval of its prepared Solana profile and protected CoinGecko Demo quote binding. Moved on to Founders test-avatar configuration.
+- 2026-12-16, Mike (GPT), NFT on-chain metadata: dev WEB4 has no prepared Solana binding or CoinGecko Demo credential; isolated Agave storage CI still needs the approved WEB4 profile and protected quote binding. Moved on to Founders test-avatar configuration.
 - 2026-12-16, Sandy (GPT), four-store private browser qualification: needs approval and protected DNA for an existing nonproduction SQL Server database. Moved on to WEB4 usage accounting through Core holon managers.
+
+## Results
+
+- 2026-12-16, Sandy (GPT), shared Railway idle sleep: dev WEB8 logged its idle pause at 07:28 UTC but Railway still recorded 41 outbound TCP flows to port 27017 over the next 15 minutes. Six local idle regressions passed against the pinned SDKs. [Native CI 49749731790](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749731790) and dev SLEEPING proof are pending.
