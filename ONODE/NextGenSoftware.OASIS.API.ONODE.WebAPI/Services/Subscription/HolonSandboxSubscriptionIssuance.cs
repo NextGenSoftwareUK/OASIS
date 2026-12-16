@@ -61,6 +61,54 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         await ConfirmAuditAsync(owner, auditId, createdUtc, expiresUtc, token);
     }
 
+    internal sealed record Versioned<T>(T Value, Guid Revision);
+    internal sealed record UsageSnapshot(Versioned<SubscriptionRecord> Subscription,
+        Versioned<SubscriptionUsageEvent> Event, Versioned<SubscriptionUsageBucket> Day,
+        Versioned<SubscriptionUsageBucket> Month);
+
+    internal async Task<UsageSnapshot> ReadUsageAsync(Guid owner, string usageOperationId, DateTime authorizedUtc,
+        CancellationToken token)
+    {
+        if (owner == Guid.Empty || string.IsNullOrWhiteSpace(usageOperationId) || authorizedUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("An owner, usage operation and UTC authorization time are required.");
+
+        var observed = await ReadRecordAsync(owner, Identity(owner, "subscription"), "sandboxSubscription", token);
+        if (observed == null) return null;
+        var (subscriptionRecord, subscription) = observed.Value;
+        var revision = RequiredRevision(subscriptionRecord);
+        var eventId = Identity(owner, "usage:" + usageOperationId);
+        var usage = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
+        var day = await ReadBucketAsync(owner, "day", authorizedUtc, token);
+        var month = await ReadBucketAsync(owner, "month", authorizedUtc, token);
+
+        Versioned<SubscriptionUsageEvent> versionedUsage = null;
+        if (usage != null)
+        {
+            var current = ReadPayload<SubscriptionUsageEvent>(usage);
+            if (current.UserId != owner.ToString("D") || current.OperationId != usageOperationId ||
+                current.AuthorizedAtUtc != authorizedUtc)
+                throw new SubscriptionUsageConflictException("The requested usage identity or authorization time changed.");
+            versionedUsage = new Versioned<SubscriptionUsageEvent>(current, RequiredRevision(usage));
+        }
+
+        return new UsageSnapshot(new Versioned<SubscriptionRecord>(subscription, revision), versionedUsage, day, month);
+    }
+
+    private async Task<Versioned<SubscriptionUsageBucket>> ReadBucketAsync(Guid owner, string type,
+        DateTime authorizedUtc, CancellationToken token)
+    {
+        var id = BucketId(owner, type, BucketPeriod(type, authorizedUtc));
+        var record = await ReadOwnedRecordAsync(owner, id, "sandboxSubscriptionUsageBucket", token);
+        if (record == null) return null;
+        var bucket = ReadPayload<SubscriptionUsageBucket>(record);
+        ValidateBucket(bucket, owner, type, authorizedUtc);
+        return new Versioned<SubscriptionUsageBucket>(bucket, RequiredRevision(record));
+    }
+
+    private static Guid RequiredRevision(IHolon record) =>
+        CosmicConcurrency.GetProviderRevisionId(record, Authority) ??
+        throw new InvalidOperationException("The sandbox accounting authority did not provide a revision.");
+
     internal async Task CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
         Guid subscriptionRevision, Guid? eventRevision, SubscriptionUsageBucket day, Guid? dayRevision,
         SubscriptionUsageBucket month, Guid? monthRevision, CancellationToken token)
@@ -138,8 +186,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
 
     private static void ValidateBucket(SubscriptionUsageBucket bucket, Guid owner, string periodType, DateTime authorizedUtc)
     {
-        var period = authorizedUtc.ToString(periodType == "day" ? "yyyy-MM-dd" : "yyyy-MM",
-            System.Globalization.CultureInfo.InvariantCulture);
+        var period = BucketPeriod(periodType, authorizedUtc);
         if (authorizedUtc.Kind != DateTimeKind.Utc || bucket == null || bucket.UserId != owner.ToString("D") ||
             bucket.PeriodType != periodType || bucket.Period != period)
             throw new ArgumentException("The usage bucket must match the authorization owner and UTC period.");
@@ -149,7 +196,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         Guid? expectedRevision, CancellationToken token)
     {
         const string type = "sandboxSubscriptionUsageBucket";
-        var id = Identity(owner, "bucket:" + bucket.PeriodType + ":" + bucket.Period);
+        var id = BucketId(owner, bucket.PeriodType, bucket.Period);
         var stored = await ReadOwnedRecordAsync(owner, id, type, token);
         var revision = stored == null ? null : CosmicConcurrency.GetProviderRevisionId(stored, Authority);
         if (revision != expectedRevision || (stored != null && !revision.HasValue))
@@ -285,6 +332,12 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         IsPublic = false,
         MetaData = new Dictionary<string, object> { [RecordTypeKey] = type, [PayloadKey] = payload }
     };
+
+    private static string BucketPeriod(string type, DateTime utc) =>
+        utc.ToString(type == "day" ? "yyyy-MM-dd" : "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static Guid BucketId(Guid owner, string type, string period) =>
+        Identity(owner, "bucket:" + type + ":" + period);
 
     private static Guid Identity(Guid owner, string purpose) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes($"sandbox-accounting-v1:{owner:D}:{purpose}")).AsSpan(0, 16));
