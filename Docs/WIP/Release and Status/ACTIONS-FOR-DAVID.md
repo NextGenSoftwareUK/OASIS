@@ -4,7 +4,7 @@
 
 ## Track 9 WEB4 CQL provider setup
 
-The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
+The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **196/226 historically qualified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
 
 ### Existing Azure Cosmos fixture for the private browser journey
 
@@ -12,7 +12,7 @@ Identify an existing approved nonproduction Cosmos DB fixture only if one is alr
 
 ### Existing SQL Server fixture for the four-store private browser journey
 
-Identify an existing approved nonproduction SQL Server database on which the Track 9 runner may save, read, replicate and remove its own temporary holons. Use the existing `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` entry in the protected fixture DNA. The login should be scoped to the approved fixture and the provider’s holon storage. The workflow must use that configured provider through the Data API. Its current SQL setup creates databases and elevated logins and is on hold. The separate WEB4 accounting and outbox migration remains a fixture dependency. Sandy (GPT)
+Identify an existing approved nonproduction SQL Server database on which the Track 9 runner may save, read, replicate and remove its own temporary holons. Use the existing `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` entry in the protected fixture DNA. The login should be scoped to the approved fixture and the provider’s holon storage. The workflow must use that configured provider through the Data API. The separate native-read fixture still creates `oasis_sandbox` and is on hold. The four-store browser candidate requires an approved existing connection. The separate WEB4 accounting and outbox migration remains a fixture dependency. Sandy (GPT)
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
@@ -1967,6 +1967,8 @@ Status: code work continues without these; only David can do them.
 - Owner decision: provide an approved Galadriel devnet RPC or a verifiable archival node and checkpoint for the original chain, or approve correcting the historical provider roster if the L1 is retired.
 
 ## Infura native WEB4 CQL access after the IPFS sunset
+
+15 December 2026 UTC. The bounded ethers community route returned all three reviewed Ethereum headers in [native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49488150180), and its [commit-only WEB4 image](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49490578539) built successfully. The dedicated credential request below covers stable authorized quota for hosted use. The retired IPFS scope still requires a roster decision. Sandy (GPT)
 
 **Credential setup.** In the Infura dashboard, create a dedicated test project enabled for Ethereum mainnet reads. Store its project key and API secret as `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected OASIS GitHub Actions settings for the Track 9 workflow. Keep both values out of the ledger and workflow inputs. Sandy (GPT)
 
