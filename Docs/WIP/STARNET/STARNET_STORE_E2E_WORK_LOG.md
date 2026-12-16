@@ -392,3 +392,10 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-16 — Mint NFT · Chromium desktop left the Chain menu open after clicking Ethereum in [CI run 49734526488](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734526488); STARNET 14c7b3b waits for the menu to settle and asserts it closes with the new selection, pending a functional rerun.
 
 - 2026-12-16 — Catalogue detail activation · [Chromium desktop CI run 49734526488](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734526488) acknowledged deactivation but failed to show the new state in 20 lifecycle cases; current STARNET verifies independent STAR readback before success and recognizes explicit boolean or numeric flags, pending functional qualification.
+
+- 2026-12-16 — Store · Added exact published OAPP search and detail navigation, anonymous Beam In, and real STAR catalogue retry with busy controls in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
+- 2026-12-16 — Navigation · Added header and sidebar actions, avatar menu destinations, and the pending sign-out checks in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
+- 2026-12-16 — Sign-in · Added blank-field validation and password-help navigation in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
+- 2026-12-16 — Signup · Added Terms of Service and existing-avatar Beam In navigation in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
+- 2026-12-16 — Settings · Added retry after an unsuccessful WEB4 health check and independent real WEB4/STAR recovery checks in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
+- 2026-12-16 — OAPP Builder · Fixed overlapping newly added cards and added palette, field, connection, and cancel-without-write checks in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
