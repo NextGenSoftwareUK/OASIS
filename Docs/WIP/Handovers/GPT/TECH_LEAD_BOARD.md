@@ -26,4 +26,5 @@ How it works:
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: Founders dev issuance cannot authenticate the configured WEB4 service avatar. Moved on to HyperDrive cache integration.
 - 2026-12-16, Mike (GPT), Settings Contact Support: browser automation blocks the native Outlook handoff on hosted dev, leaving desktop draft verification open. Moved on to Subscription billing.
+- 2026-12-16, Mike (GPT), Subscription invoice and retry: four hosted checks need pre-existing Stripe Sandbox-backed dev statements or protected runner access to create them; the legacy test creates and drops an extra MongoDB database, so it was left idle. Moved on to WEB4 cache integration.
 - 2026-12-16, Sandy (GPT), four-store private browser qualification: needs approval and protected DNA for an existing nonproduction SQL Server database. Moved on to WEB4 usage accounting through Core holon managers.
