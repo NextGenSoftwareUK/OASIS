@@ -34,4 +34,4 @@ How it works:
 
 ## Results
 
-- 2026-12-16, Sandy (GPT), Railway idle sleep blocker: dev WEB4–WEB10 all sent MongoDB traffic; isolated CI passed 7/8 but found the first post-wake command reused a closed socket. The driver-owned pool retirement fix is in [CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559); dev SLEEPING proof remains pending.
+- 2026-12-16, Sandy (GPT), Railway idle sleep: isolated MongoDB, Redis, HTTP and wake checks passed 9/9 in [CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559); awaiting passive dev SLEEPING proof.
