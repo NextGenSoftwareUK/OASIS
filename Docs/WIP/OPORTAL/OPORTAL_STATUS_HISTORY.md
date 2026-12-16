@@ -1,5 +1,7 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+- 16 December 2026, Mike (GPT), HyperDrive 27/30: native cache CI and the WEB4 image build passed. The browser run was cancelled during isolated startup after identifying incompatible database names in the legacy harness. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284) · [Browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
+
 ## 15 December 2026 — Authentication and Karma browser matrix
 
 Mike (GPT) verified real dev WEB4 sign-in and the missing-account recovery request in all nine browser and size combinations. All three authentication popups passed local layout and axe checks in 27/27 combinations. Karma and Karma Ledger passed 18/18 local functional cases against dev WEB4. Registration, verification email and recovery delivery still require sandbox inbox evidence. Approved gallery remains **0/59** pending CI and screenshot approval. [Evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md)
