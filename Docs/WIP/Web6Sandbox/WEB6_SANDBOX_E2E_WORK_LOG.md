@@ -126,7 +126,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Cross-cutting | Create one free link | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Anonymous state | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Signed-in state | 0/1 | Functional pass. See Cross-cutting evidence |
-| Cross-cutting | Mobile layout and navigation | 0/1 | Pending nine-combination CI |
+| Cross-cutting | Mobile layout and navigation | 0/1 | Desktop, iPad and Pixel 7 passed in Chromium. See Cross-cutting evidence |
 | Cross-cutting | Review screenshots for header and ten tabs at desktop size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | Review screenshots for header and ten tabs at iPad size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | Review screenshots for header and ten tabs at Pixel 7 size | 0/1 | Local Edge 11/11. Three-engine CI pending |
@@ -190,7 +190,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
-- **Memory Hierarchy** Desktop verified independent query input, all three retention choices and avatar-change reset. Metered persistence and retrieval remain open. [Browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
+- **Memory Hierarchy** Desktop verified independent query input, all three retention choices and avatar-change reset. Desktop input checks also passed with the revised sample memory. Metered persistence and retrieval remain open. [Browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
 
 - **Comparison** Desktop opened the comparison, verified the sourced capability rows and activated each outbound source link. [Browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
 
@@ -198,9 +198,9 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 - **Platform** Desktop authenticated readiness passed all six endpoints, and the public browser run verified the health response, pending stage, elapsed time, spinner and disabled button. [Public browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
 - **Schedules** The desktop browser created a grant with its own USD 0.50 budget, verified the amount in WEB4, and exercised worker execution and history. [Authenticated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065)
-- **Cross-cutting** Both inline scripts parsed, the desktop favicon loaded, the WEB6 home and signup links activated their configured URLs, and browser tests confirmed health-only anonymous requests and authenticated usage with the disposable account. Desktop verified real WEB6 401, rate-limit 429, and stopped-service 502 recovery, and a paused-service timeout, with successful Retry after rate-limit clearance, restart and resume. [Syntax CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49735817284)
+- **Cross-cutting** Chromium passed 39 layout, axe and navigation checks across desktop, iPad and Pixel 7. Both inline scripts parsed, the desktop favicon loaded, the WEB6 home and signup links activated their configured URLs, and browser tests confirmed health-only anonymous requests and authenticated usage with the disposable account. Desktop verified real WEB6 401, rate-limit 429, and stopped-service 502 recovery, and a paused-service timeout, with successful Retry after rate-limit clearance, restart and resume. [Syntax CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49735817284)
 
-- **Header** Desktop Chromium passed token paste and verified wait, elapsed time, password re-entry guidance and Retry through a real isolated WEB4 outage. The new regressions passed locally. [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
+- **Header** Desktop Chromium passed token paste and verified wait, elapsed time, password re-entry guidance and Retry through a real isolated WEB4 outage. The new regressions passed locally. The desktop usability check also passed after clarifying the introduction. [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 For remaining work, keep one concise evidence line per screen with its CI run link, check CI no more than once every 30 minutes, and use one claim per screen group.
 
