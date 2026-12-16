@@ -187,7 +187,7 @@ public sealed class SandboxAccountingHolonMongoTests
     {
         UserId = userId, OperationId = Guid.NewGuid().ToString("D"), Endpoint = "ask",
         ConsumingService = "WEB6", MeterCategory = "api.request", RequestFingerprint = new string('a', 64),
-        AuthorizedAtUtc = now, ExpiresAtUtc = now.AddMinutes(15)
+        Status = "authorized", AuthorizedAtUtc = now, ExpiresAtUtc = now.AddMinutes(15)
     };
 
     private static UsageSettlementRequest Settlement(string userId, string operationId, string receiptId) => new()
