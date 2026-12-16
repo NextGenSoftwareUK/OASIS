@@ -190,6 +190,10 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+WEB6 candidate `6e2af4b` contains the tested cross-transport embedding admission changes and model resolution. The parent branch still pins the prior WEB6 commit while runtime embedding and receipt verification remain open.
+
+The Ollama registry returned the pinned SHA-256 for the current llama3.2 tag. The registry did not serve the same manifest by digest URL, so the fixture continues to download by tag and verify the stored content against the pin before serving it. The replacement CI run is the first clean runner verification of the split downloader and serving runtimes. [Replacement CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065)
+
 The schedule qualification run passed 45 authenticated checks before its separate offline suite stopped at the pinned Ollama model-manifest check. The earlier Voting qualification stopped in the same offline step. The candidate restores the previous pinned download client and keeps the newer pinned serving runtime. The model checksum gate still applies. [Schedule CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49692050352)
 
 The revised embedding candidate resolves the adapter's concrete default model before validating the catalogue rate. All ten native operation metering tests passed again with that change included. The runtime still needs a model with a published rate and an authenticated provider receipt.
