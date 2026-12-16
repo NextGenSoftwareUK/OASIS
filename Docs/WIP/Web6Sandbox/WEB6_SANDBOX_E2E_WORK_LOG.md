@@ -44,7 +44,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | --- | --- | --- |
 | Header and sign-in | 0/1 | Isolated authentication, all-engine layout and approved screenshots |
 | Agent Chat | 0/1 | Isolated streaming, memory tools and the real Microsoft Learn MCP browser action passed. Judge0 execution still needs the dedicated instance. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881) |
-| Channels | 0/1 | Grant creation and fresh-avatar bindings read passed. Local MongoDB verified a wrong-channel submission leaves the code usable and successful redemption consumes it. Live test transport, populated bindings, and final review are pending. [WEB6 regression](https://github.com/NextGenSoftwareUK/OASIS-WEB6/commit/f422eacc04b4ca2abbf4a9fe00b64dec3f74fbb0) · [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
+| Channels | 0/1 | Grant creation and empty bindings passed in desktop CI. Local Mongo verified that a wrong-channel message leaves the code usable. The page now shows the exact link command and ignores old-session binding errors. Live Telegram delivery and the session-switch regression are pending. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881) |
 | Schedules | 0/1 | Grant lifecycle, scheduling, run history and cleanup, all-engine layout and approved screenshots |
 | vs Router and Hermes | 0/1 | All-engine layout, link verification and approved screenshots |
 | Platform | 0/1 | Authenticated readiness and usage, all-engine layout and approved screenshots |
