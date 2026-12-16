@@ -130,6 +130,60 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         throw new SubscriptionUsageConflictException("Sandbox usage authorization did not obtain a stable revision.");
     }
 
+
+    internal async Task<UsageStartResult> StartAsync(UsageStartRequest request, CancellationToken token)
+    {
+        if (request == null || !Guid.TryParseExact(request.OperationId, "D", out var operationId) ||
+            operationId == Guid.Empty || !Guid.TryParseExact(request.UserId, "D", out var owner) ||
+            owner == Guid.Empty || owner.ToString("D") != request.UserId ||
+            !SubscriptionServiceIdentity.IsService(request.ConsumingService))
+            throw new ArgumentException("Canonical operation and avatar UUIDs and service identity are required.");
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var snapshot = await ReadUsageAsync(owner, request.OperationId, time.GetUtcNow().UtcDateTime, token);
+            var operation = snapshot?.Event?.Value ??
+                throw new KeyNotFoundException("The usage operation was not found.");
+            MongoSubscriptionUsageRepository.EnsureOwner(operation, request.UserId, request.ConsumingService);
+
+            var now = time.GetUtcNow().UtcDateTime;
+            if (operation.ExpiresAtUtc <= now || operation.Status is not ("authorized" or "executing"))
+                throw new SubscriptionUsageConflictException(
+                    "The execution lease is unavailable or expired; provider execution is forbidden.");
+
+            bool alreadyStarted = operation.Status == "executing";
+            if (!alreadyStarted)
+            {
+                operation.Status = "executing";
+                var audit = new SubscriptionUsageAuditEntry
+                {
+                    Id = operation.OperationId + ":executing", OperationId = operation.OperationId,
+                    UserId = operation.UserId, ConsumingService = operation.ConsumingService,
+                    Kind = "executing", Actor = request.ConsumingService, OccurredAtUtc = now,
+                    Day = BucketPeriod("day", operation.AuthorizedAtUtc),
+                    Month = BucketPeriod("month", operation.AuthorizedAtUtc), PayloadJson = JsonSerializer.Serialize(request)
+                };
+                try
+                {
+                    await CommitUsageAsync(owner, operation, Guid.NewGuid(), snapshot.Subscription.Revision,
+                        snapshot.Event.Revision, snapshot.Day?.Revision, snapshot.Month?.Revision, audit, token);
+                }
+                catch (SubscriptionUsageConflictException) when (attempt < 7)
+                {
+                    token.ThrowIfCancellationRequested();
+                    continue;
+                }
+            }
+
+            return new UsageStartResult
+            {
+                Started = true, AlreadyStarted = alreadyStarted, OperationId = operation.OperationId, Status = operation.Status
+            };
+        }
+
+        throw new SubscriptionUsageConflictException("Sandbox execution did not obtain a stable revision.");
+    }
+
     private static SubscriptionUsageAggregate ProjectAggregate(Guid owner, DateTime authorizedUtc,
         SubscriptionUsageBucket day, SubscriptionUsageBucket month) => new()
     {
