@@ -57,6 +57,7 @@ writes mappings for the sources they want shaped differently.
 `ImportSourceAsync` returns `OASISResult<NativeDataImportReport>`: records read, holons created / updated / unchanged,
 failed records (first 100 reasons), and `Truncated` when the record limit stopped it. A record that fails to map or save is
 counted and reported (`IsWarning`); a listing or reading failure stops the import with the provider's error code.
+The WEB4 import response includes `result.firstImportedHolonId` when a record completed import. An unchanged record qualifies. The field is null when no record completes. Use this ID for direct owner-private replica reads after import. Sandy (GPT)
 
 ## Bring your own connection
 
