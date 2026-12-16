@@ -2,7 +2,7 @@ name: Qualify native WEB6 BRAID inspection
 
 on:
   push:
-    branches: [Development, 'work/nova-track10']
+    branches: [Development, 'work/nova-track10', 'work/sage-track10-braid-development']
     paths:
       - WEB6
       - Docker/oasis-dependency-versions.env
