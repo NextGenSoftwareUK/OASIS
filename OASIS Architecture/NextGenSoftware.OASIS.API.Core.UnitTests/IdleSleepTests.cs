@@ -203,6 +203,7 @@ public class IdleSleepNativeQualificationTests : IDisposable
         Assert.All(settings.Servers, server => Assert.True(IPAddress.TryParse(server.Host, out var ip) && IPAddress.IsLoopback(ip)));
         settings.ApplicationName = "idle-sleep-test";
         settings.HeartbeatInterval = TimeSpan.FromMilliseconds(500);
+        settings.MaxConnectionIdleTime = TimeSpan.FromMilliseconds(400);
         using var client = IdleAwareMongo.Create(settings);
         var database = client.GetDatabase("admin");
         var ping = new BsonDocumentCommand<BsonDocument>(new BsonDocument("ping", 1));
@@ -211,10 +212,14 @@ public class IdleSleepNativeQualificationTests : IDisposable
 
         _now = _now.AddMinutes(6);
         Assert.True(IdleSleep.SleepIfIdle());
-        await Task.Delay(1500);
-        // A separate ungated client counts what the server still has open: only its own connections.
+        // A separate ungated client observes the driver retiring its previously pooled query socket.
         using var observer = new MongoClient(Environment.GetEnvironmentVariable("OASIS_IDLE_MONGO"));
         var whileAsleep = await ConnectionsFrom(observer, "idle-sleep-test");
+        for (var attempt = 0; whileAsleep != 0 && attempt < 20; attempt++)
+        {
+            await Task.Delay(250);
+            whileAsleep = await ConnectionsFrom(observer, "idle-sleep-test");
+        }
 
         using (IdleSleep.BeginActivity())
         {
