@@ -44,4 +44,29 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
                              algorand.proof()['allowedHosts'])
             self.assertEqual(0, algorand.proof()['connections'])
 
+    def test_chromium_push_relay_refuses_other_hosts_and_unadmitted_clients(self):
+        with self.assertRaises(ValueError):
+            OwnedOverpassProxy('127.0.0.1', chromium_push=True, public_providers=('TelosOASIS',))
+
+        with OwnedOverpassProxy('127.0.0.1', chromium_push=True) as proxy:
+            def refuse(target):
+                with socket.create_connection(proxy.server.server_address, timeout=2) as stream:
+                    stream.sendall(f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n'.encode())
+                    self.assertIn(b' 403 ', stream.recv(4096).split(b'\r\n')[0])
+
+            refuse('fcm.googleapis.com:443')
+            proxy.admit('127.0.0.1')
+            for target in ('fcm.googleapis.com:80', 'overpass-api.de:443', 'api.stripe.com:443', '127.0.0.1:443'):
+                refuse(target)
+
+            proof = proxy.proof()
+            self.assertEqual('fcm.googleapis.com:443', proof['allowedHost'])
+            self.assertEqual(0, proof['connections'])
+            self.assertEqual(0, proof['ciphertextBytes'])
+            self.assertEqual(5, proof['deniedConnections'])
+
+        self.assertTrue(proxy.proof()['proxyStopped'])
+        self.assertEqual(0, proxy.proof()['activeTunnels'])
+
+
 if __name__ == '__main__': unittest.main()

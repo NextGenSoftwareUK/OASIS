@@ -12,6 +12,7 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
       - Scripts/TestHosts/owned_starnet_mint.py
       - Scripts/TestHosts/owned_overpass_proxy.py
+      - Scripts/TestHosts/test_owned_overpass_proxy.py
       - Scripts/TestHosts/Fixtures/StarnetMint/**
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerBaseVisibilityTests.cs
@@ -188,8 +189,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test the functional and visual report gates
-        run: node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
+      - name: Test browser report gates and the owned HTTPS relay
+        run: |
+          node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
+          python3 -B control/Scripts/TestHosts/test_owned_overpass_proxy.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
