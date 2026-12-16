@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Data;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
 
@@ -123,10 +124,10 @@ public sealed partial class CqlV1Providers
         {
             if (!ProviderFaultGate.IsEnabled || SandboxFields(provider, sourceName) == null)
                 return null;
-            var resolved = ProviderManager.Instance.ResolveStorageProvider(provider);
-            return !resolved.IsError && resolved.Result is INativeDataQueryProvider configured
-                ? new VirtualConnectionBinding(configured, null, configured.DescribeVirtualQueryConnection(null))
-                : null;
+            if (avatar == null || avatar.Id == Guid.Empty || !SandboxNativeDemoCatalogue.Supports(provider))
+                return null;
+            var catalogue = new SandboxNativeDemoCatalogue(HolonManager.Instance, avatar.Id, provider);
+            return new VirtualConnectionBinding(catalogue, null, catalogue.DescribeVirtualQueryConnection(null));
         }
 
         if (OASISBootLoader.NativeImportReaders.Create(provider) is not INativeDataQueryProvider reader)

@@ -18,8 +18,8 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Sandbox;
 
-internal sealed class SandboxNativeDemoCatalogue(HolonManager manager, Guid owner, ProviderType provider)
-    : INativeDataImportProvider
+internal sealed partial class SandboxNativeDemoCatalogue(HolonManager manager, Guid owner, ProviderType provider)
+    : INativeDataProjectionQueryProvider
 {
     private const string Payload = "sandboxDemoShopV1";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
