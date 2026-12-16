@@ -15,7 +15,6 @@ Rules for this track:
 - Every new endpoint updates REST, gRPC, GraphQL, the npm SDKs, MCP tools, Postman, docs and the STAR CLI in the same piece of work.
 - Add a "verify this holon" screen to the WEB4 sandbox and OPORTAL, tested under the UI rule.
 - Unit, integration and harness tests for each stage, real engines in CI, never the shared Atlas cluster.
-- Any change to how seals, hashes or proofs are calculated, or to keys, must get one review by an Opus 5.5 Claude session before it merges: open the PR, add a line under Blockers on Docs/WIP/Handovers/GPT/TECH_LEAD_BOARD.md asking for the Opus review with the PR link, and carry on with other items until it is approved.
 - Fix every problem you find yourself, wherever it is. Never stop for a blocker: log it on the board and move on.
 
 Process: add your items to track 13 in Docs/MASTER_ROADMAP.md (one per deliverable), claim them the usual way, keep a work log at Docs/WIP/OCHAIN/OCHAIN_WORK_LOG.md, report progress as done/total, commit on a task branch, open PRs into Development and merge in batches when green. Never deploy to staging or production. Keep log entries to one line each with the CI run link, and check CI at most every 30 minutes.
