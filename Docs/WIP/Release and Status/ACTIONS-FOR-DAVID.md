@@ -2312,14 +2312,15 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-13 December 2026, Mike (GPT). **15 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+16 December 2026, Mike (GPT). **2,358/2,373 breadth checks verified**, with 15 open. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
-2. **3 WEB6 actions.** Railway access and the dev Atlas publish approval are complete. Engineering is diagnosing Atlas command code 8000 before retrying catalogue publish and activation. The remaining owner dependency for image generation is the approved dev provider configuration and test limit in Railway or OASIS DNA. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
-3. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
-4. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
-5. **2 Founder actions.** Restore the Founders dev platform avatar on dev WEB4. The two disposable orders passed test payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
-6. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+1. **4 Stripe Sandbox invoice controls.** If usable fixtures already exist, provide the dev avatar and app IDs for one personal and one app-owned overage statement with a recoverable Sandbox invoice. Mike has confirmed the existing Railway Stripe Sandbox credential and is pursuing a compliant fixture path. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
+2. **2 Founders actions.** Restore the dev WEB4 Founders service avatar and bind its credentials to the Founders dev deployment only. The two disposable orders passed test payment. Mike owns the resend persistence fix. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
+3. **2 desktop email handoffs.** Verify the unsent Settings Contact Support and Enterprise Contact Sales drafts using Outlook in a regular Windows browser. [Desktop handoffs](#oportal-desktop-email-handoffs)
+4. **1 WEB6 image action.** Approve the dev image rates and a bounded generation allowance. [Image generation](#oportal-web6-chat-and-image-acceptance)
+5. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile, including the dev ledger, signer binding and scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+
+Mike owns the remaining five engineering checks, covering the three HyperDrive cache controls and WEB6 Publish and Activate. Both fixes are in review for Development integration. [HyperDrive PR](https://github.com/NextGenSoftwareUK/OASIS/pull/662) · [WEB6 catalogue PR](https://github.com/NextGenSoftwareUK/OASIS/pull/656)
 
 **Companion dev deployments.** All five controls passed against the four dedicated dev targets. The custom React production alias remains a DNS follow-up. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
 
