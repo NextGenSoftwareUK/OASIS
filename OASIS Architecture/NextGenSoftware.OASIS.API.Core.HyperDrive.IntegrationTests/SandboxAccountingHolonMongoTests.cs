@@ -3,6 +3,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using Xunit;
@@ -12,7 +13,7 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests;
 public sealed class SandboxAccountingHolonMongoTests
 {
     [Fact]
-    public async Task SystemRetirement_RejectsAnOutdatedRevision_AndCommitsTheMatchingAuditAtomically()
+    public async Task SystemAccounting_RejectsStaleRetirementAndDuplicateOutboxLeases()
     {
         const ProviderType provider = ProviderType.MongoDBOASIS;
         var origin = new Uri(Required("OASIS_ACCOUNTING_MONGO_URI"));
@@ -73,6 +74,33 @@ public sealed class SandboxAccountingHolonMongoTests
             Assert.True((await manager.LoadHolonForWriteAsync(subscriptionId, owner, provider)).IsError);
             Assert.False((await manager.LoadHolonForWriteAsync(activationId, owner, provider)).IsError);
             Assert.False((await manager.LoadHolonForWriteAsync(retirementId, owner, provider)).IsError);
+
+            var outbox = new HolonUsageOutboxRecords(manager, owner, "WEB6", provider);
+            var operationId = Guid.NewGuid().ToString("D");
+            var now = DateTime.UtcNow;
+            var operation = new UsageOutboxOperation
+            {
+                Id = operationId, UserId = Guid.NewGuid().ToString("D"), Service = "WEB6",
+                Endpoint = "ask", Fingerprint = "sandbox-accounting-lease", ExecutionOwner = "first",
+                CreatedAtUtc = now, LeaseUntilUtc = now.AddMinutes(2)
+            };
+            Assert.True(await outbox.TryCreateAsync(operation, CancellationToken.None));
+            Assert.False(await outbox.TryCreateAsync(operation, CancellationToken.None));
+
+            var claimed = await outbox.ReadAsync(operationId, CancellationToken.None);
+            var staleClaim = await outbox.ReadAsync(operationId, CancellationToken.None);
+            Assert.NotNull(claimed);
+            Assert.NotNull(staleClaim);
+            claimed.Operation.State = "pending";
+            claimed.Operation.WorkerOwner = "settler";
+            var updateId = Guid.NewGuid();
+            Assert.True(await outbox.TryUpdateAsync(claimed, claimed.Operation, updateId, CancellationToken.None));
+            Assert.True(await outbox.TryUpdateAsync(claimed, claimed.Operation, updateId, CancellationToken.None));
+            staleClaim.Operation.WorkerOwner = "stale-worker";
+            Assert.False(await outbox.TryUpdateAsync(staleClaim, staleClaim.Operation, Guid.NewGuid(), CancellationToken.None));
+            var persisted = await outbox.ReadAsync(operationId, CancellationToken.None);
+            Assert.Equal("pending", persisted.Operation.State);
+            Assert.Equal("settler", persisted.Operation.WorkerOwner);
         }
         finally
         {
