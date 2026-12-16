@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from owned_sandbox_ask import _MODEL, _MODEL_SHA
+from owned_sandbox_ask import _ML_IMAGE as OLLAMA_MODEL_DOWNLOAD_IMAGE, _MODEL, _MODEL_SHA
 from qualify_web4_combined_startup import configuration
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,6 +73,9 @@ def backend_environment(use_local_model=False):
 def prepare_local_model(stack):
     volume = PREFIX + "model-" + secrets.token_hex(6)
     docker("pull", OLLAMA_IMAGE, timeout=720)
+    # The download client determines the stored manifest format. Keep the
+    # downloader that produced the pinned bytes and serve them with the new runtime.
+    docker("pull", OLLAMA_MODEL_DOWNLOAD_IMAGE, timeout=720)
     docker("volume", "create", volume)
     stack.callback(discard, "volume", "rm", volume)
     name = volume + "-download"
@@ -80,7 +83,7 @@ def prepare_local_model(stack):
         docker(
             "run", "-d", "--name", name,
             "--mount", f"type=volume,source={volume},target=/root/.ollama",
-            "--env", "OLLAMA_NO_CLOUD=1", OLLAMA_IMAGE,
+            "--env", "OLLAMA_NO_CLOUD=1", OLLAMA_MODEL_DOWNLOAD_IMAGE,
         )
         download.callback(discard, "rm", "-fv", name)
         for _ in range(35):

@@ -190,6 +190,10 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+The schedule qualification run passed 45 authenticated checks before its separate offline suite stopped at the pinned Ollama model-manifest check. The earlier Voting qualification stopped in the same offline step. The candidate restores the previous pinned download client and keeps the newer pinned serving runtime. The model checksum gate still applies. [Schedule CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49692050352)
+
+The revised embedding candidate resolves the adapter's concrete default model before validating the catalogue rate. All ten native operation metering tests passed again with that change included. The runtime still needs a model with a published rate and an authenticated provider receipt.
+
 Ten obsolete Track 10 WEB6 image tags were removed without force. Docker image usage dropped from 37.43 GB to 32.57 GB during the cleanup. The active fixture still uses the WEB4 and WEB6 images, pinned Ollama image, MongoDB image and the track-specific model volume. Each fixture run owns and removes its temporary containers and bridge. After final local verification, inspect and remove the remaining Track 10 images, model volume and local diagnostics. Shared Docker resources require ownership evidence before removal.
 
 - The WEB6 image readiness probe now uses Node to check its configured port and `/v1/health`. The isolated ingress is checked on both public loopback routes by the fixture. The rebuilt local image reported healthy alongside WEB4 while connected to the disposable MongoDB replica set, and teardown removed every fixture container. No Atlas calls or personal test credentials were used.
