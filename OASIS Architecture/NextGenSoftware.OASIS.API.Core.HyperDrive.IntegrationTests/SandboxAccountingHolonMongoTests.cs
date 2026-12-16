@@ -174,6 +174,7 @@ public sealed class SandboxAccountingHolonMongoTests
         Assert.Equal(new SandboxSubscriptionSweep(1, 0), await store.RetireDueAsync(adapter, 20, token));
         Assert.Null(await store.GetSubscriptionAsync(owner, token));
         Assert.True(await store.WasIssuedAsync(owner, token));
+        Assert.True((await store.SettleAsync(userId, settlement, token)).AlreadySettled);
     }
 
     private sealed class FixtureClock(DateTime initial) : TimeProvider
