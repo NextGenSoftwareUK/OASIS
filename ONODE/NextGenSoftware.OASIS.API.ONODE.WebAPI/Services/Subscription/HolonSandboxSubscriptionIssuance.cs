@@ -109,9 +109,9 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         CosmicConcurrency.GetProviderRevisionId(record, Authority) ??
         throw new InvalidOperationException("The sandbox accounting authority did not provide a revision.");
 
-    internal async Task CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
-        Guid subscriptionRevision, Guid? eventRevision, SubscriptionUsageBucket day, Guid? dayRevision,
-        SubscriptionUsageBucket month, Guid? monthRevision, SubscriptionUsageAuditEntry audit, CancellationToken token)
+    internal async Task<SubscriptionUsageEvent> CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
+        Guid subscriptionRevision, Guid? eventRevision, Guid? dayRevision, Guid? monthRevision,
+        SubscriptionUsageAuditEntry audit, CancellationToken token)
     {
         if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
             string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty ||
@@ -119,20 +119,18 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             next.ExpiresAtUtc <= next.AuthorizedAtUtc || audit == null ||
             audit.UserId != next.UserId || audit.OperationId != next.OperationId ||
             string.IsNullOrWhiteSpace(audit.Id) || string.IsNullOrWhiteSpace(audit.Kind) ||
-            audit.OccurredAtUtc.Kind != DateTimeKind.Utc)
+            audit.OccurredAtUtc.Kind != DateTimeKind.Utc ||
+            audit.Day != BucketPeriod("day", next.AuthorizedAtUtc) ||
+            audit.Month != BucketPeriod("month", next.AuthorizedAtUtc))
             throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
 
-        ValidateBucket(day, owner, "day", next.AuthorizedAtUtc);
-        ValidateBucket(month, owner, "month", next.AuthorizedAtUtc);
-        var payload = JsonSerializer.Serialize(next);
-        var dayPayload = JsonSerializer.Serialize(day);
-        var monthPayload = JsonSerializer.Serialize(month);
+        var intent = JsonSerializer.Serialize(next);
         var auditPayload = JsonSerializer.Serialize(audit);
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new[] { payload, dayPayload, monthPayload, auditPayload }))));
+            JsonSerializer.Serialize(new[] { intent, auditPayload }))));
         var eventId = Identity(owner, "usage:" + next.OperationId);
         var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
-        if (IsExactUsageReplay(existing, operationId, fingerprint)) return;
+        if (IsExactUsageReplay(existing, operationId, fingerprint)) return ReadPayload<SubscriptionUsageEvent>(existing);
 
         var id = Identity(owner, "subscription");
         var observed = await ReadRecordAsync(owner, id, "sandboxSubscription", token);
@@ -163,12 +161,15 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (outstanding < 0) throw new InvalidOperationException("The sandbox subscription reservation count is inconsistent.");
 
         subscriptionRecord.MetaData[OutstandingUsageKey] = outstanding;
+        var committedEvent = JsonSerializer.Deserialize<SubscriptionUsageEvent>(intent);
+        committedEvent.SettledSequence = previous?.SettledSequence ?? 0;
+        var daily = await PrepareBucketAsync(owner, "day", committedEvent, audit, dayRevision, token);
+        var monthly = await PrepareBucketAsync(owner, "month", committedEvent, audit, monthRevision, token);
+        var payload = JsonSerializer.Serialize(committedEvent);
         var usage = existing ?? Record(eventId, owner, "sandboxSubscriptionUsage", payload);
         usage.MetaData[PayloadKey] = payload;
         usage.MetaData[UsageCommitKey] = operationId.ToString("D");
         usage.MetaData[UsageCommitFingerprintKey] = fingerprint;
-        var daily = await PrepareBucketAsync(owner, day, dayPayload, dayRevision, token);
-        var monthly = await PrepareBucketAsync(owner, month, monthPayload, monthRevision, token);
         var auditId = Identity(owner, "usage-audit:" + audit.Id);
         var auditRecord = Record(auditId, owner, "sandboxSubscriptionAudit", auditPayload);
         auditRecord.MetaData["SandboxUsageAuditKind"] = audit.Kind;
@@ -186,7 +187,9 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             var committed = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
             if (!IsExactUsageReplay(committed, operationId, fingerprint))
                 throw new SubscriptionUsageConflictException(result?.Message ?? "The usage transaction was not acknowledged.");
+            return ReadPayload<SubscriptionUsageEvent>(committed);
         }
+        return committedEvent;
     }
 
     private static bool IsExactUsageReplay(IHolon record, Guid operationId, string fingerprint) =>
@@ -203,15 +206,24 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             throw new ArgumentException("The usage bucket must match the authorization owner and UTC period.");
     }
 
-    private async Task<IHolon> PrepareBucketAsync(Guid owner, SubscriptionUsageBucket bucket, string payload,
-        Guid? expectedRevision, CancellationToken token)
+    private async Task<IHolon> PrepareBucketAsync(Guid owner, string periodType, SubscriptionUsageEvent operation,
+        SubscriptionUsageAuditEntry audit, Guid? expectedRevision, CancellationToken token)
     {
         const string type = "sandboxSubscriptionUsageBucket";
-        var id = BucketId(owner, bucket.PeriodType, bucket.Period);
+        var period = BucketPeriod(periodType, operation.AuthorizedAtUtc);
+        var id = BucketId(owner, periodType, period);
         var stored = await ReadOwnedRecordAsync(owner, id, type, token);
         var revision = stored == null ? null : CosmicConcurrency.GetProviderRevisionId(stored, Authority);
         if (revision != expectedRevision || (stored != null && !revision.HasValue))
             throw new SubscriptionUsageConflictException("The sandbox usage bucket changed before commit.");
+        var bucket = stored == null ? new SubscriptionUsageBucket
+        {
+            Id = owner.ToString("D") + ":" + periodType + ":" + period,
+            UserId = owner.ToString("D"), PeriodType = periodType, Period = period
+        } : ReadPayload<SubscriptionUsageBucket>(stored);
+        ValidateBucket(bucket, owner, periodType, operation.AuthorizedAtUtc);
+        SubscriptionUsageBucketAccounting.Apply(bucket, operation, audit, avatar: true);
+        var payload = JsonSerializer.Serialize(bucket);
         var result = stored ?? Record(id, owner, type, payload);
         result.MetaData[PayloadKey] = payload;
         return result;
