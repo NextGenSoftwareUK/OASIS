@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Overall progress **0/11 screens** and **0/79 inventory checks**.
+Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Desktop functional breadth **68/75 actions**. Final acceptance **0/11 screens** and **0/79 inventory checks**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes in Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -44,7 +44,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | --- | --- | --- |
 | Header and sign-in | 0/1 | Isolated authentication, all-engine layout and approved screenshots |
 | Agent Chat | 0/1 | Streaming, agent tools and feedback against isolated Development, all-engine layout and approved screenshots |
-| Channels | 0/1 | Grant lifecycle, link-code verification and linked-chat reads, all-engine layout and approved screenshots |
+| Channels | 0/1 | Grant creation and fresh-avatar bindings read passed. Local MongoDB verified a wrong-channel submission leaves the code usable and successful redemption consumes it. Live test transport, populated bindings, and final review are pending. [WEB6 regression](https://github.com/NextGenSoftwareUK/OASIS-WEB6/commit/f422eacc04b4ca2abbf4a9fe00b64dec3f74fbb0) · [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Schedules | 0/1 | Grant lifecycle, scheduling, run history and cleanup, all-engine layout and approved screenshots |
 | vs Router and Hermes | 0/1 | All-engine layout, link verification and approved screenshots |
 | Platform | 0/1 | Authenticated readiness and usage, all-engine layout and approved screenshots |
