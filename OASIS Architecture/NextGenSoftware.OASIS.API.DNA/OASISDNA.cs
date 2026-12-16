@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public Web6Settings Web6 { get; set; } = new Web6Settings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
-        public string HyperDriveMode { get; set; } = HyperDriveModes.Legacy;
+        public string HyperDriveMode { get; set; } = HyperDriveModes.V2;
         
         // Enhanced HyperDrive Configuration
         public ReplicationRulesConfig ReplicationRules { get; set; } = new ReplicationRulesConfig();

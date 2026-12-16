@@ -136,6 +136,36 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
             }
         }
 
+        // WEB4's JwtMiddleware accepts only session-bound tokens, and AvatarManager issues and validates those only in
+        // HyperDrive V2 (LoadAvatarForAccessSessionAsync returns ACCESS_SESSION_MODE_UNSUPPORTED otherwise). If the default
+        // mode ever goes back to Legacy, an install with the shipped DNA cannot sign in (staging had this from 23 Nov 2026).
+        [Fact]
+        public void DefaultHyperDriveMode_IsV2_SoSessionBoundSignInWorks()
+        {
+            new OASIS().HyperDriveMode.Should().Be(HyperDriveModes.V2);
+
+            var path = Path.Combine(Path.GetTempPath(), $"oasis-dna-{Guid.NewGuid():N}.json");
+            try
+            {
+                File.WriteAllText(path, "{\"OASIS\":{\"HyperDriveMode\":\"\"}}");
+                var result = OASISDNAManager.LoadDNA(path);
+                result.IsError.Should().BeFalse(result.Message);
+                result.Result!.OASIS.HyperDriveMode.Should().Be(HyperDriveModes.V2);
+            }
+            finally
+            {
+                if (File.Exists(path)) File.Delete(path);
+            }
+
+            var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
+            while (directory != null && !File.Exists(Path.Combine(directory.FullName, "NextGenSoftware.OASIS.API.DNA", "Default", "OASIS_DNA.json")))
+                directory = directory.Parent;
+            directory.Should().NotBeNull("the default DNA file must be reachable from the test output");
+            var shipped = Newtonsoft.Json.JsonConvert.DeserializeObject<OASISDNA>(
+                File.ReadAllText(Path.Combine(directory!.FullName, "NextGenSoftware.OASIS.API.DNA", "Default", "OASIS_DNA.json")));
+            shipped!.OASIS.HyperDriveMode.Should().Be(HyperDriveModes.V2);
+        }
+
         [Fact]
         public void LoadDNA_ShouldRejectCapabilityRegistryQuorumLargerThanRegistrySet()
         {

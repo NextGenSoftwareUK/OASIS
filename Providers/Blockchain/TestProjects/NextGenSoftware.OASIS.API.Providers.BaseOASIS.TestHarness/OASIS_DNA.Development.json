@@ -680,7 +680,7 @@
         "ConnectionString": ""
       }
     },
-    "HyperDriveMode": "Legacy",
+    "HyperDriveMode": "OASISHyperDrive2",
     "ReplicationRules": {
       "Mode": "Auto",
       "IsEnabled": true,
