@@ -20,6 +20,9 @@ MONGO_IMAGE = "mongo:8.0.15"
 # Ollama 0.13.5 uses a 999-value chat completion ID space. Pin the
 # release with high-entropy IDs so receipts stay distinct at the provider.
 OLLAMA_IMAGE = "ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06"
+VLLM_IMAGE = "vllm/vllm-openai-cpu@sha256:827ef38187f9b52f2bb838695ef815ec5b65f4bf3e4c061b002b2b0a19cb0701"
+VLLM_MODEL = "BAAI/bge-small-en-v1.5"
+VLLM_MODEL_REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
 DEV_DNA = ROOT / "OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json"
 DATABASE = json.loads(DEV_DNA.read_text(encoding="utf-8-sig"))["OASIS"]["StorageProviders"]["MongoDBOASIS"]["DBName"]
 PROXY = PREFIX + "host"
@@ -36,8 +39,8 @@ def discard(*args):
     subprocess.run(["docker", *args], check=False, stdout=subprocess.DEVNULL, timeout=35)
 
 
-def await_probe(container, command, expected):
-    for _ in range(35):
+def await_probe(container, command, expected, attempts=35):
+    for _ in range(attempts):
         result = subprocess.run(
             ["docker", "exec", container, *command], check=False, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=8,
@@ -48,7 +51,7 @@ def await_probe(container, command, expected):
     raise RuntimeError(f"{container} failed readiness")
 
 
-def backend_environment(use_local_model=False, rate_limit_probe=False):
+def backend_environment(use_local_model=False, rate_limit_probe=False, use_vllm=False):
     uri = "mongodb://mongo:27017/?replicaSet=rs0"
     env = configuration(ROOT, uri, "web6_track10", "cql-api")
     dna = json.loads(env["OASIS_DNA_JSON"])
@@ -62,6 +65,8 @@ def backend_environment(use_local_model=False, rate_limit_probe=False):
     if use_local_model:
         dna["OASIS"]["Web6"]["DefaultProvider"] = "Ollama"
         env.update(OLLAMA_BASE_URL="http://ollama:11434", OLLAMA_FREE_MODEL=_MODEL.split(":")[0])
+    if use_vllm:
+        env.update(VLLM_BASE_URL="http://vllm:8000", VLLM_EMBEDDING_MODEL=VLLM_MODEL)
     env["OASIS_DNA_JSON"] = json.dumps(dna, separators=(",", ":"))
     del env["SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING"]
     env.update(
@@ -127,7 +132,47 @@ def start_local_model(stack, volume):
     raise RuntimeError("The pinned Ollama model did not become ready.")
 
 
-def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False):
+def prepare_vllm_model(stack):
+    volume = PREFIX + "embedding-" + secrets.token_hex(6)
+    existing = subprocess.run(["docker", "image", "inspect", VLLM_IMAGE], check=False,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    docker("pull", VLLM_IMAGE, timeout=900)
+    if existing.returncode != 0:
+        stack.callback(discard, "image", "rm", VLLM_IMAGE)
+    docker("volume", "create", volume)
+    stack.callback(discard, "volume", "rm", volume)
+    name = volume + "-download"
+    with ExitStack() as downloader:
+        downloader.callback(discard, "rm", "-fv", name)
+        docker(
+            "run", "--name", name,
+            "--mount", f"type=volume,source={volume},target=/models",
+            "--env", "HF_HOME=/models", "--entrypoint", "python3", VLLM_IMAGE,
+            "-c", "from huggingface_hub import snapshot_download; import sys;"
+            "snapshot_download(sys.argv[1], revision=sys.argv[2], allow_patterns=['*.json', '*.txt', 'model.safetensors'])",
+            VLLM_MODEL, VLLM_MODEL_REVISION, timeout=600,
+        )
+    return volume
+
+
+def start_vllm_model(stack, volume):
+    name = PREFIX + "vllm"
+    docker(
+        "run", "-d", "--name", name, "--network", NETWORK, "--network-alias", "vllm",
+        "--mount", f"type=volume,source={volume},target=/models",
+        "--shm-size", "1g", "--env", "HF_HOME=/models", "--env", "HF_HUB_OFFLINE=1",
+        "--env", "VLLM_CPU_KVCACHE_SPACE=1", VLLM_IMAGE,
+        "--host", "0.0.0.0", "--model", VLLM_MODEL, "--revision", VLLM_MODEL_REVISION,
+        "--runner", "pooling", "--dtype", "float32", "--max-model-len", "512",
+    )
+    stack.callback(discard, "rm", "-fv", name)
+    await_probe(name, (
+        "python3", "-c",
+        "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/health', timeout=2).status)",
+    ), "200", attempts=120)
+
+
+def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None):
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
@@ -144,7 +189,9 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
     await_probe(MONGO, ("mongosh", "--quiet", "--eval", "print(db.hello().isWritablePrimary)"), "true")
     if ollama_model_volume:
         start_local_model(stack, ollama_model_volume)
-    env = backend_environment(bool(ollama_model_volume), rate_limit_probe)
+    if vllm_model_volume:
+        start_vllm_model(stack, vllm_model_volume)
+    env = backend_environment(bool(ollama_model_volume), rate_limit_probe, bool(vllm_model_volume))
     admin_key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="web6-track10-") as scratch:
         for api, port, image in (("web4", 8080, web4_image), ("web6", 8081, web6_image)):
@@ -227,6 +274,7 @@ def main():
     model = parser.add_mutually_exclusive_group()
     model.add_argument("--ollama-model-volume", help="Preloaded volume containing the pinned offline Ollama model.")
     model.add_argument("--prepare-ollama", action="store_true", help="Prepare and remove a disposable pinned model volume.")
+    model.add_argument("--prepare-vllm", action="store_true", help="Run the pinned vLLM embedding model on the isolated network.")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -234,9 +282,12 @@ def main():
         parser.error("supply a command to run under the fixture after --")
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
-        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe)
+        embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
+        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
+        if embedding_volume:
+            test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
         status = subprocess.run(command, check=False, env=test_env).returncode
         if status != 0:
             report_settlement_failure_counts()

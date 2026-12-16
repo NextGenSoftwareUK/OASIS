@@ -7,9 +7,13 @@ on:
         description: Run all nine browser and viewport combinations
         type: boolean
         default: false
+      embedding_fixture:
+        description: Include the isolated CPU embedding provider
+        type: boolean
+        default: false
   push:
     branches: [Development, 'work/nova-track10']
-    tags: ['track10-browser-review-*']
+    tags: ['track10-browser-review-*', 'track10-embedding-review-*']
     paths:
       - .github/workflows/qualify-web6-sandbox-browser.yml
       - Docker/Dockerfile.web4
@@ -19,6 +23,7 @@ on:
       - Scripts/TestHosts/build_web6_sandbox_browser_images.py
       - Scripts/TestHosts/qualify_web6_sandbox_browser.py
       - Scripts/TestHosts/Fixtures/web6-isolated-ingress.cjs
+      - Scripts/TestHosts/Fixtures/Track10AllowanceFixture/**
 
 permissions:
   contents: read
@@ -107,6 +112,24 @@ jobs:
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
             --rate-limit-probe -- npx --no-install playwright test --config=playwright.rate-limit.config.cjs "${project[@]}"
+      - name: Qualify metered memory writes and semantic search on vLLM
+        if: env.FULL_BROWSER_MATRIX == 'true' || startsWith(github.ref, 'refs/tags/track10-embedding-review-') || inputs.embedding_fixture == true
+        working-directory: Web6Site/tests/e2e
+        run: |
+          project=()
+          if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
+          python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
+            --prepare-vllm -- npx --no-install playwright test --config=playwright.embedding.config.cjs "${project[@]}"
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          import os
+          from pathlib import Path
+          report = json.loads(Path('test-results/embedding-results.json').read_text())
+          stats = report['stats']
+          projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
+          assert stats['expected'] == projects and all(stats[key] == 0 for key in ('unexpected', 'skipped', 'flaky')), stats
+          print(f"Metered memory write and semantic search passed in {projects} browser projects.")
+          PY
       - name: Export safe authenticated browser failure traces
         if: failure() && hashFiles('Web6Site/tests/e2e/collect-isolated-failure-traces.py') != ''
         working-directory: Web6Site/tests/e2e
