@@ -18,6 +18,20 @@ Every piece of data in OASIS can prove it has not been tampered with, including 
 
 Honest positioning: Merkle trees and anchoring services (for example OpenTimestamps) already exist. What is new is doing it automatically across every provider on the fractal holon model. Lead with that, not with a claim that hash chains are new.
 
+## What makes it unique
+
+Most tamper-proof systems only store and prove. OCHAIN on OASIS also replicates, heals and queries the proven data.
+
+1. **Proven data that heals itself (HyperDrive):** HyperDrive copies each holon across many providers, and every copy carries its proof. If one database is hacked or corrupted, OASIS detects the bad copy by its broken seal, ignores it and repairs it from a good copy automatically. A normal blockchain only tells you something is wrong; OASIS fixes it.
+2. **Queryable proven data (CQL):** blockchains are hard to query and usually need a separate indexer that loses the proof. With OCHAIN, SQL-like or plain-English CQL queries over any provider return verified results, each holon able to carry its proof.
+3. **One proof across every chain and database:** the same holon keeps the same proof whether it is read from MongoDB, IPFS, Holochain, Solana or any other provider.
+4. **Fractal proofs:** prove a single item, or an entire app, world or avatar, with one root, and query at any level of the tree with CQL.
+5. **Zero effort for developers:** save and query as normal; integrity, replication and healing come built in.
+
+In one line: data that is tamper-proof, self-healing across every database and blockchain, and fully queryable, all at once, automatically.
+
+Build implications (stages 1-2): HyperDrive replica reads and repair must check the seal and treat a broken seal as a bad replica; CQL results gain an option to include each holon's proof.
+
 ## Use cases
 
 - **Piper:** proof that records have not been altered (why holon sealing was built).
