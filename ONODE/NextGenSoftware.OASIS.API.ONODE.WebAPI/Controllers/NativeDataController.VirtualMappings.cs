@@ -123,10 +123,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>Prepares a snapshot through an exact metered route. The existing provider-scoped route uses the same ownership checks.</summary>
         [HttpPost("virtual-mappings/snapshot/prepare")]
         public Task<ActionResult<OASISResult<Holon>>> PrepareVirtualSnapshotById(
-            [FromBody] VirtualMappingSnapshotByIdRequest request, CancellationToken cancellationToken) =>
+            [FromBody] VirtualMappingSnapshotByIdRequest request) =>
             PrepareVirtualSnapshot(request?.Provider ?? ProviderType.None, request?.MappingId ?? Guid.Empty,
                 request == null ? null : new VirtualMappingSnapshotRequest { RowId = request.RowId, Query = request.Query },
-                cancellationToken);
+                HttpContext.RequestAborted);
 
         [HttpPost("{providerType}/virtual-mappings/{id:guid}/snapshot/prepare")]
         public async Task<ActionResult<OASISResult<Holon>>> PrepareVirtualSnapshot(
