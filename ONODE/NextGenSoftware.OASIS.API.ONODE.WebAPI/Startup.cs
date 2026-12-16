@@ -512,7 +512,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton(provider => new Services.Subscription.MongoSubscriptionUsageRepository(
                 provider.GetRequiredService<IConfiguration>(),
                 () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.UsageVisibility?.AppPayAsYouGoEnabled ?? true,
-                () => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance));
+                Services.Subscription.SubscriptionMongoConfiguration.UsesSandboxHolons(Configuration)
+                    ? () => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance
+                    : null));
             services.AddSingleton<Services.Subscription.AccountClosureAdmissionService>();
             services.AddSingleton<Services.Subscription.ISubscriptionUsageRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.ISubscriptionBillingRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
@@ -850,9 +852,30 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 provider.GetRequiredService<Services.Cql.CqlHostedQueryExamples>(),
                 provider.GetServices<Services.Cql.CqlPublicReadCatalogue>()));
             services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<Services.Cql.CqlHostedSources>());
-            if(Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null)
-                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(services,Configuration,
-                    context => GraphQL.GraphQlPlacesUsageAdmission.SelectUsagePolicy(context, storageUsagePolicy(context)));
+            if (Configuration["PREPARED_STORAGE_ADMISSION_JSON"] != null)
+            {
+                NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageEndpointPolicy SelectLedgerPolicy(HttpContext context) =>
+                    GraphQL.GraphQlPlacesUsageAdmission.SelectUsagePolicy(context, storageUsagePolicy(context));
+                var outboxOwner = Configuration[Services.Subscription.SubscriptionMongoConfiguration.HolonOutboxOwnerSetting];
+                if (outboxOwner != null)
+                {
+                    if (!Guid.TryParseExact(outboxOwner, "D", out var owner) || owner == Guid.Empty)
+                        throw new InvalidOperationException("SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID must identify the WEB4 outbox owner.");
+
+                    NextGenSoftware.OASIS.API.Core.Interfaces.ICosmicQueryStorageProvider ResolveOutboxAuthority() =>
+                        NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.GetStorageProvider(
+                            NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS)
+                        as NextGenSoftware.OASIS.API.Core.Interfaces.ICosmicQueryStorageProvider ??
+                            throw new InvalidOperationException("The WEB4 outbox holon authority is unavailable.");
+
+                    NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddHolonLocalWeb4UsageLedger(
+                        services, Configuration, SelectLedgerPolicy, owner,
+                        _ => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance, _ => ResolveOutboxAuthority());
+                }
+                else
+                    NextGenSoftware.OASIS.API.Core.Services.Subscriptions.LocalWeb4UsageLedgerRegistration.AddLocalWeb4UsageLedger(
+                        services, Configuration, SelectLedgerPolicy);
+            }
             if (subscriptionUsageEnabled)
             {
                 Services.Operations.HostedMongoWorkerControl.AddMaintenanceWorker<Services.Subscription.SubscriptionUsageExpiryWorker>(services, Configuration);
