@@ -33,6 +33,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             public VirtualMappingQueryRequest Query { get; set; }
         }
 
+        public sealed class VirtualMappingSnapshotByIdRequest
+        {
+            public ProviderType Provider { get; set; }
+            public Guid MappingId { get; set; }
+            public Guid RowId { get; set; }
+            public VirtualMappingQueryRequest Query { get; set; }
+        }
+
         public sealed class VirtualMappingDefinitionRequest
         {
             public Guid? ApplicationId { get; set; }
@@ -111,6 +119,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return StatusCode(503, result);
             return Respond(result);
         }
+
+        /// <summary>Prepares a snapshot through an exact metered route. The existing provider-scoped route uses the same ownership checks.</summary>
+        [HttpPost("virtual-mappings/snapshot/prepare")]
+        public Task<ActionResult<OASISResult<Holon>>> PrepareVirtualSnapshotById(
+            [FromBody] VirtualMappingSnapshotByIdRequest request, CancellationToken cancellationToken) =>
+            PrepareVirtualSnapshot(request?.Provider ?? ProviderType.None, request?.MappingId ?? Guid.Empty,
+                request == null ? null : new VirtualMappingSnapshotRequest { RowId = request.RowId, Query = request.Query },
+                cancellationToken);
 
         [HttpPost("{providerType}/virtual-mappings/{id:guid}/snapshot/prepare")]
         public async Task<ActionResult<OASISResult<Holon>>> PrepareVirtualSnapshot(

@@ -302,6 +302,7 @@ service RestNativeDataService {
   rpc GetConnections (RestRequest) returns (RestResponse);
   rpc GetMappings (RestRequest) returns (RestResponse);
   rpc GetSources (RestRequest) returns (RestResponse);
+  rpc PrepareVirtualSnapshotById (RestRequest) returns (RestResponse);
   rpc ImportAll (RestRequest) returns (RestResponse);
   rpc PostSources (RestRequest) returns (RestResponse);
   rpc Import (RestRequest) returns (RestResponse);

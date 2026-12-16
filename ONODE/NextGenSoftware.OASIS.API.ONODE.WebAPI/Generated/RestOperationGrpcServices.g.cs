@@ -557,6 +557,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/native-data/{providerType}/mappings") }, request, context);
         public override Task<RestResponse> GetSources(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/native-data/{providerType}/sources") }, request, context);
+        public override Task<RestResponse> PrepareVirtualSnapshotById(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/native-data/virtual-mappings/snapshot/prepare") }, request, context);
         public override Task<RestResponse> ImportAll(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/native-data/{providerType}/import-all") }, request, context);
         public override Task<RestResponse> PostSources(RestRequest request, ServerCallContext context)

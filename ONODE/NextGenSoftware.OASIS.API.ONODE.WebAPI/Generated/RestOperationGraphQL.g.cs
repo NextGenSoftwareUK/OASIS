@@ -2398,6 +2398,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/native-data/{providerType}/sources/{sourceName}/mapping") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("nativeDataPrepareVirtualSnapshotById")]
+        public Task<RestOperationResult> NativeDataPrepareVirtualSnapshotById([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/native-data/virtual-mappings/snapshot/prepare") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("nativeDataImportAll")]
         public Task<RestOperationResult> NativeDataImportAll([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
