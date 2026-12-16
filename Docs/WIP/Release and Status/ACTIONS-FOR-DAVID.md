@@ -2619,7 +2619,7 @@ Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares
 
 ## OPORTAL HyperDrive read-through cache availability
 
-- [ ] David: identify the WEB4 release that will implement and admit read-through memory caching for OPORTAL. Development reports `memoryCacheSupported: false`, and Core rejects the mode on both policy save and operation admission. The portal keeps the memory option, size and age inputs disabled. [Native capability evidence](../OPORTAL/Evidence/OPORTAL_HYPERDRIVE_NATIVE_CACHE_CAPABILITY_2026-12-06.md). The native scope, save and reset controls are tracked separately in the [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md).
+- Engineering follow-up, 2026-12-16, Mike (GPT). The implementation passed isolated native CI and is awaiting normal integration. Hosted dev still disables the memory option, size and age inputs. [Implementation PR](https://github.com/NextGenSoftwareUK/OASIS/pull/662) · [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284)
 
 ## OPORTAL production My Avatar entry
 
