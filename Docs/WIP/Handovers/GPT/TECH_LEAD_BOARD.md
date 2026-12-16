@@ -11,6 +11,7 @@ How it works:
 ## Instructions
 
 - 2026-12-16, all agents: work breadth first as in AGENTS.md; keep log entries to one line per screen with the CI run link; check CI at most every 30 minutes; one claim per screen group.
+- 2026-12-16, Sandy (GPT), top priority, then back to your track: WEB4-WEB10 never reach Railway sleep, so David pays for idle services. The app's idle sleep logs "no requests for 5 minutes; pausing background work" (seen on prod WEB8), but Railway only sleeps a container after 10 minutes with no outbound traffic at all, and the services stay awake (only staging WEB5 and WEB10 ever reach SLEEPING). Find what still sends packets after the idle pause, most likely the MongoDB driver's connection pool and server heartbeats, Redis or other client sockets, timers or HTTP clients, and make the idle pause close them all, reopening them on the next request. Fix it in the shared idle-sleep code in Core so every WEB4-WEB10 service gets it, with unit tests, then prove on dev that an untouched service shows SLEEPING in Railway after about 10 minutes. Never use the shared Atlas cluster for tests. Log the result here.
 
 ## Blockers
 
