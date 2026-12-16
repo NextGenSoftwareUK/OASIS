@@ -16,6 +16,12 @@ on:
         required: true
         type: string
 
+# Preserve active evidence and keep only the latest pending push for this branch.
+# Explicit SHA dispatches are independent qualification runs.
+concurrency:
+  group: ${{ github.event_name == 'push' && format('starnet-store-e2e-{0}', github.ref) || format('starnet-store-e2e-dispatch-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
   packages: read
@@ -32,7 +38,7 @@ jobs:
         engine: [chromium, firefox, webkit]
         viewport: [desktop, tablet, phone]
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '5b513dc41bc9da62eb93d9ff45c95c3e7715aed9' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '93587ae2550b5a2111995679a9c5bdc2e52ec81e' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
