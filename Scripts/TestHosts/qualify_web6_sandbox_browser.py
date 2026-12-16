@@ -47,6 +47,17 @@ def discard(*args):
     subprocess.run(["docker", *args], check=False, stdout=subprocess.DEVNULL, timeout=35)
 
 
+def ensure_fixture_image(stack, image, timeout, retain_on_hosted_ci=False):
+    existing = subprocess.run(["docker", "image", "inspect", image], check=False,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    if existing.returncode == 0:
+        return
+    docker("pull", image, timeout=timeout)
+    # Hosted GitHub runners discard their disk. Reuse the existing download across suites there.
+    if not retain_on_hosted_ci or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        stack.callback(discard, "image", "rm", image)
+
+
 def await_probe(container, command, expected, attempts=35):
     for _ in range(attempts):
         result = subprocess.run(
@@ -90,10 +101,10 @@ def backend_environment(use_local_model=False, rate_limit_probe=False, use_vllm=
 
 def prepare_local_model(stack):
     volume = PREFIX + "model-" + secrets.token_hex(6)
-    docker("pull", OLLAMA_IMAGE, timeout=720)
+    ensure_fixture_image(stack, OLLAMA_IMAGE, timeout=720, retain_on_hosted_ci=True)
     # The download client determines the stored manifest format. Keep the
     # downloader that produced the pinned bytes and serve them with the new runtime.
-    docker("pull", OLLAMA_MODEL_DOWNLOAD_IMAGE, timeout=720)
+    ensure_fixture_image(stack, OLLAMA_MODEL_DOWNLOAD_IMAGE, timeout=720, retain_on_hosted_ci=True)
     docker("volume", "create", volume)
     stack.callback(discard, "volume", "rm", volume)
     name = volume + "-download"
@@ -142,11 +153,7 @@ def start_local_model(stack, volume):
 
 def prepare_vllm_model(stack):
     volume = PREFIX + "embedding-" + secrets.token_hex(6)
-    existing = subprocess.run(["docker", "image", "inspect", VLLM_IMAGE], check=False,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
-    docker("pull", VLLM_IMAGE, timeout=900)
-    if existing.returncode != 0:
-        stack.callback(discard, "image", "rm", VLLM_IMAGE)
+    ensure_fixture_image(stack, VLLM_IMAGE, timeout=900)
     docker("volume", "create", volume)
     stack.callback(discard, "volume", "rm", volume)
     name = volume + "-download"
@@ -182,6 +189,7 @@ def start_vllm_model(stack, volume):
 
 def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None,
                   telegram_test=False, openserv_test=False, judge0_test=False):
+    ensure_fixture_image(stack, MONGO_IMAGE, timeout=300, retain_on_hosted_ci=True)
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
