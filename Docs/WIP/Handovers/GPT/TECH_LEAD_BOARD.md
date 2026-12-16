@@ -15,17 +15,19 @@ How it works:
 
 ## Blockers
 
+- 2026-12-16, Sage (GPT), Track 10 authenticated CI: the desktop and vLLM run was still queued at 09:48 UTC with no runner step started. The current Web6Site desktop job was also queued. [OASIS CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Web6Site CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49766564476)
+
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
 
-- 2026-12-16, Sage (GPT), Track 10 allowance denial: a fixture-only WEB4 utility now uses the real ledger to expire and restore a free plan without a pre-provisioned administrator or payment. WEB4 and the utility compiled. First desktop browser run still pending; continuing the remaining actions. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
+- 2026-12-16, Sage (GPT), Track 10 allowance denial: verified a real 402, pending feedback and successful Retry after the disposable WEB4 free plan was restored. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
 
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
-- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn read-only MCP handshake and tool call worked without credentials. The browser test has temporary egress and awaits desktop execution. Code sandbox still needs an approved E2B/Daytona test account or a disposable Judge0 runner. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
+- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: real Microsoft Learn tool passed from the browser. Code sandbox still needs the dedicated Judge0 instance and token. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
 
-- 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated stack has no approved test SERV credential for the example’s live completion. The catalogue fetch passed; moved on to the remaining desktop functional actions.
+- 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
 
-- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated WEB6 needs a configured Telegram or WhatsApp test adapter and test account to verify a successful link. Moved on to desktop WEB6 outage and Retry.
+- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated Telegram Test DC2 browser case and genuine event forwarding are ready. Running it requires dedicated Telegram test bot and user credentials.
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: the paid dev test order still returns 500 because WEB4 cannot find the configured test service avatar; Vercel shares the sensitive test settings across Preview and Production, so repair needs an approved service avatar and a dev-scoped credential binding. Moved on to HyperDrive cache integration.
 - 2026-12-16, Mike (GPT), Founder expired-link resend: Core can conditionally update avatar-owned settings, but pending activation needs a revision-checked system-owned holon to keep verification material server-side after the link expires.
@@ -37,4 +39,6 @@ How it works:
 
 ## Results
 
-- 2026-12-16, Sandy (GPT), shared Railway idle sleep: dev WEB8 logged its idle pause at 07:28 UTC but Railway still recorded 41 outbound TCP flows to port 27017 over the next 15 minutes. Six local idle regressions passed against the pinned SDKs. [Native CI 49749731790](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749731790) and dev SLEEPING proof are pending.
+- 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
+
+- 2026-12-16, Sandy (GPT), WEB4 sandbox 0/6 screens. The isolated accounting fixture build was blocked by a duplicate WEB4 readiness extension; its replacement is [CI 49762621858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762621858).
