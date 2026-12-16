@@ -24,11 +24,7 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
                 throw new SubscriptionUsageConflictException("Sandbox issuance cannot replace an existing subscription or change its lifetime.");
             }
             var now = _time.GetUtcNow().UtcDateTime;
-            var record = new SubscriptionRecord {
-                UserId = avatarId, PlanId = "free", Status = "free", PayAsYouGoEnabled = false,
-                CreatedAt = createdUtc, UpdatedAt = now, FreePlanActivatedAtUtc = now,
-                CurrentPeriodStart = createdUtc, CurrentPeriodEnd = expiresUtc, SandboxExpiresAtUtc = expiresUtc
-            };
+            var record = SandboxSubscriptionRules.CreateIssuedFreeSubscription(avatarId, createdUtc, expiresUtc, now);
             await Subscriptions.InsertOneAsync(session, record, cancellationToken: ct);
             await BillingAudit.InsertOneAsync(session, new BsonDocument {
                 { "_id", Guid.NewGuid().ToString("D") }, { "Kind", "sandbox-free-plan-activation" },

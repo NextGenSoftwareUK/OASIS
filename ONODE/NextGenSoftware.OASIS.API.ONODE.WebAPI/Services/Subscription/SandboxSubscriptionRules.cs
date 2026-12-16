@@ -23,6 +23,14 @@ public static class SandboxSubscriptionRules
             throw new ArgumentException("A canonical demo identity and an unexpired UTC lifetime are required.");
     }
 
+    internal static SubscriptionRecord CreateIssuedFreeSubscription(string avatarId, DateTime createdUtc,
+        DateTime expiresUtc, DateTime now) =>
+        new SubscriptionRecord {
+            UserId = avatarId, PlanId = "free", Status = "free", PayAsYouGoEnabled = false,
+            CreatedAt = createdUtc, UpdatedAt = now, FreePlanActivatedAtUtc = now,
+            CurrentPeriodStart = createdUtc, CurrentPeriodEnd = expiresUtc, SandboxExpiresAtUtc = expiresUtc
+        };
+
     public static SubscriptionUsagePolicy EffectivePolicy(SubscriptionUsagePolicy ordinary,
         SubscriptionRecord subscription, DateTime utcNow)
     {
