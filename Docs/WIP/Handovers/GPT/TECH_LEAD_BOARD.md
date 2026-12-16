@@ -37,4 +37,4 @@ How it works:
 
 ## Results
 
-- 2026-12-16, Sandy (GPT), shared Railway idle sleep: dev WEB8 logged its idle pause at 07:28 UTC but Railway still recorded 41 outbound TCP flows to port 27017 over the next 15 minutes. Six local idle regressions passed against the pinned SDKs. [Native CI 49749731790](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749731790) and dev SLEEPING proof are pending.
+- 2026-12-16, Sandy (GPT), Railway idle sleep: isolated MongoDB, Redis, HTTP and wake checks passed 9/9 in [CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559); awaiting passive dev SLEEPING proof.
