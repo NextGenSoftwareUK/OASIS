@@ -43,9 +43,16 @@ internal sealed partial class SandboxNativeDemoCatalogue
         var schema = NativeProjectionColumn.Capture(columns);
         var rows = await MatchRowsAsync(sourceName, filters, limit, connection, cancellationToken);
         if (rows.IsError) return Failure<IReadOnlyList<NativeProjectionRow>>(rows.Message);
-        var projected = rows.Result.Select(row => new NativeProjectionRow(sourceName, row.NativeKey,
-            schema.Select(column => Project(row, column)).ToArray())).ToArray();
-        return NativeProjectionResults.Capture(sourceName, schema, projected, limit, cancellationToken: cancellationToken);
+        try
+        {
+            var projected = rows.Result.Select(row => new NativeProjectionRow(sourceName, row.NativeKey,
+                schema.Select(column => Project(row, column)).ToArray())).ToArray();
+            return NativeProjectionResults.Capture(sourceName, schema, projected, limit, cancellationToken: cancellationToken);
+        }
+        catch (ArgumentException error)
+        {
+            return Failure<IReadOnlyList<NativeProjectionRow>>(error.Message);
+        }
     }
 
     private async Task<OASISResult<IReadOnlyList<NativeRecord>>> MatchRowsAsync(string sourceName,
@@ -101,6 +108,8 @@ internal sealed partial class SandboxNativeDemoCatalogue
     {
         bool exists = row.Fields.TryGetValue(column.Field, out var raw);
         var value = NormalizeScalarType(raw, column.InputType);
+        if ((raw != null && value == null) || (column.Function == NativeRecordFunction.BooleanTextCase && value is not bool))
+            throw new ArgumentException("The mapped demo field does not match its declared CQL scalar type.");
         var result = column.Function switch
         {
             NativeRecordFunction.None => value,
