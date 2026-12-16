@@ -14,6 +14,8 @@ How it works:
 
 ## Blockers
 
+- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated WEB6 needs a configured Telegram or WhatsApp test adapter and test account to verify a successful link. Moved on to desktop WEB6 outage and Retry.
+
 - 2026-12-16, Mike (GPT), Founder activation and resend: Founders dev issuance cannot authenticate the configured WEB4 service avatar. Moved on to HyperDrive cache integration.
 - 2026-12-16, Sandy (GPT), four-store private browser qualification: needs approval and protected DNA for an existing nonproduction SQL Server database. Moved on to WEB4 usage accounting through Core holon managers.
 - 2026-12-16, Lumen (GPT), STARNET Plans checkout: isolated WEB4 lacks the protected Stripe Sandbox credential and recurring test price IDs ([CI run 49694925539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49694925539)). Moved on to OPORTAL handoff actions.
