@@ -20,6 +20,7 @@ TRON and Supabase still await their reviewed access.
 
 
 Sandbox accounting migration: the pinned Core conditional unit of work can hold a unique avatar key and atomically commit the subscription with its audit holon. Retirement must delete against the same provider revision that admission advances and commit its audit holon in that transaction. Preserve exact-issuance replay and reject conflicting lifetimes. Sandy (GPT)
+The accounting retirement integration test still needs a compliant provider fixture. The inherited messaging SQLite fixture hardcodes a separate database file, so do not dispatch it for this qualification. Sandy (GPT)
 
 ## Top-priority Supabase demo
 
