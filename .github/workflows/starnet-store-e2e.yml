@@ -13,6 +13,7 @@ on:
       - Scripts/TestHosts/owned_starnet_mint.py
       - Scripts/TestHosts/Fixtures/StarnetMint/**
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
+      - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerBaseVisibilityTests.cs
   workflow_dispatch:
     inputs:
       starnet_revision:
@@ -46,13 +47,13 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'aa1bf3e8185951d096fa643bb9aebeb342ede504' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '33c4739cd0761cc84e2bb9a3ce7bccad2bc92077' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: e1988b8468cd8b3da5ce99a594248a8e4129f78f
-      ONODE_CORE_SOURCE: 9aa592dd7c75397458b36467f717e2556c5ec592
+      ONODE_CORE_SOURCE: e5c01c4109a11fdb517aa6299666a6117806ac9c
     steps:
       - uses: actions/checkout@v7
         with:
@@ -229,10 +230,10 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
           DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
         run: |
-          ownership='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs'
-          cp "control/$ownership" "OASIS/$ownership"
+          unit_tests='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests'
+          cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests}.cs "OASIS/$unit_tests/"
           dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
-            -c Release --filter 'FullyQualifiedName~DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord' \
+            -c Release --filter 'FullyQualifiedName~DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord|FullyQualifiedName~STARNETManagerBaseVisibilityTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR Smart Brick write contracts
         env:

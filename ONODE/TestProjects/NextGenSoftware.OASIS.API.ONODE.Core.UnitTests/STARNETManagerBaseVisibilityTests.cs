@@ -35,6 +35,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         {
             OAPPManager.IsVisibleToAvatar(Holon(true, Owner, DateTime.UtcNow), Guid.Empty).Should().BeTrue();
             OAPPManager.IsVisibleToAvatar(Holon(false, Owner, DateTime.UtcNow), Guid.Empty).Should().BeFalse();
+            OAPPManager.IsVisibleToAvatar(Holon(true, Owner, DateTime.MinValue), Guid.Empty).Should().BeFalse();
             OAPPManager.IsVisibleToAvatar(Holon(false, Owner, DateTime.MinValue), Guid.Empty).Should().BeFalse();
         }
 
