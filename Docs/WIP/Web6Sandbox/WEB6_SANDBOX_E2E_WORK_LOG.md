@@ -190,6 +190,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+Agent Chat has a separate provider-selection defect. Nine model IDs are shared by multiple providers in the checked-in catalogue. The picker labels each option with its provider, but both chat modes send provider auto and use only the model ID. Web6Site e3270c0 gives each provider-model pair its own option and sends both fields in streaming and agent mode. Both real-backend browser specs now explicitly select Ollama and check the submitted fields. Syntax passed and pinned runtime verification remains pending.
+
 The Web6Site browser run at the revision with both picker fixes passed 279 checks. Its nine failures were the screenshot approval gates. The [latest review archive](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345/artifacts/16969866704) is available for human approval.
 
 The Agent Chat model picker had a separate 60-item cutoff. Web6Site `24f8c7b` removes it, and `a5f7615` checks that all models returned by the real API appear in the picker. Both picker fixes are pinned at OASIS `64487e20e6`. [Authenticated browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734656764)
