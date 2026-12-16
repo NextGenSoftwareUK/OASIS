@@ -15,7 +15,7 @@ registry=nuget-profile holds the total shown on the nuget.org profile page (the 
 Usage: python Scripts/Stats/fetch_download_stats.py [--date YYYY-MM-DD]
 Idempotent: rows for the snapshot date are replaced, not duplicated.
 """
-import csv, json, re, sys, time, urllib.request
+import csv, json, re, sys, time, urllib.error, urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -29,7 +29,8 @@ NUGET_REPLICAS = ("azuresearch-usnc", "azuresearch-ussc")
 STALE = "stale-replica"
 
 
-def get(url, tries=3, parse=json.load):
+def get(url, tries=6, parse=json.load):
+    """GET with backoff. npm answers bursts with 429: honour Retry-After, else back off exponentially."""
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
@@ -37,7 +38,12 @@ def get(url, tries=3, parse=json.load):
         except Exception as e:  # rate limit or transient network error: back off, then fail loudly
             if i == tries - 1:
                 raise RuntimeError(f"{url}: {e}") from e
-            time.sleep(5 * (i + 1))
+            wait = 10 * 2 ** i  # 10, 20, 40, 80, 160 s
+            if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+                retry_after = e.headers.get("Retry-After", "")
+                if retry_after.isdigit():
+                    wait = max(wait, int(retry_after))
+            time.sleep(min(wait, 300))
 
 
 def npm_rows(today):
