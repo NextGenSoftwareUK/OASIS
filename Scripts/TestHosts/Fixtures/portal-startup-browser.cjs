@@ -22,6 +22,7 @@ async function main(){
  const walletSummaryRelease=new Promise(resolve=>{releaseWalletSummary=resolve;});
  let walletCreates=0;
  const selectedPopups=popupGroup==='hyperdrive-refresh'?['HyperDriveRefresh']:popupGroup==='activity-populated'?['ActivityPopulated','ProviderActivityPopulated']:popupGroup==='web5-celestial'?['CelestialPopulated']:popupGroup==='signup'?['Signup']:popupGroup==='eggs-quests'?['EggQuests']:popupGroup==='web5-competition'?['CompetitionPopulated']:popupGroup==='eggs-populated'?['EggsPopulated']:popupGroup==='provider-health'?['ProviderHealth']:popupGroup==='wallet-dashboard'?['WalletDashboard']:popupGroup==='web5-records'?['HolonBrowserPopulated','RecordSearch']:popupGroup==='wallet-create'?['WalletCreate']:popupGroup==='clan-leave'?['ClanLeave']:popupGroup==='clan-membership'?['ClanMembership']:popupGroup==='map-purpose'?[]:popupGroup==='map-visit'?['MapVisit']:popupGroup==='map-search'?[]:popupGroup==='map-renderer'?['MapRenderer']:popupGroup==='map-geo'?['MapGeo']:popupGroup==='map-places'?['MapPlaces']:popupGroup==='onet'?['ONET']:popupGroup==='web5-diff'?['HolonDiff']:popupGroup==='web5-errors'?['CatalogueErrors']:popupGroup==='provider-migration'?['Migration']:popupGroup==='web5-depth'?['OappMap','Launcher']:popupGroup==='account-recovery'?['AccountRecovery']:popupGroup==='social-activity'?['SocialGraph','ActivityFeed']:popupGroup==='portal-breadth'?['Chat','DirectoryMessage','Clan']:popupGroup==='chat-directory'?['Chat','DirectoryMessage']:popupGroup==='chat-hyperdrive'?['Chat','HyperDrive']:popupGroup==='nft-messaging-data'?['NFT','Data','Messaging']:
+  popupGroup==='hyperdrive-memory'?['HyperDriveMemory']:
   popupGroup==='data-messaging'?['Data','Messaging']:
   ['none','web5-games-renewal','web5-games-controls','app-owner-startup','app-owner-policy','checkout-journal','checkout-unavailable','subscription-orders','subscription-order-labels','subscription-usage-opt-out','subscription-statement-links','subscription-mcp','startup-timing','admin-renewal','admin-catalogue-editor','admin-plan-grant','admin-app-account','security-history'].includes(popupGroup)?[]:[{nft:'NFT',data:'Data','data-crud':'DataWrite','data-edit':'DataWrite','data-search':'DataSearch','data-export':'DataExport','files-write':'FilesWrite','map-route':'MapRoute',messaging:'Messaging','messaging-read':'MessagingRead','messaging-realtime':'MessagingRealtime',chat:'Chat','chat-renewal':'Chat','directory-message':'DirectoryMessage',clan:'Clan'}[popupGroup]];
  let expectedMapSearchQuery=null,mapSearchRequestCount=0;
@@ -2559,6 +2560,53 @@ async function main(){
     assert.equal(inbox.filter(row=>row.content===messageText&&row.fromAvatarId===account.avatar.id&&row.toAvatarId===recipient.avatar.id).length,1);assert.equal(sentMessage,1);
     stage='Directory return';await page.locator('#messaging-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/search');
     await page.locator('#search-modal-close-btn').click();await page.waitForURL(url=>url.pathname==='/');
+   });
+   await checkPopup('HyperDriveMemory', '#hd-close-btn', async () => {
+    const path = '/api/settings/holon-storage-policy';
+    const read = () => account.call('Read owned cache policy', 'GET', path, undefined, ownedToken);
+    stage = 'Confirm the isolated avatar has no existing storage override';
+    const initial = await read();
+    assert.equal(initial.memoryCacheSupported, true);
+    assert.equal(initial.avatarPolicy ?? null, null);
+    await page.locator('#dashboard .dash-qa-btn').filter({ hasText: 'HyperDrive' }).click();
+    await page.getByRole('tab', { name: 'Data storage' }).click();
+    const form = page.locator('#hd-storage-form');
+    const mode = form.locator('[name="mode"]');
+    const cache = form.locator('[name="readCache"]');
+    const limit = form.locator('[name="cacheMiB"]');
+    const age = form.locator('[name="cacheAge"]');
+    const feedback = page.locator('#hd-storage-feedback');
+    const save = form.locator('#hd-storage-save');
+    let saving = false;
+    try {
+     stage = 'Save Memory cache with the chosen size and maximum age';
+     await mode.selectOption('Hybrid');
+     await cache.selectOption('Memory');
+     await limit.fill('16');
+     await age.fill('120');
+     saving = true;
+     await save.click();
+     await page.waitForFunction(() =>
+      document.getElementById('hd-storage-feedback').textContent.startsWith('Storage settings saved.'));
+     const saved = await read();
+     assert.equal(saved.avatarPolicy.mode, 'Hybrid');
+     assert.equal(saved.avatarPolicy.readCache, 'Memory');
+     assert.equal(saved.avatarPolicy.maximumCacheBytes, 16 * 1048576);
+     assert.equal(saved.avatarPolicy.maximumCacheAgeSeconds, 120);
+     assert.deepEqual(saved.effectivePolicy, saved.avatarPolicy);
+     stage = 'Reload the cache controls from WEB4';
+     await form.locator('#hd-storage-load').click();
+     await page.waitForFunction(() => !document.getElementById('hd-storage-save').disabled);
+     assert.equal(await cache.inputValue(), 'Memory');
+     assert.equal(await limit.inputValue(), '16');
+     assert.equal(await age.inputValue(), '120');
+     assert.equal(await feedback.textContent(), '');
+    } finally {
+     if (saving) {
+      await account.call('Clear owned cache policy', 'DELETE', path, undefined, ownedToken);
+      assert.equal((await read()).avatarPolicy ?? null, null);
+     }
+    }
    });
    await checkPopup('HyperDriveRefresh','#hd-close-btn',async()=>{
     const pathOf=request=>new URL(request.url()).pathname.toLowerCase();
