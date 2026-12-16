@@ -19,6 +19,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     private const string RecordTypeKey = "oasisEntityType";
     private const string PayloadKey = "SandboxSubscriptionPayload";
     private const string OutstandingUsageKey = "SandboxOutstandingUsageCount";
+    private const string UsageCommitKey = "SandboxUsageCommitId";
 
     internal async Task IssueAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
     {
@@ -62,6 +63,11 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty)
             throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
 
+        var payload = JsonSerializer.Serialize(next);
+        var eventId = Identity(owner, "usage:" + next.OperationId);
+        var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
+        if (IsExactUsageReplay(existing, operationId, payload)) return;
+
         var id = Identity(owner, "subscription");
         var observed = await ReadRecordAsync(owner, id, "sandboxSubscription", token);
         if (observed == null) throw new SubscriptionUsageConflictException("The sandbox subscription is unavailable.");
@@ -70,8 +76,6 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             !SandboxSubscriptionRules.IsIssuedFreeSubscription(subscription))
             throw new SubscriptionUsageConflictException("The sandbox subscription changed before usage was committed.");
 
-        var eventId = Identity(owner, "usage:" + next.OperationId);
-        var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
         var actualEventRevision = existing == null ? null : CosmicConcurrency.GetProviderRevisionId(existing, Authority);
         if (actualEventRevision != eventRevision || (existing != null && !actualEventRevision.HasValue))
             throw new SubscriptionUsageConflictException("The sandbox usage event changed before commit.");
@@ -92,16 +96,25 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (outstanding < 0) throw new InvalidOperationException("The sandbox subscription reservation count is inconsistent.");
 
         subscriptionRecord.MetaData[OutstandingUsageKey] = outstanding;
-        var payload = JsonSerializer.Serialize(next);
         var usage = existing ?? Record(eventId, owner, "sandboxSubscriptionUsage", payload);
         usage.MetaData[PayloadKey] = payload;
+        usage.MetaData[UsageCommitKey] = operationId.ToString("D");
         var expected = new Dictionary<Guid, Guid?> { [id] = subscriptionRevision, [eventId] = eventRevision };
         token.ThrowIfCancellationRequested();
         var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage], owner,
             new CosmicWriteOptions(operationId, expected), Authority);
         if (result == null || result.IsError || result.IsWarning)
-            throw new SubscriptionUsageConflictException(result?.Message ?? "The usage transaction was not acknowledged.");
+        {
+            var committed = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
+            if (!IsExactUsageReplay(committed, operationId, payload))
+                throw new SubscriptionUsageConflictException(result?.Message ?? "The usage transaction was not acknowledged.");
+        }
     }
+
+    private static bool IsExactUsageReplay(IHolon record, Guid operationId, string payload) =>
+        record != null && record.MetaData.TryGetValue(UsageCommitKey, out var commit) &&
+        Guid.TryParseExact(commit?.ToString(), "D", out var previousCommit) && previousCommit == operationId &&
+        string.Equals(record.MetaData[PayloadKey]?.ToString(), payload, StringComparison.Ordinal);
 
     private static bool CanTransition(string previous, string next) => (previous, next) switch
     {
