@@ -8,6 +8,7 @@ OASIS stores everything as holons: versioned, nested (holons inside holons), lin
 
 ## What already exists (build on it, do not duplicate it)
 
+- **Holon sealing (built for Piper): the version chain already exists.** `Holons/HolonSealing.cs` seals each holon version (keyed, `IHolonSealPolicy`, `HolonSealKey`), every version stores `PreviousVersionSeal`, and `HolonSealVerification` reports intact, broken or partly sealed history and the latest seal. Stage 1 extends this; it does not replace or duplicate it.
 - Holon versions and revision-checked atomic saves: `HolonManager.UpdateSystemRecordAsync`, `ConditionalHolonUnitOfWorkRequest` through `OASISHyperDrive.ExecuteConditionalUnitOfWorkAsync`.
 - Transactions with unique claims: `CosmicSession`.
 - Replication, failover and load balancing across providers: HyperDrive.
@@ -18,11 +19,13 @@ OASIS stores everything as holons: versioned, nested (holons inside holons), lin
 
 ### Stage 1: holon hash-chain (Merkle DAG)
 
-- Every saved holon version gets a content hash: SHA-256 over a canonical serialisation of its fields and metadata, its parent version's hash, and the hashes of its child holons (sorted by id). Changing any holon changes every hash above it, up to the root.
-- Store the hash, the previous-version hash and the child-hash list on the holon itself (as holon metadata through the managers, like everything else). No new database, collection or side table (AGENTS.md RED LINE).
-- Compute hashes inside the existing save path, in the same atomic unit of work as the save, so a holon can never be saved without its hash.
-- Add verification in Core: `VerifyHolonAsync(id)` recomputes the hash chain for a holon and its subtree and reports the first mismatch; `GetHolonProofAsync(id, version)` returns the hashes needed to prove one holon against a root.
-- Canonical serialisation is versioned (`OChainHashVersion`) so the format can evolve without breaking old proofs.
+The per-version chain (each version sealed over its previous version's seal) already exists in holon sealing. Stage 1 adds what it lacks:
+
+- **Children:** extend the seal input with the seals of the holon's child holons (sorted by id), so changing any child changes every seal above it up to the root. That turns the version chain into a Merkle DAG over the whole fractal holon graph.
+- **Public verifiability:** today's seals are keyed (secret key), so only key holders can verify. Add an unkeyed SHA-256 content hash alongside the seal (or as a seal mode) so anyone can verify a proof against an anchor. Keep the keyed seal for its existing uses.
+- **Always on for OCHAIN:** sealing is off by default (`ShouldSeal` returns false). OCHAIN needs a policy that covers the holons being anchored, configured in DNA.
+- **Subtree verification and proofs:** extend `HolonSealVerification` to verify a holon's subtree and report the first mismatch; add `GetHolonProofAsync(id, version)` returning the hashes needed to prove one holon against a root.
+- Everything stays holon metadata saved in the same atomic save, versioned (`OChainHashVersion`) so the format can evolve. No new database, collection or side table (AGENTS.md RED LINE).
 
 ### Stage 2: anchoring
 
