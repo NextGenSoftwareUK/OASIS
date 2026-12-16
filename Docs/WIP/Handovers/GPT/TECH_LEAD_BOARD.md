@@ -23,7 +23,7 @@ How it works:
 
 - 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn read-only MCP handshake and tool call worked without credentials. The browser test has temporary egress and awaits desktop execution. Code sandbox still needs an approved E2B/Daytona test account or a disposable Judge0 runner. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
-- 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated stack has no approved test SERV credential for the example’s live completion. The catalogue fetch passed; moved on to the remaining desktop functional actions.
+- 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
 
 - 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated Telegram Test DC2 browser case and genuine event forwarding are ready. Running it requires dedicated Telegram test bot and user credentials.
 
