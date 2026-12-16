@@ -18,6 +18,7 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 authenticated CI: the desktop and vLLM run began at 10:06 UTC and was building its APIs at 10:18 UTC. Public desktop CI passed on Web6Site 0263447. Local isolated Edge verified memory write, semantic ranking and three distinct vLLM receipts. [OASIS CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Web6Site CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49766564476)
 
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
+- 2026-12-16, Mike (GPT), hosted HyperDrive cache: the combined WEB4 cache and Railway idle image build failed. The merge is held pending the failed-step diagnostic. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49758844804)
 
 - 2026-12-16, Sage (GPT), Track 10 allowance denial: verified a real 402, pending feedback and successful Retry after the disposable WEB4 free plan was restored. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
 
