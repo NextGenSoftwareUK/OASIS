@@ -127,4 +127,4 @@ The [provider-by-provider browser evidence](../../../WIP/COSMIC%20ORM/GPT_SANDBO
 
 Use `POST /api/native-data/virtual-mappings/snapshot/prepare` with the authenticated mapping owner. Supply `provider`, `mappingId`, `rowId` and a bounded `query` matching the virtual result. The response contains the prepared private holon. Save it through `POST /api/data/save-holon` with a stable operation ID and `expectedRevisions[holon.id] = null`. The provider-specific snapshot route continues to use the same ownership and result checks.
 
-The generated gRPC action is `RestNativeData.PrepareVirtualSnapshotById`, GraphQL mutation is `nativeDataPrepareVirtualSnapshotById`, and the JavaScript method is `oasis.nativeData.prepareVirtualSnapshotById({ provider, mappingId, rowId, query })`. MCP can call the exact route through `web4_api_call`. Sandy (GPT)
+The generated gRPC action is `RestNativeDataService.PrepareVirtualSnapshotById`, GraphQL mutation is `nativeDataPrepareVirtualSnapshotById`, and the JavaScript method is `oasis.nativeData.prepareVirtualSnapshotById({ provider, mappingId, rowId, query })`. MCP can call the exact route through `web4_api_call`. Sandy (GPT)
