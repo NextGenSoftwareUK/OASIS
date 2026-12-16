@@ -15,6 +15,11 @@ from qualify_web4_combined_startup import configuration
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK = "web6-track10-local"
 MCP_EGRESS_NETWORK = "web6-track10-mcp-egress"
+TELEGRAM_EGRESS_NETWORK = "web6-track10-telegram-egress"
+TELEGRAM_TEST_FIELDS = (
+    "TRACK10_TELEGRAM_TEST_BOT_TOKEN", "TRACK10_TELEGRAM_TEST_WEBHOOK_SECRET", "TRACK10_TELEGRAM_TEST_SESSION",
+    "TRACK10_TELEGRAM_API_ID", "TRACK10_TELEGRAM_API_HASH", "TRACK10_TELEGRAM_TEST_USER_ID",
+)
 PREFIX = "web6-track10-"
 MONGO = PREFIX + "mongo"
 MONGO_IMAGE = "mongo:8.0.15"
@@ -173,7 +178,8 @@ def start_vllm_model(stack, volume):
     ), "200", attempts=120)
 
 
-def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None):
+def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None,
+                  telegram_test=False):
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
@@ -201,6 +207,12 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
             config = dict(env, PORT=str(port), ASPNETCORE_URLS=f"http://+:{port}")
             if api == "web6":
                 config["WEB6_ADMIN_API_KEY"] = admin_key
+                if telegram_test:
+                    config.update(
+                        TELEGRAM_BOT_TEST_MODE="true",
+                        TELEGRAM_TEST_BOT_TOKEN=os.environ["TRACK10_TELEGRAM_TEST_BOT_TOKEN"],
+                        TELEGRAM_TEST_WEBHOOK_SECRET=os.environ["TRACK10_TELEGRAM_TEST_WEBHOOK_SECRET"],
+                    )
             else:
                 config["TRACK10_DISPOSABLE_FIXTURE"] = "true"
             env_file.write_text("".join(f"{key}={value}\n" for key, value in config.items()), encoding="utf-8")
@@ -226,6 +238,12 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
     await_probe(PROXY, ("node", "-e", probe, "http://127.0.0.1:18080/api/health"), "200")
     await_probe(PROXY, ("node", "-e", probe, "http://127.0.0.1:18081/v1/health"), "200")
     return admin_key
+
+
+def prepare_temporary_egress(stack, network):
+    docker("network", "create", network)
+    stack.callback(discard, "network", "rm", network)
+    stack.callback(discard, "network", "disconnect", "-f", network, MONGO)
 
 
 def report_settlement_failure_counts():
@@ -271,6 +289,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
     parser.add_argument("--allow-public-mcp", action="store_true", help="Prepare an egress network for the read-only public MCP case.")
+    parser.add_argument("--telegram-test", action="store_true", help="Enable only the dedicated Telegram test-server adapter.")
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
     parser.add_argument("--web6-image", default="oasis-track10-web6:local")
     model = parser.add_mutually_exclusive_group()
@@ -284,17 +303,23 @@ def main():
         parser.error("supply a command to run under the fixture after --")
     if args.allow_public_mcp and not (args.prepare_ollama or args.ollama_model_volume):
         parser.error("public MCP qualification requires the isolated Ollama model")
+    if args.telegram_test:
+        missing = [key for key in TELEGRAM_TEST_FIELDS if not os.environ.get(key)]
+        if missing:
+            parser.error("Telegram test fixture is missing " + ", ".join(missing))
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
-        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume)
+        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume,
+                                  telegram_test=args.telegram_test)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
         if args.allow_public_mcp:
-            docker("network", "create", MCP_EGRESS_NETWORK)
-            stack.callback(discard, "network", "rm", MCP_EGRESS_NETWORK)
-            stack.callback(discard, "network", "disconnect", "-f", MCP_EGRESS_NETWORK, MONGO)
+            prepare_temporary_egress(stack, MCP_EGRESS_NETWORK)
             test_env["TRACK10_MCP_EGRESS_NETWORK"] = MCP_EGRESS_NETWORK
+        if args.telegram_test:
+            prepare_temporary_egress(stack, TELEGRAM_EGRESS_NETWORK)
+            test_env["TRACK10_TELEGRAM_EGRESS_NETWORK"] = TELEGRAM_EGRESS_NETWORK
         if embedding_volume:
             test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
         status = subprocess.run(command, check=False, env=test_env).returncode
