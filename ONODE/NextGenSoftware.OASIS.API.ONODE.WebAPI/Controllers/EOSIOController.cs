@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 if (_EOSIOOASIS == null)
                 {
-                    OASISResult<IOASISStorageProvider> result = Task.Run(async () => await OASISBootLoader.OASISBootLoader.GetAndActivateStorageProviderAsync(ProviderType.EOSIOOASIS)).Result;
+                    OASISResult<IOASISStorageProvider> result = Task.Run(() => DirectProviderUse.GetActivatedAsync(ProviderType.EOSIOOASIS)).Result;
 
                     if (result.IsError)
                         OASISErrorHandling.HandleError(ref result, string.Concat("Error calling OASISBootLoader.OASISBootLoader.GetAndActivateProvider(ProviderType.EOSIOOASIS). Error details: ", result.Message));
