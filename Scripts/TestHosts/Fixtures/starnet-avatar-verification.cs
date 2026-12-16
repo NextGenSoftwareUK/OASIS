@@ -6,13 +6,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using WebApi = NextGenSoftware.OASIS.API.ONODE.WebAPI.Program;
 
 var stage = "VALIDATE_OWNED_SCOPE";
 try
 {
-    if (args.Length != 3 ||
+    if ((args.Length != 3 && (args.Length != 4 || args[3] != "competition")) ||
         !Regex.IsMatch(args[0], @"^startup_[a-f0-9]{20}$") ||
         !Guid.TryParseExact(args[1], "D", out var avatarId) || avatarId == Guid.Empty ||
         !IPAddress.TryParse(args[2], out var expectedAddress) ||
@@ -50,6 +51,22 @@ try
     if (response.StatusCode != HttpStatusCode.OK || result.GetProperty("isError").GetBoolean() ||
         !result.GetProperty("result").GetBoolean())
         throw new InvalidOperationException();
+
+    if (args.Length == 4)
+    {
+        stage = "SEED_COMPETITION";
+        const CompetitionType board = CompetitionType.PublishedSTARNETHolons;
+        const SeasonType season = SeasonType.Monthly;
+        const long score = 37;
+        var competition = CompetitionManager.Instance;
+        var saved = await competition.UpdateAvatarScoreAsync(avatarId, board, season, score);
+        if (saved.IsError || !saved.Result)
+            throw new InvalidOperationException();
+        var rank = await competition.GetAvatarRankAsync(avatarId, board, season);
+        if (rank.IsError || rank.Result?.AvatarId != avatarId || rank.Result.Score != score ||
+            rank.Result.Rank != 1 || rank.Result.CurrentLeague != LeagueType.Bronze)
+            throw new InvalidOperationException();
+    }
 
     Console.WriteLine("STARNET_OWNED_AVATAR_VERIFIED");
     return 0;

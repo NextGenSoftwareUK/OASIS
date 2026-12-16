@@ -11,7 +11,7 @@ let registrationHttp;
 let missingScreens;
 const observeHttp = (fact) => { registrationHttp = fact; };
 
-function verifyOwnedAvatar(username, avatarId) {
+function verifyOwnedAvatar(username, avatarId, prepareCompetition = false) {
   stage = 'verify the owned WEB4 avatar through AvatarManager';
   const owner = 'oasis_startup_' + process.env.GITHUB_RUN_ID + '_' + process.env.GITHUB_RUN_ATTEMPT;
   const api = owner + '_api';
@@ -29,13 +29,14 @@ function verifyOwnedAvatar(username, avatarId) {
       '--depsfile', '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json',
       '--runtimeconfig', '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json',
       '/app/OwnedStarnetVerification.dll', username, avatarId, host,
+      ...(prepareCompetition ? ['competition'] : []),
     ], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
     if (!reply.split(/\r?\n/).includes('STARNET_OWNED_AVATAR_VERIFIED')) {
       throw new Error('Owned avatar verification acknowledgement missing.');
     }
   } catch (error) {
     verificationFailure = String(error.stderr || '').match(
-      /STARNET_AVATAR_VERIFICATION_FAILURE:(VALIDATE_OWNED_SCOPE|LOAD_REGISTERED_AVATAR|VERIFY_REGISTERED_AVATAR)/,
+      /STARNET_AVATAR_VERIFICATION_FAILURE:(VALIDATE_OWNED_SCOPE|LOAD_REGISTERED_AVATAR|VERIFY_REGISTERED_AVATAR|SEED_COMPETITION)/,
     )?.[1];
     throw new Error('Owned avatar verification failed.');
   }
@@ -107,7 +108,8 @@ async function main() {
   const web4 = process.env.OASIS_STARTUP_API_URL;
   const star = process.env.OASIS_STARTUP_WEB5_URL;
   stage = 'register and verify the owned WEB4 avatar';
-  const { username, password, avatar } = await createOwnedAvatar(web4, undefined, verifyOwnedAvatar, observeHttp);
+  const { username, password, avatar } = await createOwnedAvatar(web4, undefined,
+    (username, id) => verifyOwnedAvatar(username, id, check === 'browser'), observeHttp);
   let reader = {};
   if (check === 'browser') {
     stage = 'register and verify the owned messaging recipient';

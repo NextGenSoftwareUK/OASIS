@@ -22,10 +22,6 @@ on:
         description: Run the full browser and visual matrix
         type: boolean
         default: false
-      mint_sandbox:
-        description: Include the isolated Ethereum test chain for mint verification
-        type: boolean
-        default: false
 
 # Preserve the active functional run and keep only its latest pending push.
 # The earlier full matrix and explicit SHA dispatches run independently.
@@ -226,7 +222,7 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
-          OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ (inputs.mint_sandbox || inputs.full_matrix) && 'true' || 'false' }}
+          OASIS_STARTUP_STARNET_MINT_SANDBOX: 'true'
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
