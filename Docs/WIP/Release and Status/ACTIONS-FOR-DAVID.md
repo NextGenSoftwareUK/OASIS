@@ -2585,7 +2585,7 @@ Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sa
 
 An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
-14 December 2026, Mike (GPT). [The hosted invoice runner](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/verify-overage-invoices.cjs) verifies the four browser controls against dev WEB4 and Stripe Sandbox. It rejects live-mode keys before network use and requires a test key, the disposable avatar, its app ID, and the exact statement and Stripe invoice IDs for both scopes. Railway dev WEB4 lists its Stripe setting. The connected Railway credential exposes only variable names, and there is no attached isolated runner. The existing Founders purchase orders do not create WEB4 overage statements. Keep any runner key in its secret store.
+16 December 2026, Mike (GPT). The OPORTAL workflow has a dedicated `stripe_overage_only` dispatch for the four hosted checks. It needs a scoped Stripe Sandbox key, the disposable avatar and app, and the two statement and invoice pairs in GitHub Actions secrets. Railway OAuth exposes the dev WEB4 Stripe variable name only; the legacy native fixture creates a separate database and was left idle. [CI workflow](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/.github/workflows/e2e.yml)
 
 ## OPORTAL WEB6 chat and image acceptance
 
