@@ -6,6 +6,29 @@ Status: proposed, 16 December 2026. Track 13 on the master roadmap, owner Olly (
 
 OASIS stores everything as holons: versioned, nested (holons inside holons), linked in any direction, and replicated by HyperDrive across many databases and chains. OCHAIN makes that graph tamper-evident and publicly provable, so anyone can verify that a holon and its whole history and children have not been altered, without trusting a single database. It is a multi-dimensional, fractal chain (a Merkle DAG over the holon graph), not a single line of blocks, and it sits across every existing provider instead of competing with them.
 
+## Value proposition
+
+Every piece of data in OASIS can prove it has not been tampered with, including its full history and everything inside it, on any database or chain, with no extra work for developers.
+
+- **Automatic:** developers save holons as normal and the proof comes for free; most tamper-proofing needs special code or a separate blockchain.
+- **Works everywhere:** the proof holds whether the data lives in MongoDB, IPFS, Holochain or any other provider.
+- **Fractal:** prove one small item, or a whole app or avatar, with one root.
+- **Cheap:** anchor one root hash now and then, instead of putting every record on-chain and paying a fee for each.
+- **A chain of chains:** each holon has its own version chain, its children's chains feed into it, and the roots are anchored across many public chains at once, using them as independent witnesses rather than competing with them.
+
+Honest positioning: Merkle trees and anchoring services (for example OpenTimestamps) already exist. What is new is doing it automatically across every provider on the fractal holon model. Lead with that, not with a claim that hash chains are new.
+
+## Use cases
+
+- **Piper:** proof that records have not been altered (why holon sealing was built).
+- **Audit and compliance:** health, finance and legal records with provable history.
+- **Supply chain and provenance:** where a product came from, at every step.
+- **Games and the metaverse (Our World, STARNET):** proof of ownership of items, quests and achievements across games.
+- **NFTs and digital assets:** the asset's data, not just its token, is provably unchanged.
+- **AI:** proof of which data an AI used or produced.
+- **Identity and reputation:** avatar karma and history that cannot be quietly edited.
+- **Science and research:** datasets with provable integrity.
+
 ## What already exists (build on it, do not duplicate it)
 
 - **Holon sealing (built for Piper): the version chain already exists.** `Holons/HolonSealing.cs` seals each holon version (keyed, `IHolonSealPolicy`, `HolonSealKey`), every version stores `PreviousVersionSeal`, and `HolonSealVerification` reports intact, broken or partly sealed history and the latest seal. Stage 1 extends this; it does not replace or duplicate it.
