@@ -72,7 +72,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Agent Chat | Model and agent selection | 0/1 | Functional pass. Desktop Chromium selected llama3.2 on Ollama and the registered agent and completed the real agent run. Final acceptance pending |
 | Agent Chat | Remote MCP input | 0/1 | Pending |
 | Agent Chat | Task category input | 0/1 | Functional pass. The browser selected a distinct category and the exact submitted feedback was read back under that category. Final acceptance pending |
-| Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Pending |
+| Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Functional pass. Desktop Chromium verified Shift+Enter inserts a newline without sending and Enter sends the exact multiline text to WEB6, which streamed a real reply. Final acceptance pending |
 | Channels | Open tab | 0/1 | Functional pass. Opened in the authenticated channel journey. Final acceptance pending |
 | Channels | Create grant | 0/1 | Functional pass. Real WEB4 created the grant, and a separate authenticated read confirmed its endpoint scope and amount. Final acceptance pending |
 | Channels | Enter a channel monthly budget | 0/1 | Functional pass. The real WEB4 grant readback confirmed the entered USD 0.25. Final acceptance pending |
@@ -99,23 +99,23 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | BRAID | Open tab | 0/1 | Functional pass. Opened during the desktop Chromium fixture run. Final acceptance pending |
 | BRAID | Fetch Graph | 0/1 | Functional pass. The real WEB6 graph matched its independently read stored ID and version. Final acceptance pending |
 | BRAID | Solve with BRAID | 0/1 | Functional pass. The desktop Chromium solve confirmed the exact published graph and returned a result from local Ollama. Final acceptance pending |
-| BRAID | Task type selection | 0/1 | Pending |
+| BRAID | Task type selection | 0/1 | Functional pass. Changing the selected task cleared the stale graph, and the authenticated graph read returned the stored graph for the new task. Final acceptance pending |
 | FAHRN + OpenServ | Open tab | 0/1 | Functional pass. Opened during the authenticated desktop Chromium catalogue and estimate test. Final acceptance pending |
 | FAHRN + OpenServ | Load OpenServ Catalog | 0/1 | Functional pass. Loaded and displayed the real WEB6 OpenServ catalogue and showed the pending stage. Final acceptance pending |
 | FAHRN + OpenServ | List Agents | 0/1 | Functional pass. Listed the real registry and displayed the registered fixture agent and its category. Final acceptance pending |
 | FAHRN + OpenServ | Estimate Cost | 0/1 | Functional pass. Submitted the selected mode and task type to real WEB6 and displayed the returned estimate. Final acceptance pending |
-| FAHRN + OpenServ | Solve Now | 0/1 | Serial solve and settled receipt checks passed in all nine local browser projects. The separate Chromium diagnostic also exercised concurrent parallel dispatch. Pinned CI and broader mode acceptance pending. See T10-035 |
-| FAHRN + OpenServ | Mode and task type selection | 0/1 | Serial and mathematics selections verified against the real estimate. Successful dispatch pending |
-| Memory Hierarchy | Open tab | 0/1 | Pending |
-| Memory Hierarchy | Load Earth Holon | 0/1 | Pending |
-| Memory Hierarchy | Create User Holon | 0/1 | Pending |
+| FAHRN + OpenServ | Solve Now | 0/1 | Functional pass. Desktop Chromium verified the actual solve action and displayed the answer, with independently read usage receipts. The budget refusal was verified before provider execution. Final acceptance pending |
+| FAHRN + OpenServ | Mode and task type selection | 0/1 | Functional pass. The desktop browser ran Serial, Auto, Voting, Decomposed, Parallel and Debate across selected task categories. The revised 12,000-token Debate ceiling let all three calls settle. Final acceptance pending |
+| Memory Hierarchy | Open tab | 0/1 | Functional pass. Opened during the signed-in real memory journey. Final acceptance pending |
+| Memory Hierarchy | Load Earth Holon | 0/1 | Functional pass. The authenticated page displayed the real Earth holon ID returned by WEB6. Final acceptance pending |
+| Memory Hierarchy | Create User Holon | 0/1 | Functional pass. The browser created a private child of Earth, reused the same ID on replay, and independent MongoDB readback confirmed only one record. Final acceptance pending |
 | Memory Hierarchy | Write Memory | 0/1 | Pending |
 | Memory Hierarchy | Semantic Search | 0/1 | Pending live authenticated search |
 | Memory Hierarchy | Enter a separate search query | 0/1 | Local validation passed |
-| Memory Hierarchy | Propagate Up | 0/1 | Pending |
+| Memory Hierarchy | Propagate Up | 0/1 | Functional pass. Independent WEB6 reads confirmed that only membrane-approved data reached the parent holon. Final acceptance pending |
 | Memory Hierarchy | Retention selection | 0/1 | Pending |
-| Cost Comparison | Open tab | 0/1 | Pending |
-| Cost Comparison | Calculate | 0/1 | Pending |
+| Cost Comparison | Open tab | 0/1 | Functional pass. Opened on desktop Chromium during the calculator test. Final acceptance pending |
+| Cost Comparison | Calculate | 0/1 | Functional pass. Desktop Chromium submitted the entered values and verified the direct and BRAID monthly figures. The calculator runs in the browser. Final acceptance pending |
 | npm Usage | Open tab | 0/1 | Functional pass. Opened in the published SDK and SSE execution journeys. Final acceptance pending |
 | npm Usage | Install published package | 0/1 | Functional pass. The pinned public SDK package was installed by npm ci on the authenticated CI runner and imported by the displayed examples. Final acceptance pending |
 | npm Usage | Run SDK setup example | 0/1 | Functional pass. The exact displayed SDK completion example passed against isolated WEB6 and Ollama. Final acceptance pending |
@@ -192,7 +192,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 Desktop Chromium passed all 19 model-backed functional tests against real isolated WEB4, WEB6, MongoDB and Ollama. The sweep included the published FAHRN, BRAID and SSE examples, both Agent Chat modes, both feedback scores, and scheduled worker execution. Explicit browser Parallel and Debate are follow-up cases.
 
-The desktop functional sweep confirmed registered-agent parallel and debate dispatch, budget rejection, native voting, browser Auto routing and browser Decomposed output. Browser coverage for explicit Parallel and Debate remains separate.
+The desktop functional sweep confirmed registered-agent parallel and debate dispatch, budget rejection, native voting, browser Auto routing and browser Decomposed output. The focused follow-up passed explicit Parallel through the browser, including the displayed answer and independently verified receipts. Explicit browser Debate also passed after increasing its token ceiling. The proposer, critic and judge each settled a distinct provider receipt.
 
 David set the order for the remaining work. First, verify every action on every screen against the real backend and fix failures in the same pass. Use one reference browser and viewport for this functional sweep. Next, review general UI and UX. Then verify phone, iPad and desktop layouts. Finally, run the full cross-browser matrix and finish screenshot approval. Track functional action coverage separately from final screen acceptance so the latter still reflects all required gates.
 
