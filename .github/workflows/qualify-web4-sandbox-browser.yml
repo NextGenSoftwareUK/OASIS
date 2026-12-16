@@ -13,6 +13,10 @@ on:
       routing_site_source:
         description: Exact Web4Site commit SHA for the expanded routing browser scenario
         type: string
+      functional_only:
+        description: Run the full action suite on Chromium desktop before visual acceptance
+        type: boolean
+        default: true
       routing_ask:
         description: Run real WEB6 Ask against the owned stores or a reviewed native provider
         default: false
@@ -70,8 +74,8 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        engine: ${{ fromJSON(inputs.ui_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
-        size: ${{ fromJSON(inputs.ui_matrix && '["desktop","ipad","pixel7"]' || '["desktop"]') }}
+        engine: ${{ fromJSON(inputs.ui_matrix && !inputs.functional_only && '["chromium","firefox","webkit"]' || '["chromium"]') }}
+        size: ${{ fromJSON(inputs.ui_matrix && !inputs.functional_only && '["desktop","ipad","pixel7"]' || '["desktop"]') }}
         providers: ['DaprOASIS']
         candidate: >-
           ${{ fromJSON(
@@ -321,6 +325,7 @@ jobs:
           OASIS_SANDBOX_SITE_ROOT: ${{ github.workspace }}/sandbox-site-source
           NODE_PATH: ${{ runner.temp }}/oasis-sandbox-runtime/node_modules
           UI_SCENARIO: ${{ matrix.candidate }}
+          OASIS_SANDBOX_FUNCTIONAL_ONLY: ${{ inputs.functional_only }}
           OASIS_SANDBOX_UI_MATRIX: ${{ inputs.ui_matrix }}
           OASIS_SANDBOX_UI_ENGINE: ${{ matrix.engine }}
           OASIS_SANDBOX_UI_SIZE: ${{ matrix.size }}
@@ -386,7 +391,7 @@ jobs:
           python3 -B "$target/qualify_web4_full_package.py" --source "$API_SOURCE" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE" "${teaching[@]}"
           python3 -B "$target/qualify_web4_combined_startup.py" --digest "$API_DIGEST" --profile "$STARTUP_PROFILE"
       - name: Record approved-baseline evidence in the run summary
-        if: success() && inputs.ui_matrix
+        if: success() && inputs.ui_matrix && !inputs.functional_only
         env:
           REVIEW_SCENARIO: ${{ matrix.candidate }}
           REVIEW_ENGINE: ${{ matrix.engine }}
