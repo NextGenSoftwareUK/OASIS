@@ -190,6 +190,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+The Agent Chat model picker had a separate 60-item cutoff. Web6Site `24f8c7b` removes it, and `a5f7615` checks that all models returned by the real API appear in the picker. Both picker fixes are pinned at OASIS `64487e20e6`. [Authenticated browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734656764)
+
 The split Ollama setup passed model verification. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065) passed 45 authenticated and 155 model-backed checks, including every scheduled worker case. Seven feedback tests failed to select newly registered agents because the UI only showed the first 50. Web6Site d32824d removes that UI limit. Pinned retest pending.
 
 WEB6 candidate `6e2af4b` contains the tested cross-transport embedding admission changes and model resolution. The parent branch still pins the prior WEB6 commit while runtime embedding and receipt verification remain open.
