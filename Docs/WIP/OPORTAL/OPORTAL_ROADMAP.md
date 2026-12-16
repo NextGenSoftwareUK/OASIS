@@ -47,12 +47,12 @@ Developer Portal is **1164/1164**, including four hosted Sandboxes links. The ea
 
 | Surface | Open | Verification needed |
 | --- | ---: | --- |
-| Founder activation | 2 | Dev Redis is restored and both payments verified in Stripe test mode. Issuance fails at dev WEB4 platform-avatar authentication. [Hosted evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) |
-| AI | 1 | Generate Image after the dev rollout, publication of an approved image unit in the active WEB6 catalogue, and confirmation of provider readiness. [Hosted receipt](Evidence/OPORTAL_HOSTED_WEB6_IMAGE_RECONCILIATION_2026-12-06.md) |
-| HyperDrive | 3 | Read-cache selection, size, and age after the native capability is available |
-| NFT Wallet | 1 | On-chain metadata holon persistence |
+| Founder activation | 2 | Both orders passed Stripe test payment. Issuance needs dev WEB4 service sign-in, and expired-link resend needs a pending activation record that outlives the link. [Hosted evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) |
+| AI | 1 | Generate Image after the Flare rollout and publication of an approved unit rate in active WEB6. [Image repair PR](https://github.com/NextGenSoftwareUK/OASIS/pull/663) |
+| HyperDrive | 3 | Verify selection, size, and age in hosted dev after the cache and idle fixes deploy together. [WEB4 build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49758844804) |
+| NFT Wallet | 1 | Confirm the on-chain metadata holon with an independent read against an isolated Solana ledger. [Prior admission run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47613389792) |
 | Settings | 1 | Contact Support desktop draft |
-| Subscription Admin | 2 | Pricing publication and activation passed in scoped isolated Mongo CI. Hosted verification needs the Mongo admission failure resolved. [Scoped integration CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965055870) |
+| Subscription Admin | 2 | Isolated publication and activation passed. The hosted Mongo admission fix is in review. [Catalogue repair PR](https://github.com/NextGenSoftwareUK/OASIS/pull/656) |
 | Subscription | 5 | View and retry a personal and an app-owned Stripe Sandbox overage invoice, plus the Enterprise Contact Sales desktop draft. [Control evidence](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md) |
 | **Total** | **15** | [Owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) |
 
