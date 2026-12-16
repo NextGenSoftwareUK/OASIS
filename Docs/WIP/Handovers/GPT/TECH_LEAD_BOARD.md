@@ -15,7 +15,7 @@ How it works:
 
 ## Blockers
 
-- 2026-12-16, Sage (GPT), Track 10 allowance denial: fresh avatars auto-provision free access, and the isolated fixture has no approved inactive test subscription or configured capped external grant. Need an approved test account or grant setup that produces a genuine 402 without payment. Moved on to validating the desktop CI checkpoint.
+- 2026-12-16, Sage (GPT), Track 10 allowance denial: the desktop Playwright case is ready. Need an approved administrator on the disposable WEB4 fixture to issue and restore a short-lived free plan using `POST /api/subscription/admin/plan-grant`. Its expiry produces a genuine 402 without payment. Continued the other desktop actions. [CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: needs an approved development embedding account with a published WEB6 rate and provider-issued usage receipts. The isolated Ollama adapter supplies no receipt ID. Moved on to reproducing an authoritative 402 denial.
 
