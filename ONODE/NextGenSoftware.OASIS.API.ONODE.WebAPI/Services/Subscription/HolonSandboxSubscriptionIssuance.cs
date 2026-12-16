@@ -18,6 +18,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     private const ProviderType Authority = ProviderType.MongoDBOASIS;
     private const string RecordTypeKey = "oasisEntityType";
     private const string PayloadKey = "SandboxSubscriptionPayload";
+    private const string OutstandingUsageKey = "SandboxOutstandingUsageCount";
 
     internal async Task IssueAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
     {
@@ -54,6 +55,42 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         await ConfirmAuditAsync(owner, auditId, createdUtc, expiresUtc, token);
     }
 
+    internal async Task<bool> RetireAsync(Guid owner, CancellationToken token)
+    {
+        if (owner == Guid.Empty) throw new ArgumentException("A sandbox avatar is required.", nameof(owner));
+        var id = Identity(owner, "subscription");
+        var observed = await ReadRecordAsync(owner, id, "sandboxSubscription", token);
+        if (observed == null) return false;
+        var (record, subscription) = observed.Value;
+        if (!SandboxSubscriptionRules.IsIssuedFreeSubscription(subscription) ||
+            !subscription.IsBillingAdmissionOpen || subscription.SandboxExpiresAtUtc > time.GetUtcNow().UtcDateTime)
+            return false;
+        if (!record.MetaData.TryGetValue(OutstandingUsageKey, out var pending) ||
+            !int.TryParse(pending?.ToString(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var outstanding))
+            throw new InvalidOperationException("The sandbox subscription has no valid reservation count.");
+        if (outstanding != 0) return false;
+
+        var revision = CosmicConcurrency.GetProviderRevisionId(record, Authority)
+            ?? throw new InvalidOperationException("The sandbox subscription authority did not provide a revision.");
+        var auditId = Identity(owner, "retirement-audit");
+        var audit = Record(auditId, owner, "sandboxSubscriptionAudit", JsonSerializer.Serialize(subscription));
+        var expected = new Dictionary<Guid, Guid?> { [id] = revision, [auditId] = null };
+        var result = await manager.RetireConditionalSystemRecordAsync(record, audit, owner,
+            new CosmicWriteOptions(Identity(owner, "retire:" + revision.ToString("D")), expected), Authority, token);
+        if (result is { IsError: false, IsWarning: false }) return true;
+
+        var current = await ReadRecordAsync(owner, id, "sandboxSubscription", token);
+        if (current == null)
+        {
+            await ConfirmAuditAsync(owner, auditId, subscription.CreatedAt, subscription.SandboxExpiresAtUtc.Value, token);
+            return true;
+        }
+        // Admission and retirement must compete on the same subscription revision.
+        if (CosmicConcurrency.GetProviderRevisionId(current.Value.Record, Authority) != revision) return false;
+        throw new InvalidOperationException(result?.Message ?? "The sandbox subscription did not retire.");
+    }
+
     private async Task ConfirmAuditAsync(Guid owner, Guid auditId, DateTime createdUtc, DateTime expiresUtc,
         CancellationToken token)
     {
@@ -63,7 +100,11 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         ConfirmIssuance(audit, createdUtc, expiresUtc);
     }
 
-    private async Task<SubscriptionRecord> ReadAsync(Guid owner, Guid id, string recordType, CancellationToken token)
+    private async Task<SubscriptionRecord> ReadAsync(Guid owner, Guid id, string recordType, CancellationToken token) =>
+        (await ReadRecordAsync(owner, id, recordType, token))?.Subscription;
+
+    private async Task<(IHolon Record, SubscriptionRecord Subscription)?> ReadRecordAsync(
+        Guid owner, Guid id, string recordType, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var loaded = await manager.LoadHolonForWriteAsync(id, owner, Authority);
@@ -80,7 +121,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var subscription = JsonSerializer.Deserialize<SubscriptionRecord>(payload?.ToString() ?? "");
         if (subscription?.UserId != owner.ToString("D"))
             throw new InvalidOperationException("The sandbox subscription payload has the wrong owner.");
-        return subscription;
+        return (record, subscription);
     }
 
     private static void ConfirmIssuance(SubscriptionRecord existing, DateTime createdUtc, DateTime expiresUtc)
@@ -96,7 +137,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         Name = type,
         CreatedByAvatarId = owner,
         IsPublic = false,
-        MetaData = new Dictionary<string, object> { [RecordTypeKey] = type, [PayloadKey] = payload }
+        MetaData = new Dictionary<string, object> { [RecordTypeKey] = type, [PayloadKey] = payload, [OutstandingUsageKey] = 0 }
     };
 
     private static Guid Identity(Guid owner, string purpose) =>
