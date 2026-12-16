@@ -47,13 +47,17 @@ def await_probe(container, command, expected):
     raise RuntimeError(f"{container} failed readiness")
 
 
-def backend_environment(use_local_model=False):
+def backend_environment(use_local_model=False, rate_limit_probe=False):
     uri = "mongodb://mongo:27017/?replicaSet=rs0"
     env = configuration(ROOT, uri, "web6_track10", "cql-api")
     dna = json.loads(env["OASIS_DNA_JSON"])
     dna["OASIS"]["StorageProviders"]["MongoDBOASIS"]["DBName"] = DATABASE
     # All nine browser projects share one loopback ingress address.
     dna["OASIS"]["Security"]["RateLimiting"]["RequestsPerWindow"] = 600
+    if rate_limit_probe:
+        dna["OASIS"]["Security"]["RateLimiting"].update(
+            Enabled=True, RequestsPerWindow=8, WindowSeconds=8, WindowSegments=2, QueueLimit=0,
+        )
     if use_local_model:
         dna["OASIS"]["Web6"]["DefaultProvider"] = "Ollama"
         env.update(OLLAMA_BASE_URL="http://ollama:11434", OLLAMA_FREE_MODEL=_MODEL.split(":")[0])
@@ -122,7 +126,7 @@ def start_local_model(stack, volume):
     raise RuntimeError("The pinned Ollama model did not become ready.")
 
 
-def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
+def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False):
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
@@ -139,7 +143,7 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None):
     await_probe(MONGO, ("mongosh", "--quiet", "--eval", "print(db.hello().isWritablePrimary)"), "true")
     if ollama_model_volume:
         start_local_model(stack, ollama_model_volume)
-    env = backend_environment(bool(ollama_model_volume))
+    env = backend_environment(bool(ollama_model_volume), rate_limit_probe)
     admin_key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="web6-track10-") as scratch:
         for api, port, image in (("web4", 8080, web4_image), ("web6", 8081, web6_image)):
@@ -214,6 +218,7 @@ def report_settlement_failure_counts():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
     parser.add_argument("--web6-image", default="oasis-track10-web6:local")
     model = parser.add_mutually_exclusive_group()
@@ -226,7 +231,7 @@ def main():
         parser.error("supply a command to run under the fixture after --")
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
-        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume)
+        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         status = subprocess.run(command, check=False, env=dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key)).returncode
         if status != 0:
