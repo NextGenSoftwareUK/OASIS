@@ -56,12 +56,10 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     }
 
     internal async Task CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
-        Guid subscriptionRevision, Guid? eventRevision, string previousStatus, CancellationToken token)
+        Guid subscriptionRevision, Guid? eventRevision, CancellationToken token)
     {
         if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
-            string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty ||
-            eventRevision.HasValue != (previousStatus != null) ||
-            (previousStatus == null && next.Status != "authorized"))
+            string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty)
             throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
 
         var id = Identity(owner, "subscription");
@@ -72,15 +70,28 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             !SandboxSubscriptionRules.IsIssuedFreeSubscription(subscription))
             throw new SubscriptionUsageConflictException("The sandbox subscription changed before usage was committed.");
 
-        var delta = Outstanding(next.Status) - Outstanding(previousStatus);
+        var eventId = Identity(owner, "usage:" + next.OperationId);
+        var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
+        var actualEventRevision = existing == null ? null : CosmicConcurrency.GetProviderRevisionId(existing, Authority);
+        if (actualEventRevision != eventRevision || (existing != null && !actualEventRevision.HasValue))
+            throw new SubscriptionUsageConflictException("The sandbox usage event changed before commit.");
+
+        var previous = existing == null ? null : ReadPayload<SubscriptionUsageEvent>(existing);
+        if (previous == null ? next.Status != "authorized" :
+            previous.UserId != next.UserId || previous.OperationId != next.OperationId ||
+            previous.RequestFingerprint != next.RequestFingerprint)
+            throw new SubscriptionUsageConflictException("The sandbox usage request does not match its stored operation.");
+
+        var delta = Outstanding(next.Status) - Outstanding(previous?.Status);
         if (delta > 0 && (!subscription.IsBillingAdmissionOpen || subscription.SandboxExpiresAtUtc <= time.GetUtcNow().UtcDateTime))
             throw new SubscriptionUsageConflictException("The sandbox subscription is closed to new usage.");
         var outstanding = checked(ReadOutstandingUsage(subscriptionRecord) + delta);
         if (outstanding < 0) throw new InvalidOperationException("The sandbox subscription reservation count is inconsistent.");
 
         subscriptionRecord.MetaData[OutstandingUsageKey] = outstanding;
-        var eventId = Identity(owner, "usage:" + next.OperationId);
-        var usage = Record(eventId, owner, "sandboxSubscriptionUsage", JsonSerializer.Serialize(next));
+        var payload = JsonSerializer.Serialize(next);
+        var usage = existing ?? Record(eventId, owner, "sandboxSubscriptionUsage", payload);
+        usage.MetaData[PayloadKey] = payload;
         var expected = new Dictionary<Guid, Guid?> { [id] = subscriptionRevision, [eventId] = eventRevision };
         token.ThrowIfCancellationRequested();
         var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage], owner,
@@ -153,6 +164,17 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
     private async Task<(IHolon Record, SubscriptionRecord Subscription)?> ReadRecordAsync(
         Guid owner, Guid id, string recordType, CancellationToken token)
     {
+        var record = await ReadOwnedRecordAsync(owner, id, recordType, token);
+        if (record == null) return null;
+        var subscription = ReadPayload<SubscriptionRecord>(record);
+        if (subscription.UserId != owner.ToString("D"))
+            throw new InvalidOperationException("The sandbox subscription payload has the wrong owner.");
+        return (record, subscription);
+    }
+
+    private async Task<IHolon> ReadOwnedRecordAsync(
+        Guid owner, Guid id, string recordType, CancellationToken token)
+    {
         token.ThrowIfCancellationRequested();
         var loaded = await manager.LoadHolonForWriteAsync(id, owner, Authority);
         if (loaded?.ErrorCode == OASISResultErrorCodes.RecordNotFound && loaded.Exception == null)
@@ -162,14 +184,15 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (loaded == null || loaded.IsError || loaded.IsWarning || record == null ||
             record.CreatedByAvatarId != owner || record.IsPublic ||
             record.MetaData == null || !record.MetaData.TryGetValue(RecordTypeKey, out var type) ||
-            type?.ToString() != recordType || !record.MetaData.TryGetValue(PayloadKey, out var payload))
+            type?.ToString() != recordType || !record.MetaData.ContainsKey(PayloadKey))
             throw new InvalidOperationException("The sandbox subscription authority returned an invalid record.");
 
-        var subscription = JsonSerializer.Deserialize<SubscriptionRecord>(payload?.ToString() ?? "");
-        if (subscription?.UserId != owner.ToString("D"))
-            throw new InvalidOperationException("The sandbox subscription payload has the wrong owner.");
-        return (record, subscription);
+        return record;
     }
+
+    private static T ReadPayload<T>(IHolon record) where T : class =>
+        JsonSerializer.Deserialize<T>(record.MetaData[PayloadKey]?.ToString() ?? "") ??
+        throw new InvalidOperationException("The sandbox accounting record has no payload.");
 
     private static void ConfirmIssuance(SubscriptionRecord existing, DateTime createdUtc, DateTime expiresUtc)
     {
