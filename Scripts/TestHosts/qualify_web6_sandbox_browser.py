@@ -332,13 +332,17 @@ def main():
             parser.error("Judge0 qualification requires approval, a dedicated HTTPS test origin, and its test token")
         if not (args.prepare_ollama or args.ollama_model_volume):
             parser.error("Judge0 qualification requires the isolated Ollama model")
-    if args.openserv_test and (os.environ.get("TRACK10_OPENSERV_TEST_PROVISIONED") != "1" or
-                              not os.environ.get("TRACK10_OPENSERV_TEST_API_KEY")):
-        parser.error("OpenServ qualification requires an approved nonpayment test account and test API key")
+    if args.openserv_test:
+        key = os.environ.get("TRACK10_OPENSERV_TEST_API_KEY", "")
+        if (os.environ.get("TRACK10_OPENSERV_TEST_PROVISIONED") != "1" or
+                not key or any(char.isspace() for char in key)):
+            parser.error("OpenServ qualification requires an approved nonpayment test account and test API key")
     if args.telegram_test:
         missing = [key for key in TELEGRAM_TEST_FIELDS if not os.environ.get(key)]
         if missing:
             parser.error("Telegram test fixture is missing " + ", ".join(missing))
+        if any(any(char.isspace() for char in os.environ[key]) for key in TELEGRAM_TEST_FIELDS):
+            parser.error("Telegram test fixture credentials must be single values without whitespace")
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
@@ -346,17 +350,21 @@ def main():
                                   telegram_test=args.telegram_test, openserv_test=args.openserv_test, judge0_test=args.judge0_test)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
+        # The Judge0 and OpenServ credentials belong to WEB6; only the Telegram journey needs its credentials in Node.
+        for key in ("TRACK10_OPENSERV_TEST_API_KEY", "TRACK10_JUDGE0_TEST_TOKEN"):
+            test_env.pop(key, None)
+        if not args.telegram_test:
+            for key in TELEGRAM_TEST_FIELDS:
+                test_env.pop(key, None)
         if args.allow_public_mcp:
             prepare_temporary_egress(stack, MCP_EGRESS_NETWORK)
             test_env["TRACK10_MCP_EGRESS_NETWORK"] = MCP_EGRESS_NETWORK
         if args.telegram_test:
             prepare_temporary_egress(stack, TELEGRAM_EGRESS_NETWORK)
             test_env["TRACK10_TELEGRAM_EGRESS_NETWORK"] = TELEGRAM_EGRESS_NETWORK
-        test_env.pop("TRACK10_OPENSERV_TEST_API_KEY", None)
         if args.openserv_test:
             prepare_temporary_egress(stack, OPENSERV_EGRESS_NETWORK)
             test_env["TRACK10_OPENSERV_EGRESS_NETWORK"] = OPENSERV_EGRESS_NETWORK
-        test_env.pop("TRACK10_JUDGE0_TEST_TOKEN", None)
         if args.judge0_test:
             prepare_temporary_egress(stack, JUDGE0_EGRESS_NETWORK)
             test_env["TRACK10_JUDGE0_EGRESS_NETWORK"] = JUDGE0_EGRESS_NETWORK
