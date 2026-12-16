@@ -205,6 +205,8 @@ jobs:
         run: |
           dotnet test 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj' \
             -c Release --filter 'FullyQualifiedName~SmartBrickCreateContractTests|FullyQualifiedName~StarHolonWriteContractTests' \
+            --logger 'trx;LogFileName=star-write-contracts.trx' \
+            --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
@@ -221,10 +223,23 @@ jobs:
         if: always()
         run: |
           python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import collections, json
+          import collections, json, os, xml.etree.ElementTree as ET
           from pathlib import Path
 
           print('### STARNET isolated verification\n')
+          contract_report = Path(os.environ['RUNNER_TEMP']) / 'starnet-star-contracts/star-write-contracts.trx'
+          if contract_report.is_file():
+              contract_results = ET.parse(contract_report).findall('.//{*}UnitTestResult')
+              passed = sum(result.get('outcome') == 'Passed' for result in contract_results)
+              print(f'- STAR write contracts — {passed}/{len(contract_results)} passed.')
+              for result in contract_results:
+                  if result.get('outcome') != 'Passed':
+                      # Include only the method name. Parameter values and raw errors stay out of the summary.
+                      test_name = result.get('testName', '').split('(', 1)[0]
+                      if test_name and all(part.isidentifier() for part in test_name.split('.')):
+                          print(f'  - `{test_name}`')
+          else:
+              print('- STAR write contract report was unavailable.')
           results = Path('starnet-source/tests/e2e/test-results')
           browser = results / 'report.json'
           if browser.is_file():
@@ -276,7 +291,7 @@ jobs:
               (workspace, ('starnet-source', 'OASIS', 'NextGenSoftware-Libraries',
                            'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned')),
               (temp, ('starnet-browsers', 'starnet-dotnet', 'starnet-nuget',
-                      'starnet-nuget-http', 'starnet-npm'))
+                      'starnet-nuget-http', 'starnet-star-contracts', 'starnet-npm'))
           ):
               for name in names:
                   target = base / name
