@@ -75,7 +75,7 @@ def require_holon_storage(environment, service):
               'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_DATABASE')
     configured = [key for key in legacy if environment.get(key)]
     if configured:
-        raise RuntimeError(f'{service} UI matrix requires holon-backed storage. Remove legacy settings: ' + ', '.join(configured))
+        raise RuntimeError(f'{service} browser qualification requires holon-backed storage. Remove legacy settings: ' + ', '.join(configured))
 
 
 def validate_sandbox_routing(proof, providers, require_balance, *, require_lookup=False):
@@ -7533,8 +7533,9 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    ui_matrix = os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
-    if ui_matrix:
+    sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
+    require_browser_storage = bool(sandbox_site) or os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+    if require_browser_storage:
         # Validate storage before starting any runner-owned provider or model.
         preflight = configuration(root, 'mongodb://mongo:27017/?replicaSet=rs0', marker,
                                   o.profile, ui_matrix=True)
@@ -7542,7 +7543,6 @@ def main():
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
-    sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
@@ -7908,8 +7908,8 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
-            fixture_env=configuration(root,mongo_uri,marker,o.profile,ui_matrix=ui_matrix)
-            if ui_matrix:
+            fixture_env=configuration(root,mongo_uri,marker,o.profile,ui_matrix=require_browser_storage)
+            if require_browser_storage:
                 require_holon_storage(fixture_env, 'WEB4')
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
@@ -8247,7 +8247,7 @@ const limits = () => ({
             if ask_browser:
                 from owned_sandbox_ask import start_web6
                 start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created,
-                           validate_storage=require_holon_storage if ui_matrix else None)
+                           validate_storage=require_holon_storage if require_browser_storage else None)
                 model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
