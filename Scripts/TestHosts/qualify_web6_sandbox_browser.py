@@ -14,6 +14,7 @@ from qualify_web4_combined_startup import configuration
 
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK = "web6-track10-local"
+MCP_EGRESS_NETWORK = "web6-track10-mcp-egress"
 PREFIX = "web6-track10-"
 MONGO = PREFIX + "mongo"
 MONGO_IMAGE = "mongo:8.0.15"
@@ -269,6 +270,7 @@ def report_settlement_failure_counts():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
+    parser.add_argument("--allow-public-mcp", action="store_true", help="Prepare an egress network for the read-only public MCP case.")
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
     parser.add_argument("--web6-image", default="oasis-track10-web6:local")
     model = parser.add_mutually_exclusive_group()
@@ -280,12 +282,19 @@ def main():
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         parser.error("supply a command to run under the fixture after --")
+    if args.allow_public_mcp and not (args.prepare_ollama or args.ollama_model_volume):
+        parser.error("public MCP qualification requires the isolated Ollama model")
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
         admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
+        if args.allow_public_mcp:
+            docker("network", "create", MCP_EGRESS_NETWORK)
+            stack.callback(discard, "network", "rm", MCP_EGRESS_NETWORK)
+            stack.callback(discard, "network", "disconnect", "-f", MCP_EGRESS_NETWORK, MONGO)
+            test_env["TRACK10_MCP_EGRESS_NETWORK"] = MCP_EGRESS_NETWORK
         if embedding_volume:
             test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
         status = subprocess.run(command, check=False, env=test_env).returncode

@@ -90,7 +90,7 @@ jobs:
           project=()
           if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
           python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
-            --prepare-ollama -- npm run test:model -- "${project[@]}"
+            --prepare-ollama --allow-public-mcp -- npm run test:model -- "${project[@]}"
       - name: Require passing model-backed checks in every project
         working-directory: Web6Site/tests/e2e
         run: |
@@ -102,7 +102,7 @@ jobs:
           stats = report['stats']
           assert len(report['config']['projects']) == 9
           projects = 9 if os.environ['FULL_BROWSER_MATRIX'] == 'true' else 1
-          assert stats['expected'] == 21 * projects and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
+          assert stats['expected'] == 22 * projects and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
           print(f"Offline-model browser and published npm checks passed: {stats['expected']}.")
           PY
       - name: Exercise the real WEB6 rate limiter
