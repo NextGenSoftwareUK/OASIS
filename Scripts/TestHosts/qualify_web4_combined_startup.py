@@ -159,6 +159,8 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
                 ('POST', f'/api/native-data/Neo4jOASIS/sources/{loyalty_label}/preview', 16),
                 ('PUT', product_route + '/mapping', 16),
                 ('POST', product_route + '/preview', 16),
+                ('POST', '/api/native-data/MongoDBOASIS/sources/customers/preview', 16),
+                ('POST', '/api/native-data/MongoDBOASIS/sources/orders/preview', 16),
                 ('POST', product_route + '/import', 32),
             )
         ]
@@ -7534,7 +7536,8 @@ def main():
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
-    require_browser_storage = bool(sandbox_site) or os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+    ui_matrix = os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+    require_browser_storage = bool(sandbox_site) or ui_matrix
     if require_browser_storage:
         # Validate storage before starting any runner-owned provider or model.
         preflight = configuration(root, 'mongodb://mongo:27017/?replicaSet=rs0', marker,
@@ -8235,7 +8238,6 @@ const limits = () => ({
             browser_command = ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')]
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
-            ui_matrix = browser_env.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
             if ui_matrix:
                 browser_env['OASIS_SANDBOX_API_SOURCE_ROOT'] = str(root.resolve(strict=True))
                 test_root = Path(sandbox_site) / 'tests' / 'e2e'
