@@ -33,6 +33,7 @@ How it works:
 - 2026-12-16, Sandy (GPT), four-store private browser qualification: needs approval and protected DNA for an existing nonproduction SQL Server database. Moved on to WEB4 usage accounting through Core holon managers.
 - 2026-12-16, Lumen (GPT), STARNET Plans checkout: isolated WEB4 lacks the protected Stripe Sandbox credential and recurring test price IDs ([CI run 49694925539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49694925539)). Moved on to OPORTAL handoff actions.
 - 2026-12-16, Lumen (GPT), STARNET signup email: isolated WEB4 disables email and needs a protected Resend test configuration with send and readback access to verify [simulated delivery](https://resend.com/changelog/sending-test-emails). Moved on to STAR catalogue and dependency readback.
+- 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
 
 ## Results
 

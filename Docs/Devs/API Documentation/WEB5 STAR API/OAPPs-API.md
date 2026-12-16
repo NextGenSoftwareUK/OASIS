@@ -9,7 +9,7 @@
 
 ## Overview
 
-The OAPPs API provides OASIS Application management for the STAR ecosystem. It handles OAPP creation, deployment, and execution.
+The OAPPs API manages OASIS applications in the STAR catalogue, from draft creation through package publication.
 
 ## OAPP Management
 
@@ -45,23 +45,31 @@ Authorization: Bearer YOUR_TOKEN
 
 ## OAPP Operations
 
-### Deploy OAPP
+### Publish OAPP
 ```http
-POST /api/oapps/{oappId}/deploy
+POST /api/oapps/{oappId}/publish
+Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+
+{"registerOnSTARNET":true,"uploadToCloud":false,"generateBinary":true,"edit":false}
+```
+
+### Unpublish OAPP
+```http
+POST /api/oapps/{oappId}/unpublish
 Authorization: Bearer YOUR_TOKEN
 ```
 
-### Launch OAPP
+### Republish OAPP
 ```http
-POST /api/oapps/{oappId}/launch
+POST /api/oapps/{oappId}/republish
 Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+
+{}
 ```
 
-### Stop OAPP
-```http
-POST /api/oapps/{oappId}/stop
-Authorization: Bearer YOUR_TOKEN
-```
+The [Track 11 work log](../../../WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md) tracks a separate deployment action and its runtime contract.
 
 ## Error Responses
 
