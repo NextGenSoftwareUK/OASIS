@@ -7,7 +7,8 @@ namespace NextGenSoftware.OASIS.API.Providers.WRLD3DOASIS.UnitTests;
 [TestClass]
 public sealed class WrldNativeFloorImportTests
 {
-    [TestMethod]
+    // Needs the pinned WRLD floor exports (OASIS_WRLD_MAIN_FLOOR, OASIS_WRLD_OTHER_FLOOR); excluded from the offline run.
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ReadsExactPublishedFloorFeaturesAndProjectsNativeGeometry()
     {
         var westport = Fixture("OASIS_WRLD_MAIN_FLOOR");
