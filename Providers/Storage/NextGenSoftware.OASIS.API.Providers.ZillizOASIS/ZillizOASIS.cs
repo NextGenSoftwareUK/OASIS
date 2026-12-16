@@ -51,6 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
         private const string CollAvatars = "oasis_avatars";
         private const string CollAvatarDetails = "oasis_avatar_details";
         private const string CollHolons = "oasis_holons";
+        private bool _hasJsonDocument;
 
         public ZillizOASIS(string clusterEndpoint, string apiKey) : this(new HttpClient(), clusterEndpoint, apiKey) { }
 

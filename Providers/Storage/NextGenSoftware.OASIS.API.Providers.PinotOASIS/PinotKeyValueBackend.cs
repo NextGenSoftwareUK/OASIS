@@ -180,6 +180,19 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
     private static IEnumerable<JsonElement[]> Rows(JsonDocument doc)
         => doc.RootElement.GetProperty("resultTable").GetProperty("rows").EnumerateArray().Select(r => r.EnumerateArray().ToArray());
 
+    internal string Table => _table;
+
+    /// <summary>Runs the compiled native CQL pair and returns only rows that are the latest, live row of their key.</summary>
+    internal async Task<IReadOnlyList<(string Key, string Value)>> QueryRowsAsync(PinotStatement statement, CancellationToken cancellationToken)
+    {
+        if (statement.Rows.Length == 0) return Array.Empty<(string, string)>();
+        using var latest = await QueryAsync(statement.Latest, cancellationToken);
+        var live = Rows(latest).Where(r => r[2].GetString() == "0").ToDictionary(r => r[0].GetString()!, r => r[1].GetString()!, StringComparer.Ordinal);
+        using var raw = await QueryAsync(statement.Rows, cancellationToken);
+        return Rows(raw).Where(r => live.TryGetValue(r[0].GetString()!, out var s) && s == r[2].GetString())
+            .Select(r => (r[0].GetString()!, r[1].GetString() ?? string.Empty)).ToArray();
+    }
+
     /// <summary>Pinot SQL string literal: single quotes doubled.</summary>
     private static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
 

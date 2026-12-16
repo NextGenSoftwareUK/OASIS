@@ -18,7 +18,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 
 namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS;
 
-public sealed class ZillizQuerySource : ZillizOASIS, ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation
+public sealed class ZillizQuerySource : ZillizOASIS, ICosmicReadOnlyQueryActivation
 {
     private readonly BoundedPublicKeyValueQuery query;
     private readonly Guid probeId;
@@ -76,8 +76,8 @@ public sealed class ZillizQuerySource : ZillizOASIS, ICosmicQueryStorageProvider
         }
     }
 
-    public ProviderType QueryProviderType => Core.Enums.ProviderType.ZillizOASIS;
-    public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+    public override ProviderType QueryProviderType => Core.Enums.ProviderType.ZillizOASIS;
+    public override CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
 
     public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
     public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);
@@ -90,7 +90,7 @@ public sealed class ZillizQuerySource : ZillizOASIS, ICosmicQueryStorageProvider
         return result;
     }
 
-    public Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(CosmicQueryPlan<T> plan,
-        int maximumResults = 100, CancellationToken cancellationToken = default) where T : IHolon =>
+    public override Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(CosmicQueryPlan<T> plan,
+        int maximumResults = 100, CancellationToken cancellationToken = default) =>
         query.ExecuteAsync(plan, maximumResults, IsProviderActivated, IsVersionControlEnabled, cancellationToken);
 }

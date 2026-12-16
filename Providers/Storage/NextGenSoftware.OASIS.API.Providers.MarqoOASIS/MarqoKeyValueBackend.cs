@@ -77,12 +77,11 @@ internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
         ArgumentNullException.ThrowIfNull(value);
         var prefixes = new JsonArray();
         for (var i = key.IndexOf('/'); i >= 0; i = key.IndexOf('/', i + 1)) prefixes.Add(key[..(i + 1)]);
+        var document = new JsonObject { ["_id"] = DocumentId(key), ["k"] = key, ["v"] = value, ["p"] = prefixes, ["t"] = "oasis" };
+        foreach (var field in MarqoFilterCqlCompiler.MirrorFields(key, value)) document[field.Key] = field.Value?.DeepClone();
         var request = new JsonObject
         {
-            ["documents"] = new JsonArray(new JsonObject
-            {
-                ["_id"] = DocumentId(key), ["k"] = key, ["v"] = value, ["p"] = prefixes, ["t"] = "oasis"
-            }),
+            ["documents"] = new JsonArray(document),
             ["tensorFields"] = new JsonArray()
         };
         using var response = await _http.PostAsync($"indexes/{_index}/documents", Json(request), cancellationToken);
@@ -128,6 +127,29 @@ internal sealed class MarqoKeyValueBackend : IKeyValueBackend, IDisposable
             if (hits.Length < PageSize) break;
         }
         return keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).Distinct().OrderBy(k => k, StringComparer.Ordinal).ToArray();
+    }
+
+    /// <summary>Runs one native filter and returns every hit's key and stored record; fails past the Marqo offset limit.</summary>
+    internal async Task<IReadOnlyList<(string Key, string Value)>> SearchRecordsAsync(string filter, bool countOnly, CancellationToken cancellationToken)
+    {
+        var rows = new List<(string, string)>();
+        for (var offset = 0; ; offset += PageSize)
+        {
+            if (offset >= MaximumOffset) throw new IOException($"The filter matches more than {MaximumOffset} documents.");
+            var search = new JsonObject
+            {
+                ["q"] = "oasis", ["searchMethod"] = "LEXICAL", ["limit"] = countOnly ? 1 : PageSize, ["offset"] = offset,
+                ["searchableAttributes"] = new JsonArray("t"), ["attributesToRetrieve"] = new JsonArray("k", "v"), ["filter"] = filter
+            };
+            using var response = await _http.PostAsync($"indexes/{_index}/search", Json(search), cancellationToken);
+            var text = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode) throw new HttpRequestException($"Marqo search returned {(int)response.StatusCode}: {text}");
+            using var doc = JsonDocument.Parse(text);
+            var hits = doc.RootElement.GetProperty("hits").EnumerateArray().Select(h => (h.GetProperty("k").GetString()!, h.GetProperty("v").GetString() ?? string.Empty)).ToArray();
+            rows.AddRange(hits);
+            if (countOnly || hits.Length < PageSize) break;
+        }
+        return rows;
     }
 
     internal static string DocumentId(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))).ToLowerInvariant();
