@@ -59,7 +59,8 @@ jobs:
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: e1988b8468cd8b3da5ce99a594248a8e4129f78f
-      ONODE_CORE_SOURCE: b4a1b32e2a959ac4c340142f689101dd37c98a28
+      ONODE_CORE_SOURCE: f038e611d59bc173c962165521cdfd876fbd8f2f
+      OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - uses: actions/checkout@v7
         with:
@@ -82,6 +83,7 @@ jobs:
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STAR_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['ONODE_CORE_SOURCE'])
+          assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_API_CORE_SOURCE'])
           assert re.fullmatch(r'sha256:[a-f0-9]{64}', os.environ['WEB4_DIGEST'])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('starnet=' + os.environ['STARNET_REVISION'], file=output)
@@ -89,6 +91,7 @@ jobs:
               print('web5=' + os.environ['WEB5_OASIS_SOURCE'], file=output)
               print('star=' + os.environ['STAR_SOURCE'], file=output)
               print('onode=' + os.environ['ONODE_CORE_SOURCE'], file=output)
+              print('core=' + os.environ['OASIS_API_CORE_SOURCE'], file=output)
           PY
       - uses: actions/checkout@v7
         with:
@@ -210,6 +213,13 @@ jobs:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core
           persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/OASIS-API-Core
+          ref: ${{ steps.pins.outputs.core }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core
+          persist-credentials: false
       - name: Install locked STARNET dependencies and pinned browser engine
         working-directory: starnet-source
         env:
@@ -232,6 +242,7 @@ jobs:
         run: |
           test "$(git -C 'OASIS/STAR ODK' rev-parse HEAD)" = "$STAR_SOURCE"
           test "$(git -C 'OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core' rev-parse HEAD)" = "$ONODE_CORE_SOURCE"
+          test "$(git -C 'OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core' rev-parse HEAD)" = "$OASIS_API_CORE_SOURCE"
           dotnet publish 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI/NextGenSoftware.OASIS.STAR.WebAPI.csproj' \
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false

@@ -116,22 +116,31 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord(bool useAsync)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord(bool useAsync, bool useDna)
     {
         using var world = new World();
         var record = world.SeedStarHolon(AvatarA, "Persisted title", published: true);
+        record.Version.Should().Be(0);
         var detached = new STARHolon { Id = record.Id, Name = "Detached title", CreatedByAvatarId = AvatarB };
+        var dna = new STARNETDNA { Id = record.Id, VersionSequence = 1, CreatedByAvatarId = AvatarB };
         var attacker = world.ManagerFor(AvatarB);
-        var denied = useAsync ? await attacker.DeactivateAsync(AvatarB, detached) : attacker.Deactivate(AvatarB, detached);
+        var denied = useDna
+            ? (useAsync ? await attacker.DeactivateAsync(AvatarB, dna) : attacker.Deactivate(AvatarB, dna))
+            : (useAsync ? await attacker.DeactivateAsync(AvatarB, detached) : attacker.Deactivate(AvatarB, detached));
         denied.ErrorCode.Should().Be(STARHolonManager.PermissionDeniedErrorCode);
         world.Load(record.Id).MetaData.Should().NotContainKey("Active");
 
         var manager = world.ManagerFor(AvatarA);
-        var saved = useAsync ? await manager.DeactivateAsync(AvatarA, detached) : manager.Deactivate(AvatarA, detached);
-        saved.IsError.Should().BeFalse(saved.Message);
+        var saved = useDna
+            ? (useAsync ? await manager.DeactivateAsync(AvatarA, dna) : manager.Deactivate(AvatarA, dna))
+            : (useAsync ? await manager.DeactivateAsync(AvatarA, detached) : manager.Deactivate(AvatarA, detached));
         var stored = world.Load(record.Id);
+        stored.IsActive.Should().BeFalse(saved.Message);
+        saved.IsError.Should().BeFalse(saved.Message);
         stored.MetaData["Active"].Should().Be("0");
         stored.Name.Should().Be("Persisted title");
         stored.CreatedByAvatarId.Should().Be(AvatarA);
