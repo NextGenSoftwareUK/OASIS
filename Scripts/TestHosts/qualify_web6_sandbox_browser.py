@@ -15,6 +15,7 @@ from qualify_web4_combined_startup import configuration
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK = "web6-track10-local"
 MCP_EGRESS_NETWORK = "web6-track10-mcp-egress"
+OPENSERV_EGRESS_NETWORK = "web6-track10-openserv-egress"
 TELEGRAM_EGRESS_NETWORK = "web6-track10-telegram-egress"
 TELEGRAM_TEST_FIELDS = (
     "TRACK10_TELEGRAM_TEST_BOT_TOKEN", "TRACK10_TELEGRAM_TEST_WEBHOOK_SECRET", "TRACK10_TELEGRAM_TEST_SESSION",
@@ -179,7 +180,7 @@ def start_vllm_model(stack, volume):
 
 
 def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None,
-                  telegram_test=False):
+                  telegram_test=False, openserv_test=False):
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
@@ -207,6 +208,8 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
             config = dict(env, PORT=str(port), ASPNETCORE_URLS=f"http://+:{port}")
             if api == "web6":
                 config["WEB6_ADMIN_API_KEY"] = admin_key
+                if openserv_test:
+                    config["SERV_API_KEY"] = os.environ["TRACK10_OPENSERV_TEST_API_KEY"]
                 if telegram_test:
                     config.update(
                         TELEGRAM_BOT_TEST_MODE="true",
@@ -289,7 +292,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
     parser.add_argument("--allow-public-mcp", action="store_true", help="Prepare an egress network for the read-only public MCP case.")
-    parser.add_argument("--telegram-test", action="store_true", help="Enable only the dedicated Telegram test-server adapter.")
+    provider = parser.add_mutually_exclusive_group()
+    provider.add_argument("--openserv-test", action="store_true", help="Enable the approved nonpayment OpenServ test account.")
+    provider.add_argument("--telegram-test", action="store_true", help="Enable only the dedicated Telegram test-server adapter.")
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
     parser.add_argument("--web6-image", default="oasis-track10-web6:local")
     model = parser.add_mutually_exclusive_group()
@@ -303,6 +308,9 @@ def main():
         parser.error("supply a command to run under the fixture after --")
     if args.allow_public_mcp and not (args.prepare_ollama or args.ollama_model_volume):
         parser.error("public MCP qualification requires the isolated Ollama model")
+    if args.openserv_test and (os.environ.get("TRACK10_OPENSERV_TEST_PROVISIONED") != "1" or
+                              not os.environ.get("TRACK10_OPENSERV_TEST_API_KEY")):
+        parser.error("OpenServ qualification requires an approved nonpayment test account and test API key")
     if args.telegram_test:
         missing = [key for key in TELEGRAM_TEST_FIELDS if not os.environ.get(key)]
         if missing:
@@ -311,7 +319,7 @@ def main():
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
         admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume,
-                                  telegram_test=args.telegram_test)
+                                  telegram_test=args.telegram_test, openserv_test=args.openserv_test)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
         if args.allow_public_mcp:
@@ -320,6 +328,10 @@ def main():
         if args.telegram_test:
             prepare_temporary_egress(stack, TELEGRAM_EGRESS_NETWORK)
             test_env["TRACK10_TELEGRAM_EGRESS_NETWORK"] = TELEGRAM_EGRESS_NETWORK
+        test_env.pop("TRACK10_OPENSERV_TEST_API_KEY", None)
+        if args.openserv_test:
+            prepare_temporary_egress(stack, OPENSERV_EGRESS_NETWORK)
+            test_env["TRACK10_OPENSERV_EGRESS_NETWORK"] = OPENSERV_EGRESS_NETWORK
         if embedding_volume:
             test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
         status = subprocess.run(command, check=False, env=test_env).returncode
