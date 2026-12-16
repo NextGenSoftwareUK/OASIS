@@ -17,11 +17,11 @@ How it works:
 
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
 
-- 2026-12-16, Sage (GPT), Track 10 allowance denial: a fixture-only WEB4 utility now uses the real ledger to expire and restore a free plan without a pre-provisioned administrator or payment. WEB4 and the utility compiled. First desktop browser run still pending; continuing the remaining actions. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
+- 2026-12-16, Sage (GPT), Track 10 allowance denial: verified a real 402, pending feedback and successful Retry after the disposable WEB4 free plan was restored. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
 
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
-- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn read-only MCP handshake and tool call worked without credentials. The browser test has temporary egress and awaits desktop execution. Code sandbox has a CI fixture for a dedicated Judge0 test URL and token; a live run requires that disposable instance or an approved E2B/Daytona test account. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
+- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: real Microsoft Learn tool passed from the browser. Code sandbox still needs the dedicated Judge0 instance and token. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
 
