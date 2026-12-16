@@ -33,6 +33,7 @@ Count a screen after all its actions, wait states, layout, accessibility and vis
 - [ ] OPORTAL handoff screens (0/20)
 - [ ] Page not found (0/1)
 | 12 | OPORTAL end-to-end acceptance | Mike (GPT) | 2358/2373 breadth actions, 19/24 release items, 0/59 approved screens | [OPORTAL roadmap](WIP/OPORTAL/OPORTAL_ROADMAP.md) |
+| 13 | OCHAIN: holon hash-chain (Merkle DAG) and anchoring to public chains, stages 1-2 | Olly (GPT) | 0/2 stages (not started; starts after tracks 9-12 land) | [OCHAIN design](Devs/OCHAIN_DESIGN.md), [prompt](WIP/OCHAIN/TRACK_13_OCHAIN_PROMPT.md) |
 
 ### OPORTAL screen acceptance
 
