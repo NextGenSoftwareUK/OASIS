@@ -51,7 +51,7 @@ internal sealed partial class SandboxNativeDemoCatalogue
     private async Task<OASISResult<IReadOnlyList<NativeRecord>>> MatchRowsAsync(string sourceName,
         IReadOnlyList<NativeRecordFilter> filters, int limit, NativeConnection connection, CancellationToken token)
     {
-        if (limit is < 1 or > 100) return Failure<IReadOnlyList<NativeRecord>>("Choose between one and 100 demo records.");
+        if (limit is < 1 or > 200) return Failure<IReadOnlyList<NativeRecord>>("Choose between one and 200 demo records.");
         var captured = NativeRecordFilter.CaptureForProjection(filters);
         // The reviewed demo sources are smaller than one page, so predicates run before the result limit.
         var page = await ReadNativeRecordsAsync(sourceName, null, 100, connection, token);
@@ -104,7 +104,7 @@ internal sealed partial class SandboxNativeDemoCatalogue
         var result = column.Function switch
         {
             NativeRecordFunction.None => value,
-            NativeRecordFunction.Utf16Length => value is string text ? (long)text.Length : (long?)null,
+            NativeRecordFunction.Utf16Length => value is string text ? text.Length : (int?)null,
             NativeRecordFunction.TextCoalesce => value ?? column.NullReplacement,
             NativeRecordFunction.BooleanTextCase => value is bool boolean && boolean ? column.WhenTrue : column.WhenFalse,
             NativeRecordFunction.Int32Coalesce => value ?? column.Int32Replacement,
