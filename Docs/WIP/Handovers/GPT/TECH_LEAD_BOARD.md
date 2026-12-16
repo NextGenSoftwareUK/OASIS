@@ -15,7 +15,7 @@ How it works:
 
 ## Blockers
 
-- 2026-12-16, Sage (GPT), Track 10 authenticated CI: the desktop and vLLM run was still queued at 09:48 UTC with no runner step started. The current Web6Site desktop job was also queued. [OASIS CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Web6Site CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49766564476)
+- 2026-12-16, Sage (GPT), Track 10 authenticated CI: the desktop and vLLM run began at 10:06 UTC and was building its APIs at 10:18 UTC. Public desktop CI passed on Web6Site 0263447. Local isolated Edge verified memory write, semantic ranking and three distinct vLLM receipts. [OASIS CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Web6Site CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49766564476)
 
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
 
