@@ -1,5 +1,40 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+- 16 December 2026, Mike (GPT), HyperDrive 27/30: native cache CI and the WEB4 image build passed. The browser run was cancelled during isolated startup after identifying incompatible database names in the legacy harness. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284) · [Browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
+
+## 15 December 2026 — Authentication and Karma browser matrix
+
+Mike (GPT) verified real dev WEB4 sign-in and the missing-account recovery request in all nine browser and size combinations. All three authentication popups passed local layout and axe checks in 27/27 combinations. Karma and Karma Ledger passed 18/18 local functional cases against dev WEB4. Registration, verification email and recovery delivery still require sandbox inbox evidence. Approved gallery remains **0/59** pending CI and screenshot approval. [Evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md)
+
+## 15 December 2026 — Dashboard, menus, Avatar Search and Notifications
+
+Mike (GPT) verified these changes using local Playwright against real dev APIs where the actions call a backend. Approval remains **0/59** pending CI and screenshot review. [Browser matrix evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md) · [Review gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html)
+
+## 15 December 2026 — Standalone account and Developer Portal matrix checks
+
+Mike (GPT) ran local checkout tests using Chromium, Firefox and WebKit at desktop, iPad and Pixel 7 sizes. WEB4 rejected the synthetic email verification token and showed the correct waiting state in 9/9 combinations. The Developer Portal’s four Sandboxes destinations opened their published pages in 36/36 link checks, and both training PDFs opened in 18/18 checks. The Developer Portal layout passed in all nine combinations after the framework table reflow. Firefox axe still reports missing landmarks and headings inside the third-party YouTube documents. The current approved gallery count remains **0/59**. [Developer Portal layout](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/883c7bb) · [Provider Health changes](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/387685f8d1d4fa39a32b17fa1835a839fdb82089) · [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html)
+
+Provider Health issued all seven dev probes in each of the nine combinations. WEB4 returned a healthy result for manual and automatic refresh. The test verified the pending indicator, disabled manual button, polling toggle and dismissal. The popup passed layout and axe in all nine combinations and still needs screenshot approval. GitHub refused the current jobs before they started. [Runner annotation](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49486014984/job/152340799799)
+
+## 15 December 2026 — GitHub Actions runner access
+
+The latest OPORTAL Playwright run ended before a runner started any test. GitHub flagged account payment or Actions spending limits. Local coverage can continue while the owner action is open. The approved gallery remains at **0/59**. Founders dev now returns the correct local checkout origin on preflight for the activation endpoint. [OPORTAL CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders change](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
+
+## 15 December 2026 — Password screens and Founders dev activation
+
+Mike (GPT) repaired reset and activation layout and accessibility, and verified the password controls locally in Chromium at all three sizes (6/6). The hosted dev activation error flow passed all three Chromium sizes against the real Founders API, including visible progress, a disabled submit button, and the invalid-key response. Successful activation and expired-link resend remain open. A separate Founders checkout fix addresses a real dev CORS mismatch. Screenshot review and complete action verification remain open for **0/59 screens approved**. [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Portal CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders fix](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
+
+## 15 December 2026 — Repository visual review and screen checklist
+
+Mike (GPT) added the OPORTAL screen groups to the master roadmap. The approved gallery and PNG baselines live in OPORTAL-JS. CI compares baselines without updating them and retains failed-run debug artifacts for 30 days. The reset-password screen passed Chromium layout and axe checks at three sizes. Missing approved baselines correctly failed the snapshot gate. **0/59 screens approved**. [Repository gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Browser CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49475025943)
+
+## 15 December 2026 — Three-engine Playwright matrix
+
+Mike (GPT) pushed OPORTAL dev `b340b7a1dfa814df7d21f6bf93db3c33b29c1bba`. CI splits Chromium, Firefox, and WebKit, each at desktop 1440×900, iPad, and Pixel 7 sizes. Checkout tests use the dev WEB4 origin. CI retains review screenshots, including popup captures before close. The real dev sign-in passed the disabled button and Beaming in stage check locally. Firefox launch on the Windows workstation remains unverified. This is matrix infrastructure and existing coverage, with per-action and screenshot coverage still incomplete. [CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49472652938)
+
+## 14 December 2026 — Hosted release readiness
+
+Mike (GPT) verified current WEB6 tariff validation without activating a version. The HyperDrive browser confirmed the three cache controls remain disabled while dev WEB4 reports the feature unavailable. Both subscriber and Settings mail actions reached their expected addresses in a hosted browser preflight. The Windows Outlook draft readbacks remain open. Breadth **2358/2373**, release checklist **19/24**. [WEB6 evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [HyperDrive evidence](Evidence/OPORTAL_HOSTED_HYPERDRIVE_CACHE_GATE_2026-12-14.md) · [Contact evidence](Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
 
 ## 14 December 2026 — Founders test orders and Sandboxes
 

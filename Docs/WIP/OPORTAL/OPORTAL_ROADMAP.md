@@ -1,6 +1,6 @@
 # OPORTAL roadmap
 
-Updated 2026-12-06. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](OPORTAL_STATUS_HISTORY.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
+Updated 2026-12-14. Product changes land in OPORTAL dev. This checklist summarizes the order of work. [Current evidence](OPORTAL_STATUS_HISTORY.md), [active claims](https://github.com/NextGenSoftwareUK/OASIS/blob/claims/Docs/WIP/Release%20and%20Status/WORK-CLAIMS.md) and [owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) remain authoritative for their details.
 
 ## Agent handoff
 
@@ -8,6 +8,24 @@ Updated 2026-12-06. Product changes land in OPORTAL dev. This checklist summariz
 - Use OPORTAL dev for portal product changes and a scoped OASIS task branch for verification. Check existing worktree ownership before edits and keep the shared checkouts intact. Reuse accepted evidence and exercise only the changed journey.
 - Keep isolated, hosted and device results distinct. Use the actual APIs and shipping clients in owned fixtures. Preserve paused shared workers, avoid shared Atlas diagnostics and do not initiate real payments.
 - Record verified progress and cleanup in the evidence files, and keep requests requiring David in the single owner-actions document.
+
+## Visual and interaction acceptance
+
+Finish each stage across the whole portal before beginning the next.
+
+1. Verify every action end to end against the real dev APIs and fix failures. Record action coverage independently of screenshot approval.
+2. Review and fix general UI/UX across the portal.
+3. Verify desktop, tablet, and phone layouts across the portal.
+4. Complete cross-browser verification and publish approved screenshots.
+
+Count a screen after all its actions and pending states pass against real dev services, the layout and axe checks pass in all nine browser and viewport combinations, and it appears in the approved repo gallery.
+
+- [ ] Standalone pages and training pages — **0/11 screens**.
+- [ ] Portal shell, dashboard, notifications and both menus — **0/5 screens**.
+- [ ] Beam In, Sign Up, Forgot and Reset popups — **0/4 screens**.
+- [ ] Feature popups — **0/39 screens**.
+
+[Repository gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49475025943)
 
 ## Breadth acceptance inventory
 
@@ -23,7 +41,7 @@ The three private repository cards are temporarily hidden and excluded from the 
 
 [Hosted GitHub resources](Evidence/OPORTAL_HOSTED_PUBLIC_GITHUB_RESOURCES_2026-12-06.md) lists the exact documentation and source destinations verified in CI.
 
-The Developer Portal is **1154/1160** and Subscription is **61/66**. Their remaining actions are listed individually in the evidence. [Developer controls](Evidence/OPORTAL_DEVELOPER_REMAINING_RESOURCE_AUDIT_2026-12-06.md) [Subscriber controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
+Developer Portal is **1164/1164**, including four hosted Sandboxes links. The earlier Developer Portal gaps were closed by the [companion browser checks](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md) and [desktop Contact check](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md). Subscription is **61/66**. [Outstanding Subscription controls](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md)
 
 ### Remaining breadth checks
 
@@ -36,7 +54,6 @@ The Developer Portal is **1154/1160** and Subscription is **61/66**. Their remai
 | Settings | 1 | Contact Support desktop draft |
 | Subscription Admin | 2 | Pricing publication and activation passed in scoped isolated Mongo CI. Hosted verification needs the Mongo admission failure resolved. [Scoped integration CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/48965055870) |
 | Subscription | 5 | View and retry a personal and an app-owned Stripe Sandbox overage invoice, plus the Enterprise Contact Sales desktop draft. [Control evidence](Evidence/OPORTAL_SUBSCRIBER_REMAINING_CONTROLS_2026-12-06.md) |
-| Developer Portal Sandboxes | 4/4 | WEB4 Sandbox · WEB6 Sandbox · HoloNET Sandbox · STARNET Store. [Hosted evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md) |
 | **Total** | **15** | [Owner actions](../Release%20and%20Status/ACTIONS-FOR-DAVID.md) |
 
 Earlier scoped
@@ -122,6 +139,7 @@ The release checklist below remains **19/24**.
 | `assets/components/modals/wallet.html` | 23/23 | Open wallet · ✕ · My Wallets · Portfolio · Transfer · Wallet Networks · ↻ · Set as default Solana wallet · Create Solana Wallet · input Recipient wallet address… · input 0.00 · select wallet-from-wallet · input Optional memo… · Send SOL · Read wallet list · Select wallet · Confirm SOL transfer · Read balance · View transactions · Dismiss by Escape · Copy wallet address · Load older transactions · Show more tokens |
 | Deep links | 48/48 | `/avatar` · `/wallet` · `/nft` · `/karma` · `/messages` · `/search` · `/settings` · `/map` · `/data` · `/hyperdrive` · `/onet` · `/onode` · `/developer` · `/devportal` · `/subscription` · `/admin` · `/oapps` · `/quests` · `/missions` · `/provider-migration` · `/ai` · `/eggs` · `/files` · `/competition` · `/clan` · `/gifts` · `/games` · `/inventory` · `/celestial-map` · `/social-graph` · `/oapp-map` · `/karma-ledger` · `/chain-explorer` · `/holon-designer` · `/holon-diff` · `/oapp-launcher` · `/activity-feed` · `/holon-browser` · `/global-search` · `/provider-health` · `/beamin` · `/signin` · `/login` · `/signup` · `/forgot` · `/reset` · `/avatar-popup` · `/provider-benchmark` |
 | Shared portal controls | 7/7 | Open and close account menu · Open and close mobile navigation · Dismiss signed-in Usage warning · Close by Escape · Close by backdrop · Browser Back · Browser Forward |
+| Developer Portal Sandboxes | 4/4 | WEB4 Sandbox · WEB6 Sandbox · HoloNET Sandbox · STARNET Store. [Hosted evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md) |
 | **Total** | **2358/2373** | |
 
 [Native ONET peers and ONODE panels](Evidence/OPORTAL_ISOLATED_ONET_PEERS_AND_ONODE_PANELS_2026-12-06.md) cover signed broadcast, peer connection changes and the API-managed panels.
