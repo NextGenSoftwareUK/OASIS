@@ -15,7 +15,7 @@ How it works:
 
 ## Blockers
 
-- 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the startup harness overrides the DNA database name and generates separate accounting and outbox databases; HyperDrive cancellation requested and catalogue dispatch held pending a compliant fixture. Moved on to review the scoped hosted deployment changes.
+- 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
 
 - 2026-12-16, Sage (GPT), Track 10 allowance denial: a fixture-only WEB4 utility now uses the real ledger to expire and restore a free plan without a pre-provisioned administrator or payment. WEB4 and the utility compiled. First desktop browser run still pending; continuing the remaining actions. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
