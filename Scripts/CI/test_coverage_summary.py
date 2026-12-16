@@ -1,4 +1,6 @@
 """Tests for coverage_summary.py on real Cobertura-shaped reports written to a temporary directory."""
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -27,6 +29,11 @@ class CoverageSummary(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
+        # main() prints "COVERAGE DROP" lines for the drops these tests provoke on purpose; keep them out of the CI log
+        # so a deliberate failure is never mistaken for a real coverage drop.
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
 
     def write(self, name, **values):
         path = os.path.join(self.dir.name, name, 'coverage.cobertura.xml')
