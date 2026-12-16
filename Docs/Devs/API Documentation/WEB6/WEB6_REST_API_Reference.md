@@ -203,7 +203,7 @@ Generate float embeddings for one or more texts.
 }
 ```
 
-**`provider` values:** `auto`, `openai` (text-embedding-3-small), `cohere` (embed-english-v3.0), `huggingface` (all-MiniLM-L6-v2)
+**Common `provider` values:** `auto`, `openai` (text-embedding-3-small), `cohere` (embed-english-v3.0), and `vllm` (a configured, priced pooling model). Set `VLLM_EMBEDDING_MODEL` on WEB6 to select that model automatically.
 
 **Response:**
 ```json
@@ -749,7 +749,7 @@ Semantic search over all memory items in a holon. The query is embedded once wit
 |---|---|---|---|
 | `q` | string | required | Search query |
 | `topK` | int | 5 | Max results to return |
-| `provider` | string | `auto` | Embedding provider (`auto`/`openai`/`cohere`/`huggingface`) |
+| `provider` | string | `auto` | Configured embedding provider, such as `auto`, `openai`, `cohere`, or `vllm` |
 
 Both endpoints return the same shape.
 

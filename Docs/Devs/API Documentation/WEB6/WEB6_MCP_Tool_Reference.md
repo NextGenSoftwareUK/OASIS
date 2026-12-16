@@ -622,7 +622,7 @@ Semantic search over all memory items in a holon. Embeds the query once and rank
 | `holonId` | string | required | Holon to search |
 | `query` | string | required | Natural language query |
 | `topK` | int | 5 | Maximum results |
-| `embeddingProvider` | string | `"auto"` | `auto`/`openai`/`cohere`/`huggingface` |
+| `embeddingProvider` | string | `"auto"` | Configured embedding provider, such as `auto`, `openai`, `cohere`, or `vllm` |
 | `avatarId` | string | — | Optional |
 
 **Returns:** Array of `{ item, score }` ranked by cosine similarity (keyword overlap fallback when no embeddings stored).

@@ -197,9 +197,10 @@ Accepts `AudioBytes` (base64) or `AudioUrl`.
 | Nvidia NIM | nv-embedqa-e5-v5 | `NVIDIA_API_KEY` |
 | Together AI | m2-bert-80M-8k-retrieval | `TOGETHER_API_KEY` |
 | DeepInfra | BAAI/bge-m3 | `DEEPINFRA_API_KEY` |
+| vLLM | Configured pooling model | `VLLM_BASE_URL`, `VLLM_EMBEDDING_MODEL`, optional `VLLM_API_KEY` |
 
 **Endpoint:** `POST /v1/embed`  
-Auto-selects first configured provider.
+Automatic embedding selection prefers vLLM when `VLLM_EMBEDDING_MODEL` is configured. Publish a WEB6 rate for the exact served model name. WEB6 settles each call against the vLLM response ID and measured token usage.
 
 ---
 

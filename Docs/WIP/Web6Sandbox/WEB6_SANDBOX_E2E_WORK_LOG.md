@@ -43,14 +43,14 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Screen | Done/total | Remaining acceptance |
 | --- | --- | --- |
 | Header and sign-in | 0/1 | Isolated authentication, all-engine layout and approved screenshots |
-| Agent Chat | 0/1 | Streaming, agent tools and feedback against isolated Development, all-engine layout and approved screenshots |
+| Agent Chat | 0/1 | Isolated streaming and memory tool passed. Microsoft Learn accepted the MCP handshake and a public documentation search without credentials. Temporary egress and the browser test are wired. The first browser MCP run and positive code sandbox remain pending. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Channels | 0/1 | Grant creation and fresh-avatar bindings read passed. Local MongoDB verified a wrong-channel submission leaves the code usable and successful redemption consumes it. Live test transport, populated bindings, and final review are pending. [WEB6 regression](https://github.com/NextGenSoftwareUK/OASIS-WEB6/commit/f422eacc04b4ca2abbf4a9fe00b64dec3f74fbb0) · [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Schedules | 0/1 | Grant lifecycle, scheduling, run history and cleanup, all-engine layout and approved screenshots |
 | vs Router and Hermes | 0/1 | All-engine layout, link verification and approved screenshots |
 | Platform | 0/1 | Authenticated readiness and usage, all-engine layout and approved screenshots |
 | BRAID | 0/1 | Exact graph application proof, all-engine layout and approved screenshots |
 | FAHRN + OpenServ | 0/1 | Desktop CI passed 8 signed-in and 20 model-backed tests. Parallel failed when a saved schema graph replaced the requested calculation. WEB6 now executes the task, with the graph as optional context, and returns the highest-ranked completed answer. Focused FAHRN tests 23/23; browser regression pending. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
-| Memory Hierarchy | 0/1 | Live memory readback, search, permitted propagation and cleanup, all-engine layout and approved screenshots |
+| Memory Hierarchy | 0/1 | Holon creation, private readback and permitted propagation passed. The pinned vLLM fixture and zero-price catalogue version are ready for desktop memory write and semantic search with two distinct settled receipts. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Cost Comparison | 0/1 | All-engine calculator and layout coverage and approved screenshots |
 | npm Usage | 0/1 | Run the displayed examples against isolated Development, all-engine layout and approved screenshots |
 

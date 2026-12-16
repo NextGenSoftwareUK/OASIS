@@ -1372,9 +1372,10 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/embed",
+            "description": "Generate metered embeddings. Use auto or select a configured provider such as vllm with a published rate for the exact served model.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"texts\": [\"The team meets on Thursday.\"],\n  \"provider\": \"auto\",\n  \"model\": \"auto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

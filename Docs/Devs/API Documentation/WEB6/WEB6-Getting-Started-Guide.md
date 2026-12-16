@@ -423,7 +423,7 @@ Authorization: Bearer <your-oasis-avatar-key>
 }
 ```
 
-Providers: `"openai"`, `"cohere"`, `"huggingface"`, or `"auto"`.
+Use a configured provider such as `"openai"`, `"cohere"`, or `"vllm"`, or let WEB6 select with `"auto"`. Self-hosted vLLM requires a served pooling model and a published price for that exact model.
 
 Semantic caching is on by default. Requests with ≥95% cosine similarity to a cached prompt return instantly at **zero provider cost**. Especially effective for repeated document Q&A and classification pipelines.
 
