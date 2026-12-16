@@ -15,6 +15,7 @@ from qualify_web4_combined_startup import configuration
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK = "web6-track10-local"
 MCP_EGRESS_NETWORK = "web6-track10-mcp-egress"
+JUDGE0_EGRESS_NETWORK = "web6-track10-judge0-egress"
 OPENSERV_EGRESS_NETWORK = "web6-track10-openserv-egress"
 TELEGRAM_EGRESS_NETWORK = "web6-track10-telegram-egress"
 TELEGRAM_TEST_FIELDS = (
@@ -180,7 +181,7 @@ def start_vllm_model(stack, volume):
 
 
 def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None,
-                  telegram_test=False, openserv_test=False):
+                  telegram_test=False, openserv_test=False, judge0_test=False):
     docker("network", "create", "--internal", NETWORK)
     stack.callback(discard, "network", "rm", NETWORK)
     docker(
@@ -208,6 +209,11 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
             config = dict(env, PORT=str(port), ASPNETCORE_URLS=f"http://+:{port}")
             if api == "web6":
                 config["WEB6_ADMIN_API_KEY"] = admin_key
+                if judge0_test:
+                    config.update(
+                        JUDGE0_BASE_URL=os.environ["TRACK10_JUDGE0_TEST_URL"],
+                        JUDGE0_AUTH_TOKEN=os.environ["TRACK10_JUDGE0_TEST_TOKEN"],
+                    )
                 if openserv_test:
                     config["SERV_API_KEY"] = os.environ["TRACK10_OPENSERV_TEST_API_KEY"]
                 if telegram_test:
@@ -293,6 +299,7 @@ def main():
     parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
     parser.add_argument("--allow-public-mcp", action="store_true", help="Prepare an egress network for the read-only public MCP case.")
     provider = parser.add_mutually_exclusive_group()
+    provider.add_argument("--judge0-test", action="store_true", help="Use the approved dedicated Judge0 test instance.")
     provider.add_argument("--openserv-test", action="store_true", help="Enable the approved nonpayment OpenServ test account.")
     provider.add_argument("--telegram-test", action="store_true", help="Enable only the dedicated Telegram test-server adapter.")
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
@@ -308,6 +315,23 @@ def main():
         parser.error("supply a command to run under the fixture after --")
     if args.allow_public_mcp and not (args.prepare_ollama or args.ollama_model_volume):
         parser.error("public MCP qualification requires the isolated Ollama model")
+    if args.judge0_test:
+        from urllib.parse import urlsplit
+        target = os.environ.get("TRACK10_JUDGE0_TEST_URL", "")
+        token = os.environ.get("TRACK10_JUDGE0_TEST_TOKEN", "")
+        try:
+            endpoint = urlsplit(target)
+            valid_endpoint = (endpoint.scheme == "https" and endpoint.hostname and
+                              endpoint.username is None and endpoint.password is None and
+                              not endpoint.query and not endpoint.fragment and endpoint.path in ("", "/") and
+                              endpoint.port in (None, 443) and all(not char.isspace() for char in target))
+        except ValueError:
+            valid_endpoint = False
+        if (not valid_endpoint or not token or any(char.isspace() for char in token) or
+                os.environ.get("TRACK10_JUDGE0_TEST_PROVISIONED") != "1"):
+            parser.error("Judge0 qualification requires approval, a dedicated HTTPS test origin, and its test token")
+        if not (args.prepare_ollama or args.ollama_model_volume):
+            parser.error("Judge0 qualification requires the isolated Ollama model")
     if args.openserv_test and (os.environ.get("TRACK10_OPENSERV_TEST_PROVISIONED") != "1" or
                               not os.environ.get("TRACK10_OPENSERV_TEST_API_KEY")):
         parser.error("OpenServ qualification requires an approved nonpayment test account and test API key")
@@ -319,7 +343,7 @@ def main():
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
         admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume,
-                                  telegram_test=args.telegram_test, openserv_test=args.openserv_test)
+                                  telegram_test=args.telegram_test, openserv_test=args.openserv_test, judge0_test=args.judge0_test)
         print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
         test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
         if args.allow_public_mcp:
@@ -332,6 +356,10 @@ def main():
         if args.openserv_test:
             prepare_temporary_egress(stack, OPENSERV_EGRESS_NETWORK)
             test_env["TRACK10_OPENSERV_EGRESS_NETWORK"] = OPENSERV_EGRESS_NETWORK
+        test_env.pop("TRACK10_JUDGE0_TEST_TOKEN", None)
+        if args.judge0_test:
+            prepare_temporary_egress(stack, JUDGE0_EGRESS_NETWORK)
+            test_env["TRACK10_JUDGE0_EGRESS_NETWORK"] = JUDGE0_EGRESS_NETWORK
         if embedding_volume:
             test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
         status = subprocess.run(command, check=False, env=test_env).returncode
