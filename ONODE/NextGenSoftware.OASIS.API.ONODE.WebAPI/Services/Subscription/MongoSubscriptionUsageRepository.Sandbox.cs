@@ -13,11 +13,7 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
 {
     public Task CreateSandboxSubscriptionAsync(string avatarId, DateTime createdUtc, DateTime expiresUtc, CancellationToken token)
     {
-        if (!Guid.TryParseExact(avatarId, "D", out var id) || id == Guid.Empty ||
-            createdUtc.Kind != DateTimeKind.Utc || expiresUtc.Kind != DateTimeKind.Utc ||
-            createdUtc.Ticks % TimeSpan.TicksPerMillisecond != 0 || expiresUtc.Ticks % TimeSpan.TicksPerMillisecond != 0 ||
-            createdUtc > _time.GetUtcNow().UtcDateTime || expiresUtc <= createdUtc || expiresUtc <= _time.GetUtcNow().UtcDateTime)
-            throw new ArgumentException("A canonical demo identity and an unexpired UTC lifetime are required.");
+        SandboxSubscriptionRules.ValidateIssuance(avatarId, createdUtc, expiresUtc, _time.GetUtcNow().UtcDateTime);
 
         return TransactAsync(async (session, ct) => {
             await EnsureOpeningBalanceAsync(session, ct);
