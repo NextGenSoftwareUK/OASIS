@@ -49,6 +49,7 @@
   <ItemGroup><Compile Include="../../Scripts/TestHosts/Fixtures/CosmicOperationInventoryProbe.cs" Link="Fixtures/CosmicOperationInventoryProbe.cs" /></ItemGroup>
   <ItemGroup Condition="'$(SandboxAccountingNativeTests)' == 'true'">
     <ProjectReference Include="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" />
+    <Compile Remove="../../ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/HyperDrive/CosmicHolonReplicationEndpoints.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(SandboxAccountingNativeTests)' != 'true'">
     <Compile Remove="SandboxAccountingHolonMongoTests.cs" />
