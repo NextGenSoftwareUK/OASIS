@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: d9835b2bfe9baf79feb80efab26b198c89f3741d
+          ref: 8d616915f95ff1e4b9b1aa661a71abb5602d8785
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
