@@ -46,9 +46,12 @@ function browserProjects() {
     ['desktop', 'tablet', 'phone'].map((viewport) => engine + '-' + viewport)).sort();
 }
 
-function verifyBrowserReport(report, requiredScreens, project) {
+function verifyBrowserReport(report, requiredScreens, project, functionalOnly = false) {
   const available = browserProjects();
   if (project && !available.includes(project)) throw new Error('Unknown STARNET browser project.');
+  if (functionalOnly && project !== 'chromium-desktop') {
+    throw new Error('The functional pass requires the Chromium desktop project.');
+  }
   const projects = project ? [project] : available;
   if (!requiredScreens.size) throw new Error('Required STARNET screenshot inventory is empty.');
   const capturedScreens = new Map(projects.map((project) => [project, new Set()]));
@@ -84,6 +87,7 @@ function verifyBrowserReport(report, requiredScreens, project) {
   if (!checks || checks !== report.stats.expected) {
     throw new Error('The STARNET browser report does not account for all passing executions.');
   }
+  if (functionalOnly) return checks;
   const missing = projects.flatMap((project) => {
     const screens = [...requiredScreens].filter((screen) => !capturedScreens.get(project).has(screen));
     return screens.length ? [{ project, screens }] : [];
@@ -140,7 +144,8 @@ async function main() {
     stage = 'verify full STARNET Playwright execution';
     const reportPath = path.join(checkout, 'tests', 'e2e', 'test-results', 'report.json');
     const { requiredScreens } = require(path.resolve(checkout, 'tests', 'e2e', 'review-inventory.cjs'));
-    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project);
+    const functionalOnly = process.env.STARNET_FUNCTIONAL_ONLY === '1';
+    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project, functionalOnly);
     console.log(`Verified ${checks} passing STARNET browser executions for ${project || 'all nine projects'}.`);
   }
 }

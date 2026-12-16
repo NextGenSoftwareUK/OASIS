@@ -8,6 +8,7 @@ on:
       - Scripts/TestHosts/qualify_web4_full_package.py
       - Scripts/TestHosts/qualify_web4_combined_startup.py
       - Scripts/TestHosts/Fixtures/starnet-checks.cjs
+      - Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
   workflow_dispatch:
     inputs:
@@ -42,7 +43,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '3755ab28e3ef7bbfec634fdf3af8aad97a619580' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'c3603903d66ad820ab442b489d4006cb7a27e56b' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -166,6 +167,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test the functional and visual report gates
+        run: node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
