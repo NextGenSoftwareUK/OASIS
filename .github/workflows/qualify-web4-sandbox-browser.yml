@@ -24,6 +24,9 @@ on:
       ask_web6_digest:
         description: Immutable WEB6 image digest for browser matrix Ask acceptance
         type: string
+      ask_web6_source:
+        description: Exact commit SHA of the CI-built WEB6 Ask image when a digest is not supplied
+        type: string
       routing_store:
         description: Additional writable store for the isolated core browser cohort
         default: none
@@ -168,12 +171,13 @@ jobs:
           MATRIX_API_SOURCE: ${{ inputs.api_source }}
           MATRIX_SITE_SOURCE: ${{ inputs.routing_site_source }}
           MATRIX_WEB6_DIGEST: ${{ inputs.ask_web6_digest }}
+          MATRIX_WEB6_SOURCE: ${{ inputs.ask_web6_source }}
           MATRIX_ROUTING_ASK: ${{ inputs.routing_ask }}
         run: |
           [[ "$MATRIX_API_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           [[ "$MATRIX_SITE_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$MATRIX_ROUTING_ASK" == true ]]; then
-            [[ "$MATRIX_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+            [[ "$MATRIX_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ || "$MATRIX_WEB6_SOURCE" =~ ^[0-9a-f]{40}$ ]]
           fi
       - name: Validate reviewed native API source
         if: matrix.candidate == 'orion-settlements' || matrix.candidate == 'zksync-os' || matrix.candidate == 'infura-community' || matrix.candidate == 'mapbox-export' || matrix.candidate == 'connext-direct'
@@ -191,6 +195,7 @@ jobs:
           ROUTING_COPY: ${{ inputs.routing_copy && 'true' || 'false' }}
           ROUTING_ASK: ${{ inputs.routing_ask && 'true' || 'false' }}
           NATIVE_ASK_WEB6_DIGEST: ${{ inputs.ask_web6_digest }}
+          NATIVE_ASK_WEB6_SOURCE: ${{ inputs.ask_web6_source }}
           ROUTING_UI_MATRIX: ${{ inputs.ui_matrix }}
         run: |
           set -euo pipefail
@@ -199,7 +204,7 @@ jobs:
             case "$ROUTING_SCENARIO" in
               mapbox-export|infura-community|orion-settlements|zksync-os|connext-direct)
                 [[ "$ROUTING_UI_MATRIX" == true && "$ROUTING_COPY" == true && "$NATIVE_SQL" == true ]]
-                [[ "$NATIVE_ASK_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+                [[ "$NATIVE_ASK_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ || "$NATIVE_ASK_WEB6_SOURCE" =~ ^[0-9a-f]{40}$ ]]
                 ;;
               postgres-search-federation|core-stores)
                 [[ "$ROUTING_COPY" == false ]]
@@ -262,7 +267,19 @@ jobs:
         if: inputs.routing_ask
         env:
           ASK_WEB6_DIGEST: ${{ inputs.ask_web6_digest }}
+          ASK_WEB6_SOURCE: ${{ inputs.ask_web6_source }}
         run: |
+          set -euo pipefail
+          if [[ -n "$ASK_WEB6_SOURCE" ]]; then
+            [[ "$ASK_WEB6_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+            image="ghcr.io/nextgensoftwareuk/oasis-web6-places-ci:$ASK_WEB6_SOURCE"
+            resolved="$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !seen++ { print $2 }')"
+            [[ "$resolved" =~ ^sha256:[0-9a-f]{64}$ ]]
+            if [[ -n "$ASK_WEB6_DIGEST" ]]; then
+              [[ "$ASK_WEB6_DIGEST" == "$resolved" ]]
+            fi
+            ASK_WEB6_DIGEST="$resolved"
+          fi
           [[ "$ASK_WEB6_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           printf 'OASIS_SANDBOX_ASK_WEB6_DIGEST=%s\n' "$ASK_WEB6_DIGEST" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v4
