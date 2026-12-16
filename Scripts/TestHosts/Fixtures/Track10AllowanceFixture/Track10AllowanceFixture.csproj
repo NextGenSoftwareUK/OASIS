@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="$(Web4FixtureAssemblies)/NextGenSoftware.OASIS.API.ONODE.WebAPI.dll" Private="false" />
+    <Reference Include="$(Web4FixtureAssemblies)/MongoDB.Driver.dll" Private="false" />
+  </ItemGroup>
+</Project>

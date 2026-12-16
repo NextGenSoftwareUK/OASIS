@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: 5ada15579881ffda3c70974da111a7929cdbe252
+          ref: 6f2179ad8124839964f9e4c7d1e27e1a4f26e656
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -76,7 +76,7 @@ jobs:
           full = os.environ['FULL_BROWSER_MATRIX'] == 'true'
           expected_projects = {f'{engine}-{size}' for engine in engines for size in sizes} if full else {'chromium-desktop'}
           assert expected_projects <= {p['name'] for p in report['config']['projects']}
-          assert stats['expected'] == 8 * len(expected_projects) and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
+          assert stats['expected'] == 9 * len(expected_projects) and all(stats[k] == 0 for k in ('unexpected', 'skipped', 'flaky')), stats
           print(f"Authenticated WEB6 browser checks passed: {stats['expected']} across {len(expected_projects)} browser projects.")
           PY
       - name: Run offline-model BRAID and published npm examples

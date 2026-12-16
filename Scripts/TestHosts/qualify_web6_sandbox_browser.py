@@ -153,6 +153,8 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
             config = dict(env, PORT=str(port), ASPNETCORE_URLS=f"http://+:{port}")
             if api == "web6":
                 config["WEB6_ADMIN_API_KEY"] = admin_key
+            else:
+                config["TRACK10_DISPOSABLE_FIXTURE"] = "true"
             env_file.write_text("".join(f"{key}={value}\n" for key, value in config.items()), encoding="utf-8")
             docker("run", "-d", "--name", name, "--network", f"container:{MONGO}",
                    "--env-file", str(env_file), image)

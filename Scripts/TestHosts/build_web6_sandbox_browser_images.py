@@ -45,6 +45,17 @@ def local_build(api, scratch):
     local_source, substitutions = CLONE_STEP.subn("", text)
     if substitutions != 1:
         raise RuntimeError(f"Expected one authenticated clone step in {dockerfile.name}.")
+    if api == "web4":
+        anchor = "RUN test -f /app/publish/DNA/STAR_DNA.json"
+        if local_source.count(anchor) != 1:
+            raise RuntimeError("Expected one WEB4 publish marker for the disposable allowance fixture.")
+        fixture = (
+            "RUN dotnet build /src/Scripts/TestHosts/Fixtures/Track10AllowanceFixture/Track10AllowanceFixture.csproj "
+            "-c Release -o /tmp/track10-allowance -p:Web4FixtureAssemblies=/app/publish "
+            "-p:ImportDirectoryBuildProps=false -p:ImportDirectoryBuildTargets=false \\\n"
+            "    && cp /tmp/track10-allowance/Track10AllowanceFixture.dll /app/publish/\n"
+        )
+        local_source = local_source.replace(anchor, fixture + anchor)
     local_file = scratch / dockerfile.name
     local_file.write_text(local_source, encoding="utf-8")
     args = ["docker", "build", "-f", str(local_file), "-t", f"oasis-track10-{api}:local"]
