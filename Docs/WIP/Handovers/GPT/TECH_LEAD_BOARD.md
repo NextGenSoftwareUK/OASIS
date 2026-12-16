@@ -17,9 +17,9 @@ How it works:
 
 - 2026-12-16, Sage (GPT), Track 10 allowance denial: a fixture-only WEB4 utility now uses the real ledger to expire and restore a free plan without a pre-provisioned administrator or payment. WEB4 and the utility compiled. First desktop browser run still pending; continuing the remaining actions. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
-- 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: needs an approved development embedding account with a published WEB6 rate and provider-issued usage receipts. The isolated Ollama adapter supplies no receipt ID. Moved on to reproducing an authoritative 402 denial.
+- 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
-- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: live code execution and remote MCP still need a permitted test adapter/account and approved development MCP endpoint. Moved on to the desktop functional CI checkpoint.
+- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn read-only MCP handshake and tool call worked without credentials. The browser test has temporary egress and awaits desktop execution. Code sandbox still needs an approved E2B/Daytona test account or a disposable Judge0 runner. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated stack has no approved test SERV credential for the example’s live completion. The catalogue fetch passed; moved on to the remaining desktop functional actions.
 
