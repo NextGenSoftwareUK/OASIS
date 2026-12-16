@@ -9,6 +9,7 @@ on:
         default: false
   push:
     branches: [Development, 'work/nova-track10']
+    tags: ['track10-browser-review-*']
     paths:
       - .github/workflows/qualify-web6-sandbox-browser.yml
       - Docker/Dockerfile.web4
@@ -27,7 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      FULL_BROWSER_MATRIX: ${{ github.ref_name == 'Development' || inputs.full_browser_matrix == true }}
+      FULL_BROWSER_MATRIX: ${{ github.ref_name == 'Development' || startsWith(github.ref, 'refs/tags/track10-browser-review-') || inputs.full_browser_matrix == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
