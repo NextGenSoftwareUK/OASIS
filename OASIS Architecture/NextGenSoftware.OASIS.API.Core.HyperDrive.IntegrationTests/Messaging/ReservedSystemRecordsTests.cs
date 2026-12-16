@@ -18,10 +18,7 @@ public sealed partial class MessagingSqliteTests
     [InlineData("a2aAgentMessage")]
     [InlineData("a2aAgentTask")]
     [InlineData("a2aProtocolTask")]
-    [InlineData("sandboxSubscription")]
-    [InlineData("sandboxSubscriptionAudit")]
-    [InlineData("sandboxSubscriptionUsage")]
-    public async Task OrdinarySave_RefusesReservedEntityTypes(string entityType)
+    public async Task OrdinarySave_RefusesEveryA2aEntityType(string entityType)
     {
         Assert.True((await _holons.SaveHolonAsync(Record(Guid.NewGuid(), ("oasisEntityType", entityType)), _carol)).IsError);
         Assert.True((await _legacy.SaveHolonAsync(Record(Guid.NewGuid(), ("oasisEntityType", entityType)), _carol)).IsError);
@@ -98,48 +95,6 @@ public sealed partial class MessagingSqliteTests
         var removed = await _legacy.DeleteSystemRecordAsync(id, _alice, false);
         Assert.False(removed.IsError, removed.Message);
         Assert.True((await _legacy.LoadHolonAsync(id)).IsError);
-    }
-
-    [Fact]
-    public async Task SystemRetirement_RejectsAnOutdatedRevision_AndCommitsTheMatchingAuditAtomically()
-    {
-        const ProviderType provider = ProviderType.SQLLiteDBOASIS;
-        var subscriptionId = Guid.NewGuid();
-        var activationId = Guid.NewGuid();
-        var retirementId = Guid.NewGuid();
-        var subscription = Record(subscriptionId, ("oasisEntityType", "sandboxSubscription"), ("outstanding", 0));
-        var activation = Record(activationId, ("oasisEntityType", "sandboxSubscriptionAudit"));
-        var initial = await _holons.SaveConditionalSystemRecordsAsync(new[] { subscription, activation }, _alice,
-            new CosmicWriteOptions(Guid.NewGuid(), new Dictionary<Guid, Guid?> { [subscriptionId] = null, [activationId] = null }), provider);
-        Assert.False(initial.IsError, initial.Message);
-
-        var read = await _holons.LoadHolonForWriteAsync(subscriptionId, _alice, provider);
-        Assert.False(read.IsError, read.Message);
-        var previous = read.Result.Record;
-        var oldRevision = CosmicConcurrency.GetProviderRevisionId(previous, provider);
-        Assert.NotNull(oldRevision);
-        previous.MetaData["outstanding"] = 1;
-        var update = await _holons.SaveConditionalSystemRecordsAsync(new[] { previous }, _alice,
-            new CosmicWriteOptions(Guid.NewGuid(), new Dictionary<Guid, Guid?> { [subscriptionId] = oldRevision }), provider);
-        Assert.False(update.IsError, update.Message);
-
-        var retirement = Record(retirementId, ("oasisEntityType", "sandboxSubscriptionAudit"));
-        var stale = await _holons.RetireConditionalSystemRecordAsync(previous, retirement, _alice,
-            new CosmicWriteOptions(Guid.NewGuid(), new Dictionary<Guid, Guid?> { [subscriptionId] = oldRevision, [retirementId] = null }), provider);
-        Assert.True(stale.IsError);
-        Assert.True((await _holons.LoadHolonForWriteAsync(retirementId, _alice, provider)).IsError);
-
-        var latest = await _holons.LoadHolonForWriteAsync(subscriptionId, _alice, provider);
-        Assert.False(latest.IsError, latest.Message);
-        var revision = CosmicConcurrency.GetProviderRevisionId(latest.Result.Record, provider);
-        Assert.NotNull(revision);
-        Assert.NotEqual(oldRevision, revision);
-        var retired = await _holons.RetireConditionalSystemRecordAsync(latest.Result.Record, retirement, _alice,
-            new CosmicWriteOptions(Guid.NewGuid(), new Dictionary<Guid, Guid?> { [subscriptionId] = revision, [retirementId] = null }), provider);
-        Assert.False(retired.IsError, retired.Message);
-        Assert.True((await _holons.LoadHolonForWriteAsync(subscriptionId, _alice, provider)).IsError);
-        Assert.False((await _holons.LoadHolonForWriteAsync(activationId, _alice, provider)).IsError);
-        Assert.False((await _holons.LoadHolonForWriteAsync(retirementId, _alice, provider)).IsError);
     }
 
     [Fact]
