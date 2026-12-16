@@ -91,7 +91,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
 
     private static int Outstanding(string status) => status switch
     {
-        null or "settled" or "expired" or "platform-exposed" or "platform-settled" => 0,
+        null or "settled" or "expired" or "platform-exposure" or "platform-settled" => 0,
         "authorized" or "executing" or "recovery-required" => 1,
         _ => throw new ArgumentException("Unknown sandbox usage status.", nameof(status))
     };
