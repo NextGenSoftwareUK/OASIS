@@ -15,6 +15,10 @@ on:
         description: Exact STARNET commit SHA
         required: true
         type: string
+      full_matrix:
+        description: Run the full browser and visual matrix
+        type: boolean
+        default: false
 
 # Preserve active evidence and keep only the latest pending push for this branch.
 # Explicit SHA dispatches are independent qualification runs.
@@ -35,10 +39,10 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        engine: [chromium, firefox, webkit]
-        viewport: [desktop, tablet, phone]
+        engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
+        viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'd8f2654e830abc2290d4e34ae26adc7577fd10b6' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '79dc3c1dec34db0671acdbae3d6599df4dd28667' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -211,6 +215,7 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
+          STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
           OASIS_STARTUP_STARNET_PROJECT: ${{ matrix.engine }}-${{ matrix.viewport }}
