@@ -21,7 +21,7 @@ How it works:
 
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
-- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn read-only MCP handshake and tool call worked without credentials. The browser test has temporary egress and awaits desktop execution. Code sandbox still needs an approved E2B/Daytona test account or a disposable Judge0 runner. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
+- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn read-only MCP handshake and tool call worked without credentials. The browser test has temporary egress and awaits desktop execution. Code sandbox has a CI fixture for a dedicated Judge0 test URL and token; a live run requires that disposable instance or an approved E2B/Daytona test account. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
 
