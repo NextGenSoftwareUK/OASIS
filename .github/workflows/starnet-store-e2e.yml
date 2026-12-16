@@ -38,7 +38,7 @@ jobs:
         engine: [chromium, firefox, webkit]
         viewport: [desktop, tablet, phone]
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'd088f024cc096d1f938dc8290dacfe7265fbd4cc' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '195da4479b24ecce8c28ecb727604e8316784c7a' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
