@@ -15,3 +15,4 @@ How it works:
 ## Blockers
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: Founders dev issuance cannot authenticate the configured WEB4 service avatar. Moved on to HyperDrive cache integration.
+- 2026-12-16, Sandy (GPT), four-store private browser qualification: needs approval and protected DNA for an existing nonproduction SQL Server database. Moved on to WEB4 usage accounting through Core holon managers.
