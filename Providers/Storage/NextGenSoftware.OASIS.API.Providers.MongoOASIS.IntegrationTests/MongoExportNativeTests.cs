@@ -6,11 +6,13 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using MongoDB.Driver.Core.Events;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.Synchronization;
+using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 using NextGenSoftware.OASIS.Common;
 using Xunit;
 using Xunit.Abstractions;
@@ -20,6 +22,66 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests;
 
 public sealed class MongoExportNativeTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task NamespaceInventoryRecoversFromMongoCode8000WithExactNames()
+    {
+        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisCatalogueRs&serverSelectionTimeoutMS=3000";
+        Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_CATALOGUE_MONGO_URI"));
+        var dnaPath = Environment.GetEnvironmentVariable("OASIS_CATALOGUE_DNA_PATH");
+        Assert.True(File.Exists(dnaPath), "Supply the development DNA for the owned Mongo replica.");
+        using var document = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(dnaPath!));
+        var databaseName = document.RootElement.GetProperty("OASIS").GetProperty("StorageProviders")
+            .GetProperty("MongoDBOASIS").GetProperty("DBName").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(databaseName));
+
+        var provider = new Provider(uri, databaseName);
+        var active = await provider.ActivateProviderAsync();
+        Assert.False(active.IsError, active.Message);
+        var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = "Legacy" }
+        };
+        var providers = new ProviderManager(null, dna);
+        Assert.True(providers.RegisterProvider(provider));
+        var manager = new HolonManager(provider, dna, providers);
+        var seed = await manager.SaveHolonAsync(new Holon { Name = "Owned catalogue namespace fixture" }, Guid.NewGuid(), saveChildren: false);
+        Assert.False(seed.IsError, seed.Message);
+        Assert.True(seed.IsSaved);
+
+        var admin = new MongoClient(uri).GetDatabase("admin");
+        var filters = new System.Collections.Concurrent.ConcurrentQueue<BsonValue>();
+        var settings = MongoClientSettings.FromConnectionString(uri);
+        settings.ApplicationName = "OasisCatalogueExactNamespaceFixture";
+        settings.ClusterConfigurator = cluster => cluster.Subscribe<CommandStartedEvent>(command =>
+        {
+            if (command.CommandName == "listCollections") filters.Enqueue(command.Command["filter"]["name"]);
+        });
+        var database = new MongoClient(settings).GetDatabase(databaseName);
+        var baseline = await MongoConcreteTypeStorage.CaptureNamespacesAsync(database, default);
+        Assert.True(baseline.TryGetValue("Holon", out var expected) && expected != Guid.Empty);
+        filters.Clear();
+
+        await admin.RunCommandAsync<BsonDocument>(new BsonDocument
+        {
+            { "configureFailPoint", "failCommand" }, { "mode", new BsonDocument("times", 1) },
+            { "data", new BsonDocument { { "failCommands", new BsonArray { "listCollections" } },
+                { "appName", settings.ApplicationName }, { "errorCode", 8000 } } }
+        });
+        try
+        {
+            var recovered = await MongoConcreteTypeStorage.CaptureNamespacesAsync(database, default);
+            Assert.Equal(baseline.OrderBy(entry => entry.Key), recovered.OrderBy(entry => entry.Key));
+            var attempts = filters.ToArray();
+            Assert.True(attempts[0].IsBsonDocument && attempts[0].AsBsonDocument.Contains("$in"));
+            Assert.Equal(new[] { "CosmicConcreteTypeCatalog", "Holon" }, attempts.Skip(1)
+                .Select(value => value.AsString).OrderBy(value => value));
+        }
+        finally
+        {
+            await admin.RunCommandAsync<BsonDocument>(new BsonDocument { { "configureFailPoint", "failCommand" }, { "mode", "off" } });
+        }
+    }
+
     public class SessionIntentBoundary:System.Reflection.DispatchProxy
     {
         private IMongoClient inner=null!;private Action mutate=null!;
