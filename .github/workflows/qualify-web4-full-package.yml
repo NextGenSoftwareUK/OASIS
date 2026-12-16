@@ -165,6 +165,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Require an immutable digest for native package checks
+        if: inputs.startup_popup_group != 'hyperdrive-memory' || inputs.digest != ''
         shell: bash
         env:
           NATIVE_DIGEST: ${{ inputs.digest }}
@@ -304,10 +305,24 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Verify exact source, tag, digest and packaged files
+      - name: Resolve the immutable qualification image
+        id: image
         env:
           SOURCE: ${{ inputs.source }}
           DIGEST: ${{ inputs.digest }}
+          POPUP_GROUP: ${{ inputs.startup_popup_group }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DIGEST" && "$POPUP_GROUP" == hyperdrive-memory ]]; then
+            [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+            DIGEST="$(docker buildx imagetools inspect "ghcr.io/nextgensoftwareuk/oasis-web4:$SOURCE" | awk '/^Digest:/ {print $2}')"
+          fi
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+      - name: Verify exact source, tag, digest and packaged files
+        env:
+          SOURCE: ${{ inputs.source }}
+          DIGEST: ${{ steps.image.outputs.digest }}
           REQUIRE_TRON_READER: ${{ inputs.tron_reader }}
           REQUIRE_INFURA_READER: ${{ inputs.infura_reader }}
           REQUIRE_URBIT_READER: ${{ inputs.urbit_reader }}
@@ -323,7 +338,7 @@ jobs:
       - name: Verify combined API and native startup on isolated fresh data
         if: inputs.combined_startup
         env:
-          DIGEST: ${{ inputs.digest }}
+          DIGEST: ${{ steps.image.outputs.digest }}
           PACKAGE_PROFILE: ${{ inputs.package_profile }}
           OASIS_STARTUP_AUTHENTICATION: ${{ inputs.startup_authentication }}
           OASIS_STARTUP_POPUP_BREADTH: ${{ inputs.startup_popup_breadth }}
