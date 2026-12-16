@@ -1,6 +1,6 @@
 # WEB6 sandbox end-to-end work log
 
-Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Desktop functional breadth **68/75 actions**. Final acceptance **0/11 screens** and **0/79 inventory checks**.
+Owner Sage (GPT). Earlier Track 10 entries by this session used Nova (GPT). Initial inventory recorded 14 December 2026. Desktop functional breadth **70/75 actions**. Final acceptance **0/11 screens** and **0/79 inventory checks**.
 
 Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item earns completion after its applicable browser journey passes in Chromium, Firefox and WebKit at desktop 1440×900, iPad tablet and Pixel 7 phone sizes in CI. For writes, the test must independently read back the result and clean up run-created data. The two outbound links require destination verification without running tests against production APIs.
 
@@ -43,13 +43,13 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Screen | Done/total | Remaining acceptance |
 | --- | --- | --- |
 | Header and sign-in | 0/1 | Isolated authentication, all-engine layout and approved screenshots |
-| Agent Chat | 0/1 | Isolated streaming and memory tool passed. Microsoft Learn accepted the MCP handshake and a public documentation search without credentials. The browser MCP run is pending. The Judge0 browser case publishes its bounded test-only unit rate and still needs the dedicated instance. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
+| Agent Chat | 0/1 | Isolated streaming, memory tools and the real Microsoft Learn MCP browser action passed. Judge0 execution still needs the dedicated instance. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881) |
 | Channels | 0/1 | Grant creation and fresh-avatar bindings read passed. Local MongoDB verified a wrong-channel submission leaves the code usable and successful redemption consumes it. Live test transport, populated bindings, and final review are pending. [WEB6 regression](https://github.com/NextGenSoftwareUK/OASIS-WEB6/commit/f422eacc04b4ca2abbf4a9fe00b64dec3f74fbb0) · [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Schedules | 0/1 | Grant lifecycle, scheduling, run history and cleanup, all-engine layout and approved screenshots |
 | vs Router and Hermes | 0/1 | All-engine layout, link verification and approved screenshots |
 | Platform | 0/1 | Authenticated readiness and usage, all-engine layout and approved screenshots |
 | BRAID | 0/1 | Exact graph application proof, all-engine layout and approved screenshots |
-| FAHRN + OpenServ | 0/1 | Desktop CI passed 8 signed-in and 20 model-backed tests. Parallel failed when a saved schema graph replaced the requested calculation. WEB6 now executes the task, with the graph as optional context, and returns the highest-ranked completed answer. Focused FAHRN tests 23/23; browser regression pending. [CI run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
+| FAHRN + OpenServ | 0/1 | Desktop CI showed that Parallel answered the calculation with the saved graph as context and settled ten receipts. Fixed stale assertions for optional Mermaid output and registry-selected agent counts. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881) |
 | Memory Hierarchy | 0/1 | Holon creation, private readback and permitted propagation passed. The pinned vLLM fixture and zero-price catalogue version are ready for desktop memory write and semantic search with two distinct settled receipts. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Cost Comparison | 0/1 | All-engine calculator and layout coverage and approved screenshots |
 | npm Usage | 0/1 | The catalogue example was verified in desktop CI. The completion now supplies the required system prompt and uses a priced model with a 128-token cap. Desktop npm syntax passed locally. Provider test-account execution, the full matrix and approved screenshots are pending. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
@@ -70,7 +70,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Agent Chat | Memory toggle | 0/1 | Functional pass. The desktop Chromium agent test enabled memory, ran the real memory tool and independently read the saved item. Final acceptance pending |
 | Agent Chat | Code sandbox toggle | 0/1 | Partial. Agent mode shows the toggle and the isolated test verifies it defaults off. Positive execution needs an approved E2B or Daytona test account, or a disposable Linux Judge0 runner via `JUDGE0_BASE_URL`. The [upstream Judge0 Compose setup](https://github.com/judge0/judge0/blob/master/docker-compose.yml) uses privileged containers. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
 | Agent Chat | Model and agent selection | 0/1 | Functional pass. Desktop Chromium selected llama3.2 on Ollama and the registered agent and completed the real agent run. Final acceptance pending |
-| Agent Chat | Remote MCP input | 0/1 | Partial. Browser validation passed. WEB6 now honors the negotiated protocol version and consumes the matching SSE event without waiting for stream close. All 21 focused tests passed. Live public test endpoint and browser evidence still pending. [Backend change](https://github.com/NextGenSoftwareUK/OASIS-WEB6/commit/4db58798048366c20af762a151e43b3f96f54a3f) · [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620) |
+| Agent Chat | Remote MCP input | 0/1 | Functional pass. The browser ran the read-only Microsoft Learn tool, displayed its result and used temporary egress. Final acceptance pending. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881) |
 | Agent Chat | Task category input | 0/1 | Functional pass. The browser selected a distinct category and the exact submitted feedback was read back under that category. Final acceptance pending |
 | Agent Chat | Enter sends and Shift+Enter inserts a line break | 0/1 | Functional pass. Desktop Chromium verified Shift+Enter inserts a newline without sending and Enter sends the exact multiline text to WEB6, which streamed a real reply. Final acceptance pending |
 | Channels | Open tab | 0/1 | Functional pass. Opened in the authenticated channel journey. Final acceptance pending |
@@ -132,7 +132,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Cross-cutting | Review screenshots for header and ten tabs at Pixel 7 size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | API unavailable | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | 401 | 0/1 | Functional pass. See Cross-cutting evidence |
-| Cross-cutting | Allowance unavailable / 402 | 0/1 | The isolated browser observed a real 402 and retried after WEB4 restored the free plan. CI failed at teardown because the expected console-response URL lacked the query string. The test now records the exact denied POST URL and still asserts the response code and recovery. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752680298) |
+| Cross-cutting | Allowance unavailable / 402 | 0/1 | Functional pass. Signed-in desktop CI observed a real WEB4 allowance denial, verified the busy state and confirmed that Retry succeeded after restoration. Final acceptance pending. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881) |
 | Cross-cutting | 429 | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Timeout | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Parse both page scripts | 0/1 | Functional pass. See Cross-cutting evidence |
