@@ -24,17 +24,18 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         SandboxSubscriptionRules.ValidateIssuance(avatarId, createdUtc, expiresUtc, time.GetUtcNow().UtcDateTime);
         var owner = Guid.ParseExact(avatarId, "D");
         var id = Identity(owner, "subscription");
+        var auditId = Identity(owner, "activation-audit");
 
-        if (await ReadAsync(owner, id, token) is { } existing)
+        if (await ReadAsync(owner, id, "sandboxSubscription", token) is { } existing)
         {
             ConfirmIssuance(existing, createdUtc, expiresUtc);
+            await ConfirmAuditAsync(owner, auditId, createdUtc, expiresUtc, token);
             return;
         }
 
         var subscription = SandboxSubscriptionRules.CreateIssuedFreeSubscription(
             owner.ToString("D"), createdUtc, expiresUtc, time.GetUtcNow().UtcDateTime);
         var payload = JsonSerializer.Serialize(subscription);
-        var auditId = Identity(owner, "activation-audit");
         IHolon[] records =
         [
             Record(id, owner, "sandboxSubscription", payload),
@@ -46,13 +47,23 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             new CosmicWriteOptions(Identity(owner, "activate"), expected), Authority);
 
         // A concurrent create or lost acknowledgement is safe only if the exact issuance is durable.
-        var saved = await ReadAsync(owner, id, token);
+        var saved = await ReadAsync(owner, id, "sandboxSubscription", token);
         if (saved == null)
             throw new InvalidOperationException(write?.Message ?? "The sandbox subscription did not commit.");
         ConfirmIssuance(saved, createdUtc, expiresUtc);
+        await ConfirmAuditAsync(owner, auditId, createdUtc, expiresUtc, token);
     }
 
-    private async Task<SubscriptionRecord> ReadAsync(Guid owner, Guid id, CancellationToken token)
+    private async Task ConfirmAuditAsync(Guid owner, Guid auditId, DateTime createdUtc, DateTime expiresUtc,
+        CancellationToken token)
+    {
+        var audit = await ReadAsync(owner, auditId, "sandboxSubscriptionAudit", token);
+        if (audit == null)
+            throw new InvalidOperationException("The sandbox subscription activation audit is missing.");
+        ConfirmIssuance(audit, createdUtc, expiresUtc);
+    }
+
+    private async Task<SubscriptionRecord> ReadAsync(Guid owner, Guid id, string recordType, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         var loaded = await manager.LoadHolonForWriteAsync(id, owner, Authority);
@@ -63,7 +74,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (loaded == null || loaded.IsError || loaded.IsWarning || record == null ||
             record.CreatedByAvatarId != owner || record.IsPublic ||
             record.MetaData == null || !record.MetaData.TryGetValue(RecordTypeKey, out var type) ||
-            type?.ToString() != "sandboxSubscription" || !record.MetaData.TryGetValue(PayloadKey, out var payload))
+            type?.ToString() != recordType || !record.MetaData.TryGetValue(PayloadKey, out var payload))
             throw new InvalidOperationException("The sandbox subscription authority returned an invalid record.");
 
         var subscription = JsonSerializer.Deserialize<SubscriptionRecord>(payload?.ToString() ?? "");
