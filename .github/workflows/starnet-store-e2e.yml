@@ -43,7 +43,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'c3603903d66ad820ab442b489d4006cb7a27e56b' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'dc58db69c79cec2df6cba800232d3de2f5e7bb24' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -284,7 +284,10 @@ jobs:
         if: failure()
         with:
           name: starnet-browser-attachments-${{ matrix.engine }}-${{ matrix.viewport }}
-          path: starnet-source/tests/e2e/test-results/artifacts/
+          # The Playwright DOM context may include values from sign-in and signup forms.
+          path: |
+            starnet-source/tests/e2e/test-results/artifacts/
+            !starnet-source/tests/e2e/test-results/artifacts/**/error-context.md
           retention-days: 30
           if-no-files-found: ignore
       - name: Remove owned runner outputs
