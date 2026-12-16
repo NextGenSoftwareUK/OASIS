@@ -81,5 +81,5 @@ jobs:
           import xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])
           counters = root.find(".//{*}Counters")
-          assert counters is not None and counters.attrib["passed"] == "8" and counters.attrib["executed"] == "8"
+          assert counters is not None and counters.attrib["passed"] == "9" and counters.attrib["executed"] == "9"
           PY

@@ -1,7 +1,10 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
@@ -100,6 +103,52 @@ public class IdleSleepTests : IDisposable
             Assert.True(await resumed.GetStream().ReadAsync(buffer, wakeDeadline.Token) > 0);
         }
         Assert.False(IdleSleep.IsAsleep);
+    }
+
+    [Fact]
+    public async Task BackgroundHttpClosesItsIdleTransportAndDialsAfterWake()
+    {
+        Configure(true);
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var endpoint = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}/metrics");
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var client = new HttpClient(new IdleAwareHttpHandler());
+
+        var firstSend = client.GetAsync(endpoint, deadline.Token);
+        using var first = await listener.AcceptTcpClientAsync(deadline.Token);
+        await RespondAsync(first, deadline.Token);
+        using var firstResponse = await firstSend;
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+
+        _now = _now.AddMinutes(6);
+        Assert.True(IdleSleep.SleepIfIdle());
+        Assert.Equal(0, await first.GetStream().ReadAsync(new byte[1], deadline.Token));
+
+        var background = client.GetAsync(endpoint, deadline.Token);
+        using var quiet = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            using var unexpected = await listener.AcceptTcpClientAsync(quiet.Token);
+        });
+        Assert.False(background.IsCompleted);
+
+        using (IdleSleep.BeginActivity())
+        using (var reopened = await listener.AcceptTcpClientAsync(deadline.Token))
+        {
+            await RespondAsync(reopened, deadline.Token);
+            using var response = await background;
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        static async Task RespondAsync(TcpClient socket, CancellationToken token)
+        {
+            var stream = socket.GetStream();
+            using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, leaveOpen: true);
+            Assert.StartsWith("GET /metrics HTTP/", await reader.ReadLineAsync(token));
+            while ((await reader.ReadLineAsync(token)) is { Length: > 0 }) { }
+            await stream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"), token);
+        }
     }
 
     [Fact]
