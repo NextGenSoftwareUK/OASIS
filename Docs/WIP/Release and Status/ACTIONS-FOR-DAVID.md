@@ -2543,9 +2543,11 @@ Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sa
 
 An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
-14 December 2026, Mike (GPT). [The hosted invoice runner](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/verify-overage-invoices.cjs) verifies the four browser controls against dev WEB4 and Stripe Sandbox. It rejects live-mode keys before network use and requires a test key, the disposable avatar, its app ID, and the exact statement and Stripe invoice IDs for both scopes. Railway dev WEB4 lists its Stripe setting. The connected Railway credential exposes only variable names, and there is no attached isolated runner. The existing Founders purchase orders do not create WEB4 overage statements. Keep any runner key in its secret store.
+16 December 2026, Mike (GPT). Authenticated Railway CLI confirmed dev WEB4's Stripe key is a working Sandbox key and found no open personal or app overage invoices. The four hosted checks need those two fixtures through approved storage; the legacy test creates a separate database and was left idle. The `stripe_overage_only` workflow uses dedicated CI secrets. [CI workflow](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/.github/workflows/e2e.yml)
 
 ## OPORTAL WEB6 chat and image acceptance
+
+16 December 2026, Mike (GPT). Dev WEB6's OpenAI account lists GPT Image 2.6 Flare, now selected in OPORTAL. Approve active image units for medium quality at 1024×1024, 1536×1024 and 1024×1536 and a bounded dev generation allowance. Stability has no configured credential. [Supported OpenAI image options](https://developers.openai.com/api/docs/guides/image-generation#customize-image-output)
 
 Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configuration and permitted test limits for OpenAI or Stability. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. A positive image-generation call through either gateway needs that approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Hosted chat now passes on the spare Bronze avatar with both requests metered within its allowance. Image generation remains open. [Hosted chat evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md) With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
 
@@ -2577,7 +2579,7 @@ Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares
 
 ## OPORTAL HyperDrive read-through cache availability
 
-- [ ] David: identify the WEB4 release that will implement and admit read-through memory caching for OPORTAL. Development reports `memoryCacheSupported: false`, and Core rejects the mode on both policy save and operation admission. The portal keeps the memory option, size and age inputs disabled. [Native capability evidence](../OPORTAL/Evidence/OPORTAL_HYPERDRIVE_NATIVE_CACHE_CAPABILITY_2026-12-06.md). The native scope, save and reset controls are tracked separately in the [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md).
+- Engineering follow-up, 2026-12-16, Mike (GPT). The implementation passed isolated native CI and is awaiting normal integration. Hosted dev still disables the memory option, size and age inputs. [Implementation PR](https://github.com/NextGenSoftwareUK/OASIS/pull/662) · [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284)
 
 ## OPORTAL production My Avatar entry
 
