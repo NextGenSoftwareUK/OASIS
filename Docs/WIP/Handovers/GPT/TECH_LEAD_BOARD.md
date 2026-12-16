@@ -14,6 +14,8 @@ How it works:
 
 ## Blockers
 
+- 2026-12-16, Sage (GPT), Track 10 allowance denial: fresh avatars auto-provision free access, and the isolated fixture has no approved inactive test subscription or configured capped external grant. Need an approved test account or grant setup that produces a genuine 402 without payment. Moved on to validating the desktop CI checkpoint.
+
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: needs an approved development embedding account with a published WEB6 rate and provider-issued usage receipts. The isolated Ollama adapter supplies no receipt ID. Moved on to reproducing an authoritative 402 denial.
 
 - 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: live code execution and remote MCP still need a permitted test adapter/account and approved development MCP endpoint. Moved on to the desktop functional CI checkpoint.
