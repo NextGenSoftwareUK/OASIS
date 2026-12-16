@@ -83,6 +83,12 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
             {
                 if (previous.AuthorizationPolicy == null || !MongoSubscriptionUsageRepository.SameAuthorization(previous, input))
                     throw new SubscriptionUsageConflictException("The operation id was already used for a different authorization payload.");
+                var retryTime = time.GetUtcNow().UtcDateTime;
+                if (previous.Status is ("authorized" or "executing") && previous.ExpiresAtUtc <= retryTime)
+                {
+                    await ExpireLeaseAsync(owner, previous.OperationId, retryTime, token);
+                    continue;
+                }
                 var existing = ProjectAggregate(owner, previous.AuthorizedAtUtc, snapshot.Day?.Value, snapshot.Month?.Value);
                 previous.AlreadyAuthorized = true;
                 return (previous, existing);
@@ -254,6 +260,50 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         throw new SubscriptionUsageConflictException("Sandbox settlement did not obtain a stable revision.");
     }
 
+
+    internal async Task<bool> ExpireLeaseAsync(Guid owner, string operationId, DateTime now, CancellationToken token)
+    {
+        if (owner == Guid.Empty || !Guid.TryParseExact(operationId, "D", out _) || now.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("An owner, operation ID and UTC expiry cutoff are required.");
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var snapshot = await ReadUsageAsync(owner, operationId, now, token);
+            var operation = snapshot?.Event?.Value;
+            if (operation == null || operation.ExpiresAtUtc > now || operation.Status is not ("authorized" or "executing"))
+                return false;
+
+            bool executionStarted = operation.Status == "executing";
+            operation.Status = executionStarted ? "recovery-required" : "expired";
+            var audit = new SubscriptionUsageAuditEntry
+            {
+                Id = operation.OperationId + ":" + operation.Status, OperationId = operation.OperationId,
+                UserId = operation.UserId, ConsumingService = operation.ConsumingService,
+                Kind = operation.Status, Actor = "WEB4:expiry-worker", OccurredAtUtc = now,
+                Day = BucketPeriod("day", operation.AuthorizedAtUtc), Month = BucketPeriod("month", operation.AuthorizedAtUtc),
+                Reason = executionStarted ?
+                    "Execution lease expired. Exposure remains reserved until provider evidence establishes the outcome." :
+                    "Unstarted reservation expired. All reserved exposure and the unexecuted request count are released.",
+                RequestsDelta = executionStarted ? 0 : -1,
+                ReservedUnitsDelta = !executionStarted && operation.MeterCategory == "ai.tokens" ? -operation.RequestedUnits : 0,
+                ReservedCostDeltaUsd = executionStarted ? 0 : -operation.ReservedCostUsd,
+                PayloadJson = JsonSerializer.Serialize(new { operation.OperationId, operation.ExpiresAtUtc })
+            };
+            try
+            {
+                await CommitUsageAsync(owner, operation, Guid.NewGuid(), snapshot.Subscription.Revision,
+                    snapshot.Event.Revision, snapshot.Day?.Revision, snapshot.Month?.Revision, audit, token);
+                return true;
+            }
+            catch (SubscriptionUsageConflictException) when (attempt < 7)
+            {
+                token.ThrowIfCancellationRequested();
+            }
+        }
+
+        throw new SubscriptionUsageConflictException("Sandbox expiry did not obtain a stable revision.");
+    }
+
     private static SubscriptionUsageAggregate ProjectAggregate(Guid owner, DateTime authorizedUtc,
         SubscriptionUsageBucket day, SubscriptionUsageBucket month) => new()
     {
@@ -374,6 +424,8 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var payload = JsonSerializer.Serialize(committedEvent);
         var usage = existing ?? Record(eventId, owner, "sandboxSubscriptionUsage", payload);
         usage.MetaData[PayloadKey] = payload;
+        usage.MetaData["SandboxUsageStatus"] = committedEvent.Status;
+        usage.MetaData["SandboxUsageExpiryUtcTicks"] = committedEvent.ExpiresAtUtc.Ticks;
         usage.MetaData[UsageCommitKey] = operationId.ToString("D");
         usage.MetaData[UsageCommitFingerprintKey] = fingerprint;
         var auditId = Identity(owner, "usage-audit:" + audit.Id);
