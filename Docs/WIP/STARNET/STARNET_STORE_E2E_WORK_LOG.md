@@ -393,7 +393,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-16 — Catalogue detail activation · [Chromium desktop CI run 49734526488](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49734526488) acknowledged deactivation but failed to show the new state in 20 lifecycle cases; current STARNET verifies independent STAR readback before success and recognizes explicit boolean or numeric flags, pending functional qualification.
 
-- 2026-12-16 — Store · Added exact published OAPP search and detail navigation and anonymous Beam In in [superseded desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492); real STAR catalogue outage recovery remains open.
+- 2026-12-16 — Store · [Desktop CI 49781800202](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49781800202) remains pending qualification. Local Chromium verified five filters, four catalogue links, the timeout stage and disabled controls, and a successful Retry against real dev STAR.
 - 2026-12-16 — Navigation · Added header and sidebar actions, avatar menu destinations, and the pending sign-out checks in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
 - 2026-12-16 — Sign-in · Added blank-field validation and password-help navigation in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
 - 2026-12-16 — Signup · Added Terms of Service and existing-avatar Beam In navigation in [pending desktop CI run 49744103492](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49744103492).
