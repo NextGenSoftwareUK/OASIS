@@ -55,6 +55,56 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         await ConfirmAuditAsync(owner, auditId, createdUtc, expiresUtc, token);
     }
 
+    internal async Task CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
+        Guid subscriptionRevision, Guid? eventRevision, string previousStatus, CancellationToken token)
+    {
+        if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
+            string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty ||
+            eventRevision.HasValue != (previousStatus != null) ||
+            (previousStatus == null && next.Status != "authorized"))
+            throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
+
+        var id = Identity(owner, "subscription");
+        var observed = await ReadRecordAsync(owner, id, "sandboxSubscription", token);
+        if (observed == null) throw new SubscriptionUsageConflictException("The sandbox subscription is unavailable.");
+        var (subscriptionRecord, subscription) = observed.Value;
+        if (CosmicConcurrency.GetProviderRevisionId(subscriptionRecord, Authority) != subscriptionRevision ||
+            !SandboxSubscriptionRules.IsIssuedFreeSubscription(subscription))
+            throw new SubscriptionUsageConflictException("The sandbox subscription changed before usage was committed.");
+
+        var delta = Outstanding(next.Status) - Outstanding(previousStatus);
+        if (delta > 0 && (!subscription.IsBillingAdmissionOpen || subscription.SandboxExpiresAtUtc <= time.GetUtcNow().UtcDateTime))
+            throw new SubscriptionUsageConflictException("The sandbox subscription is closed to new usage.");
+        var outstanding = checked(ReadOutstandingUsage(subscriptionRecord) + delta);
+        if (outstanding < 0) throw new InvalidOperationException("The sandbox subscription reservation count is inconsistent.");
+
+        subscriptionRecord.MetaData[OutstandingUsageKey] = outstanding;
+        var eventId = Identity(owner, "usage:" + next.OperationId);
+        var usage = Record(eventId, owner, "sandboxSubscriptionUsage", JsonSerializer.Serialize(next));
+        var expected = new Dictionary<Guid, Guid?> { [id] = subscriptionRevision, [eventId] = eventRevision };
+        token.ThrowIfCancellationRequested();
+        var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage], owner,
+            new CosmicWriteOptions(operationId, expected), Authority);
+        if (result == null || result.IsError || result.IsWarning)
+            throw new SubscriptionUsageConflictException(result?.Message ?? "The usage transaction was not acknowledged.");
+    }
+
+    private static int Outstanding(string status) => status switch
+    {
+        null or "settled" or "expired" or "platform-exposed" or "platform-settled" => 0,
+        "authorized" or "executing" or "recovery-required" => 1,
+        _ => throw new ArgumentException("Unknown sandbox usage status.", nameof(status))
+    };
+
+    private static int ReadOutstandingUsage(IHolon record)
+    {
+        if (!record.MetaData.TryGetValue(OutstandingUsageKey, out var pending) ||
+            !int.TryParse(pending?.ToString(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var outstanding))
+            throw new InvalidOperationException("The sandbox subscription has no valid reservation count.");
+        return outstanding;
+    }
+
     internal async Task<bool> RetireAsync(Guid owner, CancellationToken token)
     {
         if (owner == Guid.Empty) throw new ArgumentException("A sandbox avatar is required.", nameof(owner));
@@ -65,10 +115,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (!SandboxSubscriptionRules.IsIssuedFreeSubscription(subscription) ||
             !subscription.IsBillingAdmissionOpen || subscription.SandboxExpiresAtUtc > time.GetUtcNow().UtcDateTime)
             return false;
-        if (!record.MetaData.TryGetValue(OutstandingUsageKey, out var pending) ||
-            !int.TryParse(pending?.ToString(), System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var outstanding))
-            throw new InvalidOperationException("The sandbox subscription has no valid reservation count.");
+        var outstanding = ReadOutstandingUsage(record);
         if (outstanding != 0) return false;
 
         var revision = CosmicConcurrency.GetProviderRevisionId(record, Authority)
