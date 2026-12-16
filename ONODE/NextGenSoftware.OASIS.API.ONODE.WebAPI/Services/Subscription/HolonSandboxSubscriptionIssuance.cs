@@ -78,19 +78,19 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var revision = RequiredRevision(subscriptionRecord);
         var eventId = Identity(owner, "usage:" + usageOperationId);
         var usage = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
-        var day = await ReadBucketAsync(owner, "day", authorizedUtc, token);
-        var month = await ReadBucketAsync(owner, "month", authorizedUtc, token);
-
         Versioned<SubscriptionUsageEvent> versionedUsage = null;
         if (usage != null)
         {
             var current = ReadPayload<SubscriptionUsageEvent>(usage);
             if (current.UserId != owner.ToString("D") || current.OperationId != usageOperationId ||
-                current.AuthorizedAtUtc != authorizedUtc)
+                current.AuthorizedAtUtc.Kind != DateTimeKind.Utc)
                 throw new SubscriptionUsageConflictException("The requested usage identity or authorization time changed.");
             versionedUsage = new Versioned<SubscriptionUsageEvent>(current, RequiredRevision(usage));
         }
 
+        var periodAnchor = versionedUsage?.Value.AuthorizedAtUtc ?? authorizedUtc;
+        var day = await ReadBucketAsync(owner, "day", periodAnchor, token);
+        var month = await ReadBucketAsync(owner, "month", periodAnchor, token);
         return new UsageSnapshot(new Versioned<SubscriptionRecord>(subscription, revision), versionedUsage, day, month);
     }
 
