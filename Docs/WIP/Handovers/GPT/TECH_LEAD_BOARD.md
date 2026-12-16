@@ -34,4 +34,4 @@ How it works:
 
 ## Results
 
-- 2026-12-16, Sandy (GPT), Railway idle sleep: isolated MongoDB, Redis, HTTP and wake checks passed 9/9 in [CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559); awaiting passive dev SLEEPING proof.
+- 2026-12-16, Sandy (GPT), Railway idle sleep: [native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. Dev WEB9 at Development e28e306b93 entered SLEEPING at 09:05:59 UTC, with zero outbound flows or HTTP requests after its 08:59:41 UTC idle pause. No shared Atlas test was run.
