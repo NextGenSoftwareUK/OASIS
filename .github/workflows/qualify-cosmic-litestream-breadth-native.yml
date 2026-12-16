@@ -85,7 +85,19 @@ jobs:
           test_project="Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests"
           dotnet build "$test_project" --artifacts-path "$fixture/build" -m:2 -nr:false -p:UseSharedCompilation=false
           export OASIS_LITESTREAM_BOUND_STATE="$fixture"
-          python3 -B - "$fixture/primary.db" <<'PY'
+          OASIS_LITESTREAM_BOUND_DATABASE="$(python3 -B - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json' <<'PY'
+          import json, re, sys
+          with open(sys.argv[1], encoding="utf-8-sig") as dna:
+              name = json.load(dna)["OASIS"]["StorageProviders"]["MongoDBOASIS"]["DBName"]
+          assert re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name), "Invalid Development DNA database name"
+          print(name)
+          PY
+          )"
+          export OASIS_LITESTREAM_BOUND_DATABASE
+          mkdir "$fixture/primary" "$fixture/restored"
+          primary="$fixture/primary/$OASIS_LITESTREAM_BOUND_DATABASE.db"
+          restored="$fixture/restored/$OASIS_LITESTREAM_BOUND_DATABASE.db"
+          python3 -B - "$primary" <<'PY'
           import sqlite3, sys
           with sqlite3.connect(sys.argv[1]) as db:
               assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
@@ -94,9 +106,9 @@ jobs:
           printf -v writer "%q " dotnet test "$test_project" --no-build --artifacts-path "$fixture/build" \
             --filter "FullyQualifiedName~LitestreamBoundReplicaNativeTests.WriteBoundPrivateRecordDuringReplication" \
             --results-directory "$fixture/results" --logger "trx;LogFileName=write.trx"
-          timeout 180 "$fixture/litestream" replicate -exec "$writer" "$fixture/primary.db" "file://$fixture/replica"
+          timeout 180 "$fixture/litestream" replicate -exec "$writer" "$primary" "file://$fixture/replica"
           test -f "$fixture/bound-replica.json"
-          timeout 60 "$fixture/litestream" restore -o "$fixture/restored.db" "file://$fixture/replica"
+          timeout 60 "$fixture/litestream" restore -o "$restored" "file://$fixture/replica"
           dotnet test "$test_project" --no-build --artifacts-path "$fixture/build" \
             --filter "FullyQualifiedName~LitestreamBoundReplicaNativeTests.RestoredDatabaseRetainsExactPrivateRecordAndReceipt" \
             --results-directory "$fixture/results" --logger "trx;LogFileName=restore.trx"

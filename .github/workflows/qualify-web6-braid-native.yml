@@ -1,0 +1,67 @@
+name: Qualify native WEB6 BRAID inspection
+
+on:
+  push:
+    branches: [Development, 'work/nova-track10', 'work/sage-track10-braid-development']
+    paths:
+      - WEB6
+      - Docker/oasis-dependency-versions.env
+      - .github/workflows/qualify-web6-braid-native.yml
+  pull_request:
+    paths:
+      - WEB6
+      - Docker/oasis-dependency-versions.env
+      - .github/workflows/qualify-web6-braid-native.yml
+
+permissions:
+  contents: read
+
+jobs:
+  graph-lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Validate and export dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.404'
+      - name: Test native graph reuse and complete context insertion
+        working-directory: OASIS
+        run: >
+          dotnet test WEB6/NextGenSoftware.OASIS.Web6.Core.UnitTests/NextGenSoftware.OASIS.Web6.Core.UnitTests.csproj
+          --filter "FullyQualifiedName~HolonicBraidGraphLookupTests|FullyQualifiedName~BraidContextInjectionTests"
+          --logger "trx;LogFileName=braid-lookup.trx"
+          --results-directory "$RUNNER_TEMP/braid-results"
+          -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Require a passing BRAID result
+        run: grep -Eq 'executed="7" passed="7" failed="0"' "$RUNNER_TEMP/braid-results/braid-lookup.trx"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web6-braid-native-test
+          path: ${{ runner.temp }}/braid-results/
+          if-no-files-found: ignore
+          retention-days: 30

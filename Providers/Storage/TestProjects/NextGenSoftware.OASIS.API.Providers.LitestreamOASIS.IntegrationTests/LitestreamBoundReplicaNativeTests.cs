@@ -14,10 +14,13 @@ public sealed class LitestreamBoundReplicaNativeTests
     private static string State => Environment.GetEnvironmentVariable("OASIS_LITESTREAM_BOUND_STATE")
         ?? throw new InvalidOperationException("The owned Litestream primary and sidecar are required.");
 
+    private static string DatabaseFile => (Environment.GetEnvironmentVariable("OASIS_LITESTREAM_BOUND_DATABASE")
+        ?? throw new InvalidOperationException("The Development DNA database name is required.")) + ".db";
+
     [TestMethod]
     public async Task WriteBoundPrivateRecordDuringReplication()
     {
-        var provider = new LitestreamOASIS(Path.Combine(State, "primary.db"));
+        var provider = new LitestreamOASIS(Path.Combine(State, "primary", DatabaseFile));
         Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
         var captured = await provider.CaptureStorageIdentityAsync();
         Assert.IsFalse(captured.IsError, captured.Message);
@@ -62,7 +65,7 @@ public sealed class LitestreamBoundReplicaNativeTests
     {
         var probe = JsonSerializer.Deserialize<Probe>(await File.ReadAllTextAsync(Path.Combine(State, "bound-replica.json")));
         Assert.IsNotNull(probe);
-        var restored = Path.Combine(State, "restored.db");
+        var restored = Path.Combine(State, "restored", DatabaseFile);
         Assert.IsTrue(File.Exists(restored));
         var provider = new LitestreamOASIS(restored);
         Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
