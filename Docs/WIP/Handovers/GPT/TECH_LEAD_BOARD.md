@@ -25,7 +25,7 @@ How it works:
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated stack has no approved test SERV credential for the example’s live completion. The catalogue fetch passed; moved on to the remaining desktop functional actions.
 
-- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated WEB6 needs a configured Telegram or WhatsApp test adapter and test account to verify a successful link. Moved on to desktop WEB6 outage and Retry.
+- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated Telegram Test DC2 browser case and genuine event forwarding are ready. Running it requires dedicated Telegram test bot and user credentials.
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: the paid dev test order still returns 500 because WEB4 cannot find the configured test service avatar; Vercel shares the sensitive test settings across Preview and Production, so repair needs an approved service avatar and a dev-scoped credential binding. Moved on to HyperDrive cache integration.
 - 2026-12-16, Mike (GPT), Founder expired-link resend: Core can conditionally update avatar-owned settings, but pending activation needs a revision-checked system-owned holon to keep verification material server-side after the link expires.
@@ -37,4 +37,4 @@ How it works:
 
 ## Results
 
-- 2026-12-16, Sandy (GPT), shared Railway idle sleep: dev WEB8 logged its idle pause at 07:28 UTC but Railway still recorded 41 outbound TCP flows to port 27017 over the next 15 minutes. Six local idle regressions passed against the pinned SDKs. [Native CI 49749731790](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749731790) and dev SLEEPING proof are pending.
+- 2026-12-16, Sandy (GPT), Railway idle sleep: isolated MongoDB, Redis, HTTP and wake checks passed 9/9 in [CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559); awaiting passive dev SLEEPING proof.
