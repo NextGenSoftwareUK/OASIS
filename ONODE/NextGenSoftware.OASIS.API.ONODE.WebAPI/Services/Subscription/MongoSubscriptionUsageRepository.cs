@@ -12,6 +12,9 @@ using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Enums;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
@@ -37,16 +40,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             readConcern: ReadConcern.Snapshot, readPreference: ReadPreference.Primary, writeConcern: WriteConcern.WMajority.With(journal: true));
 
         private readonly Func<bool> _appPayAsYouGoEnabled;
+        private readonly Func<HolonManager> _sandboxHolonManager;
 
-        public MongoSubscriptionUsageRepository(IConfiguration configuration, Func<bool> appPayAsYouGoEnabled = null) : this(
+        private HolonSandboxSubscriptionIssuance SandboxLedger =>
+            _sandboxHolonManager == null || !SandboxOptions.Enabled ? null : new(_sandboxHolonManager(), _time);
+
+        private static ICosmicQueryStorageProvider SandboxQueryAdapter() =>
+            ProviderManager.Instance.GetStorageProvider(ProviderType.MongoDBOASIS) as ICosmicQueryStorageProvider ??
+                throw new InvalidOperationException("The configured sandbox holon authority is unavailable.");
+
+        private async Task<HolonSandboxSubscriptionIssuance> FindSandboxLedgerAsync(string userId, CancellationToken token)
+        {
+            var ledger = SandboxLedger;
+            return ledger != null && Guid.TryParseExact(userId, "D", out var owner) && owner != Guid.Empty &&
+                await ledger.WasIssuedAsync(owner, token) ? ledger : null;
+        }
+
+        public MongoSubscriptionUsageRepository(IConfiguration configuration, Func<bool> appPayAsYouGoEnabled = null,
+            Func<HolonManager> sandboxHolonManager = null) : this(
             NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
             SubscriptionMongoConfiguration.DatabaseName(configuration), TimeProvider.System,
             initializeEmptyLedger: SubscriptionMongoConfiguration.InitializeEmptyLedger(configuration),
-            appPayAsYouGoEnabled: appPayAsYouGoEnabled) { }
+            appPayAsYouGoEnabled: appPayAsYouGoEnabled, sandboxHolonManager: sandboxHolonManager) { }
 
         public MongoSubscriptionUsageRepository(IMongoClient client, string databaseName, TimeProvider time,
-            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null)
+            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null, Func<HolonManager> sandboxHolonManager = null)
         {
+            _sandboxHolonManager = sandboxHolonManager;
             _client = client ?? throw new ArgumentNullException(nameof(client));
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _policyProvider = policyProvider ?? new SubscriptionUsagePolicyProvider();
@@ -77,13 +97,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             EnsureSubscriptionIndexes(_buckets, new CreateIndexModel<SubscriptionUsageBucket>(Builders<SubscriptionUsageBucket>.IndexKeys.Ascending(x => x.UserId).Ascending(x => x.PeriodType).Ascending(x => x.Period), new CreateIndexOptions { Name = "ix_user_period", Unique = true }));
         }
 
-        public Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate)> AuthorizeAsync(
+        public async Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate)> AuthorizeAsync(
             SubscriptionUsageEvent usageEvent, int karma, CancellationToken cancellationToken)
         {
             ValidateAuthorization(usageEvent);
+            var sandbox = await FindSandboxLedgerAsync(usageEvent.UserId, cancellationToken);
+            if (sandbox != null) return await sandbox.AuthorizeAsync(usageEvent, karma, _policyProvider, cancellationToken);
             var shardCount = PoolShardCount;
             var request = FreshAuthorizationRequest(usageEvent, shardCount);
-            return TransactAsync(async (session, ct) =>
+            return await TransactAsync(async (session, ct) =>
             {
                 // MongoDB may rerun this callback after a conflicting consent/subscription change.
                 // Never carry a previous attempt's generated fee/policy/consent state into it.
@@ -159,12 +181,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             }, cancellationToken);
         }
 
-        public Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate, bool AlreadySettled)> SettleAsync(
+        public async Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate, bool AlreadySettled)> SettleAsync(
             string userId, UsageSettlementRequest request, CancellationToken cancellationToken)
         {
             UsageLedgerValidation.ValidateSettlement(userId, request);
+            var sandbox = await FindSandboxLedgerAsync(userId, cancellationToken);
+            if (sandbox != null) return await sandbox.SettleAsync(userId, request, cancellationToken);
             string fingerprint = UsageLedgerValidation.SettlementFingerprint(request);
-            return TransactAsync(async (session, ct) =>
+            return await TransactAsync(async (session, ct) =>
             {
                 await EnsureOpeningBalanceAsync(session, ct);
                 var operation = await _events.Find(session, x => x.OperationId == request.OperationId).FirstOrDefaultAsync(ct)
@@ -246,12 +270,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             }, cancellationToken);
         }
 
-        public Task<UsageStartResult> StartAsync(UsageStartRequest request, CancellationToken cancellationToken)
+        public async Task<UsageStartResult> StartAsync(UsageStartRequest request, CancellationToken cancellationToken)
         {
             if (request == null || !Guid.TryParseExact(request.OperationId, "D", out _) ||
                 !Guid.TryParseExact(request.UserId, "D", out _) || !SubscriptionServiceIdentity.IsService(request.ConsumingService))
                 throw new ArgumentException("Canonical operation and avatar UUIDs and service identity are required.");
-            return TransactAsync(async (session, ct) =>
+            var sandbox = await FindSandboxLedgerAsync(request.UserId, cancellationToken);
+            if (sandbox != null) return await sandbox.StartAsync(request, cancellationToken);
+            return await TransactAsync(async (session, ct) =>
             {
                 await EnsureOpeningBalanceAsync(session, ct);
                 var operation = await _events.Find(session, x => x.OperationId == request.OperationId).FirstOrDefaultAsync(ct)
@@ -273,15 +299,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public Task<SubscriptionUsageAggregate> GetAggregateAsync(string userId, CancellationToken cancellationToken) =>
             GetAggregateForPeriodAsync(userId, _time.GetUtcNow().UtcDateTime, cancellationToken);
 
-        public Task<SubscriptionUsageAggregate> GetAggregateForPeriodAsync(string userId, DateTime period, CancellationToken cancellationToken) =>
-            TransactAsync((session, ct) => LoadAggregateAsync(session, userId, period, ct), cancellationToken);
+        public async Task<SubscriptionUsageAggregate> GetAggregateForPeriodAsync(string userId, DateTime period, CancellationToken cancellationToken)
+        {
+            var sandbox = await FindSandboxLedgerAsync(userId, cancellationToken);
+            if (sandbox != null) return await sandbox.GetAggregateAsync(Guid.ParseExact(userId, "D"), period, cancellationToken);
+            return await TransactAsync((session, ct) => LoadAggregateAsync(session, userId, period, ct), cancellationToken);
+        }
 
-        public async Task<IReadOnlyList<SubscriptionUsageEvent>> GetEventsAsync(string userId, int limit, CancellationToken cancellationToken) =>
-            (await _events.Find(x => x.UserId == userId).SortByDescending(x => x.AuthorizedAtUtc).ThenByDescending(x => x.OperationId)
+        public async Task<IReadOnlyList<SubscriptionUsageEvent>> GetEventsAsync(string userId, int limit, CancellationToken cancellationToken)
+        {
+            var sandbox = await FindSandboxLedgerAsync(userId, cancellationToken);
+            if (sandbox != null)
+                return await sandbox.GetEventsAsync(SandboxQueryAdapter(), Guid.ParseExact(userId, "D"), limit, cancellationToken);
+            return (await _events.Find(x => x.UserId == userId).SortByDescending(x => x.AuthorizedAtUtc).ThenByDescending(x => x.OperationId)
                 .Limit(Math.Clamp(limit, 1, 500)).ToListAsync(cancellationToken)).Cast<SubscriptionUsageEvent>().ToList();
+        }
 
         public async Task<IReadOnlyList<SubscriptionUsageAuditEntry>> GetAuditAsync(string userId, string beforeId, int limit, CancellationToken cancellationToken)
         {
+            var sandbox = await FindSandboxLedgerAsync(userId, cancellationToken);
+            if (sandbox != null)
+                return await sandbox.GetAuditAsync(SandboxQueryAdapter(), Guid.ParseExact(userId, "D"), beforeId, limit, cancellationToken);
             var f = Builders<SubscriptionUsageAuditEntry>.Filter;
             var filter = f.Eq(x => x.UserId, userId);
             if (!string.IsNullOrEmpty(beforeId))
@@ -376,6 +414,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     await ExpireOperationAsync(session, operation, now, ct);
                     return 1;
                 }, cancellationToken);
+            var sandbox = SandboxLedger;
+            var remaining = Math.Clamp(batchSize, 1, 1000) - expired;
+            if (sandbox != null && remaining > 0)
+                expired += await sandbox.ExpireDueAsync(SandboxQueryAdapter(), now, remaining, cancellationToken);
             return expired;
         }
 
@@ -419,22 +461,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             foreach (var type in new[] { "month", "day" })
             {
                 var bucket = await LoadBucketAsync(session, subject, operation.AuthorizedAtUtc, type, ct);
-                if(avatar && type=="month" && delta.Kind=="settled")operation.SettledSequence=++bucket.SettlementSequence;
-                bucket.Requests = checked(bucket.Requests + delta.RequestsDelta);
-                bucket.ReservedUnits = checked(bucket.ReservedUnits + delta.ReservedUnitsDelta);
-                bucket.SettledUnits = checked(bucket.SettledUnits + delta.SettledUnitsDelta);
-                bucket.ReservedCostUsd = checked(bucket.ReservedCostUsd + delta.ReservedCostDeltaUsd);
-                bucket.SettledCostUsd = checked(bucket.SettledCostUsd + delta.SettledCostDeltaUsd);
-                bucket.ReservedOverageUsd = checked(bucket.ReservedOverageUsd + delta.ReservedOverageDeltaUsd);
-                bucket.SettledOverageUsd = checked(bucket.SettledOverageUsd + delta.SettledOverageDeltaUsd);
-                if (!avatar)
-                {
-                    bucket.ReservedAppRequestOverageUsd = checked(bucket.ReservedAppRequestOverageUsd + delta.ReservedAppRequestOverageDeltaUsd);
-                    bucket.SettledAppRequestOverageUsd = checked(bucket.SettledAppRequestOverageUsd + delta.SettledAppRequestOverageDeltaUsd);
-                }
-                if (bucket.Requests < 0 || bucket.ReservedUnits < 0 || bucket.SettledUnits < 0 || bucket.ReservedCostUsd < 0 || bucket.SettledCostUsd < 0 || bucket.ReservedOverageUsd < 0 || bucket.SettledOverageUsd < 0 || bucket.ReservedAppRequestOverageUsd < 0 || bucket.SettledAppRequestOverageUsd < 0)
-                    throw new InvalidOperationException("Usage bucket invariant violated. Reconcile ledger before accepting further writes.");
-                bucket.UpdatedAtUtc = delta.OccurredAtUtc;
+                SubscriptionUsageBucketAccounting.Apply(bucket, operation, delta, avatar);
                 await _buckets.ReplaceOneAsync(session, x => x.Id == bucket.Id, bucket, new ReplaceOptions { IsUpsert = true }, ct);
             }
         }
