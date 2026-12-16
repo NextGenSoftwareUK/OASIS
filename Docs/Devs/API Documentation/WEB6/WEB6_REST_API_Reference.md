@@ -260,29 +260,29 @@ Hero endpoint. Runs the full FAHRN pipeline in a single call: auto-classifies th
 ```json
 {
   "problem": "Design a microservices architecture for a real-time trading platform.",
-  "avatarId": "00000000-0000-0000-0000-000000000000",
+  "taskType": "auto",
   "mode": "auto",
   "maxTotalTokens": 8000,
   "maxCostUsd": 0.50,
-  "budgetExceededBehaviour": "best_so_far",
-  "externalMemoryProviders": ["mem0"]
+  "budgetExceededBehaviour": "stop",
+  "returnReasoning": true
 }
 ```
 
 **`mode` values:** `auto`, `serial`, `parallel`, `debate`, `voting`, `decomposed`
+
+The service takes the avatar from the authenticated WEB4 session. When a dispatch is limited by its budget, `agentsUsed` and `providers` describe agents that returned output or reported token usage.
 
 **Response:**
 ```json
 {
   "result": {
     "answer": "Use an event-driven architecture with...",
-    "taskType": "architecture",
-    "dispatchMode": "debate",
+    "taskTypeClassified": "architecture",
+    "modeUsed": "Debate",
     "agentsUsed": ["claude-sonnet-5", "gpt-4o", "gemini-2.0-flash"],
-    "tokensUsedTotal": 4820,
-    "costUsdTotal": 0.18,
-    "budgetExceeded": false,
-    "braidGraphReused": true,
+    "totalTokensUsed": 4820,
+    "braidGraphWasReused": true,
     "reasoningTrace": "..."
   }
 }
