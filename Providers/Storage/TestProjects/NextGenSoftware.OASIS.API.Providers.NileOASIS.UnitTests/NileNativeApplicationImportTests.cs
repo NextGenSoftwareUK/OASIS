@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NileOASIS.UnitTests;
 [DoNotParallelize]
 public sealed class NileNativeApplicationImportTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ReadsApplicationRowsAndProjectsTheExactMatchOnNile()
     {
         const string source = "track4_customers";
