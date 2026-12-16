@@ -4,7 +4,7 @@
 
 ## Track 9 WEB4 CQL provider setup
 
-The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **195/226 verified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
+The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **196/226 historically qualified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).
 
 ### Existing Azure Cosmos fixture for the private browser journey
 
@@ -12,7 +12,7 @@ Identify an existing approved nonproduction Cosmos DB fixture only if one is alr
 
 ### Existing SQL Server fixture for the four-store private browser journey
 
-Identify an existing approved nonproduction SQL Server database on which the Track 9 runner may save, read, replicate and remove its own temporary holons. Use the existing `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` entry in the protected fixture DNA. The login should be scoped to the approved fixture and the provider’s holon storage. The workflow must use that configured provider through the Data API. Its current SQL setup creates databases and elevated logins and is on hold. The separate WEB4 accounting and outbox migration remains a fixture dependency. Sandy (GPT)
+Identify an existing approved nonproduction SQL Server database on which the Track 9 runner may save, read, replicate and remove its own temporary holons. Use the existing `OASIS.StorageProviders.SQLServerDBOASIS.ConnectionString` entry in the protected fixture DNA. The login should be scoped to the approved fixture and the provider’s holon storage. The workflow must use that configured provider through the Data API. The separate native-read fixture still creates `oasis_sandbox` and is on hold. The four-store browser candidate requires an approved existing connection. The separate WEB4 accounting and outbox migration remains a fixture dependency. Sandy (GPT)
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
@@ -220,6 +220,8 @@ What only you can do (changes the system and needs admin rights and a restart):
 Not blocking: CI verifies the same things, later.
 
 ## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
+
+- 15 December 2026, Mike (GPT): GitHub rejected OPORTAL’s six Playwright jobs without assigning a runner. The Chromium checkout check reports failed account payments or an Actions spending limit. Restore runner access in the NextGenSoftwareUK Billing and plans settings. The browser run can be restarted after access is restored. [Failed job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406/job/152308457502)
 
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
@@ -1966,6 +1968,8 @@ Status: code work continues without these; only David can do them.
 
 ## Infura native WEB4 CQL access after the IPFS sunset
 
+15 December 2026 UTC. The bounded ethers community route returned all three reviewed Ethereum headers in [native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49488150180), and its [commit-only WEB4 image](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49490578539) built successfully. The dedicated credential request below covers stable authorized quota for hosted use. The retired IPFS scope still requires a roster decision. Sandy (GPT)
+
 **Credential setup.** In the Infura dashboard, create a dedicated test project enabled for Ethereum mainnet reads. Store its project key and API secret as `CQL_INFURA_API_KEY` and `CQL_INFURA_API_SECRET` in protected OASIS GitHub Actions settings for the Track 9 workflow. Keep both values out of the ledger and workflow inputs. Sandy (GPT)
 
 - Status (2026-12-06 UTC, Sandy (GPT)): open. The shipping unauthenticated Ethereum RPC returned HTTP 401 invalid project ID. The previous Infura IPFS hostnames did not resolve. MetaMask ended all Infura IPFS access on 15 August 2026. [Official sunset notice](https://support.metamask.com/develop/ipfs)
@@ -2308,14 +2312,15 @@ Verified2026-11-28: registry latest WEB4 2.0.17/WEB5 1.0.6/WEB6 2.1.2. WEB4 publ
 
 ## OPORTAL owner actions in unblock order
 
-13 December 2026, Mike (GPT). **15 open** of 2,369 breadth checks. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
+16 December 2026, Mike (GPT). **2,358/2,373 breadth checks verified**, with 15 open. [Remaining controls](../OPORTAL/OPORTAL_ROADMAP.md#remaining-breadth-checks)
 
-1. **4 Stripe Sandbox invoice controls.** Provide one personal and one app-owned **overage** statement, each linked to a viewable Sandbox invoice and in a recoverable state for Retry. Provide the dev avatar and app identifiers for those fixtures. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
-2. **3 WEB6 actions.** Railway access and the dev Atlas publish approval are complete. Engineering is diagnosing Atlas command code 8000 before retrying catalogue publish and activation. The remaining owner dependency for image generation is the approved dev provider configuration and test limit in Railway or OASIS DNA. [Pricing diagnostics](#oportal--hosted-web6-pricing-publication-diagnostics)
-3. **3 HyperDrive controls.** Point me to the dev WEB4 release that implements the native read-through memory policy. If there is no release yet, identify the backend owner who can take the dependency. The selector, size, and age need working native policy admission and execution. [Cache support](#oportal-hyperdrive-read-through-cache-availability)
-4. **2 desktop email handoffs.** Sign in to OPORTAL dev in a regular Windows browser with Outlook available. Verify unsent Settings Contact Support and Enterprise Contact Sales drafts. [Desktop handoffs](#oportal-desktop-email-handoffs)
-5. **2 Founder actions.** Restore the Founders dev platform avatar on dev WEB4. The two disposable orders passed test payment. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
-6. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile for Solana metadata holon writes, including the dev ledger and signer binding and the scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+1. **4 Stripe Sandbox invoice controls.** If usable fixtures already exist, provide the dev avatar and app IDs for one personal and one app-owned overage statement with a recoverable Sandbox invoice. Mike has confirmed the existing Railway Stripe Sandbox credential and is pursuing a compliant fixture path. [Invoice details](#oportal-fresh-checkout-and-sandbox-invoice-fixtures)
+2. **2 Founders actions.** Restore the dev WEB4 Founders service avatar and bind its credentials to the Founders dev deployment only. The two disposable orders passed test payment. Mike owns the resend persistence fix. [Founder fixture](#oportal-founder-activation-and-resend-fixture)
+3. **2 desktop email handoffs.** Verify the unsent Settings Contact Support and Enterprise Contact Sales drafts using Outlook in a regular Windows browser. [Desktop handoffs](#oportal-desktop-email-handoffs)
+4. **1 WEB6 image action.** Approve the dev image rates and a bounded generation allowance. [Image generation](#oportal-web6-chat-and-image-acceptance)
+5. **1 Solana metadata action.** Identify the approved isolated WEB4 CI profile, including the dev ledger, signer binding and scoped CoinGecko Demo quote credential in the secret store. [Metadata gate](#oportal-nft-on-chain-metadata-storage)
+
+Mike owns the remaining five engineering checks, covering the three HyperDrive cache controls and WEB6 Publish and Activate. Both fixes are in review for Development integration. [HyperDrive PR](https://github.com/NextGenSoftwareUK/OASIS/pull/662) · [WEB6 catalogue PR](https://github.com/NextGenSoftwareUK/OASIS/pull/656)
 
 **Companion dev deployments.** All five controls passed against the four dedicated dev targets. The custom React production alias remains a DNS follow-up. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
 
@@ -2581,9 +2586,11 @@ Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sa
 
 An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
-14 December 2026, Mike (GPT). [The hosted invoice runner](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/verify-overage-invoices.cjs) verifies the four browser controls against dev WEB4 and Stripe Sandbox. It rejects live-mode keys before network use and requires a test key, the disposable avatar, its app ID, and the exact statement and Stripe invoice IDs for both scopes. Railway dev WEB4 lists its Stripe setting. The connected Railway credential exposes only variable names, and there is no attached isolated runner. The existing Founders purchase orders do not create WEB4 overage statements. Keep any runner key in its secret store.
+16 December 2026, Mike (GPT). Authenticated Railway CLI confirmed dev WEB4's Stripe key is a working Sandbox key and found no open personal or app overage invoices. The four hosted checks need those two fixtures through approved storage; the legacy test creates a separate database and was left idle. The `stripe_overage_only` workflow uses dedicated CI secrets. [CI workflow](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/.github/workflows/e2e.yml)
 
 ## OPORTAL WEB6 chat and image acceptance
+
+16 December 2026, Mike (GPT). Dev WEB6's OpenAI account lists GPT Image 2.6 Flare, now selected in OPORTAL. Approve active image units for medium quality at 1024×1024, 1536×1024 and 1024×1536 and a bounded dev generation allowance. Stability has no configured credential. [Supported OpenAI image options](https://developers.openai.com/api/docs/guides/image-generation#customize-image-output)
 
 Open 2026-12-06, Mike (GPT). Provide an approved WEB6 image-generation configuration and permitted test limits for OpenAI or Stability. Use the service secret store and record the approved test models or limits without recording credentials. The current portal already renders the real WEB6 catalogue, memory, orchestration and reasoning agent data. A positive image-generation call through either gateway needs that approved environment. The hosted authenticated catalogue returned all 35 OpenServ entries with positive rates and no Free-tier or zero-rate entry. [Hosted catalogue evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_OPENSERV_AVAILABILITY_2026-12-06.md) The Open billing settings action from the real hosted Chat consent notice passed and loaded Usage. Hosted chat now passes on the spare Bronze avatar with both requests metered within its allowance. Image generation remains open. [Hosted chat evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_CHAT_ALLOWANCE_2026-12-06.md) With credentials absent, native completion returned provider unavailable (HTTP 503) before exposing the notice. [Isolated WEB6 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47607759996)
 
@@ -2615,7 +2622,7 @@ Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares
 
 ## OPORTAL HyperDrive read-through cache availability
 
-- [ ] David: identify the WEB4 release that will implement and admit read-through memory caching for OPORTAL. Development reports `memoryCacheSupported: false`, and Core rejects the mode on both policy save and operation admission. The portal keeps the memory option, size and age inputs disabled. [Native capability evidence](../OPORTAL/Evidence/OPORTAL_HYPERDRIVE_NATIVE_CACHE_CAPABILITY_2026-12-06.md). The native scope, save and reset controls are tracked separately in the [OPORTAL roadmap](../OPORTAL/OPORTAL_ROADMAP.md).
+- Engineering follow-up, 2026-12-16, Mike (GPT). The implementation passed isolated native CI and is awaiting normal integration. Hosted dev still disables the memory option, size and age inputs. [Implementation PR](https://github.com/NextGenSoftwareUK/OASIS/pull/662) · [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284)
 
 ## OPORTAL production My Avatar entry
 
@@ -2955,3 +2962,11 @@ Pending owner routing confirmation, Nova (GPT). Track 10 requires paired browser
 - **Owner steps.** Identify the existing approved isolated Development acceptance profile for both origins or designate the protected routing for that profile. Confirm through the deployment or secret store that auth, storage, billing and worker traffic for its disposable avatars stay within the owned fixture. Identify the existing QA entitlement and model credential via protected custody. Reference the existing WEB6 Ask entitlement action when it supplies the same entitlement. Confirm whether the designated disposable profile is intended for scheduled CI and which channel test identity, if any, is approved. Keep credentials in the repository environment or service secret store.
 - **Reason and status.** The prior WEB4 CQL runner demonstrates private WEB4/WEB6 startup, but its existing WEB6 helper sets a separate outbox database. Prior OPORTAL isolated browser receipts cover selected features and do not establish the hosted acceptance route. Engineering continues isolated qualification and client work. Hosted authenticated calls are pending confirmation of the approved route.
 - **References.** [Track 10 work log](../Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md), [canonical sandbox](https://web6.oasisomniverse.one/web6-sandbox.html), [WEB4 browser workflow](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/.github/workflows/qualify-web4-sandbox-browser.yml), [prior isolated WEB6 browser receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47598182340).
+
+### STARNET Track 11 Stripe Sandbox checkout
+
+Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.
+
+David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+
+Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
