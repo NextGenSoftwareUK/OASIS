@@ -111,9 +111,9 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Memory Hierarchy | Create User Holon | 0/1 | Functional pass. The browser created a private child of Earth, reused the same ID on replay, and independent MongoDB readback confirmed only one record. Final acceptance pending |
 | Memory Hierarchy | Write Memory | 0/1 | Pending |
 | Memory Hierarchy | Semantic Search | 0/1 | Pending live authenticated search |
-| Memory Hierarchy | Enter a separate search query | 0/1 | Local validation passed |
+| Memory Hierarchy | Enter a separate search query | 0/1 | Functional pass. See Memory Hierarchy evidence |
 | Memory Hierarchy | Propagate Up | 0/1 | Functional pass. Independent WEB6 reads confirmed that only membrane-approved data reached the parent holon. Final acceptance pending |
-| Memory Hierarchy | Retention selection | 0/1 | Pending |
+| Memory Hierarchy | Retention selection | 0/1 | Functional pass. See Memory Hierarchy evidence |
 | Cost Comparison | Open tab | 0/1 | Functional pass. Opened on desktop Chromium during the calculator test. Final acceptance pending |
 | Cost Comparison | Calculate | 0/1 | Functional pass. Desktop Chromium submitted the entered values and verified the direct and BRAID monthly figures. The calculator runs in the browser. Final acceptance pending |
 | npm Usage | Open tab | 0/1 | Functional pass. Opened in the published SDK and SSE execution journeys. Final acceptance pending |
@@ -132,7 +132,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 | Cross-cutting | Review screenshots for header and ten tabs at Pixel 7 size | 0/1 | Local Edge 11/11. Three-engine CI pending |
 | Cross-cutting | API unavailable | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | 401 | 0/1 | Functional pass. See Cross-cutting evidence |
-| Cross-cutting | Allowance unavailable / 402 | 0/1 | Pending |
+| Cross-cutting | Allowance unavailable / 402 | 0/1 | Open. WEB4 auto-provisions free access for new avatars |
 | Cross-cutting | 429 | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Timeout | 0/1 | Functional pass. See Cross-cutting evidence |
 | Cross-cutting | Parse both page scripts | 0/1 | Functional pass. See Cross-cutting evidence |
@@ -190,6 +190,8 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination and evidence
 
+- **Memory Hierarchy** Desktop verified independent query input, all three retention choices and avatar-change reset. Metered persistence and retrieval remain open. [Browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
+
 - **Comparison** Desktop opened the comparison, verified the sourced capability rows and activated each outbound source link. [Browser CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345)
 
 - **npm Usage** Desktop Chromium ran the displayed OpenServ catalogue fetch with the published SDK against real WEB6. Live OpenServ inference still needs the approved test SERV credential. [Authenticated browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49735824513)
@@ -198,7 +200,7 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 - **Schedules** The desktop browser created a grant with its own USD 0.50 budget, verified the amount in WEB4, and exercised worker execution and history. [Authenticated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49695321065)
 - **Cross-cutting** Both inline scripts parsed, the desktop favicon loaded, the WEB6 home and signup links activated their configured URLs, and browser tests confirmed health-only anonymous requests and authenticated usage with the disposable account. Desktop verified real WEB6 401, rate-limit 429, and stopped-service 502 recovery, and a paused-service timeout, with successful Retry after rate-limit clearance, restart and resume. [Syntax CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49735817284)
 
-- **Header** Desktop Chromium passed token paste and verified wait, elapsed time, password re-entry guidance and Retry through a real isolated WEB4 outage. The new regressions are verified locally and awaiting CI. [Latest pinned authenticated run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49735824513)
+- **Header** Desktop Chromium passed token paste and verified wait, elapsed time, password re-entry guidance and Retry through a real isolated WEB4 outage. The new regressions passed locally. [Desktop CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 For remaining work, keep one concise evidence line per screen with its CI run link, check CI no more than once every 30 minutes, and use one claim per screen group.
 
