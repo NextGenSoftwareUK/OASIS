@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using Xunit;
 
@@ -37,6 +38,7 @@ public sealed class SandboxAccountingHolonMongoTests
                 { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
             providers.RegisterProvider(native);
             var manager = new HolonManager(native, dna, providers);
+            await VerifySandboxLifecycleAsync(manager);
             var owner = Guid.NewGuid();
             var subscriptionId = Guid.NewGuid();
             var activationId = Guid.NewGuid();
@@ -107,6 +109,87 @@ public sealed class SandboxAccountingHolonMongoTests
             await native.DeActivateProviderAsync();
         }
     }
+
+
+    private static async Task VerifySandboxLifecycleAsync(HolonManager manager)
+    {
+        var now = new DateTime(2026, 12, 16, 8, 0, 0, DateTimeKind.Utc);
+        var clock = new FixtureClock(now);
+        var store = new HolonSandboxSubscriptionIssuance(manager, clock);
+        var owner = Guid.NewGuid();
+        var userId = owner.ToString("D");
+        var policy = new SubscriptionUsagePolicyProvider();
+        var token = CancellationToken.None;
+        await store.IssueAsync(userId, now, now.AddHours(1), token);
+        await store.IssueAsync(userId, now, now.AddHours(1), token);
+
+        var request = Operation(userId, now);
+        var reservation = await store.AuthorizeAsync(request, 0, policy, token);
+        Assert.Equal("authorized", reservation.Event.Status);
+        Assert.Equal(1, reservation.Aggregate.DailyCalls);
+
+        var start = new UsageStartRequest { UserId = userId, OperationId = request.OperationId, ConsumingService = "WEB6" };
+        var leases = await Task.WhenAll(store.StartAsync(start, token), store.StartAsync(start, token));
+        Assert.All(leases, lease => Assert.True(lease.Started));
+        Assert.Single(leases, lease => lease.AlreadyStarted);
+
+        var receiptId = Guid.NewGuid().ToString("D");
+        var settlement = Settlement(userId, request.OperationId, receiptId);
+        var first = await store.SettleAsync(userId, settlement, token);
+        Assert.False(first.AlreadySettled);
+        Assert.Equal("settled", first.Event.Status);
+        Assert.Equal(1, first.Aggregate.DailyCalls);
+        Assert.True((await store.SettleAsync(userId, settlement, token)).AlreadySettled);
+
+        var second = Operation(userId, now);
+        await store.AuthorizeAsync(second, 0, policy, token);
+        await store.StartAsync(new UsageStartRequest
+            { UserId = userId, OperationId = second.OperationId, ConsumingService = "WEB6" }, token);
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() =>
+            store.SettleAsync(userId, Settlement(userId, second.OperationId, receiptId), token));
+
+        var unstarted = Operation(userId, now);
+        await store.AuthorizeAsync(unstarted, 0, policy, token);
+        clock.Utc = now.AddMinutes(16);
+        Assert.True(await store.ExpireLeaseAsync(owner, unstarted.OperationId, clock.Utc, token));
+        Assert.False(await store.ExpireLeaseAsync(owner, unstarted.OperationId, clock.Utc, token));
+        Assert.True(await store.ExpireLeaseAsync(owner, second.OperationId, clock.Utc, token));
+        var recovery = await store.ReadUsageAsync(owner, second.OperationId, now, token);
+        Assert.Equal("recovery-required", recovery.Event.Value.Status);
+        Assert.Equal(2, recovery.Day.Value.Requests);
+        await store.SettleAsync(userId, Settlement(userId, second.OperationId, Guid.NewGuid().ToString("D")), token);
+
+        clock.Utc = now.AddHours(2);
+        Assert.True(await store.RetireAsync(owner, token));
+    }
+
+    private sealed class FixtureClock(DateTime initial) : TimeProvider
+    {
+        internal DateTime Utc { get; set; } = initial;
+        public override DateTimeOffset GetUtcNow() => new(Utc);
+    }
+
+    private static SubscriptionUsageEvent Operation(string userId, DateTime now) => new()
+    {
+        UserId = userId, OperationId = Guid.NewGuid().ToString("D"), Endpoint = "ask",
+        ConsumingService = "WEB6", MeterCategory = "api.request", RequestFingerprint = new string('a', 64),
+        AuthorizedAtUtc = now, ExpiresAtUtc = now.AddMinutes(15)
+    };
+
+    private static UsageSettlementRequest Settlement(string userId, string operationId, string receiptId) => new()
+    {
+        UserId = userId, OperationId = operationId, ConsumingService = "WEB6", Outcome = "succeeded",
+        Provider = "WEB6", ProviderRequestId = receiptId, Units = 1, ActualCostUsd = 0,
+        CostSource = "service-measured", PricingCatalogueVersion = "fixture-v1",
+        ProviderReceipts =
+        [
+            new UsageProviderReceipt
+            {
+                Provider = "WEB6", ProviderRequestId = receiptId, Units = 1,
+                CostSource = "service-measured", PricingCatalogueVersion = "fixture-v1"
+            }
+        ]
+    };
 
     private static string Required(string name) =>
         Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException(name + " is required.");
