@@ -129,7 +129,7 @@ on:
         description: New popup journey only; reuses the exact shipping image without rebuilding
         required: false
         type: choice
-        options: [none, activity-populated, web5-games-renewal, web5-games-controls, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, map-places-isolated, map-places-graphql, map-places-graphql-billing, map-places-mcp, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, data-search, data-export, app-owner-startup, app-owner-policy, checkout-journal, checkout-unavailable, subscription-orders, subscription-mcp, startup-timing, admin-renewal, admin-catalogue-editor, admin-plan-grant, admin-app-account, security-history, files-write, map-route, messaging, messaging-read, messaging-realtime, chat, chat-directory, chat-renewal, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery, subscription-order-labels, subscription-usage-opt-out, subscription-statement-links, hyperdrive-refresh, hyperdrive-memory]
+        options: [none, activity-populated, web5-games-renewal, web5-games-controls, web5-celestial, signup, eggs-quests, web5-competition, eggs-populated, provider-health, wallet-dashboard, web5-records, wallet-create, clan-leave, clan-membership, map-purpose, map-visit, map-search, map-renderer, map-geo, map-places, map-places-isolated, map-places-graphql, map-places-graphql-billing, map-places-mcp, onet, web5-diff, web5-errors, provider-migration, web5-depth, nft, data, data-crud, data-edit, data-search, data-export, app-owner-startup, app-owner-policy, checkout-journal, checkout-unavailable, subscription-orders, subscription-mcp, startup-timing, admin-renewal, admin-catalogue-editor, admin-plan-grant, admin-app-account, security-history, files-write, map-route, messaging, messaging-read, messaging-realtime, chat, chat-directory, chat-renewal, directory-message, clan, portal-breadth, chat-hyperdrive, data-messaging, nft-messaging-data, social-activity, account-recovery, subscription-order-labels, subscription-usage-opt-out, subscription-statement-links, hyperdrive-refresh]
         default: none
       retained_waku:
         description: Verify the packaged native Waku runtime with the aged original archive
@@ -165,7 +165,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Require an immutable digest for native package checks
-        if: inputs.startup_popup_group != 'hyperdrive-memory' || inputs.digest != ''
         shell: bash
         env:
           NATIVE_DIGEST: ${{ inputs.digest }}
@@ -305,24 +304,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Resolve the immutable qualification image
-        id: image
-        env:
-          SOURCE: ${{ inputs.source }}
-          DIGEST: ${{ inputs.digest }}
-          POPUP_GROUP: ${{ inputs.startup_popup_group }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$DIGEST" && "$POPUP_GROUP" == hyperdrive-memory ]]; then
-            [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
-            DIGEST="$(docker buildx imagetools inspect "ghcr.io/nextgensoftwareuk/oasis-web4:$SOURCE" | awk '/^Digest:/ {print $2}')"
-          fi
-          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
       - name: Verify exact source, tag, digest and packaged files
         env:
           SOURCE: ${{ inputs.source }}
-          DIGEST: ${{ steps.image.outputs.digest }}
+          DIGEST: ${{ inputs.digest }}
           REQUIRE_TRON_READER: ${{ inputs.tron_reader }}
           REQUIRE_INFURA_READER: ${{ inputs.infura_reader }}
           REQUIRE_URBIT_READER: ${{ inputs.urbit_reader }}
@@ -338,7 +323,7 @@ jobs:
       - name: Verify combined API and native startup on isolated fresh data
         if: inputs.combined_startup
         env:
-          DIGEST: ${{ steps.image.outputs.digest }}
+          DIGEST: ${{ inputs.digest }}
           PACKAGE_PROFILE: ${{ inputs.package_profile }}
           OASIS_STARTUP_AUTHENTICATION: ${{ inputs.startup_authentication }}
           OASIS_STARTUP_POPUP_BREADTH: ${{ inputs.startup_popup_breadth }}
