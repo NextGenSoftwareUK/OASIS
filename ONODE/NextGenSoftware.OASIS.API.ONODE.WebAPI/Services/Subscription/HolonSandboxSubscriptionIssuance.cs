@@ -114,7 +114,9 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         SubscriptionUsageBucket month, Guid? monthRevision, CancellationToken token)
     {
         if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
-            string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty)
+            string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty ||
+            next.AuthorizedAtUtc.Kind != DateTimeKind.Utc || next.ExpiresAtUtc.Kind != DateTimeKind.Utc ||
+            next.ExpiresAtUtc <= next.AuthorizedAtUtc)
             throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
 
         ValidateBucket(day, owner, "day", next.AuthorizedAtUtc);
@@ -143,7 +145,8 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var previous = existing == null ? null : ReadPayload<SubscriptionUsageEvent>(existing);
         if (previous == null ? next.Status != "authorized" :
             previous.UserId != next.UserId || previous.OperationId != next.OperationId ||
-            previous.RequestFingerprint != next.RequestFingerprint)
+            previous.RequestFingerprint != next.RequestFingerprint ||
+            previous.AuthorizedAtUtc != next.AuthorizedAtUtc || previous.ExpiresAtUtc != next.ExpiresAtUtc)
             throw new SubscriptionUsageConflictException("The sandbox usage request does not match its stored operation.");
 
         var previousStatus = previous?.Status;
