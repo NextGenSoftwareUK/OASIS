@@ -11,6 +11,7 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
       - Scripts/TestHosts/owned_starnet_mint.py
+      - Scripts/TestHosts/owned_overpass_proxy.py
       - Scripts/TestHosts/Fixtures/StarnetMint/**
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerBaseVisibilityTests.cs
@@ -22,6 +23,10 @@ on:
         type: string
       full_matrix:
         description: Run the full browser and visual matrix
+        type: boolean
+        default: false
+      chromium_push:
+        description: Qualify push registration and delivery through Chrome’s real push service
         type: boolean
         default: false
 
@@ -47,7 +52,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '33c4739cd0761cc84e2bb9a3ce7bccad2bc92077' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '9e1a41ac386a8af94c2ef67ef9ff042989140b4d' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -64,9 +69,13 @@ jobs:
             ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
       - name: Validate immutable checkout and WEB4 package pins
         id: pins
+        env:
+          STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
+          STARNET_FULL_MATRIX: ${{ inputs.full_matrix && 'true' || 'false' }}
         run: |
           python3 -B - <<'PY'
           import os, re
+          assert os.environ['STARNET_PUSH'] != 'true' or os.environ['STARNET_FULL_MATRIX'] != 'true', 'Chromium push and full matrix are separate qualifications.'
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
@@ -101,7 +110,8 @@ jobs:
           import shutil
           from pathlib import Path
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
-                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py'):
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py',
+                       'owned_overpass_proxy.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
               shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,
@@ -223,6 +233,7 @@ jobs:
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR catalogue lifecycle storage and ownership
+        if: ${{ !inputs.chromium_push }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -236,6 +247,7 @@ jobs:
             -c Release --filter 'FullyQualifiedName~DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord|FullyQualifiedName~STARNETManagerBaseVisibilityTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR Smart Brick write contracts
+        if: ${{ !inputs.chromium_push }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -250,7 +262,8 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
-          OASIS_STARTUP_STARNET_MINT_SANDBOX: 'true'
+          OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ inputs.chromium_push && 'false' || 'true' }}
+          OASIS_STARTUP_STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
@@ -262,12 +275,16 @@ jobs:
           python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
       - name: Summarize STARNET qualification and link the review gallery
         if: always()
+        env:
+          CHROMIUM_PUSH_ONLY: ${{ inputs.chromium_push && 'true' || 'false' }}
         run: |
           python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import collections, json, os, xml.etree.ElementTree as ET
           from pathlib import Path
 
           print('### STARNET isolated verification\n')
+          if os.environ['CHROMIUM_PUSH_ONLY'] == 'true':
+              print('- Scope: real Chromium notification subscription, delivery and removal.')
           contract_report = Path(os.environ['RUNNER_TEMP']) / 'starnet-star-contracts/star-write-contracts.trx'
           if contract_report.is_file():
               contract_results = ET.parse(contract_report).findall('.//{*}UnitTestResult')
@@ -279,7 +296,7 @@ jobs:
                       test_name = result.get('testName', '').split('(', 1)[0]
                       if test_name and all(part.isidentifier() for part in test_name.split('.')):
                           print(f'  - `{test_name}`')
-          else:
+          elif os.environ['CHROMIUM_PUSH_ONLY'] != 'true':
               print('- STAR write contract report was unavailable.')
           results = Path('starnet-source/tests/e2e/test-results')
           browser = results / 'report.json'

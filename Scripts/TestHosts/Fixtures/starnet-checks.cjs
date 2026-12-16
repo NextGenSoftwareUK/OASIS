@@ -123,6 +123,11 @@ async function main() {
   const command = check === 'browser' ? 'npm' : process.execPath;
   const args = check === 'browser' ? ['run', 'test:e2e'] : ['scripts/smoke-star.js'];
   if (check === 'browser' && project) args.push('--', '--project', project);
+  const pushQualification = process.env.OASIS_STARTUP_STARNET_PUSH === 'true';
+  if (pushQualification) {
+    if (check !== 'browser' || project !== 'chromium-desktop') throw new Error('Chrome push requires the desktop browser check.');
+    args.push('--grep', 'messaging checks owned push capability and qualifies actual Chrome delivery when configured');
+  }
   // Enclose the generated credentials in the owned process only. Neither the
   // arguments nor the Playwright artifacts carry the account or its session.
   stage = 'execute STARNET ' + check + ' checks';
@@ -148,6 +153,7 @@ async function main() {
     const { requiredScreens } = require(path.resolve(checkout, 'tests', 'e2e', 'review-inventory.cjs'));
     const functionalOnly = process.env.STARNET_FUNCTIONAL_ONLY === '1';
     const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project, functionalOnly);
+    if (pushQualification && checks !== 1) throw new Error('The dedicated Chrome push run must execute its exact case.');
     console.log(`Verified ${checks} passing STARNET browser executions for ${project || 'all nine projects'}.`);
   }
 }

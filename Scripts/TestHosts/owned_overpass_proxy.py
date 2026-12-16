@@ -12,7 +12,7 @@ import time
 
 
 class OwnedOverpassProxy:
-    def __init__(self, gateway, *, public_providers=()):
+    def __init__(self, gateway, *, public_providers=(), chromium_push=False):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
         public_hosts = {
@@ -135,8 +135,13 @@ class OwnedOverpassProxy:
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
+        if chromium_push and public_providers:
+            raise ValueError('Chromium push requires a relay dedicated to its own provider.')
         count = len(public_providers)
-        self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
+        if chromium_push:
+            self.destinations = ('fcm.googleapis.com:443',)
+        else:
+            self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
         # Ronin closes TLS between RPCs. The full journey includes idempotent
         # preparation and repeated owner/visitor reads, each with a chain proof.
         # Aztec connects for three activation RPCs and repeated exact-key block reads.
@@ -145,7 +150,7 @@ class OwnedOverpassProxy:
             connections_per_destination = 96
         elif {'AztecOASIS', 'FarcasterOASIS'}.intersection(public_providers):
             connections_per_destination = 36
-        self.maximum_connections = connections_per_destination * len(self.destinations) if count else 2
+        self.maximum_connections = connections_per_destination * len(self.destinations) if count else 4 if chromium_push else 2
         self.maximum_window = 120 * count if count else 90
         # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
         paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS', 'SafeOASIS'}

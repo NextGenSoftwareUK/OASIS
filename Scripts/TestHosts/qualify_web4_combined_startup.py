@@ -7375,7 +7375,8 @@ def starnet_web5_dna(fixture_environment):
 
 def run_starnet_checks(command, environment, runner=run_owned_browser):
     results = {}
-    for phase, timeout in (('smoke', 900), ('browser', 3600)):
+    phases = (('browser', 600),) if environment.get('OASIS_STARTUP_STARNET_PUSH') == 'true' else (('smoke', 900), ('browser', 3600))
+    for phase, timeout in phases:
         print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
         started = time.monotonic()
         try:
@@ -7926,6 +7927,33 @@ def main():
                 del generated,wallet_dna
             web4_fixture_env = dict(fixture_env)
             starnet_mint_env = {}
+            starnet_push_proxy = None
+            if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
+                if not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PROJECT') != 'chromium-desktop':
+                    raise RuntimeError('Real Chromium push requires the owned STARNET desktop job.')
+                from owned_overpass_proxy import OwnedOverpassProxy
+                network_config = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not network_config['Internal'] or network_config['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The push relay requires an owned private network.')
+                starnet_push_proxy = processes.enter_context(OwnedOverpassProxy(
+                    network_config['IPAM']['Config'][0]['Gateway'], chromium_push=True))
+                keys = json.loads(subprocess.check_output(['node', '-e', """
+const { generateKeyPairSync } = require('node:crypto');
+const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+const { x, y, d } = privateKey.export({ format: 'jwk' });
+console.log(JSON.stringify({
+  VapidPublicKey: Buffer.concat([Buffer.from([4]), Buffer.from(x, 'base64url'), Buffer.from(y, 'base64url')]).toString('base64url'),
+  VapidPrivateKey: d,
+}));
+"""], text=True, timeout=10))
+                if (not re.fullmatch(r'[A-Za-z0-9_-]{87}', keys.get('VapidPublicKey', ''))
+                        or not re.fullmatch(r'[A-Za-z0-9_-]{43}', keys.get('VapidPrivateKey', ''))):
+                    raise RuntimeError('The browser push fixture returned invalid VAPID keys.')
+                push_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                push_dna['OASIS']['MessagingPush'] = dict(keys, Enabled=True,
+                    VapidSubject='mailto:starnet-ci@example.invalid', AllowedEndpointHostSuffixes=['fcm.googleapis.com'])
+                web4_fixture_env['OASIS_DNA_JSON'] = json.dumps(push_dna, separators=(',', ':'))
+                web4_fixture_env.update(HTTPS_PROXY=starnet_push_proxy.url, https_proxy=starnet_push_proxy.url)
             if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
                 if not starnet_root:
                     raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
@@ -7974,10 +8002,10 @@ def main():
             if temporal_seed is not None:
                 docker('cp', str(temporal_seed['probe']), api + ':/app/TemporalSandboxProbe.dll')
             docker('start', api)
-            if catalogue_proxy:
+            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
-                catalogue_proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
+                proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
         probe = r"""
 (async()=>{
 let r;try{r=await fetch('http://127.0.0.1:8080/api/health',{signal:AbortSignal.timeout(3000)});}
@@ -8315,7 +8343,10 @@ const limits = () => ({
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
             results = run_starnet_checks(checks, browser_env)
             browser_passed = results['browser']['status'] == 'passed'
-            smoke_passed = results['smoke']['status'] == 'passed'
+            push_proof = starnet_push_proxy.proof() if starnet_push_proxy else None
+            if push_proof is not None and browser_passed:
+                browser_passed = push_proof['connections'] > 0 and push_proof['ciphertextBytes'] > 0
+            smoke_passed = results['smoke']['status'] == 'passed' if 'smoke' in results else None
             starnet_source = subprocess.check_output(
                 ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
             (out / 'starnet-browser.json').write_text(json.dumps({
@@ -8327,10 +8358,11 @@ const limits = () => ({
                 'onodeCoreSource': subprocess.check_output(
                     ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': False, 'mintSandbox': bool(starnet_mint_env),
+                'chromiumPush': push_proof,
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
             }, indent=2))
-            if not browser_passed or not smoke_passed:
+            if not browser_passed or smoke_passed is False:
                 raise RuntimeError('STARNET qualification failed. See the dated smoke and browser reports.')
         elif portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
