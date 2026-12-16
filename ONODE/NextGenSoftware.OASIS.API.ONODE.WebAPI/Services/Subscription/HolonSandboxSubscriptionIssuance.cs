@@ -61,6 +61,88 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         await ConfirmAuditAsync(owner, auditId, createdUtc, expiresUtc, token);
     }
 
+    internal async Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate)> AuthorizeAsync(
+        SubscriptionUsageEvent input, int karma, ISubscriptionUsagePolicyProvider policies, CancellationToken token)
+    {
+        MongoSubscriptionUsageRepository.ValidateAuthorization(input);
+        if (input.AppId != null || input.AppPlanId != null || input.PooledAppId != null || input.GrantId != null)
+            throw new SubscriptionUsageLimitException("SANDBOX_PERSONAL_USAGE_REQUIRED",
+                "The sandbox free subscription only authorizes usage from its own avatar.", 402);
+        var owner = Guid.ParseExact(input.UserId, "D");
+        if (owner == Guid.Empty || owner.ToString("D") != input.UserId)
+            throw new ArgumentException("The sandbox authorization requires the canonical avatar ID.", nameof(input));
+
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var snapshot = await ReadUsageAsync(owner, input.OperationId, input.AuthorizedAtUtc, token);
+            if (snapshot == null)
+                throw new SubscriptionUsageLimitException("SUBSCRIPTION_REQUIRED", "A valid OASIS subscription is required.", 402);
+            var previous = snapshot.Event?.Value;
+            if (previous != null)
+            {
+                if (previous.AuthorizationPolicy == null || !MongoSubscriptionUsageRepository.SameAuthorization(previous, input))
+                    throw new SubscriptionUsageConflictException("The operation id was already used for a different authorization payload.");
+                var existing = ProjectAggregate(owner, previous.AuthorizedAtUtc, snapshot.Day?.Value, snapshot.Month?.Value);
+                previous.AlreadyAuthorized = true;
+                return (previous, existing);
+            }
+
+            var subscription = snapshot.Subscription.Value;
+            var now = time.GetUtcNow().UtcDateTime;
+            if (!SandboxSubscriptionRules.IsIssuedFreeSubscription(subscription) || !subscription.IsActiveAt(now))
+                throw new SubscriptionUsageLimitException("INACTIVE_SUBSCRIPTION", "The OASIS sandbox subscription is inactive or expired.", 402);
+            var policy = SandboxSubscriptionRules.EffectivePolicy(policies.GetPolicy(subscription.PlanId, karma), subscription, now);
+            var aggregate = ProjectAggregate(owner, input.AuthorizedAtUtc, snapshot.Day?.Value, snapshot.Month?.Value);
+            var units = input.MeterCategory == "ai.tokens" ? input.RequestedUnits : 0;
+            SubscriptionUsagePolicyEvaluator.EnsureAuthorized(policy, aggregate, units, input.ReservedCostUsd);
+
+            var candidate = new SubscriptionUsageEvent
+            {
+                OperationId = input.OperationId, UserId = input.UserId, ConsumingService = input.ConsumingService,
+                Endpoint = input.Endpoint, MeterCategory = input.MeterCategory, RequestFingerprint = input.RequestFingerprint,
+                RequestedUnits = input.RequestedUnits, ReservedCostUsd = input.ReservedCostUsd, Status = "authorized",
+                AuthorizedAtUtc = input.AuthorizedAtUtc, ExpiresAtUtc = input.ExpiresAtUtc,
+                PlanId = subscription.PlanId, Karma = karma, AuthorizationPolicy = policy
+            };
+            var audit = new SubscriptionUsageAuditEntry
+            {
+                Id = candidate.OperationId + ":authorized", OperationId = candidate.OperationId, UserId = candidate.UserId,
+                ConsumingService = candidate.ConsumingService, Kind = "authorized", Actor = candidate.ConsumingService,
+                OccurredAtUtc = candidate.AuthorizedAtUtc, Day = BucketPeriod("day", candidate.AuthorizedAtUtc),
+                Month = BucketPeriod("month", candidate.AuthorizedAtUtc), RequestsDelta = 1,
+                ReservedUnitsDelta = units, ReservedCostDeltaUsd = candidate.ReservedCostUsd,
+                PayloadJson = JsonSerializer.Serialize(candidate)
+            };
+            try
+            {
+                var committed = await CommitUsageAsync(owner, candidate, Guid.NewGuid(),
+                    snapshot.Subscription.Revision, null, snapshot.Day?.Revision, snapshot.Month?.Revision, audit, token);
+                var saved = await ReadUsageAsync(owner, input.OperationId, input.AuthorizedAtUtc, token);
+                if (saved?.Event == null)
+                    throw new InvalidOperationException("The authorized usage operation could not be read.");
+                return (committed, ProjectAggregate(owner, committed.AuthorizedAtUtc, saved.Day?.Value, saved.Month?.Value));
+            }
+            catch (SubscriptionUsageConflictException) when (attempt < 7)
+            {
+                token.ThrowIfCancellationRequested();
+            }
+        }
+        throw new SubscriptionUsageConflictException("Sandbox usage authorization did not obtain a stable revision.");
+    }
+
+    private static SubscriptionUsageAggregate ProjectAggregate(Guid owner, DateTime authorizedUtc,
+        SubscriptionUsageBucket day, SubscriptionUsageBucket month) => new()
+    {
+        UserId = owner.ToString("D"), Id = month?.Id,
+        Month = BucketPeriod("month", authorizedUtc), Day = BucketPeriod("day", authorizedUtc),
+        MonthlyRequests = month?.Requests ?? 0, DailyCalls = day?.Requests ?? 0, DailyTokens = day?.SettledUnits ?? 0,
+        ReservedUnits = day?.ReservedUnits ?? 0, ReservedCostUsd = month?.ReservedCostUsd ?? 0,
+        SettledCostUsd = month?.SettledCostUsd ?? 0, ReservedOverageUsd = month?.ReservedOverageUsd ?? 0,
+        SettledOverageUsd = month?.SettledOverageUsd ?? 0,
+        UpdatedAtUtc = (month?.UpdatedAtUtc ?? DateTime.MinValue) > (day?.UpdatedAtUtc ?? DateTime.MinValue)
+            ? month.UpdatedAtUtc : day?.UpdatedAtUtc ?? DateTime.MinValue
+    };
+
     internal sealed record Versioned<T>(T Value, Guid Revision);
     internal sealed record UsageSnapshot(Versioned<SubscriptionRecord> Subscription,
         Versioned<SubscriptionUsageEvent> Event, Versioned<SubscriptionUsageBucket> Day,
@@ -76,7 +158,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         if (observed == null) return null;
         var (subscriptionRecord, subscription) = observed.Value;
         var revision = RequiredRevision(subscriptionRecord);
-        var eventId = Identity(owner, "usage:" + usageOperationId);
+        var eventId = UsageId(usageOperationId);
         var usage = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
         Versioned<SubscriptionUsageEvent> versionedUsage = null;
         if (usage != null)
@@ -128,7 +210,7 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var auditPayload = JsonSerializer.Serialize(audit);
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             JsonSerializer.Serialize(new[] { intent, auditPayload }))));
-        var eventId = Identity(owner, "usage:" + next.OperationId);
+        var eventId = UsageId(next.OperationId);
         var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
         if (IsExactUsageReplay(existing, operationId, fingerprint)) return ReadPayload<SubscriptionUsageEvent>(existing);
 
@@ -361,6 +443,9 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
 
     private static Guid BucketId(Guid owner, string type, string period) =>
         Identity(owner, "bucket:" + type + ":" + period);
+
+    private static Guid UsageId(string operationId) =>
+        new(SHA256.HashData(Encoding.UTF8.GetBytes($"sandbox-accounting-usage-v1:{Guid.ParseExact(operationId, "D"):D}")).AsSpan(0, 16));
 
     private static Guid Identity(Guid owner, string purpose) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes($"sandbox-accounting-v1:{owner:D}:{purpose}")).AsSpan(0, 16));
