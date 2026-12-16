@@ -111,12 +111,15 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
 
     internal async Task CommitUsageAsync(Guid owner, SubscriptionUsageEvent next, Guid operationId,
         Guid subscriptionRevision, Guid? eventRevision, SubscriptionUsageBucket day, Guid? dayRevision,
-        SubscriptionUsageBucket month, Guid? monthRevision, CancellationToken token)
+        SubscriptionUsageBucket month, Guid? monthRevision, SubscriptionUsageAuditEntry audit, CancellationToken token)
     {
         if (owner == Guid.Empty || next == null || next.UserId != owner.ToString("D") ||
             string.IsNullOrWhiteSpace(next.OperationId) || operationId == Guid.Empty ||
             next.AuthorizedAtUtc.Kind != DateTimeKind.Utc || next.ExpiresAtUtc.Kind != DateTimeKind.Utc ||
-            next.ExpiresAtUtc <= next.AuthorizedAtUtc)
+            next.ExpiresAtUtc <= next.AuthorizedAtUtc || audit == null ||
+            audit.UserId != next.UserId || audit.OperationId != next.OperationId ||
+            string.IsNullOrWhiteSpace(audit.Id) || string.IsNullOrWhiteSpace(audit.Kind) ||
+            audit.OccurredAtUtc.Kind != DateTimeKind.Utc)
             throw new ArgumentException("An exact owner, operation and valid reservation transition are required.");
 
         ValidateBucket(day, owner, "day", next.AuthorizedAtUtc);
@@ -124,8 +127,9 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         var payload = JsonSerializer.Serialize(next);
         var dayPayload = JsonSerializer.Serialize(day);
         var monthPayload = JsonSerializer.Serialize(month);
+        var auditPayload = JsonSerializer.Serialize(audit);
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new[] { payload, dayPayload, monthPayload }))));
+            JsonSerializer.Serialize(new[] { payload, dayPayload, monthPayload, auditPayload }))));
         var eventId = Identity(owner, "usage:" + next.OperationId);
         var existing = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
         if (IsExactUsageReplay(existing, operationId, fingerprint)) return;
@@ -165,13 +169,17 @@ internal sealed class HolonSandboxSubscriptionIssuance(HolonManager manager, Tim
         usage.MetaData[UsageCommitFingerprintKey] = fingerprint;
         var daily = await PrepareBucketAsync(owner, day, dayPayload, dayRevision, token);
         var monthly = await PrepareBucketAsync(owner, month, monthPayload, monthRevision, token);
+        var auditId = Identity(owner, "usage-audit:" + audit.Id);
+        var auditRecord = Record(auditId, owner, "sandboxSubscriptionAudit", auditPayload);
+        auditRecord.MetaData["SandboxUsageAuditKind"] = audit.Kind;
+        auditRecord.MetaData["SandboxUsageAuditOccurredUtcTicks"] = audit.OccurredAtUtc.Ticks;
         var expected = new Dictionary<Guid, Guid?>
         {
             [id] = subscriptionRevision, [eventId] = eventRevision,
-            [daily.Id] = dayRevision, [monthly.Id] = monthRevision
+            [daily.Id] = dayRevision, [monthly.Id] = monthRevision, [auditId] = null
         };
         token.ThrowIfCancellationRequested();
-        var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage, daily, monthly], owner,
+        var result = await manager.SaveConditionalSystemRecordsAsync([subscriptionRecord, usage, daily, monthly, auditRecord], owner,
             new CosmicWriteOptions(operationId, expected), Authority);
         if (result == null || result.IsError || result.IsWarning)
         {
