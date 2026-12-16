@@ -4,6 +4,8 @@ WEB4 is 0/6. No real-backend matrix or gallery has been approved. The suite uses
 
 The prior [HoloNET contribution](https://github.com/NextGenSoftwareUK/HoloNETSandboxWebsite/tree/29ea68574eddf5d33515ff7112ebd334505ca99a/tests/e2e) is in its website repo. The gallery index identifies the HoloNET session (Claude) as owner. Sandy (GPT)
 
+- 16 December 2026. The six-screen candidate uses database settings from Development DNA and holon-backed demo and outbox paths. [WEB4 image build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49755384921) is pending. Verified screens 0/6. Sandy (GPT)
+
 - 15 December 2026. Web4Site candidate `a57ec5b6286f1c55f8a01b260ef892047fa35dbf` makes provider lists and result cells wrap at narrow widths, removes the global overflow mask, and gives demo-session button state one owner. Inline scripts parse and the patch passes Git whitespace checks. The real-backend browser matrix and approved gallery are pending. Verified screens 0/6. Sandy (GPT)
 
 - 15 December 2026. Aligned the outer CI fixture timeout with the Playwright test budget and included the matcher output in the failure-only debug artifact. Python syntax passed. The real-backend matrix remains gated on holon-backed accounting and outbox storage. Verified screens 0/6. Sandy (GPT)
