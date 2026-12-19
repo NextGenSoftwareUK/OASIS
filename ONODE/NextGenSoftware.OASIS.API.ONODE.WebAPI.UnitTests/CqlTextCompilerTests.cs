@@ -180,35 +180,49 @@ public class CqlTextCompilerTests
         compiler.SystemPrompt("[]").Should().BeNull();
     }
 
-    [Fact]
-    public void LiveBoundedIdentityCatalogueSuppliesSqlAndAskWithoutExpandingItsQueryShape()
+    [Theory]
+    [InlineData("XataOASIS", true)]
+    [InlineData("DynamoDBOASIS", false)]
+    [InlineData("CouchbaseOASIS", false)]
+    public void LiveBoundedIdentityCatalogueSuppliesSqlAndAskWithoutExpandingItsQueryShape(string provider, bool queryOnly)
     {
-        const string sources = """
-            [{ "provider":"XataOASIS", "available":true, "queryOnly":true, "examples":[
-                { "id":"public-records", "operation":"Rows", "request":{ "provider":"XataOASIS",
+        var sources = """
+            [{ "provider":"REVIEWED_PROVIDER", "available":true, "queryOnly":QUERY_ONLY,"federationAvailable":true, "examples":[
+                { "id":"public-records", "operation":"Rows", "request":{ "provider":"REVIEWED_PROVIDER",
                     "orderBy":"None", "includeMetadata":true, "take":25,
                     "filters":[{ "field":"Id", "scalar":"Guid", "operator":"In", "value":[
                         "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"] }] } } ] }]
-            """;
-        var text = compiler.ExampleTexts(sources)["XataOASIS/public-records"];
-        text.Should().StartWith("SELECT * FROM XataOASIS WHERE Id IN (");
+            """.Replace("REVIEWED_PROVIDER", provider)
+               .Replace("QUERY_ONLY", queryOnly ? "true" : "false");
+        var text = compiler.ExampleTexts(sources)[$"{provider}/public-records"];
+        text.Should().StartWith($"SELECT * FROM {provider} WHERE Id IN (");
         var compiled = compiler.Compile(text, sourcesJson: sources);
         compiled.Path.Should().Be("data/query-cql");
         compiled.Body.GetProperty("orderBy").GetString().Should().Be("None");
         var filter = compiled.Body.GetProperty("filters")[0];
         filter.GetProperty("scalar").GetString().Should().Be("Guid");
         filter.GetProperty("value").GetArrayLength().Should().Be(2);
-        compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
-        compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
-            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id");
+        compiler.MatchesPublicExample(compiled, sources, provider).Should().BeTrue();
+        compiler.SystemPrompt(sources, provider, publicExample: true).Should()
+            .Contain($"{provider}:Id(40)").And.NotContain($"{provider}:metadata.Id");
 
-        Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
+        Action unbounded = () => compiler.Compile($"SELECT * FROM {provider} LIMIT 2", sourcesJson: sources);
         unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
         Action sorted = () => compiler.Compile(text.Replace(" LIMIT", " ORDER BY Id LIMIT"), sourcesJson: sources);
         sorted.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
         var offline = sources.Replace("\"available\":true", "\"available\":false");
         compiler.ExampleTexts(offline).Should().BeEmpty();
-        compiler.SystemPrompt(offline, "XataOASIS").Should().BeNull();
+        compiler.SystemPrompt(offline, provider).Should().BeNull();
+
+        if (!queryOnly)
+        {
+            var uncertified = sources.Replace("\"federationAvailable\":true", "\"federationAvailable\":false");
+            compiler.ExampleTexts(uncertified).Should().BeEmpty();
+            compiler.SystemPrompt(uncertified, provider).Should().BeNull();
+            var unreviewed = sources.Replace("\"field\":\"Id\"", "\"field\":\"Name\"");
+            compiler.ExampleTexts(unreviewed).Should().BeEmpty();
+            compiler.SystemPrompt(unreviewed, provider).Should().BeNull();
+        }
     }
 
     [Fact]
