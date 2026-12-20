@@ -504,8 +504,8 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-20 — Store · Direct dev browser / bbcf1f3: published sections, Build filter and Runtime list navigation passed.
 - 2026-12-20 — Runtime catalogue/detail · Direct dev browser / bbcf1f3: exact title query, published detail, metadata expansion and copied ID matched.
-- 2026-12-20 — Beam In / My Creations · Direct dev browser / bbcf1f3: WEB4 test account sign-in, disabled inputs, waiting stage, owned counts and shortcut navigation passed.
-- 2026-12-20 — Quest Builder · Direct dev verified reward and spawn boundaries, reloaded 17 karma and 29 XP, reproduced zero rewards on clone and verified both deletions. STARNET f8a88e0 and ONODE b7fa9da await isolated replay.
+- 2026-12-20 — Beam In / My Creations · [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) had 27 read timeouts. Direct dev 4e6ba98 verified busy to ready, all 21 forms, disabled blank submissions and cancellation.
+- 2026-12-20 — Quest Builder · Direct dev verified reward and spawn limits, reproduced lost rewards, objectives and narration on clone and verified all four deletions. STARNET 882f9ea and ONODE b7fa9da await isolated replay.
 - 2026-12-20 — Holons · Direct dev browser / bbcf1f3: optional CreateOptions rejected; [STAR-ODK #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) contains the backend request-contract fix and regression test. Deployment/retest pending.
 - 2026-12-20 — Plans / Help · Direct dev loaded five tiers, disabled Bronze and opened Help. bec9128 rejects invalid prices. Sandbox checkout pending after [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953).
 - 2026-12-20 — Quest Builder · Direct dev d76bd8e created, edited and reopened Find keys, then verified deletion of 9ecd1bec-750b-4d53-99ba-e06537baa1a1. Expiry regression c3f944e pending.
@@ -521,3 +521,4 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Inventory · Direct dev verified create, edit, busy states, reload, delete and absence for dd751186-4cba-4a59-a5da-23340e01d8fd. Deactivation failed readback. [ONODE #26](https://github.com/NextGenSoftwareUK/OASIS-ONODE-Core/pull/26) and [OASIS #666](https://github.com/NextGenSoftwareUK/OASIS/pull/666) cover persistence and ownership. e73a719 draft activation and session replay pending.
 - 2026-12-20 — NFT mint · Direct dev checked ten chain selections and invalid image URLs on 2e647f4. No mint submitted.
 - 2026-12-20 — GeoNFT mint · Direct dev checked coordinate limits, hexadecimal rejection and Int32 overflow on 5e1aaf5. No mint submitted.
+- 2026-12-20 — Desktop functional · [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) main job passed 117/175 browser cases with zero skips and 360/367 API checks. Six package downloads and subscription plans failed. Gallery approval 0/78.
