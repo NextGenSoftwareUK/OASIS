@@ -3,7 +3,7 @@
 Owner — Lumen (GPT). Opened 2026-12-14.
 
 - 2026-12-20 — Inventory · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), reproduced draft loss when opening Templates after a 401. Dev Chromium verified 35510cc restores name and description once, Templates stays blank, no successful write. TypeScript and 36 unit tests passed.
-- 2026-12-20 — Plans · Dev Chromium verified four anonymous choices, return after sign-in, disabled current plan, Contact Support and Back without subscription writes. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) still requires sandbox configuration.
+- 2026-12-20 — Plans · Dev Chromium verified four anonymous choices, return after sign-in, disabled current plan, Contact Support and Back without writes. e5be886 verified one catalogue GET and retry after interruption with busy status and no premature choices. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) needs sandbox configuration.
 
 - 2026-12-20 — OAPP Builder · Reproduced [CI readback failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) on dev. Previous JWT returned 401, restored session returned 200 and no duplicates. Fixed checks in 1ff6b68. Hosted create returned 500, Mine empty, [binding fix](https://github.com/NextGenSoftwareUK/OASIS/pull/665) pending.
 - 2026-12-20 — Quest Builder · Replayed [recovery](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) on dev with restored session. After PUT 401 the same parent saved one exact objective, verified by ID and list, deleted and confirmed absent by both reads.
@@ -12,7 +12,7 @@ Owner — Lumen (GPT). Opened 2026-12-14.
 - 2026-12-20 — Geo HotSpots · Direct dev verified all four filters, 14 exact API IDs across 12 + 2 cards and page two restored after changing scope. [Previous CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates 84818c6.
 - 2026-12-20 — Quests · Direct dev verified all four filters against ten owned IDs. [Previous CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates 84818c6.
 
-- 2026-12-20 — STAR controls · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), a503e7b verified on Chromium against dev with HTTP 200 on load and manual check, zero status requests in 65 simulated idle seconds.
+- 2026-12-20 — STAR controls · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), dev Chromium verified manual status, one initial read, zero idle and demo reads, and 21 instead of 42 GETs returning to live Store in e5be886.
 - 2026-12-20 — My Creations · Rechecked [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) dashboard timing on dev Chromium. Sign-in and Store → Back settled with zero pending reads, 47 successful GET responses and no retry prompt on entry.
 
 2026-12-20 — [Desktop CI 50622393692](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) passed 125/176 browser cases with zero skips and 360/367 API checks. Mapping 4715d80 shows 27/78 functional screen groups and 0/78 gallery approvals. This run predates the new WEB4 directory build and clone checks.

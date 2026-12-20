@@ -75,7 +75,7 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '35510cc7c4c8c7a000f424418039e1df6e182bbc' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'e5be886cc23d33271440af2021045609b89d00d7' }}
       # Build WEB4 image run 50628251390 published this exact source and digest.
       OASIS_SOURCE: e531789693b796c1ce70841adfaaf5aeb72a0af4
       WEB4_DIGEST: sha256:000ff3186027b7eca4d9e79c67e2299eca4b3f9a5a03e81a3d7ef1559c4d4917
