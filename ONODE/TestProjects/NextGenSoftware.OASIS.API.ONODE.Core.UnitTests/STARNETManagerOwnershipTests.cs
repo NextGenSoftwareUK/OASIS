@@ -168,6 +168,7 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Theory]
+    [InlineData("Runtimes", DependencyType.Runtime)]
     [InlineData("Libraries", DependencyType.Library)]
     [InlineData("Templates", DependencyType.Template)]
     [InlineData("OAPPs", DependencyType.OAPP)]
