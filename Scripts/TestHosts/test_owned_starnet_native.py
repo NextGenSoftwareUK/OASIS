@@ -90,6 +90,24 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(2, fixture.api.call_count)
         self.assertEqual({'ownedUnpinned': 1, 'ownedRemaining': 0, 'unverifiedCandidates': 0}, fixture.proof())
 
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_pending_removal_must_disappear_without_repeating_delete(self, sleep):
+        for removed in (True, False):
+            with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+                fixture = OwnedStarnetPinata('oasis_startup_123_1')
+            owned = 'Qm' + 'b' * 44
+            fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 202])
+            fixture.pinned = Mock(side_effect=[set(), {owned}, {owned}] + ([set()] if removed else [{owned}] * 4))
+            fixture.contains_marker = Mock(return_value=True)
+            if removed:
+                with fixture:
+                    pass
+            else:
+                with self.assertRaises(RuntimeError), fixture:
+                    pass
+            self.assertEqual(2, fixture.api.call_count)
+            self.assertEqual(0 if removed else 1, fixture.remaining)
+
     def test_solana_key_encoding_keeps_leading_zero_bytes(self):
         self.assertEqual('112', base58_encode(bytes([0, 0, 1])))
         self.assertEqual('1Ldp', base58_encode(bytes([0, 1, 2, 3])))

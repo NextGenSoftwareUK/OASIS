@@ -101,7 +101,14 @@ class OwnedStarnetPinata:
                     self.unpinned += 1
             except (HTTPError, URLError, OSError, RuntimeError):
                 continue
-        self.remaining = len(owned & self.pinned())
+        # A 202 only accepts the removal. Re-read the account without repeating
+        # any deletion or expanding the set of pins owned by this run.
+        for delay in (0, 1, 2, 4, 8):
+            if delay:
+                time.sleep(delay)
+            self.remaining = len(owned & self.pinned())
+            if not self.remaining:
+                break
         if self.remaining or self.unverified:
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal.')
 
