@@ -6,7 +6,7 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 
 ### Browser acceptance
 
-David authorised general UI/UX and cross-engine qualification while Telegram and OpenServ test accounts remain pending. The [latest public CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940) passed 288/288 checks across nine projects and its [99 screenshot candidates](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940/artifacts/17366293916) await human approval; the [authenticated matrix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50618470249) passed 293/306 (signed-in 81/81, model-backed 186/198, rate limit 8/9, vLLM 9/9, Judge0 9/9). Test data isolation, FAHRN context/verdict and rate-limit timing fixes are in the follow-up matrix. CI retains debugging artifacts from failed runs for 30 days.
+David authorised general UI/UX and cross-engine qualification while Telegram and OpenServ test accounts remain pending. [Public CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940) passed 288/288 checks with 99 screenshot candidates. The [follow-up authenticated matrix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50634800598) passed 269/306 (signed-in 72/81, model-backed 182/198, rate limit 9/9, vLLM 0/9, Judge0 6/9); FAHRN npm timeouts resolved, while newly enabled result checks exposed non-keyboard-focusable scrollables and phone chat overflow. Web6Site 6cc6bb7 corrects the UI defects and adds safe MCP/FAHRN failure diagnostics. Revised public and authenticated runs are pending; Firefox MCP still needs verification and gallery approval awaits the new capture.
 
 ### Screen acceptance checklist
 
