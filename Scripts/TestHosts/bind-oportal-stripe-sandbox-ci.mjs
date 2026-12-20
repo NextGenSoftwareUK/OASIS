@@ -14,14 +14,16 @@ const isolated = process.argv.includes('--isolated-oasis');
 const repository = isolated ? 'NextGenSoftwareUK/OASIS' : 'NextGenSoftwareUK/OPORTAL-JS';
 const secrets = { OASIS_OVERAGE_STRIPE_TEST_KEY: key };
 if (isolated) {
-  const priceId = process.env.STRIPE_PRICE_BRONZE;
+  const dna = process.env.OASIS_DNA_JSON || '';
+  const configuredPrices = [...dna.matchAll(/"PriceBronze"\s*:\s*"(price_[A-Za-z0-9]+)"/g)];
+  const priceId = process.env.STRIPE_PRICE_BRONZE || (configuredPrices.length === 1 ? configuredPrices[0][1] : null);
   if (!/^price_/.test(priceId || '')) throw new Error('The dev Bronze Stripe price is required.');
   const priceResponse = await fetch('https://api.stripe.com/v1/prices/' + encodeURIComponent(priceId), {
     headers: { Authorization: `Bearer ${key}` }, redirect: 'error', signal: AbortSignal.timeout(30_000),
   });
   const price = await priceResponse.json();
-  if (!priceResponse.ok || price.livemode !== false || !price.recurring || price.currency !== 'usd')
-    throw new Error('The configured Bronze price must be a USD recurring Sandbox price.');
+  if (!priceResponse.ok || price.livemode !== false || !price.active || !price.recurring)
+    throw new Error(`The configured Bronze price must be an active recurring Sandbox price (HTTP ${priceResponse.status}).`);
   secrets.OASIS_OVERAGE_STRIPE_PRICE_BRONZE = priceId;
 }
 for (const [name, value] of Object.entries(secrets)) {

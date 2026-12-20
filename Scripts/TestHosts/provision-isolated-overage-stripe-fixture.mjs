@@ -39,7 +39,7 @@ if (process.argv.includes('--cleanup')) {
   const priceId = process.env.OASIS_OVERAGE_STRIPE_PRICE_BRONZE;
   assert(/^price_/.test(priceId || ''), 'The existing Bronze Sandbox price is required.');
   const price = await stripe('GET', 'prices/' + encodeURIComponent(priceId));
-  assert(price.active && price.recurring && price.currency === 'usd');
+  assert(price.active && price.recurring);
   const user = randomUUID();
   const scope = 'oportal-overage-fixture-' + user.replaceAll('-', '');
   const metadata = { 'metadata[avatar_id]': user, 'metadata[plan_id]': 'bronze',
