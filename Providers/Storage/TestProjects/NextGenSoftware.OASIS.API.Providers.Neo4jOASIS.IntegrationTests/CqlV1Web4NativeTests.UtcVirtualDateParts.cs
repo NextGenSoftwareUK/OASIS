@@ -172,6 +172,33 @@ public sealed partial class CqlV1Web4NativeTests
                 actor,reader,null,filters,compiled.Columns,100));
             Assert.IsFalse(projected.IsError,projected.Message+projected.Exception);
             Assert.AreEqual(3,projected.Result.Count);
+            if (!computedCount)
+            {
+                var cachePolicy = new HolonStoragePolicy(HolonStorageMode.Hybrid, HolonReadCacheMode.Memory,
+                    1024 * 1024, 1, materializeOnExplicitSave: true);
+                async Task<IReadOnlyList<VirtualHolonProjectionRead>> ReadCachedProjectionAsync()
+                {
+                    var result = await mapping.QueryProjectionAsync(actor, reader, null, filters, compiled.Columns, 100);
+                    Assert.IsFalse(result.IsError, result.Message);
+                    Assert.AreEqual(3, result.Result.Count);
+                    return result.Result;
+                }
+
+                using (VirtualReadCacheScope.Enter(actor, null, cachePolicy))
+                {
+                    var first = await ReadCachedProjectionAsync();
+                    Assert.AreSame(first, await ReadCachedProjectionAsync(), "An admitted repeat must reuse the cached result.");
+                    await Task.Delay(TimeSpan.FromSeconds(1.1));
+                    Assert.AreNotSame(first, await ReadCachedProjectionAsync(), "Expired results must be fetched again.");
+                }
+                var tinyPolicy = new HolonStoragePolicy(HolonStorageMode.Hybrid, HolonReadCacheMode.Memory,
+                    1, 30, materializeOnExplicitSave: true);
+                using (VirtualReadCacheScope.Enter(actor, null, tinyPolicy))
+                {
+                    var first = await ReadCachedProjectionAsync();
+                    Assert.AreNotSame(first, await ReadCachedProjectionAsync(), "Oversize results must bypass caching.");
+                }
+            }
             var values=projected.Result.Select(row=>compiled.Select(row)).ToArray();
             if (computedCount)
                 CollectionAssert.AreEquivalent(new[] { beforeDate.ToString("O"), afterDate.ToString("O"), "unknown" },
