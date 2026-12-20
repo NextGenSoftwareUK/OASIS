@@ -16,7 +16,7 @@ How it works:
 ## Blockers
 
 - 2026-12-20, Lumen (GPT), [STARNET desktop](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) passed 156/179 cases, 59/78 functional groups. Hosted Park creation rejects missing CreateOptions (400) and supplied options (500). Concrete binding in [STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) awaits hosted verification.
-- 2026-12-20, Lumen (GPT), hosted Library, Plugin and Runtime direct draft creation failed enum conversion. STAR 3ac05b2 uses the typed creation path, pending isolated and hosted verification.
+- 2026-12-20, Lumen (GPT), hosted Library, Plugin and Runtime direct creation failed enum conversion. Standalone STAR build lacks OASIS references for STARDNA. STAR f92fd56 and ONODE 81a3855 await integrated verification.
 - 2026-12-20, Lumen (GPT), hosted STAR GeoNFT publish still lacks public registration. Direct Chapter creation saved a holon but typed metadata hydration failed on read. WEB4 confirmed ownership, revision-checked soft deletion and inactive status.
 - 2026-12-20, Lumen (GPT), hosted STAR accepted an old quest version and overwrote XP. ONODE a53b1d9 rejects superseded versions, pending isolated verification alongside STARNET dca372a.
 - 2026-12-20, Lumen (GPT), hosted STAR dated an OAPP without registering it after Builder retry. Store search confirmed absence. ONODE e5c01c4 and a9397f1 await hosted verification. Exact draft removed.
