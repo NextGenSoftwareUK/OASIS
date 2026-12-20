@@ -2,7 +2,8 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
-2026-12-20 — [Desktop CI 50633825408](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50633825408) passed 159/179 browser cases with no skips or flakes, 366/367 API checks and 64/78 mapped functional groups. Only the WEB4 plans smoke check failed. Gallery approval remains 0/78.
+2026-12-20 — [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) on 681f7f8 passed 156/179 browser cases with no skips or flakes, 366/367 API checks and 59/78 mapped functional groups. Gallery approval remains 0/78.
+- 2026-12-20 — TRON mint · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) rejected the read-only minter lookup without owner_address. STARNET 5bb9168 sets the inspected public caller, pending private TRE verification.
 
 - 2026-12-20 — My Creations · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50633825408) held the request it awaited. Hosted Chromium verified WEB4 revocation, local sign-out and busy-to-ready re-entry. Two-avatar replay pending.
 - 2026-12-20 — Inventory · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50633825408) missed sign-in. c2ffb03 verified two deliberately rejected writes, sign-in, Templates isolation, draft recovery and cancellation without resubmission on dev.
