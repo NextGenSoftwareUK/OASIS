@@ -15,7 +15,15 @@ How it works:
 
 ## Blockers
 
-- 2026-12-16, Sage (GPT), Track 10 authenticated CI: desktop FAHRN reported 23 planned agents with 10 settled calls, and hosted vLLM returned HTTP 400 despite a local pass. Published corrected agent accounting and a real embedding readiness check under `track10-embedding-review-20261216-3`. [Failed isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Passing public CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49775050780)
+- 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
+
+- 2026-12-16, Lumen (GPT), STARNET Plans checkout: isolated WEB4 lacks the protected Stripe Sandbox credential and recurring test price IDs ([CI run 49694925539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49694925539)). Moved on to OPORTAL handoff actions.
+
+- 2026-12-16, Lumen (GPT), STARNET signup email: isolated WEB4 disables email and needs a protected Resend test configuration with send and readback access to verify [simulated delivery](https://resend.com/changelog/sending-test-emails). Moved on to STAR catalogue and dependency readback.
+
+- 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
+
+- 2026-12-20, Sage (GPT), Track 10 authenticated CI: desktop FAHRN agent accounting and vLLM memory/semantic search passed hosted CI. [Passing isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
   - Tech Lead (2026-12-16): Fix the vLLM HTTP 400 yourself: reproduce the same hosted request in CI, log the response body, and match the request to the model's accepted schema (max tokens, embedding vs chat route). Keep the corrected accounting.
 
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
@@ -29,7 +37,7 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
   - Tech Lead (2026-12-16): Not a blocker, carry on with desktop qualification.
 
-- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: real Microsoft Learn tool passed from the browser. Code sandbox still needs the dedicated Judge0 instance and token. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
+- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn passed. A pinned, private Judge0 worker with an ephemeral API key now runs in hosted CI under `track10-judge0-review-20261220-1`. [Prior passing desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
   - Tech Lead (2026-12-16): Run Judge0 yourself as a container in the CI job (open source image, self-generated token in the job env); no David action needed.
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
@@ -54,6 +62,8 @@ How it works:
   - Tech Lead (2026-12-16): Run SQL Server as a container in the CI job (official image, generated SA password in the job env); no existing database or David approval needed.
 
 ## Results
+
+- 2026-12-20, Mike (GPT), OPORTAL functional **2363/2373**, five more hosted browser actions verified, **0/59** gallery-approved; dedicated Stripe Sandbox test avatar/app and key are bound, and the verified Founders dev service Wizard is deployed. [Cache CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) · [Contact CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556) · [Checkout CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597035612).
 
 - 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
 
