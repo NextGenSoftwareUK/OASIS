@@ -8,6 +8,7 @@ from base64 import b64encode
 from hashlib import file_digest, sha256
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 import socket
+import sqlite3
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
@@ -173,6 +174,7 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
                 ('GET', '/api/native-data/SQLLiteDBOASIS/sources', 8),
                 ('GET', '/api/native-data/Neo4jOASIS/sources', 8),
                 ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/preview', 16),
+                ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/import', 32),
                 ('POST', f'/api/native-data/Neo4jOASIS/sources/{loyalty_label}/preview', 16),
                 ('PUT', product_route + '/mapping', 16),
                 ('POST', product_route + '/preview', 16),
@@ -8262,6 +8264,19 @@ const limits = () => ({
             if ui_matrix:
                 browser_env['OASIS_SANDBOX_API_SOURCE_ROOT'] = str(root.resolve(strict=True))
                 browser_env['OASIS_SANDBOX_LOGIN_DB'] = json.loads(fixture_env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
+                # A real, disposable source file supplied by the browser test account.
+                database = browser_env['OASIS_SANDBOX_LOGIN_DB']
+                if not re.fullmatch(r'[A-Za-z0-9_]+', database):
+                    raise RuntimeError('Invalid configured database filename.')
+                upload_dir = Path(tmp) / 'browser-input'
+                upload_dir.mkdir()
+                upload = upload_dir / (database + '.sqlite')
+                with closing(sqlite3.connect(upload)) as source:
+                    source.execute('CREATE TABLE suppliers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, region TEXT NOT NULL)')
+                    source.executemany('INSERT INTO suppliers VALUES (?, ?, ?)',
+                                       [(1, 'Sandbox North', 'North'), (2, 'Sandbox South', 'South')])
+                    source.commit()
+                browser_env['OASIS_SANDBOX_SQLITE_UPLOAD'] = str(upload)
                 test_root = Path(sandbox_site) / 'tests' / 'e2e'
                 runtime = Path(browser_env['OASIS_PROFILE_BROWSER_RUNTIME'])
                 browser_command = ['node', str(runtime / 'node_modules/@playwright/test/cli.js'), 'test',
