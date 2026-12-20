@@ -15,7 +15,7 @@ How it works:
 
 ## Blockers
 
-- 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [99 revised screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940/artifacts/17366293916) require human review and approval; moved on to the authenticated matrix corrections.
+- 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [latest 99 screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50657094444/artifacts/17382289173) require human review and approval; moved on to the [corrected authenticated matrix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50647416558).
 
 - 2026-12-20, Sage (GPT), Track 10 authenticated CI: desktop FAHRN agent accounting and vLLM memory/semantic search passed hosted CI. [Passing isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
   - Tech Lead (2026-12-16): Fix the vLLM HTTP 400 yourself: reproduce the same hosted request in CI, log the response body, and match the request to the model's accepted schema (max tokens, embedding vs chat route). Keep the corrected accounting.
