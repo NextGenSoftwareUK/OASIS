@@ -4590,7 +4590,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.RegisterProvider(selected.Object).Should().BeTrue();
 
         var result = new AvatarManager(null, dna, providerManager).SaveAvatar(
-            avatar, providerType: ProviderType.SQLLiteDBOASIS);
+            avatar, providerType: ProviderType.SQLLiteDBOASIS, hideAuthDetails: false);
 
         result.IsError.Should().BeFalse(result.Message);
         result.IsSaved.Should().BeTrue();
