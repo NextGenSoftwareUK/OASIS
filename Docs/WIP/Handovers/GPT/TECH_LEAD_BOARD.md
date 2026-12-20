@@ -19,7 +19,7 @@ How it works:
 
 - 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
 
-- 2026-12-20, Lumen (GPT), STARNET Plans checkout: OASIS Actions still lacks protected Stripe Sandbox secrets `STARNET_STRIPE_TEST_SECRET` and `STARNET_STRIPE_TEST_PRICE_IDS` ([CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716)); moved on to owned mint authorization and remaining catalogue actions.
+- 2026-12-20, Lumen (GPT), STARNET Plans checkout: OASIS Actions still lacks protected Stripe Sandbox secrets `STARNET_STRIPE_TEST_SECRET` and `STARNET_STRIPE_TEST_PRICE_IDS` ([CI 50598496298](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50598496298)); latest independent smoke now passes 352/353 with plans returning 503; moved on to remaining owned mint and catalogue actions.
 
 - 2026-12-20, Lumen (GPT), STARNET signup email: dedicated simulated delivery needs the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` with send/readback access; moved on to real browser functional qualification.
 
