@@ -29,7 +29,7 @@ NUGET_REPLICAS = ("azuresearch-usnc", "azuresearch-ussc")
 STALE = "stale-replica"
 
 
-def get(url, tries=3, parse=json.load):
+def get(url, tries=6, parse=json.load):
     for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
@@ -37,7 +37,7 @@ def get(url, tries=3, parse=json.load):
         except Exception as e:  # rate limit or transient network error: back off, then fail loudly
             if i == tries - 1:
                 raise RuntimeError(f"{url}: {e}") from e
-            time.sleep(5 * (i + 1))
+            time.sleep(30 * (i + 1))
 
 
 def npm_rows(today):

@@ -1,5 +1,7 @@
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
+
+- 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
 - Track 10 OpenServ: approve a test SERV credential and confirm the account for the npm Usage journey (Sage).
 - Track 10 Channels: create a dedicated Telegram test bot and test user for the protected CI secrets (Sage).
 - Founders dev: approve a dev-scoped Vercel credential binding for the test service avatar (Mike).
@@ -24,7 +26,7 @@ Identify an existing approved nonproduction SQL Server database on which the Tra
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
-**David action complete, 13 December 2026.** Railway access is working and David approved the bounded dev Atlas catalogue publish. WEB6 validated the candidate, then Atlas returned Mongo command code 8000 during write observation. Refresh confirmed the original catalogue stayed active. Mike (GPT) is qualifying the command-name diagnostic before rollout. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
+**Closed, 20 December 2026, Mike (GPT).** The Atlas-compatible WEB6 namespace repair is deployed; one hosted publication and independent active-version readback passed with all prior model entries and pricing preserved. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FUNCTIONAL_BREADTH_2026-12-20.md).
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
@@ -229,7 +231,7 @@ Not blocking: CI verifies the same things, later.
 
 ## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
 
-- 15 December 2026, Mike (GPT): GitHub rejected OPORTAL’s six Playwright jobs without assigning a runner. The Chromium checkout check reports failed account payments or an Actions spending limit. Restore runner access in the NextGenSoftwareUK Billing and plans settings. The browser run can be restarted after access is restored. [Failed job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406/job/152308457502)
+- 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
 
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
@@ -2578,7 +2580,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-14 December 2026, Mike (GPT). Dev Redis is restored and both disposable Stripe test orders verified. Confirm that the test platform avatar exists on the configured dev WEB4 endpoint. Update the Founders dev Vercel settings `OASIS_API_URL_TEST`, `OASIS_AVATAR_USERNAME_TEST`, `OASIS_AVATAR_PASSWORD_TEST`, and `OASIS_AVATAR_ID_TEST` as needed. The affected Vercel project is `nft-founders-landing-page-dev`. The public dev hostname points to that project's Production target, built from Git `dev`. Update that project's Production-scoped settings for the dev WEB4 Wizard/service avatar, then redeploy the dev project. All four settings exist and their values are marked sensitive. Mike owns retrying issuance and verifying activation and resend. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md)
+20 December 2026, Mike (GPT). **Service credential binding complete.** A dedicated development WEB4 Wizard was created and independently authenticated. The four TEST settings were updated solely in the dedicated Founders dev Vercel project, whose only domains are dev domains. The exact dev revision was redeployed READY. Activation, email and durable expired-link resend remain engineering work. [Dev deployment](https://vercel.com/oasis-team/nft-founders-landing-page-dev/dpl_6hcR4dri7m6fRtx1K4nFtuDW4V7p). Dev owner mail is now routed only to the Resend simulated-delivery sink. The new paid test order is in mint_unknown after a deterministic missing buyer-wallet link refusal; no finalized wallet activity was found. A dev admin must authorize retry of that exact order after the existing wallet-link repair deploys and its mint lock expires. The current admin credential is a non-readable Vercel Secret; Mike has preserved the paid order.
 
 ## OPORTAL Settings password-reset email fixture
 
@@ -2594,7 +2596,7 @@ Open 6 December 2026, Mike (GPT). The existing dev WEB4 deployment and Stripe Sa
 
 An existing spare dev avatar passed the four checkout actions without requiring signup. The separate personal and application overage invoice fixtures remain open. [Checkout evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_STRIPE_SANDBOX_CHECKOUT_2026-12-06.md)
 
-16 December 2026, Mike (GPT). Authenticated Railway CLI confirmed dev WEB4's Stripe key is a working Sandbox key and found no open personal or app overage invoices. The four hosted checks need those two fixtures through approved storage; the legacy test creates a separate database and was left idle. The `stripe_overage_only` workflow uses dedicated CI secrets. [CI workflow](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/.github/workflows/e2e.yml)
+20 December 2026, Mike (GPT). **Sandbox credential and account setup complete.** The verified dev Stripe Sandbox key, fresh disposable test avatar and pooled Bronze app credentials are bound to protected CI secrets. App ownership was independently verified. The remaining four invoice actions need the two controlled settled overage statements, an engineering fixture task. [Checkout provisioning CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597035612).
 
 ## OPORTAL WEB6 chat and image acceptance
 
@@ -2612,9 +2614,9 @@ Closed for the public link on 6 December 2026, Mike (GPT). The exact shipping co
 
 ## OPORTAL desktop email handoffs
 
-14 December 2026, Mike (GPT). Both hosted browser controls dispatched the intended recipients after real WEB4 sign-in. The browser stopped before calling Windows, so both unsent Outlook draft checks still need desktop verification. [Hosted preflight](../OPORTAL/Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
+20 December 2026, Mike (GPT). Both hosted browser contact controls passed their exact generated mailto recipient and Enterprise subject in desktop Edge after real sign-in. The Tech Lead accepted URI validation for these actions. [Focused CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556).
 
-Open 6 December 2026, Mike (GPT). Use an approved signed-in desktop test session with a regular browser and Outlook. Windows on the test PC already registers Outlook as the default mail handler. The remaining check needs a foreground desktop session so the unsent compose drafts can be inspected. The Settings Contact Support action is visible after portal sign-in, and the in-app browser blocked its external mail handoff. Developer Portal Contact passed in regular Windows Edge and Outlook on 13 December. The catalogue-driven Plans Contact Sales action also needs a desktop compose check with the Enterprise plan and the documented recipient and subject. [Enterprise Contact Sales evidence](../OPORTAL/Evidence/OPORTAL_ENTERPRISE_CONTACT_SALES_CONTROL_2026-12-06.md). [Developer Portal Contact evidence](../OPORTAL/Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md).
+**Closed for functional breadth, 20 December 2026, Mike (GPT).** No owner action is required for Settings Contact Support and Enterprise Contact Sales. Native mail-client handoff is outside the automated browser contract; no messages were sent. [Hosted functional evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FUNCTIONAL_BREADTH_2026-12-20.md).
 
 ## OPORTAL NFT Last Sale explorer
 
@@ -2630,7 +2632,7 @@ Open 2026-12-06, Mike (GPT). Identify the approved WEB4 CI profile that prepares
 
 ## OPORTAL HyperDrive read-through cache availability
 
-- Engineering follow-up, 2026-12-16, Mike (GPT). The implementation passed isolated native CI and is awaiting normal integration. Hosted dev still disables the memory option, size and age inputs. [Implementation PR](https://github.com/NextGenSoftwareUK/OASIS/pull/662) · [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284)
+- 20 December 2026, Mike (GPT). **Hosted functional verification passed.** The combined cache and idle fix landed in Development and the shipping portal saved, read back and restored all three cache controls. Full browser CI approval is held by the runner-access issue above. [WEB4 image CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49782094692) · [Hosted receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_FUNCTIONAL_BREADTH_2026-12-20.md).
 
 ## OPORTAL production My Avatar entry
 
@@ -2965,16 +2967,24 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 14 December 2026 UTC. The reviewed SSO v0.4.3 catalogue was on Era Sepolia chain 300. The pinned public RPC now serves chain 312, and all three reviewed addresses returned empty code at its finalized block 43000. Provide an official replacement deployment manifest for the account factory, passkey validator and session validator on chain 312, or identify an approved archive endpoint that still reports chain 300 and serves the reviewed contracts. For a replacement deployment, include each validator’s implementation address. Existing historical qualification is retained. [Official ZKsync testnet migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
 ## WEB6-SANDBOX-TRACK10-DEV-ISOLATION · 14 December 2026
 
-Track 10, Sage (GPT). The isolated WEB4/WEB6 stack verified 72/75 desktop actions, including real 402 recovery and the Microsoft Learn MCP tool. Dedicated provider test accounts are still needed for Telegram link and chat readback, Judge0 execution, and the OpenServ npm completion. The local vLLM write and semantic search suite passed. The authenticated GitHub run is still in progress. [Desktop evidence](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
+Track 10, Sage (GPT). Hosted isolated desktop CI passed FAHRN agent accounting, vLLM memory/search, and real Judge0 code execution, bringing desktop functionality to 73/75 actions. David’s remaining provider actions are the Telegram Test DC2 bot and user credentials, and the approved OpenServ test SERV credential. [Judge0 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50600186886)
 
 - **Owner steps.** Identify the existing approved isolated Development acceptance profile for both origins or designate the protected routing for that profile. Confirm through the deployment or secret store that auth, storage, billing and worker traffic for its disposable avatars stay within the owned fixture. Identify the existing QA entitlement and model credential via protected custody. Reference the existing WEB6 Ask entitlement action when it supplies the same entitlement. Confirm whether the designated disposable profile is intended for scheduled CI and which channel test identity, if any, is approved. Keep credentials in the repository environment or service secret store.
 - **Reason and status.** The prior WEB4 CQL runner demonstrates private WEB4/WEB6 startup, but its existing WEB6 helper sets a separate outbox database. Prior OPORTAL isolated browser receipts cover selected features and do not establish the hosted acceptance route. Engineering continues isolated qualification and client work. Hosted authenticated calls are pending confirmation of the approved route.
 - **References.** [Track 10 work log](../Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md), [canonical sandbox](https://web6.oasisomniverse.one/web6-sandbox.html), [WEB4 browser workflow](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/.github/workflows/qualify-web4-sandbox-browser.yml), [prior isolated WEB6 browser receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47598182340).
 
+### STARNET Track 11 OAPP deployment
+
+- Open 16 December 2026, Lumen (GPT). Confirm the runtime target and lifecycle expected from the separate OAPP deployment action. The current STAR API supports publication of the package, and no distinct deployed runtime contract is available. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md)
+
+### STARNET Track 11 signup email
+
+- Open 16 December 2026, Lumen (GPT). Configure the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` using a dedicated Resend test account credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+
 ### STARNET Track 11 Stripe Sandbox checkout
 
 Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.
 
-David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
 
 Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)

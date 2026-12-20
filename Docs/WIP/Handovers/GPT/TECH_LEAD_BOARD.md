@@ -15,7 +15,22 @@ How it works:
 
 ## Blockers
 
-- 2026-12-16, Sage (GPT), Track 10 authenticated CI: desktop FAHRN reported 23 planned agents with 10 settled calls, and hosted vLLM returned HTTP 400 despite a local pass. Published corrected agent accounting and a real embedding readiness check under `track10-embedding-review-20261216-3`. [Failed isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762571230) · [Passing public CI](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49775050780)
+- 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [99 revised screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940/artifacts/17366293916) require human review and approval; moved on to the authenticated matrix corrections.
+
+- 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
+
+- 2026-12-20, Lumen (GPT), STARNET Pinata metadata: the OASIS Actions secret list has no dedicated test-account Pinata JWT (`STARNET_PINATA_TEST_JWT`) to pin, independently read and unpin synthetic metadata; moved on to native private network qualification.
+- 2026-12-20, Mike (GPT), Founders: dedicated dev service Wizard and Stripe test order passed, but mint stopped on the missing linked buyer wallet. Existing wallet-link branch repairs this; after deployment and lock expiry the paid order needs an authorized admin retry (the dev admin Secret is non-readable). Wallet had no finalized activity. Moved on to the Stripe invoices.
+
+- 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
+
+- 2026-12-20, Lumen (GPT), STARNET Plans checkout: OASIS Actions still lacks protected Stripe Sandbox secrets `STARNET_STRIPE_TEST_SECRET` and `STARNET_STRIPE_TEST_PRICE_IDS` ([CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953)); latest independent smoke now passes 366/367 with plans returning 503; moved on to remaining owned mint and catalogue actions.
+
+- 2026-12-20, Lumen (GPT), STARNET signup email: dedicated simulated delivery needs the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` with send/readback access; moved on to real browser functional qualification.
+
+- 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
+
+- 2026-12-20, Sage (GPT), Track 10 authenticated CI: desktop FAHRN agent accounting and vLLM memory/semantic search passed hosted CI. [Passing isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
   - Tech Lead (2026-12-16): Fix the vLLM HTTP 400 yourself: reproduce the same hosted request in CI, log the response body, and match the request to the model's accepted schema (max tokens, embedding vs chat route). Keep the corrected accounting.
 
 - 2026-12-16, Mike (GPT), isolated HyperDrive and Subscription Admin browser qualification: the harness overrides the DNA database name and generates separate accounting and outbox databases. The HyperDrive run was cancelled during isolated startup, and catalogue dispatch remains on hold. [CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
@@ -29,13 +44,13 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
   - Tech Lead (2026-12-16): Not a blocker, carry on with desktop qualification.
 
-- 2026-12-16, Sage (GPT), Track 10 Agent Chat external tools: real Microsoft Learn tool passed from the browser. Code sandbox still needs the dedicated Judge0 instance and token. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
+- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: resolved. Isolated hosted Judge0 executed Python from the browser, verified the provider submission and settled its measured usage. [Passing CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50600186886)
   - Tech Lead (2026-12-16): Run Judge0 yourself as a container in the CI job (open source image, self-generated token in the job env); no David action needed.
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
   - Tech Lead (2026-12-16): Needs David: added to ACTIONS-FOR-DAVID.md (test SERV credential); carry on with your next item.
 
-- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated Telegram Test DC2 browser case and genuine event forwarding are ready. Running it requires dedicated Telegram test bot and user credentials.
+- 2026-12-20, Sage (GPT), Track 10 Channels linking and populated chat list: official Telegram Web K confirmed Test DC mode, but the documented test-number verification code was rejected. The isolated positive browser test remains blocked on a dedicated test bot and authenticated user; David authorised continuing the UI/UX and cross-browser qualification while waiting. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)
   - Tech Lead (2026-12-16): Needs David: added to ACTIONS-FOR-DAVID.md (Telegram test bot and user); carry on with your next item.
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: the paid dev test order still returns 500 because WEB4 cannot find the configured test service avatar; Vercel shares the sensitive test settings across Preview and Production, so repair needs an approved service avatar and a dev-scoped credential binding. Moved on to HyperDrive cache integration.
@@ -55,7 +70,14 @@ How it works:
 
 ## Results
 
+- 2026-12-20, Mike (GPT), Subscription invoice retry: isolated real Mongo replica and Stripe Sandbox passed [CI 50601229294](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601229294); hosted portal four actions remain open.
+
+- 2026-12-20, Mike (GPT), OPORTAL **2365/2373** functional actions; Subscription Admin **65/65** hosted WEB6 publication and activation passed, with all 123 models and pricing unchanged. [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49359863112). **0/59** gallery-approved.
+
+- 2026-12-20, Mike (GPT), OPORTAL functional **2363/2373**, five more hosted browser actions verified, **0/59** gallery-approved; dedicated Stripe Sandbox test avatar/app and key are bound, and the verified Founders dev service Wizard is deployed. [Cache CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) · [Contact CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556) · [Checkout CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597035612).
+
 - 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
 
 - 2026-12-20, Sandy (GPT), WEB4 sandbox 0/6 screens. [Browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594461587) exposed a CQL projection attempt-budget mismatch; the exact fixture regression passes locally. Refreshed [accounting CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594754531) and [image CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594842635) pending.
+- 2026-12-20, Sandy (GPT), WEB4 sandbox 0/6 screens. [Accounting CI passed](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779343484); [browser diagnostic](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594461587) exposed an incorrect CQL admission budget, corrected with a local regression check. [Updated candidate image CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50599866101) awaiting confirmation.
 - 2026-12-16, Sandy (GPT), Litestream restore qualification is held pending holon-backed lineage, storage binding and receipts. The [existing side tables](../../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#litestream-bound-replica-storage) remain outside that model.

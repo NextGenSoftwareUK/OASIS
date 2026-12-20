@@ -41,6 +41,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         private readonly Func<bool> _appPayAsYouGoEnabled;
         private readonly Func<HolonManager> _sandboxHolonManager;
+        private readonly string _stripeLedgerScope;
 
         private HolonSandboxSubscriptionIssuance SandboxLedger =>
             _sandboxHolonManager == null || !SandboxOptions.Enabled ? null : new(_sandboxHolonManager(), _time);
@@ -64,7 +65,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             appPayAsYouGoEnabled: appPayAsYouGoEnabled, sandboxHolonManager: sandboxHolonManager) { }
 
         public MongoSubscriptionUsageRepository(IMongoClient client, string databaseName, TimeProvider time,
-            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null, Func<HolonManager> sandboxHolonManager = null)
+            ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null, Func<HolonManager> sandboxHolonManager = null, string stripeLedgerScope = null)
+            Func<bool> appPayAsYouGoEnabled = null, string stripeLedgerScope = null)
         {
             _sandboxHolonManager = sandboxHolonManager;
             _client = client ?? throw new ArgumentNullException(nameof(client));
@@ -73,6 +75,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _initializeEmptyLedger = initializeEmptyLedger;
             _overagePricing = overagePricing;
             _appPayAsYouGoEnabled = appPayAsYouGoEnabled ?? (() => true);
+            // Stripe reconciliation uses a logical ledger identity. Isolated fixtures may share the DNA
+            // database name with dev but must never send invoice events to the hosted billing authority.
+            if (stripeLedgerScope != null && (string.IsNullOrWhiteSpace(stripeLedgerScope) || stripeLedgerScope.Length > 128))
+                throw new ArgumentException("A nonempty bounded Stripe ledger identity is required.", nameof(stripeLedgerScope));
+            _stripeLedgerScope = stripeLedgerScope ?? databaseName;
             var database = client.GetDatabase(databaseName);
             _database = database;
             InitializeBillingIndexes();
