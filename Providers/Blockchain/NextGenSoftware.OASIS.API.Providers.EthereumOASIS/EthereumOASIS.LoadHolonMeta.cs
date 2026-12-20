@@ -136,114 +136,20 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
 
 
 
-        private async Task<OASISResult<ITransactionResponse>> SendTransactionByIdInternalAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            string errorMessage = "Error in SendTransactionByIdAsync (token) in EthereumOASIS. Reason: ";
+        private Task<OASISResult<ITransactionResponse>> SendTransactionByIdInternalAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
+            => SendFromCallerDefaultWalletAsync("SendTransactionByIdAsync", token, amount,
+                () => WalletManager.LoadCallerSigningDefaultWalletAsync(fromAvatarId, Chain),
+                async () => WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByIdAsync(toAvatarId, Chain), toAvatarId.ToString(), Chain));
 
-            try
-            {
-                var senderPrivateKeysResult = KeyManager.GetProviderPrivateKeysForAvatarById(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-                if (senderPrivateKeysResult.IsError || senderPrivateKeysResult.Result == null || senderPrivateKeysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderPrivateKeysResult.Message), senderPrivateKeysResult.Exception);
-                    return result;
-                }
+        private Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameInternalAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
+            => SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
+                () => WalletManager.LoadCallerSigningDefaultWalletByUsernameAsync(fromAvatarUsername, Chain),
+                async () => WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, Chain), toAvatarUsername, Chain));
 
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager, Core.Enums.ProviderType.EthereumOASIS, toAvatarId);
-                if (toWalletResult.IsError || string.IsNullOrWhiteSpace(toWalletResult.Result))
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, toWalletResult.Message), toWalletResult.Exception);
-                    return result;
-                }
-
-                var senderPrivateKey = senderPrivateKeysResult.Result[0];
-                var toAddress = toWalletResult.Result;
-
-                if (!string.IsNullOrWhiteSpace(token))
-                    return await SendEthereumErc20Transaction(senderPrivateKey, token, toAddress, amount);
-                else
-                    return await SendEthereumTransaction(senderPrivateKey, toAddress, amount);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-                return result;
-            }
-        }
-
-        private async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameInternalAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            string errorMessage = "Error in SendTransactionByUsernameAsync (token) in EthereumOASIS. Reason: ";
-
-            try
-            {
-                var senderPrivateKeysResult = KeyManager.GetProviderPrivateKeysForAvatarByUsername(fromAvatarUsername, Core.Enums.ProviderType.EthereumOASIS);
-                if (senderPrivateKeysResult.IsError || senderPrivateKeysResult.Result == null || senderPrivateKeysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderPrivateKeysResult.Message), senderPrivateKeysResult.Exception);
-                    return result;
-                }
-
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager, Core.Enums.ProviderType.EthereumOASIS, toAvatarUsername);
-                if (toWalletResult.IsError || string.IsNullOrWhiteSpace(toWalletResult.Result))
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, toWalletResult.Message), toWalletResult.Exception);
-                    return result;
-                }
-
-                var senderPrivateKey = senderPrivateKeysResult.Result[0];
-                var toAddress = toWalletResult.Result;
-
-                if (!string.IsNullOrWhiteSpace(token))
-                    return await SendEthereumErc20Transaction(senderPrivateKey, token, toAddress, amount);
-                else
-                    return await SendEthereumTransaction(senderPrivateKey, toAddress, amount);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-                return result;
-            }
-        }
-
-        private async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailInternalAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            string errorMessage = "Error in SendTransactionByEmailAsync (token) in EthereumOASIS. Reason: ";
-
-            try
-            {
-                // The sender is found by email; its key signs, so it is loaded decrypted (the wallet holds only ciphertext),
-                // and only when the sender is the authenticated caller.
-                var senderWallet = WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS, showPrivateKeys: true), fromAvatarEmail, Core.Enums.ProviderType.EthereumOASIS);
-                if (!senderWallet.IsError)
-                    senderWallet = WalletManager.RequireCallerSigningWallet(senderWallet.Result.AvatarId, senderWallet, Core.Enums.ProviderType.EthereumOASIS);
-                if (senderWallet.IsError)
-                    return SendRefused(errorMessage, senderWallet);
-
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager, Core.Enums.ProviderType.EthereumOASIS, toAvatarEmail);
-                if (toWalletResult.IsError || string.IsNullOrWhiteSpace(toWalletResult.Result))
-                {
-                    OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, toWalletResult.Message), toWalletResult.Exception);
-                    return result;
-                }
-
-                var senderPrivateKey = senderWallet.Result.PrivateKey;
-                var toAddress = toWalletResult.Result;
-
-                if (!string.IsNullOrWhiteSpace(token))
-                    return await SendEthereumErc20Transaction(senderPrivateKey, token, toAddress, amount);
-                else
-                    return await SendEthereumTransaction(senderPrivateKey, toAddress, amount);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-                return result;
-            }
-        }
+        private Task<OASISResult<ITransactionResponse>> SendTransactionByEmailInternalAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
+            => SendFromCallerDefaultWalletAsync("SendTransactionByEmailAsync", token, amount,
+                () => WalletManager.LoadCallerSigningDefaultWalletByEmailAsync(fromAvatarEmail, Chain),
+                async () => WalletManager.RequireDefaultWallet(await WalletManager.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Chain), toAvatarEmail, Chain));
 
         private async Task<OASISResult<ITransactionResponse>> SendEthereumErc20Transaction(string senderAccountPrivateKey, string tokenContractAddress, string receiverAccountAddress, decimal amount)
         {

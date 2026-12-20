@@ -514,151 +514,30 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
             return outcome;
         }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
+        // A bridge withdraw locks the NFT in escrow and a deposit releases it. EthereumOASIS has no reviewed NFT escrow
+        // (LockNFTAsync and UnlockNFTAsync refuse), so both refuse explicitly before anything is read or submitted.
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
+            => Task.FromResult(NftBridgeUnsupported("withdraw (lock)"));
+
+        public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
+            => Task.FromResult(NftBridgeUnsupported("deposit (release)"));
+
+        private static OASISResult<BridgeTransactionResponse> NftBridgeUnsupported(string operation)
         {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
+            var refused = NftEscrowUnsupported(operation);
+            return new OASISResult<BridgeTransactionResponse>
             {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = ActivateProvider();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Ethereum provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (Web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Ethereum Web3Client is not initialized");
-                    return result;
-                }
-
-                if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(tokenId) ||
-                    string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address, token ID, sender account address, and private key are required");
-                    return result;
-                }
-
-                // Lock NFT by transferring to bridge pool
-                var bridgePoolAddress = _contractAddress ?? ContractAddress ?? "0x0000000000000000000000000000000000000000";
-                
-                var lockRequest = new LockWeb3NFTRequest
-                {
-                    NFTTokenAddress = nftTokenAddress,
-                    LockedByAvatarId = Guid.Empty // Would be retrieved from senderAccountAddress in production
-                };
-
-                var lockResult = await LockNFTAsync(lockRequest);
-                
-                if (lockResult.IsError)
-                {
-                    result.IsError = true;
-                    result.Message = lockResult.Message;
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = lockResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = lockResult.Result.TransactionResult,
-                    IsSuccessful = !lockResult.IsError,
-                    Status = !lockResult.IsError ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error withdrawing NFT: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
+                IsError = true,
+                ErrorCode = refused.ErrorCode,
+                Message = refused.Message,
+                Result = new BridgeTransactionResponse
                 {
                     TransactionId = string.Empty,
                     IsSuccessful = false,
-                    ErrorMessage = ex.Message,
+                    ErrorMessage = refused.Message,
                     Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = ActivateProvider();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Ethereum provider: {activateResult.Message}");
-                        return result;
-                    }
                 }
-                if (Web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Ethereum Web3Client is not initialized");
-                    return result;
-                }
-
-                if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(tokenId) ||
-                    string.IsNullOrWhiteSpace(receiverAccountAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address, token ID, and receiver account address are required");
-                    return result;
-                }
-
-                // Mint or unlock NFT on destination chain
-                // For now, we'll use unlock (assuming NFT was locked on source chain)
-                var unlockRequest = new UnlockWeb3NFTRequest
-                {
-                    NFTTokenAddress = nftTokenAddress,
-                    UnlockedByAvatarId = Guid.Empty // Would be retrieved from receiverAccountAddress in production
-                };
-
-                var unlockResult = await UnlockNFTAsync(unlockRequest);
-                
-                if (unlockResult.IsError)
-                {
-                    result.IsError = true;
-                    result.Message = unlockResult.Message;
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = unlockResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = unlockResult.Result.TransactionResult,
-                    IsSuccessful = !unlockResult.IsError,
-                    Status = !unlockResult.IsError ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error depositing NFT: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
+            };
         }
 
         public OASISResult<IWeb3NFT> LoadOnChainNFTData(string nftTokenAddress)
