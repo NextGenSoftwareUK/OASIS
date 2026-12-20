@@ -13,7 +13,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SYSTEM_DATABASES = {"admin", "local", "config"}
-EXEMPT = re.compile(r"(^|/)(Tests?|TestProjects|TestHosts|Docs|Archived|bin|obj|node_modules)(/|$)|Tests?(\.|/)|\.(UnitTests|IntegrationTests|TestHarness)(/|$)|(^|/)Scripts/(check_single_mongo_database|railway_release_gate|test_railway_release_gate)\.py$")
+# FrozenRawMongoBaseline: the labelled raw-Mongo copy used only as the old side of the holon billing benchmark (see its README).
+EXEMPT = re.compile(r"(^|/)(Tests?|TestProjects|TestHosts|Docs|Archived|FrozenRawMongoBaseline|bin|obj|node_modules)(/|$)|Tests?(\.|/)|\.(UnitTests|IntegrationTests|TestHarness)(/|$)|(^|/)Scripts/(check_single_mongo_database|railway_release_gate|test_railway_release_gate)\.py$")
 CODE = (".cs", ".ps1", ".py", ".js", ".ts", ".yml", ".yaml", ".sh", ".json", ".env", ".toml")
 GET_DATABASE = re.compile(r'GetDatabase\(\s*"([^"]*)"')
 FORBIDDEN = [

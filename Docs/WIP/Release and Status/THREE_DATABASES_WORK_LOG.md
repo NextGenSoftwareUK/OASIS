@@ -53,3 +53,20 @@ Done:
 - Core submodule, branch `chore/three-databases` (078ddd7, pushed): `Tests/SubscriptionUsage` no longer pass a database name to `MongoUsageOutboxStores`; `UsageOutboxTestStores.Create(service)` resolves the holon outbox from the DNA's one database that `TestMainMongo.Use` sets, and the assembly runs test classes serially (they share one process-wide DNA). Parent gitlink and `Docker/oasis-dependency-versions.env` moved together; `validate_railway_dependency_manifest.py --require-gitlinks` OK.
 
 Open: the replica-set tests above have not run yet (first real run is CI; none could run on this PC); `MongoUsageOutboxStores.Create(connection, database, service)` is still used by about 25 provider test files and the OutboxAdmin tool (they name a throwaway test database); old MFA/access-log/purge/seal data in the former collections is not migrated (opt-in features, off by default; migrate before enabling them in an environment that already holds data).
+
+## 2026-12-20 - Holon billing benchmark, PR #651 gate (Claude subagent, Sonnet 5.5)
+
+Decision (David): PR #651 must show the holon ledger does not make billing slower or bigger than the raw-Mongo path it replaced.
+
+Done (compiles; has NOT run, no local replica set):
+- New project `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks` (console, in `The OASIS.sln`). Its `FrozenRawMongoBaseline/` folder is a labelled frozen copy of `Services/Subscription` and `Services/SubscriptionReconciliation` at commit `7d394d8166` (last raw-Mongo billing code) plus Core's old `VerifiedMongoIndexes` (Core `ba4d9c3`); only used by the benchmark, never by production code (see its README for the exact edits).
+- `Program.cs` runs both sides on one local replica set (one throwaway database per side, dropped at the end, loopback only): 10,000 billed requests (authorize, start, settle) plus 200 warm-up across 50 subscribers; p50/p95/p99 per phase; `dbStats`/`collStats` size per 10,000 records (storage + indexes, and raw data size); reconciler run over all 50 accounts for the current month. Writes `results.json` and `results.md`; exit 1 when new minus old p95 is 5 ms or more, or new total size is 2x old or more; exit 2 when the run itself fails.
+- Runner: `Scripts/Benchmarks/run_holon_billing_benchmark.sh` (needs `BENCH_MONGODB_URI`). Workflow: `.github/workflows/holon-billing-benchmark.yml` (owned Mongo 8 replica set container like `our-world-holons-native.yml`; runs on PRs touching Subscription, SubscriptionReconciliation, OurWorld, Core, the Mongo provider or the benchmark; uploads the artifact, writes the job summary, posts or updates one PR comment, fails the job when over budget).
+
+Open / unverified until CI: the first real numbers. The frozen baseline compiled against current Core, but its behaviour on Mongo 8 is untested; the benchmark settles with the start step included on both sides, so a `StartAsync` precondition difference would show as a run error (exit 2), not a budget result.
+
+If CI shows OVER BUDGET (fix in Core or the ledger, never a raw collection):
+1. Read `results.md`: which phase moved (authorize, start or settle p95) and which collection dominates size.
+2. Latency: authorize/settle each commit several holon writes (operation, two buckets, audit, subscription fence). Batch the audit entries and operation projection into one transaction write set (fewer round trips), cache the subscription record revision within a unit of work, and avoid re-reading the aggregate after `ApplyDeltaAsync` (it is loaded twice in `AuthorizeAsync`).
+3. Storage: give high-volume kinds (`UsageEvents`, `UsageAudit`) lighter metadata in Core (store the typed payload once, not as both a field set and `PayloadJson`; trim the holon envelope fields they never use) and drop any index the kind does not query.
+4. Re-run the workflow (or the script against a local replica set in CI) and keep the table in the PR.

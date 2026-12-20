@@ -1,0 +1,123 @@
+name: Holon billing benchmark (old raw Mongo path vs holon ledger)
+
+# Compares the frozen raw-MongoDB billing code (ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks/FrozenRawMongoBaseline,
+# commit 7d394d8166) with the holon ledger on one owned local MongoDB replica set. Budget: added p95 latency per billed request
+# under 5 ms and storage under 2x. The job fails when over budget. Never touches Atlas, staging or production.
+on:
+  pull_request:
+    paths:
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/SubscriptionReconciliation/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/OurWorld/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks/**"
+      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**"
+      - "Scripts/Benchmarks/**"
+      - ".github/workflows/holon-billing-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  holon-billing-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BENCH_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Start one owned loopback Mongo replica
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name holon-billing-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          for attempt in $(seq 1 45); do
+            if docker exec holon-billing-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec holon-billing-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 45); do
+            if docker exec holon-billing-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Run the benchmark (fails when over budget)
+        id: bench
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -uo pipefail
+          Scripts/Benchmarks/run_holon_billing_benchmark.sh "$GITHUB_WORKSPACE/benchmark-results"
+          code=$?
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Publish the table to the job summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f benchmark-results/results.md ]; then cat benchmark-results/results.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Post or update the pull request comment
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ -f benchmark-results/results.md ] || { echo "No results to post."; exit 0; }
+          marker='<!-- holon-billing-benchmark -->'
+          { echo "$marker"; cat benchmark-results/results.md; } > comment.md
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -F body=@comment.md >/dev/null
+          else gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -F body=@comment.md >/dev/null; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: holon-billing-benchmark
+          path: benchmark-results/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stop owned Mongo
+        if: always()
+        run: docker rm -f -v holon-billing-mongo
+      - name: Verify owned Mongo stopped
+        if: always()
+        shell: bash
+        run: |
+          if docker inspect holon-billing-mongo >/dev/null 2>&1; then exit 1; fi
+      - name: Fail when the benchmark errored or is over budget
+        if: always()
+        shell: bash
+        run: |
+          code="${{ steps.bench.outputs.exit_code }}"
+          if [ "$code" != "0" ]; then echo "Benchmark exit code $code (1 = over budget, 2 = the benchmark failed)."; exit 1; fi

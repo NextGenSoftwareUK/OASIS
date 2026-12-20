@@ -52,3 +52,7 @@ CI: pushed 20 Dec for the replica-set native tests (first real run).
 Done: Mfa, AccessLog, Purge and Seal stores are on holons (ledger kinds, bounded retention passes instead of TTL indexes, replica-set tests added to the our-world-holons-native workflow). Core SubscriptionUsage tests no longer pass a database name (Core chore/three-databases 078ddd7, gitlink and manifest updated). Red-line raw collections left in these stores: 0/4.
 Open: CI green on the replica-set tests (first run); provider test files still call `MongoUsageOutboxStores.Create(connection, database, service)` with a throwaway test database; drain old outbox operations and confirm no live Stripe objects under the old ledger scope before prod.
 Progress: 9/9 conversions done in code; CI verification pending.
+
+## State 20 Dec 2026 (holon billing benchmark)
+
+PR #651 gate added: `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks` compares the frozen raw-Mongo billing path with the holon ledger (latency p95 under +5 ms, storage under 2x, reconciler time reported), runner `Scripts/Benchmarks/run_holon_billing_benchmark.sh`, workflow `.github/workflows/holon-billing-benchmark.yml`. Compiles; first run is in CI. Over-budget fixes belong in Core (see the work log entry of the same date).
