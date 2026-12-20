@@ -118,7 +118,10 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
     # Both browser contexts and their discovery requests share one owned runner address.
     oasis['Security']['RateLimiting']['RequestsPerWindow'] = 300
     storage = oasis['StorageProviders']
-    storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
+    database = storage['MongoDBOASIS']['DBName']
+    if not isinstance(database, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', database):
+        raise RuntimeError('The owned browser database name is invalid.')
+    storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + database + '.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
                              'Password': neo_password}
     if routing_storage:
@@ -164,8 +167,8 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
                 ('POST', '/api/native-data/SQLLiteDBOASIS/virtual-mappings/prepare', 16),
                 ('POST', '/api/native-data/Neo4jOASIS/virtual-mappings/prepare', 16),
                 ('POST', '/api/native-data/virtual-mappings/snapshot/prepare', 16),
-                ('POST', '/api/data/query-cql/projection', 16),
-                ('POST', '/api/data/query-cql/projection/mixed', 16),
+                ('POST', '/api/data/query-cql/projection', 1),
+                ('POST', '/api/data/query-cql/projection/mixed', 4),
                 ('GET', '/api/native-data/MongoDBOASIS/sources', 8),
                 ('GET', '/api/native-data/SQLLiteDBOASIS/sources', 8),
                 ('GET', '/api/native-data/Neo4jOASIS/sources', 8),
