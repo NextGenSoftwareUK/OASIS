@@ -508,3 +508,9 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Quest Builder · Direct dev browser / bbcf1f3: created and removed disposable quest 9d30832c-b9f7-4189-85bb-871f47df9c24; independent detail confirmed absence.
 - 2026-12-20 — Holons · Direct dev browser / bbcf1f3: optional CreateOptions rejected; [STAR-ODK #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) contains the backend request-contract fix and regression test. Deployment/retest pending.
 - 2026-12-20 — Plans / Help · Direct dev browser / bbcf1f3: all tiers loaded, current plan disabled and Contact Support navigation passed; test checkout remains pending.
+- 2026-12-20 — Quest Builder · Direct dev d76bd8e created, edited and reopened Find keys, then verified deletion of 9ecd1bec-750b-4d53-99ba-e06537baa1a1. Expiry regression c3f944e pending.
+- 2026-12-20 — OAPP Builder · Direct dev verified preview, busy controls and retry. Hosted save rejected createOptions ([STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40)). Expiry recovery pending browser proof.
+- 2026-12-20 — Catalogues · Direct dev All and Mine loaded for 21/21 types, including all three metadata switches after 16848b0. Gallery approval 0/78.
+- 2026-12-20 — Quests · Direct dev verified 10 drafts, all four filters, case-insensitive title search and alphabetical order.
+- 2026-12-20 — Geo HotSpots · Direct dev verified 14 unique records across two pages, search reset and previous page. One immediate Next click after sorting needed a retry.
+- 2026-12-20 — Runtimes · Direct dev verified switching from Mine drafts to All returns both published records.
