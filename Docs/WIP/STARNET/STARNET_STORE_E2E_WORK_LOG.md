@@ -2,6 +2,9 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+- 2026-12-20 — STAR controls · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), a503e7b verified on Chromium against dev with HTTP 200 on load and manual check, zero status requests in 65 simulated idle seconds.
+- 2026-12-20 — My Creations · Rechecked [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) dashboard timing on dev Chromium. Sign-in and Store → Back settled with zero pending reads, 47 successful GET responses and no retry prompt on entry.
+
 2026-12-20 — [Desktop CI 50622393692](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) passed 125/176 browser cases with zero skips and 360/367 API checks. Mapping 4715d80 shows 27/78 functional screen groups and 0/78 gallery approvals. This run predates the new WEB4 directory build and clone checks.
 
 ## Inventory
