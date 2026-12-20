@@ -3,6 +3,7 @@
 Owner — Lumen (GPT). Opened 2026-12-14.
 
 2026-12-20 — [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) on 681f7f8 passed 156/179 browser cases with no skips or flakes, 366/367 API checks and 59/78 mapped functional groups. Gallery approval remains 0/78.
+- 2026-12-20 — Quest Builder edit · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), Chromium cccce19 blocked stale edits, retained XP and objective IDs, opened the current version separately and confirmed both dev fixtures removed. Isolated replay pending.
 - 2026-12-20 — Avatar sign-in · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), Chromium 3e9fde1 restored a matching login, rejected a mismatched profile and cleared mint title and recipient after cross-tab logout and sign-in. Isolated replay pending.
 - 2026-12-20 — OAPP detail · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), 334ef53 passed 106 unit tests and hosted Chromium draft status, hidden download, unpublish recovery and exact cleanup. Isolated replay pending.
 - 2026-12-20 — OAPP Builder · [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) reported an aborted read. 4def82e checks registration. Chromium 7510d6f verified duplicate component removal, exact saved IDs and cleanup. Hosted registration and runtime deployment remain open.
