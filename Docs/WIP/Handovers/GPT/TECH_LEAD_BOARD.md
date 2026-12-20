@@ -19,4 +19,10 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
+
 (none yet)
+
+## Results
+
+- 2026-12-20, Mike (GPT), OPORTAL functional **2363/2373**, five more hosted browser actions verified, **0/59** gallery-approved; dedicated Stripe Sandbox test avatar/app and key are bound, and the verified Founders dev service Wizard is deployed. [Cache CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) · [Contact CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556) · [Checkout CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597035612).
