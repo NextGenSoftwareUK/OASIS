@@ -2013,10 +2013,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         MessagingQueryProviderDouble.Attach(provider, () => Array.Empty<IHolon>());
         DeclareLeafChildReadContract(provider);
-        // The store refuses every messaging record write: the message must not be reported as sent. The recipient's
-        // notification settings are created on first use through the ordinary save, as on a real store.
+        // The store refuses the message record write (the sender's allowance is written first and is accepted): the
+        // message must not be reported as sent. The recipient's notification settings are created on first use
+        // through the ordinary save, as on a real store.
         var stored = new Dictionary<Guid, IHolon>();
-        var writes = MessagingQueryProviderDouble.AttachConditionalStore(provider, stored, _ => "write rejected");
+        var writes = MessagingQueryProviderDouble.AttachConditionalStore(provider, stored,
+            h => h.MetaData != null && h.MetaData.ContainsKey("messagePayload") ? "write rejected" : null);
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), true, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2033,7 +2035,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.Result.Should().BeFalse();
         result.Message.Should().Contain("could not be persisted");
         result.Message.Should().Contain("write rejected");
-        writes.Verify(x => x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        writes.Verify(x => x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
         provider.Verify(x => x.SaveHolonAsync(It.Is<IHolon>(h => h.MetaData != null && h.MetaData.ContainsKey("messagePayload")),
             It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
         stored.Values.Should().NotContain(h => h.MetaData != null && h.MetaData.ContainsKey("messagePayload"));
@@ -3323,6 +3325,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "chat-size-limit");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         MessagingQueryProviderDouble.Attach(provider, () => stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider, stored);
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -3341,7 +3344,6 @@ public sealed partial class HyperDriveProviderExecutionTests
         var manager = new ChatManager(null, dna, providerManager);
         var start = await manager.StartNewChatSessionAsync(new List<Guid> { participantId, Guid.NewGuid() }, "limits");
         start.IsError.Should().BeFalse(start.Message);
-        var savedBefore = stored.Count;
 
         var tooLarge = await manager.SendMessageAsync(start.Result, participantId, new string('x', MessagingManager.MaxContentLength + 1));
         var atLimit = await manager.SendMessageAsync(start.Result, participantId, new string('x', MessagingManager.MaxContentLength));
@@ -3349,7 +3351,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         tooLarge.IsError.Should().BeTrue();
         tooLarge.ErrorCode.Should().Be(MessagingManager.MessageTooLargeErrorCode);
         atLimit.IsError.Should().BeFalse(atLimit.Message);
-        stored.Count.Should().Be(savedBefore + 1, "only the message within the limit is stored");
+        stored.Values.Count(h => h.MetaData != null && h.MetaData.TryGetValue("oasisEntityType", out var kind) && kind?.ToString() == "chatMessage")
+            .Should().Be(1, "only the message within the limit is stored");
     }
 
     [Fact]
@@ -3363,6 +3366,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "durable-chat-runtime");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         MessagingQueryProviderDouble.Attach(provider, () => stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider, stored);
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
