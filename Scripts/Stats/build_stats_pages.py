@@ -22,7 +22,8 @@ h1{font-size:28px;margin:0 0 4px}h2{margin-top:36px}.sub{color:#9c9c9c}a{color:#
 th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #2a2a2a}.r{text-align:right}.wrap{overflow-x:auto}
 svg{width:100%;height:auto}.note{color:#9c9c9c;font-size:13px}
 .chart{margin:16px 0;background:#191919;border:1px solid #333;border-radius:10px;padding:8px}
-.chart svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}code{font-size:.9em}"""
+.chart svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}code{font-size:.9em}
+ul{padding-left:24px;margin:16px 0}li{margin-bottom:14px;line-height:1.6}li:last-child{margin-bottom:0}p{margin:16px 0}"""
 
 
 def page(title, body):
