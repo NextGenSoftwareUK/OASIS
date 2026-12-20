@@ -1,8 +1,14 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Sockets;
 using System.Numerics;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nethereum.Hex.HexConvertors.Extensions;
 using Nethereum.Model;
 using Nethereum.RLP;
@@ -19,8 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 /// </summary>
 internal sealed class FakeEvmRpc : IAsyncDisposable
 {
-    private readonly HttpListener listener = new();
-    private readonly Task loop;
+    private readonly WebApplication server;
     private int stopping;
 
     internal string Url { get; }
@@ -34,44 +39,46 @@ internal sealed class FakeEvmRpc : IAsyncDisposable
     /// <summary>Receipt status for every submitted transaction: true is success (0x1), false is a revert (0x0).</summary>
     internal bool ReceiptSucceeds { get; set; } = true;
 
+    // The endpoint binds port 0 on the loopback address and reads back the port the operating system assigned, so no
+    // port is chosen before it is bound and two tests can never race for the same one.
     internal FakeEvmRpc(BigInteger chainId)
     {
         ChainId = chainId;
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, 0));
+        server = builder.Build();
+        server.Run(AnswerAsync);
+        server.StartAsync().GetAwaiter().GetResult();
+        var bound = server.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+        var port = new Uri(bound).Port;
+        if (port <= 0) throw new InvalidOperationException("The test RPC did not report the port it was given.");
         Url = $"http://127.0.0.1:{port}/";
-        listener.Prefixes.Add(Url);
-        listener.Start();
-        loop = RunAsync();
     }
 
     internal int Count(string method) => Methods.Count(m => m == method);
 
-    internal sealed record SubmittedTransaction(string Raw, string Hash, string Sender, string? To, BigInteger Value, string Data);
+    /// <summary>A submitted transaction as recovered from its signed raw bytes. <c>ChainId</c> is the chain id the
+    /// signature commits to, or null for a legacy transaction signed without one.</summary>
+    internal sealed record SubmittedTransaction(string Raw, string Hash, string Sender, string? To, BigInteger Value, string Data, BigInteger? ChainId);
 
-    private async Task RunAsync()
+    private async Task AnswerAsync(HttpContext context)
     {
-        while (Volatile.Read(ref stopping) == 0 && listener.IsListening)
+        // A plain GET is a reachability probe (some providers make one at activation); it is answered and recorded.
+        if (!HttpMethods.IsPost(context.Request.Method))
         {
-            HttpListenerContext context;
-            try { context = await listener.GetContextAsync(); }
-            catch (HttpListenerException) when (Volatile.Read(ref stopping) != 0) { return; }
-            catch (ObjectDisposedException) when (Volatile.Read(ref stopping) != 0) { return; }
-            try
-            {
-                using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-                var token = JToken.Parse(await reader.ReadToEndAsync());
-                JToken reply = token is JArray batch ? new JArray(batch.Select(r => Answer((JObject)r))) : Answer((JObject)token);
-                var content = Encoding.UTF8.GetBytes(reply.ToString(Newtonsoft.Json.Formatting.None));
-                context.Response.StatusCode = 200;
-                context.Response.ContentType = "application/json";
-                context.Response.ContentLength64 = content.Length;
-                await context.Response.OutputStream.WriteAsync(content);
-            }
-            finally { context.Response.Close(); }
+            Methods.Enqueue("HTTP " + context.Request.Method);
+            context.Response.StatusCode = 200;
+            return;
         }
+        using var reader = new StreamReader(context.Request.Body, Encoding.UTF8);
+        var token = JToken.Parse(await reader.ReadToEndAsync());
+        JToken reply = token is JArray batch ? new JArray(batch.Select(r => Answer((JObject)r))) : Answer((JObject)token);
+        var content = Encoding.UTF8.GetBytes(reply.ToString(Newtonsoft.Json.Formatting.None));
+        context.Response.StatusCode = 200;
+        context.Response.ContentType = "application/json";
+        context.Response.ContentLength = content.Length;
+        await context.Response.Body.WriteAsync(content);
     }
 
     private JObject Answer(JObject request)
@@ -128,15 +135,15 @@ internal sealed class FakeEvmRpc : IAsyncDisposable
         var signed = TransactionFactory.CreateTransaction(raw);
         var hash = Sha3Keccack.Current.CalculateHash(raw.HexToByteArray()).ToHex(true);
         var sender = new TransactionVerificationAndRecoveryImp().GetSenderAddress(raw);
-        string? to; BigInteger value; byte[]? data;
+        string? to; BigInteger value; byte[]? data; BigInteger? chainId;
         switch (signed)
         {
-            case Transaction1559 eip1559: to = eip1559.ReceiverAddress; value = eip1559.Amount ?? 0; data = eip1559.Data?.HexToByteArray(); break;
-            case LegacyTransaction legacy: to = legacy.ReceiveAddress?.ToHex(true); value = legacy.Value.ToBigIntegerFromRLPDecoded(); data = legacy.Data; break;
-            case LegacyTransactionChainId legacyChain: to = legacyChain.ReceiveAddress?.ToHex(true); value = legacyChain.Value.ToBigIntegerFromRLPDecoded(); data = legacyChain.Data; break;
+            case Transaction1559 eip1559: to = eip1559.ReceiverAddress; value = eip1559.Amount ?? 0; data = eip1559.Data?.HexToByteArray(); chainId = eip1559.ChainId; break;
+            case LegacyTransactionChainId legacyChain: to = legacyChain.ReceiveAddress?.ToHex(true); value = legacyChain.Value.ToBigIntegerFromRLPDecoded(); data = legacyChain.Data; chainId = legacyChain.GetChainIdAsBigInteger(); break;
+            case LegacyTransaction legacy: to = legacy.ReceiveAddress?.ToHex(true); value = legacy.Value.ToBigIntegerFromRLPDecoded(); data = legacy.Data; chainId = null; break;
             default: throw new InvalidOperationException($"The test RPC cannot decode a {signed.GetType().Name}.");
         }
-        Submitted.Enqueue(new SubmittedTransaction(raw, hash, sender, to, value, data == null ? "0x" : data.ToHex(true)));
+        Submitted.Enqueue(new SubmittedTransaction(raw, hash, sender, to, value, data == null ? "0x" : data.ToHex(true), chainId));
         return hash;
     }
 
@@ -186,7 +193,9 @@ internal sealed class FakeEvmRpc : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref stopping, 1) == 0) { listener.Stop(); listener.Close(); }
-        await loop.WaitAsync(TimeSpan.FromSeconds(15));
+        if (Interlocked.Exchange(ref stopping, 1) != 0) return;
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        await server.StopAsync(stop.Token);
+        await server.DisposeAsync();
     }
 }

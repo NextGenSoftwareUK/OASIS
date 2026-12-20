@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Numerics;
 using System.Reflection;
+using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nethereum.Hex.HexConvertors.Extensions;
 using Nethereum.Signer;
@@ -8,8 +10,11 @@ using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Responses;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs;
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
@@ -43,16 +48,27 @@ public sealed class CallerSignedEvmTransactionTests
     };
     private static readonly string RecipientAddress = "0x" + new string('b', 40);
 
+    // Avatar records for the wallet manager. Loads by id (the load that returns an avatar's wallets) are counted, so a
+    // test can show that no wallet of an avatar was read.
     private sealed class AvatarRecords(params IAvatar[] avatars) : EthereumOASIS.EthereumOASIS("http://127.0.0.1:1", HotKey, Chain, Contract)
     {
+        private readonly ConcurrentDictionary<Guid, int> idLoads = new();
+        internal int IdLoads(Guid id) => idLoads.TryGetValue(id, out var count) ? count : 0;
+
         public override Task<OASISResult<bool>> ActivateProviderAsync() => Task.FromResult(ActivateProvider());
         public override OASISResult<bool> ActivateProvider() { IsProviderActivated = true; return new OASISResult<bool>(true); }
         public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0) => Task.FromResult(LoadAvatar(id, version));
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0)
         {
-            IAvatar? avatar = avatars.SingleOrDefault(a => a.Id == id);
-            return avatar == null ? new OASISResult<IAvatar> { IsError = true, Message = "not found" } : new OASISResult<IAvatar>(avatar);
+            idLoads.AddOrUpdate(id, 1, (_, count) => count + 1);
+            return Found(avatars.SingleOrDefault(a => a.Id == id));
         }
+        public override Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string avatarUsername, int version = 0) => Task.FromResult(LoadAvatarByUsername(avatarUsername, version));
+        public override OASISResult<IAvatar> LoadAvatarByUsername(string avatarUsername, int version = 0) => Found(avatars.SingleOrDefault(a => a.Username == avatarUsername));
+        public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0) => Task.FromResult(LoadAvatarByEmail(avatarEmail, version));
+        public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => Found(avatars.SingleOrDefault(a => a.Email == avatarEmail));
+        private static OASISResult<IAvatar> Found(IAvatar? avatar)
+            => avatar == null ? new OASISResult<IAvatar> { IsError = true, Message = "not found" } : new OASISResult<IAvatar>(avatar);
     }
 
     private static Avatar NewAvatar(Guid id, Func<ProviderType, (string address, string? key)> wallet)
@@ -68,10 +84,12 @@ public sealed class CallerSignedEvmTransactionTests
         return new Avatar { Id = id, Username = "avatar-" + id.ToString("N"), Email = id.ToString("N") + "@example.invalid", IsActive = true, ProviderWallets = wallets };
     }
 
-    private static WalletManager NewWalletManager(Func<ProviderType, (string, string?)>? senderWallet = null)
+    private static WalletManager NewWalletManager(Func<ProviderType, (string, string?)>? senderWallet = null) => NewWalletManager(out _, senderWallet);
+
+    private static WalletManager NewWalletManager(out AvatarRecords storage, Func<ProviderType, (string, string?)>? senderWallet = null)
     {
         senderWallet ??= p => (AddressOf(SenderKeys[p]), SenderKeys[p]);
-        var storage = new AvatarRecords(NewAvatar(From, senderWallet), NewAvatar(To, _ => (RecipientAddress, null)), NewAvatar(Stranger, _ => ("0x" + new string('d', 40), NewKey())));
+        storage = new AvatarRecords(NewAvatar(From, senderWallet), NewAvatar(To, _ => (RecipientAddress, null)), NewAvatar(Stranger, _ => ("0x" + new string('d', 40), NewKey())));
         var dna = new DNA.OASISDNA();
         dna.OASIS.HyperDriveMode = DNA.HyperDriveModes.V2;
         dna.OASIS.StorageProviders = new() { LogSwitchingProviders = false };
@@ -396,22 +414,249 @@ public sealed class CallerSignedEvmTransactionTests
         Assert.AreEqual(0, rpc.Count("eth_sendRawTransaction"));
     }
 
-    // ---------------------------------------------------------------- holon saves look up the avatar, not the holon
+    // ---------------------------------------------------------------- storage writes are sent and paid by the provider
+
+    private static string Utf8Hex(string text) => Convert.ToHexString(Encoding.UTF8.GetBytes(text)).ToLowerInvariant();
 
     [TestMethod]
-    public async Task ArbitrumAndAvalancheHolonSavesUseTheSavingAvatarsWallet()
+    public async Task ArbitrumAndAvalancheStorageWritesAreSentByTheConfiguredAccountWithTheAvatarInTheData()
     {
         await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
         var arbitrum = await Arbitrum(rpc);
         var legacy = await AvalancheLegacy(rpc);
-        // The saving avatar's default wallet is the configured account, so the storage write can be signed.
-        var manager = NewWalletManager(_ => (HotAddress, HotKey));
+        // The saving avatar's default wallet is its own key, not the configured account: the write must not depend on it.
+        var manager = NewWalletManager(out var records);
+        var holons = new List<Guid>();
+        var avatars = new List<Guid>();
+        foreach (var save in new Func<Task<bool>>[]
+                 {
+                     async () => { var h = new Holon { Id = Guid.NewGuid(), Name = "saved", CreatedByAvatarId = From }; holons.Add(h.Id); return !(await arbitrum.SaveHolonAsync(h)).IsError; },
+                     async () => { var h = new Holon { Id = Guid.NewGuid(), Name = "saved", CreatedByAvatarId = From }; holons.Add(h.Id); return !(await legacy.SaveHolonAsync(h)).IsError; },
+                     async () => { var a = new Avatar { Id = Guid.NewGuid(), Username = "saved-avatar" }; avatars.Add(a.Id); return !(await arbitrum.SaveAvatarAsync(a)).IsError; },
+                     async () => { var a = new Avatar { Id = Guid.NewGuid(), Username = "saved-avatar" }; avatars.Add(a.Id); return !(await legacy.SaveAvatarAsync(a)).IsError; }
+                 })
+            Assert.IsTrue(await AsCaller(From, manager, save), "the storage write succeeds");
+
+        var sent = rpc.Submitted.ToArray();
+        Assert.AreEqual(4, sent.Length);
+        foreach (var transaction in sent)
+        {
+            Assert.AreEqual(HotAddress, transaction.Sender, true, "the configured account sends and pays for the write");
+            Assert.AreEqual(Chain, transaction.ChainId);
+        }
+        for (var i = 0; i < 2; i++)
+        {
+            StringAssert.Contains(sent[i].Data.ToLowerInvariant(), Utf8Hex(holons[i].ToString()), "the holon is in the data");
+            StringAssert.Contains(sent[i].Data.ToLowerInvariant(), Utf8Hex(From.ToString()), "the saving avatar is named in the data");
+            StringAssert.Contains(sent[i + 2].Data.ToLowerInvariant(), Utf8Hex(avatars[i].ToString()), "the avatar is in the data");
+        }
+        Assert.AreEqual(0, records.IdLoads(From), "no avatar wallet is read for a storage write");
+    }
+
+    [TestMethod]
+    public async Task ArbitrumAndAvalancheStorageWritesThatRevertAreErrors()
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress, ReceiptSucceeds = false };
+        var arbitrum = await Arbitrum(rpc);
+        var legacy = await AvalancheLegacy(rpc);
         foreach (var save in new Func<IHolon, Task<OASISResult<IHolon>>>[] { h => arbitrum.SaveHolonAsync(h), h => legacy.SaveHolonAsync(h) })
         {
-            var holon = new Holon { Id = Guid.NewGuid(), Name = "saved", CreatedByAvatarId = From };
-            var result = await AsCaller(From, manager, () => save(holon));
-            Assert.IsFalse(result.IsError, result.Message);
+            var result = await save(new Holon { Id = Guid.NewGuid(), Name = "reverted", CreatedByAvatarId = From });
+            Assert.IsTrue(result.IsError, "a reverted write is not a save");
+            Assert.IsFalse(result.IsSaved);
+            Assert.AreEqual("NATIVE_TRANSACTION_REVERTED", result.ErrorCode, result.Message);
         }
-        Assert.AreEqual(2, rpc.Count("eth_sendRawTransaction"));
+    }
+
+    // ---------------------------------------------------------------- token sends are signed by the sending wallet's key
+
+    private static readonly string Token = "0x" + new string('5', 40);
+    private static readonly string TransferSelector = FakeEvmRpc.Selector("transfer(address,uint256)");
+
+    private static async Task<Func<SendWeb3TokenRequest, Task<OASISResult<ITransactionResponse>>>> TokenSender(string chain, FakeEvmRpc rpc)
+    {
+        if (chain == "arbitrum") { var provider = await Arbitrum(rpc); return r => provider.SendTokenAsync(r); }
+        var legacy = await AvalancheLegacy(rpc);
+        return r => legacy.SendTokenAsync(r);
+    }
+
+    [DataTestMethod]
+    [DataRow("arbitrum")] [DataRow("avalanche")]
+    public async Task TokenSendIsSignedForThisChainByTheSendingWalletsKey(string chain)
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var send = await TokenSender(chain, rpc);
+        var owner = NewKey();
+        rpc.Call = (_, data) => data.StartsWith("0x" + DecimalsSelector) ? FakeEvmRpc.Word(18) : null;
+        var result = await send(new SendWeb3TokenRequest { FromWalletAddress = AddressOf(owner), OwnerPrivateKey = owner, FromTokenAddress = Token, ToWalletAddress = RecipientAddress, Amount = 2.5m });
+        Assert.IsFalse(result.IsError, result.Message);
+        var sent = rpc.Submitted.Single();
+        Assert.AreEqual(AddressOf(owner), sent.Sender, true, "the sending wallet's key signs");
+        Assert.AreEqual(Chain, sent.ChainId, "the signature is bound to this chain");
+        Assert.AreEqual(Token, sent.To, true);
+        Assert.AreEqual(BigInteger.Zero, sent.Value);
+        Assert.AreEqual("0x" + TransferSelector + FakeEvmRpc.Word(RecipientAddress)[2..] + FakeEvmRpc.Word(BigInteger.Parse("2500000000000000000"))[2..], sent.Data, true);
+    }
+
+    [DataTestMethod]
+    [DataRow("arbitrum")] [DataRow("avalanche")]
+    public async Task TokenSendWithAKeyForAnotherWalletIsRefusedBeforeRpc(string chain)
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var send = await TokenSender(chain, rpc);
+        var before = rpc.Methods.Count;
+        var result = await send(new SendWeb3TokenRequest { FromWalletAddress = HotAddress, OwnerPrivateKey = NewKey(), FromTokenAddress = Token, ToWalletAddress = RecipientAddress, Amount = 1m });
+        Assert.IsTrue(result.IsError, "a key that is not the sending wallet's is refused");
+        Assert.AreEqual(before, rpc.Methods.Count, "the refusal comes before any RPC");
+        Assert.AreEqual(0, rpc.Count("eth_sendRawTransaction"));
+    }
+
+    // ---------------------------------------------------------------- legacy NFT mints and NFT bridge steps refuse
+
+    [TestMethod]
+    public async Task LegacyNftMintsAreRefusedBeforeAnyRpc()
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var arbitrum = await Arbitrum(rpc);
+        var legacy = await AvalancheLegacy(rpc);
+        var before = rpc.Methods.Count;
+        foreach (var mint in new Func<MintWeb3NFTRequest, Task<OASISResult<IWeb3NFTTransactionResponse>>>[] { r => arbitrum.MintNFTAsync(r), r => legacy.MintNFTAsync(r) })
+        {
+            var result = await mint(new MintWeb3NFTRequest { MintedByAvatarId = From, JSONMetaDataURL = "ipfs://metadata", SendToAddressAfterMinting = RecipientAddress });
+            Assert.IsTrue(result.IsError, "a mint the minter cannot sign is refused");
+            Assert.AreEqual("OASIS_MINTER_SIGNED_MINT_UNSUPPORTED", result.ErrorCode, result.Message);
+        }
+        Assert.AreEqual(before, rpc.Methods.Count, "nothing is read or submitted");
+    }
+
+    [TestMethod]
+    public async Task NftBridgeStepsWithoutAReviewedEscrowAreRefusedBeforeAnyRpc()
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var arbitrum = await Arbitrum(rpc);
+        var legacy = await AvalancheLegacy(rpc);
+        var web3 = await Web3Core(rpc);
+        var ethereum = new EthereumOASIS.EthereumOASIS(rpc.Url, HotKey, Chain, Contract);
+        Assert.IsFalse((await ethereum.ActivateProviderAsync()).IsError);
+        var owner = NewKey();
+        var before = rpc.Methods.Count;
+        foreach (var step in new Func<Task<OASISResult<BridgeTransactionResponse>>>[]
+                 {
+                     () => arbitrum.WithdrawNFTAsync(Contract, "7", AddressOf(owner), owner),
+                     () => arbitrum.DepositNFTAsync(Contract, "7", RecipientAddress, "0x" + new string('a', 64)),
+                     () => legacy.WithdrawNFTAsync(Contract, "7", AddressOf(owner), owner),
+                     () => legacy.DepositNFTAsync(Contract, "7", RecipientAddress, "0x" + new string('a', 64)),
+                     () => web3.WithdrawNFTAsync(Contract, "7", AddressOf(owner), owner),
+                     () => ethereum.WithdrawNFTAsync(Contract, "7", AddressOf(owner), owner),
+                     () => ethereum.DepositNFTAsync(Contract, "7", RecipientAddress, "0x" + new string('a', 64))
+                 })
+        {
+            var result = await step();
+            Assert.IsTrue(result.IsError, "the bridge step is refused");
+            Assert.AreEqual("OASIS_ESCROW_CAPABILITY_REQUIRED", result.ErrorCode, result.Message);
+            Assert.IsNotNull(result.Result);
+            Assert.IsFalse(result.Result.IsSuccessful);
+            Assert.AreEqual(BridgeTransactionStatus.Canceled, result.Result.Status);
+        }
+        Assert.AreEqual(before, rpc.Methods.Count, "nothing is read or submitted");
+    }
+
+    [TestMethod]
+    public async Task Web3CoreEscrowReleaseWithABlankKeyIsAnErrorResultBeforeRpc()
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var provider = await Web3Core(rpc);
+        provider.TokenEscrowContractAddress = "0x" + new string('e', 40);
+        var before = rpc.Methods.Count;
+        var result = await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest
+        {
+            LockId = Guid.NewGuid(), UnlockedByAvatarId = From, TokenAddress = Token, EscrowContractAddress = provider.TokenEscrowContractAddress,
+            SigningPrivateKeys = new[] { NewKey(), " " }
+        });
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual("OWNER_KEY_REQUIRED", result.ErrorCode, result.Message);
+        Assert.IsNull(result.Exception, "a blank key is a refusal, not a thrown fault");
+        Assert.AreEqual(before, rpc.Methods.Count);
+    }
+
+    // ---------------------------------------------------------------- sends by id, username or email check the caller first
+
+    private sealed record Chains(ArbitrumOASIS.ArbitrumOASIS Arbitrum, AvalancheOASIS_Legacy Legacy, AvalancheOASIS.AvalancheOASIS Web3, EthereumOASIS.EthereumOASIS Ethereum);
+
+    private static async Task<Chains> AllChains(FakeEvmRpc rpc, WalletManager manager)
+    {
+        var ethereum = new EthereumOASIS.EthereumOASIS(rpc.Url, HotKey, Chain, Contract);
+        typeof(EthereumOASIS.EthereumOASIS).GetField("_walletManager", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(ethereum, manager);
+        Assert.IsFalse((await ethereum.ActivateProviderAsync()).IsError);
+        return new Chains(await Arbitrum(rpc), await AvalancheLegacy(rpc), await Web3Core(rpc), ethereum);
+    }
+
+    private static string UsernameOf(Guid id) => "avatar-" + id.ToString("N");
+    private static string EmailOf(Guid id) => id.ToString("N") + "@example.invalid";
+
+    [TestMethod]
+    public async Task SendsForAnotherAvatarAreRefusedBeforeAnyWalletIsRead()
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var manager = NewWalletManager(out var records);
+        var c = await AllChains(rpc, manager);
+        string fromName = UsernameOf(From), toName = UsernameOf(To), fromEmail = EmailOf(From), toEmail = EmailOf(To);
+        var sends = new (string Name, Func<Task<OASISResult<ITransactionResponse>>> Send)[]
+        {
+            ("arbitrum by id", () => c.Arbitrum.SendTransactionByIdAsync(From, To, 1m)),
+            ("arbitrum by username", () => c.Arbitrum.SendTransactionByUsernameAsync(fromName, toName, 1m)),
+            ("arbitrum by email", () => c.Arbitrum.SendTransactionByEmailAsync(fromEmail, toEmail, 1m)),
+            ("avalanche by id", () => c.Legacy.SendTransactionByIdAsync(From, To, 1m)),
+            ("avalanche by username", () => c.Legacy.SendTransactionByUsernameAsync(fromName, toName, 1m)),
+            ("avalanche by email", () => c.Legacy.SendTransactionByEmailAsync(fromEmail, toEmail, 1m)),
+            ("web3core by id", () => c.Web3.SendTransactionByIdAsync(From, To, 1m)),
+            ("web3core by username", () => c.Web3.SendTransactionByUsernameAsync(fromName, toName, 1m)),
+            ("web3core by email", () => c.Web3.SendTransactionByEmailAsync(fromEmail, toEmail, 1m)),
+            ("web3core token by id", () => c.Web3.SendTransactionByIdAsync(From, To, 1m, Token)),
+            ("web3core token by username", () => c.Web3.SendTransactionByUsernameAsync(fromName, toName, 1m, Token)),
+            ("web3core token by email", () => c.Web3.SendTransactionByEmailAsync(fromEmail, toEmail, 1m, Token)),
+            ("ethereum by id", () => c.Ethereum.SendTransactionByIdAsync(From, To, 1m)),
+            ("ethereum by username", () => c.Ethereum.SendTransactionByUsernameAsync(fromName, toName, 1m)),
+            ("ethereum by email", () => c.Ethereum.SendTransactionByEmailAsync(fromEmail, toEmail, 1m)),
+            ("ethereum token by id", () => c.Ethereum.SendTransactionByIdAsync(From, To, 1m, Token)),
+            ("ethereum token by username", () => c.Ethereum.SendTransactionByUsernameAsync(fromName, toName, 1m, Token)),
+            ("ethereum token by email", () => c.Ethereum.SendTransactionByEmailAsync(fromEmail, toEmail, 1m, Token)),
+        };
+        foreach (var (name, send) in sends)
+        {
+            var result = await AsCaller(Stranger, manager, send);
+            Assert.IsTrue(result.IsError, name + ": the request is refused");
+            Assert.AreEqual("OASIS_PRIVATE_KEY_ACCESS_DENIED", result.ErrorCode, name + ": " + result.Message);
+        }
+        Assert.AreEqual(0, rpc.Count("eth_sendRawTransaction"), "nothing is submitted");
+        Assert.AreEqual(0, records.IdLoads(From), "the sender's wallets are never loaded, so nothing is decrypted");
+    }
+
+    [DataTestMethod]
+    [DataRow("arbitrum", "username")] [DataRow("arbitrum", "email")]
+    [DataRow("avalanche", "username")] [DataRow("avalanche", "email")]
+    [DataRow("web3core", "username")] [DataRow("web3core", "email")]
+    [DataRow("ethereum", "username")] [DataRow("ethereum", "email")]
+    public async Task OwnSendsByUsernameOrEmailAreSignedByTheCallersKeyToTheReceiversWallet(string chain, string by)
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress };
+        var manager = NewWalletManager();
+        var c = await AllChains(rpc, manager);
+        bool byName = by == "username";
+        string from = byName ? UsernameOf(From) : EmailOf(From), to = byName ? UsernameOf(To) : EmailOf(To);
+        Func<Task<OASISResult<ITransactionResponse>>> send = chain switch
+        {
+            "arbitrum" => () => byName ? c.Arbitrum.SendTransactionByUsernameAsync(from, to, 1m) : c.Arbitrum.SendTransactionByEmailAsync(from, to, 1m),
+            "avalanche" => () => byName ? c.Legacy.SendTransactionByUsernameAsync(from, to, 1m) : c.Legacy.SendTransactionByEmailAsync(from, to, 1m),
+            "web3core" => () => byName ? c.Web3.SendTransactionByUsernameAsync(from, to, 1m) : c.Web3.SendTransactionByEmailAsync(from, to, 1m),
+            _ => () => byName ? c.Ethereum.SendTransactionByUsernameAsync(from, to, 1m) : c.Ethereum.SendTransactionByEmailAsync(from, to, 1m)
+        };
+        var key = chain switch
+        {
+            "arbitrum" => SenderKeys[ProviderType.ArbitrumOASIS],
+            "ethereum" => SenderKeys[ProviderType.EthereumOASIS],
+            _ => SenderKeys[ProviderType.AvalancheOASIS]
+        };
+        AssertSignedOnlyBy(rpc, key, await AsCaller(From, manager, send));
     }
 }

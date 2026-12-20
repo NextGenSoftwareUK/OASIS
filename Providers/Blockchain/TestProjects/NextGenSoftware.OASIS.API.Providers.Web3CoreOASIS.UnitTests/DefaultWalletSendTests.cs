@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
@@ -15,7 +16,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests;
 
 // A send "by default wallet" looks up the default wallet of both avatars. The lookup succeeds with no wallet (a warning)
 // when an avatar has no default, for example when its only wallet was linked by address. Each provider must return that
-// as an OASISResult error and never read the missing wallet. Nothing here reaches a chain: the lookup fails first.
+// as an OASISResult error and never read the missing wallet. Nothing here reaches a chain: the lookup fails first. The
+// sender is the authenticated caller of the request, since only the caller's own wallet is ever looked up for signing.
 [TestClass, DoNotParallelize]
 public sealed class DefaultWalletSendTests
 {
@@ -59,14 +61,23 @@ public sealed class DefaultWalletSendTests
         return (WalletManager)ctor.Invoke(new object?[] { storage, dna, providers, null });
     }
 
-    // Arbitrum, Avalanche and the Web3Core base use the shared WalletManager.Instance; it is swapped for the test and restored.
+    // Arbitrum, Avalanche and the Web3Core base use the shared WalletManager.Instance; it and the request's caller (the
+    // sender) are swapped for the test and restored.
     private static async Task<OASISResult<ITransactionResponse>> WithSharedWalletManager(Func<Task<OASISResult<ITransactionResponse>>> send)
     {
         FieldInfo instance = typeof(WalletManager).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static)!;
         object? previous = instance.GetValue(null);
         instance.SetValue(null, NewWalletManager());
-        try { return await send(); }
+        try { return await AsSender(send); }
         finally { instance.SetValue(null, previous); }
+    }
+
+    private static async Task<OASISResult<ITransactionResponse>> AsSender(Func<Task<OASISResult<ITransactionResponse>>> send)
+    {
+        Guid? previousCaller = OASISRequestContext.CurrentAvatarId;
+        OASISRequestContext.CurrentAvatarId = From;
+        try { return await send(); }
+        finally { OASISRequestContext.CurrentAvatarId = previousCaller; }
     }
 
     private static void AssertRefusedForNoDefault(OASISResult<ITransactionResponse> result)
@@ -81,7 +92,7 @@ public sealed class DefaultWalletSendTests
         var provider = new EthereumOASIS.EthereumOASIS("http://127.0.0.1:1", Key, new BigInteger(1), Contract);
         typeof(EthereumOASIS.EthereumOASIS).GetField("_walletManager", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(provider, NewWalletManager());
 
-        AssertRefusedForNoDefault(await provider.SendTransactionByDefaultWalletAsync(From, To, 1m));
+        AssertRefusedForNoDefault(await AsSender(() => provider.SendTransactionByDefaultWalletAsync(From, To, 1m)));
     }
 
     [TestMethod]

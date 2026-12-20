@@ -93,7 +93,7 @@ public class Web3MintReceiptControlledTests
             JSONMetaData="{\"name\":\"Original oak 🌳\"}",JSONMetaDataURL="ipfs://original-metadata",
             MintedByAvatarId=Guid.NewGuid(),SendToAvatarAfterMintingEmail="private@example.invalid" };
         var send = new SendWeb3NFTRequest { TokenAddress = contract, TokenId = ((BigInteger.One << 256)-1).ToString(),
-            FromWalletAddress = account.Address, ToWalletAddress = recipient, Amount = 1, MemoText = "original mint" };
+            FromWalletAddress = account.Address, ToWalletAddress = recipient, Amount = 1, MemoText = "original mint", OwnerPrivateKey = key };
         var abi = web3.Eth.GetContract(Web3CoreOASISBaseProviderHelper.Abi, contract);
         rpc.ExpectedData = transfer ? abi.GetFunction("sendNFT").GetData(account.Address,recipient,(BigInteger.One<<256)-1,"None","None",BigInteger.One,"original mint")
             : abi.GetFunction("mint").GetData(recipient, JsonConvert.SerializeObject(new {request.JSONMetaDataURL,JSONMetaData=inlineMetadata==true?request.JSONMetaData:null}));
@@ -142,6 +142,8 @@ public class Web3MintReceiptControlledTests
             switch (request.Method)
             {
                 case "eth_getTransactionCount": BeforeNonce?.Invoke(); response = "0x0"; break;
+                // The SDK sizes each contract mutation's gas limit from the node's estimate before signing.
+                case "eth_estimateGas": response = "0x30d40"; break;
                 case "eth_gasPrice": response = "0x1"; break;
                 case "eth_chainId": response = "0x7a69"; break;
                 case "eth_getBlockByNumber": response = new { number = "0x7", gasLimit = "0x1c9c380", baseFeePerGas = "0x1" }; break;
