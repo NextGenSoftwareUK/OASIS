@@ -64,8 +64,8 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
-| `HideVerificationToken` | `true` | ✅ | Strips email verification token from API responses. Token is sent by email only. |
-| `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
+| `HideVerificationToken` | `true` | ✅ | AvatarManager removes the email verification token from every avatar it returns (loads, saves, search). Default `true`, also when the key is missing. A caller can still ask for it with `HideAuthDetails(avatar, hideVerificationToken: false)`, which wins over this setting: the register route does this for a Wizard or a permitted programmatic sign-up, and the token then travels in the avatar's own `verificationToken` property. Everyone else gets it by email only. |
+| `HideRefreshTokens` | `true` | ✅ | AvatarManager removes the stored refresh tokens from every avatar it returns. Default `true`, also when the key is missing. An explicit `hideRefreshTokens` argument to `HideAuthDetails` wins over this setting. Sign-in and refresh replies still carry the caller's own `refreshToken`. Prevents token leakage in logs/responses. |
 | `SecretKey` | `7B6A835F-...` | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |
 | `JwtTokenExpirationMinutes` | `15` | ✅ | Access token lifetime. 15 min is standard — short enough to limit blast radius if stolen. |
