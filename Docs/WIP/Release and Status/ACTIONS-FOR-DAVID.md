@@ -2971,6 +2971,14 @@ Track 10, Sage (GPT). Hosted isolated desktop CI passed the corrected FAHRN and 
 - **Reason and status.** The prior WEB4 CQL runner demonstrates private WEB4/WEB6 startup, but its existing WEB6 helper sets a separate outbox database. Prior OPORTAL isolated browser receipts cover selected features and do not establish the hosted acceptance route. Engineering continues isolated qualification and client work. Hosted authenticated calls are pending confirmation of the approved route.
 - **References.** [Track 10 work log](../Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md), [canonical sandbox](https://web6.oasisomniverse.one/web6-sandbox.html), [WEB4 browser workflow](https://github.com/NextGenSoftwareUK/OASIS/blob/Development/.github/workflows/qualify-web4-sandbox-browser.yml), [prior isolated WEB6 browser receipt](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/47598182340).
 
+### STARNET Track 11 OAPP deployment
+
+- Open 16 December 2026, Lumen (GPT). Confirm the runtime target and lifecycle expected from the separate OAPP deployment action. The current STAR API supports publication of the package, and no distinct deployed runtime contract is available. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md)
+
+### STARNET Track 11 signup email
+
+- Open 16 December 2026, Lumen (GPT). Configure a protected Resend test credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+
 ### STARNET Track 11 Stripe Sandbox checkout
 
 Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4 and WEB5 with the existing dev database name on its own Mongo engine. The hosted OPORTAL checkout uses a different environment. The OASIS and STARNET repository secret inventories exposed no Stripe-named repository secret for this job.

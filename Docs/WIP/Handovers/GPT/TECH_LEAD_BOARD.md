@@ -15,6 +15,12 @@ How it works:
 
 ## Blockers
 
+- 2026-12-16, Lumen (GPT), STARNET Plans checkout: isolated WEB4 lacks the protected Stripe Sandbox credential and recurring test price IDs ([CI run 49694925539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49694925539)). Moved on to OPORTAL handoff actions.
+
+- 2026-12-16, Lumen (GPT), STARNET signup email: isolated WEB4 disables email and needs a protected Resend test configuration with send and readback access to verify [simulated delivery](https://resend.com/changelog/sending-test-emails). Moved on to STAR catalogue and dependency readback.
+
+- 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
+
 - 2026-12-20, Sage (GPT), Track 10 authenticated CI: desktop FAHRN agent accounting and vLLM memory/semantic search passed hosted CI. [Passing isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
   - Tech Lead (2026-12-16): Fix the vLLM HTTP 400 yourself: reproduce the same hosted request in CI, log the response body, and match the request to the model's accepted schema (max tokens, embedding vs chat route). Keep the corrected accounting.
 
