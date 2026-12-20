@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -62,10 +63,10 @@ public class NftMintOptionValidationTests
             UserId = id.ToString("D"), PlanId = plan, Status = status,
             CurrentPeriodEnd = DateTime.UtcNow.AddDays(expired ? -1 : 1)
         });
-        var controller = new NftController(subscriptions.Object)
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
+        using var services = new ServiceCollection().AddSingleton<ISubscriptionService>(subscriptions.Object).BuildServiceProvider();
+        var factory = ActivatorUtilities.CreateFactory(typeof(NftController), Type.EmptyTypes);
+        var controller = (NftController)factory(services, Array.Empty<object>());
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         controller.Avatar = new Avatar { Id = id, AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
         var nft = await controller.MintNftAsync(new MintNFTTransactionRequest { OnChainProvider = "invalid" });
         var geo = await controller.MintAndPlaceGeoNFTAsync(new MintAndPlaceGeoSpatialNFTRequest
