@@ -15,6 +15,7 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20, Lumen (GPT), STARNET Pinata metadata: the OASIS Actions secret list has no dedicated test-account Pinata JWT (`STARNET_PINATA_TEST_JWT`) to pin, independently read and unpin synthetic metadata; moved on to native private network qualification.
 - 2026-12-20, Mike (GPT), Founders: dedicated dev service Wizard and Stripe test order passed, but mint stopped on the missing linked buyer wallet. Existing wallet-link branch repairs this; after deployment and lock expiry the paid order needs an authorized admin retry (the dev admin Secret is non-readable). Wallet had no finalized activity. Moved on to the Stripe invoices.
 
 - 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
