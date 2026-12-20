@@ -1,5 +1,76 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
+- 20 December 2026, Mike (GPT), Subscription Admin **65/65**. Hosted dev published one immutable version against the deployed WEB6 namespace repair; all 123 model entries and pricing fields matched the prior catalogue and the active version and audit were visible after reopening. The first test compared server-generated audit fields as client content; corrected the assertion and verified read-only without republishing. [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49359863112). Functional breadth is now **2365/2373**.
+- 20 December 2026, Mike (GPT), Founders activation **7/9**. Dev service sign-in verified; test owner notifications routed to Resend's simulated-delivery address, a new disposable Stripe PaymentIntent was accepted, and one Devnet mint returned `mint_unknown` because the new buyer avatar had no linked Solana wallet. Finalized wallet signatures and token accounts were empty; preserve the paid order and integrate the existing wallet-link repair before an authorized retry. [Dev deployment](https://vercel.com/oasis-team/nft-founders-landing-page-dev/dpl_FQXxao7QvwVg2BDpX1hbx3NXonwu) · [Wallet-link branch](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/tree/fix/founders-link-buyer-wallet).
+
+- 20 December 2026, Mike (GPT), HyperDrive **30/30**. Hosted desktop Edge saved Memory cache, 16 MiB and 120 seconds, independently read the persisted and effective policies, then restored the fixture's inherited policy. [WEB4 build passed](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49782094692) · [Hosted CI runner refused before startup](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641).
+- 20 December 2026, Mike (GPT), Settings **36/36**. Real sign-in and Contact Support's exact generated email URI passed in hosted desktop Edge, per Tech Lead acceptance. [Focused browser CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556).
+- 20 December 2026, Mike (GPT), Subscription **62/66**. Enterprise Contact Sales' exact generated recipient and subject passed in hosted desktop Edge. Created and independently verified a dedicated dev test subscriber and pooled Bronze app, bound the Sandbox Stripe key and fixture credentials to protected CI secrets, and queued checkout provisioning. [Contact CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556) · [Sandbox checkout CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597035612).
+- 20 December 2026, Mike (GPT), Founders activation **7/9**. Authenticated a dedicated dev service Wizard and bound its credentials solely to the dedicated dev Vercel project; [redeployment](https://vercel.com/oasis-team/nft-founders-landing-page-dev/dpl_6hcR4dri7m6fRtx1K4nFtuDW4V7p) is READY. Durable activation manager and client remain under qualification. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50595607578) · [WEB4 build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50596003343).
+- 20 December 2026, Mike (GPT), removed owned local Playwright dependencies, authentication state, test outputs and temporary credential inputs after browser verification. Functional breadth **2363/2373**, release checklist **19/24**, gallery-approved **0/59**.
+
+- 16 December 2026, Mike (GPT), HyperDrive 27/30. Native cache CI and 10/10 local checks passed. The combined build stopped at checkout because the override used a short SHA. Dispatched the full revision. [Replacement WEB4 build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49782094692)
+
+## 15 December 2026 — Authentication and Karma browser matrix
+
+Mike (GPT) verified real dev WEB4 sign-in and the missing-account recovery request in all nine browser and size combinations. All three authentication popups passed local layout and axe checks in 27/27 combinations. Karma and Karma Ledger passed 18/18 local functional cases against dev WEB4. Registration, verification email and recovery delivery still require sandbox inbox evidence. Approved gallery remains **0/59** pending CI and screenshot approval. [Evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md)
+
+## 15 December 2026 — Dashboard, menus, Avatar Search and Notifications
+
+Mike (GPT) verified these changes using local Playwright against real dev APIs where the actions call a backend. Approval remains **0/59** pending CI and screenshot review. [Browser matrix evidence](Evidence/OPORTAL_LOCAL_AUTHENTICATED_BROWSER_MATRIX_2026-12-15.md) · [Review gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html)
+
+## 15 December 2026 — Standalone account and Developer Portal matrix checks
+
+Mike (GPT) ran local checkout tests using Chromium, Firefox and WebKit at desktop, iPad and Pixel 7 sizes. WEB4 rejected the synthetic email verification token and showed the correct waiting state in 9/9 combinations. The Developer Portal’s four Sandboxes destinations opened their published pages in 36/36 link checks, and both training PDFs opened in 18/18 checks. The Developer Portal layout passed in all nine combinations after the framework table reflow. Firefox axe still reports missing landmarks and headings inside the third-party YouTube documents. The current approved gallery count remains **0/59**. [Developer Portal layout](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/883c7bb) · [Provider Health changes](https://github.com/NextGenSoftwareUK/OPORTAL-JS/commit/387685f8d1d4fa39a32b17fa1835a839fdb82089) · [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html)
+
+Provider Health issued all seven dev probes in each of the nine combinations. WEB4 returned a healthy result for manual and automatic refresh. The test verified the pending indicator, disabled manual button, polling toggle and dismissal. The popup passed layout and axe in all nine combinations and still needs screenshot approval. GitHub refused the current jobs before they started. [Runner annotation](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49486014984/job/152340799799)
+
+## 15 December 2026 — GitHub Actions runner access
+
+The latest OPORTAL Playwright run ended before a runner started any test. GitHub flagged account payment or Actions spending limits. Local coverage can continue while the owner action is open. The approved gallery remains at **0/59**. Founders dev now returns the correct local checkout origin on preflight for the activation endpoint. [OPORTAL CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders change](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
+
+## 15 December 2026 — Password screens and Founders dev activation
+
+Mike (GPT) repaired reset and activation layout and accessibility, and verified the password controls locally in Chromium at all three sizes (6/6). The hosted dev activation error flow passed all three Chromium sizes against the real Founders API, including visible progress, a disabled submit button, and the invalid-key response. Successful activation and expired-link resend remain open. A separate Founders checkout fix addresses a real dev CORS mismatch. Screenshot review and complete action verification remain open for **0/59 screens approved**. [Gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Portal CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49476254406) · [Founders fix](https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/6)
+
+## 15 December 2026 — Repository visual review and screen checklist
+
+Mike (GPT) added the OPORTAL screen groups to the master roadmap. The approved gallery and PNG baselines live in OPORTAL-JS. CI compares baselines without updating them and retains failed-run debug artifacts for 30 days. The reset-password screen passed Chromium layout and axe checks at three sizes. Missing approved baselines correctly failed the snapshot gate. **0/59 screens approved**. [Repository gallery](https://github.com/NextGenSoftwareUK/OPORTAL-JS/blob/dev/tests/e2e/gallery/index.html) · [Browser CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49475025943)
+
+## 15 December 2026 — Three-engine Playwright matrix
+
+Mike (GPT) pushed OPORTAL dev `b340b7a1dfa814df7d21f6bf93db3c33b29c1bba`. CI splits Chromium, Firefox, and WebKit, each at desktop 1440×900, iPad, and Pixel 7 sizes. Checkout tests use the dev WEB4 origin. CI retains review screenshots, including popup captures before close. The real dev sign-in passed the disabled button and Beaming in stage check locally. Firefox launch on the Windows workstation remains unverified. This is matrix infrastructure and existing coverage, with per-action and screenshot coverage still incomplete. [CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49472652938)
+
+## 14 December 2026 — Hosted release readiness
+
+Mike (GPT) verified current WEB6 tariff validation without activating a version. The HyperDrive browser confirmed the three cache controls remain disabled while dev WEB4 reports the feature unavailable. Both subscriber and Settings mail actions reached their expected addresses in a hosted browser preflight. The Windows Outlook draft readbacks remain open. Breadth **2358/2373**, release checklist **19/24**. [WEB6 evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [HyperDrive evidence](Evidence/OPORTAL_HOSTED_HYPERDRIVE_CACHE_GATE_2026-12-14.md) · [Contact evidence](Evidence/OPORTAL_HOSTED_CONTACT_MAILTO_PREFLIGHT_2026-12-14.md)
+
+## 14 December 2026 — Founders test orders and Sandboxes
+
+Mike (GPT) verified both Founder payments in Stripe test mode. Issuance stopped at WEB4 service authentication before either activation link was sent. Four new Sandbox links passed on hosted dev. Breadth **2358/2373**, release checklist **19/24**. [Founders evidence](Evidence/OPORTAL_HOSTED_FOUNDER_TEST_ORDERS_2026-12-14.md) · [Sandboxes evidence](Evidence/OPORTAL_HOSTED_SANDBOX_LINKS_2026-12-14.md)
+
+## 13 December 2026 — Hosted WEB6 Atlas publish diagnosis
+
+Mike (GPT) ran one David-approved catalogue publish through dev OPORTAL. Validation passed. Atlas returned Mongo command code 8000 during write observation, before commit. A refresh confirmed the original version stayed active. The scoped command-name diagnostic is qualifying against an owned real Mongo replica set. Inventory remains **2354/2369** and the release checklist **19/24**. [Hosted evidence](Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md) · [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49214090794)
+
+## 2026-12-13 — Five hosted companion links verified
+
+All four deployed companion clients signed in to dev WEB4 and displayed the same numeric Karma balance. The five exact links opened their intended apps from shipping OPORTAL dev. Breadth is **2354/2369** and the roadmap is **19/24**. [Hosted companion evidence](Evidence/OPORTAL_COMPANION_DEPLOYMENT_SCOPE_2026-12-06.md)
+
+## 2026-12-13 — Fixed portal preview build inputs and identified Founder Redis authentication failure
+
+OPORTAL dev `4c282dd` keeps the endpoint-drift script and its allowlist in Vercel’s build input. A clean checkout filtered by the updated ignore rules passed installation and the full build. Vercel blocked automatic deployment because it could not match the commit author email to a GitHub account. A manual Preview redeploy is awaiting Vercel identity verification. [Deployment](https://vercel.com/oasis-team/oportal/HDEyBhDKadHAXXwE245dvnQkEsxp)
+
+13 December 2026, Mike (GPT). The active Founders dev Vercel deployment `48CEaspz62JVXEbg8kXDbTdZ39X7` uses Founders source `2f3f0d9`. Its runtime logs report Redis `WRONGPASS invalid username-password pair`, including calls to `/api/sendEmail`. The dev project lists no marketplace storage integration. Update the deployment secret with the current credential for the approved isolated Redis instance, then verify the config route returns HTTP 200 before issuing fixtures. [Runtime logs](https://vercel.com/oasis-team/nft-founders-landing-page-dev/logs?deploymentIds=dpl_48CEaspz62JVXEbg8kXDbTdZ39X7) Breadth is **2349/2369** and the roadmap is **19/24**.
+
+## 2026-12-13 — Developer Contact opened the correct Outlook draft
+
+13 December 2026, Mike (GPT). In regular Windows Edge, the shipping development Developer Portal at `/developer` opened Microsoft Outlook when I clicked the exact footer Contact control. Outlook opened a new unsent compose window. Its recipient chip showed NextGen World Enquiries, and its contact card showed `enquiries@nextgenworld.co.uk`. The subject and body were empty. I closed the compose window without sending. This completes one device handoff. Breadth is **2349/2369** and the roadmap is **19/24**. [Device evidence](Evidence/OPORTAL_DEVELOPER_CONTACT_DESKTOP_HANDOFF_2026-12-06.md)
+
+## 2026-12-13 — Founder dev still cannot connect to Redis
+
+Founder dev source `2f3f0d9` already routes its public configuration, activation and resend through the reconnecting Redis client. Its public dev configuration still returns HTTP 503 with a Redis connection error. Restore and verify the isolated dev deployment’s `REDIS_URL` and service connectivity before issuing fresh and expired activation fixtures. OPORTAL dev still serves the activation page without the keyboard fix. Vercel returned HTTP 403 for the OASIS team, and GitHub reported zero self-hosted runners available to the portal repository. Breadth is **2348/2369** and the roadmap is **19/24**.
+
 ## 2026-12-13 — GitHub rejected portal checks before runner assignment
 
 GitHub rejected portal run 49083539059 before assigning a runner. The job has no executed steps or logs. Its startup annotation directs the organization owner to Billing & plans because account payments have failed or the spending limit needs to be increased. The annotation does not distinguish between the two. [Portal checks](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/49083539059) All 52 checks passed locally on Node 22. Breadth is **2348/2369** and the roadmap is **19/24**.

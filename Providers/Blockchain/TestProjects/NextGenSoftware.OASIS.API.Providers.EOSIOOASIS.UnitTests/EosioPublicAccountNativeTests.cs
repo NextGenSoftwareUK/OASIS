@@ -9,12 +9,12 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests;
 [TestClass]
 public sealed class EosioPublicAccountNativeTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeEosioPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_EOSIO_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = EosioPublicAccountMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

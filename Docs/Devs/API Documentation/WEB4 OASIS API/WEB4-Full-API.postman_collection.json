@@ -3918,6 +3918,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/data/query-cql/ask",
+            "description": "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders with two to eight distinct ready providers and one record GUID in question. On releases with row-search Ask, rowSearchProviders accepts one to eight distinct ready providers with shared searchable fields. Choose only one drafting scope. Public examples use provider and publicExample; saved virtual mappings use provider and virtualMappingId. See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"question\": \"Show five records from MongoDB\",\n  \"execute\": false\n}",
@@ -16946,7 +16947,7 @@
             "url": "{{web4BaseUrl}}/api/settings/holon-storage-policy",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"Hybrid\",\n  \"readCache\": \"Memory\",\n  \"maximumCacheBytes\": 16777216,\n  \"maximumCacheAgeSeconds\": 120,\n  \"materializeOnExplicitSave\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -362,12 +362,20 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests
             Assert.Equal(HolonStorageMode.Hybrid, retainedApp.Result.EffectivePolicy.Mode);
 
             var cache = new HolonStoragePolicy(HolonStorageMode.Hybrid, HolonReadCacheMode.Memory, 1024, 30, true);
-            var refused = await Settings(manager => manager.SaveHolonStoragePolicyAsync(actor, null, cache));
-            Assert.True(refused.IsError);
-            Assert.Equal("HOLON_STORAGE_POLICY_UNSUPPORTED", refused.ErrorCode);
+            var savedCache = await Settings(manager => manager.SaveHolonStoragePolicyAsync(actor, null, cache));
+            Assert.False(savedCache.IsError, savedCache.Message);
+            Assert.True(savedCache.Result);
+            var persistedCache = await Settings(manager => manager.GetHolonStoragePolicyAsync(actor));
+            Assert.False(persistedCache.IsError, persistedCache.Message);
+            Assert.Equal(HolonStoragePolicyCodec.Serialize(cache), HolonStoragePolicyCodec.Serialize(persistedCache.Result.EffectivePolicy));
             var unrelatedOwner = await Settings(manager => manager.GetHolonStoragePolicyAsync(otherActor));
             Assert.False(unrelatedOwner.IsError, unrelatedOwner.Message);
             Assert.Null(unrelatedOwner.Result.EffectivePolicy);
+            var resetCache = await Settings(manager => manager.ResetHolonStoragePolicyAsync(actor));
+            Assert.False(resetCache.IsError, resetCache.Message);
+            var afterResetCache = await Settings(manager => manager.GetHolonStoragePolicyAsync(actor));
+            Assert.False(afterResetCache.IsError, afterResetCache.Message);
+            Assert.Null(afterResetCache.Result.EffectivePolicy);
 
             using (var verify = Provider())
             {
