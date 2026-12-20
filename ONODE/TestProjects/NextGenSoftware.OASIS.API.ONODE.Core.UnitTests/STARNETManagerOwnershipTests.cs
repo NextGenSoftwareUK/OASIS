@@ -115,6 +115,39 @@ public sealed class STARNETManagerOwnershipTests
         world.Load(record.Id).Name.Should().Be("Renamed by A");
     }
 
+    [Fact]
+    public void CloneHasItsOwnDraftManifestWithoutTheOriginalReleaseOrUsage()
+    {
+        var source = new STARNETDNA
+        {
+            Id = Guid.NewGuid(), Name = "Released", CreatedByAvatarId = AvatarA,
+            CreatedByAvatarUsername = "original", PublishedByAvatarId = AvatarA,
+            PublishedOnSTARNET = true, PublishedToCloud = true, PublishedToPinata = true,
+            PublishedProviderType = "IPFSOASIS", PinataIPFSHash = "source", FileSize = 123,
+            Downloads = 4, TotalDownloads = 12, Installs = 2, TotalInstalls = 8
+        };
+        var copy = new STARHolon { Id = Guid.NewGuid(), Name = "Draft", Description = "New copy" };
+        var dna = STARHolonManager.CloneDNAForNewHolon(source, copy, AvatarB);
+        dna.Id.Should().Be(copy.Id);
+        dna.Name.Should().Be(copy.Name);
+        dna.Description.Should().Be(copy.Description);
+        dna.CreatedByAvatarId.Should().Be(AvatarB);
+        dna.CreatedByAvatarUsername.Should().BeNullOrEmpty();
+        dna.PublishedByAvatarId.Should().Be(Guid.Empty);
+        dna.PublishedOnSTARNET.Should().BeFalse();
+        dna.PublishedToCloud.Should().BeFalse();
+        dna.PublishedToPinata.Should().BeFalse();
+        dna.PinataIPFSHash.Should().BeNullOrEmpty();
+        dna.PublishedProviderType.Should().Be("None");
+        dna.FileSize.Should().Be(0);
+        dna.Downloads.Should().Be(0);
+        dna.Installs.Should().Be(0);
+        dna.TotalDownloads.Should().Be(0);
+        dna.TotalInstalls.Should().Be(0);
+        source.TotalDownloads.Should().Be(12);
+        source.PublishedToCloud.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

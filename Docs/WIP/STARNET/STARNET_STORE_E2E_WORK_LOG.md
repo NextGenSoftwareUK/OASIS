@@ -2,6 +2,8 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+2026-12-20 — [Desktop CI 50622393692](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) passed 125/176 browser cases with zero skips and 360/367 API checks. Mapping 4715d80 shows 27/78 functional screen groups and 0/78 gallery approvals. This run predates the new WEB4 directory build and clone checks.
+
 ## Inventory
 
 Baseline STARNET `origin/main` at `4a6a310f2e7217f8e130ed7275194561d480aa11`. The request names 21 catalogue types in its list, matching all 21 entries in the current [STARNET registry](https://github.com/NextGenSoftwareUK/STARNET/blob/e6389bb7eb908d5a4bed76f973f33eea5874d5b1/src/starnet/registry.tsx). The locked WEB5 SDK has 21 matching modules with an owned-list or publish operation. The [STARNET overview](../../STARNET_WEB_UI_OVERVIEW.md) and [metadata guide](../../Devs/STARNET_METADATA_PAGE_GUIDE.md) identify the same three metadata categories. The inventory covers these 21 registered catalogues. Count one check per semicolon-delimited acceptance item. A check is done when isolated browser CI proves it across the required projects, with independent API readback and cleanup for writes. Menu, dialog and form sub-actions will be expanded into individual checks as their specs are enumerated.
@@ -464,7 +466,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-20 — Owner catalogue · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) confirmed substantial lifecycle gains; ONODE Core 546c7d9 keeps new inactive owner catalogue behavior while preserving active-only game and quest progress and adds a regression.
 
-- 2026-12-20 — Holon MetaData · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) passed 14 lifecycle stages and timed out at Delete. STARNET 204e42a sequences clone/delete dialogs after More closes and checks each confirmation.
+- 2026-12-20 — Holon MetaData · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) timed out at Delete. Direct dev verified private create, edit, matching saved DNA after reload, exact deletion and empty Mine.
 
 - 2026-12-20 — Competition · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) completed leaderboard assertions but emitted a console error during recovery. STARNET 204e42a preserves shared STAR transport-interruption classification.
 
@@ -504,7 +506,9 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-20 — Store · Direct dev 9ba12f8 restored both Runtime matches and Build selection after opening a published item and returning. [Prior CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates fix.
 - 2026-12-20 — Geo HotSpots · Direct dev 9ba12f8 matched all 14 IDs to My Creations and restored Mine, Drafts, sort, search and page two on Back. [Prior CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates fix.
-- 2026-12-20 — Runtime catalogue/detail · Direct dev browser / bbcf1f3: exact title query, published detail, metadata expansion and copied ID matched.
+- 2026-12-20 — Runtime catalogue/detail · Direct dev verified draft create, edit and delete. After reload the display changed but DNA retained the old name and description, consistent with [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329). ONODE 989e78b pending.
+- 2026-12-20 — Libraries · Direct dev rejected omitted CreateOptions, confirmed empty Mine. [Prior isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) used corrected API. Hosted replay pending.
+- 2026-12-20 — Plugins · Direct dev rejected omitted CreateOptions, confirmed empty Mine. [Prior isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) used corrected API. Hosted replay pending.
 - 2026-12-20 — Beam In / My Creations · [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) had 27 read timeouts. Direct dev verified busy to ready, 21 forms, blank submission guards, cancellation, 24 unique links and exact page two restoration in 9ba12f8.
 - 2026-12-20 — Quest Builder · Direct dev verified reward and spawn limits, reproduced lost rewards, objectives and narration on clone and verified all four deletions. STARNET 882f9ea and ONODE b7fa9da await isolated replay.
 - 2026-12-20 — Holons · Direct dev browser / bbcf1f3: optional CreateOptions rejected; [STAR-ODK #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) contains the backend request-contract fix and regression test. Deployment/retest pending.
@@ -512,6 +516,11 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Quest Builder · Direct dev b69f2d5 verified prerequisite add/remove, 9/9 saved event editors, both triggers, conversion, removal and draft cleanup. [Prior CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates overlap and stale payload fixes.
 - 2026-12-20 — OAPP Builder · Direct dev verified preview, busy controls and retry. Hosted save rejected createOptions ([STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40)). Expiry recovery pending browser proof.
 - 2026-12-20 — Catalogues · Direct dev All and Mine loaded for 21/21 types, including all three metadata switches after 16848b0. Gallery approval 0/78.
+- 2026-12-20 — Missions · Direct dev created and deleted a draft, rejected edit. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) passed API edit and readback. STAR 1155b2e pending hosted verification.
+- 2026-12-20 — Chapters · Direct dev rejected missing CreateOptions and Mine stayed empty. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates review branch f277344b40.
+- 2026-12-20 — Templates · Direct dev verified private create, edit, reload, distinct clone, both descriptions and both deletions. [Prior CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates ONODE cc78c70 clone release reset.
+- 2026-12-20 — Celestial Body MetaData · Direct dev created Moon, preserved subtype and matching DNA after edit and reload, verified deletion. [Prior CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates de32a40.
+- 2026-12-20 — Zome MetaData · Direct dev confirmed private create, edit, matching saved DNA after reload, exact deletion and empty Mine. [Prior CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) predates de32a40.
 - 2026-12-20 — Quests · Direct dev verified 10 drafts, all four filters, case-insensitive title search and alphabetical order.
 - 2026-12-20 — Geo HotSpots · Direct dev verified 14 unique records across two pages and search reset. Immediate Next failed for all three sorts, then passed 3/3 with Previous after [b3d067f](https://github.com/NextGenSoftwareUK/STARNET/commit/b3d067f).
 - 2026-12-20 — Runtimes · Direct dev verified switching from Mine drafts to All returns both published records.
