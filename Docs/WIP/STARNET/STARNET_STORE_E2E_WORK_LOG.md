@@ -514,3 +514,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Quests · Direct dev verified 10 drafts, all four filters, case-insensitive title search and alphabetical order.
 - 2026-12-20 — Geo HotSpots · Direct dev verified 14 unique records across two pages and search reset. Immediate Next failed for all three sorts, then passed 3/3 with Previous after [b3d067f](https://github.com/NextGenSoftwareUK/STARNET/commit/b3d067f).
 - 2026-12-20 — Runtimes · Direct dev verified switching from Mine drafts to All returns both published records.
+- 2026-12-20 — Competitions · Direct dev hit HTTP 429 across seasons. After dc51b49, all 12 affected combinations showed the selected season and unranked state.
+- 2026-12-20 — STAR CLI · Direct dev 691d13a verified 21 command tabs, all 12 groups twice, search, no matches and clipboard values.
+- 2026-12-20 — Settings · Direct dev verified connection refresh, demo persistence and restoration to live mode, then masked the deduplicated identity in ccd7f44.
+- 2026-12-20 — Messaging · Direct dev verified lookup, error clearing and empty controls. WEB4 SDK 5811c14 passed 53/53 including cross-thread draft isolation. Two-avatar browser replay pending on 33e7990.
