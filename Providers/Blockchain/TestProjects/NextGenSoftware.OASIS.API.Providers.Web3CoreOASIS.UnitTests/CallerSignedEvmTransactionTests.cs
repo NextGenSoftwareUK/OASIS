@@ -468,6 +468,38 @@ public sealed class CallerSignedEvmTransactionTests
         }
     }
 
+    [DataTestMethod]
+    [DataRow(true)] [DataRow(false)]
+    public async Task ArbitrumAndAvalancheAvatarDeletesCallTheContractAndAReversionIsAnError(bool receiptSucceeds)
+    {
+        await using var rpc = new FakeEvmRpc(Chain) { StorageOwner = HotAddress, ReceiptSucceeds = receiptSucceeds };
+        var arbitrum = await Arbitrum(rpc);
+        var legacy = await AvalancheLegacy(rpc);
+        var deleteAvatar = "0x" + FakeEvmRpc.Selector("DeleteAvatar(uint256)");
+        foreach (var delete in new Func<Guid, Task<OASISResult<bool>>>[] { id => arbitrum.DeleteAvatarAsync(id), id => legacy.DeleteAvatarAsync(id) })
+        {
+            var id = Guid.NewGuid();
+            var before = rpc.Submitted.Count;
+            var result = await delete(id);
+            var sent = rpc.Submitted.Skip(before).Single();
+            Assert.AreEqual(HotAddress, sent.Sender, true, "the configured account sends and pays for the delete");
+            Assert.AreEqual(Chain, sent.ChainId);
+            Assert.AreEqual(deleteAvatar + FakeEvmRpc.Word(new BigInteger(global::NextGenSoftware.OASIS.API.Core.Utilities.HashUtility.GetNumericHash(id.ToString())))[2..], sent.Data, true,
+                "the contract's DeleteAvatar(uint256) is called with the avatar's entity id");
+            if (receiptSucceeds)
+            {
+                Assert.IsFalse(result.IsError, result.Message);
+                Assert.IsTrue(result.Result);
+            }
+            else
+            {
+                Assert.IsTrue(result.IsError, "a reverted delete is not a delete");
+                Assert.IsFalse(result.Result);
+                Assert.AreEqual("NATIVE_TRANSACTION_REVERTED", result.ErrorCode, result.Message);
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- token sends are signed by the sending wallet's key
 
     private static readonly string Token = "0x" + new string('5', 40);
