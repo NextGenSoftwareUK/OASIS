@@ -19,6 +19,9 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20, Sage (GPT), Track 10 Channels linking and populated chat list: official Telegram Web K confirmed Test DC mode, but the documented test-number verification code was rejected. The isolated positive browser test remains blocked on a dedicated test bot and authenticated user; moved to Judge0 CI. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)
+- 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
+
 - 2026-12-20, Mike (GPT), Founders: dedicated dev service Wizard and Stripe test order passed, but mint stopped on the missing linked buyer wallet. Existing wallet-link branch repairs this; after deployment and lock expiry the paid order needs an authorized admin retry (the dev admin Secret is non-readable). Wallet had no finalized activity. Moved on to the Stripe invoices.
 
 - 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
@@ -26,6 +29,8 @@ How it works:
 (none yet)
 
 ## Results
+
+- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: resolved. Isolated hosted Judge0 executed Python from the browser, verified the provider submission and settled its measured usage. [Passing CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50600186886)
 
 - 2026-12-20, Mike (GPT), OPORTAL **2365/2373** functional actions; Subscription Admin **65/65** hosted WEB6 publication and activation passed, with all 123 models and pricing unchanged. [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49359863112). **0/59** gallery-approved.
 
