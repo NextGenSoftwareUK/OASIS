@@ -18,6 +18,7 @@ public sealed partial class MessagingSqliteTests
     [InlineData("a2aAgentMessage")]
     [InlineData("a2aAgentTask")]
     [InlineData("a2aProtocolTask")]
+    [InlineData("foundersPendingActivation")]
     public async Task OrdinarySave_RefusesEveryA2aEntityType(string entityType)
     {
         Assert.True((await _holons.SaveHolonAsync(Record(Guid.NewGuid(), ("oasisEntityType", entityType)), _carol)).IsError);
@@ -77,6 +78,37 @@ public sealed partial class MessagingSqliteTests
 
         var found = await _legacy.LoadHolonsByMetaDataAsync("a2aRecordId", "a2aAgentCard:x");
         Assert.Equal(id, Assert.Single(found.Result).Id);
+    }
+
+    [Fact]
+    public async Task PendingFounderActivation_UsesOneRevisionAndRejectsOrdinaryOverwrite()
+    {
+        const ProviderType authority = ProviderType.SQLLiteDBOASIS;
+        var id = Guid.NewGuid();
+        var pending = Record(id, ("oasisEntityType", "foundersPendingActivation"), ("state", "issued"));
+        var created = await _holons.UpdateSystemRecordAsync(pending, _alice, Guid.NewGuid(), null, authority);
+        Assert.False(created.IsError, created.Message);
+        Assert.True(created.IsSaved);
+
+        var current = await _holons.LoadHolonForWriteAsync(id, _alice, authority);
+        Assert.False(current.IsError, current.Message);
+        var revision = CosmicConcurrency.GetProviderRevisionId(current.Result.Record, authority);
+        Assert.NotNull(revision);
+
+        var first = current.Result.Record;
+        first.MetaData["state"] = "resent";
+        var updated = await _holons.UpdateSystemRecordAsync(first, _alice, Guid.NewGuid(), revision, authority);
+        Assert.False(updated.IsError, updated.Message);
+        Assert.True(updated.IsSaved);
+
+        var stale = Record(id, ("oasisEntityType", "foundersPendingActivation"), ("state", "expired"));
+        Assert.True((await _holons.UpdateSystemRecordAsync(stale, _alice, Guid.NewGuid(), revision, authority)).IsError);
+        var replacement = Record(id, ("state", "forged"));
+        Assert.True((await _holons.SaveOwnedHolonAsync(replacement, _alice,
+            new CosmicWriteOptions(Guid.NewGuid()), saveChildren: false, providerType: authority)).IsError);
+        var persisted = await _holons.LoadHolonForWriteAsync(id, _alice, authority);
+        Assert.False(persisted.IsError, persisted.Message);
+        Assert.Equal("resent", persisted.Result.Record.MetaData["state"].ToString());
     }
 
     [Fact]
