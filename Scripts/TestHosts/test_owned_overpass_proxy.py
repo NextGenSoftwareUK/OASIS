@@ -69,4 +69,30 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
         self.assertEqual(0, proxy.proof()['activeTunnels'])
 
 
+    def test_stripe_sandbox_relay_has_only_the_reviewed_provider_destination(self):
+        for mode in ({'chromium_push': True}, {'public_providers': ('TelosOASIS',)}):
+            with self.assertRaises(ValueError):
+                OwnedOverpassProxy('127.0.0.1', stripe_sandbox=True, **mode)
+
+        with OwnedOverpassProxy('127.0.0.1', stripe_sandbox=True) as proxy:
+            def refuse(target):
+                with socket.create_connection(proxy.server.server_address, timeout=2) as stream:
+                    stream.sendall(f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n'.encode())
+                    self.assertIn(b' 403 ', stream.recv(4096).split(b'\r\n')[0])
+
+            refuse('api.stripe.com:443')
+            proxy.admit('127.0.0.1')
+            for target in ('api.stripe.com:80', 'fcm.googleapis.com:443', 'example.com:443', '127.0.0.1:443'):
+                refuse(target)
+
+            proof = proxy.proof()
+            self.assertEqual('api.stripe.com:443', proof['allowedHost'])
+            self.assertEqual(0, proof['connections'])
+            self.assertEqual(5, proof['deniedConnections'])
+            self.assertEqual(64, proof['maximumConnections'])
+
+        self.assertTrue(proxy.proof()['proxyStopped'])
+        self.assertEqual(0, proxy.proof()['activeTunnels'])
+
+
 if __name__ == '__main__': unittest.main()

@@ -120,6 +120,19 @@ async function main() {
       OASIS_STARTUP_READER_ID: recipient.avatar.id,
     };
   }
+  if (check === 'browser' && process.env.OASIS_STARNET_STRIPE_WEBHOOK_READY === 'true') {
+    const ownerPath = path.resolve(process.env.OASIS_STARNET_STRIPE_OWNER_IDS ?? '');
+    const runnerRoot = path.resolve(process.env.RUNNER_TEMP ?? '');
+    if (!ownerPath.startsWith(runnerRoot + path.sep) || path.basename(ownerPath) !== 'owners.json' ||
+        path.basename(path.dirname(ownerPath)) !== 'stripe-webhook') {
+      throw new Error('The Stripe webhook requires the owned runner admission file.');
+    }
+    const identities = [avatar.id, reader.OASIS_STARTUP_READER_ID];
+    if (!identities.every(id => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))) {
+      throw new Error('The Stripe webhook admission requires the exact registered disposable avatars.');
+    }
+    await writeFile(ownerPath, JSON.stringify(identities), { flag: 'wx', mode: 0o600 });
+  }
   const command = check === 'browser' ? 'npm' : process.execPath;
   const args = check === 'browser' ? ['run', 'test:e2e'] : ['scripts/smoke-star.js'];
   if (check === 'browser' && project) args.push('--', '--project', project);

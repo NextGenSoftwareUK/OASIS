@@ -11,8 +11,10 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
       - Scripts/TestHosts/owned_starnet_mint.py
+      - Scripts/TestHosts/owned_starnet_stripe.py
       - Scripts/TestHosts/owned_overpass_proxy.py
       - Scripts/TestHosts/test_owned_overpass_proxy.py
+      - Scripts/TestHosts/test_owned_starnet_stripe.py
       - Scripts/TestHosts/Fixtures/StarnetMint/**
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerOwnershipTests.cs
       - ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/STARNETManagerBaseVisibilityTests.cs
@@ -53,7 +55,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '168bea7f061958413d85e7f4b042a68e1c5b56c5' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '55fbcf9defec9c6c0d874cf7f3df965b77280335' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -114,7 +116,7 @@ jobs:
           import shutil
           from pathlib import Path
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
-                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py',
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py', 'owned_starnet_stripe.py',
                        'owned_overpass_proxy.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
@@ -196,6 +198,7 @@ jobs:
         run: |
           node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
           python3 -B control/Scripts/TestHosts/test_owned_overpass_proxy.py
+          OASIS_TEST_DNA_ROOT="$GITHUB_WORKSPACE/OASIS" python3 -B control/Scripts/TestHosts/test_owned_starnet_stripe.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -364,6 +367,8 @@ jobs:
             web4-source/TestResults/Web4FullPackage/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/starnet-push-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-stripe-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json

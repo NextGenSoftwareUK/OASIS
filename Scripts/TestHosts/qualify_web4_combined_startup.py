@@ -12,6 +12,24 @@ from owned_web5_startup import OwnedApiBridge, OwnedProcessDeadline, OwnedWeb5Pr
 from owned_docker_resources import missing_resource
 
 
+def starnet_stripe_sandbox():
+    key = os.environ.get('OASIS_STARNET_STRIPE_TEST_SECRET', '')
+    price_json = os.environ.get('OASIS_STARNET_STRIPE_PRICE_IDS', '')
+    if not key and not price_json:
+        return None
+    if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'(?:sk|rk)_test_[A-Za-z0-9]+', key):
+        raise RuntimeError('STARNET Stripe access requires a protected Sandbox key in the owned CI job.')
+    try:
+        prices = json.loads(price_json)
+    except (ValueError, TypeError):
+        raise RuntimeError('STARNET Stripe Sandbox requires the protected recurring price IDs.') from None
+    if (not isinstance(prices, dict) or set(prices) != {'bronze', 'silver', 'gold'} or
+            any(not isinstance(price, str) or not re.fullmatch(r'price_[A-Za-z0-9]+', price)
+                for price in prices.values())):
+        raise RuntimeError('STARNET Stripe Sandbox price configuration is incomplete.')
+    return key, prices
+
+
 def configuration(root, mongo, marker, profile='full', *, starnet=False):
     if profile not in ('full', 'tron-api', 'maplibre', 'cql-api'):
         raise ValueError('Explicit known startup profile required.')
@@ -61,6 +79,18 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
     if starnet:
         env.update(SUBSCRIPTION_USAGE_ENABLED='false', OASIS_ENVIRONMENT='development',
                    OASIS_ALLOW_PROGRAMMATIC_VERIFICATION='true', STRIPE_SECRET_KEY='', STRIPE_WEBHOOK_SECRET='')
+        # Accounting and outbox operations must use the same existing DNA database.
+        database_name = storage['MongoDBOASIS']['DBName']
+        if not isinstance(database_name, str) or not database_name.strip():
+            raise RuntimeError('The owned STARNET dev DNA must supply its database name.')
+        env.update(SUBSCRIPTION_MONGODB_DATABASE=database_name,
+                   SUBSCRIPTION_OUTBOX_DATABASE=database_name,
+                   SUBSCRIPTION_LEDGER_INITIAL_STATE='empty-new-installation')
+        stripe_sandbox = starnet_stripe_sandbox()
+        if stripe_sandbox:
+            stripe_key, stripe_prices = stripe_sandbox
+            env['STRIPE_SECRET_KEY'] = stripe_key
+            env.update({'STRIPE_PRICE_' + plan.upper(): price for plan, price in stripe_prices.items()})
     else:
         env.update(
             PREPARED_STORAGE_ADMISSION_JSON=json.dumps(admission,separators=(',',':')),
@@ -7402,7 +7432,7 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    processes=ExitStack();web5_process=None;catalogue_proxy=None;starnet_push_proxy=None
+    processes=ExitStack();web5_process=None;catalogue_proxy=None;starnet_push_proxy=None;starnet_stripe_proxy=None;starnet_stripe_webhook=None;stripe_webhook_setup="not configured"
     fixture_workspace = None
     starnet_package_store = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
@@ -7927,6 +7957,24 @@ def main():
                 del generated,wallet_dna
             web4_fixture_env = dict(fixture_env)
             starnet_mint_env = {}
+            if starnet_root and starnet_stripe_sandbox():
+                if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
+                    raise RuntimeError('Stripe Sandbox and Chromium push use separate owned qualifications.')
+                from owned_overpass_proxy import OwnedOverpassProxy
+                stripe_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not stripe_network['Internal'] or stripe_network['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The Stripe Sandbox relay requires an owned private network.')
+                starnet_stripe_proxy = processes.enter_context(OwnedOverpassProxy(
+                    stripe_network['IPAM']['Config'][0]['Gateway'], stripe_sandbox=True))
+                web4_fixture_env.update(HTTPS_PROXY=starnet_stripe_proxy.url, https_proxy=starnet_stripe_proxy.url)
+                from owned_starnet_stripe import OwnedStripeWebhook
+                try:
+                    starnet_stripe_webhook = processes.enter_context(
+                        OwnedStripeWebhook(tmp, web4_fixture_env['STRIPE_SECRET_KEY'], marker))
+                    web4_fixture_env['STRIPE_WEBHOOK_SECRET'] = starnet_stripe_webhook.signing_secret
+                    stripe_webhook_setup = 'prepared'
+                except (RuntimeError, OSError):
+                    stripe_webhook_setup = 'setup failed'
             if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
                 if not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PROJECT') != 'chromium-desktop':
                     raise RuntimeError('Real Chromium push requires the owned STARNET desktop job.')
@@ -8001,7 +8049,7 @@ console.log(JSON.stringify({
             if temporal_seed is not None:
                 docker('cp', str(temporal_seed['probe']), api + ':/app/TemporalSandboxProbe.dll')
             docker('start', api)
-            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy)):
+            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
                 proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
@@ -8339,12 +8387,24 @@ const limits = () => ({
                                OASIS_STARNET_OWNED_MONGO_HOST=selected_ip,
                                OASIS_STARTUP_STARNET_LOCAL_PACKAGES='true')
             browser_env.update(starnet_mint_env)
+            if starnet_stripe_webhook:
+                try:
+                    starnet_stripe_webhook.start(bridge.url, web4_fixture_env['SUBSCRIPTION_MONGODB_DATABASE'])
+                    browser_env['OASIS_STARNET_STRIPE_WEBHOOK_READY'] = 'true'
+                    browser_env['OASIS_STARNET_STRIPE_OWNER_IDS'] = str(starnet_stripe_webhook.owners_path)
+                    stripe_webhook_setup = 'ready'
+                except (RuntimeError, OSError):
+                    stripe_webhook_setup = 'listener failed'
             checks = ['node', str(root / 'Scripts/TestHosts/Fixtures/starnet-checks.cjs'), starnet_root]
             results = run_starnet_checks(checks, browser_env)
             browser_passed = results['browser']['status'] == 'passed'
             push_proof = starnet_push_proxy.proof() if starnet_push_proxy else None
             if push_proof is not None and browser_passed:
                 browser_passed = push_proof['connections'] > 0 and push_proof['ciphertextBytes'] > 0
+            stripe_webhook_proof = starnet_stripe_webhook.proof() if starnet_stripe_webhook else None
+            if starnet_stripe_proxy and browser_passed:
+                browser_passed = bool(stripe_webhook_proof and
+                    stripe_webhook_proof['acceptedEvents'].get('checkout.session.completed', 0) > 0)
             smoke_passed = results['smoke']['status'] == 'passed' if 'smoke' in results else None
             starnet_source = subprocess.check_output(
                 ['git', '-C', starnet_root, 'rev-parse', 'HEAD'], text=True).strip()
@@ -8356,8 +8416,9 @@ const limits = () => ({
                     ['git', '-C', str(root / 'STAR ODK'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'onodeCoreSource': subprocess.check_output(
                     ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
-                'isolated': True, 'billingEnabled': False, 'mintSandbox': bool(starnet_mint_env),
+                'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
                 'chromiumPush': push_proof,
+                'stripeWebhookSetup': stripe_webhook_setup, 'stripeWebhook': stripe_webhook_proof,
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
             }, indent=2))
@@ -8618,6 +8679,10 @@ print(JSON.stringify(facts));
         if starnet_push_proxy:
             proof = starnet_push_proxy.proof()
             assert proof['proxyStopped'] and proof['activeTunnels'] == 0
+        if starnet_stripe_proxy:
+            proof = starnet_stripe_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0
+            assert 0 < proof['connections'] <= proof['maximumConnections'] and 0 < proof['ciphertextBytes'] <= proof['maximumCiphertextBytes']
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
@@ -8636,6 +8701,10 @@ print(JSON.stringify(facts));
             (out/'catalogue-proxy.json').write_text(json.dumps(catalogue_proxy.proof(),indent=2))
         if starnet_push_proxy:
             (out/'starnet-push-relay.json').write_text(json.dumps(starnet_push_proxy.proof(), indent=2))
+        if starnet_stripe_proxy:
+            (out/'starnet-stripe-relay.json').write_text(json.dumps(starnet_stripe_proxy.proof(), indent=2))
+        if starnet_stripe_webhook:
+            (out/'starnet-stripe-webhook.json').write_text(json.dumps(starnet_stripe_webhook.proof(), indent=2))
         if ('container',api) in created:
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker
