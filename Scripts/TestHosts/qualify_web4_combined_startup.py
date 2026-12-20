@@ -8937,7 +8937,7 @@ print(JSON.stringify(facts));
         if hedera_qualification:
             cleanup['hederaLocalNodeAbsent'] = bool(starnet_hedera and starnet_hedera.cleaned)
         (out/'cleanup.json').write_text(json.dumps(cleanup))
-        if hedera_qualification or pinata_qualification:
+        if hedera_qualification or pinata_qualification or starnet_push_proxy or starnet_email_proxy:
             browser_receipt = out/'starnet-browser.json'
             if browser_receipt.exists():
                 evidence = json.loads(browser_receipt.read_text())
@@ -8946,7 +8946,13 @@ print(JSON.stringify(facts));
                     browser_receipt.write_text(json.dumps(evidence, indent=2))
                 public_fields = ('starnet', 'web4Image', 'web5Source', 'starSource', 'onodeCoreSource', 'isolated',
                                  'browserPassed', 'testProject', 'hederaMint', 'hederaCleanup', 'pinataMint', 'pinataCleanup')
-                print('STARNET_NATIVE_QUALIFICATION ' + json.dumps({key: evidence[key] for key in public_fields if key in evidence}), flush=True)
+                public = {key: evidence[key] for key in public_fields if key in evidence}
+                for key, relay in (('chromiumPush', starnet_push_proxy), ('resendTest', starnet_email_proxy)):
+                    if relay:
+                        from owned_starnet_mint import public_relay_receipt
+                        public[key] = public_relay_receipt(relay.proof())
+                if not shutdown_error:
+                    print('STARNET_NATIVE_QUALIFICATION ' + json.dumps(public), flush=True)
         if starnet_package_store is not None and not cleanup['starnetPackageStoreAbsent']:
             raise RuntimeError('The isolated STARNET package store was not removed.')
         if shutdown_error:

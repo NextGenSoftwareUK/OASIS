@@ -21,6 +21,16 @@ RPC_PORT = 8081
 TEST_CHAIN_ID = 1337
 
 
+def public_relay_receipt(proof):
+    """Allow only aggregate counters from a stopped, owned test relay into CI logs."""
+    if proof.get('proxyStopped') is not True:
+        raise RuntimeError('STARNET test relay did not stop.')
+    counters = {key: proof.get(key) for key in ('connections', 'ciphertextBytes')}
+    if any(type(value) is not int or value < 0 for value in counters.values()):
+        raise RuntimeError('Invalid STARNET relay counters.')
+    return dict(counters, proxyStopped=True)
+
+
 def native_failure_code(error, fixture):
     """Return only a fixture line and an allowlisted cause. Container errors can contain credentials."""
     line = 0

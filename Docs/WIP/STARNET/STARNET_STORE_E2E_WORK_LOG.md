@@ -512,7 +512,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-20 — Messaging push · [Chrome CI 50601124279](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601124279) dispatched exact 60b8eaf with a disposable persistent branded Chrome profile. Registration, real notification delivery, removal, and sign-out cleanup remain required.
 
-- 2026-12-20 — Messaging push · [Chrome CI 50601124279](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601124279) passed the dedicated persistent-profile desktop case, including native registration, actual FCM service-worker delivery, WEB4 ownership and removal, and explicit sign-out cleanup. The runner required nonzero real-provider relay traffic.
+- 2026-12-20 — Messaging push · [Chrome CI 50640195420](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50640195420) passed dedicated push qualification on 7d2ddaa. Current revision still requires matching push and desktop results.
 
 - 2026-12-20 — Catalogue lists · In the [desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) re-audit, pagination was only exercised for Holons. STARNET d3e91c7 extends owned and public paging, sort, exact card identity and cleanup to all 21 catalogue types. Discovery now reports 138 desktop cases.
 

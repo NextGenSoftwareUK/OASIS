@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from owned_starnet_arweave import provision_arweave
-from owned_starnet_mint import native_failure_code
+from owned_starnet_mint import native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui
 from owned_starnet_tron import provision_tron
@@ -17,6 +17,13 @@ from owned_starnet_pinata import OwnedStarnetPinata
 
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
+
+    def test_relay_receipt_restricts_output_to_verified_cleanup_and_integer_counts(self):
+        proof = dict(connections=2, ciphertextBytes=128, proxyStopped=True)
+        self.assertEqual(proof, public_relay_receipt(dict(proof, host='private', token='private')))
+        for change in (dict(proxyStopped=False), dict(connections=True), dict(ciphertextBytes='private')):
+            with self.assertRaises(RuntimeError):
+                public_relay_receipt(dict(proof, **change))
 
     def test_native_failure_identifies_fixture_without_echoing_container_output(self):
         for fixture in self.fixtures:
