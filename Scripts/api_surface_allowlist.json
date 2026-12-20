@@ -1,10 +1,12 @@
 {
  "intentional": {
   "sdk": {
-   "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
+   "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity",
+   "WEB4 POST /api/founders/activation/*": "internal: Founders server only, authenticated by its configured service identity; issued activation credentials must stay out of browser SDKs"
   },
   "mcp": {
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity",
+   "WEB4 POST /api/founders/activation/*": "internal: Founders server only; issued activation credentials must stay out of MCP tool context",
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",
    "WEB6 * /v1/channels/webhooks/{provider}*": "inbound channel webhook",
@@ -15,6 +17,7 @@
   },
   "grpc": {
    "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
+   "WEB4 FoundersActivation.*": "internal: Founders server-to-server REST activation protocol, authenticated by service identity",
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
    "* *.*Webhook": "inbound provider webhook: HTTP callback only",
    "WEB6 Discovery.*": "well-known discovery documents are HTTP by definition",
@@ -27,6 +30,7 @@
   },
   "graphql": {
    "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
+   "WEB4 FoundersActivation.*": "internal: Founders server-to-server REST activation protocol, authenticated by service identity",
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
    "* *.*Webhook": "inbound provider webhook: HTTP callback only",
    "WEB6 Discovery.*": "well-known discovery documents are HTTP by definition",
