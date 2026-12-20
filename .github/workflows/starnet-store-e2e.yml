@@ -79,7 +79,7 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'aceeeec9e198e4c075091f01d1a665585f90eeeb' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '038c951ffce33b41f36582d26777c75a8a121601' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
@@ -260,7 +260,9 @@ jobs:
           ref: b81e5165051b5760683259df61cec3f97377a392
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: starnet-verification-portal
-          sparse-checkout: avatar/verify-email
+          sparse-checkout: |
+            avatar/verify-email
+            assets/css
           persist-credentials: false
       - name: Resolve the WEB4 SDK Git dependency from the lockfile
         id: sdk
