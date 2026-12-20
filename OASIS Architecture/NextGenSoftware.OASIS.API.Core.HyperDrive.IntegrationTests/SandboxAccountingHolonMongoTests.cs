@@ -106,6 +106,14 @@ public sealed class SandboxAccountingHolonMongoTests
             var persisted = await outbox.ReadAsync(operationId, CancellationToken.None);
             Assert.Equal("pending", persisted.Operation.State);
             Assert.Equal("settler", persisted.Operation.WorkerOwner);
+
+            var dueTime = now.AddMinutes(3);
+            var ready = new HolonUsageOutboxStore(manager, owner, "WEB6", native);
+            var acquired = await ready.ClaimPendingAsync("WEB6", "replacement-worker", dueTime,
+                TimeSpan.FromMinutes(1), CancellationToken.None);
+            Assert.NotNull(acquired);
+            Assert.Equal(operationId, acquired.Id);
+            Assert.Equal("replacement-worker", acquired.WorkerOwner);
         }
         finally
         {
