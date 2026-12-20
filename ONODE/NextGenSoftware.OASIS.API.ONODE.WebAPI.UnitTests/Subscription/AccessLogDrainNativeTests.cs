@@ -1,33 +1,23 @@
-using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
-using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog;
-using Xunit;
 
-namespace SubscriptionLedger.ProtocolTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
 
+/// <summary>An accepted access event is written by the real flush worker, through the holon store, even after logging is switched
+/// off or an app opts out, both on the periodic timer and on the shutdown drain. Runs on the disposable replica set CI provides.</summary>
 public sealed class AccessLogDrainNativeTests
 {
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task AcceptedEventDrainsAfterGlobalOrAppOptOut(bool appOptIn, bool shutdownDrain)
+    [OurWorldNativeFact] public Task AcceptedEventDrainsOnTheTimerAfterGlobalOptOut() => Drain(appOptIn: false, shutdownDrain: false);
+    [OurWorldNativeFact] public Task AcceptedEventDrainsOnShutdownAfterGlobalOptOut() => Drain(appOptIn: false, shutdownDrain: true);
+    [OurWorldNativeFact] public Task AcceptedEventDrainsOnTheTimerAfterAppOptOut() => Drain(appOptIn: true, shutdownDrain: false);
+    [OurWorldNativeFact] public Task AcceptedEventDrainsOnShutdownAfterAppOptOut() => Drain(appOptIn: true, shutdownDrain: true);
+
+    private static async Task Drain(bool appOptIn, bool shutdownDrain)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
-        if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
-            throw new InvalidOperationException("The owned loopback MongoDB runner is required.");
-        var databaseName = "access_drain_" + Guid.NewGuid().ToString("N");
-        var client = new MongoClient(uri);
-        Assert.DoesNotContain(databaseName, await (await client.ListDatabaseNamesAsync()).ToListAsync());
-        var dna = JsonSerializer.Deserialize<OASISDNA>(JsonSerializer.Serialize(new
-        {
-            OASIS = new { StorageProviders = new { MongoDBOASIS = new { ConnectionString = uri, DBName = databaseName } } }
-        }));
+        await using var ledger = await TestLedger.Create("accesslog_drain");
         var settings = new AccessLogSettings { Enabled = !appOptIn, FlushIntervalSeconds = shutdownDrain ? 60 : 1 };
-        var store = new MongoAccessLogStore(() => dna);
+        var store = new MongoAccessLogStore(ledger.Store);
         var service = new AccessLogService(() => settings, store);
         using var worker = new AccessLogFlushHostedService(service, () => settings, NullLogger<AccessLogFlushHostedService>.Instance);
         var avatar = Guid.NewGuid();
@@ -44,7 +34,7 @@ public sealed class AccessLogDrainNativeTests
             await worker.StartAsync(default);
             if (!shutdownDrain)
             {
-                // Bounded observation of the actual timer/insert on the owned backend, before shutdown can flush it.
+                // Bounded observation of the actual timer/insert on the real backend, before shutdown can flush it.
                 var observed = false;
                 for (var attempt = 0; attempt < 40; attempt++)
                 {
@@ -63,12 +53,7 @@ public sealed class AccessLogDrainNativeTests
         finally
         {
             using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            try { await worker.StopAsync(stop.Token); }
-            finally
-            {
-                await client.DropDatabaseAsync(databaseName);
-                Assert.DoesNotContain(databaseName, await (await client.ListDatabaseNamesAsync()).ToListAsync());
-            }
+            await worker.StopAsync(stop.Token);
         }
     }
 }

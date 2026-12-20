@@ -17,6 +17,7 @@ public sealed class AccessLogOverrideTests
         public Task InsertAsync(IReadOnlyList<AccessLogEvent> b, CancellationToken c) { Events.AddRange(b); return Task.CompletedTask; }
         public Task<IReadOnlyList<AccessLogEvent>> QueryByHolonAsync(Guid id, int l, int o, CancellationToken c) => Task.FromResult<IReadOnlyList<AccessLogEvent>>(new List<AccessLogEvent>());
         public Task<IReadOnlyList<AccessLogEvent>> QueryByAvatarAsync(Guid id, int l, int o, CancellationToken c) => Task.FromResult<IReadOnlyList<AccessLogEvent>>(new List<AccessLogEvent>());
+        public Task<int> PurgeOlderThanAsync(DateTime cutoffUtc, int limit, CancellationToken c) => Task.FromResult(0);
     }
     private static List<(Guid, string)> One() => new() { (Guid.NewGuid(), "Holon") };
 

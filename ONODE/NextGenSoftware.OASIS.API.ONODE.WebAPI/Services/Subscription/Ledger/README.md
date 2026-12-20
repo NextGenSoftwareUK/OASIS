@@ -18,6 +18,7 @@ Built on `OurWorldHolonStore` (`Services/OurWorld`): the same manager/provider a
 | `LedgerDocument` | Schemaless record (replaces free-form `BsonDocument` rows). |
 | `LedgerKinds.Billing.cs` / `LedgerKeys.Billing.cs` | The billing, grant, app-account, overage, notification and reconciliation kinds and their projected keys (see below). |
 | `LedgerRecords.cs` | Small record classes: `UsageReceiptRecord`, `UsageMigrationRecord`. |
+| `LedgerKinds.Security.cs` / `LedgerKeys.Security.cs` | The security-state kinds (MFA, access log, version purge, sealed-history switches) and their projected keys (see below). |
 
 ## Model
 
@@ -95,3 +96,25 @@ Add every other kind to `LedgerKinds.<Area>.cs`, its field keys to `LedgerKeys.<
 ## Tests
 
 Real tests run on the disposable replica set CI provides (`SUBSCRIPTION_TEST_MONGODB_URI=mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs`) through `OurWorldNativeFixture` (a real MongoDB provider and HyperDrive V2 manager; the fixture drops its throwaway database). See `BootstrapAuthorityNativeTests`.
+
+## Security-state kinds (MFA, access log, version purge, sealed history)
+
+The four former raw-collection stores keep their class names (`MongoMfaStore`, `MongoAccessLogStore`, `MongoHolonPurgeStore`, `MongoHolonSealStore`) and interfaces; each now takes a `LedgerStore` and holds no database, collection or index. Kinds in `LedgerKinds.Security.cs`:
+
+| Kind (former collection) | Key | Projected fields | Notes |
+|---|---|---|---|
+| `AvatarMfa` | AvatarId | none | Upsert through `PutAsync`. |
+| `AvatarMfaChallenges` | Id (SHA-256 of the token) | `ExpiresAtUtc` | Attempt count and single-use consume are read, decide, revision-checked write: of two racing callers one loses, re-reads and gets `false`/the next count. |
+| `AvatarMfaEvents` | Id | `Id`, `AvatarId`, `OccurredAtUtc` | Newest first per avatar. |
+| `AccessLogEvents` | Id | `Id`, `AvatarId`, `OccurredAtUtc`, `HolonIds` (delimited list) | A batch is one native transaction. |
+| `HolonPurge` | HolonId | `Id`, `Status`, `PurgeAfterUtc` | The worker lists due entries on (`Status`, `PurgeAfterUtc`); hold, schedule and purged each re-read the entry, so none overwrites another. |
+| `HolonPurgeAudit` | Id | none | Insert-only. |
+| `AvatarVersionPurge` | AvatarId | `Id` | An empty choice deletes the record. |
+| `AvatarHolonSeal` | AvatarId | `Id`, `Enabled` | No record = off. |
+
+**Retention without TTL indexes.** Holons have no TTL, so what the TTL indexes did is a bounded purge pass run by a hosted worker:
+
+* Access log: `AccessLogService.PurgeExpiredAsync` (called by `AccessLogFlushHostedService` every 10 minutes) deletes events older than `AccessLog.RetentionDays` in batches of 500, at most 10 batches per cycle. Off while logging is disabled or `RetentionDays` is 0.
+* MFA: `MfaRetentionHostedService` (every 5 minutes) deletes challenges past `ExpiresAt` and events older than `Security.Mfa.EventRetentionDays` (0 keeps events forever), batches of 500, at most 10 per cycle. Inert while `Security.Mfa.Enabled` is false.
+
+Tests: `SecurityStateHolonNativeTests` and `AccessLogDrainNativeTests` (replica set; they run in `.github/workflows/our-world-holons-native.yml`).

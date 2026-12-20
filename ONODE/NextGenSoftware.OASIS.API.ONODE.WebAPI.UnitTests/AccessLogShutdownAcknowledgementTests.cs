@@ -35,6 +35,7 @@ public sealed class AccessLogShutdownAcknowledgementTests
 
         public Task<IReadOnlyList<AccessLogEvent>> QueryByAvatarAsync(Guid id, int limit, int offset, CancellationToken token)
             => Task.FromResult<IReadOnlyList<AccessLogEvent>>(Visible.Where(e => e.AvatarId == id).Skip(offset).Take(limit).ToArray());
+        public Task<int> PurgeOlderThanAsync(DateTime cutoffUtc, int limit, CancellationToken token) => Task.FromResult(0);
         public Task<IReadOnlyList<AccessLogEvent>> QueryByHolonAsync(Guid id, int limit, int offset, CancellationToken token)
             => Task.FromResult<IReadOnlyList<AccessLogEvent>>(Visible.Where(e => e.HolonIds.Contains(id)).Skip(offset).Take(limit).ToArray());
     }
