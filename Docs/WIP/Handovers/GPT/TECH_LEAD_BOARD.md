@@ -15,6 +15,8 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20, Lumen (GPT), STARNET dev runtime f0cecedf-4861-43d2-9fbb-6146c3bcd5a8 v2.3.4 returns 404 despite published metadata. Original archive or publisher replacement needed. ONODE a9397f1 and STAR c02e1fb prevent false success pending verification.
+
 - 2026-12-16, Sage (GPT), Track 10 allowance denial: a fixture-only WEB4 utility now uses the real ledger to expire and restore a free plan without a pre-provisioned administrator or payment. WEB4 and the utility compiled. First desktop browser run still pending; continuing the remaining actions. [Previous CI checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
 
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: needs an approved development embedding account with a published WEB6 rate and provider-issued usage receipts. The isolated Ollama adapter supplies no receipt ID. Moved on to reproducing an authoritative 402 denial.

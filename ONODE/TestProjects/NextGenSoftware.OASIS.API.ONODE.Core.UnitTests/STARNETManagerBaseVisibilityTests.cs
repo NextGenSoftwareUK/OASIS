@@ -12,6 +12,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         private static readonly Guid Owner = Guid.NewGuid();
         private static readonly Guid Other = Guid.NewGuid();
 
+        [Theory]
+        [InlineData(true, "store", false, false, true)]
+        [InlineData(true, "store", true, false, false)]
+        [InlineData(true, "store", false, true, false)]
+        [InlineData(false, "store", false, false, false)]
+        [InlineData(true, null, false, false, false)]
+        public void Generated_server_packages_require_a_retained_copy(
+            bool generated, string root, bool local, bool cloud, bool missing)
+        {
+            RuntimeManager.MissingGeneratedPackage(generated, root, local, cloud).Should().Be(missing);
+        }
+
         private static ISTARNETHolon Holon(bool? publishedOnSTARNET, Guid creator, DateTime publishedOn)
         {
             var holon = new Mock<ISTARNETHolon>();
