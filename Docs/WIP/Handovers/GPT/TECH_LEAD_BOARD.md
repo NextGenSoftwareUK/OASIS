@@ -15,7 +15,7 @@ How it works:
 
 - 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
 - 2026-12-16, Sandy (GPT), Litestream restore qualification is held pending holon-backed lineage, storage binding and receipts. The [existing side tables](../../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#litestream-bound-replica-storage) remain outside that model.
-- 2026-12-16, Sandy (GPT), WEB4 sandbox 0/6 screens. The [pinned image passed](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49773640614). [Desktop functional CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49784812020) and the [corrected accounting CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779343484) are pending.
+- 2026-12-20, Sandy (GPT), WEB4 sandbox 0/6 screens. [Accounting CI passed](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779343484). The first browser run failed before API readiness; [corrected diagnostic run](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594461587) pending.
 
 ## Blockers
 

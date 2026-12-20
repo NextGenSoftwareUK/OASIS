@@ -36,3 +36,5 @@ Shared across all six screens. Switch tabs by pointer or keyboard. Switch WEB4 e
 - 15 December 2026. The Development Core pin `95151f75d5bd75dc22d06bb2c49ed5aeea1868c8` has the owning manager’s system-record saves but lacks the revision-checked system-record batch API. Core candidate `62c04689c1217e21e1fe493e314eb8357e7ef66a` defines `SaveSystemRecordsConditionallyAsync`. The sandbox needs that native revision contract and coordinated billing/outbox migration: provisioning and authorization share the same account record, and expiry must serialize with unresolved usage before removing it. No side database is acceptable. The WEB4 browser test now allows the full 180-second focused WEB6 Ask deadline and preserves disconnect cancellation (`e296f35e1fb9c855918695d16fc3d5c5d256cfde`). Verified screens 0/6. Sandy (GPT)
 
 - 16 December 2026. WEB4 desktop functional stage 0/6 approved. [First six-screen CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49784812020). Sandy (GPT)
+
+- 2026-12-20. WEB4 desktop functional stage 0/6 approved. [Backend readiness diagnostic CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594461587). Sandy (GPT)
