@@ -6,7 +6,7 @@ Scope is the canonical Web6Site sandbox against dev WEB6 and dev WEB4. An item e
 
 ### Browser acceptance
 
-Verify all desktop actions against real isolated WEB4 and WEB6 before general UI and accessibility checks, the three sizes, and cross-engine qualification. Commit the approved baselines and the single gallery in Web6Site. CI retains debugging artifacts from failed runs for 30 days. The [earlier gallery candidate](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345/artifacts/16969866704) predates the current candidate.
+David authorised general UI/UX, all three sizes and cross-engine qualification while the Telegram and OpenServ test accounts remain pending. Local Chromium/Edge passed all 33 screen layout and axe checks, 42 tablet/phone public action tests, and six viewport wait-state checks. The nine-project public and isolated-provider CI checkpoints are running. Commit the approved baselines and the single gallery in Web6Site. CI retains debugging artifacts from failed runs for 30 days. The [earlier gallery candidate](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345/artifacts/16969866704) predates the current candidate.
 
 ### Screen acceptance checklist
 
