@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "description": "OASIS base content for STARNET. Every entry is created through the WEB5 STAR API (POST /api/<kind>/create) and published (POST /api/<kind>/{id}/publish). Entries are matched by name, so a second run creates nothing.",
+  "kinds": [
+    {
+      "kind": "runtimes",
+      "holonSubType": "Runtime",
+      "items": [
+        { "name": "OASIS Runtime", "description": "The OASIS runtime (WEB4 ONODE and OASIS Core) that OAPPs and OGames run on. Gives avatars, karma, holons, HyperDrive and every OASIS provider." },
+        { "name": "STAR Runtime", "description": "The STAR runtime (WEB5 STAR ODK) that adds STARNET, OAPPs, quests, missions, inventory, GeoNFTs and celestial bodies on top of the OASIS runtime." },
+        { "name": "Edge Runtime", "description": "The OASIS Edge runtime: OASIS and STAR packaged to run on devices and at the edge (Android, iOS, desktop and Unity) with local providers and sync back to the OASIS." }
+      ]
+    },
+    {
+      "kind": "libraries",
+      "holonSubType": "Library",
+      "items": [
+        { "name": "OGEngineClient", "description": "The STAR client library (native C ABI ogengine_*) that OGames call for avatar beam-in, shared inventory, quests, XP and NFT minting." },
+        { "name": "OGLib", "description": "Shared OGame library: cross-game keys, power-ups and weapon maps, the quest HUD and common OASIS game helpers." }
+      ]
+    },
+    {
+      "kind": "games",
+      "holonSubType": "Game",
+      "items": [
+        { "name": "Our World", "description": "Our World: the OASIS geolocation game. A gamified Earth where you collect GeoNFTs, complete quests and earn karma for real-world good deeds." },
+        { "name": "ODOOM", "description": "ODOOM: Doom on UZDoom with the OASIS STAR API. Keys, inventory, XP and quests are shared with every other OGame." },
+        { "name": "OQuake", "description": "OQuake: Quake with the OASIS STAR API. Keys collected in ODOOM open doors in OQuake and vice versa; shared inventory, XP and quests." },
+        { "name": "OQuake2", "description": "OQuake2: Yamagi Quake II with the OASIS STAR API. Cross-game keys, inventory, XP and quests." },
+        { "name": "OQuake2-RTX", "description": "OQuake2-RTX: NVIDIA's Q2 RTX ray-traced Quake II with the OASIS STAR API (cross-game inventory, XP, quests, NFT minting)." },
+        { "name": "OQuake3", "description": "OQuake3: Quake3e (Quake III Arena) with the OASIS STAR API (cross-game inventory, XP, quests, NFT minting)." },
+        { "name": "ODOOM3", "description": "ODOOM3: Doom 3 on dhewm3 with the OASIS STAR API. Cross-game inventory, XP and quests." },
+        { "name": "ODOOM3-BFG", "description": "ODOOM3-BFG: Doom 3 BFG Edition on RBDOOM-3-BFG with the OASIS STAR API. Cross-game inventory, XP and quests." },
+        { "name": "ODoom64", "description": "ODoom64: Doom 64 on Doom 64 EX+ with the OASIS STAR API. Keys, inventory, XP and quests shared across OGames." },
+        { "name": "OHeretic", "description": "OHeretic: Heretic on the ODOOM (UZDoom) integration with the OASIS STAR API." },
+        { "name": "OHexen", "description": "OHexen: Hexen on the ODOOM (UZDoom) integration with the OASIS STAR API." },
+        { "name": "OHexenII", "description": "OHexenII: Hexen II on uhexen2 with the OASIS STAR API. Keys, inventory, XP and quests shared across OGames." },
+        { "name": "OStrife", "description": "OStrife: Strife on the ODOOM (UZDoom) integration with the OASIS STAR API." },
+        { "name": "OWolf3D", "description": "OWolf3D: Wolfenstein 3D with the OASIS STAR API. Cross-game keys, inventory, XP and quests." },
+        { "name": "ORtCW", "description": "ORtCW: Return to Castle Wolfenstein on iortcw with the OASIS STAR API. Keys, inventory, XP and quests shared across OGames." },
+        { "name": "ODuke3D", "description": "ODuke3D: Duke Nukem 3D with the OASIS STAR API. Cross-game keys, inventory, XP and quests." },
+        { "name": "ODuke3D-RT", "description": "ODuke3D-RT: Duke Nukem 3D on the shared Raze integration with the OASIS STAR API." },
+        { "name": "OBlood", "description": "OBlood: Blood on the shared Raze integration with the OASIS STAR API." },
+        { "name": "OExhumed", "description": "OExhumed: PowerSlave / Exhumed on the shared Raze integration with the OASIS STAR API." },
+        { "name": "OShadowWarrior", "description": "OShadowWarrior: Shadow Warrior on the shared Raze integration with the OASIS STAR API." },
+        { "name": "OShadowWarriorRT", "description": "OShadowWarriorRT: Shadow Warrior on the shared Raze integration with the OASIS STAR API." },
+        { "name": "OHalfLife", "description": "OHalfLife: Half-Life on Xash3D FWGS with the OASIS STAR API. Cross-game inventory, XP and quests." },
+        { "name": "OMorrowind", "description": "OMorrowind: Morrowind on OpenMW with the OASIS STAR API. The first Generation 2 OGame: an open world with shared inventory, XP and quests." },
+        { "name": "OMineCraft", "description": "OMineCraft: an OASIS Minetest mod that brings voxel sandbox play into the OASIS Omniverse with the STAR API from Lua." }
+      ]
+    },
+    {
+      "kind": "inventoryitems",
+      "holonSubType": "InventoryItem",
+      "items": [
+        { "name": "Red Key", "description": "Cross-game red key. Picked up in any OGame, it opens red doors in every OGame." },
+        { "name": "Blue Key", "description": "Cross-game blue key. Picked up in any OGame, it opens blue doors in every OGame." },
+        { "name": "Yellow Key", "description": "Cross-game yellow key. Picked up in any OGame, it opens yellow doors in every OGame." }
+      ]
+    },
+    {
+      "kind": "quests",
+      "createMode": "quest",
+      "items": [
+        {
+          "name": "Keys Across Worlds",
+          "description": "Cross-game quest: collect a key in ODOOM and use it to open a door in OQuake.",
+          "gameSource": "ODOOM",
+          "objectiveCompletionOrder": "InOrder",
+          "objectives": [
+            { "name": "Collect a key in ODOOM", "description": "Pick up any key in ODOOM.", "order": 0 },
+            { "name": "Open a door in OQuake", "description": "Use the key from ODOOM to open a locked door in OQuake.", "order": 1 }
+          ]
+        },
+        {
+          "name": "Omniverse Explorer",
+          "description": "Cross-game quest: beam in to ODOOM, OQuake and Our World with the same avatar.",
+          "gameSource": "Our World",
+          "objectiveCompletionOrder": "AnyOrder",
+          "objectives": [
+            { "name": "Play ODOOM", "description": "Beam in to ODOOM with your avatar.", "order": 0 },
+            { "name": "Play OQuake", "description": "Beam in to OQuake with your avatar.", "order": 1 },
+            { "name": "Play Our World", "description": "Beam in to Our World with your avatar.", "order": 2 }
+          ]
+        }
+      ]
+    }
+  ]
+}
