@@ -14,18 +14,19 @@ from html import escape
 
 from fetch_download_stats import CSV_PATH, ROOT, STALE
 
-STYLE = """body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:24px;color:#1b1b1f;background:#fff}
-h1{font-size:28px;margin:0 0 4px}h2{margin-top:36px}.sub{color:#5b5b66}
+STYLE = """body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:24px;color:#efefef;background:#000}
+h1{font-size:28px;margin:0 0 4px}h2{margin-top:36px}.sub{color:#9c9c9c}a{color:#6cb0ff}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
-.tile{border:1px solid #dcdce2;border-radius:10px;padding:14px}.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
-.tile span{color:#5b5b66;font-size:13px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e6e6ec}.r{text-align:right}.wrap{overflow-x:auto}
-svg{width:100%;height:auto}.chart{margin:16px 0;background:#fff;border:1px solid #dcdce2;border-radius:10px;padding:8px;color:#1b1b1f}code{font-size:.9em}.note{color:#5b5b66;font-size:13px}
-@media(prefers-color-scheme:dark){body{background:#16161a;color:#ececf1}.tile,th,td{border-color:#34343c}.sub,.note,.tile span{color:#a0a0ac}}"""
+.tile{border:1px solid #333;border-radius:10px;padding:14px}.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.tile span{color:#9c9c9c;font-size:13px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #2a2a2a}.r{text-align:right}.wrap{overflow-x:auto}
+svg{width:100%;height:auto}.note{color:#9c9c9c;font-size:13px}
+.chart{margin:16px 0;background:#191919;border:1px solid #333;border-radius:10px;padding:8px}
+.chart svg{--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#333333;--s1:#338ced;--s2:#e76624;--neg:#eb6263}code{font-size:.9em}"""
 
 
 def page(title, body):
-    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    return (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{escape(title)}</title><style>{STYLE}</style></head><body>{body}</body></html>\n')
 
 
