@@ -16,6 +16,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 public sealed class NFTMintQuantityTests
 {
     [Theory]
+    [InlineData(NFTOffChainMetaType.IPFS, ProviderType.IPFSOASIS, ProviderType.Default)]
+    [InlineData(NFTOffChainMetaType.Arweave, ProviderType.ArweaveOASIS, ProviderType.Default)]
+    [InlineData(NFTOffChainMetaType.Pinata, ProviderType.PinataOASIS, ProviderType.Default)]
+    [InlineData(NFTOffChainMetaType.OASIS, ProviderType.LocalFileOASIS, ProviderType.LocalFileOASIS)]
+    [InlineData(NFTOffChainMetaType.OASIS, ProviderType.None, ProviderType.Default)]
+    public void ExternalMetadataDoesNotChangeTheMintRecordStore(NFTOffChainMetaType metadata,
+        ProviderType storage, ProviderType expected)
+    {
+        Assert.Equal(expected, NFTManager.MintRecordProvider(metadata, storage));
+    }
+
+    [Theory]
     [InlineData(ProviderType.EthereumOASIS, NFTStandardType.ERC721)]
     [InlineData(ProviderType.EthereumOASIS, NFTStandardType.ERC1155)]
     [InlineData(ProviderType.TRONOASIS, NFTStandardType.TRC721)]

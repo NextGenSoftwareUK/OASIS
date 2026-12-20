@@ -75,13 +75,13 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '333a46f467ba933dea5d2d969d0404c4a26a768b' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '908ad3ed7cd7df744064ba665ebf1ae51c9a22c1' }}
       # Build WEB4 image run 50628251390 published this exact source and digest.
       OASIS_SOURCE: e531789693b796c1ce70841adfaaf5aeb72a0af4
       WEB4_DIGEST: sha256:000ff3186027b7eca4d9e79c67e2299eca4b3f9a5a03e81a3d7ef1559c4d4917
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: c02e1fb91d29d698934891e2ab4a8283e8e7c4d7
-      ONODE_CORE_SOURCE: 5fce8100706f8a70dbd3437e79cec7d39a32e896
+      ONODE_CORE_SOURCE: 909c3c9751000fd208f9192fa6b9364dc1c59bfe
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - name: Require the dedicated protected Pinata account before starting its fixture

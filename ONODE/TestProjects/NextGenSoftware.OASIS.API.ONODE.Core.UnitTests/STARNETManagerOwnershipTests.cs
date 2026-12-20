@@ -65,6 +65,25 @@ public sealed class STARNETManagerOwnershipTests
         hidden.Result.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnpublishingANewerReleaseLeavesTheEarlierReleasePublic(bool useAsync)
+    {
+        using var world = new World();
+        var first = world.SeedRelease(AvatarA, "1.9.12", 1);
+        var next = world.SeedRelease(AvatarA, "1.10.0", 2, first.Id);
+        var manager = world.ManagerFor(AvatarA);
+        var result = useAsync ? await manager.UnpublishAsync(AvatarA, next.Id, 0) :
+            manager.Unpublish(AvatarA, next.Id, 0);
+        result.IsError.Should().BeFalse(result.Message);
+        result.Result.Id.Should().Be(next.Id);
+        var own = await manager.LoadAsync(AvatarA, next.Id);
+        own.Result.STARNETDNA.PublishedOnSTARNET.Should().BeFalse();
+        var visible = await manager.LoadVersionsAsync(Guid.Empty, first.Id);
+        visible.Result.Select(h => h.Id).Should().Equal(first.Id);
+    }
+
     // ---- update ----------------------------------------------------------------------------------------------
 
     [Fact]
