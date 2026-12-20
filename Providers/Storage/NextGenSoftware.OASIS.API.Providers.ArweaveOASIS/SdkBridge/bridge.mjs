@@ -34,8 +34,11 @@ try {
         { data: Buffer.from(input.dataBase64, "base64") },
         wallet);
       transaction.addTag("Content-Type", input.contentType);
-      for (const [name, value] of Object.entries(input.tags ?? {}))
+      for (const [name, value] of Object.entries(input.tags ?? {})) {
+        // The typed argument already supplied the MIME tag, including for JSON uploads.
+        if (name.toLowerCase() === "content-type") continue;
         transaction.addTag(name, value);
+      }
       await arweave.transactions.sign(transaction, wallet);
       const response = await arweave.transactions.post(transaction);
       if (response.status !== 200 && response.status !== 202)
