@@ -1,6 +1,6 @@
 # OPORTAL status history (from HyperDrive CURRENT_STATUS)
 
-- 16 December 2026, Mike (GPT), HyperDrive 27/30: native cache CI and the WEB4 image build passed. The browser run was cancelled during isolated startup after identifying incompatible database names in the legacy harness. [Native CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49432815284) · [Browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49749691305)
+- 16 December 2026, Mike (GPT), HyperDrive 27/30. Native cache CI and 10/10 local checks passed. The combined build stopped at checkout because the override used a short SHA. Dispatched the full revision. [Replacement WEB4 build](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49782094692)
 
 ## 15 December 2026 — Authentication and Karma browser matrix
 
