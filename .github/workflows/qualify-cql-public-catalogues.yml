@@ -16,6 +16,10 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Providers.cs'
   workflow_dispatch:
     inputs:
+      mapbox_native:
+        description: Verify the reviewed real Mapbox Basic style export through the shipping typed CQL and SQL paths
+        type: boolean
+        default: false
       evm_shipping:
         description: Verify shipping Ethereum, Polygon, Arbitrum, NEAR and EOSIO CQL admission
         required: false
@@ -68,6 +72,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Verify catalogues, DuckDB admission and native failure diagnostics
+        if: "!inputs.mapbox_native"
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -80,7 +85,7 @@ jobs:
             }
           }
       - name: Verify shipping Solana CQL on public mainnet
-        if: inputs.solana_native
+        if: inputs.solana_native && !inputs.mapbox_native
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -111,7 +116,7 @@ jobs:
             Remove-Item -LiteralPath $fixture.FullName -ErrorAction Stop
           }
       - name: Verify shipping EVM, NEAR and EOSIO CQL admission
-        if: inputs.evm_shipping == true
+        if: inputs.evm_shipping == true && !inputs.mapbox_native
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -124,6 +129,7 @@ jobs:
             }
           }
       - name: Verify Moralis activation and unsupported NFT burns
+        if: "!inputs.mapbox_native"
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -135,11 +141,32 @@ jobs:
               throw 'All four Moralis activation and burn cases must pass'
             }
           }
+      - name: Verify exact reviewed native Mapbox CQL and SQL
+        if: inputs.mapbox_native
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/sandy-mapbox-native.XXXXXXXX")"
+          trap 'rm -rf -- "$fixture"' EXIT
+          curl --fail --silent --show-error --max-time 30 -o "$fixture/basic.json" \
+            https://raw.githubusercontent.com/mapbox/mapbox-gl-styles/cdaa4c195b007a59129c812843be141c4d9a1978/styles/basic-v8.json
+          printf '%s  %s\n' '8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582' "$fixture/basic.json" | sha256sum --check
+          export OASIS_MAPBOX_BASIC_STYLE="$fixture/basic.json"
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlMapboxReviewedExportTests' \
+            --results-directory TestResults/CqlPublicReadCatalogueCurrent --logger 'trx;LogFileName=mapbox-native.trx'
+          python3 -B - <<'PY'
+          import xml.etree.ElementTree as ET
+          counters = ET.parse('TestResults/CqlPublicReadCatalogueCurrent/mapbox-native.trx').getroot().find('.//{*}Counters')
+          assert counters is not None and counters.get('total') == counters.get('passed') == '1'
+          PY
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: cql-public-catalogue-regression
           path: |
+            OASIS/TestResults/CqlPublicReadCatalogueCurrent/mapbox-native.trx
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/catalogue.trx
             OASIS/TestResults/CqlPublicReadCatalogueCurrent/evm-shipping.trx
             OASIS/TestResults/MoralisBurnCapabilityCurrent/capability.trx
