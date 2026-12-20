@@ -1,17 +1,29 @@
 name: EVM owner-signed token and NFT operations (local chain)
 
 # Runs the owner-signed mint, burn, NFT send, escrow release and bridge-outcome tests against a throwaway local
-# Hardhat chain (chain 31337), plus the controlled fake-RPC mint tests. Nothing here touches a public chain.
+# Hardhat chain (chain 31337), the caller-signed provider tests against an in-test fake JSON-RPC endpoint, and the
+# caller identity and caller-key tests of the Core and ONODE Core managers. Nothing here touches a public chain.
 on:
   workflow_dispatch:
   push:
     branches: [Development]
     paths:
       - '.github/workflows/evm-owner-signed-native.yml'
-      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmOwnerSignedOperations.cs'
-      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmTokenEscrow.cs'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.OptimismOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.AvalancheOASIS.UnitTests/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.OptimismOASIS.UnitTests/**'
+      # The Core and ONODE Core submodules: a moved gitlink changes the caller-identity and signing-key code.
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/CallerIdentity*.cs'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/Wallet*CallerKeysTests.cs'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NFTMinterSignedKeysTests.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/LegacyEvmOwnerSignedTests.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/EthereumErc20MintTests.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/EthereumEscrowProviderTests.cs'
@@ -59,12 +71,48 @@ jobs:
           ref: ${{ steps.dependencies.outputs.holochain }}
           path: holochain-client-csharp
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
+      - name: Run the caller-signed provider tests against the fake JSON-RPC endpoint
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/oasis-evm-caller-signed.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            if [[ "$work" == "$RUNNER_TEMP"/oasis-evm-caller-signed.* ]]; then rm -rf -- "$work"; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          # Every selected case ran and passed: nothing skipped or left unexecuted.
+          check_trx() {
+            local counters total passed not_executed
+            counters="$(grep -o '<Counters [^>]*>' "$1")"
+            total="$(sed -n 's/.* total="\([0-9]*\)".*/\1/p' <<<"$counters")"
+            passed="$(sed -n 's/.* passed="\([0-9]*\)".*/\1/p' <<<"$counters")"
+            not_executed="$(sed -n 's/.* notExecuted="\([0-9]*\)".*/\1/p' <<<"$counters")"
+            echo "$(basename "$1"): $passed/$total passed, $not_executed not executed"
+            [[ "$total" -ge "$2" && "$passed" == "$total" && "$not_executed" == "0" ]]
+          }
+          tests=Providers/Blockchain/TestProjects
+          filter="FullyQualifiedName~CallerSignedEvmTransactionTests"
+          filter+="|FullyQualifiedName~DefaultWalletSendTests"
+          filter+="|FullyQualifiedName~Web3MintReceiptControlledTests"
+          filter+="|FullyQualifiedName~Web3NftRequestSnapshotTests"
+          filter+="|FullyQualifiedName~Web3NftTokenIdTests"
+          dotnet test "$tests/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests" --artifacts-path "$work/build" \
+            --filter "$filter" --results-directory "$work/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=caller-signed.trx"
+          check_trx "$work/results/caller-signed.trx" 60
+          for provider in ArbitrumOASIS AvalancheOASIS OptimismOASIS; do
+            dotnet test "$tests/NextGenSoftware.OASIS.API.Providers.$provider.UnitTests" --artifacts-path "$work/build" \
+              --results-directory "$work/results" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=$provider.trx"
+            check_trx "$work/results/$provider.trx" 2
+          done
       - name: Run the owner-signed tests on a local chain
         run: |
           set -euo pipefail
@@ -132,3 +180,75 @@ jobs:
           not_executed="$(sed -n 's/.* notExecuted="\([0-9]*\)".*/\1/p' <<<"$counters")"
           echo "owner-signed tests: $passed/$total passed, $not_executed not executed"
           [[ "$total" -ge 3 && "$passed" == "$total" && "$not_executed" == "0" ]]
+
+  caller-keys:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the caller identity and caller-key manager tests
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/oasis-caller-keys.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            if [[ "$work" == "$RUNNER_TEMP"/oasis-caller-keys.* ]]; then rm -rf -- "$work"; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          # Every selected case ran and passed: nothing skipped or left unexecuted.
+          check_trx() {
+            local counters total passed not_executed
+            counters="$(grep -o '<Counters [^>]*>' "$1")"
+            total="$(sed -n 's/.* total="\([0-9]*\)".*/\1/p' <<<"$counters")"
+            passed="$(sed -n 's/.* passed="\([0-9]*\)".*/\1/p' <<<"$counters")"
+            not_executed="$(sed -n 's/.* notExecuted="\([0-9]*\)".*/\1/p' <<<"$counters")"
+            echo "$(basename "$1"): $passed/$total passed, $not_executed not executed"
+            [[ "$total" -ge "$2" && "$passed" == "$total" && "$not_executed" == "0" ]]
+          }
+          filter="FullyQualifiedName~CallerIdentity"
+          filter+="|FullyQualifiedName~WalletMintCallerKeysTests"
+          filter+="|FullyQualifiedName~WalletUnlockCallerKeysTests"
+          filter+="|FullyQualifiedName~KeyManager"
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" --artifacts-path "$work/build" \
+            --filter "$filter" --results-directory "$work/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=core-caller-keys.trx"
+          check_trx "$work/results/core-caller-keys.trx" 20
+          dotnet test ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests --artifacts-path "$work/build" \
+            --filter "FullyQualifiedName~NFTMinterSignedKeysTests" --results-directory "$work/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=onode-minter-keys.trx"
+          check_trx "$work/results/onode-minter-keys.trx" 3
