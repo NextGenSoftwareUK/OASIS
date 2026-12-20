@@ -457,3 +457,15 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Messaging push · [CI 50594686361](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594686361) timed out before the WEB4 enrollment POST; STARNET 8c87d08 uses a disposable persistent Chrome profile and retains native enrollment, delivery and cleanup requirements.
 
 - 2026-12-20 — Owner catalogue · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) confirmed substantial lifecycle gains; ONODE Core 546c7d9 keeps new inactive owner catalogue behavior while preserving active-only game and quest progress and adds a regression.
+
+- 2026-12-20 — Holon MetaData · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) passed 14 lifecycle stages and timed out at Delete. STARNET 204e42a sequences clone/delete dialogs after More closes and checks each confirmation.
+
+- 2026-12-20 — Competition · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) completed leaderboard assertions but emitted a console error during recovery. STARNET 204e42a preserves shared STAR transport-interruption classification.
+
+- 2026-12-20 — Messaging directory · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) rejected the named recipient grant. STARNET 45159bf uses the locked SDK and independently reads exact stored permission and revocation.
+
+- 2026-12-20 — NFT and GeoNFT mint · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) returned unsuccessful mint results; inspection found the fixture contract owner differed from the provider-selected avatar wallet. STARNET d148abe provisions the owned signing wallet, verifies genuine contract ownership, and checks the actual transaction signer.
+
+- 2026-12-20 — Store and catalogue reload · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) reported native cancellations during intentional recovery. STARNET 60b8eaf retains visible timeout recovery and waits for independent owned reads before planned reloads.
+
+- 2026-12-20 — Messaging push · [Chrome CI 50601124279](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601124279) dispatched exact 60b8eaf with a disposable persistent branded Chrome profile. Registration, real notification delivery, removal, and sign-out cleanup remain required.
