@@ -2,6 +2,15 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+2026-12-20 — [Desktop CI 50629573030](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) passed 157/179 browser cases with no skips or flakes, 366/367 API checks and 64/78 mapped functional groups. Only the WEB4 plans smoke check failed. Gallery approval remains 0/78.
+
+- 2026-12-20 — My Creations · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) held the same request it awaited. 333a46f verified busy indicator then successful release on dev and opened signed-in Inventory. Two-avatar replay pending.
+- 2026-12-20 — Quest Builder edit · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) aborted a GET during reload. 333a46f verifies the loaded name and completed requests first.
+
+- 2026-12-20 — NFT mint · Following [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), Chromium verified d17ef20 blocks five lossy or out-of-range prices and two wrong-length Solana recipients. No mint submitted.
+- 2026-12-20 — Messaging · Dev Chromium verified dbac70d rejects the zero ID, self ID and self email locally without directory requests. [Private grant CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) pending replay. 54 unit tests passed.
+- 2026-12-20 — Signup · Dev Chromium verified b067658 rejects extra @, empty domain labels and leading hyphens, accepts a plus address, no registration POST. [Earlier signup CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates validation.
+
 - 2026-12-20 — Runtime releases · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) returned 400 on newer publication. ONODE 5fce810 passed focused C# checks for six version comparisons, visible ranking and record/series resolution. 430da28 checks 1.9.12 → 1.10.0 through both IDs. Full manager build and isolated replay pending.
 
 - 2026-12-20 — Runtime transfers · Dev Chromium verified WEB4 renewal ten seconds before simulated expiry, matching avatar and bearer on STAR ZIP download. 82c41d6 passed TypeScript and 38 unit tests. Newer-version HTTP 400 in [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) still needs isolated replay.
