@@ -50,19 +50,10 @@
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmMintAccountSelection.cs" Link="Shared\EvmMintAccountSelection.cs" />
-    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\Web3NftTokenId.cs" Link="Shared\Web3NftTokenId.cs" />
-    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\src\EvmOwnerSignedOperations.cs" Link="Shared\EvmOwnerSignedOperations.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Nethereum.HdWallet" Version="7.0.0" />
     <PackageReference Include="Nethereum.RPC" Version="7.0.0" />
     <PackageReference Include="Nethereum.Signer" Version="7.0.0" />
     <PackageReference Include="Nethereum.Web3" Version="7.0.0" />
-  </ItemGroup>
-
-  <ItemGroup>
   </ItemGroup>
 
   <ItemGroup>

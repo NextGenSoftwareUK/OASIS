@@ -26,8 +26,9 @@ internal static class EvmOwnerSignedOperations
     internal const string EscrowCapabilityRequiredErrorCode = "OASIS_ESCROW_CAPABILITY_REQUIRED";
     internal const string InvalidRequestErrorCode = "HYPERDRIVE_PAYLOAD_INVALID";
     internal const string RevertedErrorCode = "NATIVE_TRANSACTION_REVERTED";
+    internal const string MinterSignedMintUnsupportedErrorCode = "OASIS_MINTER_SIGNED_MINT_UNSUPPORTED";
 
-    private const string Erc20Abi = "[{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"mint\",\"outputs\":[],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"burn\",\"outputs\":[],\"type\":\"function\"}]";
+    private const string Erc20Abi = "[{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"mint\",\"outputs\":[],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"burn\",\"outputs\":[],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"}]";
     internal const string Erc721OwnerAbi = "[{\"type\":\"function\",\"name\":\"ownerOf\",\"inputs\":[{\"name\":\"tokenId\",\"type\":\"uint256\"}],\"outputs\":[{\"name\":\"owner\",\"type\":\"address\"}],\"stateMutability\":\"view\"},{\"type\":\"function\",\"name\":\"burn\",\"inputs\":[{\"name\":\"tokenId\",\"type\":\"uint256\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"}]";
 
     /// <summary>An explicit refusal: nothing was read or submitted.</summary>
@@ -38,6 +39,55 @@ internal static class EvmOwnerSignedOperations
 
     internal static OASISResult<T> NftEscrowUnsupported<T>(string provider, string operation)
         => Refused<T>(EscrowCapabilityRequiredErrorCode, $"{provider} has no reviewed NFT escrow, so it cannot {operation} an NFT. Nothing was submitted.");
+
+    /// <summary>An NFT bridge step (withdraw locks the NFT in escrow, deposit releases or mints it) on a provider with no
+    /// reviewed NFT escrow: refused before anything is read or submitted.</summary>
+    internal static OASISResult<NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs.BridgeTransactionResponse> NftBridgeUnsupported(string provider, string operation)
+    {
+        var refused = NftEscrowUnsupported<NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs.BridgeTransactionResponse>(provider, operation);
+        refused.Result = new NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs.BridgeTransactionResponse
+        {
+            TransactionId = string.Empty,
+            IsSuccessful = false,
+            ErrorMessage = refused.Message,
+            Status = NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums.BridgeTransactionStatus.Canceled
+        };
+        return refused;
+    }
+
+    /// <summary>The provider's NFT contract mints only for its owner (the configured account), so a mint signed by the
+    /// minting avatar's own key cannot be made, and the configured key never mints on an avatar's behalf.</summary>
+    internal static OASISResult<T> NftMintUnsupported<T>(string provider)
+        => Refused<T>(MinterSignedMintUnsupportedErrorCode, $"{provider}'s NFT contract mints only for its owner, so it cannot mint an NFT signed by the minting avatar. Use a provider that mints with the minter's own key. Nothing was submitted.");
+
+    /// <summary>Transfers exactly <c>Amount</c> of <c>FromTokenAddress</c> (scaled by the token's decimals) from
+    /// <c>FromWalletAddress</c> to <c>ToWalletAddress</c>, signed by the owner's key (<c>OwnerPrivateKey</c>, or
+    /// <c>FromWalletPrivateKey</c>), whose address on <paramref name="chainId"/> must equal <c>FromWalletAddress</c>.</summary>
+    internal static async Task<OASISResult<ITransactionResponse>> TransferErc20Async(ISendWeb3TokenRequest request, BigInteger chainId,
+        Func<bool> activated, Func<Account, Web3> signer, HexBigInteger gas, string errorMessage)
+    {
+        var alias = (request as NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests.SendWeb3TokenRequest)?.FromWalletPrivateKey;
+        if (request != null && !string.IsNullOrWhiteSpace(request.OwnerPrivateKey) && !string.IsNullOrWhiteSpace(alias) && alias != request.OwnerPrivateKey)
+            return Refused<ITransactionResponse>(InvalidRequestErrorCode, string.Concat(errorMessage, "The request carries two different owner keys. Nothing was submitted."));
+        var key = string.IsNullOrWhiteSpace(request?.OwnerPrivateKey) ? alias : request.OwnerPrivateKey;
+        if (string.IsNullOrWhiteSpace(key))
+            return Refused<ITransactionResponse>(OwnerKeyRequiredErrorCode, string.Concat(errorMessage, "The token owner's private key is required. Nothing was submitted."));
+        if (request.Amount <= 0 || !AddressUtil.Current.IsValidEthereumAddressHexFormat(request.FromTokenAddress)
+            || !AddressUtil.Current.IsValidEthereumAddressHexFormat(request.ToWalletAddress)
+            || string.Equals(request.ToWalletAddress, "0x" + new string('0', 40), StringComparison.OrdinalIgnoreCase))
+            return Refused<ITransactionResponse>(InvalidRequestErrorCode, string.Concat(errorMessage, "A transfer requires a positive amount, a token contract and a nonzero recipient. Nothing was submitted."));
+        var owner = new Account(key, chainId);
+        if (!string.Equals(owner.Address, request.FromWalletAddress, StringComparison.OrdinalIgnoreCase))
+            return Refused<ITransactionResponse>(InvalidRequestErrorCode, string.Concat(errorMessage, "The owner key does not belong to the sending wallet. Nothing was submitted."));
+        if (!activated())
+            return Refused<ITransactionResponse>(null, string.Concat(errorMessage, "The provider is not activated."));
+
+        var token = signer(owner).Eth.GetContract(Erc20Abi, request.FromTokenAddress);
+        var decimals = await token.GetFunction("decimals").CallAsync<byte>();
+        var units = NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ExactEvmTokenAmount.ToUnits(request.Amount, decimals);
+        var receipt = await token.GetFunction("transfer").SendTransactionAndWaitForReceiptAsync(owner.Address, gas, new HexBigInteger(0), null, request.ToWalletAddress, units);
+        return ReceiptOutcome(receipt, "Token sent successfully.", errorMessage);
+    }
 
     /// <summary>Mints <c>Amount</c> of an existing ERC-20 to <c>ToWalletAddress</c>, signed by one of the minter's keys in
     /// <c>SigningPrivateKeys</c>. Keys are never resolved from an avatar id in the request.</summary>

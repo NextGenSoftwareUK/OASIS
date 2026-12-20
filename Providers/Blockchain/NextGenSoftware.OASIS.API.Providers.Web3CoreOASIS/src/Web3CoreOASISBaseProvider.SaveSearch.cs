@@ -246,336 +246,106 @@ public partial class Web3CoreOASISBaseProvider
     public OASISResult<ITransactionResponse> SendTransactionByDefaultWallet(Guid fromAvatarId, Guid toAvatarId, decimal amount)
         => SendTransactionByDefaultWalletAsync(fromAvatarId, toAvatarId, amount).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in Web3CoreOASIS sending transaction. Reason: ";
-
-        if (amount <= 0)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.InvalidAmountError);
-            return result;
-        }
-
-        if (_web3CoreOASIS is null)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.ProviderNotActivatedError);
-            return result;
-        }
-
-        // The sender's key signs the transaction, so it is loaded decrypted (the wallet holds only ciphertext).
-        // Only the authenticated caller's own wallet on this chain may sign.
-        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = WalletManager.RequireCallerSigningWallet(fromAvatarId, WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, this.ProviderType.Value, showPrivateKeys: true), fromAvatarId.ToString(), this.ProviderType.Value), this.ProviderType.Value);
-        if (senderAvatarPrivateKeysResult.IsError)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderAvatarPrivateKeysResult.Message),
-                senderAvatarPrivateKeysResult.Exception);
-            result.ErrorCode = senderAvatarPrivateKeysResult.ErrorCode;
-            return result;
-        }
-
-        OASISResult<IProviderWallet> receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, this.ProviderType.Value), toAvatarId.ToString(), this.ProviderType.Value);
-
-        if (receiverAvatarAddressesResult.IsError)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receiverAvatarAddressesResult.Message),
-                receiverAvatarAddressesResult.Exception);
-            return result;
-        }
-
-        string senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result.PrivateKey;
-        string receiverAvatarAddress = receiverAvatarAddressesResult.Result.WalletAddress;
-        result = await SendTransactionBaseAsync(senderAvatarPrivateKey, receiverAvatarAddress, amount);
-
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByDefaultWalletAsync", null, amount,
+            chain => WalletManager.Instance.LoadCallerSigningDefaultWalletAsync(fromAvatarId, chain),
+            async chain => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, chain), toAvatarId.ToString(), chain));
 
     public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount)
-    {
-        return SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount).Result;
-    }
+        => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount).Result;
 
     public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-    {
-        return SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, token).Result;
-    }
+        => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, token).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByEmailAsync method in Web3CoreOASIS sending transaction. Reason: ";
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
+        => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, null);
 
-        if (amount <= 0)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.InvalidAmountError);
-            return result;
-        }
-
-        if (_web3CoreOASIS is null)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.ProviderNotActivatedError);
-            return result;
-        }
-
-        // Load avatars by email to get their wallet addresses
-        var fromAvatarResult = await LoadAvatarByEmailAsync(fromAvatarEmail);
-        var toAvatarResult = await LoadAvatarByEmailAsync(toAvatarEmail);
-        
-        if (fromAvatarResult.IsError || fromAvatarResult.Result == null)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Failed to load sender avatar: {fromAvatarResult.Message}"));
-            return result;
-        }
-        
-        if (toAvatarResult.IsError || toAvatarResult.Result == null)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Failed to load receiver avatar: {toAvatarResult.Message}"));
-            return result;
-        }
-        
-        // Get wallet addresses from avatars
-        var fromWallet = fromAvatarResult.Result.ProviderWallets?.ContainsKey(this.ProviderType.Value) == true 
-            ? fromAvatarResult.Result.ProviderWallets[this.ProviderType.Value]?.FirstOrDefault() 
-            : null;
-        var toWallet = toAvatarResult.Result.ProviderWallets?.ContainsKey(this.ProviderType.Value) == true 
-            ? toAvatarResult.Result.ProviderWallets[this.ProviderType.Value]?.FirstOrDefault() 
-            : null;
-        
-        if (fromWallet == null || toWallet == null)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Wallet addresses not found for avatars"));
-            return result;
-        }
-        
-        var fromWalletAddress = fromWallet.WalletAddress ?? fromWallet.PublicKey;
-        var toWalletAddress = toWallet.WalletAddress ?? toWallet.PublicKey;
-        
-        if (string.IsNullOrWhiteSpace(fromWalletAddress) || string.IsNullOrWhiteSpace(toWalletAddress))
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Wallet addresses not found for avatars"));
-            return result;
-        }
-        
-        OASISResult<List<string>> senderAvatarPrivateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarByUsername(fromAvatarResult.Result.Username, this.ProviderType.Value);
-        if (senderAvatarPrivateKeysResult.IsError || senderAvatarPrivateKeysResult.Result == null || senderAvatarPrivateKeysResult.Result.Count == 0)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get sender private key"));
-            return result;
-        }
-
-        string senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result[0];
-        result = await SendTransactionBaseAsync(senderAvatarPrivateKey, toWalletAddress, amount);
-
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-
-        return result;
-    }
-
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByEmailAsync (token) in Web3CoreOASIS. Reason: ";
-        try
-        {
-            var fromAvatarResult = await LoadAvatarByEmailAsync(fromAvatarEmail);
-            var toAvatarResult = await LoadAvatarByEmailAsync(toAvatarEmail);
-            if (fromAvatarResult.IsError || fromAvatarResult.Result == null)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Could not load sender avatar: {fromAvatarResult.Message}")); return result; }
-            if (toAvatarResult.IsError || toAvatarResult.Result == null)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Could not load receiver avatar: {toAvatarResult.Message}")); return result; }
-
-            var privateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarByUsername(fromAvatarResult.Result.Username, this.ProviderType.Value);
-            var toAddressResult = KeyManager.Instance.GetProviderPublicKeysForAvatarByUsername(toAvatarResult.Result.Username, this.ProviderType.Value);
-            if (privateKeysResult.IsError || privateKeysResult.Result == null || privateKeysResult.Result.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get sender private key")); return result; }
-            if (toAddressResult.IsError || toAddressResult.Result == null || toAddressResult.Result.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get receiver wallet address")); return result; }
-
-            result = await SendTokenAsync(new SendWeb3TokenRequest
-            {
-                FromWalletPrivateKey = privateKeysResult.Result[0],
-                ToWalletAddress = toAddressResult.Result[0],
-                FromTokenAddress = token,
-                Amount = amount
-            });
-        }
-        catch (Exception ex) { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex); }
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByEmailAsync", token, amount,
+            chain => WalletManager.Instance.LoadCallerSigningDefaultWalletByEmailAsync(fromAvatarEmail, chain),
+            async chain => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, chain), toAvatarEmail, chain));
 
     public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount).Result;
-    }
+        => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount).Result;
 
     public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
-    {
-        return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token).Result;
-    }
+        => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByIdAsync method in Web3CoreOASIS sending transaction. Reason: ";
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
+        => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, null);
 
-        if (amount <= 0)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.InvalidAmountError);
-            return result;
-        }
-
-        if (_web3CoreOASIS is null)
-        {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.ProviderNotActivatedError);
-            return result;
-        }
-
-        // Load avatars by ID to get their wallet addresses
-        var fromAvatarResult = await LoadAvatarAsync(fromAvatarId);
-        var toAvatarResult = await LoadAvatarAsync(toAvatarId);
-        
-        if (fromAvatarResult.IsError || fromAvatarResult.Result == null)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Failed to load sender avatar: {fromAvatarResult.Message}"));
-            return result;
-        }
-        
-        if (toAvatarResult.IsError || toAvatarResult.Result == null)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Failed to load receiver avatar: {toAvatarResult.Message}"));
-            return result;
-        }
-        
-        // Get wallet addresses from avatars
-        var fromWalletAddress = fromAvatarResult.Result.ProviderWallets?.ContainsKey(this.ProviderType.Value) == true 
-            ? fromAvatarResult.Result.ProviderWallets[this.ProviderType.Value]?.FirstOrDefault()?.PublicKey 
-            : null;
-        var toWalletAddress = toAvatarResult.Result.ProviderWallets?.ContainsKey(this.ProviderType.Value) == true 
-            ? toAvatarResult.Result.ProviderWallets[this.ProviderType.Value]?.FirstOrDefault()?.PublicKey 
-            : null;
-        
-        if (string.IsNullOrWhiteSpace(fromWalletAddress) || string.IsNullOrWhiteSpace(toWalletAddress))
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Wallet addresses not found for avatars"));
-            return result;
-        }
-        
-        OASISResult<List<string>> senderAvatarPrivateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarByUsername(fromAvatarResult.Result.Username, this.ProviderType.Value);
-        if (senderAvatarPrivateKeysResult.IsError || senderAvatarPrivateKeysResult.Result == null || senderAvatarPrivateKeysResult.Result.Count == 0)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get sender private key"));
-            return result;
-        }
-        
-        string senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result[0];
-        result = await SendTransactionBaseAsync(senderAvatarPrivateKey, toWalletAddress, amount);
-
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-
-        return result;
-    }
-
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByIdAsync (token) in Web3CoreOASIS. Reason: ";
-        try
-        {
-            var privateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarById(fromAvatarId, this.ProviderType.Value);
-            var toAddressResult = KeyManager.Instance.GetProviderPublicKeysForAvatarById(toAvatarId, this.ProviderType.Value);
-            if (privateKeysResult.IsError || privateKeysResult.Result == null || privateKeysResult.Result.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get sender private key")); return result; }
-            if (toAddressResult.IsError || toAddressResult.Result == null || toAddressResult.Result.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get receiver wallet address")); return result; }
-
-            result = await SendTokenAsync(new SendWeb3TokenRequest
-            {
-                FromWalletPrivateKey = privateKeysResult.Result[0],
-                ToWalletAddress = toAddressResult.Result[0],
-                FromTokenAddress = token,
-                Amount = amount
-            });
-        }
-        catch (Exception ex) { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex); }
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByIdAsync", token, amount,
+            chain => WalletManager.Instance.LoadCallerSigningDefaultWalletAsync(fromAvatarId, chain),
+            async chain => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, chain), toAvatarId.ToString(), chain));
 
     public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount)
-    {
-        return SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount).Result;
-    }
+        => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount).Result;
 
     public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-    {
-        return SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, token).Result;
-    }
+        => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, token).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
+        => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, null);
+
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
+            chain => WalletManager.Instance.LoadCallerSigningDefaultWalletByUsernameAsync(fromAvatarUsername, chain),
+            async chain => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, chain), toAvatarUsername, chain));
+
+    // A send by avatar is signed with the sender's own decrypted default wallet on this chain. The caller check runs
+    // before anything is loaded: no wallet is decrypted unless the sender is the authenticated caller. The receiver is
+    // paid at its default wallet's address. Without a token the native coin is sent; with one, that ERC-20 is transferred
+    // from the sender's wallet address, which must match the signing key.
+    private async Task<OASISResult<ITransactionResponse>> SendFromCallerDefaultWalletAsync(string operation, string token, decimal amount,
+        Func<Core.Enums.ProviderType, Task<OASISResult<IProviderWallet>>> loadSender,
+        Func<Core.Enums.ProviderType, Task<OASISResult<IProviderWallet>>> loadReceiver)
     {
         OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByUsernameAsync method in Web3CoreOASIS sending transaction. Reason: ";
+        string errorMessage = $"Error in {operation} method in Web3CoreOASIS sending transaction. Reason: ";
 
         if (amount <= 0)
         {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.InvalidAmountError);
+            OASISErrorHandling.HandleError(ref result, Web3CoreOASISBaseProviderHelper.InvalidAmountError);
             return result;
         }
 
         if (_web3CoreOASIS is null)
         {
-            OASISErrorHandling.HandleError(
-                ref result, Web3CoreOASISBaseProviderHelper.ProviderNotActivatedError);
+            OASISErrorHandling.HandleError(ref result, Web3CoreOASISBaseProviderHelper.ProviderNotActivatedError);
             return result;
         }
 
-        OASISResult<List<string>> senderAvatarPrivateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarByUsername(fromAvatarUsername, this.ProviderType.Value);
-        OASISResult<List<string>> receiverAvatarAddressesResult = KeyManager.Instance.GetProviderPublicKeysForAvatarByUsername(toAvatarUsername, this.ProviderType.Value);
+        var chain = this.ProviderType.Value;
+        var sender = await loadSender(chain);
+        if (sender.IsError)
+            return SendRefused(errorMessage, sender);
+        var receiver = await loadReceiver(chain);
+        if (receiver.IsError)
+            return SendRefused(errorMessage, receiver);
 
-        string senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result[0];
-        string receiverWalletAddress = receiverAvatarAddressesResult.Result[0];
-        result = await SendTransactionBaseAsync(senderAvatarPrivateKey, receiverWalletAddress, amount);
-
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-
-        return result;
-    }
-
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByUsernameAsync (token) in Web3CoreOASIS. Reason: ";
-        try
-        {
-            var privateKeysResult = KeyManager.Instance.GetProviderPrivateKeysForAvatarByUsername(fromAvatarUsername, this.ProviderType.Value);
-            var toAddressResult = KeyManager.Instance.GetProviderPublicKeysForAvatarByUsername(toAvatarUsername, this.ProviderType.Value);
-            if (privateKeysResult.IsError || privateKeysResult.Result == null || privateKeysResult.Result.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get sender private key")); return result; }
-            if (toAddressResult.IsError || toAddressResult.Result == null || toAddressResult.Result.Count == 0)
-            { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "Failed to get receiver wallet address")); return result; }
-
-            result = await SendTokenAsync(new SendWeb3TokenRequest
+        result = string.IsNullOrWhiteSpace(token)
+            ? await SendTransactionBaseAsync(sender.Result.PrivateKey, receiver.Result.WalletAddress, amount)
+            : await SendTokenAsync(new SendWeb3TokenRequest
             {
-                FromWalletPrivateKey = privateKeysResult.Result[0],
-                ToWalletAddress = toAddressResult.Result[0],
+                FromWalletAddress = sender.Result.WalletAddress,
+                FromWalletPrivateKey = sender.Result.PrivateKey,
+                ToWalletAddress = receiver.Result.WalletAddress,
                 FromTokenAddress = token,
                 Amount = amount
             });
-        }
-        catch (Exception ex) { OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex); }
+
+        if (result.IsError)
+            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
         return result;
+    }
+
+    private static OASISResult<ITransactionResponse> SendRefused(string errorMessage, OASISResult<IProviderWallet> lookup)
+    {
+        var refused = new OASISResult<ITransactionResponse>();
+        OASISErrorHandling.HandleError(ref refused, string.Concat(errorMessage, lookup.Message), lookup.Exception);
+        refused.ErrorCode = lookup.ErrorCode;
+        return refused;
     }
 
     private async Task<OASISResult<ITransactionResponse>> SendTransactionBaseAsync(string senderAccountPrivateKey, string receiverAccountAddress, decimal amount)

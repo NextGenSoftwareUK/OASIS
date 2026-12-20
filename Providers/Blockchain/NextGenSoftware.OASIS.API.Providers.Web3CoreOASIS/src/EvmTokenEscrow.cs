@@ -68,7 +68,11 @@ internal static class EvmTokenEscrow
                     return result;
                 }
                 if (releaseKeys.Any(string.IsNullOrWhiteSpace))
-                    throw new ArgumentException("Release signing keys must not be blank.");
+                {
+                    OASISErrorHandling.HandleError(ref result, "A release signing key is blank. Nothing was submitted.");
+                    result.ErrorCode = "OWNER_KEY_REQUIRED";
+                    return result;
+                }
                 candidates=releaseKeys.Select(value=>new Account(value,options.ChainId)).GroupBy(value=>value.Address,StringComparer.OrdinalIgnoreCase).Select(group=>group.First()).ToList();
             }
             else
