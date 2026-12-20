@@ -6,20 +6,20 @@ Warp (Claude). Source: providers marked no in the HyperDrive column of `Docs/MAS
 |---|---|---|---|
 | ActivityPubOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | AlchemyOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
-| AlgoliaOASIS | Storage | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
+| AlgoliaOASIS | Storage | yes (1 files) | hosted-only: needs a test account, tracked in `ACTIONS-FOR-DAVID.md` (Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, MotherDuck, Oracle Object Storage); prove in CI once the account exists |
 | AxelarOASIS | Blockchain | no | exclude if non-storage (cite code or docs); else implement storage first |
 | BiconomyOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | CargoOASIS | Other | no | exclude if non-storage (cite code or docs); else implement storage first |
 | ChainLinkOASIS | Blockchain | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | ChainflipOASIS | Blockchain | no | exclude if non-storage (cite code or docs); else implement storage first |
 | ChainlinkFunctionsOASIS | Blockchain | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
-| CloudinaryOASIS | Storage | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
+| CloudinaryOASIS | Storage | yes (1 files) | hosted-only: needs a test account, tracked in `ACTIONS-FOR-DAVID.md` (Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, MotherDuck, Oracle Object Storage); prove in CI once the account exists |
 | CovalentOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | DiscordOASIS | Social | yes (2 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | DuneAnalyticsOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | EASOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | ENSOffchainOASIS | Identity | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
-| EdgeSQLiteOASIS | Storage | no | exclude if non-storage (cite code or docs); else implement storage first |
+| EdgeSQLiteOASIS | Storage | no | exclude: already listed as not a storage provider in the roadmap (EdgeSQLite and HoloOASIS.Edge); add the code citation when the row is closed |
 | EigenLayerOASIS | Blockchain | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | EspressoSystemsOASIS | Blockchain | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | GOMapOASIS | Maps | no | exclude if non-storage (cite code or docs); else implement storage first |
@@ -39,11 +39,11 @@ Warp (Claude). Source: providers marked no in the HyperDrive column of `Docs/MAS
 | MapboxOASIS | Maps | no | exclude if non-storage (cite code or docs); else implement storage first |
 | MoralisOASIS | Blockchain | yes (3 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | MoralisStreamsOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
-| MotherDuckOASIS | Storage | no | exclude if non-storage (cite code or docs); else implement storage first |
+| MotherDuckOASIS | Storage | no | hosted-only: needs a test account, tracked in `ACTIONS-FOR-DAVID.md`; prove in CI once the account exists (SaveHolon is not in the provider source, so check how it stores before proving) |
 | NansenOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | NianticLightshipOASIS | Maps | no | exclude if non-storage (cite code or docs); else implement storage first |
 | OpenZeppelinDefenderOASIS | Blockchain | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
-| OracleObjectStorageOASIS | Cloud | no | exclude if non-storage (cite code or docs); else implement storage first |
+| OracleObjectStorageOASIS | Cloud | no | hosted-only: needs a test account, tracked in `ACTIONS-FOR-DAVID.md`; prove in CI once the account exists (SaveHolon is not in the provider source, so check how it stores before proving) |
 | OrionProtocolOASIS | Other | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | PimlicoOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
 | PinataOASIS | Network | yes (1 files) | prove: add peer test to a CI workflow, or exclude with citation if it cannot store |
