@@ -403,6 +403,8 @@ The gRPC `Register` call follows the same rule, including the Wizard case, and r
 
 (Avatar fields shortened.) In every other case the key is left out: the avatar verifies through the emailed link. If the server could not send that email, the response `message` says so (and still carries no token). The token is never written in any other avatar response (load, search, update, authenticate and the rest). In gRPC, `Register` returns an `AvatarResponse` like every other avatar call; the token is the avatar's own `verification_token` field (field 13 of `AvatarMessage`), which follows the same rule and is empty in every other response. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
 
+**GraphQL.** The `register` mutation follows the same rule: the `verificationToken` field of the returned `Avatar` is set only when the caller is a Wizard (GraphQL has no `suppressVerificationEmail` option, so that is never a reason). The `Avatar` type has no `password`, `resetToken` or `refreshTokens` field.
+
 **Worked example: creating many test accounts (PIPER does this).** PIPER creates test staff accounts for each role so its admin screens can be tested without mailboxes. On the dev server:
 
 ```http

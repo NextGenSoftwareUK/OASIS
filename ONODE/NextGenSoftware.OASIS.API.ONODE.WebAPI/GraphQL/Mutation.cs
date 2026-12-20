@@ -68,11 +68,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             string lastName,
             string email,
             string password,
-            string username)
+            string username,
+            [Service] IHttpContextAccessor httpContext)
         {
+            // Same rule as the REST and gRPC register routes: the verification token is in the reply only for a Wizard caller.
+            // GraphQL has no flag to skip the verification email, so that is never a reason to show it.
+            bool callerIsWizard = (httpContext?.HttpContext?.Items["Avatar"] as IAvatar)?.AvatarType?.Value == AvatarType.Wizard;
             var result = await AvatarManager.RegisterAsync(
                 title, firstName, lastName, email, password, username,
-                AvatarType.User, OASISType.OASISAPIGraphQL);
+                AvatarType.User, OASISType.OASISAPIGraphQL, callerIsWizard: callerIsWizard);
+            result = Services.ProgrammaticVerificationPolicy.RegistrationReply(AvatarManager, result,
+                Services.ProgrammaticVerificationPolicy.MayReceiveVerificationToken(callerIsWizard, false));
             return result.IsError ? null : result.Result;
         }
 
