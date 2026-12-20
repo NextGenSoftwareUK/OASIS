@@ -111,3 +111,12 @@ Fourth pass, Social, Identity, Maps and Other (20 December 2026, Warp (Claude), 
 - Remote action APIs needing hosted accounts: DiscordOASIS, TheGraphOASIS, WorldIDOASIS, PrivyServerWalletsOASIS, ReadyPlayerMeOASIS (each does a real HTTP call in SaveHolon). Not general holon stores: exclude with a citation unless a round trip can be proved. LensOASIS delegates to its own async save (read that body next).
 - No SaveHolon override at all (they inherit the base refusal): ProofOfHumanityOASIS, SelfProtocolOASIS, zkPassOASIS, GOMapOASIS, GoogleMapsOASIS, HEREMapsOASIS, MapboxOASIS, NianticLightshipOASIS, WRLD3DOASIS, CargoOASIS, IntelOpenVINOOASIS. Exclude as non-storage, citing that the provider has no write path in source.
 - Still to do: the Blockchain rows, and then turn these findings into matrix exclusions or CI peer tests row by row.
+
+Fifth pass, Blockchain rows (20 December 2026, Warp (Claude), source read, nothing run). This completes the first read of every row.
+
+- Write-refuser: EspressoSystemsOASIS ("Espresso blockchain data is immutable").
+- Store through an inner EVM provider or refuse (read-only without one): ChainlinkFunctionsOASIS, EigenLayerOASIS, GelatoNetworkOASIS. ChainLinkOASIS and OpenZeppelinDefenderOASIS delegate to an inner store or return NoRecordStore. Prove through the EVM peer path.
+- Real remote call: MoralisOASIS (HTTP write, hosted account needed).
+- No SaveHolon override (inherit the base refusal): AxelarOASIS, ChainflipOASIS, HyperlaneOASIS, LayerZeroV2OASIS, StargateOASIS, SynapseOASIS, WormholeOASIS, deBridgeOASIS. These are bridge and messaging providers: exclude as non-storage, citing that source has no write path.
+
+Next step for the whole list: one CI peer test over the EVM-delegating providers (they share an inner EVM store, so a single parameterised test covers them), then the matrix exclusions for the write-refusers and no-override rows, each citing the source file and message above.
