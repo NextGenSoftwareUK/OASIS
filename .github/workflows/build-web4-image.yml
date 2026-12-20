@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       ref:
-        description: Override the dispatch revision with a branch, tag or SHA
+        description: Override the dispatch revision with a branch, tag or full 40-character SHA
         required: false
         type: string
       tag:
@@ -56,6 +56,14 @@ jobs:
       packages: write
     timeout-minutes: 90
     steps:
+      - name: Reject abbreviated commit overrides
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          if [[ "$REQUESTED_REF" =~ ^[[:xdigit:]]{4,39}$ ]]; then
+            echo '::error::Use the complete 40-character commit SHA, or a symbolic branch or tag.'
+            exit 1
+          fi
       - name: Check out the parent repository (no submodules; the Dockerfile clones pinned ones)
         uses: actions/checkout@v4
         with:
@@ -143,6 +151,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
+      - name: Reject abbreviated commit overrides
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          if [[ "$REQUESTED_REF" =~ ^[[:xdigit:]]{4,39}$ ]]; then
+            echo '::error::Use the complete 40-character commit SHA, or a symbolic branch or tag.'
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.sha }}
