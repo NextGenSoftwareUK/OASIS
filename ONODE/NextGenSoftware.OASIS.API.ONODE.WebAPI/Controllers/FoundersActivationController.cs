@@ -49,6 +49,8 @@ public sealed class FoundersActivationController : OASISControllerBase
             return StatusCode(503, new OASISResult<T> { IsError = true, Message = "Founders activation write authority is unavailable." });
 
         var result = await action(new FoundersActivationManager(holons, authority));
+        if (result.IsError && result.ErrorCode == OASISResultErrorCodes.RecordNotFound)
+            return NotFound(result);
         return result.IsError ? BadRequest(result) : Ok(result);
     }
 
