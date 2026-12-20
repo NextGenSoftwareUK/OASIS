@@ -61,7 +61,7 @@ def provision_solana(docker, network, marker, created, directory, root, processe
     docker('create', '--name', validator, *labels, '--network', network, *mount,
            '--env', 'HOME=/owned', NODE_IMAGE, '/owned/solana-release/bin/solana-test-validator',
            '--ledger', '/owned/ledger', '--mint', owner, '--bind-address', '0.0.0.0',
-           '--rpc-port', str(RPC_PORT), '--faucet-port', '8082', '--dynamic-port-range', '8090-8118',
+           '--rpc-port', str(RPC_PORT), '--faucet-port', str(RPC_PORT + 2), '--dynamic-port-range', '8090-8118',
            '--rpc-pubsub-worker-threads', '1', '--rpc-pubsub-notification-threads', '1',
            '--bpf-program', METAPLEX, '/owned/mpl_token_metadata.so', '--quiet')
     created.append(('container', validator))

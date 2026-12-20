@@ -7974,6 +7974,7 @@ def main():
                 del generated,wallet_dna
             web4_fixture_env = dict(fixture_env)
             starnet_mint_env = {}
+            starnet_fixture_failures = {}
             starnet_arweave_sdk = None
             starnet_sui_sdk = None
             starnet_hedera_sdk = None
@@ -8044,7 +8045,7 @@ console.log(JSON.stringify({
                     raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
                 # Each independent provider fixture fails its own tests without preventing unrelated screens from exercising WEB4.
                 # A provider is enabled only after its private native listener and identity are verified.
-                from owned_starnet_mint import start_owned_starnet_mint
+                from owned_starnet_mint import native_failure_code, start_owned_starnet_mint
                 try:
                     starnet_mint_env = start_owned_starnet_mint(
                         docker, network, marker, created, tmp, root, processes, web4_fixture_env, image, enable_ipfs=not pinata_qualification)
@@ -8055,8 +8056,9 @@ console.log(JSON.stringify({
                     from owned_starnet_arweave import provision_arweave
                     try:
                         arweave = provision_arweave(docker, network, marker, created, tmp, root, processes)
-                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                        print('STARNET fixture failed: Arweave; associated browser tests will fail.')
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['Arweave'] = native_failure_code(error, provision_arweave)
+                        print('STARNET fixture failed: Arweave', starnet_fixture_failures['Arweave'])
                     else:
                         mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
                         mint_oasis = mint_dna['OASIS']
@@ -8072,8 +8074,9 @@ console.log(JSON.stringify({
                     from owned_starnet_solana import provision_solana
                     try:
                         solana = provision_solana(docker, network, marker, created, tmp, root, processes)
-                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                        print('STARNET fixture failed: Solana; associated browser tests will fail.')
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['Solana'] = native_failure_code(error, provision_solana)
+                        print('STARNET fixture failed: Solana', starnet_fixture_failures['Solana'])
                     else:
                         mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
                         mint_oasis = mint_dna['OASIS']
@@ -8090,8 +8093,9 @@ console.log(JSON.stringify({
                     from owned_starnet_sui import provision_sui
                     try:
                         sui = provision_sui(docker, network, marker, created, tmp, root, processes)
-                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                        print('STARNET fixture failed: Sui; associated browser tests will fail.')
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['Sui'] = native_failure_code(error, provision_sui)
+                        print('STARNET fixture failed: Sui', starnet_fixture_failures['Sui'])
                     else:
                         mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
                         mint_oasis = mint_dna['OASIS']
@@ -8112,8 +8116,9 @@ console.log(JSON.stringify({
                     from owned_starnet_tron import provision_tron
                     try:
                         tron = provision_tron(docker, network, marker, created, tmp, root, processes)
-                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                        print('STARNET fixture failed: TRON; associated browser tests will fail.')
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                        starnet_fixture_failures['TRON'] = native_failure_code(error, provision_tron)
+                        print('STARNET fixture failed: TRON', starnet_fixture_failures['TRON'])
                     else:
                         mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
                         mint_oasis = mint_dna['OASIS']
@@ -8594,6 +8599,7 @@ const limits = () => ({
                 'onodeCoreSource': subprocess.check_output(
                     ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
+                'nativeFixtureFailures': starnet_fixture_failures,
                 'hederaMint': bool(hedera_qualification and browser_passed), 'pinataMint': bool(pinata_qualification and browser_passed), 'testProject': browser_env.get('OASIS_STARTUP_STARNET_PROJECT'),
                 'chromiumPush': push_proof, 'resendTest': email_proof,
                 'stripeWebhookSetup': stripe_webhook_setup, 'stripeWebhook': stripe_webhook_proof,

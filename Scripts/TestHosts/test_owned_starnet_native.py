@@ -1,11 +1,13 @@
 """Prove the native mint fixtures cannot start in a foreign environment."""
 import json
 import os
+import subprocess
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
 from owned_starnet_arweave import provision_arweave
+from owned_starnet_mint import native_failure_code
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui
 from owned_starnet_tron import provision_tron
@@ -15,6 +17,24 @@ from owned_starnet_pinata import OwnedStarnetPinata
 
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
+
+    def test_native_failure_identifies_fixture_without_echoing_container_output(self):
+        for fixture in self.fixtures:
+            for error, reason in [
+                (RuntimeError('curl: 403 secret-value'), 'download'),
+                (RuntimeError('secret-value'), 'startup'),
+                (PermissionError('secret-value'), 'permission'),
+                (subprocess.TimeoutExpired(['command', 'secret-value'], 1), 'timeout'),
+            ]:
+                with self.subTest(fixture=fixture.__name__, reason=reason):
+                    with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true'}):
+                        try:
+                            fixture(Mock(side_effect=error), 'owned', 'oasis_startup_123_1', [], None, None, None)
+                        except (RuntimeError, OSError, subprocess.TimeoutExpired) as failure:
+                            self.assertRegex(native_failure_code(failure, fixture), rf'^line [1-9]\d*, {reason}$')
+                        else:
+                            self.fail('fixture ignored the Docker failure')
+
     def test_requires_ci_and_exact_run_marker(self):
         docker = Mock()
         for fixture in self.fixtures:

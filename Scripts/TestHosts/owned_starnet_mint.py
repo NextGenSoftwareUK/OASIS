@@ -21,6 +21,37 @@ RPC_PORT = 8081
 TEST_CHAIN_ID = 1337
 
 
+def native_failure_code(error, fixture):
+    """Return only a fixture line and an allowlisted cause. Container errors can contain credentials."""
+    line = 0
+    frame = error.__traceback__
+    while frame:
+        if frame.tb_frame.f_code.co_filename == fixture.__code__.co_filename:
+            line = frame.tb_lineno
+        frame = frame.tb_next
+    reason = 'startup'
+    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+        reason = 'timeout'
+    elif isinstance(error, FileNotFoundError):
+        reason = 'missing-file'
+    elif isinstance(error, PermissionError):
+        reason = 'permission'
+    else:
+        message = str(error).lower()
+        for pattern, label in (
+            ('no space left', 'disk-full'), ('glibc_', 'runtime-library'),
+            ('address already in use', 'port-conflict'), ('could not resolve host', 'dns'),
+            ('curl:', 'download'), ('checksum did not match', 'checksum'),
+            ('npm error', 'npm'), ('manifest unknown', 'image-missing'),
+            ('toomanyrequests', 'registry-limit'), ('permission denied', 'permission'),
+            ('out of memory', 'memory'), ('cannot allocate memory', 'memory'),
+        ):
+            if pattern in message:
+                reason = label
+                break
+    return f'line {line}, {reason}'
+
+
 def start_owned_starnet_mint(docker, network, marker, created, directory, root, processes, environment, api_image, enable_ipfs=True):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The STARNET mint fixture runs only in its owned GitHub Actions job.')
