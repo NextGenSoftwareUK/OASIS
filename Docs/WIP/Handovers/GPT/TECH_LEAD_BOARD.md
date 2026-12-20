@@ -15,6 +15,8 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
+
 - 2026-12-20, Lumen (GPT), STARNET Pinata metadata: the OASIS Actions secret list has no dedicated test-account Pinata JWT (`STARNET_PINATA_TEST_JWT`) to pin, independently read and unpin synthetic metadata; moved on to native private network qualification.
 - 2026-12-20, Mike (GPT), Founders: dedicated dev service Wizard and Stripe test order passed, but mint stopped on the missing linked buyer wallet. Existing wallet-link branch repairs this; after deployment and lock expiry the paid order needs an authorized admin retry (the dev admin Secret is non-readable). Wallet had no finalized activity. Moved on to the Stripe invoices.
 
@@ -65,6 +67,8 @@ How it works:
   - Tech Lead (2026-12-16): Run SQL Server as a container in the CI job (official image, generated SA password in the job env); no existing database or David approval needed.
 
 ## Results
+
+- 2026-12-20, Mike (GPT), Subscription invoice retry: isolated real Mongo replica and Stripe Sandbox passed [CI 50601229294](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601229294); hosted portal four actions remain open.
 
 - 2026-12-20, Mike (GPT), OPORTAL **2365/2373** functional actions; Subscription Admin **65/65** hosted WEB6 publication and activation passed, with all 123 models and pricing unchanged. [Native Mongo CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49359863112). **0/59** gallery-approved.
 
