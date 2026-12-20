@@ -1,0 +1,75 @@
+name: OPORTAL isolated Stripe Sandbox overage fixture
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  overage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oportalOverageRs&serverSelectionTimeoutMS=3000
+      OASIS_OVERAGE_FIXTURE_ISOLATED: 'true'
+      OASIS_OVERAGE_STRIPE_TEST_KEY: ${{ secrets.OASIS_OVERAGE_STRIPE_TEST_KEY }}
+      OASIS_OVERAGE_STRIPE_PRICE_BRONZE: ${{ secrets.OASIS_OVERAGE_STRIPE_PRICE_BRONZE }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify the exact source graph and required Sandbox settings
+        run: |
+          set -euo pipefail
+          python3 Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          test -n "$OASIS_OVERAGE_STRIPE_TEST_KEY"
+          test -n "$OASIS_OVERAGE_STRIPE_PRICE_BRONZE"
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Start the owned isolated replica set
+        run: |
+          set -euo pipefail
+          docker run --detach --name mike-gpt-overage-mongo --label owner=mike-gpt -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oportalOverageRs --bind_ip_all
+          for attempt in $(seq 1 60); do
+            if docker exec mike-gpt-overage-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec mike-gpt-overage-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oportalOverageRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec mike-gpt-overage-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Create the isolated Sandbox-only Stripe payer
+        run: node Scripts/TestHosts/provision-isolated-overage-stripe-fixture.mjs
+      - name: Verify real statement collection and credit using the DNA database
+        run: |
+          set -euo pipefail
+          export OASIS_DNA_JSON="$(cat 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json')"
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -c Release -m:2 -nr:false -p:UseSharedCompilation=false --filter FullyQualifiedName~ControlledUsageFixtureCollectsOneRealUsdSandboxInvoiceAndCredit --logger 'trx;LogFileName=overage-fixture.trx' --results-directory TestResults/OPORTALOverage
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: overage-fixture-failure
+          path: TestResults/OPORTALOverage
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Cancel the owned Sandbox subscription
+        if: always() && env.OASIS_OVERAGE_FIXTURE_CUSTOMER != ''
+        run: node Scripts/TestHosts/provision-isolated-overage-stripe-fixture.mjs --cleanup
+      - name: Remove the owned engine and volumes
+        if: always()
+        run: |
+          if docker container inspect mike-gpt-overage-mongo >/dev/null 2>&1; then
+            docker rm --force --volumes mike-gpt-overage-mongo
+          fi

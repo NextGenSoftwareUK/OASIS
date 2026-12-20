@@ -197,7 +197,7 @@ public sealed class SubscriptionAppOwnerController(MongoSubscriptionUsageReposit
                     requestId, actor, IsAdministrator(actor), HttpContext.RequestAborted)
                 : await repository.GetAppStatementForOwnerAsync(appId, statementId, actor, IsAdministrator(actor), HttpContext.RequestAborted);
             if (statement == null) return new { appId, noCharges = true, statement = (AppOverageStatementView)null };
-            try { statement = await billing.CollectAsync(statement, HttpContext.RequestAborted); }
+            try { statement = await billing.CollectAsync(statement, HttpContext.RequestAborted, retryPayment: statementId != null); }
             catch (global::Stripe.StripeException)
             {
                 throw new AppBillingUnavailableException("App invoice collection is pending. Reuse this billing request to check its status.");
