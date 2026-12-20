@@ -50,7 +50,7 @@ Details: `leela-si-backend/docs/oasis-web6-worklog.md`.
 
 ## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
 
-Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
+Status: withdrawn by David, 20 December 2026 (Warp (Claude)): no name claims; the sign-up check is first come first served. The claim code was removed; nothing is needed on Atlas. The steps below are kept as history. The 5 "oas..." dev avatars were not touched. Earlier status: waiting on David, 7 December 2026; nothing was run on Atlas beyond the read-only report.
 
 Why: two sign-ups at the same moment can create two accounts with one name. The fix is built (OASIS 574) behind
 `OASIS.Security.UniqueAvatarNames`, off by default. Turning it on makes the shared cluster write a new

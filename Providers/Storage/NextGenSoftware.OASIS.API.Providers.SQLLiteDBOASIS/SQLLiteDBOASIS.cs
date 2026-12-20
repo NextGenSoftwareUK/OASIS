@@ -18,11 +18,8 @@ using System.Linq;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 {
-    public partial class SQLLiteDBOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider, IOASISLocalStorageProvider, IOASISNETProvider, IOASISSuperStar, IDisposable,
-        NextGenSoftware.OASIS.API.Core.Helpers.IOASISAvatarNameStore
+    public partial class SQLLiteDBOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider, IOASISLocalStorageProvider, IOASISNETProvider, IOASISSuperStar, IDisposable
     {
-        public OASISResult<bool> IsAvatarNameTaken(string claim) => ((AvatarRepository)_avatarRepository).IsAvatarNameTaken(claim);
-
         private readonly DataContext _appDataContext;
 
         private readonly IAvatarDetailRepository _avatarDetailRepository;
@@ -39,7 +36,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
             _ownConnectionString = connectionString;
             _appDataContext = new DataContext(connectionString);
             _avatarDetailRepository = new AvatarDetailRepository(_appDataContext);
-            _avatarRepository = new AvatarRepository(_appDataContext, () => OASISDNA?.OASIS?.Security?.UniqueAvatarNames == true);
+            _avatarRepository = new AvatarRepository(_appDataContext);
             _holonRepository = new HolonRepository(_appDataContext,()=>IsVersionControlEnabled);
         }
 

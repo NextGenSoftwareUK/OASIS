@@ -127,3 +127,12 @@ event is logged as a warning.
 - The backfill (step 5) must skip those 5 and any other colliding name.
 - Steps 3 to 5 on dev write to the shared Atlas cluster (two indexes, the dev DNA switch, the paced backfill). They need David's own
   yes in the session that runs them, with the exact operations named. Not started.
+
+### Name claims removed: 20 December 2026 (Warp (Claude), David's decision)
+
+- David decided against the claim holons: "just check the avatar name is in use or not, first come first serve" (an avatar stored
+  twice is wasteful). `OASIS.Security.UniqueAvatarNames`, the `AvatarNameClaim` code in Core, MongoDB and SQLite, the claim tests,
+  the claim phase of the sign-up Mongo script and the error codes `AvatarNameTaken` and `AvatarNameStoreMisconfigured` are removed
+  from every copy. `StrictAvatarAvailabilityCheck` (default false) stays. The history is in git: the Core commits `3483545` and
+  `c36dc35`, and OASIS `7239592705`, `8687771744` and `81a1e13401`; reverting the removal brings the feature back.
+- Atlas steps 2 to 5 are cancelled. Nothing further is needed on Atlas. Railway `OASIS_DNA_JSON` was not read for this key: if it is set there it is now ignored; remove it at the next DNA edit.

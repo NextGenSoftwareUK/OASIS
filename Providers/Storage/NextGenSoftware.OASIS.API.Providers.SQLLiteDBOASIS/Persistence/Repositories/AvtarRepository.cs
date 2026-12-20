@@ -19,12 +19,9 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
     {
         private readonly DataContext _dbContext;
 
-        private readonly System.Func<bool> _uniqueAvatarNames;
-
-        public AvatarRepository(DataContext dbContext, System.Func<bool> uniqueAvatarNames = null)
+        public AvatarRepository(DataContext dbContext)
         {
             _dbContext = dbContext;
-            _uniqueAvatarNames = uniqueAvatarNames ?? (() => false);
         }
     }
 }
