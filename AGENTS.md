@@ -24,8 +24,18 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Mike | GPT | OPORTAL portal, breadth first |
 | Mira | GPT | Import and virtual mapping on every provider (track 4) |
 | Sandy | GPT | WEB4 CQL sandbox on every provider (track 9) |
+| Sage | GPT | WEB6 sandbox, every action on every screen end to end (track 10); signed its first claims as Nova on 15 December |
+| Lumen | GPT | STARNET store, every action on every screen end to end (track 11) |
+| Gaia | GPT | Our World app and website, every action on every screen end to end (track 12) |
+| Olly | GPT | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13) |
+| Sage | GPT | Canonical WEB6 sandbox end-to-end audit and browser CI (track 10) |
+| Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
 
 The Tech Lead (Claude) coordinates. A new agent gets a name and is added to this table.
+
+## GPT agents never stop for a blocker (David, 16 December 2026)
+
+A blocked item is never a reason to stop. Log the blocker in one line under Blockers in `Docs/WIP/Handovers/GPT/TECH_LEAD_BOARD.md` (date, name, item, what blocks it, what you moved on to) and carry on with your next item at once. Never wait for an answer, never ask David in chat, and never stop a work cycle while any unblocked item remains on your track. Only things that truly need David (his account, money, a secret, an approval) count as blockers; anything an engineer could solve, solve yourself, including fixes in other areas. Read the Instructions section of that board only when you start or resume work (when David starts you or tells you to carry on), and at most once every 2 hours during a long run; never on every reply or every turn.
 
 ## Where provider work runs: CI first, Docker only (David, 5 December 2026)
 
@@ -64,6 +74,24 @@ Disk space on David's PC is shared by every Claude session, GPT agent and subage
 - Delete downloads, archives and scratch files; run `dotnet nuget locals http-cache --clear` when disk is low.
 - Check free space (`df -h /c`) before a large build. Under 15 GB, clean up first; under 8 GB, stop building and clean up.
 - In your work log and final report, say what you cleaned up and anything you left in place and why.
+
+## Only three databases: store data in holons through the managers (RED LINE, David, 14 December 2026)
+
+**RED LINE: all data is holons.** No feature, service or agent stores data any other way: no raw MongoDB collections, no direct database clients, no side tables, not even inside the three databases. Holons and their metadata, through the managers and the Data API, support transactions, unique claims and atomic revision-checked updates (for example HolonManager.UpdateSystemRecordAsync). If a capability seems missing, find it in Core first; if it is truly missing, add it to Core properly. Never bypass holons, and never call a bypass a necessary exception.
+
+OASIS uses exactly three MongoDB databases: `OASISAPI_DEV`, `OASISAPI_STAGING` and `OASISAPI_LIVE`, one per environment, named only by `DBName` in that environment's DNA. The public WEB4 sandbox's `OASISAPI_SANDBOX` is the one approved exception. Never create another database, and never hardcode a database name in code (`GetDatabase("oasis_...")`, separate connection strings, per-feature or per-service databases). Gardens, places, OLAND, subscription accounting and the per-WEB outboxes broke this rule and are being moved back.
+
+Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on WEB4 and WEB5 and stores its data the way the rest of the code does: as holons and their metadata, saved and loaded through the existing managers (HolonManager, AvatarManager and so on) and the Data API, so HyperDrive replication, CQL, providers and permissions all apply. Before adding any storage, read how the existing managers store comparable data and follow that. Do not write a direct MongoDB client, collection or database for a feature.
+
+Any exception needs David's explicit approval with a very good reason, recorded here.
+
+## All scripts live in the OASIS repo's Scripts folder (GOLDEN RULE, David, 14 December 2026)
+
+Every script for OASIS (build, deploy, release, DNA and secret rotation, Railway, test hosts, migrations, maintenance) lives in the OASIS repo under `Scripts/`, in the subfolder for its area (for example `Scripts/DnaSync`, `Scripts/Sandbox`, `Scripts/TestHosts`). Never put scripts in OASISDocs or other docs repos, scratch or temp folders, work logs, or one-off locations. Before writing a script, look in `Scripts/` for an existing one to extend. Scripts never contain secrets: they read them from the environment, the DNA or hidden input.
+
+## Every UI is proven in a real browser on three sizes and three engines (David, 15 December 2026)
+
+Every website, portal, sandbox and app UI (OPORTAL, the WEB4, WEB6 and HoloNET sandboxes, STARNET, OChat and any other) has Playwright end-to-end tests that exercise every action on every screen against the real backend, and run in CI. Each test project runs at three sizes: desktop (1440x900), tablet (iPad) and phone (Pixel 7), on three engines: Chromium, Firefox and WebKit. Check that busy indicators and stage messages appear and buttons are disabled while an action waits. Take a screenshot of each screen at each size and engine and publish them as one review gallery (a single HTML page with a grid per screen, linked from the CI run and the work log), so a person reviews one link and never takes phone screenshots by hand. Also fail the test on layout faults a machine can see: horizontal scrolling, text or buttons cut off or overlapping, touch targets smaller than 44 px, missing busy indicators, accessibility violations (axe), and cramped spacing: fail when two interactive elements are closer than 8 px, when a button, input or card has less than 12 px of padding, when body text is under 16 px on phone, or when a line of text has a line height under 1.4. Take all spacing from one shared scale (4, 8, 12, 16, 24, 32, 48 px) defined once as design tokens, never as one-off pixel values. Keep approved screenshots as baselines (toHaveScreenshot) so an unintended visual change fails CI. Test payments, email and wallets only in the provider's test mode with test accounts; never real money. Order of work (David, 16 December 2026), breadth first: (1) every action on every screen works end to end against the real backend, on one browser and one size; (2) then general UI/UX (layout, spacing, busy indicators, accessibility); (3) then the desktop, tablet and phone sizes; (4) finally the cross-browser runs on Firefox and WebKit. Finish each stage across the whole UI before starting the next. A screen counts as fully done only after all four. Where things live, each in exactly one place with no copies: tests in the UI's own repo under tests/e2e; approved baseline screenshots beside them in tests/e2e/__screenshots__; the review gallery in the same repo at tests/e2e/gallery/, overwritten by each approved run (git history keeps earlier versions, so no dated copies) and linked from the work log, so everything for one UI lives in that UI's repo, and its row in Docs/WIP/Testing/UI_GALLERIES.md (the one index page that links every gallery) is updated with the link, date and screens done/total; CI artifacts hold only debugging output from failed runs (traces, videos, failure screenshots, axe reports), kept 30 days and never committed. Never put screenshots in chat or send them by hand. A UI without these tests is incomplete.
 
 ## Root cause only — no hacks, fallbacks, or workarounds (all code)
 
@@ -186,3 +214,14 @@ covers only `.github/workflows/mongo-atlas-smoke.yml` and `MongoAtlasSmokeTests`
 dedicated database `oasis_ci_smoke`, one run at a time, with the repository secret `ATLAS_SMOKE_MONGODB_URI`. Do not
 widen it (more reads, writes, other databases, loops or local runs against Atlas) without his approval. A run that
 reports "NOT RUN" is not a pass. After deploying a change to the Mongo path, check the deployed logs for Mongo errors.
+
+## Every UI shows what it is doing while it waits (required)
+
+Applies to every website, sandbox, portal, app and CLI.
+
+- Any action that can take more than about a second shows a busy indicator (spinner or progress bar) straight away, and disables the button so it isn't pressed twice.
+- Show a status message for each real stage, not one generic "Loading...". For example: "Waking the service...", "Starting the Holochain conductor...", "Saving...", "Loading...", "Done".
+- Drive the stages from the real state where possible (a status endpoint or progress events), not timers that guess.
+- Where a first call can be slow (a sleeping service, a cold conductor or engine), say so up front with the expected wait and why.
+- A long wait never fails silently: show elapsed time, keep the client timeout longer than the real worst case, and on failure show a clear error with a retry.
+- New UI ships with this in the same piece of work. Existing UI without it is a defect: fix it.

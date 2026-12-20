@@ -2,6 +2,7 @@ using System;
 using System.Security.Cryptography;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using StackExchange.Redis;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
 {
@@ -18,16 +19,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
     ///     "NonceTtlSeconds": 300
     ///   }
     /// </summary>
-    public sealed class RedisDIDChallengeStore : IDIDChallengeStore
+    public sealed class RedisDIDChallengeStore : IDIDChallengeStore, IDisposable
     {
-        private readonly IDatabase _db;
+        private readonly IdleAwareRedis _connection;
         private readonly string _keyPrefix;
         private readonly int _ttlSeconds;
 
         public RedisDIDChallengeStore(string connectionString, string keyPrefix = "oasis:did:challenge:", int ttlSeconds = DIDChallengeStore.NonceTtlSeconds)
         {
-            var muxer   = ConnectionMultiplexer.Connect(connectionString);
-            _db         = muxer.GetDatabase();
+            _connection = new IdleAwareRedis(ConfigurationOptions.Parse(connectionString));
             _keyPrefix  = keyPrefix;
             _ttlSeconds = ttlSeconds;
         }
@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
         public string Issue(string did)
         {
             var nonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-            _db.StringSet(Key(did), nonce, TimeSpan.FromSeconds(_ttlSeconds));
+            Database().StringSet(Key(did), nonce, TimeSpan.FromSeconds(_ttlSeconds));
             return nonce;
         }
 
@@ -52,9 +52,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
                 end
                 return 0";
 
-            var result = (long)_db.ScriptEvaluate(lua, new RedisKey[] { key }, new RedisValue[] { nonce });
+            var result = (long)Database().ScriptEvaluate(lua, new RedisKey[] { key }, new RedisValue[] { nonce });
             return result == 1;
         }
+
+        private IDatabase Database() => _connection.GetConnectionAsync().GetAwaiter().GetResult().GetDatabase();
+
+        public void Dispose() => _connection.Dispose();
 
         private string Key(string did) => _keyPrefix + did;
     }

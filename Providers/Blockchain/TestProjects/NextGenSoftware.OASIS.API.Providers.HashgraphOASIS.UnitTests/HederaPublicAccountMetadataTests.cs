@@ -113,12 +113,12 @@ public sealed class HederaPublicAccountMetadataTests
         Assert.ThrowsException<ArgumentException>(() => HederaPublicAccountMetadataSource.FromJson("{\"round\":123}"));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeHederaPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_HEDERA_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = HederaPublicAccountMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);
