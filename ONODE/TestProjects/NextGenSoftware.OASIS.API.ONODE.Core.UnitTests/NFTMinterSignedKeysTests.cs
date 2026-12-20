@@ -77,6 +77,31 @@ public sealed class NFTMinterSignedKeysTests : IDisposable
     }
 
     [Fact]
+    public async Task KeysAreDroppedWhenTheProviderThrows()
+    {
+        var caller = Guid.NewGuid();
+        AddWallet(caller, "0xaaaa000000000000000000000000000000000006", "caller-proven-key");
+        OASISRequestContext.CurrentAvatarId = caller;
+        var request = new MintWeb3NFTRequest { MintedByAvatarId = caller, NumberToMint = 3, Amount = 3 };
+        IReadOnlyList<string>? held = null;
+        string[]? seen = null;
+        var provider = MinterSigned(r =>
+        {
+            held = r.SigningPrivateKeys;
+            seen = r.SigningPrivateKeys?.ToArray();
+            throw new InvalidOperationException("chain unavailable");
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Submit(provider.Object, request));
+
+        Assert.Equal(new[] { "caller-proven-key" }, seen);
+        Assert.Null(request.SigningPrivateKeys);
+        Assert.Empty(held!);
+        Assert.Equal(3, request.NumberToMint);
+        Assert.Equal(3m, request.Amount);
+    }
+
+    [Fact]
     public async Task MintForAnotherAvatarIsRefusedBeforeTheProvider()
     {
         var minter = Guid.NewGuid();
