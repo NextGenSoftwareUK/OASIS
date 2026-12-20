@@ -47,3 +47,8 @@ Done: Core gaps, usage outbox, billing ledger (all Services/Subscription partial
 Open (red line, same DBName but own raw collections): Mfa/MongoMfaStore, AccessLog/MongoAccessLogStore (TTL needs a purge pass), Purge/MongoHolonPurgeStore, Seal/HolonSealPolicy. Core submodule Tests/SubscriptionUsage still pass a database name to MongoUsageOutboxStores. Before prod: drain old outbox operations, confirm no live Stripe objects under the old ledger scope.
 Progress: 7/9 (remaining: the four raw stores; CI green on replica-set tests).
 CI: pushed 20 Dec for the replica-set native tests (first real run).
+
+## State 20 Dec 2026 (security-state stores)
+Done: Mfa, AccessLog, Purge and Seal stores are on holons (ledger kinds, bounded retention passes instead of TTL indexes, replica-set tests added to the our-world-holons-native workflow). Core SubscriptionUsage tests no longer pass a database name (Core chore/three-databases 078ddd7, gitlink and manifest updated). Red-line raw collections left in these stores: 0/4.
+Open: CI green on the replica-set tests (first run); provider test files still call `MongoUsageOutboxStores.Create(connection, database, service)` with a throwaway test database; drain old outbox operations and confirm no live Stripe objects under the old ledger scope before prod.
+Progress: 9/9 conversions done in code; CI verification pending.
