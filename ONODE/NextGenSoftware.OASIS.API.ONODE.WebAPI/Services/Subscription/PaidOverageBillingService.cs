@@ -8,7 +8,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 public sealed class PaidOverageBillingService(IPaidOverageStatementStore store,IPaidOverageGateway gateway,ILogger<PaidOverageBillingService> logger,TimeProvider clock=null)
 {
-    public async Task<PaidOverageStatement> CollectAsync(PaidOverageStatement statement,CancellationToken token)
+    public async Task<PaidOverageStatement> CollectAsync(PaidOverageStatement statement,CancellationToken token,bool retryPayment=false)
     {
         if(statement==null)return null;
         string owner=Guid.NewGuid().ToString("D");
@@ -16,7 +16,7 @@ public sealed class PaidOverageBillingService(IPaidOverageStatementStore store,I
         if(claimed==null)return await store.GetStatementAsync(statement.Id,token);
         try
         {
-            var result=await gateway.CollectAsync(claimed,id=>store.AttachInvoiceAsync(claimed.Id,owner,id,token),token);
+            var result=await gateway.CollectAsync(claimed,id=>store.AttachInvoiceAsync(claimed.Id,owner,id,token),token,retryPayment);
             await store.RecordInvoiceAsync(claimed.Id,owner,result,null,null,token);
         }
         catch(Exception ex)
