@@ -158,7 +158,8 @@ jobs:
             fi
             # The public-network tests need a retained source catalogue, so they are not part of this offline run.
             # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
-            filter=(--filter "TestCategory!=NativeEngineFixture")
+            # Tests in the Live category read public explorers and APIs over the internet, so they stay out of this run too.
+            filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=Live")
             [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
