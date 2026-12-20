@@ -36,6 +36,39 @@ def create_temporary_organization():
     return token
 
 
+# https://motherduck.com/docs/sql-reference/rest-api/tokens-create-short-lived/
+def mint_read_scaling_token(owner_token):
+    request = Request(
+        'https://api.motherduck.com/v1/tokens/short-lived',
+        data=json.dumps({'token_type': 'read_scaling'}).encode('utf-8'),
+        headers={'Authorization': 'Bearer ' + owner_token,
+                 'Content-Type': 'application/json', 'Accept': 'application/json'},
+        method='POST')
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=25) as response:
+            raw = response.read(65537)
+            if response.status != 200 or len(raw) > 65536:
+                raise RuntimeError('MotherDuck short-lived read token response was invalid.')
+        payload = json.loads(raw)
+        reader = payload['token']
+    except (OSError, KeyError, ValueError, TypeError) as error:
+        raise RuntimeError('MotherDuck could not issue the short-lived read-scaling token (' +
+                           type(error).__name__ + ').') from None
+    if not isinstance(reader, str) or not re.fullmatch(r'[A-Za-z0-9._~-]{16,4096}', reader) or reader == owner_token:
+        raise RuntimeError('MotherDuck did not issue a distinct read-scaling token.')
+    return reader
+
+
+def approved_database():
+    root = Path(__file__).resolve().parents[2]
+    dna_path = root / 'OASIS Architecture' / 'NextGenSoftware.OASIS.API.DNA' / 'OASIS_DNA.Development.json'
+    with dna_path.open(encoding='utf-8-sig') as source:
+        name = json.load(source)['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
+    if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', name):
+        raise RuntimeError('The Development DNA database name is missing or invalid.')
+    return name
+
+
 def connect(psql, token):
     # This credential belongs only to the new temporary organization. Keep it out
     # of arguments, source files, GitHub environment files and the receipt.
@@ -47,12 +80,17 @@ def connect(psql, token):
         'PGPASSWORD': token,
     }
 
-    def sql(operation, database, statement):
+    def sql(operation, database, statement, *, expect_read_only_rejection=False):
         result = subprocess.run(
             [psql, '-X', '-qAt', '-w', '-v', 'ON_ERROR_STOP=1', '-h', HOST, '-p', '5432',
              '-U', 'postgres', '-d', database],
             input=statement, env=environment, text=True, capture_output=True, timeout=45,
         )
+        if expect_read_only_rejection:
+            if not result.returncode or not re.search(r'(?i)read.only|read.scaling|permission denied|not allowed to write|cannot.*write',
+                                                       result.stderr):
+                raise RuntimeError('The scoped MotherDuck reader did not explicitly reject the write.')
+            return ''
         if result.returncode:
             raise RuntimeError(f'MotherDuck {operation} failed (psql exit {result.returncode}).')
         return result.stdout.strip()
@@ -71,16 +109,21 @@ def qualify(psql):
         }, separators=(',', ':'))))
     values = ','.join(f"('{identifier}','{document}')" for identifier, document in records)
 
-    database = 'oasis_sandy_track9_' + uuid4().hex
-    sql = connect(psql, create_temporary_organization())
+    database = approved_database()
+    owner_token = create_temporary_organization()
+    sql = connect(psql, owner_token)
+    if sql('check the newly provisioned organization', 'my_db',
+           f"SELECT count(*) FROM duckdb_databases() WHERE lower(database_name) = lower('{database}');") != '0':
+        raise RuntimeError('The approved database already exists in the temporary organization.')
+    sql('create approved owned database', 'my_db', f'CREATE DATABASE "{database}";')
     try:
-        sql('create owned database', 'my_db', f'CREATE DATABASE {database};')
         sql('seed reviewed catalogue', database, f'''
             CREATE TABLE oasis_holons (id VARCHAR PRIMARY KEY, doc VARCHAR NOT NULL);
             INSERT INTO oasis_holons VALUES {values};
         ''')
+        reader = connect(psql, mint_read_scaling_token(owner_token))
         escaped_keys = ','.join(f"'{identifier}'" for identifier in identifiers)
-        actual = sql('read exact catalogue from a new connection', database, f'''
+        actual = reader('read exact catalogue from a new connection', database, f'''
             SELECT json_object('id', id, 'doc', doc)
             FROM oasis_holons WHERE id IN ({escaped_keys}) ORDER BY id;
         ''')
@@ -88,18 +131,23 @@ def qualify(psql):
         if observed != sorted(records):
             raise RuntimeError('MotherDuck did not return the three exact reviewed rows.')
         missing = str(uuid4())
-        if sql('verify a missing key', database,
+        if reader('verify a missing key', database,
                f"SELECT count(*) FROM oasis_holons WHERE id = '{missing}';") != '0':
             raise RuntimeError('MotherDuck returned a row for an absent key.')
+        reader('deny an insert with the scoped reader', database,
+               f"INSERT INTO oasis_holons VALUES ('{missing}', '{{}}');", expect_read_only_rejection=True)
+        if reader('confirm denied write did not insert a row', database,
+                  f"SELECT count(*) FROM oasis_holons WHERE id = '{missing}';") != '0':
+            raise RuntimeError('The scoped MotherDuck reader changed the teaching database.')
     finally:
-        sql('drop the owned database', 'my_db', f'DROP DATABASE IF EXISTS {database};')
+        sql('drop the owned database', 'my_db', f'DROP DATABASE IF EXISTS "{database}";')
         remaining = sql('verify owned database cleanup', 'my_db',
-                        f"SELECT count(*) FROM duckdb_databases() WHERE database_name = '{database}';")
+                        f"SELECT count(*) FROM duckdb_databases() WHERE lower(database_name) = lower('{database}');")
         if remaining != '0':
             raise RuntimeError('The temporary MotherDuck test database is still present.')
 
     return {'engine': 'MotherDuck Lite', 'transport': 'Postgres endpoint with verified TLS',
-            'exactManagedRows': 3, 'absentKeyRows': 0, 'ownedDatabaseRemoved': True}
+            'exactManagedRows': 3, 'absentKeyRows': 0, 'readScalingWriteRejected': True, 'ownedDatabaseRemoved': True}
 
 
 def main():
