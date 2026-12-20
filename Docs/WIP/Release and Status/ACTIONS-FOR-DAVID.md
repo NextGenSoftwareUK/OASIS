@@ -8,7 +8,7 @@ The Track 9 checklist lists the exact prerequisite and links to the owner action
 
 ## OPORTAL — Hosted WEB6 pricing publication diagnostics
 
-**David action complete, 13 December 2026.** Railway access is working and David approved the bounded dev Atlas catalogue publish. WEB6 validated the candidate, then Atlas returned Mongo command code 8000 during write observation. Refresh confirmed the original catalogue stayed active. Mike (GPT) is qualifying the command-name diagnostic before rollout. [OPORTAL receipt](../OPORTAL/Evidence/OPORTAL_HOSTED_WEB6_PRICING_PUBLICATION_GATE_2026-12-06.md)
+**Closed, 20 December 2026, Mike (GPT).** The Atlas-compatible WEB6 namespace repair is deployed; one hosted publication and independent active-version readback passed with all prior model entries and pricing preserved. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FUNCTIONAL_BREADTH_2026-12-20.md).
 
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
@@ -2528,7 +2528,7 @@ Decision needed: is lumina-j5-bootstrap MIT (then add an MIT `LICENSE` file to t
 
 ## OPORTAL Founder activation and resend fixture
 
-20 December 2026, Mike (GPT). **Service credential binding complete.** A dedicated development WEB4 Wizard was created and independently authenticated. The four TEST settings were updated solely in the dedicated Founders dev Vercel project, whose only domains are dev domains. The exact dev revision was redeployed READY. Activation, email and durable expired-link resend remain engineering work. [Dev deployment](https://vercel.com/oasis-team/nft-founders-landing-page-dev/dpl_6hcR4dri7m6fRtx1K4nFtuDW4V7p).
+20 December 2026, Mike (GPT). **Service credential binding complete.** A dedicated development WEB4 Wizard was created and independently authenticated. The four TEST settings were updated solely in the dedicated Founders dev Vercel project, whose only domains are dev domains. The exact dev revision was redeployed READY. Activation, email and durable expired-link resend remain engineering work. [Dev deployment](https://vercel.com/oasis-team/nft-founders-landing-page-dev/dpl_6hcR4dri7m6fRtx1K4nFtuDW4V7p). Dev owner mail is now routed only to the Resend simulated-delivery sink. The new paid test order is in mint_unknown after a deterministic missing buyer-wallet link refusal; no finalized wallet activity was found. A dev admin must authorize retry of that exact order after the existing wallet-link repair deploys and its mint lock expires. The current admin credential is a non-readable Vercel Secret; Mike has preserved the paid order.
 
 ## OPORTAL Settings password-reset email fixture
 
