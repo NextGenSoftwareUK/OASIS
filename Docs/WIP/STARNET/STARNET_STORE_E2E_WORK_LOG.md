@@ -477,3 +477,9 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Messaging push · [Chrome CI 50601124279](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601124279) dispatched exact 60b8eaf with a disposable persistent branded Chrome profile. Registration, real notification delivery, removal, and sign-out cleanup remain required.
 
 - 2026-12-20 — Messaging push · [Chrome CI 50601124279](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50601124279) passed the dedicated persistent-profile desktop case, including native registration, actual FCM service-worker delivery, WEB4 ownership and removal, and explicit sign-out cleanup. The runner required nonzero real-provider relay traffic.
+
+- 2026-12-20 — Catalogue lists · In the [desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) re-audit, pagination was only exercised for Holons. STARNET d3e91c7 extends owned and public paging, sort, exact card identity and cleanup to all 21 catalogue types. Discovery now reports 138 desktop cases.
+
+- 2026-12-20 — Desktop functional screen coverage · STARNET 1af9f72 maps 78 registered screens to their actual cases and external provider gates. Applying the current comprehensive mapping to [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) yields 24/78 desktop groups with every mapped prerequisite present and passing in that report. This is historical functional evidence; approved screens remain 0/78.
+
+- 2026-12-20 — Signup · Dedicated Resend simulated delivery workflow is implemented in STARNET 1366ea4 and OASIS cacffa34. All seven local runner/relay checks passed, and the provider-readback test requires real WEB4 token redemption. The protected test-account secret remains absent; no email was sent.
