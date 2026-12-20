@@ -79,7 +79,7 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'ddd71be1685094b95c29eb94a5066a524f457fcf' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '850c745d2327b0a3c38d36d8354c4975fc3de090' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
@@ -323,6 +323,7 @@ jobs:
           GIT_CONFIG_VALUE_1: always
         run: |
           npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
+          node --test tests/e2e/functional-progress.check.cjs
           # Playwright installs its Linux dependencies from Ubuntu. Keep an unavailable
           # unrelated Microsoft SDK repository from aborting Ubuntu's package index refresh.
           source_backup="$(mktemp -d "$RUNNER_TEMP/starnet-apt.XXXXXX")"
