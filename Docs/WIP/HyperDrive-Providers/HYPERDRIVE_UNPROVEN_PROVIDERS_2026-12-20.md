@@ -90,3 +90,9 @@ Read the SaveHolon override in each provider's source. Method: open the file, re
 | BiconomyOASIS, PimlicoOASIS | one-line overrides (expression-bodied); not yet read to the end | read the line to see whether it refuses or delegates |
 
 Still to read: the other Network rows, then Social, Identity, Blockchain, Maps and Other.
+
+Second pass (20 December 2026, Warp (Claude), source read, nothing run):
+
+- ActivityPubOASIS: `SaveHolonAsync` returns `RejectPrivateRecordStorage`: write-refuser (see `ACTIVITYPUB_PROVIDER_IMPLEMENTATION_AUDIT.md`).
+- BiconomyOASIS, PimlicoOASIS, EASOASIS, XMTPOASIS, ZeroDevOASIS: `SaveHolonAsync` is `_evm != null ? _evm.SaveHolonAsync(...) : NoRecordStore<IHolon>()`, so each stores through an inner EVM provider when one is configured and otherwise refuses. Prove them through the EVM peer path; without an EVM peer they are write-refusers.
+- Still unread: DuneAnalytics, GitcoinPassport, LayerZero, Livepeer, MoralisStreams, Nansen, Pinata, Polybase, Privy, PushProtocol, ReclaimProtocol (no SaveHolon override), Reservoir, SuiZkLogin, Tenderly, Waku, ZkSyncSSO, then Social, Identity, Blockchain, Maps and Other. A quick one-line extraction picked up the wrong method for several, so read each file by hand.
