@@ -109,6 +109,12 @@ public partial class MongoDBOASIS
                             : "unknown";
                         diagnostic = $"Mongo conditional native admission failed at {phase}: {cause.GetType().Name}, server code {command.Code}, command {commandName}.";
                     }
+                    // OASIS's own validators (ArgumentException) describe the rejected input and carry no
+                    // connection or command data, so their text is safe to show. Driver and server
+                    // exceptions are summarised by type and code only.
+                    if (cause is ArgumentException argument && !string.IsNullOrWhiteSpace(argument.Message))
+                        diagnostic += " " + argument.Message;
+                    result.Message = diagnostic;
                     try { LoggingManager.Log(diagnostic, LogType.Error); }
                     catch { /* A logging failure must preserve the native write outcome. */ }
                 }
