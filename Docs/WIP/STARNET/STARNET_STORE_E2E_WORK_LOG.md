@@ -2,6 +2,8 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+- 2026-12-20 — Runtime transfers · Dev Chromium verified WEB4 renewal ten seconds before simulated expiry, matching avatar and bearer on STAR ZIP download. 82c41d6 passed TypeScript and 38 unit tests. Newer-version HTTP 400 in [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) still needs isolated replay.
+
 - 2026-12-20 — Inventory · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), reproduced draft loss when opening Templates after a 401. Dev Chromium verified 35510cc restores name and description once, Templates stays blank, no successful write. TypeScript and 36 unit tests passed.
 - 2026-12-20 — Plans · Dev Chromium verified four anonymous choices, return after sign-in, disabled current plan, Contact Support and Back without writes. e5be886 verified one catalogue GET and retry after interruption with busy status and no premature choices. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) needs sandbox configuration.
 
