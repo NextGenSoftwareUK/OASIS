@@ -103,3 +103,11 @@ Third pass, rest of the Network rows (20 December 2026, Warp (Claude), source re
 - Store through EVM or refuse: ZkSyncSSOOASIS (same pattern as Biconomy and the others above).
 - Real remote writes, so each needs a hosted account and is a candidate for a peer test or a documented hosted-only exclusion: DuneAnalyticsOASIS (creates a saved query), GitcoinPassportOASIS (triggers a re-score, not a holon store), LivepeerOASIS (creates streams or assets), MoralisStreamsOASIS (creates or updates a stream), ReservoirOASIS (token-keyed write), TenderlyOASIS (creates a simulation or object), WakuOASIS (publishes a message). None of these is a general holon store; the honest classification is "action API", to be excluded with a citation unless a round trip can be proved.
 - Not read in full: PinataOASIS (no override found in the main file; check its partial files), ReclaimProtocolOASIS (no SaveHolon override).
+
+Fourth pass, Social, Identity, Maps and Other (20 December 2026, Warp (Claude), source read, nothing run):
+
+- Write-refusers (error from SaveHolon, message names the reason): LensV2OASIS (writes need a Lens auth token), ENSOffchainOASIS (read-only name resolver), TheSandboxOASIS (LAND ownership is on-chain; writes not supported). Exclude with the code message as the reason.
+- Store through an inner EVM provider or refuse: LitProtocolOASIS, StoryProtocolOASIS, PolygonIDOASIS, OrionProtocolOASIS. Prove through the EVM peer path.
+- Remote action APIs needing hosted accounts: DiscordOASIS, TheGraphOASIS, WorldIDOASIS, PrivyServerWalletsOASIS, ReadyPlayerMeOASIS (each does a real HTTP call in SaveHolon). Not general holon stores: exclude with a citation unless a round trip can be proved. LensOASIS delegates to its own async save (read that body next).
+- No SaveHolon override at all (they inherit the base refusal): ProofOfHumanityOASIS, SelfProtocolOASIS, zkPassOASIS, GOMapOASIS, GoogleMapsOASIS, HEREMapsOASIS, MapboxOASIS, NianticLightshipOASIS, WRLD3DOASIS, CargoOASIS, IntelOpenVINOOASIS. Exclude as non-storage, citing that the provider has no write path in source.
+- Still to do: the Blockchain rows, and then turn these findings into matrix exclusions or CI peer tests row by row.
