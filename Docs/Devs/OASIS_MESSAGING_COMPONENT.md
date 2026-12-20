@@ -105,7 +105,7 @@ gRPC and GraphQL stay limited to Wizard accounts, and the messaging operations o
 `GetConversation`/`conversation`, `GetNotifications`/`notifications`, `MarkMessagesAsRead`/`markMessagesAsRead` and
 `MarkNotificationsAsRead`/`markNotificationsAsRead` have no avatar field or
 argument (the old gRPC field number 1 and the name `avatar_id` are reserved). A Wizard cannot read, mark or publish for
-another avatar; there is no admin path for it. Only `GetDeviceKeys`/`deviceKeys` still names an avatar: it returns
+another avatar; there is no admin path for it. The chat operations follow the same rule: `GetActiveChatSessions`, `GetChatStats` and `EndChatSession` (and their GraphQL forms) have no avatar field or argument (gRPC field numbers and names reserved), `GetChatHistory` and `StartChatSession` check the caller is a participant (the caller is always first in a new session), as REST does. Only `GetDeviceKeys`/`deviceKeys` still names an avatar: it returns
 that avatar's public keys, as `GET device-keys/{avatarId}` does.
 
 **Envelope.** `oasis-e2e:v1:` + base64 JSON `{ s, e, iv, ct, k: [{ d, iv, k }] }`. A random AES-256-GCM key encrypts

@@ -997,7 +997,7 @@ Uploads or replaces an avatar portrait. Provide at least one of `avatarId`, `use
 ## WEB4 — Chat tools
 
 #### `web4_chat_start_session`
-Creates a new chat session. `participantIdsJson` is a JSON array of GUID strings.
+Creates a new chat session with the calling avatar as its first participant. `participantIdsJson` is a JSON array of GUID strings for the other participants.
 **Parameters:** `participantIdsJson` (string), `sessionName` (string, optional)
 **Returns:** Session id.
 
@@ -1016,14 +1016,14 @@ Retrieves paginated message history for a chat session.
 ---
 
 #### `web4_chat_get_active_sessions`
-Lists all active chat sessions for an avatar.
-**Parameters:** `avatarId` (string, GUID)
+Lists the calling avatar's active chat sessions. There is no avatar argument.
+**Parameters:** none
 
 ---
 
 #### `web4_chat_end_session`
-Ends and closes a chat session.
-**Parameters:** `sessionId` (string), `endedByAvatarId` (string, GUID)
+Ends and closes a chat session as the calling avatar, who must be a participant.
+**Parameters:** `sessionId` (string)
 
 ---
 

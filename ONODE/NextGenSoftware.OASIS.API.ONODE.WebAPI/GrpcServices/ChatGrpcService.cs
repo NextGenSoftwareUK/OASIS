@@ -17,8 +17,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId, out var avatarId))
-                    return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                var avatarId = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
                 var result = await ChatManager.Instance.GetActiveSessionsAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -31,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                var result = await ChatManager.Instance.GetChatHistoryAsync(request.SessionId, request.Limit, request.Offset);
+                var result = await ChatManager.Instance.GetChatHistoryAsync(request.SessionId, Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()), request.Limit, request.Offset);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
                     : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
@@ -43,8 +42,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId, out var avatarId))
-                    return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                var avatarId = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
                 var result = await ChatManager.Instance.GetChatStatsAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -61,6 +59,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 foreach (var idStr in request.ParticipantIds)
                     if (Guid.TryParse(idStr, out var g)) participantIds.Add(g);
                 var sessionName = string.IsNullOrWhiteSpace(request.SessionName) ? null : request.SessionName;
+                var caller = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
+                if (!Helpers.ChatParticipants.TryPutCallerFirst(participantIds, caller))
+                    return new StringResponse { IsError = true, Message = Helpers.ChatParticipants.NotAParticipantMessage };
                 var result = await ChatManager.Instance.StartNewChatSessionAsync(participantIds, sessionName);
                 return result.IsError
                     ? new StringResponse { IsError = true, Message = result.Message }
@@ -85,9 +86,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                if (!Guid.TryParse(request.EndedById, out var endedById))
-                    return new OASISGrpcResponse { IsError = true, Message = "Invalid ended-by ID." };
-                var result = await ChatManager.Instance.EndChatSessionAsync(request.SessionId, endedById);
+                var result = await ChatManager.Instance.EndChatSessionAsync(request.SessionId, Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()));
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }
             catch (Exception ex) { return new OASISGrpcResponse { IsError = true, Message = ex.Message }; }

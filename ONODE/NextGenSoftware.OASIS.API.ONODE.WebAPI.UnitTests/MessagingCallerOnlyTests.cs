@@ -42,6 +42,71 @@ public class MessagingCallerOnlyTests
         Assert.DoesNotContain(descriptor.Fields.InDeclarationOrder(), f => f.Name.Contains("avatar_id") && f.Name != "other_avatar_id");
     }
 
+    [Theory]
+    [InlineData(typeof(GetActiveChatSessionsRequest), "avatar_id", 1)]
+    [InlineData(typeof(GetChatStatsRequest), "avatar_id", 1)]
+    [InlineData(typeof(EndChatSessionRequest), "ended_by_id", 2)]
+    public void GrpcChatRequestsHaveNoActingAvatarField(Type request, string name, int number)
+    {
+        var descriptor = (Google.Protobuf.Reflection.MessageDescriptor)request.GetProperty("Descriptor")!.GetValue(null)!;
+
+        Assert.Null(descriptor.FindFieldByName(name));
+        Assert.Null(descriptor.FindFieldByNumber(number));
+    }
+
+    [Fact]
+    public async Task GrpcChatCallsWithoutAnAuthenticatedAvatarAreRefused_WhateverTheRequestHolds()
+    {
+        var service = new ChatGrpcService();
+        var anonymous = new TestCallContext("/oasis.web4.ChatService/X", new DefaultHttpContext());
+
+        var calls = new (bool IsError, string Message)[]
+        {
+            Pair(await service.GetActiveChatSessions(new GetActiveChatSessionsRequest(), anonymous)),
+            Pair(await service.GetChatHistory(new GetChatHistoryRequest { SessionId = "s" }, anonymous)),
+            Pair(await service.GetChatStats(new GetChatStatsRequest(), anonymous)),
+            Pair(await service.StartChatSession(new StartChatSessionRequest { ParticipantIds = { Guid.NewGuid().ToString() } }, anonymous)),
+            Pair(await service.EndChatSession(new EndChatSessionRequest { SessionId = "s" }, anonymous)),
+        };
+
+        Assert.All(calls, c =>
+        {
+            Assert.True(c.IsError);
+            Assert.Contains("authenticated request avatar", c.Message, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    private static (bool, string) Pair(JsonResponse r) => (r.IsError, r.Message);
+    private static (bool, string) Pair(StringResponse r) => (r.IsError, r.Message);
+    private static (bool, string) Pair(OASISGrpcResponse r) => (r.IsError, r.Message);
+
+    [Fact]
+    public async Task GrpcStartChatSession_RefusesASessionTheCallerIsNotIn()
+    {
+        var http = new DefaultHttpContext();
+        http.Items["Avatar"] = new global::NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(AvatarType.Wizard) };
+
+        var response = await new ChatGrpcService().StartChatSession(
+            new StartChatSessionRequest { ParticipantIds = { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() } },
+            new TestCallContext("/oasis.web4.ChatService/StartChatSession", http));
+
+        Assert.True(response.IsError);
+        Assert.Contains("must be a participant", response.Message);
+    }
+
+    [Fact]
+    public void ChatParticipants_PutTheCallerFirstAndRefuseASessionWithoutThem()
+    {
+        var caller = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var ids = new List<Guid> { other, caller };
+
+        Assert.True(NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.ChatParticipants.TryPutCallerFirst(ids, caller));
+        Assert.Equal(new[] { caller, other }, ids);
+        Assert.False(NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.ChatParticipants.TryPutCallerFirst(new List<Guid> { other }, caller));
+        Assert.False(NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers.ChatParticipants.TryPutCallerFirst(null!, caller));
+    }
+
     [Fact]
     public void GrpcDeviceKeyLookupStillNamesTheAvatarWhoseKeysAreWanted()
     {
@@ -88,11 +153,12 @@ public class MessagingCallerOnlyTests
         http.Items["Avatar"] = new global::NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(type) };
         var interceptor = new OASISGrpcAuthorizationInterceptor();
 
-        foreach (var method in GrpcMethods)
+        var chat = new[] { "ChatService/GetActiveChatSessions", "ChatService/GetChatHistory", "ChatService/GetChatStats", "ChatService/StartChatSession", "ChatService/EndChatSession" };
+        foreach (var method in GrpcMethods.Select(m => "MessagingService/" + m).Concat(chat))
         {
             var reached = false;
             var refused = await Assert.ThrowsAsync<RpcException>(() => interceptor.UnaryServerHandler<object, object>(
-                new object(), new TestCallContext("/oasis.web4.MessagingService/" + method, http),
+                new object(), new TestCallContext("/oasis.web4." + method, http),
                 (_, _) => { reached = true; return Task.FromResult(new object()); }));
             Assert.Equal(StatusCode.PermissionDenied, refused.StatusCode);
             Assert.False(reached, method);
@@ -128,6 +194,11 @@ public class MessagingCallerOnlyTests
         Assert.Equal(new[] { "limit", "offset" }, Args(schema.QueryType, "notifications"));
         Assert.Equal(new[] { "limit", "offset", "otherAvatarId" }, Args(schema.QueryType, "conversation"));
         Assert.Equal(new[] { "avatarId" }, Args(schema.QueryType, "deviceKeys"));
+        Assert.Empty(Args(schema.QueryType, "activeChatSessions"));
+        Assert.Empty(Args(schema.QueryType, "chatStats"));
+        Assert.Equal(new[] { "limit", "offset", "sessionId" }, Args(schema.QueryType, "chatHistory"));
+        Assert.Equal(new[] { "sessionId" }, Args(schema.MutationType!, "endChatSession"));
+        Assert.Equal(new[] { "participantIds", "sessionName" }, Args(schema.MutationType!, "startChatSession"));
     }
 
     [Theory]
@@ -138,9 +209,13 @@ public class MessagingCallerOnlyTests
     [InlineData("GetMessages")]
     [InlineData("GetNotifications")]
     [InlineData("GetConversation")]
+    [InlineData("GetActiveSessions")]
+    [InlineData("EndChatSession")]
+    [InlineData("GetChatHistory")]
+    [InlineData("StartNewChatSession")]
     public void RestActionsTakeTheCallerFromTheTokenAndHaveNoAvatarParameter(string action)
     {
-        var methods = typeof(MessagingController).GetMethods().Where(m => m.Name == action).ToList();
+        var methods = typeof(MessagingController).GetMethods().Concat(typeof(ChatController).GetMethods()).Where(m => m.Name == action).ToList();
 
         Assert.NotEmpty(methods);
         Assert.All(methods, m => Assert.DoesNotContain(m.GetParameters(),

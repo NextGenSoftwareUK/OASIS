@@ -141,8 +141,11 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   already caller-bound (checked by a test). There is no admin path: a Wizard acting for another avatar is refused by there
   being no way to say it. `GetDeviceKeys` keeps its avatar argument (it returns public keys of the named avatar, as REST does).
 - SDK, OChat and OPORTAL-JS call REST only and pass no avatar id to these operations: no change.
-- Open: chat session operations on gRPC, GraphQL and MCP (`web4_chat_get_active_sessions`, `web4_chat_end_session`) still
-  take an avatar id; the stored-record seed and the older `conversationInvite` records can go once every avatar has an
+- Chat sessions (follow-up in the same batch): gRPC `GetActiveChatSessions`, `GetChatStats` and `EndChatSession` lost their
+  avatar fields (reserved), the GraphQL fields lost their arguments, MCP `web4_chat_get_active_sessions` and
+  `web4_chat_end_session` lost theirs; gRPC and GraphQL chat history now check the caller is a participant (they read any
+  session before); new sessions on gRPC, GraphQL and MCP must include the caller, who is placed first, as on REST.
+- Open: the stored-record seed and the older `conversationInvite` records can go once every avatar has an
   allowance record.
 
 ### 2026-12-09 (OChat batch 3: push to a closed app)

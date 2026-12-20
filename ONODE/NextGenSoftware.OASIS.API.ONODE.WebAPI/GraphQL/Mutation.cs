@@ -323,8 +323,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Chat ──────────────────────────────────────────────────────────────────
 
-        public async Task<string?> StartChatSession(List<Guid> participantIds, string? sessionName = null)
+        /// <summary>Starts a session the authenticated caller takes part in (as its first participant).</summary>
+        public async Task<string?> StartChatSession(List<Guid> participantIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, string? sessionName = null)
         {
+            if (!Helpers.ChatParticipants.TryPutCallerFirst(participantIds, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext)))
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(Helpers.ChatParticipants.NotAParticipantMessage).SetCode("CHAT_SESSION_FORBIDDEN").Build());
             var result = await ChatManager.Instance.StartNewChatSessionAsync(participantIds, sessionName);
             return result.IsError ? null : result.Result;
         }
@@ -336,9 +339,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<bool> EndChatSession(string sessionId, Guid endedById)
+        /// <summary>Ends a session as the authenticated caller.</summary>
+        public async Task<bool> EndChatSession(string sessionId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.EndChatSessionAsync(sessionId, endedById);
+            var result = await ChatManager.Instance.EndChatSessionAsync(sessionId, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             return !result.IsError;
         }
 
