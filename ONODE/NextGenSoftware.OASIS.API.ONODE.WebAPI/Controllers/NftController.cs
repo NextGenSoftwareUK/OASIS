@@ -673,6 +673,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest mintRequest = new API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest()
             {
                 MintedByAvatarId = AvatarId,
+                CollectionPublicKey = request.CollectionPublicKey,
                 Title = request.Title,
                 Description = request.Description,
                 Image = request.Image,

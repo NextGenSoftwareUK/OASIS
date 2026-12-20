@@ -23,7 +23,7 @@ public class EthereumMintOutcomeControlledTests
     [DataTestMethod,
         DataRow("ack-loss","mint"), DataRow("receipt-loss","mint"), DataRow("foreign-receipt","mint"), DataRow("no-op","mint"),
         DataRow("success","mint"), DataRow("reverted","mint"), DataRow("missing-status","mint"), DataRow("reverted-unmined","mint"),
-        DataRow("success-zero","mint"), DataRow("success-max","mint"),
+        DataRow("success-zero","mint"), DataRow("success-max","mint"), DataRow("success-erc1155","mint"),
         DataRow("ack-loss","send"), DataRow("receipt-loss","send"), DataRow("foreign-receipt","send"), DataRow("no-op","send"),
         DataRow("success","send"), DataRow("reverted","send"), DataRow("missing-status","send"), DataRow("reverted-unmined","send"),
         DataRow("ack-loss","burn"), DataRow("receipt-loss","burn"), DataRow("foreign-receipt","burn"), DataRow("no-op","burn"),
@@ -36,8 +36,11 @@ public class EthereumMintOutcomeControlledTests
         typeof(EthereumOASIS).GetProperty("IsProviderActivated")!.SetValue(provider, true);
         string hash = "", token = mode=="success-max"?new string('f',64):mode=="success-zero"?new string('0',64):new string('0',63) + "1"; var submissions = 0;
         var sender = new Account(Key,31337).Address;
+        var erc1155 = mode == "success-erc1155";
         var mintIntent = new MintWeb3NFTRequest { MintedByAvatarId=Guid.NewGuid(),SendToAddressAfterMinting=Recipient,
-            JSONMetaData="{\"name\":\"Original oak 🌳\"}",JSONMetaDataURL="ipfs://original",StoreNFTMetaDataOnChain=true,MemoText="original mint memo" };
+            JSONMetaData="{\"name\":\"Original oak 🌳\"}",JSONMetaDataURL="ipfs://original",StoreNFTMetaDataOnChain=true,MemoText="original mint memo",
+            NFTStandardType=erc1155?NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType.ERC1155:null,
+            CollectionPublicKey=erc1155?Contract:null };
         const string mintAbi="[{\"type\":\"function\",\"name\":\"mint\",\"inputs\":[{\"name\":\"to\",\"type\":\"address\"},{\"name\":\"metadataJson\",\"type\":\"string\"}],\"outputs\":[],\"stateMutability\":\"nonpayable\"}]";
         var metadata=Newtonsoft.Json.JsonConvert.SerializeObject(new {mintIntent.JSONMetaDataURL,mintIntent.JSONMetaData});
         var expectedMintData=provider.Web3Client.Eth.GetContract(mintAbi,Contract).GetFunction("mint").GetData(Recipient,metadata);
@@ -50,6 +53,9 @@ public class EthereumMintOutcomeControlledTests
                 var method = request["method"]!.GetValue<string>(); JsonNode? response; var error = false; var terminal = false;
                 switch (method)
                 {
+                    case "eth_call" when erc1155 && submissions == 0:
+                        StringAssert.StartsWith(request["params"]![0]!["data"]!.GetValue<string>(), "0x01ffc9a7");
+                        response = JsonValue.Create("0x" + new string('0',63) + "1"); break;
                     case "eth_call": terminal = submissions > 0; response = JsonValue.Create("0x" + (submissions > 0 && mode != "no-op" ? Recipient : sender)[2..].PadLeft(64,'0')); break;
                     case "eth_estimateGas":
                         // This fixture's contract allocates token1; metadata bytes
@@ -72,11 +78,13 @@ public class EthereumMintOutcomeControlledTests
                     case "eth_getTransactionReceipt":
                         Assert.AreEqual(hash, request["params"]![0]!.GetValue<string>());
                         terminal = operation != "send"; error = mode == "receipt-loss";
+                        var topics = erc1155 ? new JsonArray("0x" + Sha3Keccack.Current.CalculateHash("TransferSingle(address,address,address,uint256,uint256)"),
+                            "0x" + sender[2..].PadLeft(64,'0'), "0x" + new string('0',64), "0x" + Recipient[2..].PadLeft(64,'0'))
+                            : new JsonArray("0x" + Sha3Keccack.Current.CalculateHash("Transfer(address,address,uint256)"), operation == "mint" ? "0x" + new string('0',64) : "0x" + sender[2..].PadLeft(64,'0'),
+                                operation == "burn" ? "0x" + new string('0',64) : "0x" + Recipient[2..].PadLeft(64,'0'), "0x"+token);
                         response = error ? Error() : new JsonObject { ["transactionHash"] = mode == "foreign-receipt" ? "0x" + new string('b',64) : hash,
                             ["status"] = mode == "missing-status" ? null : mode.StartsWith("reverted") ? "0x0" : "0x1", ["blockNumber"] = mode == "reverted-unmined" ? null : "0x7", ["logs"] = mode == "no-op" ? new JsonArray() : new JsonArray(new JsonObject {
-                                ["address"] = Contract, ["data"] = "0x", ["topics"] = new JsonArray(
-                                    "0x" + Sha3Keccack.Current.CalculateHash("Transfer(address,address,uint256)"), operation == "mint" ? "0x" + new string('0',64) : "0x" + sender[2..].PadLeft(64,'0'),
-                                    operation == "burn" ? "0x" + new string('0',64) : "0x" + Recipient[2..].PadLeft(64,'0'), "0x" + token) }) }; break;
+                                ["address"] = Contract, ["data"] = erc1155 ? "0x" + token + new string('0',63) + "1" : "0x", ["topics"] = topics }) }; break;
                     default: throw new InvalidOperationException("Unexpected controlled RPC: " + method);
                 }
                 var envelope = new JsonObject { ["jsonrpc"] = "2.0", ["id"] = request["id"]!.DeepClone(), [error ? "error" : "result"] = response };

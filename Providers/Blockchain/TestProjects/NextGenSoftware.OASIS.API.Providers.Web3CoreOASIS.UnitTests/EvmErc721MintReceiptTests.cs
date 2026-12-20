@@ -73,6 +73,43 @@ public class EvmErc721MintReceiptTests
         EvmErc721TransferReceipt.Verify(receipt, Contract, Contract, Recipient, id);
     }
 
+    [DataTestMethod, DataRow("0"), DataRow("115792089237316195423570985008687907853269984665640564039457584007913129639935")]
+    public void Erc1155MintRetainsExactNativeIdAndUnit(string value)
+    {
+        var id = BigInteger.Parse(value);
+        Assert.AreEqual(id, EvmErc1155MintReceipt.Verify(MultiTokenReceipt(id), Contract, Recipient));
+    }
+
+    [DataTestMethod, DataRow("wrong-contract"), DataRow("sender"), DataRow("recipient"),
+        DataRow("erc721"), DataRow("short-data"), DataRow("quantity"), DataRow("duplicate"), DataRow("failed")]
+    public void Erc1155MintRejectsAnUnverifiedNativeUnit(string defect)
+    {
+        var receipt = MultiTokenReceipt(BigInteger.One);
+        var log = receipt.Logs[0];
+        switch (defect)
+        {
+            case "wrong-contract": log.Address = Recipient; break;
+            case "sender": log.Topics[2] = log.Topics[3]; break;
+            case "recipient": log.Topics[3] = log.Topics[2]; break;
+            case "erc721": log.Topics[0] = "0x" + Sha3Keccack.Current.CalculateHash("Transfer(address,address,uint256)"); break;
+            case "short-data": log.Data = "0x01"; break;
+            case "quantity": log.Data = log.Data[..^1] + "2"; break;
+            case "duplicate": receipt.Logs = new[] { log, log }; break;
+            case "failed": receipt.Status = new HexBigInteger(0); break;
+        }
+        Assert.ThrowsException<InvalidDataException>(() => EvmErc1155MintReceipt.Verify(receipt, Contract, Recipient));
+    }
+
+    private static TransactionReceipt MultiTokenReceipt(BigInteger id) => new()
+    {
+        Status = new HexBigInteger(1), BlockNumber = new HexBigInteger(7), TransactionHash = "0x" + new string('a', 64),
+        Logs = new[] { new FilterLog { Address = Contract, Topics = new object[] {
+            "0x" + Sha3Keccack.Current.CalculateHash("TransferSingle(address,address,address,uint256,uint256)"),
+            "0x" + Contract[2..].PadLeft(64, '0'), "0x" + new string('0', 64),
+            "0x" + Recipient[2..].PadLeft(64, '0') }, Data = "0x" +
+            Convert.ToHexString(id.ToByteArray(isUnsigned:true, isBigEndian:true)).PadLeft(64, '0') + new string('0', 63) + "1" } }
+    };
+
     private static TransactionReceipt Receipt(BigInteger id) => new()
     {
         Status = new HexBigInteger(1), BlockNumber = new HexBigInteger(7), TransactionHash = "0x" + new string('a', 64),

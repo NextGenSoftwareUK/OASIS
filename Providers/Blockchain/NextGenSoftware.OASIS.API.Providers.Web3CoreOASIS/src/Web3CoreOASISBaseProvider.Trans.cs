@@ -230,6 +230,11 @@ public partial class Web3CoreOASISBaseProvider
         {
             ArgumentNullException.ThrowIfNull(transaction);
             var requestedRecipient = transaction.SendToAddressAfterMinting;
+            var standard = transaction.NFTStandardType ?? NFTStandardType.ERC721;
+            if (standard != NFTStandardType.ERC721 && standard != NFTStandardType.ERC1155)
+                throw new ArgumentException("EVM mint requires the ERC-721 or ERC-1155 standard.");
+            if (standard == NFTStandardType.ERC1155 && string.IsNullOrWhiteSpace(transaction.CollectionPublicKey))
+                throw new ArgumentException("ERC-1155 mint requires an explicit compatible collection contract.");
             var recipient = requestedRecipient ?? _web3CoreOASIS.SigningAddress;
             var collection = transaction.CollectionPublicKey ?? _contractAddress;
             if (!AddressUtil.Current.IsValidEthereumAddressHexFormat(collection)
@@ -239,9 +244,13 @@ public partial class Web3CoreOASISBaseProvider
                 throw new ArgumentException("NFT mint requires a nonzero recipient and collection implementing the OASIS mint extension.");
             var metadataJson = NextGenSoftware.OASIS.Providers.Shared.Evm.EvmNftMintMetadata.Serialize(transaction);
             var memo = transaction.MemoText;
+            if (standard == NFTStandardType.ERC1155 && !await _web3CoreOASIS.SupportsErc1155Async(collection))
+                throw new ArgumentException("The explicit NFT collection does not support ERC-1155.");
             TransactionReceipt transactionReceipt = await _web3CoreOASIS.MintAsync(recipient, metadataJson, collection);
             BigInteger mintedId;
-            try { mintedId = NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc721MintReceipt.Verify(transactionReceipt, collection, recipient); }
+            try { mintedId = standard == NFTStandardType.ERC1155
+                ? NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc1155MintReceipt.Verify(transactionReceipt, collection, recipient)
+                : NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc721MintReceipt.Verify(transactionReceipt, collection, recipient); }
             catch (Exception cause) { throw new Web3MutationReconciliationException(transactionReceipt?.TransactionHash, transactionReceipt, cause); }
             string transactionHash = transactionReceipt.TransactionHash;
 
@@ -252,7 +261,9 @@ public partial class Web3CoreOASISBaseProvider
                     MemoText = memo,
                     TokenId = mintedId.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     NFTTokenAddress = collection,
-                    MintTransactionHash = transactionHash
+                    MintTransactionHash = transactionHash,
+                    NFTMintedUsingWalletAddress = _web3CoreOASIS.SigningAddress,
+                    OASISMintWalletAddress = _web3CoreOASIS.SigningAddress
                 },
                 TransactionResult = transactionHash,
                 // The native mint receipt proves delivery; avoid a redundant manager transfer.
