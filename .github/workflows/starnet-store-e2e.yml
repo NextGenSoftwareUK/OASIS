@@ -79,7 +79,7 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'e734fe807e7a9f6838986157744e212e059dd084' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '0f352fadca4da3a50a23fe397dd1329fd6bd611d' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
@@ -329,7 +329,7 @@ jobs:
           GIT_CONFIG_VALUE_1: always
         run: |
           npm ci --no-audit --no-fund --cache "$RUNNER_TEMP/starnet-npm"
-          node --test tests/e2e/functional-progress.check.cjs
+          node --test tests/e2e/*.check.cjs
           # Playwright installs its Linux dependencies from Ubuntu. Keep an unavailable
           # unrelated Microsoft SDK repository from aborting Ubuntu's package index refresh.
           source_backup="$(mktemp -d "$RUNNER_TEMP/starnet-apt.XXXXXX")"
@@ -469,6 +469,7 @@ jobs:
               if push_relay.is_file():
                   relay = json.loads(push_relay.read_text())
                   print(f"- Owned push relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
+          if os.environ['PLANS_ONLY'] == 'true' or os.environ['DESKTOP_FUNCTIONAL'] == 'true':
               webhook = Path('OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json')
               if webhook.is_file():
                   proof = json.loads(webhook.read_text())
@@ -517,7 +518,9 @@ jobs:
                           progress = json.loads(result.stdout)
                           print(f"- Desktop action-screen evidence — {int(progress['passed'])}/{int(progress['total'])} mapped groups passed all prerequisites in this report. Separate provider receipts and gallery approval remain required.")
                       else:
-                          print('- Desktop action-screen evidence mapping failed; inspect the current functional progress tool.')
+                          raise SystemExit('Desktop action-screen evidence mapping failed. Inspect the current functional progress tool.')
+                  else:
+                      raise SystemExit('Missing STARNET functional progress tool.')
           else:
               print('- Playwright report was unavailable.')
           for smoke in sorted(results.glob('smoke-star-*.json')):
