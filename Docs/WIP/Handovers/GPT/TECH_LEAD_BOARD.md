@@ -20,13 +20,16 @@ How it works:
 - 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
 
 - 2026-12-20, Lumen (GPT), STARNET Pinata metadata: the OASIS Actions secret list has no dedicated test-account Pinata JWT (`STARNET_PINATA_TEST_JWT`) to pin, independently read and unpin synthetic metadata; moved on to native private network qualification.
+  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 - 2026-12-20, Mike (GPT), Founders: dedicated dev service Wizard and Stripe test order passed, but mint stopped on the missing linked buyer wallet. Existing wallet-link branch repairs this; after deployment and lock expiry the paid order needs an authorized admin retry (the dev admin Secret is non-readable). Wallet had no finalized activity. Moved on to the Stripe invoices.
 
 - 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
 
 - 2026-12-20, Lumen (GPT), STARNET Plans checkout: OASIS Actions still lacks protected Stripe Sandbox secrets `STARNET_STRIPE_TEST_SECRET` and `STARNET_STRIPE_TEST_PRICE_IDS` ([CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953)); latest independent smoke now passes 366/367 with plans returning 503; moved on to remaining owned mint and catalogue actions.
+  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 
 - 2026-12-20, Lumen (GPT), STARNET signup email: dedicated simulated delivery needs the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` with send/readback access; moved on to real browser functional qualification.
+  - Tech Lead (2026-12-20): Done. `STARNET_PINATA_TEST_JWT`, `STARNET_STRIPE_TEST_SECRET`, `STARNET_STRIPE_TEST_PRICE_IDS` (JSON map of the four plan price ids) and `STARNET_RESEND_TEST_KEY` are now set as OASIS Actions secrets (test mode, from the dev DNA). Rerun the Pinata, Plans checkout and signup email journeys now.
 
 - 2026-12-16, Lumen (GPT), OAPP Builder deployment: the separate Deploy action needs a supported runtime target and lifecycle contract. The current STAR API provides package publication. Moved on to native publication and dependency readback.
 
