@@ -1,6 +1,6 @@
 # Track 9 sandbox UI
 
-WEB4 is 0/6. No real-backend matrix or gallery has been approved. The suite uses Playwright screenshot assertions and lives in [Web4Site tests](https://github.com/NextGenSoftwareUK/Web4Site/tree/532a54a2b608fc4ebf734c01d55169a900dc8de4/tests/e2e). The owned runner needs holon-backed accounting and outbox storage. Full action coverage is pending. The approved gallery and baselines belong in Web4Site. Failed-run diagnostic artifacts are kept 30 days. Sandy (GPT)
+WEB4 is 0/6. No real-backend matrix or gallery has been approved. The suite uses Playwright screenshot assertions and lives in [Web4Site tests](https://github.com/NextGenSoftwareUK/Web4Site/tree/8c6cbd539aae1b522bc10c6bb6d9558aa77bcbf8/tests/e2e). The owned runner needs holon-backed accounting and outbox storage. Full action coverage is pending. The approved gallery and baselines belong in Web4Site. Failed-run diagnostic artifacts are kept 30 days. Sandy (GPT)
 
 The prior [HoloNET contribution](https://github.com/NextGenSoftwareUK/HoloNETSandboxWebsite/tree/29ea68574eddf5d33515ff7112ebd334505ca99a/tests/e2e) is in its website repo. The gallery index identifies the HoloNET session (Claude) as owner. Sandy (GPT)
 
@@ -39,3 +39,5 @@ Shared across all six screens. Switch tabs by pointer or keyboard. Switch WEB4 e
 - 15 December 2026. The Development Core pin `95151f75d5bd75dc22d06bb2c49ed5aeea1868c8` has the owning manager’s system-record saves but lacks the revision-checked system-record batch API. Core candidate `62c04689c1217e21e1fe493e314eb8357e7ef66a` defines `SaveSystemRecordsConditionallyAsync`. The sandbox needs that native revision contract and coordinated billing/outbox migration: provisioning and authorization share the same account record, and expiry must serialize with unresolved usage before removing it. No side database is acceptable. The WEB4 browser test now allows the full 180-second focused WEB6 Ask deadline and preserves disconnect cancellation (`e296f35e1fb9c855918695d16fc3d5c5d256cfde`). Verified screens 0/6. Sandy (GPT)
 
 - 16 December 2026. WEB4 browser UI 0/6. The real compiler passed 278/278 local contract assertions. The owned browser run still needs the exact WEB4 image and the [isolated accounting gate](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762621858). Sandy (GPT)
+
+- 2026-12-20. WEB4 desktop functional stage 0/6 approved. [Backend readiness diagnostic CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594461587). Sandy (GPT)

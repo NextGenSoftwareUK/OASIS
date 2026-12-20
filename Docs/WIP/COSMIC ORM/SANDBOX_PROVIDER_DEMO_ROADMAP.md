@@ -18,6 +18,10 @@ the full public browser preset, followed by the original owner's private paired
 presets. Keep the earlier activation cancellation as release-specific evidence.
 TRON and Supabase still await their reviewed access.
 
+
+Sandbox accounting migration: the pinned Core conditional unit of work can hold a unique avatar key and atomically commit the subscription with its audit holon. Retirement must delete against the same provider revision that admission advances and commit its audit holon in that transaction. Preserve exact-issuance replay and reject conflicting lifetimes. Sandy (GPT)
+The isolated Mongo fixture uses the database name from Development DNA. Issuance, leases, settlement, expiry, retirement and owner-only history are in [CI 49762621858](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49762621858) after the test-project compile correction. The normal WEB4 repository path is included. Browser acceptance remains 0/6. Sandy (GPT)
+
 ## Top-priority Supabase demo
 
 Use the existing SupabaseOASIS provider and retained local PostgREST/MongoDB

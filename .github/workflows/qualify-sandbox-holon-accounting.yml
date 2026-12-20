@@ -1,0 +1,79 @@
+name: Qualify sandbox holon accounting
+
+on:
+  push:
+    branches: [work/sandy-track9-holon-accounting]
+    paths: ['.github/workflows/qualify-sandbox-holon-accounting.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retirement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OASIS_ACCOUNTING_MONGO_URI: mongodb://127.0.0.1:27029/?replicaSet=sandboxAccounting&serverSelectionTimeoutMS=3000
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Check out pinned sibling dependencies
+        run: |
+          set -euo pipefail
+          . Docker/oasis-dependency-versions.env
+          git clone --no-checkout "$LIBRARIES_REPO" ../NextGenSoftware-Libraries
+          git -C ../NextGenSoftware-Libraries checkout --detach "$LIBRARIES_COMMIT"
+          git clone --no-checkout "$HOLOCHAIN_REPO" ../holochain-client-csharp
+          git -C ../holochain-client-csharp checkout --detach "$HOLOCHAIN_COMMIT"
+      - name: Start an isolated Mongo replica set
+        run: |
+          set -euo pipefail
+          docker system df
+          docker run --detach --name sandy-sandbox-accounting --label owner=sandy-gpt \
+            --publish 127.0.0.1:27029:27029 mongo:8.0.15 \
+            --port 27029 --replSet sandboxAccounting --bind_ip_all
+          for attempt in $(seq 1 60); do
+            if docker exec sandy-sandbox-accounting mongosh --port 27029 --quiet \
+              --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec sandy-sandbox-accounting mongosh --port 27029 --quiet \
+            --eval 'rs.initiate({_id:"sandboxAccounting",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 60); do
+            if docker exec sandy-sandbox-accounting mongosh --port 27029 --quiet \
+              --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Run the real authority retirement test
+        run: |
+          set -euo pipefail
+          export OASIS_ACCOUNTING_DEVELOPMENT_DNA="$GITHUB_WORKSPACE/OASIS Architecture/NextGenSoftware.OASIS.API.DNA/OASIS_DNA.Development.json"
+          dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' \
+            -p:SandboxAccountingNativeTests=true -m:2 --filter FullyQualifiedName~SandboxAccountingHolonMongoTests \
+            --logger 'trx;LogFileName=sandbox-accounting.trx' --results-directory "$RUNNER_TEMP/sandbox-accounting"
+          python3 - "$RUNNER_TEMP/sandbox-accounting/sandbox-accounting.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          counters = ET.parse(sys.argv[1]).find(".//{*}Counters")
+          assert counters is not None and counters.attrib["executed"] == counters.attrib["passed"] == "1", "The native test must run and pass"
+          PY
+      - name: Keep failed test diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-accounting-failure
+          path: ${{ runner.temp }}/sandbox-accounting
+      - name: Remove the owned replica set and volumes
+        if: always()
+        run: |
+          if docker container inspect sandy-sandbox-accounting >/dev/null 2>&1; then
+            docker rm --force --volumes sandy-sandbox-accounting
+          fi

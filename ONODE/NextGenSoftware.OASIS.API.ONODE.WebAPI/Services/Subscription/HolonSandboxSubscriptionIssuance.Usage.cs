@@ -284,9 +284,9 @@ internal sealed partial class HolonSandboxSubscriptionIssuance
             throw new ArgumentException("An owner, usage operation and UTC authorization time are required.");
 
         var observed = await ReadRecordAsync(owner, Identity(owner, "subscription"), "sandboxSubscription", token);
-        if (observed == null) return null;
-        var (subscriptionRecord, subscription) = observed.Value;
-        var revision = RequiredRevision(subscriptionRecord);
+        Versioned<SubscriptionRecord> subscription = observed.HasValue
+            ? new(observed.Value.Subscription, RequiredRevision(observed.Value.Record))
+            : null;
         var eventId = UsageId(usageOperationId);
         var usage = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
         Versioned<SubscriptionUsageEvent> versionedUsage = null;
@@ -299,10 +299,14 @@ internal sealed partial class HolonSandboxSubscriptionIssuance
             versionedUsage = new Versioned<SubscriptionUsageEvent>(current, RequiredRevision(usage));
         }
 
+        if (subscription == null && versionedUsage == null) return null;
+        if (subscription == null && Outstanding(versionedUsage.Value.Status) != 0)
+            throw new InvalidOperationException("An unresolved usage operation lost its sandbox subscription.");
+        // Terminal operations can be replayed after retirement without creating another subscription.
         var periodAnchor = versionedUsage?.Value.AuthorizedAtUtc ?? authorizedUtc;
         var day = await ReadBucketAsync(owner, "day", periodAnchor, token);
         var month = await ReadBucketAsync(owner, "month", periodAnchor, token);
-        return new UsageSnapshot(new Versioned<SubscriptionRecord>(subscription, revision), versionedUsage, day, month);
+        return new UsageSnapshot(subscription, versionedUsage, day, month);
     }
 
     private async Task<Versioned<SubscriptionUsageBucket>> ReadBucketAsync(Guid owner, string type,

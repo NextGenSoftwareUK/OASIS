@@ -103,6 +103,9 @@ public sealed partial class CqlV1Providers
             if (binding.Connection == null && !IsSandboxVirtualMapping(source, mapping.SourceName, mapping.Fields))
                 return Refuse("VIRTUAL_HOLON_QUERY_INVALID", "Use the approved sample collection fields for sandbox mappings.");
 
+            var selectedPolicy = await Program.SettingsManager.GetHolonStoragePolicyAsync(actor, mapping.ApplicationId);
+            using var cache = VirtualReadCacheScope.Enter(actor, mapping.ApplicationId,
+                selectedPolicy.IsError ? null : selectedPolicy.Result?.EffectivePolicy);
             return await execute(mapping, binding);
         }
         catch (ArgumentException)
