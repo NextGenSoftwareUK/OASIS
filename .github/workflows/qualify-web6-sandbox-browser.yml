@@ -25,7 +25,7 @@ on:
         default: false
   push:
     branches: [Development, 'work/nova-track10']
-    tags: ['track10-browser-review-*', 'track10-embedding-review-*', 'track10-telegram-review-*', 'track10-judge0-review-*']
+    tags: ['track10-browser-review-*', 'track10-embedding-review-*', 'track10-telegram-review-*', 'track10-judge0-review-*', 'track10-browser-progress-*']
     paths:
       - .github/workflows/qualify-web6-sandbox-browser.yml
       - Docker/Dockerfile.web4
@@ -44,10 +44,15 @@ permissions:
 jobs:
   isolated-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
-      FULL_BROWSER_MATRIX: ${{ github.ref_name == 'Development' || startsWith(github.ref, 'refs/tags/track10-browser-review-') || inputs.full_browser_matrix == true }}
+      FULL_BROWSER_MATRIX: ${{ github.ref_name == 'Development' || startsWith(github.ref, 'refs/tags/track10-browser-review-') || startsWith(github.ref, 'refs/tags/track10-browser-progress-') || inputs.full_browser_matrix == true }}
+      CREDENTIAL_PENDING_CHECKPOINT: ${{ startsWith(github.ref, 'refs/tags/track10-browser-progress-') }}
     steps:
+      - name: Identify the credential-pending browser checkpoint
+        if: env.CREDENTIAL_PENDING_CHECKPOINT == 'true'
+        run: |
+          echo 'All nine browser/viewport combinations run with the available real providers. Telegram and OpenServ external-account journeys remain pending, so this checkpoint is not final acceptance.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: OASIS
@@ -121,7 +126,7 @@ jobs:
             --prepare-vllm -- npx --no-install playwright test --config=playwright.embedding.config.cjs "${project[@]}"
           python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/embedding-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Qualify Channels through the Telegram test servers
-        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && (env.FULL_BROWSER_MATRIX == 'true' || startsWith(github.ref, 'refs/tags/track10-telegram-review-') || inputs.telegram_fixture == true) }}
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && ((env.FULL_BROWSER_MATRIX == 'true' && env.CREDENTIAL_PENDING_CHECKPOINT != 'true') || startsWith(github.ref, 'refs/tags/track10-telegram-review-') || inputs.telegram_fixture == true) }}
         working-directory: Web6Site/tests/e2e
         env:
           TRACK10_TELEGRAM_TEST_BOT_TOKEN: ${{ secrets.TRACK10_TELEGRAM_TEST_BOT_TOKEN }}
@@ -141,7 +146,7 @@ jobs:
             --telegram-test -- npx --no-install playwright test --config=playwright.telegram.config.cjs "${project[@]}"
           python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/telegram-results.json 1 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
       - name: Qualify the published OpenServ npm example
-        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && (env.FULL_BROWSER_MATRIX == 'true' || inputs.openserv_fixture == true) }}
+        if: ${{ !cancelled() && steps.build_apis.outcome == 'success' && ((env.FULL_BROWSER_MATRIX == 'true' && env.CREDENTIAL_PENDING_CHECKPOINT != 'true') || inputs.openserv_fixture == true) }}
         working-directory: Web6Site/tests/e2e
         env:
           TRACK10_OPENSERV_TEST_PROVISIONED: ${{ vars.TRACK10_OPENSERV_TEST_PROVISIONED }}
