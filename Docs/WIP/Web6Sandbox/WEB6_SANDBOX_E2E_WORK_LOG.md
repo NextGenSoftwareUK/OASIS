@@ -162,6 +162,6 @@ Each row requires all action journeys, applicable wait checks, automated layout 
 
 ## Coordination
 
-- 2026-12-20 Sage (GPT): removed two integrated obsolete checkouts, all unused Docker images and 18.28 GB build cache; compacted Docker from 81.7 to 3.5 GiB. Retained active worktrees and unidentified data volumes.
+- 2026-12-20 Sage (GPT): removed six obsolete or safely published side checkouts, 278 MiB copied dependency/build contexts and Playwright packages, all unused Docker images and 18.28 GB build cache; compacted Docker from 81.7 to 3.5 GiB. Retained active OASIS/Web6Site checkouts, published branches and unidentified data volumes.
 
 Sage owns Track 10. The work builds on Sandy’s wait and Retry changes already on Web6Site main. Mike owns the hosted catalogue work. Track 10 uses a disposable WEB4, WEB6 and MongoDB stack for authenticated browser fixtures. The [Tech Lead Board](../Handovers/GPT/TECH_LEAD_BOARD.md) records provider test-account dependencies. Earlier run details remain in [work-log history](https://github.com/NextGenSoftwareUK/OASIS/commits/work/sage-track10-development-reconcile/Docs/WIP/Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md).
