@@ -54,7 +54,7 @@ public class AvatarAccountFlowTests
         var dna = new OASISDNA();
         dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
-        dna.OASIS.Security = new SecuritySettings { SecretKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N") };
+        dna.OASIS.Security = new SecuritySettings { SecretKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"), AvatarPassword = new EncryptionSettings { BCryptEncryptionEnabled = true } };
         dna.OASIS.Email = new EmailSettings { DisableAllEmails = true, OASISWebSiteURL = "https://portal.example.org/#" };
         var routing = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
         Assert.True(routing.RegisterProvider(provider.Object));
