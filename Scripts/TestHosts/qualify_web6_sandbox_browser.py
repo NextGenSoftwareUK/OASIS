@@ -15,7 +15,10 @@ from qualify_web4_combined_startup import configuration
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK = "web6-track10-local"
 MCP_EGRESS_NETWORK = "web6-track10-mcp-egress"
-JUDGE0_EGRESS_NETWORK = "web6-track10-judge0-egress"
+JUDGE0_NETWORK = "web6-track10-judge0-private"
+JUDGE0_IMAGE = "judge0/judge0@sha256:6b5d6a66aa19a8e878a52ea3c6a560afc1086734d96e2885b561fd5c6018f082"
+JUDGE0_POSTGRES_IMAGE = "postgres@sha256:4aea012537edfad80f98d870a36e6b90b4c09b27be7f4b4759d72db863baeebb"
+JUDGE0_REDIS_IMAGE = "redis@sha256:5a93f6b2e391b78e8bd3f9e7e1e06aeb5295043b4703fb88392835cec924a0"
 OPENSERV_EGRESS_NETWORK = "web6-track10-openserv-egress"
 TELEGRAM_EGRESS_NETWORK = "web6-track10-telegram-egress"
 TELEGRAM_TEST_FIELDS = (
@@ -194,6 +197,82 @@ def start_vllm_model(stack, volume):
     ), "ready", attempts=120)
 
 
+def start_judge0(stack):
+    # Judge0 1.13.1 uses isolate's legacy cgroups interface unless both
+    # per-process limits are enabled. Allow the wrapper shell and Python
+    # interpreter, with two processes and explicit per-process ceilings.
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise RuntimeError("Judge0's privileged sandbox is restricted to disposable GitHub-hosted runners.")
+    for image in (JUDGE0_IMAGE, JUDGE0_POSTGRES_IMAGE, JUDGE0_REDIS_IMAGE):
+        ensure_fixture_image(stack, image, timeout=900, retain_on_hosted_ci=True)
+    docker("network", "create", "--internal", JUDGE0_NETWORK)
+    stack.callback(discard, "network", "rm", JUDGE0_NETWORK)
+    token = secrets.token_hex(32)
+    settings = dict(POSTGRES_HOST="db", POSTGRES_USER="judge0", POSTGRES_DB="judge0",
+                    POSTGRES_PASSWORD=secrets.token_hex(32), REDIS_HOST="redis",
+                    REDIS_PASSWORD=secrets.token_hex(32), AUTHN_TOKEN=token,
+                    SECRET_KEY_BASE=secrets.token_hex(64), JUDGE0_TELEMETRY_ENABLE="false",
+                    ENABLE_PER_PROCESS_AND_THREAD_TIME_LIMIT="true",
+                    ALLOW_ENABLE_PER_PROCESS_AND_THREAD_TIME_LIMIT="true",
+                    ENABLE_PER_PROCESS_AND_THREAD_MEMORY_LIMIT="true",
+                    ALLOW_ENABLE_PER_PROCESS_AND_THREAD_MEMORY_LIMIT="true",
+                    MAX_PROCESSES_AND_OR_THREADS="2", MAX_MAX_PROCESSES_AND_OR_THREADS="2",
+                    CPU_TIME_LIMIT="5", MAX_CPU_TIME_LIMIT="5",
+                    MEMORY_LIMIT="128000", MAX_MEMORY_LIMIT="128000",
+                    ENABLE_NETWORK="false", ALLOW_ENABLE_NETWORK="false", ENABLE_CALLBACKS="false",
+                    ENABLE_ADDITIONAL_FILES="false", ENABLE_COMPILER_OPTIONS="false",
+                    ENABLE_COMMAND_LINE_ARGUMENTS="false", MAX_WALL_TIME_LIMIT="300",
+                    MAX_NUMBER_OF_RUNS="1", COUNT="1")
+    database, redis, server, worker = (PREFIX + name for name in
+                                        ("judge0-db", "judge0-redis", "judge0", "judge0-worker"))
+    with tempfile.TemporaryDirectory(prefix="track10-judge0-") as scratch:
+        def write_settings(filename, values):
+            path = Path(scratch) / filename
+            path.write_text("".join(f"{key}={value}\n" for key, value in values.items()), encoding="utf-8")
+            path.chmod(0o600)
+            return path
+
+        env_file = write_settings("judge0.env", settings)
+        postgres_file = write_settings("postgres.env", {key: settings[key] for key in
+                                                       ("POSTGRES_USER", "POSTGRES_DB", "POSTGRES_PASSWORD")})
+        redis_file = write_settings("redis.env", {"REDIS_PASSWORD": settings["REDIS_PASSWORD"]})
+        docker("run", "-d", "--name", database, "--network", JUDGE0_NETWORK, "--network-alias", "db",
+               "--env-file", str(postgres_file), "--tmpfs", "/var/lib/postgresql/data", JUDGE0_POSTGRES_IMAGE)
+        stack.callback(discard, "rm", "-fv", database)
+        await_probe(database, ("sh", "-c", "pg_isready -U judge0 -d judge0 >/dev/null && echo ready"), "ready")
+        docker("run", "-d", "--name", redis, "--network", JUDGE0_NETWORK, "--network-alias", "redis",
+               "--env-file", str(redis_file), "--tmpfs", "/data", JUDGE0_REDIS_IMAGE,
+               "sh", "-c", 'exec redis-server --save "" --appendonly no --requirepass "$REDIS_PASSWORD"')
+        stack.callback(discard, "rm", "-fv", redis)
+        await_probe(redis, ("sh", "-c", 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping'), "PONG")
+        for name, command in ((server, "./scripts/server"), (worker, "./scripts/workers")):
+            # The release requires privileged containers for isolate. They have no
+            # host mounts, published ports, or external network route; provider logs
+            # are disabled because the upstream startup script prints its environment.
+            docker("run", "-d", "--name", name, "--network", JUDGE0_NETWORK,
+                   "--privileged", "--log-driver", "none", "--env-file", str(env_file), JUDGE0_IMAGE, command)
+            stack.callback(discard, "rm", "-fv", name)
+    docker("network", "connect", "--alias", "judge0", NETWORK, server)
+    await_probe(server, ("ruby", "-rnet/http", "-e",
+                         'uri = URI("http://127.0.0.1:2358/languages"); '
+                         'r = Net::HTTP.get_response(uri); exit 1 unless r.code == "401"; puts "ready"'),
+                "ready", attempts=120)
+    # Confirm the actual worker can execute code and report its receipt before the UI runs.
+    probe = ('require "json"; require "net/http"; '
+             'uri = URI("http://127.0.0.1:2358/submissions?base64_encoded=false&wait=true"); '
+             'req = Net::HTTP::Post.new(uri); req["X-Auth-Token"] = ENV.fetch("AUTHN_TOKEN"); '
+             'req["Content-Type"] = "application/json"; '
+             'req.body = JSON.generate({source_code: "print(6 * 7)", language_id: 71}); '
+             'r = Net::HTTP.start(uri.host, uri.port, read_timeout: 60) {|h| h.request(req)}; '
+             'result = JSON.parse(r.body); '
+             'if result.dig("status", "id") == 3 && result["stdout"].to_s.strip == "42" && result["token"]; '
+             'puts "ready"; else; puts "Judge0 readiness failed: HTTP #{r.code}, submission status #{result.dig("status", "id")} "; end')
+    outcome = docker("exec", server, "ruby", "-e", probe, timeout=90)
+    if outcome != "ready":
+        raise RuntimeError(outcome)
+    return token
+
+
 def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_limit_probe=False, vllm_model_volume=None,
                   telegram_test=False, openserv_test=False, judge0_test=False):
     ensure_fixture_image(stack, MONGO_IMAGE, timeout=300, retain_on_hosted_ci=True)
@@ -215,6 +294,7 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
         start_local_model(stack, ollama_model_volume)
     if vllm_model_volume:
         start_vllm_model(stack, vllm_model_volume)
+    judge0_token = start_judge0(stack) if judge0_test else None
     env = backend_environment(bool(ollama_model_volume), rate_limit_probe, bool(vllm_model_volume))
     admin_key = secrets.token_hex(32)
     with tempfile.TemporaryDirectory(prefix="web6-track10-") as scratch:
@@ -226,8 +306,8 @@ def start_fixture(stack, web4_image, web6_image, ollama_model_volume=None, rate_
                 config["WEB6_ADMIN_API_KEY"] = admin_key
                 if judge0_test:
                     config.update(
-                        JUDGE0_BASE_URL=os.environ["TRACK10_JUDGE0_TEST_URL"],
-                        JUDGE0_AUTH_TOKEN=os.environ["TRACK10_JUDGE0_TEST_TOKEN"],
+                        JUDGE0_BASE_URL="http://judge0:2358",
+                        JUDGE0_AUTH_TOKEN=judge0_token,
                     )
                 if openserv_test:
                     config["SERV_API_KEY"] = os.environ["TRACK10_OPENSERV_TEST_API_KEY"]
@@ -320,7 +400,7 @@ def main():
     parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
     parser.add_argument("--allow-public-mcp", action="store_true", help="Prepare an egress network for the read-only public MCP case.")
     provider = parser.add_mutually_exclusive_group()
-    provider.add_argument("--judge0-test", action="store_true", help="Use the approved dedicated Judge0 test instance.")
+    provider.add_argument("--judge0-test", action="store_true", help="Run a disposable Judge0 instance on the GitHub-hosted runner.")
     provider.add_argument("--openserv-test", action="store_true", help="Enable the approved nonpayment OpenServ test account.")
     provider.add_argument("--telegram-test", action="store_true", help="Enable only the dedicated Telegram test-server adapter.")
     parser.add_argument("--web4-image", default="oasis-track10-web4:local")
@@ -337,20 +417,8 @@ def main():
     if args.allow_public_mcp and not (args.prepare_ollama or args.ollama_model_volume):
         parser.error("public MCP qualification requires the isolated Ollama model")
     if args.judge0_test:
-        from urllib.parse import urlsplit
-        target = os.environ.get("TRACK10_JUDGE0_TEST_URL", "")
-        token = os.environ.get("TRACK10_JUDGE0_TEST_TOKEN", "")
-        try:
-            endpoint = urlsplit(target)
-            valid_endpoint = (endpoint.scheme == "https" and endpoint.hostname and
-                              endpoint.username is None and endpoint.password is None and
-                              not endpoint.query and not endpoint.fragment and endpoint.path in ("", "/") and
-                              endpoint.port in (None, 443) and all(not char.isspace() for char in target))
-        except ValueError:
-            valid_endpoint = False
-        if (not valid_endpoint or not token or any(char.isspace() for char in token) or
-                os.environ.get("TRACK10_JUDGE0_TEST_PROVISIONED") != "1"):
-            parser.error("Judge0 qualification requires approval, a dedicated HTTPS test origin, and its test token")
+        if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+            parser.error("The isolated Judge0 worker requires a disposable GitHub-hosted runner")
         if not (args.prepare_ollama or args.ollama_model_volume):
             parser.error("Judge0 qualification requires the isolated Ollama model")
     if args.openserv_test:
@@ -386,9 +454,6 @@ def main():
         if args.openserv_test:
             prepare_temporary_egress(stack, OPENSERV_EGRESS_NETWORK)
             test_env["TRACK10_OPENSERV_EGRESS_NETWORK"] = OPENSERV_EGRESS_NETWORK
-        if args.judge0_test:
-            prepare_temporary_egress(stack, JUDGE0_EGRESS_NETWORK)
-            test_env["TRACK10_JUDGE0_EGRESS_NETWORK"] = JUDGE0_EGRESS_NETWORK
         if embedding_volume:
             test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
         status = subprocess.run(command, check=False, env=test_env).returncode
