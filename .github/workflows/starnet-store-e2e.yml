@@ -59,7 +59,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'd3e91c7236633073d0112c66b5d49d83f3281de1' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '1af9f72228202fc0583c50862d98d58061f78f5b' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -325,9 +325,10 @@ jobs:
         env:
           CHROMIUM_PUSH_ONLY: ${{ inputs.chromium_push && 'true' || 'false' }}
           RESEND_EMAIL_ONLY: ${{ inputs.resend_email && 'true' || 'false' }}
+          DESKTOP_FUNCTIONAL: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && 'true' || 'false' }}
         run: |
           python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import collections, json, os, xml.etree.ElementTree as ET
+          import collections, json, os, subprocess, xml.etree.ElementTree as ET
           from pathlib import Path
 
           print('### STARNET isolated verification\n')
@@ -362,6 +363,15 @@ jobs:
               stats = json.loads(browser.read_text())['stats']
               print(f"- Playwright — {int(stats['expected'])} passed, {int(stats['unexpected'])} failed, "
                     f"{int(stats['skipped'])} skipped, {int(stats['flaky'])} flaky.")
+              if os.environ['DESKTOP_FUNCTIONAL'] == 'true':
+                  tool = Path('starnet-source/tests/e2e/functional-progress.cjs')
+                  if tool.is_file():
+                      result = subprocess.run(['node', str(tool), str(browser)], capture_output=True, text=True, timeout=30)
+                      if result.returncode == 0:
+                          progress = json.loads(result.stdout)
+                          print(f"- Desktop action-screen evidence — {int(progress['passed'])}/{int(progress['total'])} mapped groups passed all prerequisites in this report. Separate provider receipts and gallery approval remain required.")
+                      else:
+                          print('- Desktop action-screen evidence mapping failed; inspect the current functional progress tool.')
           else:
               print('- Playwright report was unavailable.')
           for smoke in sorted(results.glob('smoke-star-*.json')):
