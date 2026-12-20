@@ -151,6 +151,12 @@ The `model` field drives provider routing: `claude-*` → Anthropic, `gpt-*` / `
 
 ---
 
+### Pinning a BRAID graph
+
+Fetch `GET /v1/holonic-braid/graph/{taskType}` and pass the returned ID, version and task type in `requiredBraidGraph` when calling `/v1/complete`, `/v1/complete/stream` or `/v1/complete/tool-result`. A pinned request bypasses the semantic cache. WEB6 returns HTTP 409 with `BRAID_GRAPH_NOT_APPLIED` before dispatch when the selected graph has changed, is unavailable or cannot fit in full.
+
+A successful provider completion returns `result.appliedBraidGraph` with `graphId`, `version` and `taskType`. In SSE it appears as `AppliedBraidGraph` on the terminal event. Compare the receipt to the fetched graph before treating the solve as verified. gRPC uses the same identity in `required_braid_graph` and `applied_braid_graph`. The GraphQL `complete` mutation uses `requiredBraidGraph` and `appliedBraidGraph`, and MCP `web6_complete` uses the same completion request and result models.
+
 ### POST `/v1/complete/stream`
 
 Streaming SSE completion. Same request body as `/v1/complete`. Returns `text/event-stream`.
@@ -538,19 +544,19 @@ List or remove your linked chat identities.
 
 ### GET `/v1/holonic-braid/graph/{taskType}`
 
-Get the shared Mermaid reasoning graph for a task type, if one has been stored.
+Read the shared Mermaid reasoning graph for a task type. Inspection does not increment `timesReused`. The same read-only behavior applies to the gRPC graph query, the GraphQL `holonicBraidGraph` field and the `web6_braid_find_graph` MCP tool. A missing graph returns HTTP 404.
 
 **Response:**
 ```json
 {
   "result": {
-    "id": "graph-abc",
+    "id": "57c0a592-70cb-4404-af3d-58f66615b84e",
     "taskType": "architecture",
     "mermaidDiagram": "graph TD\n  A[Understand requirements]...",
     "generatedByModel": "gpt-4o",
-    "accuracyScore": 0.91,
+    "avgSolverAccuracy": 0.91,
     "version": 4,
-    "solverCount": 23
+    "timesReused": 23
   }
 }
 ```
@@ -996,7 +1002,7 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `resolveDid(did)` | Resolve a W3C DID |
 | `externalMemoryProviders` | List configured external memory providers |
 | `fahrnBudgetEstimate(taskType, mode, agentCount)` | Cost/token estimate for a dispatch |
-| `holonicBraidGraph(taskType)` | Retrieve a cached Mermaid reasoning graph |
+| `holonicBraidGraph(taskType)` | Read the cached graph without incrementing reuse |
 | `earthHolon` | Get (or create) the root Earth holon |
 | `searchHolonMemory(holonId, query, topK)` | Keyword search within a holon (no AI provider call) |
 | `semanticSearchHolonMemory(holonId, query, topK, provider)` | Semantic search within a holon (one metered embedding call) |
