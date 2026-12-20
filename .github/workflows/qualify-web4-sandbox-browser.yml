@@ -440,6 +440,9 @@ jobs:
           path: |
             ${{ runner.temp }}/oasis-web4-ui-screenshots
             ${{ runner.temp }}/web4-test-results
+            sandbox-api-source/TestResults/Web4CombinedStartup/process-state.json
+            sandbox-api-source/TestResults/Web4CombinedStartup/process.log
+            sandbox-api-source/TestResults/Web4CombinedStartup/failed-health-probe.json
           if-no-files-found: warn
           retention-days: 30
       - name: Diagnose the reviewed Fhenix public RPC reads
