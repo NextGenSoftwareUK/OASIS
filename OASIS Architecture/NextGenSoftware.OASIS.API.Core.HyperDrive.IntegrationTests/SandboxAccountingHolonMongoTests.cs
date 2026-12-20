@@ -32,12 +32,14 @@ public sealed class SandboxAccountingHolonMongoTests
         var native = new MongoDBOASIS(origin.OriginalString, database, dna);
         try
         {
-            var activated = await native.ActivateProviderAsync();
-            Assert.False(activated.IsError, activated.Message);
             var providers = new ProviderManager(native, dna)
                 { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
             providers.RegisterProvider(native);
             var manager = new HolonManager(native, dna, providers);
+            Assert.False(native.IsProviderActivated);
+            var initializingOutbox = new HolonUsageOutboxStore(manager, Guid.NewGuid(), "WEB4", native);
+            await initializingOutbox.InitializeAsync(CancellationToken.None);
+            Assert.True(native.IsProviderActivated);
             await VerifySandboxLifecycleAsync(manager, native);
             await VerifyWeb4RepositoryAsync(manager, dna, origin, database);
             var owner = Guid.NewGuid();
