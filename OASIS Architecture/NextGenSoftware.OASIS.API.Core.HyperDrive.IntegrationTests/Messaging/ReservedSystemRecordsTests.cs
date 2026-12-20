@@ -112,6 +112,47 @@ public sealed partial class MessagingSqliteTests
     }
 
     [Fact]
+    public async Task PendingFounderActivation_ReissuesExpiredLinkAndClaimsOnlyOnce()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var manager = new FoundersActivationManager(_holons, ProviderType.SQLLiteDBOASIS, () => now);
+        var email = $"{Guid.NewGuid():N}@example.invalid";
+        var order = Guid.NewGuid().ToString("N");
+        var created = await manager.RegisterAsync(_alice, email, order, _bob, "founder-test");
+        Assert.False(created.IsError, created.Message);
+        Assert.True(created.IsSaved);
+        Assert.True((await manager.ReadAsync(_carol, email)).IsError);
+        Assert.True((await manager.IssueAsync(_alice, email, order)).IsError);
+
+        var first = await manager.IssueAsync(_alice, email, order, confirmMinted: true);
+        Assert.False(first.IsError, first.Message);
+        var read = await manager.ReadAsync(_alice, email);
+        Assert.False(read.IsError, read.Message);
+        Assert.Equal("issued", read.Result.State);
+        Assert.Equal(now.AddDays(30), read.Result.ExpiresAt);
+
+        now = now.AddDays(31);
+        Assert.True((await manager.ClaimAsync(_alice, email, first.Result, Guid.NewGuid())).IsError);
+        var second = await manager.IssueAsync(_alice, email, order);
+        Assert.False(second.IsError, second.Message);
+        Assert.NotEqual(first.Result, second.Result);
+        Assert.True((await manager.ClaimAsync(_alice, email, first.Result, Guid.NewGuid())).IsError);
+
+        var firstClaim = Guid.NewGuid();
+        var secondClaim = Guid.NewGuid();
+        var claims = await Task.WhenAll(manager.ClaimAsync(_alice, email, second.Result, firstClaim),
+            manager.ClaimAsync(_alice, email, second.Result, secondClaim));
+        Assert.Single(claims.Where(result => !result.IsError));
+        var winner = claims[0].IsError ? secondClaim : firstClaim;
+        var loser = winner == firstClaim ? secondClaim : firstClaim;
+        Assert.True((await manager.FinishAsync(_alice, email, loser, true)).IsError);
+        Assert.False((await manager.FinishAsync(_alice, email, winner, true)).IsError);
+        Assert.True((await manager.IssueAsync(_alice, email, order)).IsError);
+        Assert.True((await manager.ClaimAsync(_alice, email, second.Result, Guid.NewGuid())).IsError);
+        Assert.Equal("consumed", (await manager.ReadAsync(_alice, email)).Result.State);
+    }
+
+    [Fact]
     public async Task OrdinaryDelete_RefusesAReservedRecord_AndTheSystemDeleteRemovesIt()
     {
         var id = Guid.NewGuid();
