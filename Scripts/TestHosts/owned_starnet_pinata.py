@@ -29,6 +29,7 @@ class OwnedStarnetPinata:
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
         self.baseline = set()
         self.unpinned = 0
+        self.removed_types = set()
         self.remaining = None
         self.unverified = 0
 
@@ -70,7 +71,15 @@ class OwnedStarnetPinata:
             value = json.loads(payload)
         except (UnicodeDecodeError, json.JSONDecodeError):
             return False
-        return self.marker in json.dumps(value, separators=(',', ':'))
+        if self.marker not in json.dumps(value, separators=(',', ':')):
+            return False
+        # Still remove malformed content carrying the unique run marker, but
+        # never credit it as a verified NFT or GeoNFT.
+        if not isinstance(value, dict) or value.get('description') != 'Owned STARNET mint verification ' + self.marker:
+            return 'invalid'
+        match = re.fullmatch(r'Track 11 private (NFT|GeoNFT) [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',
+                             str(value.get('title', '')))
+        return match.group(1) if match else 'invalid'
 
     def __enter__(self):
         authentication = self.api('/data/testAuthentication')
@@ -83,12 +92,13 @@ class OwnedStarnetPinata:
         # Diff the account inventory and check the synthetic run marker in the content before unpinning.
         # A concurrent or pre-existing pin must never be deleted.
         added = self.pinned() - self.baseline
-        owned = set()
+        owned = {}
         for cid in added:
             for attempt in range(5):
                 try:
-                    if self.contains_marker(cid):
-                        owned.add(cid)
+                    kind = self.contains_marker(cid)
+                    if kind:
+                        owned[cid] = kind
                     break
                 except (HTTPError, URLError, OSError, RuntimeError):
                     if attempt == 4:
@@ -99,6 +109,7 @@ class OwnedStarnetPinata:
             try:
                 if self.api('/pinning/unpin/' + cid, method='DELETE') in (200, 202, 204):
                     self.unpinned += 1
+                    self.removed_types.add(owned[cid])
             except (HTTPError, URLError, OSError, RuntimeError):
                 continue
         # A 202 only accepts the removal. Re-read the account without repeating
@@ -106,11 +117,12 @@ class OwnedStarnetPinata:
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
-            self.remaining = len(owned & self.pinned())
+            self.remaining = len(owned.keys() & self.pinned())
             if not self.remaining:
                 break
         if self.remaining or self.unverified:
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal.')
 
     def proof(self):
-        return {'ownedUnpinned': self.unpinned, 'ownedRemaining': self.remaining, 'unverifiedCandidates': self.unverified}
+        return {'ownedUnpinned': self.unpinned, 'ownedRemaining': self.remaining, 'unverifiedCandidates': self.unverified,
+                'bothMetadataTypes': self.removed_types == {'NFT', 'GeoNFT'}}

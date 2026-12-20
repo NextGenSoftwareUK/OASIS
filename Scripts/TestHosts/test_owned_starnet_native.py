@@ -83,12 +83,12 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         existing, owned, foreign = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44, 'Qm' + 'c' * 44
         fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200])
         fixture.pinned = Mock(side_effect=[{existing}, {existing, owned, foreign}, {existing, foreign}])
-        fixture.contains_marker = Mock(side_effect=lambda cid: cid == owned)
+        fixture.contains_marker = Mock(side_effect=lambda cid: 'NFT' if cid == owned else False)
         with fixture:
             pass
         fixture.api.assert_any_call('/pinning/unpin/' + owned, method='DELETE')
         self.assertEqual(2, fixture.api.call_count)
-        self.assertEqual({'ownedUnpinned': 1, 'ownedRemaining': 0, 'unverifiedCandidates': 0}, fixture.proof())
+        self.assertEqual({'ownedUnpinned': 1, 'ownedRemaining': 0, 'unverifiedCandidates': 0, 'bothMetadataTypes': False}, fixture.proof())
 
     @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_pending_removal_must_disappear_without_repeating_delete(self, sleep):
@@ -98,7 +98,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             owned = 'Qm' + 'b' * 44
             fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 202])
             fixture.pinned = Mock(side_effect=[set(), {owned}, {owned}] + ([set()] if removed else [{owned}] * 4))
-            fixture.contains_marker = Mock(return_value=True)
+            fixture.contains_marker = Mock(return_value='NFT')
             if removed:
                 with fixture:
                     pass
@@ -107,6 +107,25 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                     pass
             self.assertEqual(2, fixture.api.call_count)
             self.assertEqual(0 if removed else 1, fixture.remaining)
+
+    def test_pinata_requires_both_verified_metadata_types(self):
+        import io
+        import json
+        from uuid import uuid4
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        first, second = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 202, 200])
+        fixture.pinned = Mock(side_effect=[set(), {first, second}, set()])
+        def metadata(request, timeout):
+            kind = 'GeoNFT' if request.full_url.endswith(second) else 'NFT'
+            return io.BytesIO(json.dumps({'title': f'Track 11 private {kind} {uuid4()}',
+                'description': 'Owned STARNET mint verification ' + fixture.marker}).encode())
+        fixture.opener.open = Mock(side_effect=metadata)
+        with fixture:
+            pass
+        self.assertTrue(fixture.proof()['bothMetadataTypes'])
+        self.assertEqual(2, fixture.unpinned)
 
     def test_solana_key_encoding_keeps_leading_zero_bytes(self):
         self.assertEqual('112', base58_encode(bytes([0, 0, 1])))

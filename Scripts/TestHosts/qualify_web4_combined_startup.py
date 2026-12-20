@@ -8879,7 +8879,7 @@ print(JSON.stringify(facts));
         if starnet_pinata_proxy:
             proof = starnet_pinata_proxy.proof()
             assert proof['proxyStopped'] and proof['activeTunnels'] == 0 and proof['connections'] > 0
-            assert starnet_pinata_session.unpinned > 0 and starnet_pinata_session.remaining == 0 and starnet_pinata_session.unverified == 0
+            assert starnet_pinata_session.proof()['bothMetadataTypes'] and starnet_pinata_session.remaining == 0 and starnet_pinata_session.unverified == 0
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
