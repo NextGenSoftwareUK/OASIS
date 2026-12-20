@@ -28,6 +28,43 @@ public sealed class STARNETManagerOwnershipTests
     private static readonly Guid AvatarA = Guid.NewGuid();
     private static readonly Guid AvatarB = Guid.NewGuid();
 
+    [Theory]
+    [InlineData("1.10.0", "1.9.12", false, true)]
+    [InlineData("1.9.12", "1.10.0", false, false)]
+    [InlineData("2.0.0", "1.2000000000.1", false, true)]
+    [InlineData("1.2.3", "1.2.3", false, false)]
+    [InlineData("1.2.3", "1.2.3", true, true)]
+    [InlineData("1.2.4", "1.2.3", true, false)]
+    public void ReleaseNumbersCompareEachComponent(string requested, string stored, bool edit, bool valid)
+    {
+        using var world = new World();
+        var result = world.ManagerFor(AvatarA).ValidateVersion(requested, stored, "source", false, edit);
+        result.IsError.Should().Be(!valid);
+        result.Result.Should().Be(valid);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LaterReleaseResolvesItsOwnDetailAndTheOriginalSeries(bool useAsync)
+    {
+        using var world = new World();
+        var first = world.SeedRelease(AvatarA, "1.9.12", 1);
+        var next = world.SeedRelease(AvatarA, "1.10.0", 2, first.Id);
+        var manager = world.ManagerFor(AvatarA);
+        var latest = useAsync ? await manager.LoadAsync(AvatarA, first.Id) : manager.Load(AvatarA, first.Id);
+        latest.Result.Id.Should().Be(next.Id);
+        var detail = useAsync ? await manager.LoadAsync(AvatarA, next.Id) : manager.Load(AvatarA, next.Id);
+        detail.Result.Id.Should().Be(next.Id);
+        var history = useAsync ? await manager.LoadVersionsAsync(AvatarA, next.Id) : manager.LoadVersions(next.Id);
+        history.Result.Select(h => h.Id).Should().BeEquivalentTo(new[] { first.Id, next.Id });
+        var draft = world.SeedRelease(AvatarA, "2.0.0", 3, first.Id, published: false);
+        var visible = useAsync ? await manager.LoadAsync(Guid.Empty, first.Id) : manager.Load(Guid.Empty, first.Id);
+        visible.Result.Id.Should().Be(next.Id);
+        var hidden = useAsync ? await manager.LoadAsync(Guid.Empty, draft.Id) : manager.Load(Guid.Empty, draft.Id);
+        hidden.Result.Should().BeNull();
+    }
+
     // ---- update ----------------------------------------------------------------------------------------------
 
     [Fact]
@@ -513,6 +550,18 @@ public sealed class STARNETManagerOwnershipTests
             }
             holon.STARNETDNA = new STARNETDNA { Id = holon.Id, Name = name, CreatedByAvatarId = owner, PublishedOnSTARNET = published, PublishedOn = published ? DateTime.UtcNow : DateTime.MinValue, VersionSequence = 1 };
             return Seed(holon);
+        }
+
+        public STARHolon SeedRelease(Guid owner, string version, int sequence, Guid? series = null, bool published = true)
+        {
+            var record = SeedStarHolon(owner, "Release", published, active: true);
+            record.MetaData["STARNETHolonId"] = (series ?? record.Id).ToString();
+            record.MetaData["VersionSequence"] = sequence;
+            record.MetaData["Version"] = version;
+            record.STARNETDNA.Id = series ?? record.Id;
+            record.STARNETDNA.Version = version;
+            record.STARNETDNA.VersionSequence = sequence;
+            return Seed(record);
         }
 
         public Plugin SeedPlugin(Guid owner, string name)
