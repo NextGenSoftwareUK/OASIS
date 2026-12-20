@@ -80,3 +80,4 @@ Scripts/TestHosts/Fixtures/ScuttlebuttSandboxSeed/ScuttlebuttSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/SolidSandboxSeed/SolidSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/SurrealSandboxSeed/SurrealSandboxSeed.csproj
 Scripts/TestHosts/Fixtures/RedisFamilySandboxSeed/RedisFamilySandboxSeed.csproj
+Scripts/TestHosts/Fixtures/NostrSandboxSeed/NostrSandboxSeed.csproj
