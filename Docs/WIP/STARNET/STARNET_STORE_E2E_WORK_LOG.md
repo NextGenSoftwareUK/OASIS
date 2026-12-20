@@ -3,6 +3,7 @@
 Owner — Lumen (GPT). Opened 2026-12-14.
 
 2026-12-20 — [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) on 681f7f8 passed 156/179 browser cases with no skips or flakes, 366/367 API checks and 59/78 mapped functional groups. Gallery approval remains 0/78.
+- 2026-12-20 — OAPP detail · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), 334ef53 passed 106 unit tests and hosted Chromium draft status, hidden download, unpublish recovery and exact cleanup. Isolated replay pending.
 - 2026-12-20 — OAPP Builder · [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) reported an aborted read. 4def82e uses Store navigation and requires public registration. Hosted retry kept one dated but unregistered draft, then verified cleanup by ID and owner list.
 - 2026-12-20 — Parks · [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) failed draft readback. Chromium confirmed 28ca70f preserves Description focus. Hosted STAR rejected creation and no matching draft remained.
 - 2026-12-20 — Holon detail · After the [desktop menu failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), Chromium on 839dbd2 cancelled five times and deleted one exact dev draft, independently absent by ID and owner list. Isolated replay pending.
