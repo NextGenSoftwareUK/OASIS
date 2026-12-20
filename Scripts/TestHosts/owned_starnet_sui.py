@@ -14,6 +14,22 @@ from owned_starnet_mint import NODE_IMAGE, RPC_PORT
 from owned_web5_startup import OwnedApiBridge
 
 
+def ready_chain(opener, rpc_url, faucet_url):
+    request = Request(rpc_url, data=b'{"jsonrpc":"2.0","id":1,"method":"sui_getChainIdentifier","params":[]}',
+                      headers={'Content-Type': 'application/json'})
+    try:
+        with opener.open(request, timeout=3) as response:
+            chain_id = json.load(response).get('result')
+        if not isinstance(chain_id, str) or not chain_id:
+            return None
+        # RPC becomes available before the native faucet. Probe without
+        # requesting funds or writing the irreversible deployment receipt.
+        with opener.open(faucet_url + '/', timeout=3) as response:
+            return chain_id if response.status == 200 else None
+    except (URLError, OSError, ValueError):
+        return None
+
+
 def provision_sui(docker, network, marker, created, directory, root, processes):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The Sui fixture requires its CI-owned environment.')
@@ -55,13 +71,9 @@ def provision_sui(docker, network, marker, created, directory, root, processes):
     chain_id = ''
     while not chain_id:
         if time.monotonic() >= deadline or docker('inspect', '--format', '{{.State.Running}}', validator).stdout.strip() != 'true':
-            raise RuntimeError('The Sui validator did not return its native chain identity.')
-        try:
-            request = Request(bridge.url, data=b'{"jsonrpc":"2.0","id":1,"method":"sui_getChainIdentifier","params":[]}',
-                              headers={'Content-Type': 'application/json'})
-            with opener.open(request, timeout=3) as response:
-                chain_id = json.load(response).get('result', '')
-        except (URLError, OSError):
+            raise RuntimeError('The Sui validator and local faucet did not become ready.')
+        chain_id = ready_chain(opener, bridge.url, faucet.url)
+        if not chain_id:
             time.sleep(0.5)
     docker('exec', validator, 'node', '/owned/SdkBridge/prepare-test-fixture.mjs', timeout=180)
     fixture = json.loads((work / 'deployment.json').read_text())

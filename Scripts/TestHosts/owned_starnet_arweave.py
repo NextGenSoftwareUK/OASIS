@@ -23,8 +23,13 @@ def provision_arweave(docker, network, marker, created, directory, root, process
         raise RuntimeError('The Arweave fixture requires its owned internal network.')
     work = Path(directory) / 'starnet-arweave'
     work.mkdir(mode=0o700)
-    runtime = work / 'arweave'
-    runtime.mkdir()
+    # Reuse the repository's verified ArLocal listener repair, entirely under
+    # this fixture's disposable mount. Stock 1.1.66 listens on all interfaces.
+    runtime = work / 'LocalState/COSMIC/ArweaveRuntime'
+    runtime.mkdir(parents=True)
+    repair = Path('Scripts/TestHosts/Prepare-CosmicArweaveRuntime.cjs')
+    (work / repair).parent.mkdir(parents=True)
+    shutil.copyfile(root / repair, work / repair)
     for filename in ('package.json', 'package-lock.json'):
         shutil.copyfile(root / 'Scripts/TestHosts/arweave-local' / filename, runtime / filename)
     bridge_path = work / 'sdk-bridge'
@@ -36,7 +41,9 @@ def provision_arweave(docker, network, marker, created, directory, root, process
     installer = marker + '_starnet_arweave_npm'
     docker('create', '--name', installer, *labels, '--network', 'bridge', *mount,
            '--env', 'npm_config_cache=/owned/npm-cache', NODE_IMAGE, 'sh', '-ec',
-           'npm ci --prefix /owned/arweave --no-audit --no-fund && npm ci --prefix /owned/sdk-bridge --no-audit --no-fund')
+           'npm ci --prefix /owned/LocalState/COSMIC/ArweaveRuntime --no-audit --no-fund && '
+           'node /owned/Scripts/TestHosts/Prepare-CosmicArweaveRuntime.cjs && '
+           'npm ci --prefix /owned/sdk-bridge --no-audit --no-fund')
     created.append(('container', installer))
     docker('start', '-a', installer, timeout=300)
     node = marker + '_starnet_arweave'

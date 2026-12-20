@@ -12,6 +12,7 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
       - Scripts/TestHosts/owned_starnet_mint.py
       - Scripts/TestHosts/owned_starnet_arweave.py
+      - Scripts/TestHosts/Prepare-CosmicArweaveRuntime.cjs
       - Scripts/TestHosts/owned_starnet_solana.py
       - Scripts/TestHosts/owned_starnet_sui.py
       - Scripts/TestHosts/owned_starnet_tron.py
@@ -79,13 +80,13 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'ec560325afe970e3b65b8755f763572e4fbb941c' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '33ab66c23b325275aa5d3c3d32ac2b7ef9f135a5' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: cbce6583500e4ce4b8c33a43c32be610354ad6cc
-      ONODE_CORE_SOURCE: 81a385520a265cab71f9d2933920069d20056df1
+      ONODE_CORE_SOURCE: f5b77c5892cf566784feb36f593663067dc64002
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - name: Require the dedicated protected Pinata account before starting its fixture
@@ -171,7 +172,7 @@ jobs:
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
                        'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py',
                        'owned_starnet_arweave.py', 'owned_starnet_solana.py', 'owned_starnet_sui.py', 'owned_starnet_tron.py', 'owned_starnet_hedera.py', 'owned_starnet_pinata.py', 'owned_starnet_stripe.py',
-                       'owned_overpass_proxy.py'):
+                       'Prepare-CosmicArweaveRuntime.cjs', 'owned_overpass_proxy.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
               shutil.copyfile(Path('control/Scripts/TestHosts/Fixtures') / name,

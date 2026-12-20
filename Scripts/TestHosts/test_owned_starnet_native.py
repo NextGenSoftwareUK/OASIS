@@ -1,5 +1,6 @@
 """Prove the native mint fixtures cannot start in a foreign environment."""
 import json
+from io import BytesIO
 import os
 import subprocess
 from types import SimpleNamespace
@@ -9,7 +10,7 @@ from unittest.mock import Mock, patch
 from owned_starnet_arweave import provision_arweave
 from owned_starnet_mint import native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode
-from owned_starnet_sui import provision_sui
+from owned_starnet_sui import provision_sui, ready_chain
 from owned_starnet_tron import provision_tron
 from owned_starnet_hedera import OwnedStarnetHedera
 from owned_starnet_pinata import OwnedStarnetPinata
@@ -17,6 +18,21 @@ from owned_starnet_pinata import OwnedStarnetPinata
 
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
+
+    def test_sui_requires_both_rpc_and_faucet_without_requesting_funds(self):
+        opener = Mock()
+        rpc, faucet = 'http://127.0.0.1:9000', 'http://127.0.0.1:9123'
+        identity = b'{"result":"local-chain"}'
+        ok = BytesIO()
+        ok.status = 200
+        opener.open.side_effect = [BytesIO(b'{}'), BytesIO(identity), ConnectionRefusedError(),
+                                   BytesIO(identity), ok]
+        self.assertIsNone(ready_chain(opener, rpc, faucet))
+        self.assertEqual(1, opener.open.call_count)
+        self.assertIsNone(ready_chain(opener, rpc, faucet))
+        self.assertEqual('local-chain', ready_chain(opener, rpc, faucet))
+        self.assertEqual([faucet + '/', faucet + '/'], [call.args[0] for call in opener.open.call_args_list
+                                                        if isinstance(call.args[0], str)])
 
     def test_relay_receipt_restricts_output_to_verified_cleanup_and_integer_counts(self):
         proof = dict(connections=2, ciphertextBytes=128, proxyStopped=True)

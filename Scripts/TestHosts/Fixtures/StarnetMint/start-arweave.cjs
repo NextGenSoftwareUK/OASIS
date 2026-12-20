@@ -1,14 +1,15 @@
 const fs = require('node:fs/promises');
 const net = require('node:net');
 const { once } = require('node:events');
-const ArLocal = require('/owned/arweave/node_modules/arlocal').default;
-const Arweave = require('/owned/arweave/node_modules/arweave');
+const ArLocal = require('/owned/LocalState/COSMIC/ArweaveRuntime/node_modules/arlocal').default;
+const Arweave = require('/owned/LocalState/COSMIC/ArweaveRuntime/node_modules/arweave');
 
 async function main() {
   if (process.cwd() !== '/owned' || process.env.OASIS_STARNET_MINT_CONTAINER !== 'true') {
     throw new Error('The Arweave fixture requires its owned disposable container.');
   }
   const localPort = 1984;
+  await fs.mkdir('/owned/arweave-data', { recursive: true });
   const node = new ArLocal(localPort, false, '/owned/arweave-data', true);
   await node.start();
   const listener = node.getServer();

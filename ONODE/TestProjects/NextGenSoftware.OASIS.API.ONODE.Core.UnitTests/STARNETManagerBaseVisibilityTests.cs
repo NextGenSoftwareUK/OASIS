@@ -59,6 +59,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         }
 
         [Fact]
+        public void Deleted_releases_remain_hidden_even_with_a_publication_receipt()
+        {
+            var record = Holon(true, Owner, DateTime.UtcNow);
+            Mock.Get(record).SetupGet(h => h.DeletedDate).Returns(DateTime.UtcNow);
+            foreach (var viewer in new[] { Guid.Empty, Owner, Other })
+                RuntimeManager.IsVisibleToAvatar(record, viewer).Should().BeFalse();
+        }
+
+        [Fact]
         public void Owner_sees_own_drafts()
         {
             OAPPManager.IsVisibleToAvatar(Holon(false, Owner, DateTime.MinValue), Owner).Should().BeTrue();
