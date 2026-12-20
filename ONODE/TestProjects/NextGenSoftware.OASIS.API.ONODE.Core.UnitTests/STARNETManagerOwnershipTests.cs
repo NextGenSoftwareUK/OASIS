@@ -165,6 +165,10 @@ public sealed class STARNETManagerOwnershipTests
         records.IsError.Should().BeFalse(records.Message);
         records.Result.Select(record => record.Id).Should().BeEquivalentTo(new[] { active.Id, inactive.Id });
         records.Result.Single(record => record.Id == inactive.Id).IsActive.Should().BeFalse();
+
+        var activeRecords = await manager.LoadActiveForAvatarAsync(AvatarA);
+        activeRecords.IsError.Should().BeFalse(activeRecords.Message);
+        activeRecords.Result.Select(record => record.Id).Should().BeEquivalentTo(new[] { active.Id });
     }
 
     [Theory]
