@@ -147,6 +147,24 @@ public sealed class STARNETManagerOwnershipTests
         detached.MetaData.Should().NotContainKey("Active");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OwnerCatalogueIncludesInactiveCreationsAndExcludesOtherOwners(bool useAsync)
+    {
+        using var world = new World();
+        var active = world.SeedStarHolon(AvatarA, "Active creation", active: true);
+        var inactive = world.SeedStarHolon(AvatarA, "Inactive creation", published: true, active: false);
+        world.SeedStarHolon(AvatarB, "Other owner", published: true, active: true);
+
+        var manager = world.ManagerFor(AvatarA);
+        var records = useAsync ? await manager.LoadAllForAvatarAsync(AvatarA) : manager.LoadAllForAvatar(AvatarA);
+
+        records.IsError.Should().BeFalse(records.Message);
+        records.Result.Select(record => record.Id).Should().BeEquivalentTo(new[] { active.Id, inactive.Id });
+        records.Result.Single(record => record.Id == inactive.Id).IsActive.Should().BeFalse();
+    }
+
     // ---- delete ----------------------------------------------------------------------------------------------
 
     [Fact]
@@ -373,11 +391,17 @@ public sealed class STARNETManagerOwnershipTests
         public Holon SeedOrdinaryHolon(Guid owner, string name) =>
             Seed(new Holon { Id = Guid.NewGuid(), Name = name, HolonType = HolonType.Holon, CreatedByAvatarId = owner });
 
-        public STARHolon SeedStarHolon(Guid owner, string name, bool published = false)
+        public STARHolon SeedStarHolon(Guid owner, string name, bool published = false, bool? active = null)
         {
             var holon = new STARHolon { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = owner };
             holon.MetaData["STARNETHolonId"] = holon.Id.ToString();
             holon.MetaData["VersionSequence"] = 1;
+            holon.MetaData["CreatedByAvatarId"] = owner.ToString();
+            if (active.HasValue)
+            {
+                holon.IsActive = active.Value;
+                holon.MetaData["Active"] = active.Value ? "1" : "0";
+            }
             holon.STARNETDNA = new STARNETDNA { Id = holon.Id, Name = name, CreatedByAvatarId = owner, PublishedOnSTARNET = published, PublishedOn = published ? DateTime.UtcNow : DateTime.MinValue, VersionSequence = 1 };
             return Seed(holon);
         }
