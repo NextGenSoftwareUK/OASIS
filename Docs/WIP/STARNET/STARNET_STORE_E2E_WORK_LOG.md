@@ -509,7 +509,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 
 - 2026-12-20 — Owner catalogue · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) confirmed substantial lifecycle gains; ONODE Core 546c7d9 keeps new inactive owner catalogue behavior while preserving active-only game and quest progress and adds a regression.
 
-- 2026-12-20 — Holon MetaData · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) timed out at Delete. Direct dev verified private create, edit, matching saved DNA after reload, exact deletion and empty Mine.
+- 2026-12-20 — Holon MetaData · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) timed out at Delete. Dev Chromium 54776e9 verified private create, edit, reload, distinct clone, matching owner and unpublished DNA, both deletions, SDK OASIS_RECORD_NOT_FOUND for both and absence from Mine.
 
 - 2026-12-20 — Competition · [Desktop CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) completed leaderboard assertions but emitted a console error during recovery. STARNET 204e42a preserves shared STAR transport-interruption classification.
 
