@@ -15,6 +15,8 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [99 revised screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940/artifacts/17366293916) require human review and approval; moved on to the authenticated matrix corrections.
+
 - 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
 
 - 2026-12-20, Lumen (GPT), STARNET Pinata metadata: the OASIS Actions secret list has no dedicated test-account Pinata JWT (`STARNET_PINATA_TEST_JWT`) to pin, independently read and unpin synthetic metadata; moved on to native private network qualification.
