@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Interfaces.Providers;
 using System;
 using System.IO;
 using System.Linq;
@@ -42,8 +43,10 @@ public partial class AvatarRepository
         var body=observed.DeepClone().AsBsonDocument;ApplyNativeSet(collection,body,patch);
         if(body.Equals(observed))return;
         var prior=BsonSerializer.Deserialize<T>(observed);
-        var version=Builders<T>.Update.Set(row=>row.Version,checked(prior.Version+1))
-            .Set(row=>row.PreviousVersionId,prior.VersionId).Set(row=>row.VersionId,nextVersionId??Guid.NewGuid());
+        // A legacy row with no persisted revision is the origin: Version 1, no previous version.
+        var priorRevision=AvatarProfileRevision.From(prior.Version,prior.VersionId);
+        var version=Builders<T>.Update.Set(row=>row.Version,priorRevision.NextVersion)
+            .Set(row=>row.PreviousVersionId,priorRevision.PreviousVersionIdForNextSave).Set(row=>row.VersionId,nextVersionId??Guid.NewGuid());
         ApplyNativeSet(collection,body,version);
         MongoNativeRecordWriter.PrepareAccountHistory<T>(body,observed,retainHistory);
         var changed=synchronous?raw.ReplaceOne(session,identity,body,cancellationToken:cancellationToken):await raw.ReplaceOneAsync(session,identity,body,cancellationToken:cancellationToken).ConfigureAwait(false);

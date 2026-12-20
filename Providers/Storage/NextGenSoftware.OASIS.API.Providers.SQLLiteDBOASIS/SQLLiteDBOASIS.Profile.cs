@@ -48,7 +48,7 @@ public partial class SQLLiteDBOASIS:IAvatarProfileStorageProvider
 
     private static void RequireProfileRevision(ProfileRow row,AvatarProfileRevision expected)
     {
-        if(row.Version!=expected.Version || row.VersionId!=expected.VersionId)
+        if(!expected.Matches(row.Version,row.VersionId))
             throw new ProfileRefusal(AvatarProfileErrors.Conflict,"The profile changed. Reload it before saving.");
     }
 
@@ -74,7 +74,7 @@ public partial class SQLLiteDBOASIS:IAvatarProfileStorageProvider
         command.Parameters.AddWithValue("$actor",id.ToString("D"));
         command.Parameters.AddWithValue("$observedId",observed.NativeVersionId);
         command.Parameters.AddWithValue("$observedVersion",observed.Version);
-        command.Parameters.AddWithValue("$nextVersion",checked(observed.Version+1));
+        command.Parameters.AddWithValue("$nextVersion",AvatarProfileRevision.From(observed.Version,observed.VersionId).NextVersion);
         command.Parameters.AddWithValue("$nextId",nextVersionId);
         command.Parameters.AddWithValue("$id",id.ToString());
         command.CommandText="UPDATE "+(detail?"AvatarDetail":"Avatar")+" SET "+string.Join(",",assignments)
@@ -142,7 +142,7 @@ public partial class SQLLiteDBOASIS:IAvatarProfileStorageProvider
                 if(account.Username!=detail.Username || account.Email!=detail.Email)
                     throw new ProfileRefusal(AvatarProfileErrors.Conflict,"The account profile identities are inconsistent.");
                 var snapshot=new AvatarProfileSnapshot(mutation.AvatarId,account.Title,account.FirstName,account.LastName,
-                    account.Username,account.Email,detail.Address,new(account.Version,account.VersionId),new(detail.Version,detail.VersionId));
+                    account.Username,account.Email,detail.Address,AvatarProfileRevision.From(account.Version,account.VersionId),AvatarProfileRevision.From(detail.Version,detail.VersionId));
                 commitEntered=accountChanged || detailChanged;
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 result.Result=snapshot;result.IsSaved=accountChanged || detailChanged;
