@@ -395,8 +395,40 @@ def report_settlement_failure_counts():
         print("Could not collect isolated WEB6 settlement failure counts.", flush=True)
 
 
+def run_fixture(stack, args, command, volume, embedding_volume, project=None):
+    admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume,
+                              telegram_test=args.telegram_test, openserv_test=args.openserv_test, judge0_test=args.judge0_test)
+    print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
+    test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
+    # The Judge0 and OpenServ credentials belong to WEB6; only the Telegram journey needs its credentials in Node.
+    for key in ("TRACK10_OPENSERV_TEST_API_KEY", "TRACK10_JUDGE0_TEST_TOKEN"):
+        test_env.pop(key, None)
+    if not args.telegram_test:
+        for key in TELEGRAM_TEST_FIELDS:
+            test_env.pop(key, None)
+    if args.allow_public_mcp:
+        prepare_temporary_egress(stack, MCP_EGRESS_NETWORK)
+        test_env["TRACK10_MCP_EGRESS_NETWORK"] = MCP_EGRESS_NETWORK
+    if args.telegram_test:
+        prepare_temporary_egress(stack, TELEGRAM_EGRESS_NETWORK)
+        test_env["TRACK10_TELEGRAM_EGRESS_NETWORK"] = TELEGRAM_EGRESS_NETWORK
+    if args.openserv_test:
+        prepare_temporary_egress(stack, OPENSERV_EGRESS_NETWORK)
+        test_env["TRACK10_OPENSERV_EGRESS_NETWORK"] = OPENSERV_EGRESS_NETWORK
+    if embedding_volume:
+        test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
+    if project:
+        test_env["TRACK10_MODEL_PROJECT"] = project
+        command = [*command, f"--project={project}"]
+    status = subprocess.run(command, check=False, env=test_env).returncode
+    if status != 0:
+        report_settlement_failure_counts()
+    return status
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model-matrix", action="store_true", help="Run each browser project with a fresh model-service and database fixture.")
     parser.add_argument("--rate-limit-probe", action="store_true", help="Use a small real rate-limit window in this disposable fixture.")
     parser.add_argument("--allow-public-mcp", action="store_true", help="Prepare an egress network for the read-only public MCP case.")
     provider = parser.add_mutually_exclusive_group()
@@ -414,6 +446,8 @@ def main():
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         parser.error("supply a command to run under the fixture after --")
+    if args.model_matrix and not args.prepare_ollama:
+        parser.error("model matrix requires --prepare-ollama")
     if args.allow_public_mcp and not (args.prepare_ollama or args.ollama_model_volume):
         parser.error("public MCP qualification requires the isolated Ollama model")
     if args.judge0_test:
@@ -435,30 +469,15 @@ def main():
     with ExitStack() as stack:
         volume = prepare_local_model(stack) if args.prepare_ollama else args.ollama_model_volume
         embedding_volume = prepare_vllm_model(stack) if args.prepare_vllm else None
-        admin_key = start_fixture(stack, args.web4_image, args.web6_image, volume, args.rate_limit_probe, embedding_volume,
-                                  telegram_test=args.telegram_test, openserv_test=args.openserv_test, judge0_test=args.judge0_test)
-        print("Isolated WEB4 and WEB6 are ready on loopback.", flush=True)
-        test_env = dict(os.environ, TRACK10_WEB6_ADMIN_KEY=admin_key, TRACK10_FIXTURE_DATABASE=DATABASE)
-        # The Judge0 and OpenServ credentials belong to WEB6; only the Telegram journey needs its credentials in Node.
-        for key in ("TRACK10_OPENSERV_TEST_API_KEY", "TRACK10_JUDGE0_TEST_TOKEN"):
-            test_env.pop(key, None)
-        if not args.telegram_test:
-            for key in TELEGRAM_TEST_FIELDS:
-                test_env.pop(key, None)
-        if args.allow_public_mcp:
-            prepare_temporary_egress(stack, MCP_EGRESS_NETWORK)
-            test_env["TRACK10_MCP_EGRESS_NETWORK"] = MCP_EGRESS_NETWORK
-        if args.telegram_test:
-            prepare_temporary_egress(stack, TELEGRAM_EGRESS_NETWORK)
-            test_env["TRACK10_TELEGRAM_EGRESS_NETWORK"] = TELEGRAM_EGRESS_NETWORK
-        if args.openserv_test:
-            prepare_temporary_egress(stack, OPENSERV_EGRESS_NETWORK)
-            test_env["TRACK10_OPENSERV_EGRESS_NETWORK"] = OPENSERV_EGRESS_NETWORK
-        if embedding_volume:
-            test_env.update(TRACK10_RECEIPTED_EMBEDDING_PROVIDER="vllm", TRACK10_VLLM_MODEL=VLLM_MODEL)
-        status = subprocess.run(command, check=False, env=test_env).returncode
-        if status != 0:
-            report_settlement_failure_counts()
+        if not args.model_matrix:
+            return run_fixture(stack, args, command, volume, embedding_volume)
+        status = 0
+        for engine in ("chromium", "firefox", "webkit"):
+            for size in ("desktop", "tablet", "phone"):
+                project = f"{engine}-{size}"
+                print(f"Starting a fresh model fixture for {project}.", flush=True)
+                with ExitStack() as project_stack:
+                    status |= run_fixture(project_stack, args, command, volume, embedding_volume, project)
         return status
 
 

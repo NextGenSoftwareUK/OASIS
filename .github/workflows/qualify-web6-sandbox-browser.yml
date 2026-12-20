@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: NextGenSoftwareUK/Web6Site
-          ref: 768b9ea228f77a72a78d96e21c40022f99e57b5c
+          ref: 31b24bcf2b8047335a63ba621438808f2853c2cf
           path: Web6Site
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -98,15 +98,20 @@ jobs:
         if: ${{ !cancelled() && steps.build_apis.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
-          project=()
-          if [[ "$FULL_BROWSER_MATRIX" != true ]]; then project=(--project=chromium-desktop); fi
-          python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
-            --prepare-ollama --allow-public-mcp -- npm run test:model -- "${project[@]}"
+          if [[ "$FULL_BROWSER_MATRIX" == true ]]; then
+            python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
+              --prepare-ollama --allow-public-mcp --model-matrix -- npm run test:model --
+          else
+            python3 -B ../../../OASIS/Scripts/TestHosts/qualify_web6_sandbox_browser.py \
+              --prepare-ollama --allow-public-mcp -- npm run test:model -- --project=chromium-desktop
+          fi
       - name: Require passing model-backed checks in every project
         if: ${{ !cancelled() && steps.model_backed.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e
         run: |
-          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/model-results.json 22 --full-matrix "$FULL_BROWSER_MATRIX" >> "$GITHUB_STEP_SUMMARY"
+          model_reports=()
+          if [[ "$FULL_BROWSER_MATRIX" == true ]]; then model_reports=(--isolated-model-matrix); fi
+          python3 -B ../../../OASIS/Scripts/TestHosts/verify_web6_browser_report.py test-results/model-results.json 22 --full-matrix "$FULL_BROWSER_MATRIX" "${model_reports[@]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Exercise the real WEB6 rate limiter
         if: ${{ !cancelled() && steps.build_apis.outcome == 'success' }}
         working-directory: Web6Site/tests/e2e

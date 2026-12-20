@@ -13,6 +13,23 @@ def collect_tests(suites):
         yield from collect_tests(suite.get("suites", []))
 
 
+def read_model_matrix(report_path):
+    reports = []
+    for engine in ("chromium", "firefox", "webkit"):
+        for size in ("desktop", "tablet", "phone"):
+            path = report_path.with_name(f"model-{engine}-{size}-results.json")
+            with path.open(encoding="utf-8") as source:
+                reports.append(json.load(source))
+    return {
+        "config": {"projects": list({project["name"]: project for report in reports
+                                       for project in report["config"]["projects"]}.values())},
+        "errors": [error for report in reports for error in report["errors"]],
+        "suites": [suite for report in reports for suite in report["suites"]],
+        "stats": {key: sum(report["stats"][key] for report in reports)
+                  for key in ("expected", "unexpected", "skipped", "flaky")},
+    }
+
+
 def verify(report, tests_per_project, full_matrix):
     projects = (
         {f"{engine}-{size}" for engine in ("chromium", "firefox", "webkit")
@@ -55,12 +72,17 @@ def main():
     parser.add_argument("report", type=Path)
     parser.add_argument("tests_per_project", type=int)
     parser.add_argument("--full-matrix", choices=("true", "false"), required=True)
+    parser.add_argument("--isolated-model-matrix", action="store_true")
     args = parser.parse_args()
     if args.tests_per_project < 1:
         parser.error("tests_per_project must be positive")
     try:
-        with args.report.open(encoding="utf-8") as source:
-            tests, projects = verify(json.load(source), args.tests_per_project, args.full_matrix == "true")
+        if args.isolated_model_matrix:
+            report = read_model_matrix(args.report)
+        else:
+            with args.report.open(encoding="utf-8") as source:
+                report = json.load(source)
+        tests, projects = verify(report, args.tests_per_project, args.full_matrix == "true")
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{args.report}: {error}\n")
     print(f"{args.report.name}: {tests} browser checks passed across {projects} selected projects.")
