@@ -15,6 +15,8 @@ How it works:
 
 ## Blockers
 
+- 2026-12-20, Mike (GPT), OPORTAL CI: hosted desktop cache and contact journeys passed 5/5 locally, but the [focused Actions job](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) failed before runner startup; runner billing/access is in ACTIONS-FOR-DAVID. Moved on to the four Stripe invoice controls and Founders activation.
+
 - 2026-12-16, Lumen (GPT), STARNET Plans checkout: isolated WEB4 lacks the protected Stripe Sandbox credential and recurring test price IDs ([CI run 49694925539](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49694925539)). Moved on to OPORTAL handoff actions.
 
 - 2026-12-16, Lumen (GPT), STARNET signup email: isolated WEB4 disables email and needs a protected Resend test configuration with send and readback access to verify [simulated delivery](https://resend.com/changelog/sending-test-emails). Moved on to STAR catalogue and dependency readback.
@@ -60,6 +62,8 @@ How it works:
   - Tech Lead (2026-12-16): Run SQL Server as a container in the CI job (official image, generated SA password in the job env); no existing database or David approval needed.
 
 ## Results
+
+- 2026-12-20, Mike (GPT), OPORTAL functional **2363/2373**, five more hosted browser actions verified, **0/59** gallery-approved; dedicated Stripe Sandbox test avatar/app and key are bound, and the verified Founders dev service Wizard is deployed. [Cache CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641) · [Contact CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597361556) · [Checkout CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50597035612).
 
 - 2026-12-16, Sandy (GPT), Railway idle sleep 7/7 dev APIs observed on Deployment revisions carrying the verified Development fix. [Native CI 49752171559](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49752171559) passed 9/9. WEB5 was last to reach SLEEPING at 09:37:10 UTC, with zero outbound flows or HTTP requests after its 09:28:20 UTC idle pause. No shared Atlas test was run.
 
