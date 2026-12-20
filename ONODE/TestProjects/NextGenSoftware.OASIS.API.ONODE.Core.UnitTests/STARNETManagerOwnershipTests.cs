@@ -156,6 +156,8 @@ public sealed class STARNETManagerOwnershipTests
         var active = world.SeedStarHolon(AvatarA, "Active creation", active: true);
         var inactive = world.SeedStarHolon(AvatarA, "Inactive creation", published: true, active: false);
         world.SeedStarHolon(AvatarB, "Other owner", published: true, active: true);
+        world.SeedStarHolon(AvatarB, "Other owner with mismatched search metadata", published: true, active: true, metadataCreator: AvatarA);
+        world.SeedStarHolon(AvatarA, "Deleted creation", active: false, deleted: true);
 
         var manager = world.ManagerFor(AvatarA);
         var records = useAsync ? await manager.LoadAllForAvatarAsync(AvatarA) : manager.LoadAllForAvatar(AvatarA);
@@ -431,12 +433,13 @@ public sealed class STARNETManagerOwnershipTests
         public Holon SeedOrdinaryHolon(Guid owner, string name) =>
             Seed(new Holon { Id = Guid.NewGuid(), Name = name, HolonType = HolonType.Holon, CreatedByAvatarId = owner });
 
-        public STARHolon SeedStarHolon(Guid owner, string name, bool published = false, bool? active = null)
+        public STARHolon SeedStarHolon(Guid owner, string name, bool published = false, bool? active = null, Guid? metadataCreator = null, bool deleted = false)
         {
             var holon = new STARHolon { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = owner };
             holon.MetaData["STARNETHolonId"] = holon.Id.ToString();
             holon.MetaData["VersionSequence"] = 1;
-            holon.MetaData["CreatedByAvatarId"] = owner.ToString();
+            holon.MetaData["CreatedByAvatarId"] = (metadataCreator ?? owner).ToString();
+            if (deleted) holon.DeletedDate = DateTime.UtcNow;
             if (active.HasValue)
             {
                 holon.IsActive = active.Value;
