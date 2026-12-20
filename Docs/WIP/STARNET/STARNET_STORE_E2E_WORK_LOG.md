@@ -505,7 +505,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Store · Direct dev browser / bbcf1f3: published sections, Build filter and Runtime list navigation passed.
 - 2026-12-20 — Runtime catalogue/detail · Direct dev browser / bbcf1f3: exact title query, published detail, metadata expansion and copied ID matched.
 - 2026-12-20 — Beam In / My Creations · Direct dev browser / bbcf1f3: WEB4 test account sign-in, disabled inputs, waiting stage, owned counts and shortcut navigation passed.
-- 2026-12-20 — Quest Builder · Direct dev browser / bbcf1f3: created and removed disposable quest 9d30832c-b9f7-4189-85bb-871f47df9c24; independent detail confirmed absence.
+- 2026-12-20 — Quest Builder · Direct dev verified reward and spawn boundaries, reloaded 17 karma and 29 XP, reproduced zero rewards on clone and verified both deletions. STARNET f8a88e0 and ONODE b7fa9da await isolated replay.
 - 2026-12-20 — Holons · Direct dev browser / bbcf1f3: optional CreateOptions rejected; [STAR-ODK #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) contains the backend request-contract fix and regression test. Deployment/retest pending.
 - 2026-12-20 — Plans / Help · Direct dev loaded five tiers, disabled Bronze and opened Help. bec9128 rejects invalid prices. Sandbox checkout pending after [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953).
 - 2026-12-20 — Quest Builder · Direct dev d76bd8e created, edited and reopened Find keys, then verified deletion of 9ecd1bec-750b-4d53-99ba-e06537baa1a1. Expiry regression c3f944e pending.
