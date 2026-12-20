@@ -512,5 +512,5 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — OAPP Builder · Direct dev verified preview, busy controls and retry. Hosted save rejected createOptions ([STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40)). Expiry recovery pending browser proof.
 - 2026-12-20 — Catalogues · Direct dev All and Mine loaded for 21/21 types, including all three metadata switches after 16848b0. Gallery approval 0/78.
 - 2026-12-20 — Quests · Direct dev verified 10 drafts, all four filters, case-insensitive title search and alphabetical order.
-- 2026-12-20 — Geo HotSpots · Direct dev verified 14 unique records across two pages, search reset and previous page. One immediate Next click after sorting needed a retry.
+- 2026-12-20 — Geo HotSpots · Direct dev verified 14 unique records across two pages and search reset. Immediate Next failed for all three sorts, then passed 3/3 with Previous after [b3d067f](https://github.com/NextGenSoftwareUK/STARNET/commit/b3d067f).
 - 2026-12-20 — Runtimes · Direct dev verified switching from Mine drafts to All returns both published records.
