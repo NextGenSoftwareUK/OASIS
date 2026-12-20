@@ -2,6 +2,9 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+- 2026-12-20 — Inventory · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), reproduced draft loss when opening Templates after a 401. Dev Chromium verified 35510cc restores name and description once, Templates stays blank, no successful write. TypeScript and 36 unit tests passed.
+- 2026-12-20 — Plans · Dev Chromium verified four anonymous choices, return after sign-in, disabled current plan, Contact Support and Back without subscription writes. [Isolated CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) still requires sandbox configuration.
+
 - 2026-12-20 — OAPP Builder · Reproduced [CI readback failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) on dev. Previous JWT returned 401, restored session returned 200 and no duplicates. Fixed checks in 1ff6b68. Hosted create returned 500, Mine empty, [binding fix](https://github.com/NextGenSoftwareUK/OASIS/pull/665) pending.
 - 2026-12-20 — Quest Builder · Replayed [recovery](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) on dev with restored session. After PUT 401 the same parent saved one exact objective, verified by ID and list, deleted and confirmed absent by both reads.
 
