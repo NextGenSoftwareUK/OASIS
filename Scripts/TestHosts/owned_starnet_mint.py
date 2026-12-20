@@ -60,7 +60,7 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
             or not re.fullmatch(r'0x[0-9a-fA-F]{64}', settings.get('genesisHash', ''))
             or not re.fullmatch(r'0x[0-9a-fA-F]{64}', settings.get('signingKey', ''))
             or any(not re.fullmatch(r'0x[0-9a-fA-F]{40}', settings.get(name, ''))
-                   for name in ('contractAddress', 'destinationAddress'))):
+                   for name in ('contractAddress', 'ownerAddress', 'destinationAddress'))):
         raise RuntimeError('The private mint fixture returned an invalid configuration.')
 
     state = json.loads(docker('inspect', chain).stdout)[0]
@@ -102,5 +102,6 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
         'OASIS_STARTUP_STARNET_MINT_RPC': bridge.url,
         'OASIS_STARTUP_STARNET_MINT_GENESIS': settings['genesisHash'],
         'OASIS_STARTUP_STARNET_MINT_CONTRACT': settings['contractAddress'],
+        'OASIS_STARTUP_STARNET_MINT_OWNER': settings['ownerAddress'],
         'OASIS_STARTUP_STARNET_MINT_RECIPIENT': settings['destinationAddress'],
     }

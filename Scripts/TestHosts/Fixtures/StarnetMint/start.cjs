@@ -53,7 +53,7 @@ async function main() {
     const staged = path.join(root, 'mint-fixture.tmp');
     await fs.writeFile(staged, JSON.stringify({
       chainId: Number(network.chainId), genesisHash: genesis.hash,
-      contractAddress: await contract.getAddress(), signingKey: owner.privateKey,
+      contractAddress: await contract.getAddress(), ownerAddress: owner.address, signingKey: owner.privateKey,
       destinationAddress: ethers.Wallet.createRandom().address,
     }), { flag: 'wx', mode: 0o600 });
     await fs.rename(staged, path.join(root, 'mint-fixture.json'));
