@@ -47,6 +47,12 @@ function browserProjects() {
     ['desktop', 'tablet', 'phone'].map((viewport) => engine + '-' + viewport)).sort();
 }
 
+function projectArgs(project, plansQualification, hederaQualification) {
+  // Playwright's --project consumes subsequent positional arguments as project names.
+  const file = plansQualification ? 'subscription.spec.js' : hederaQualification ? 'hedera-mint-submission.spec.js' : null;
+  return ['--', ...(file ? [file] : []), '--project', project];
+}
+
 function verifyBrowserReport(report, requiredScreens, project, functionalOnly = false, dedicatedOnly = false) {
   const available = browserProjects();
   if (project && !available.includes(project)) throw new Error('Unknown STARNET browser project.');
@@ -161,16 +167,16 @@ async function main() {
   }
   const command = check === 'browser' ? 'npm' : process.execPath;
   const args = check === 'browser' ? ['run', 'test:e2e'] : ['scripts/smoke-star.js'];
-  if (check === 'browser' && project) args.push('--', '--project', project);
+  if (check === 'browser' && project) {
+    args.push(...projectArgs(project, plansQualification, hederaQualification));
+  }
   const pushQualification = process.env.OASIS_STARTUP_STARNET_PUSH === 'true';
   if (pushQualification) {
     if (check !== 'browser' || project !== 'chromium-desktop') throw new Error('Chrome push requires the desktop browser check.');
     args.push('--grep', 'messaging checks owned push capability and qualifies actual Chrome delivery when configured');
   }
   if (emailQualification) args.push('--grep', 'signup validates consent and persists the new avatar in owned WEB4');
-  if (plansQualification) args.push('subscription.spec.js');
-  if (hederaQualification) args.push('hedera-mint-submission.spec.js');
-  else if (pinataQualification) args.push('--grep', '(NFT|GeoNFT) mint stores and reads the exact JSON through a dedicated Pinata test account');
+  if (pinataQualification) args.push('--grep', '(NFT|GeoNFT) mint stores and reads the exact JSON through a dedicated Pinata test account');
   else if (check === 'browser' && process.env.OASIS_STARTUP_STARNET_MAIN_NATIVE === 'true')
     args.push('--grep-invert', 'Hedera (NFT|GeoNFT) mint retains native HTS consensus receipts and exact recipient serial|(NFT|GeoNFT) mint stores and reads the exact JSON through a dedicated Pinata test account');
   // Enclose the generated credentials in the owned process only. Neither the
@@ -205,7 +211,7 @@ async function main() {
   }
 }
 
-module.exports = { verifyBrowserReport, verifyOwnedAvatar };
+module.exports = { verifyBrowserReport, verifyOwnedAvatar, projectArgs };
 
 if (require.main === module) main().catch(async (error) => {
   missingScreens = error.missingScreens;

@@ -2,10 +2,16 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { verifyBrowserReport } = require('./starnet-checks.cjs');
+const { verifyBrowserReport, projectArgs } = require('./starnet-checks.cjs');
 
 const requiredScreens = new Set(['store']);
 const project = 'chromium-desktop';
+
+test('dedicated spec files precede the variadic Playwright project option', () => {
+  assert.deepEqual(projectArgs(project, true, false), ['--', 'subscription.spec.js', '--project', project]);
+  assert.deepEqual(projectArgs(project, false, true), ['--', 'hedera-mint-submission.spec.js', '--project', project]);
+  assert.deepEqual(projectArgs(project, false, false), ['--', '--project', project]);
+});
 
 function report(attachments = []) {
   return {
