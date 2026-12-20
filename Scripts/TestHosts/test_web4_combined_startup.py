@@ -57,6 +57,22 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(calls, [('browser', 600)])
         self.assertEqual(result['browser']['status'], 'passed')
 
+    def test_starnet_plans_isolated_from_mint_and_signup(self):
+        import runpy
+        run_checks = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))['run_starnet_checks']
+        calls = []
+        def runner(command, environment, timeout):
+            calls.append((command[-1], timeout))
+            return subprocess.CompletedProcess(command, 0, '', '')
+        plans = {'OASIS_STARTUP_STARNET_PLANS': 'true'}
+        result = run_checks(['owned-fixture'], plans, runner=runner)
+        self.assertEqual(calls, [('browser', 1200)])
+        self.assertEqual(result['browser']['status'], 'passed')
+        for other in ('EMAIL', 'PUSH', 'MINT_SANDBOX', 'PINATA', 'HEDERA'):
+            with self.assertRaises(RuntimeError):
+                run_checks(['owned-fixture'], {**plans, 'OASIS_STARTUP_STARNET_' + other: 'true'}, runner=runner)
+        self.assertEqual(len(calls), 1)
+
     def test_starnet_starts_without_unconfigured_metered_storage_admission(self):
         import json
         import runpy

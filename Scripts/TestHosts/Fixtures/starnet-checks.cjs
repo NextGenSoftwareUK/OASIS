@@ -108,6 +108,10 @@ async function main() {
   const web4 = process.env.OASIS_STARTUP_API_URL;
   const star = process.env.OASIS_STARTUP_WEB5_URL;
   const emailQualification = process.env.OASIS_STARTUP_STARNET_EMAIL === 'true';
+  const plansQualification = process.env.OASIS_STARTUP_STARNET_PLANS === 'true';
+  if (plansQualification && (check !== 'browser' || project !== 'chromium-desktop' ||
+      process.env.STARNET_FUNCTIONAL_ONLY !== '1' || process.env.OASIS_STARTUP_STARNET_MAIN_NATIVE === 'true'))
+    throw new Error('Plans qualification requires its own desktop project.');
   const hederaQualification = process.env.OASIS_STARTUP_STARNET_HEDERA === 'true';
   const pinataQualification = process.env.OASIS_STARTUP_STARNET_PINATA === 'true';
   if ((hederaQualification || pinataQualification) && (check !== 'browser' || !project || emailQualification ||
@@ -164,6 +168,7 @@ async function main() {
     args.push('--grep', 'messaging checks owned push capability and qualifies actual Chrome delivery when configured');
   }
   if (emailQualification) args.push('--grep', 'signup validates consent and persists the new avatar in owned WEB4');
+  if (plansQualification) args.push('subscription.spec.js');
   if (hederaQualification) args.push('hedera-mint-submission.spec.js');
   else if (pinataQualification) args.push('--grep', '(NFT|GeoNFT) mint stores and reads the exact JSON through a dedicated Pinata test account');
   else if (check === 'browser' && process.env.OASIS_STARTUP_STARNET_MAIN_NATIVE === 'true')
@@ -195,6 +200,7 @@ async function main() {
     const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project, functionalOnly, hederaQualification || pinataQualification);
     if ((hederaQualification || pinataQualification) && checks !== 2) throw new Error('The dedicated native provider run must execute both exact mint cases.');
     if ((pushQualification || emailQualification) && checks !== 1) throw new Error('A dedicated provider-test run must execute its one exact case.');
+    if (plansQualification && checks !== 6) throw new Error('Plans qualification requires all six subscription cases.');
     console.log(`Verified ${checks} passing STARNET browser executions for ${project || 'all nine projects'}.`);
   }
 }

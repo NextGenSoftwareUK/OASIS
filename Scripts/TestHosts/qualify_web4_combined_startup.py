@@ -7416,7 +7416,12 @@ def starnet_web5_dna(fixture_environment):
 def run_starnet_checks(command, environment, runner=run_owned_browser):
     results = {}
     dedicated = any(environment.get(name) == 'true' for name in ('OASIS_STARTUP_STARNET_PUSH', 'OASIS_STARTUP_STARNET_EMAIL', 'OASIS_STARTUP_STARNET_HEDERA', 'OASIS_STARTUP_STARNET_PINATA'))
-    phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', 3600))
+    if environment.get('OASIS_STARTUP_STARNET_PLANS') == 'true':
+        if dedicated or environment.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
+            raise RuntimeError('The dedicated Plans job cannot be combined with other provider jobs.')
+        phases = (('browser', 1200),)
+    else:
+        phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', 3600))
     for phase, timeout in phases:
         print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
         started = time.monotonic()
