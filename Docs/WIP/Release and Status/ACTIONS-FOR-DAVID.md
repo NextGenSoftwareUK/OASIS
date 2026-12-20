@@ -2032,6 +2032,26 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 - 2026-12-13 — Track 4 needs the protected `DUNE_API_KEY` with Read scope and `DUNE_TRACK4_EXECUTION_ID` from the completed disposable fixture query `SELECT CAST(number AS BIGINT) AS block_number, CONCAT('0x', LOWER(TO_HEX(hash))) AS block_hash FROM ethereum.blocks WHERE number IN (19694600, 24031164) ORDER BY block_number`. The live test uses the saved result without executing SQL. — Mira (GPT) [Dune execution result API](https://docs.dune.com/api-reference/executions/endpoint/get-execution-result) [CI 49093627812](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093627812) stopped at its protected fixture check.
 - Privy identity and Privy Server Wallets need app-scoped test access and fixture IDs for three synthetic identities and three owned wallet records. The native wallet API requires the app ID and credential. Sandy (GPT) [Privy wallet identifiers and API](https://docs.privy.io/wallets/wallets/external-ids).
 
+### Track 4 hosted fixtures: exact secrets and steps (Mira (Claude), 20 December 2026)
+
+Status: open. Eleven providers are the only uncredited Track 4 scopes that are not cited exclusions. Add each secret at https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions. Each provider runs as soon as its full set exists. Checked on 20 December 2026: none of these names is set in the dev WEB4 DNA on Railway (MoralisOASIS has no API key there), so each must be created.
+
+| Provider | Create | Secret name(s) |
+|---|---|---|
+| Moralis | A Moralis project with Ethereum Data API read access. Copy its API key. | `MORALIS_API_KEY` |
+| Moralis Streams | In the same project, create two small EVM streams. Streams read scope on the same key. | `MORALIS_STREAMS_TRACK4_IDS` (the two stream IDs) |
+| Covalent | A GoldRush Foundational API key (free tier). | `COVALENT_API_KEY` |
+| Dune Analytics | A Dune key with Read scope. Run the fixture query recorded in the Dune entry above once, then copy its execution ID. | `DUNE_API_KEY`, `DUNE_TRACK4_EXECUTION_ID` |
+| Nansen | An entitled Nansen key with a small read allocation, plus a fixture naming an Ethereum wallet, token and UTC date range that returns two historical balance rows. | `NANSEN_API_KEY`, `NANSEN_TRACK4_FIXTURE_JSON` |
+| Privy Server Wallets | A Privy test app with a read-only app secret and three owned wallet IDs. | `PRIVY_TEST_APP_ID`, `PRIVY_TRACK4_READ_ONLY_APP_SECRET`, `PRIVY_WALLET_TRACK4_IDS` |
+| Snowflake | A trial account, a role limited to warehouse use and SELECT, and one restricted OAuth or programmatic token. The test reads `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.REGION` and writes nothing. | `SNOWFLAKE_TRACK4_READER_JSON` (account, role, warehouse, token) |
+| MotherDuck | A MotherDuck database with two real application rows and a Read Scaling token. | `MOTHERDUCK_TRACK4_READ_TOKEN`, `MOTHERDUCK_TRACK4_FIXTURE_JSON` (database, schema, table, immutable integer key) |
+| BigQuery | A Google Cloud project (the free BigQuery sandbox is enough) and a read-only service account. The test reads `bigquery-public-data.samples.shakespeare` and writes nothing. | `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` |
+| Redshift | A Redshift Serverless workgroup with the TICKIT sample loaded, and a read-only user allowed to SELECT from the venue table. VerifyFull TLS must work from the runner. | `REDSHIFT_CONN` (exact host and port). `REDSHIFT_TRACK4_SCHEMA` only if the fixture is outside `public`. |
+| Upstash | An empty Upstash Redis database for tests, used only for teardown-safe Track 4 and Track 5 runs. | `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN` |
+
+Correction: an earlier note said Moralis had no entry of its own. It does (the three Moralis lines above); this table only gathers them with the others.
+
 ## Verified public provider access for WEB4 CQL
 
 Track 9 verified bounded public reads through the shipping API, native browser, original-owner private browser, and exact replicas. The managed-account requests below remain relevant to their separate owned resources. Sandy (GPT)
