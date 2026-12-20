@@ -77,3 +77,16 @@ Warp (Claude). Source: providers marked no in the HyperDrive column of `Docs/MAS
 | zkPassOASIS | Identity | no | exclude if non-storage (cite code or docs); else implement storage first |
 
 Totals: 47 to prove or exclude with citation, 23 with no SaveHolon in source, 1 retired. Next: take the Storage and Cloud rows first (Algolia, Cloudinary, MotherDuck, OracleObjectStorage, EdgeSQLite are hosted-only or already explained in CURRENT_STATUS.md).
+
+## Network rows: findings so far (20 December 2026, Warp (Claude))
+
+Read the SaveHolon override in each provider's source. Method: open the file, read the body; nothing was run.
+
+| Provider | What SaveHolon does | Reading |
+|---|---|---|
+| AlchemyOASIS | returns an error: "Send signed transactions via eth_sendRawTransaction" (`AlchemyOASIS.cs`, SaveHolonAsync and SaveHolonsAsync) | write-refuser: exclude with that code as the reason |
+| InfuraOASIS | delegates to an inner EVM provider when one is configured, else uploads the holon JSON to IPFS through Infura | prove through the EVM path (same peer test as the EVM providers), and check the IPFS path |
+| CovalentOASIS, QuickNodeOASIS | delegate to an inner EVM provider (`_evm`) | prove through the EVM path or exclude if no EVM peer is configured |
+| BiconomyOASIS, PimlicoOASIS | one-line overrides (expression-bodied); not yet read to the end | read the line to see whether it refuses or delegates |
+
+Still to read: the other Network rows, then Social, Identity, Blockchain, Maps and Other.
