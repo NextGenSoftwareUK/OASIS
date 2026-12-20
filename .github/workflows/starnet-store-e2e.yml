@@ -79,7 +79,7 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '90d68f19ca5acbf662be9d5c6b2ca6b7a1f985f9' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '1ba8e1732e43319863f605686711b4acbf0a96ac' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
@@ -249,6 +249,15 @@ jobs:
           ref: ${{ steps.pins.outputs.starnet }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: starnet-source
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: inputs.resend_email
+        with:
+          repository: NextGenSoftwareUK/OPORTAL-JS
+          ref: b81e5165051b5760683259df61cec3f97377a392
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: starnet-verification-portal
+          sparse-checkout: avatar/verify-email
           persist-credentials: false
       - name: Resolve the WEB4 SDK Git dependency from the lockfile
         id: sdk
@@ -421,6 +430,7 @@ jobs:
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
+          OASIS_STARNET_PORTAL_ROOT: ${{ github.workspace }}/starnet-verification-portal
           OASIS_STARTUP_STARNET_PROJECT: ${{ matrix.engine }}-${{ matrix.viewport }}
           OASIS_STARTUP_WEB5_APP: ${{ github.workspace }}/portal-web5-owned/app
         run: |
@@ -543,7 +553,7 @@ jobs:
           workspace = Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
           temp = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
           for base, names in (
-              (workspace, ('starnet-source', 'OASIS', 'NextGenSoftware-Libraries',
+              (workspace, ('starnet-source', 'starnet-verification-portal', 'OASIS', 'NextGenSoftware-Libraries',
                            'holochain-client-csharp', 'web4-sdk', 'portal-web5-owned')),
               (temp, ('starnet-browsers', 'starnet-dotnet', 'starnet-nuget',
                       'starnet-nuget-http', 'starnet-star-contracts', 'starnet-npm'))
