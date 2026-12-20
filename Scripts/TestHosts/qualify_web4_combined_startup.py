@@ -44,6 +44,9 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
     if starnet:
         # The same dev DNA database name on a disposable, labelled Mongo engine.
         storage['MongoDBOASIS']['ConnectionString'] = mongo
+        # Independent browser sessions, API verification and receipt reads share
+        # one runner IP. Keep a finite limit scoped to this disposable host.
+        oasis['Security']['RateLimiting']['RequestsPerWindow'] = 300
         oasis['UseTestDataWhenLiveDataNotAvailable'] = False
         # The standard UI pass has no Stripe credentials. Paid tests require
         # their own sandbox-only runner configuration.

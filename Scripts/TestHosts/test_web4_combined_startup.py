@@ -19,7 +19,11 @@ class StartupProbeTests(unittest.TestCase):
         web5_rate = startup['starnet_web5_dna'](env)['OASIS']['Security']['RateLimiting']
         self.assertEqual(web5_rate, {**web4_rate, 'RequestsPerWindow': 1200})
         self.assertTrue(web5_rate['Enabled'])
-        self.assertEqual(web4_rate['RequestsPerWindow'], 100)
+        original = file.resolve().parents[2] / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'
+        defaults = json.loads(original.read_text(encoding='utf-8-sig'))['OASIS']['Security']['RateLimiting']
+        self.assertEqual(web4_rate, {**defaults, 'RequestsPerWindow': 300})
+        self.assertTrue(web4_rate['Enabled'])
+        self.assertEqual(defaults['RequestsPerWindow'], 100)
         self.assertEqual(json.loads(env['OASIS_DNA_JSON'])['OASIS']['Security']['RateLimiting'], web4_rate)
 
     def test_starnet_qualifies_both_phases_when_smoke_times_out(self):
@@ -62,11 +66,12 @@ class StartupProbeTests(unittest.TestCase):
         env = configure(root, 'mongodb://owned-mongo:27017', 'oasis_startup_1_1', starnet=True)
         self.assertEqual(env['SUBSCRIPTION_USAGE_ENABLED'], 'false')
         self.assertNotIn('PREPARED_STORAGE_ADMISSION_JSON', env)
-        self.assertNotIn('SUBSCRIPTION_MONGODB_DATABASE', env)
         dna_path = root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json'
         default_storage = json.loads(dna_path.read_text(encoding='utf-8-sig'))['OASIS']['StorageProviders']
         configured_storage = json.loads(env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']
         self.assertEqual(configured_storage['MongoDBOASIS']['DBName'], default_storage['MongoDBOASIS']['DBName'])
+        self.assertEqual(env['SUBSCRIPTION_MONGODB_DATABASE'], configured_storage['MongoDBOASIS']['DBName'])
+        self.assertEqual(env['SUBSCRIPTION_OUTBOX_DATABASE'], configured_storage['MongoDBOASIS']['DBName'])
         self.assertEqual(configured_storage['MongoDBOASIS']['ConnectionString'], 'mongodb://owned-mongo:27017')
 
     def test_web4_startup_diagnostic_retains_types_and_frames_without_log_payloads(self):
