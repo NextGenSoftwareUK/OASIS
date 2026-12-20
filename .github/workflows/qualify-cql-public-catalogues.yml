@@ -79,6 +79,7 @@ jobs:
           set -euo pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
             -m:2 -nr:false -p:UseSharedCompilation=false \
+            -p:MotherDuckManagedProof=true \
             --filter 'FullyQualifiedName~CqlMotherDuckHostedAdmissionTests|FullyQualifiedName~CqlDuckDbHostedAdmissionTests' \
             --results-directory TestResults/CqlPublicReadCatalogueCurrent --logger 'trx;LogFileName=motherduck.trx'
           python3 -B - <<'PY'

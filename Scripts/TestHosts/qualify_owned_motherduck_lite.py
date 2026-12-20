@@ -171,7 +171,7 @@ def verify_web4_reader(psql):
                            CQL_MOTHERDUCK_QUERY_READER_TOKEN=fixture['readerToken'],
                            OASIS_MOTHERDUCK_OWNED_KEYS=json.dumps(fixture['keys']),
                            OASIS_MOTHERDUCK_OWNED_OWNER=fixture['owner'])
-        command = ['dotnet', 'test', project, '--no-build',
+        command = ['dotnet', 'test', project, '--no-build', '-p:MotherDuckManagedProof=true',
                    '--filter', 'FullyQualifiedName~CqlMotherDuckManagedProofTests',
                    '--results-directory', results, '--logger', 'trx;LogFileName=managed.trx']
         result = subprocess.run(command, env=environment, text=True, capture_output=True, timeout=300)
