@@ -75,12 +75,12 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '681f7f88130c825b4cdf230030b2f73db5ef37ab' }}
-      # Build WEB4 image run 50628251390 published this exact source and digest.
-      OASIS_SOURCE: e531789693b796c1ce70841adfaaf5aeb72a0af4
-      WEB4_DIGEST: sha256:000ff3186027b7eca4d9e79c67e2299eca4b3f9a5a03e81a3d7ef1559c4d4917
+      STARNET_REVISION: ${{ inputs.starnet_revision || '0391304024d014cb32026199708d862192e22c2e' }}
+      # Build WEB4 image run 50636373524 published this exact source and digest.
+      OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
+      WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
-      STAR_SOURCE: c02e1fb91d29d698934891e2ab4a8283e8e7c4d7
+      STAR_SOURCE: cb487865d73a8b4460db2dc7020d828c70dfe6ce
       ONODE_CORE_SOURCE: 909c3c9751000fd208f9192fa6b9364dc1c59bfe
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:

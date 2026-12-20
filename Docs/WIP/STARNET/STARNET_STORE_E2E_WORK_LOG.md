@@ -2,10 +2,12 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
-2026-12-20 — [Desktop CI 50629573030](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) passed 157/179 browser cases with no skips or flakes, 366/367 API checks and 64/78 mapped functional groups. Only the WEB4 plans smoke check failed. Gallery approval remains 0/78.
+2026-12-20 — [Desktop CI 50633825408](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50633825408) passed 159/179 browser cases with no skips or flakes, 366/367 API checks and 64/78 mapped functional groups. Only the WEB4 plans smoke check failed. Gallery approval remains 0/78.
 
 - 2026-12-20 — My Creations · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) held the same request it awaited. 333a46f verified busy indicator then successful release on dev and opened signed-in Inventory. Two-avatar replay pending.
 - 2026-12-20 — Quest Builder edit · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) aborted a reload GET. 432d095 verified one detail GET instead of two against dev, disabled Save during retry and recovered the exact quest name. Isolated replay pending.
+- 2026-12-20 — Quest Builder · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50633825408) failed reorder and deliberate 401 accounting. 0391304 verified three desktop drag sequences and bounded rejection counts.
+- 2026-12-20 — Store · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50633825408) isolated plans unavailable. Hosted Chromium verified 30 sidebar destinations and two OPORTAL handoffs.
 - 2026-12-20 — Mint NFT · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) failed provider reads. 909c3c9 passed five focused storage checks. 908ad3e checks default record lookup, replay pending.
 - 2026-12-20 — Runtime releases · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) failed cleanup. df238c9 verified ZIP validation, locks and reset in dev Chromium. STAR cb48786 passed six archive checks. Publish, retry and exact-ID cleanup replay pending.
 - 2026-12-20 — Subscription plans · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) lacked Sandbox prices. Hosted dev verified four sign-in choices, Support and interrupted read recovery with all choices locked and zero checkout requests.
