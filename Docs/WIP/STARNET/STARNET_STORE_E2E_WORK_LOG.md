@@ -493,3 +493,11 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Quest Builder · [CI 50598496298](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50598496298) exposed a missing objective description; STARNET 70895cd corrects the fixture, STAR ac09d27 validates before persistence and STARNET 4a0c49c tests rejected requests leave no parent. Replay pending.
 
 - 2026-12-20 — NFT/GeoNFT mint · Latest exact [WEB4 image CI 50607639952](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50607639952) covers ordinary paid entitlement, free denial, optional-image generation and loadable metadata, six private EVM adapters, ERC721/ERC1155 single/multiple native receipts, explicit destinations and the owned default wallet; replay remains pending.
+
+- 2026-12-20 — Desktop functional · [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953) passed 106/118 browser cases and 366/367 independent API checks with zero skips; current screen map 27/78, gallery-approved 0/78.
+
+- 2026-12-20 — OAPP Builder · [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953) passed library, pointer drag, persisted layout and save checks; runtime deployment remains awaiting its distinct contract.
+
+- 2026-12-20 — My Creations and Holon MetaData · [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953) exposed a menu-to-dialog focus race and interrupted reads; STARNET 4a2af19 focuses Name after the dialog entrance and awaits owned reads before planned navigation.
+
+- 2026-12-20 — NFT/GeoNFT mint · [CI 50604700277](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50604700277) stopped before browsers because the old WEB5 checkout lacked the new ERC1155 chain fixture. The prepared overlay uses the exact new image source; [image CI 50608598628](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50608598628) includes active paid entitlement, MVC activation, independent metadata delivery and off-chain record routing.

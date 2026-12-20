@@ -56,6 +56,8 @@ All responses are wrapped in `OASISResult<T>`.
 - **Mint Web4 NFT**
   - `POST /api/nft/mint-nft`
   - Body: `MintNFTTransactionRequest`
+  - Requires a Wizard or an authenticated avatar with a current active paid plan. Ordinary callers omit `MintedByAvatarId`; WEB4 uses the authenticated avatar.
+  - Image URL is optional. For EVM ERC-1155 minting, supply an explicit compatible `CollectionPublicKey`. `StoreNFTMetaDataOnChain` also embeds generated JSON without replacing the selected off-chain storage.
   - Calls `NFTManager.MintNftAsync(IMintWeb4NFTRequest, ...)`
 
 - **Remint NFT**
@@ -125,6 +127,7 @@ All responses are wrapped in `OASISResult<T>`.
 - **Mint & Place GeoNFT in one step**
   - `POST /api/nft/mint-and-place-geo-nft`
   - Body: `MintAndPlaceGeoSpatialNFTRequest`
+  - The same paid-plan or Wizard entitlement and optional-image metadata rules apply. An ERC-1155 collection is required for that standard; fractional coordinates are preserved.
 
 ---
 
