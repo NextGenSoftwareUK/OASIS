@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using Stripe;
@@ -36,19 +36,18 @@ public sealed class PaidOverageStripeSandboxTests
         string user=Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_USER");Assert.True(Guid.TryParseExact(user,"D",out _));
         string customer=Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_CUSTOMER");
         string subscription=Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_SUBSCRIPTION");
-        var mongo=new MongoClient(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
+        await using var mongo=await TestLedger.Create("overage_stripe");
         string scope="ovgx_"+Guid.NewGuid().ToString("N");
         var now=DateTime.UtcNow;var clock=new Clock(new DateTime(now.Year,now.Month,1,12,0,0,DateTimeKind.Utc).AddDays(-1));
         var prices=PaidOveragePricing.Load();
-        try
         {
-            var ledger=new MongoSubscriptionUsageRepository(mongo,scope,clock,new Policy(),overagePricing:prices);
+            var ledger=new MongoSubscriptionUsageRepository(mongo.Store,scope,clock,new Policy(),overagePricing:prices);
             var inventory=await ledger.GetMigrationInventoryAsync(default);
             await ledger.ImportOpeningBalanceAsync("sandbox-test",new(){MigrationId=Guid.NewGuid().ToString("D"),ApprovedBy="sandbox-test",SourceDigest=inventory.SourceDigest,EvidenceSha256=new string('a',64),Signature=new string('b',64)},default);
-            await mongo.GetDatabase(scope).GetCollection<SubscriptionRecord>("subscription_records").InsertOneAsync(new(){UserId=user,PlanId="silver",Status="active",
+            await mongo.Insert(LedgerKinds.Subscriptions,new SubscriptionRecord{UserId=user,PlanId="silver",Status="active",
                 StripeCustomerId=customer,StripeSubscriptionId=subscription,StripeSubscriptionCreatedAtUtc=clock.GetUtcNow().UtcDateTime,CurrentPeriodEnd=now.AddMonths(1)});
             await ledger.SetPaidOverageConsentAsync(user,PersonalBillingPayerSnapshot.AfterVerification(
-                await mongo.GetDatabase(scope).GetCollection<SubscriptionRecord>("subscription_records").Find(r=>r.UserId==user).FirstAsync(),clock.GetUtcNow().UtcDateTime),prices.Version,prices.PricingSha256,2,default);
+                await mongo.Get(LedgerKinds.Subscriptions,user),clock.GetUtcNow().UtcDateTime),prices.Version,prices.PricingSha256,2,default);
             var op=new SubscriptionUsageEvent {OperationId=Guid.NewGuid().ToString("D"),UserId=user,ConsumingService="WEB6",Endpoint="POST /controlled-sandbox-usage-fixture",
                 MeterCategory="ai.tokens",RequestedUnits=10,ReservedCostUsd=.7m,RequestFingerprint=new string('a',64),Status="authorized",AuthorizedAtUtc=clock.GetUtcNow().UtcDateTime,ExpiresAtUtc=clock.GetUtcNow().UtcDateTime.AddMinutes(15)};
             await ledger.AuthorizeAsync(op,0,default);await ledger.StartAsync(new(){OperationId=op.OperationId,UserId=user,ConsumingService="WEB6"},default);
@@ -77,11 +76,6 @@ public sealed class PaidOverageStripeSandboxTests
             string evidence=Environment.GetEnvironmentVariable("OASIS_OVERAGE_EVIDENCE_PATH");
             if(!string.IsNullOrEmpty(evidence))await System.IO.File.WriteAllTextAsync(evidence,JsonSerializer.Serialize(new {scope,controlledUsageFixture=true,liveProviderCostsClaimed=false,
                 chargeInvoice=invoice.Id,currency=invoice.Currency,subtotal=invoice.Subtotal,amountPaid=invoice.AmountPaid,creditInvoice=creditInvoice.Id,creditSubtotal=creditInvoice.Subtotal,duplicateInvoices=0,verifiedAt=DateTime.UtcNow}));
-        }
-        finally
-        {
-            if(!scope.StartsWith("ovgx_",StringComparison.Ordinal) || scope.Length!=37)throw new InvalidOperationException("Refusing to remove an unexpected fixture database.");
-            await mongo.DropDatabaseAsync(scope);
         }
     }
 }

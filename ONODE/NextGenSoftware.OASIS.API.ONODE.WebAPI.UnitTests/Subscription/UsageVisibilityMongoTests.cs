@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using Stripe;
@@ -57,25 +57,21 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     private static readonly string Owner = Guid.NewGuid().ToString("D");
     private static readonly string Reader = Guid.NewGuid().ToString("D");
 
-    private static (MongoClient Client, string Scope, MongoSubscriptionUsageRepository Ledger, Clock Clock) Make()
+    private static async Task<(TestLedger Client, string Scope, MongoSubscriptionUsageRepository Ledger, Clock Clock)> Make()
     {
-        var client = new MongoClient(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
+        var client = await TestLedger.Create("usage_visibility");
         var scope = "ovgx_" + Guid.NewGuid().ToString("N");
         var clock = new Clock(DateTime.UtcNow);
         // An initialised ledger: the opening-balance marker exists, so test data can be inserted before the first authorization.
-        client.GetDatabase(scope).GetCollection<MongoDB.Bson.BsonDocument>("subscription_usage_migrations").InsertOne(new MongoDB.Bson.BsonDocument
-        { { "_id", "v1-opening-balance" }, { "InitializationMode", "test" }, { "Actor", "test" }, { "CompletedAtUtc", DateTime.UtcNow } });
-        return (client, scope, new MongoSubscriptionUsageRepository(client, scope, clock, new Policy(), initializeEmptyLedger: true), clock);
+        await client.Insert(LedgerKinds.UsageMigrations, new UsageMigrationRecord
+        { Id = UsageMigrationRecord.MarkerId, InitializationMode = "test", Actor = "test", CompletedAtUtc = DateTime.UtcNow });
+        return (client, scope, new MongoSubscriptionUsageRepository(client.Store, scope, clock, new Policy(), initializeEmptyLedger: true), clock);
     }
 
-    private static Task Subscriber(MongoClient client, string scope, string userId) =>
-        client.GetDatabase(scope).GetCollection<SubscriptionRecord>("subscription_records").InsertOneAsync(new() { UserId = userId, PlanId = "enterprise", Status = "free" });
+    private static Task Subscriber(TestLedger client, string scope, string userId) =>
+        client.Insert(LedgerKinds.Subscriptions, new SubscriptionRecord { UserId = userId, PlanId = "enterprise", Status = "free" });
 
-    private static async Task Drop(MongoClient client, string scope)
-    {
-        if (!scope.StartsWith("ovgx_", StringComparison.Ordinal) || scope.Length != 37) throw new InvalidOperationException("Refusing to remove an unexpected test database.");
-        await client.DropDatabaseAsync(scope);
-    }
+    private static async Task Drop(TestLedger client, string scope) => await client.DisposeAsync();
 
     private static async Task<AppAccountRecord> NewApp(MongoSubscriptionUsageRepository ledger, string appId = "piper")
         => (await ledger.CreateAppAccountAsync(appId, "PIPER", "silver", "admin", "test app", pooledQuota: true)).Account;
@@ -90,11 +86,11 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task DailySeriesReadsUserBucketsAndSumsPoolShards()
     {
-        var (client, scope, ledger, _) = Make();
+        var (client, scope, ledger, _) = await Make();
         try
         {
-            var buckets = client.GetDatabase(scope).GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
-            await buckets.InsertManyAsync(new[]
+            var buckets = client;
+            await buckets.Insert(LedgerKinds.UsageBuckets, new[]
             {
                 new SubscriptionUsageBucket { Id = Reader + ":day:2026-11-10", UserId = Reader, PeriodType = "day", Period = "2026-11-10", Requests = 7 },
                 new SubscriptionUsageBucket { Id = Reader + ":day:2026-11-12", UserId = Reader, PeriodType = "day", Period = "2026-11-12", Requests = 3 },
@@ -114,7 +110,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task OwnersAreStoredCheckedAndAudited()
     {
-        var (client, scope, ledger, _) = Make();
+        var (client, scope, ledger, _) = await Make();
         try
         {
             await NewApp(ledger);
@@ -125,7 +121,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
             Assert.Empty(await ledger.GetOwnedAppsAsync(Reader));
             await Assert.ThrowsAsync<ArgumentException>(() => ledger.SetAppOwnersAsync("piper", new[] { "not-a-guid" }, "admin", "x"));
             await Assert.ThrowsAsync<ArgumentException>(() => ledger.SetAppOwnersAsync("piper", Enumerable.Range(0, 11).Select(_ => Guid.NewGuid().ToString("D")).ToList(), "admin", "x"));
-            Assert.Equal(1, await client.GetDatabase(scope).GetCollection<MongoDB.Bson.BsonDocument>("subscription_billing_audit").CountDocumentsAsync(new MongoDB.Bson.BsonDocument("Kind", "app-account-owners-set")));
+            Assert.Equal(1, (await client.All(LedgerKinds.BillingAudit)).Count(entry => entry.Text("Kind") == "app-account-owners-set"));
         }
         finally { await Drop(client, scope); }
     }
@@ -133,7 +129,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task NotificationSettingsAreSavedAuditedAndTheNotifiedMarkerFiresOnce()
     {
-        var (client, scope, ledger, _) = Make();
+        var (client, scope, ledger, _) = await Make();
         try
         {
             var subject = "user:" + Reader;
@@ -154,7 +150,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task AppOverridesArePersisted()
     {
-        var (client, scope, ledger, _) = Make();
+        var (client, scope, ledger, _) = await Make();
         try
         {
             await NewApp(ledger);
@@ -170,7 +166,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task OnlyOwnersOrAdministratorsMayReadOrChangeAnApp()
     {
-        var (client, scope, ledger, _) = Make();
+        var (client, scope, ledger, _) = await Make();
         try
         {
             await NewApp(ledger);
@@ -183,14 +179,14 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    private static async Task Consent(MongoClient client, string scope, MongoSubscriptionUsageRepository ledger, Clock clock, decimal cap, string customer = "cus_test", string subscription = "sub_test", string app = "piper")
+    private static async Task Consent(TestLedger client, string scope, MongoSubscriptionUsageRepository ledger, Clock clock, decimal cap, string customer = "cus_test", string subscription = "sub_test", string app = "piper")
     {
-        var payers = client.GetDatabase(scope).GetCollection<SubscriptionRecord>("subscription_records");
-        await payers.InsertOneAsync(new()
+        
+        await client.Insert(LedgerKinds.Subscriptions, new SubscriptionRecord
         { UserId = Owner, PlanId = "silver", Status = "active", StripeCustomerId = customer, StripeSubscriptionId = subscription, CurrentPeriodEnd = DateTime.UtcNow.AddMonths(1) });
         await ledger.SetAppOwnersAsync(app, new[] { Owner }, "admin", "test owner");
         var prices = AppOveragePrices.Load();
-        var payer = await payers.Find(x => x.UserId == Owner).FirstAsync();
+        var payer = await client.Get(LedgerKinds.Subscriptions, Owner);
         await ledger.SetAppPaygAsync(app, new AppPaygConsentRequest { Enabled = true, MonthlyCapUsd = cap, PricingVersion = prices.Version, PricingSha256 = prices.PricingSha256, Consent = true },
             Owner, false, AppBillingPayerSnapshot.AfterVerification(payer, clock.GetUtcNow().UtcDateTime));
     }
@@ -211,7 +207,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task AppOverageIsRefusedWithoutConsentAndAdmittedUpToTheCapWithIt()
     {
-        var (client, scope, ledger, clock) = Make();
+        var (client, scope, ledger, clock) = await Make();
         try
         {
             await Subscriber(client, scope, Reader);
@@ -232,7 +228,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task AFailedOwnerPaymentStopsAdmittingOverage()
     {
-        var (client, scope, ledger, clock) = Make();
+        var (client, scope, ledger, clock) = await Make();
         try
         {
             await Subscriber(client, scope, Reader);
@@ -240,7 +236,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
             await Consent(client, scope, ledger, clock, 50m);
             for (var i = 0; i < 10; i++) await ledger.AuthorizeAsync(Request("piper", Reader), 0, default);
             await ledger.AuthorizeAsync(Request("piper", Reader), 0, default); // admitted as billable overage
-            await client.GetDatabase(scope).GetCollection<PaidOverageStatement>("subscription_overage_statements").InsertOneAsync(new()
+            await client.Insert(LedgerKinds.OverageStatements, new PaidOverageStatement
             { Id = "failed1", UserId = "app:piper", Month = "2026-10", State = "open", PaymentFailed = true, AmountMinorUsd = 100, CreatedAtUtc = DateTime.UtcNow });
             await Assert.ThrowsAsync<SubscriptionUsageLimitException>(() => ledger.AuthorizeAsync(Request("piper", Reader), 0, default));
         }
@@ -252,7 +248,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task OwnerPreparedStatementBillsTheSettledOverageOnce()
     {
-        var (client, scope, ledger, clock) = Make();
+        var (client, scope, ledger, clock) = await Make();
         try
         {
             await Subscriber(client, scope, Reader);
@@ -274,7 +270,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     [MongoFact]
     public async Task NoStatementWithinTheAllowanceOrWithoutConsent()
     {
-        var (client, scope, ledger, clock) = Make();
+        var (client, scope, ledger, clock) = await Make();
         try
         {
             await Subscriber(client, scope, Reader);
@@ -291,7 +287,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
     {
         string key = Environment.GetEnvironmentVariable("OASIS_OVERAGE_STRIPE_TEST_KEY"); Assert.StartsWith("sk_test_", key);
         string customer = Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_CUSTOMER"), subscription = Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_SUBSCRIPTION");
-        var (client, scope, ledger, clock) = Make();
+        var (client, scope, ledger, clock) = await Make();
         try
         {
             var app = "t" + Guid.NewGuid().ToString("N")[..10];

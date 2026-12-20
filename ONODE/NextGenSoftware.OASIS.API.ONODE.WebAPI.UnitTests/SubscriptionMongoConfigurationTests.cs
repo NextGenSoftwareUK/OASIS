@@ -34,7 +34,7 @@ public sealed class SubscriptionMongoConfigurationTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["SUBSCRIPTION_MONGODB_CONNECTION_STRING"] = "mongodb://elsewhere.example/",
-            ["SUBSCRIPTION_MONGODB_DATABASE"] = "oasis_subscription_accounting"
+            ["SUBSCRIPTION_MONGODB_DATABASE"] = "legacy_separate_accounting_database"
         }).Build();
 
         Assert.Equal("mongodb://dna.example/", SubscriptionMongoConfiguration.ConnectionString(configuration));

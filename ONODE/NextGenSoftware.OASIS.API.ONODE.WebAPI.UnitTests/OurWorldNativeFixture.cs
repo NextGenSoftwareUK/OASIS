@@ -27,11 +27,12 @@ public sealed class OurWorldNativeFixture : IAsyncDisposable
     private readonly MongoClient client;
     private readonly string database;
     public OurWorldHolonStore Store { get; }
+    public NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider Provider { get; }
     public Guid Actor { get; }
 
     private OurWorldNativeFixture(MongoClient client, string database, MongoSource provider, Guid actor)
     {
-        this.client = client; this.database = database; Actor = actor;
+        this.client = client; this.database = database; Actor = actor; Provider = provider;
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
         var registry = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
