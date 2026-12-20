@@ -7,6 +7,13 @@ on:
       - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Gardens/**"
       - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Places/**"
       - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/OLand/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Mfa/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/AccessLog/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Purge/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Seal/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/Ledger/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/Subscription/SecurityStateHolonNativeTests.cs"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/Subscription/AccessLogDrainNativeTests.cs"
       - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/OurWorld*.cs"
       - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/GardenNativeTests.cs"
       - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/WorldscapeNativeCreditBudgetTests.cs"
@@ -76,13 +83,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p TestResults/OurWorld
-          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~GardenNativeTests|FullyQualifiedName~WorldscapeNativeCreditBudgetTests|FullyQualifiedName~OLandHolonOrderStoreNativeTests|FullyQualifiedName~OurWorldHolonRecordTests' --results-directory TestResults/OurWorld --logger 'trx;LogFileName=our-world.trx'
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~GardenNativeTests|FullyQualifiedName~WorldscapeNativeCreditBudgetTests|FullyQualifiedName~OLandHolonOrderStoreNativeTests|FullyQualifiedName~OurWorldHolonRecordTests|FullyQualifiedName~SecurityStateHolonNativeTests|FullyQualifiedName~AccessLogDrainNativeTests' --results-directory TestResults/OurWorld --logger 'trx;LogFileName=our-world.trx'
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
           c=ET.parse('TestResults/OurWorld/our-world.trx').getroot().find('.//t:Counters',ns)
           total=int(c.get('total')); passed=int(c.get('passed'))
-          assert total>=13, 'Expected the Our World native and record tests to be discovered, found %d' % total
+          assert total>=37, "Expected the Our World and security-state native and record tests to be discovered, found %d" % total
           assert passed==total, 'Every Our World test must pass and none may be skipped: %s' % dict(c.attrib)
           PY
       - name: Stop owned Mongo

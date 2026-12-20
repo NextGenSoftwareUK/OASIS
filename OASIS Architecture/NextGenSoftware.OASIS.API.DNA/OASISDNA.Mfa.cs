@@ -6,7 +6,7 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// Optional second step at sign-in (authenticator-app TOTP codes plus one-time recovery codes). Off by default:
     /// with Enabled false every sign-in path behaves exactly as before. Set in OASIS_DNA.json under
     /// OASIS.Security.Mfa (on Railway, edit the OASIS_DNA_JSON variable). State is stored server-side in the
-    /// MongoDBOASIS database (collections AvatarMfa and AvatarMfaEvents), never in avatar data an API user can edit.
+    /// environment's one database as holons (ledger kinds AvatarMfa, AvatarMfaChallenges and AvatarMfaEvents), never in avatar data an API user can edit.
     /// </summary>
     public class MfaSettings
     {
