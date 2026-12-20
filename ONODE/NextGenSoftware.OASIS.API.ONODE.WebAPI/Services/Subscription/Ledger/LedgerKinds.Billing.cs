@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.SubscriptionReconciliation;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
@@ -33,6 +34,15 @@ public static partial class LedgerKinds
 
     /// <summary>Notification thresholds, the sent-warning marker per subject, and prepared warning emails. Key: Id.</summary>
     public static readonly LedgerKind<LedgerDocument> NotificationSettings = new("usage_notification_settings", x => x.Id);
+
+    /// <summary>Independent provider or Stripe evidence for the reconciliation. Key: Id = source:[service:provider:]externalId (immutable).</summary>
+    public static readonly LedgerKind<UsageExternalReceipt> UsageExternalReceipts = new("subscription_usage_external_receipts", x => x.Id,
+        (f, x) => f.Text("Id", x.Id).Text("Source", x.Source).Text("UserId", x.UserId).Text("Month", x.Month).Text("OperationId", x.OperationId));
+
+    /// <summary>A derived reconciliation state of one account-month. Key: Id = hash of every result field except the check time,
+    /// so repeated passes over unchanged state share one report whose CheckedAtUtc only moves forward.</summary>
+    public static readonly LedgerKind<UsageReconciliationReport> ReconciliationReports = new("subscription_usage_reconciliation", x => x.Id,
+        (f, x) => f.Text("Id", x.Id).Text("UserId", x.UserId).Text("Month", x.Month).Time("CheckedAtUtc", x.CheckedAtUtc));
 
     /// <summary>yyyy-MM as the number yyyyMM so months order and compare as numbers.</summary>
     public static long MonthKey(string month) => string.IsNullOrEmpty(month) ? 0 :

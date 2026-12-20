@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.SubscriptionReconciliation;
@@ -12,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.SubscriptionReconcilia
 /// <summary>Independent evidence, never a replacement for the WEB4 ledger.</summary>
 public sealed class UsageExternalReceipt
 {
-    [BsonId] public string Id { get; set; }
+    public string Id { get; set; }
     public string Source { get; set; } // provider or stripe
     public string BillingCostBasis { get; set; } = "ledger-cost-usd-v1";
     public string UserId { get; set; }
@@ -22,7 +20,7 @@ public sealed class UsageExternalReceipt
     public string ProviderRequestId { get; set; }
     public string Provider { get; set; }
     public string ExternalId { get; set; }
-    [BsonRepresentation(BsonType.Decimal128)] public decimal AmountUsd { get; set; }
+    public decimal AmountUsd { get; set; }
     public string EvidenceSha256 { get; set; }
     public string Actor { get; set; }
     public DateTime RecordedAtUtc { get; set; }
@@ -54,7 +52,7 @@ public sealed class UsageReconciliationFinding
 public sealed class UsageReconciliationReport
 {
     public bool RequiresStripeUsageInvoice { get; set; }
-    [BsonId] public string Id { get; set; } = Guid.NewGuid().ToString("D");
+    public string Id { get; set; } = Guid.NewGuid().ToString("D");
     public string UserId { get; set; }
     public string Month { get; set; }
     public DateTime CheckedAtUtc { get; set; }
@@ -114,15 +112,13 @@ public static class UsageReconciliationMath
     private static bool Zero(JsonElement receipt, string name) =>
         receipt.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) && number == 0;
 
-    public static UsageLedgerTotals ReadAudit(BsonDocument document) => new(
-        document["RequestsDelta"].ToInt64(), document["ReservedUnitsDelta"].ToInt64(), document["SettledUnitsDelta"].ToInt64(),
-        document["ReservedCostDeltaUsd"].ToDecimal(), document["SettledCostDeltaUsd"].ToDecimal(),
-        document.GetValue("ReservedOverageDeltaUsd",0).ToDecimal(),document.GetValue("SettledOverageDeltaUsd",0).ToDecimal());
+    public static UsageLedgerTotals ReadAudit(SubscriptionUsageAuditEntry entry) => new(
+        entry.RequestsDelta, entry.ReservedUnitsDelta, entry.SettledUnitsDelta, entry.ReservedCostDeltaUsd, entry.SettledCostDeltaUsd,
+        entry.ReservedOverageDeltaUsd, entry.SettledOverageDeltaUsd);
 
-    public static UsageLedgerTotals ReadBucket(BsonDocument document) => new(
-        document["Requests"].ToInt64(), document["ReservedUnits"].ToInt64(), document["SettledUnits"].ToInt64(),
-        document["ReservedCostUsd"].ToDecimal(), document["SettledCostUsd"].ToDecimal(),
-        document.GetValue("ReservedOverageUsd",0).ToDecimal(),document.GetValue("SettledOverageUsd",0).ToDecimal());
+    public static UsageLedgerTotals ReadBucket(SubscriptionUsageBucket bucket) => new(
+        bucket.Requests, bucket.ReservedUnits, bucket.SettledUnits, bucket.ReservedCostUsd, bucket.SettledCostUsd,
+        bucket.ReservedOverageUsd, bucket.SettledOverageUsd);
 
     // Receipt retries compare every accounting field. Server-assigned time/actor are excluded.
     public static bool SameReceipt(UsageExternalReceipt a, UsageExternalReceipt b) =>

@@ -30,3 +30,14 @@ Done (Core branch chore/three-databases, then parent gitlink):
 - Tests: `Core.UnitTests` `HolonUsageOutboxStoreTests` (7) and `NativeResourceAttemptBindingTests` (27) run the real store on a real SQLite file, no server: pass. `SubscriptionUsage.Tests` replica-set suites run in CI (the local replica set on 27029 is not available on this PC).
 
 Open: replica-set Mongo run of SubscriptionUsage.Tests and OutboxAdmin.Tests in CI; drain pending outbox operations from the old collections before dropping them (idempotency records).
+
+## 2026-12-20 - Reconciliation on holons (Claude subagent, Sonnet 5.5)
+
+Done:
+- `MongoUsageReconciler` (class name kept, like `MongoSubscriptionUsageRepository`) no longer uses `MongoClient`, `GetDatabase`, `BsonDocument` or an index. Evidence and reports are ledger kinds `UsageExternalReceipts` (`subscription_usage_external_receipts`) and `ReconciliationReports` (`subscription_usage_reconciliation`) in `LedgerKinds.Billing.cs`; audit, buckets, events and overage statements are read through the existing typed kinds. Report ids are the hash of the derived state without the check time (as before), and `CheckedAtUtc` only moves forward.
+- Work discovery streams the three sources in (user, month) order and skips to the cursor in memory (no CQL string comparison); `InitializeAsync` and its indexes are gone; DI builds it from `LedgerStore`.
+- Tests: the standalone raw-Mongo project `ONODE/SubscriptionReconciliation.Tests` is removed (solution entry and workflow step too); its cases now live in `WebAPI.UnitTests/Subscription/UsageReconciliationTests.cs` on `TestLedger` (replica-set tests, run in the existing WEB4 application unit tests step).
+- `Scripts/check_single_mongo_database.py` passes; no hardcoded `oasis_*` database name remains in code, workflows, Docker or Scripts (docs history only).
+
+Open (red line, own raw collections inside the main database, each needs its own conversion to holons): `Mfa/MongoMfaStore` (`AvatarMfa`, `AvatarMfaChallenges`, `AvatarMfaEvents`), `AccessLog/MongoAccessLogStore` (own collection with a TTL index; holons have no TTL, so retention needs a purge pass), `Purge/MongoHolonPurgeStore` (`HolonPurge`, `HolonPurgeAudit`, `AvatarVersionPurge`), `Seal/HolonSealPolicy` (`AvatarHolonSeal`).
+Not violations: `SandboxController.SeedNativeDemo` (writes `native_import_*` demo data to the DNA-named native-import database, the approved sandbox database); `ReplicaBaselineRepairCommand` (only lists database names to confirm the reviewed `DBName` exists).

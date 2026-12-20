@@ -4,6 +4,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 /// (see <c>LedgerKinds.Billing.cs</c>); each is <c>"ledger_" + field name</c>.</summary>
 public static partial class LedgerKeys
 {
+    /// <summary>"provider" or "stripe" (external reconciliation receipts).</summary>
+    public const string Source = "ledger_Source";
+    /// <summary>UTC ticks (long); the time a reconciliation report was last checked.</summary>
+    public const string CheckedAtUtc = "ledger_CheckedAtUtc";
     /// <summary>UTC ticks (long).</summary>
     public const string CreatedAt = "ledger_CreatedAt";
     /// <summary>UTC ticks (long).</summary>

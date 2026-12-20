@@ -16,6 +16,7 @@ Built on `OurWorldHolonStore` (`Services/OurWorld`): the same manager/provider a
 | `LedgerStore` | Acquires the host store; `RunAsync(callback, ct, onRetry)` = one retried unit of work. |
 | `LedgerSession` | One attempt of a unit of work (replaces `IClientSessionHandle`). |
 | `LedgerDocument` | Schemaless record (replaces free-form `BsonDocument` rows). |
+| `LedgerKinds.Billing.cs` / `LedgerKeys.Billing.cs` | The billing, grant, app-account, overage, notification and reconciliation kinds and their projected keys (see below). |
 | `LedgerRecords.cs` | Small record classes: `UsageReceiptRecord`, `UsageMigrationRecord`. |
 
 ## Model
@@ -43,6 +44,7 @@ Task<bool>    AnyAsync(ILedgerKind kind, filter, ct)
 Task<int>     CountAsync(ILedgerKind kind, filter, ct)
 IAsyncEnumerable<T> StreamAsync<T>(kind, filter, Func<IQueryable<Holon>,IOrderedQueryable<Holon>> order, int pageSize = 500, ct)  // untracked pages; order MUST be total
 T             Insert<T>(kind, T value)      // create-only; returns value, now tracked
+Task<T>       PutAsync<T>(kind, T value, ct) // upsert of a freshly built document (was ReplaceOne IsUpsert): replace if the key exists (revision-checked), else insert
 void          Replace<T>(kind, T value)     // revision-checked; value must have been read (or inserted) in this attempt
 void          Delete<T>(kind, T value)      // permanent, releases unique keys; value must have been read in this attempt
 bool          HasChanges
@@ -71,7 +73,8 @@ await session.FindAsync(LedgerKinds.UsageAudit,
 | `Find(...).AnyAsync` / `CountDocumentsAsync` | `AnyAsync(kind, filter)` / `CountAsync(kind, filter)` |
 | `coll.InsertOneAsync(session, doc)` | `session.Insert(LedgerKinds.X, doc)` |
 | `coll.ReplaceOneAsync(session, filter, doc)` | `session.Replace(LedgerKinds.X, doc)` after reading `doc` with `GetAsync`/tracked `FindAsync` |
-| `ReplaceOne(..., IsUpsert = true)` | `var e = await GetAsync(...); var v = e ?? new ...; ...; if (e == null) Insert else Replace` |
+| `ReplaceOne(..., IsUpsert = true)` with a freshly built document | `await session.PutAsync(kind, value, ct)` |
+| `ReplaceOne(..., IsUpsert = true)` that edits the existing one | `var e = await GetAsync(...); var v = e ?? new ...; ...; if (e == null) Insert else Replace` |
 | `UpdateOneAsync(filter, $set/$inc ...)` | read the document, change it, `Replace` (the revision check makes `$inc` safe) |
 | `UpdateOne(filter with conditions)` + `ModifiedCount == 0` | read, check the same conditions in code, throw the same exception, else `Replace` |
 | `DeleteOneAsync` | `session.Delete(kind, doc)` |
@@ -83,7 +86,10 @@ await session.FindAsync(LedgerKinds.UsageAudit,
 | `[BsonId]`, `[BsonRepresentation]`, `[BsonIgnore*]` | remove; `[JsonIgnore]` for computed/derived properties |
 | retry-on-duplicate-key handling | remove: `RunAsync` already re-runs the callback on a lost race |
 
-Kinds already defined: `UsageEvents`, `UsageBuckets`, `UsageAudit`, `UsageReceipts`, `UsageMigrations`, `Subscriptions`, `Orders`, `BillingAudit`.
+Kinds already defined:
+
+* `LedgerKinds.cs`: `UsageEvents`, `UsageBuckets`, `UsageAudit`, `UsageReceipts`, `UsageMigrations`, `Subscriptions`, `Orders`, `BillingAudit`.
+* `LedgerKinds.Billing.cs`: `AppAccounts` (key AppId), `OverageStatements` (Id; unique key `stripe_invoice`), `OverageAdjustments` (Id), `Grants` (GrantId), `GrantBuckets` (Id = grantId:month), `NotificationSettings` (`LedgerDocument`, Id), and the reconciliation kinds `UsageExternalReceipts` (Id = source:[service:provider:]externalId; immutable provider/Stripe evidence) and `ReconciliationReports` (Id = hash of the derived state without the check time, so identical states share one report and only `CheckedAtUtc` moves forward, via `GetAsync` + `Replace`).
 Add every other kind to `LedgerKinds.<Area>.cs`, its field keys to `LedgerKeys.<Area>.cs`, and (if it must be empty before an empty-new-installation ledger is initialised) to `LedgerKinds.ProtectedFromEmptyInitialization`.
 
 ## Tests
