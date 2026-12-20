@@ -13,6 +13,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 public sealed class NFTMintQuantityTests
 {
     [Fact]
+    public void GeoMintPreservesAnExplicitNativeCollection()
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new NextGenSoftware.OASIS.API.Core.Objects.NFT.Request.MintAndPlaceWeb4GeoSpatialNFTRequest
+        { CollectionPublicKey = "0x1111111111111111111111111111111111111111" };
+        var convert = typeof(NFTManager).GetMethod("CreateMintWeb4NFTTransactionRequest", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var converted = Assert.IsAssignableFrom<IMintWeb4NFTRequest>(convert.Invoke(manager, new object[] { request }));
+        Assert.Equal(request.CollectionPublicKey, converted.CollectionPublicKey);
+    }
+
+    [Fact]
+    public async Task Erc1155MintWithoutCollectionFailsBeforeProviderAccess()
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new MintWeb4NFTRequest {
+            NumberToMint = 1, MintedByAvatarId = Guid.NewGuid(), SendToAddressAfterMinting = "0x2222222222222222222222222222222222222222",
+            OnChainProvider = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.EthereumOASIS),
+            OffChainProvider = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS),
+            NFTStandardType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType>(NextGenSoftware.OASIS.API.Core.Enums.NFTStandardType.ERC1155),
+            NFTOffChainMetaType = new NextGenSoftware.Utilities.EnumValue<NextGenSoftware.OASIS.API.Core.Enums.NFTOffChainMetaType>(NextGenSoftware.OASIS.API.Core.Enums.NFTOffChainMetaType.OASIS),
+        };
+        var result = await manager.MintNftAsync(request);
+        Assert.True(result.IsError);
+        Assert.Contains("ERC-1155 mint requires an explicit compatible collection contract", result.Message);
+    }
+
+    [Fact]
     public async Task InvalidFirstEntryStopsBeforeChangingOrProcessingLaterEntry()
     {
         var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());

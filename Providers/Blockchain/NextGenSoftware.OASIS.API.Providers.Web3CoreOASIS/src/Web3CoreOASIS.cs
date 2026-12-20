@@ -361,6 +361,13 @@ public sealed class Web3CoreOASIS
         _web3.Eth.GetEtherTransferService().TransferEtherAndWaitForReceiptAsync(receiverAddress, etherAmount);
     
 
+    public Task<bool> SupportsErc1155Async(string collectionAddress)
+    {
+        const string interfaceAbi = "[{\"inputs\":[{\"name\":\"interfaceId\",\"type\":\"bytes4\"}],\"name\":\"supportsInterface\",\"outputs\":[{\"type\":\"bool\"}],\"stateMutability\":\"view\",\"type\":\"function\"}]";
+        var supports = _web3.Eth.GetContract(interfaceAbi, collectionAddress).GetFunction("supportsInterface");
+        return supports.CallAsync<bool>(new byte[] { 0xd9, 0xb6, 0x7a, 0x26 });
+    }
+
     public Task<TransactionReceipt> MintAsync(string toAddress, string metadataJson)
         => MintAsync(toAddress, metadataJson, null);
 

@@ -32,12 +32,14 @@ async function main() {
     }
 
     const entry = 'Web3CoreOASIS.sol';
+    const multiTokenEntry = 'Web3CoreOASIS1155.sol';
     const directory = path.join(root, 'Contracts');
     const source = await fs.readFile(path.join(directory, entry), 'utf8');
+    const multiTokenSource = await fs.readFile(path.join(directory, multiTokenEntry), 'utf8');
     const { readFileSync } = require('node:fs');
     const compiled = JSON.parse(solc.compile(JSON.stringify({
       language: 'Solidity',
-      sources: { [entry]: { content: source } },
+      sources: { [entry]: { content: source }, [multiTokenEntry]: { content: multiTokenSource } },
       settings: { evmVersion: 'paris', optimizer: { enabled: true, runs: 200 }, outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } } },
     }), { import: (name) => ({ contents: readFileSync(path.join(directory, name), 'utf8') }) }));
     if (compiled.errors?.some((error) => error.severity === 'error')) {
@@ -49,11 +51,17 @@ async function main() {
     const contract = await new ethers.ContractFactory(artifact.abi, artifact.evm.bytecode.object, owner).deploy();
     await contract.waitForDeployment();
     if (await contract.owner() !== owner.address) throw new Error('The mint fixture contract has the wrong owner.');
+    const multiTokenArtifact = compiled.contracts[multiTokenEntry].Web3CoreOASIS1155;
+    const multiToken = await new ethers.ContractFactory(multiTokenArtifact.abi, multiTokenArtifact.evm.bytecode.object, owner).deploy();
+    await multiToken.waitForDeployment();
+    if (await multiToken.owner() !== owner.address || !(await multiToken.supportsInterface('0xd9b67a26')))
+      throw new Error('The owned ERC1155 fixture did not establish its exact contract model.');
 
     const staged = path.join(root, 'mint-fixture.tmp');
     await fs.writeFile(staged, JSON.stringify({
       chainId: Number(network.chainId), genesisHash: genesis.hash,
-      contractAddress: await contract.getAddress(), ownerAddress: owner.address, signingKey: owner.privateKey,
+      contractAddress: await contract.getAddress(), erc1155ContractAddress: await multiToken.getAddress(),
+      ownerAddress: owner.address, signingKey: owner.privateKey,
       destinationAddress: ethers.Wallet.createRandom().address,
     }), { flag: 'wx', mode: 0o600 });
     await fs.rename(staged, path.join(root, 'mint-fixture.json'));

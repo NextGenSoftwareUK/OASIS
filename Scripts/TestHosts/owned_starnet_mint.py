@@ -60,7 +60,7 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
             or not re.fullmatch(r'0x[0-9a-fA-F]{64}', settings.get('genesisHash', ''))
             or not re.fullmatch(r'0x[0-9a-fA-F]{64}', settings.get('signingKey', ''))
             or any(not re.fullmatch(r'0x[0-9a-fA-F]{40}', settings.get(name, ''))
-                   for name in ('contractAddress', 'ownerAddress', 'destinationAddress'))):
+                   for name in ('contractAddress', 'erc1155ContractAddress', 'ownerAddress', 'destinationAddress'))):
         raise RuntimeError('The private mint fixture returned an invalid configuration.')
 
     state = json.loads(docker('inspect', chain).stdout)[0]
@@ -81,7 +81,8 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
 
     if (rpc('eth_chainId', []) != hex(TEST_CHAIN_ID)
             or rpc('eth_getBlockByNumber', ['0x0', False])['hash'] != settings['genesisHash']
-            or rpc('eth_getCode', [settings['contractAddress'], 'latest']) == '0x'):
+            or rpc('eth_getCode', [settings['contractAddress'], 'latest']) == '0x'
+            or rpc('eth_getCode', [settings['erc1155ContractAddress'], 'latest']) == '0x'):
         raise RuntimeError('The isolated Ethereum contract and genesis could not be verified.')
 
     dna = json.loads(environment['OASIS_DNA_JSON'])
@@ -103,5 +104,6 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
         'OASIS_STARTUP_STARNET_MINT_GENESIS': settings['genesisHash'],
         'OASIS_STARTUP_STARNET_MINT_CONTRACT': settings['contractAddress'],
         'OASIS_STARTUP_STARNET_MINT_OWNER': settings['ownerAddress'],
+        'OASIS_STARTUP_STARNET_MINT_ERC1155': settings['erc1155ContractAddress'],
         'OASIS_STARTUP_STARNET_MINT_RECIPIENT': settings['destinationAddress'],
     }

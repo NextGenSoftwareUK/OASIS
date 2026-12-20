@@ -305,6 +305,11 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
                 var minter = transaction.MintedByAvatarId;
                 var requestedRecipient = transaction.SendToAddressAfterMinting;
                 var requestedCollection = transaction.CollectionPublicKey;
+                var standard = transaction.NFTStandardType ?? NFTStandardType.ERC721;
+                if (standard != NFTStandardType.ERC721 && standard != NFTStandardType.ERC1155)
+                    throw new ArgumentException("Ethereum mint requires the ERC-721 or ERC-1155 standard.");
+                if (standard == NFTStandardType.ERC1155 && string.IsNullOrWhiteSpace(requestedCollection))
+                    throw new ArgumentException("ERC-1155 mint requires an explicit compatible collection contract.");
                 var memo = transaction.MemoText;
                 // NFTManager prepares public NFT metadata. Never serialize the
                 // administrative mint request (avatar/email/routing/signing controls).
@@ -355,6 +360,14 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
                     || string.Equals(nftContractAddress, "0x" + new string('0', 40), StringComparison.OrdinalIgnoreCase))
                     throw new ArgumentException("NFT mint requires a configured nonzero contract address.");
                 
+                if (standard == NFTStandardType.ERC1155)
+                {
+                    const string interfaceAbi = "[{\"inputs\":[{\"name\":\"interfaceId\",\"type\":\"bytes4\"}],\"name\":\"supportsInterface\",\"outputs\":[{\"type\":\"bool\"}],\"stateMutability\":\"view\",\"type\":\"function\"}]";
+                    var supports = web3.Eth.GetContract(interfaceAbi, nftContractAddress).GetFunction("supportsInterface");
+                    if (!await supports.CallAsync<bool>(new byte[] { 0xd9, 0xb6, 0x7a, 0x26 }))
+                        throw new ArgumentException("The explicit NFT collection does not support ERC-1155.");
+                }
+
                 // Explicit maintained Web3CoreOASIS.sol extension, not a generic
                 // ERC-721 mint ABI. The contract owns allocation and metadata storage.
                 var erc721Abi = @"[{""inputs"":[{""name"":""to"",""type"":""address""},{""name"":""metadataJson"",""type"":""string""}],""name"":""mint"",""outputs"":[],""stateMutability"":""nonpayable"",""type"":""function""}]";
@@ -382,7 +395,9 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
                     return result;
                 }
 
-                var tokenId = NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc721MintReceipt.Verify(receipt, nftContractAddress, mintToAddress);
+                var tokenId = standard == NFTStandardType.ERC1155
+                    ? NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc1155MintReceipt.Verify(receipt, nftContractAddress, mintToAddress)
+                    : NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc721MintReceipt.Verify(receipt, nftContractAddress, mintToAddress);
                 result.Result.TransactionResult = receipt.TransactionHash;
                 // The verified mint event already delivered the NFT to the requested recipient.
                 if (!string.IsNullOrWhiteSpace(requestedRecipient))
