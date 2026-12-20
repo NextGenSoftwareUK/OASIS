@@ -471,7 +471,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public async Task<OASISHttpResponseMessage<IAvatar>> GetByEmail(string email, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
-            return await GetByUsername(email);
+            return await GetByEmail(email);
         }
 
         // ── UMA ──────────────────────────────────────────────────────────────
