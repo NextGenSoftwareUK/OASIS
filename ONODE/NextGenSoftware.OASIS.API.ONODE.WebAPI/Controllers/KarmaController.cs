@@ -66,6 +66,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return new(weightings);
         }
 
+        /// <summary>Human-readable names for every karma type, keyed by the enum member name used in the weightings.</summary>
+        [Authorize]
+        [HttpGet("weightings/display-names")]
+        public OASISResult<Dictionary<string, string>> GetWeightingDisplayNames() =>
+            new(KarmaDisplayNames.All().ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
+
         /// <summary>
         /// Get karma weighting for a given positive karma category.
         /// </summary>
