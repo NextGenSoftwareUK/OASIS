@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import time
+from http.client import HTTPException
 from uuid import uuid4
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
@@ -68,11 +69,12 @@ class OwnedStarnetPinata:
         with self.opener.open(Request(GATEWAY + '/ipfs/' + cid, headers={'Accept': 'application/json'}), timeout=15) as response:
             payload = response.read(2 * 1024 * 1024 + 1)
         if len(payload) > 2 * 1024 * 1024:
-            return False
+            raise RuntimeError('Pinata gateway content exceeded the bounded verification read.')
         try:
             value = json.loads(payload)
         except (UnicodeDecodeError, json.JSONDecodeError):
-            return False
+            # A truncated response cannot establish that a candidate is foreign.
+            raise RuntimeError('Pinata gateway did not return complete metadata.') from None
         if not isinstance(value, dict) or value.get('description') != 'Owned STARNET mint verification ' + self.marker:
             return False
         for kind, title_id in self.title_ids.items():
@@ -100,12 +102,12 @@ class OwnedStarnetPinata:
             try:
                 pending.update(self.pinned() - self.baseline - checked)
                 inventory_ok = True
-            except (HTTPError, URLError, OSError, RuntimeError, ValueError):
+            except (HTTPException, HTTPError, URLError, OSError, RuntimeError, ValueError):
                 inventory_ok = False
             for cid in pending.copy():
                 try:
                     kind = self.contains_marker(cid)
-                except (HTTPError, URLError, OSError, RuntimeError):
+                except (HTTPException, HTTPError, URLError, OSError, RuntimeError):
                     continue
                 pending.remove(cid)
                 checked.add(cid)
@@ -119,7 +121,7 @@ class OwnedStarnetPinata:
                 if self.api('/pinning/unpin/' + cid, method='DELETE') in (200, 202, 204):
                     self.unpinned += 1
                     self.removed_types.add(owned[cid])
-            except (HTTPError, URLError, OSError, RuntimeError):
+            except (HTTPException, HTTPError, URLError, OSError, RuntimeError):
                 continue
         # A 202 only accepts the removal. Re-read the account without repeating
         # any deletion or expanding the set of pins owned by this run.
@@ -128,7 +130,7 @@ class OwnedStarnetPinata:
                 time.sleep(delay)
             try:
                 self.remaining = len(owned.keys() & self.pinned())
-            except (HTTPError, URLError, OSError, RuntimeError, ValueError):
+            except (HTTPException, HTTPError, URLError, OSError, RuntimeError, ValueError):
                 self.remaining = None
                 continue
             if not self.remaining:

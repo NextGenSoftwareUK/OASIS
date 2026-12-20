@@ -171,6 +171,26 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(0, fixture.remaining)
 
     @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_retries_incomplete_gateway_json_before_classifying_a_pin(self, sleep):
+        import io
+        import json
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        cid = 'Qm' + 'a' * 44
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 202])
+        fixture.pinned = Mock(side_effect=[set()] + [{cid}] * 5 + [set()])
+        valid = json.dumps({'title': 'Track 11 private NFT ' + str(fixture.title_ids['NFT']),
+                            'description': 'Owned STARNET mint verification ' + fixture.marker}).encode()
+        fixture.opener.open = Mock(side_effect=[io.BytesIO(valid[:-1]), io.BytesIO(valid)])
+        with fixture:
+            pass
+        self.assertEqual(2, fixture.opener.open.call_count)
+        fixture.api.assert_called_with('/pinning/unpin/' + cid, method='DELETE')
+        self.assertEqual(1, fixture.unpinned)
+        self.assertEqual(0, fixture.remaining)
+        self.assertFalse(fixture.proof()['bothMetadataTypes'])
+
+    @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_requires_both_verified_metadata_types(self, sleep):
         import io
         import json
