@@ -16,6 +16,7 @@ How it works:
 ## Blockers
 
 - 2026-12-20, Lumen (GPT), [STARNET desktop](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) passed 156/179 cases, 59/78 functional groups. Hosted Park creation rejects missing CreateOptions (400) and supplied options (500). Concrete binding in [STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) awaits hosted verification.
+- 2026-12-20, Lumen (GPT), hosted STAR accepted an old quest version and overwrote XP. ONODE a53b1d9 rejects superseded versions, pending isolated verification alongside STARNET dca372a.
 - 2026-12-20, Lumen (GPT), hosted STAR dated an OAPP without registering it after Builder retry. Store search confirmed absence. ONODE e5c01c4 and a9397f1 await hosted verification. Exact draft removed.
 - 2026-12-20, Lumen (GPT), STARNET hosted dev rejected Mission edits and Chapter, Library and Plugin creation, and retained stale Runtime DNA. [STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40), [OASIS #665](https://github.com/NextGenSoftwareUK/OASIS/pull/665) and ONODE 989e78b pending hosted verification.
 
