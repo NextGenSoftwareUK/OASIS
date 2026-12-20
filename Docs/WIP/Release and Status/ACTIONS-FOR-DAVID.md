@@ -2951,7 +2951,7 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 
 ### STARNET Track 11 signup email
 
-- Open 16 December 2026, Lumen (GPT). Configure a protected Resend test credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
+- Open 16 December 2026, Lumen (GPT). Configure the protected OASIS Actions secret `STARNET_RESEND_TEST_KEY` using a dedicated Resend test account credential with send and readback access for the isolated WEB4 signup run. CI will use the provider’s simulated delivery address and verify the corresponding delivery independently. [Resend simulated delivery](https://resend.com/changelog/sending-test-emails) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
 
 ### STARNET Track 11 Stripe Sandbox checkout
 

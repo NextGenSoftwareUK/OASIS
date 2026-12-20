@@ -7405,7 +7405,8 @@ def starnet_web5_dna(fixture_environment):
 
 def run_starnet_checks(command, environment, runner=run_owned_browser):
     results = {}
-    phases = (('browser', 600),) if environment.get('OASIS_STARTUP_STARNET_PUSH') == 'true' else (('smoke', 900), ('browser', 3600))
+    dedicated = any(environment.get(name) == 'true' for name in ('OASIS_STARTUP_STARNET_PUSH', 'OASIS_STARTUP_STARNET_EMAIL'))
+    phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', 3600))
     for phase, timeout in phases:
         print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
         started = time.monotonic()
@@ -7432,7 +7433,7 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
-    processes=ExitStack();web5_process=None;catalogue_proxy=None;starnet_push_proxy=None;starnet_stripe_proxy=None;starnet_stripe_webhook=None;stripe_webhook_setup="not configured"
+    processes=ExitStack();web5_process=None;catalogue_proxy=None;starnet_push_proxy=None;starnet_email_proxy=None;starnet_stripe_proxy=None;starnet_stripe_webhook=None;stripe_webhook_setup="not configured"
     fixture_workspace = None
     starnet_package_store = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
@@ -8001,6 +8002,24 @@ console.log(JSON.stringify({
                     VapidSubject='mailto:starnet-ci@example.invalid', AllowedEndpointHostSuffixes=['fcm.googleapis.com'])
                 web4_fixture_env['OASIS_DNA_JSON'] = json.dumps(push_dna, separators=(',', ':'))
                 web4_fixture_env.update(HTTPS_PROXY=starnet_push_proxy.url, https_proxy=starnet_push_proxy.url)
+            if os.environ.get('OASIS_STARTUP_STARNET_EMAIL') == 'true':
+                if (not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PROJECT') != 'chromium-desktop'
+                        or starnet_push_proxy or starnet_stripe_proxy):
+                    raise RuntimeError('Resend test delivery requires only the owned STARNET desktop signup job.')
+                key = os.environ.get('OASIS_STARNET_RESEND_TEST_KEY', '')
+                if not re.fullmatch(r're_[A-Za-z0-9_-]+', key):
+                    raise RuntimeError('The protected Resend test account credential is required.')
+                from owned_overpass_proxy import OwnedOverpassProxy
+                email_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not email_network['Internal'] or email_network['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The Resend relay requires an owned private network.')
+                starnet_email_proxy = processes.enter_context(OwnedOverpassProxy(
+                    email_network['IPAM']['Config'][0]['Gateway'], resend_test=True))
+                email_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                email_dna['OASIS']['Email'].update(DisableAllEmails=False, SendVerificationEmail=True,
+                    EmailFrom='OASIS Test <onboarding@resend.dev>', ResendKey='')
+                web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(email_dna, separators=(',', ':')),
+                    OASIS_RESEND_KEY=key, HTTPS_PROXY=starnet_email_proxy.url, https_proxy=starnet_email_proxy.url)
             if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
                 if not starnet_root:
                     raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
@@ -8049,7 +8068,7 @@ console.log(JSON.stringify({
             if temporal_seed is not None:
                 docker('cp', str(temporal_seed['probe']), api + ':/app/TemporalSandboxProbe.dll')
             docker('start', api)
-            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy)):
+            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
                 proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
@@ -8371,7 +8390,8 @@ const limits = () => ({
             api_state = json.loads(docker('inspect', api).stdout)[0]
             assert api_state['Config']['Labels']['oasis.startup.owner'] == marker
             from owned_migration_bootstrap import prepare
-            prepare(root, api, marker, 'starnet-avatar-verification.cs')
+            if not starnet_email_proxy:
+                prepare(root, api, marker, 'starnet-avatar-verification.cs')
             private_ip = api_state['NetworkSettings']['Networks'][network]['IPAddress']
             bridge = processes.enter_context(OwnedApiBridge(private_ip))
             web5_dna = starnet_web5_dna(fixture_env)
@@ -8399,6 +8419,9 @@ const limits = () => ({
             results = run_starnet_checks(checks, browser_env)
             browser_passed = results['browser']['status'] == 'passed'
             push_proof = starnet_push_proxy.proof() if starnet_push_proxy else None
+            email_proof = starnet_email_proxy.proof() if starnet_email_proxy else None
+            if email_proof is not None and browser_passed:
+                browser_passed = email_proof['connections'] > 0 and email_proof['ciphertextBytes'] > 0
             if push_proof is not None and browser_passed:
                 browser_passed = push_proof['connections'] > 0 and push_proof['ciphertextBytes'] > 0
             stripe_webhook_proof = starnet_stripe_webhook.proof() if starnet_stripe_webhook else None
@@ -8417,7 +8440,7 @@ const limits = () => ({
                 'onodeCoreSource': subprocess.check_output(
                     ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
-                'chromiumPush': push_proof,
+                'chromiumPush': push_proof, 'resendTest': email_proof,
                 'stripeWebhookSetup': stripe_webhook_setup, 'stripeWebhook': stripe_webhook_proof,
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
@@ -8679,6 +8702,9 @@ print(JSON.stringify(facts));
         if starnet_push_proxy:
             proof = starnet_push_proxy.proof()
             assert proof['proxyStopped'] and proof['activeTunnels'] == 0
+        if starnet_email_proxy:
+            proof = starnet_email_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0
         if starnet_stripe_proxy:
             proof = starnet_stripe_proxy.proof()
             assert proof['proxyStopped'] and proof['activeTunnels'] == 0
@@ -8701,6 +8727,8 @@ print(JSON.stringify(facts));
             (out/'catalogue-proxy.json').write_text(json.dumps(catalogue_proxy.proof(),indent=2))
         if starnet_push_proxy:
             (out/'starnet-push-relay.json').write_text(json.dumps(starnet_push_proxy.proof(), indent=2))
+        if starnet_email_proxy:
+            (out/'starnet-resend-relay.json').write_text(json.dumps(starnet_email_proxy.proof(), indent=2))
         if starnet_stripe_proxy:
             (out/'starnet-stripe-relay.json').write_text(json.dumps(starnet_stripe_proxy.proof(), indent=2))
         if starnet_stripe_webhook:

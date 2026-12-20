@@ -95,4 +95,21 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
         self.assertEqual(0, proxy.proof()['activeTunnels'])
 
 
+    def test_resend_test_relay_has_only_the_simulated_email_provider_destination(self):
+        for mode in ({'chromium_push': True}, {'stripe_sandbox': True}, {'public_providers': ('TelosOASIS',)}):
+            with self.assertRaises(ValueError):
+                OwnedOverpassProxy('127.0.0.1', resend_test=True, **mode)
+        with OwnedOverpassProxy('127.0.0.1', resend_test=True) as proxy:
+            self.assertEqual('api.resend.com:443', proxy.proof()['allowedHost'])
+            self.assertEqual(4, proxy.proof()['maximumConnections'])
+            for target in ('api.resend.com:443', 'api.resend.com:80', 'api.stripe.com:443'):
+                if target == 'api.resend.com:80':
+                    proxy.admit('127.0.0.1')
+                with socket.create_connection(proxy.server.server_address, timeout=2) as stream:
+                    stream.sendall(f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n'.encode())
+                    self.assertIn(b' 403 ', stream.recv(4096).split(b'\r\n')[0])
+            self.assertEqual(0, proxy.proof()['connections'])
+        self.assertTrue(proxy.proof()['proxyStopped'])
+
+
 if __name__ == '__main__': unittest.main()

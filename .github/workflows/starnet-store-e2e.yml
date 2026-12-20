@@ -32,11 +32,15 @@ on:
         description: Qualify push registration and delivery through Chrome’s real push service
         type: boolean
         default: false
+      resend_email:
+        description: Qualify signup with Resend’s simulated delivery address
+        type: boolean
+        default: false
 
 # Preserve the active functional run and keep only its latest pending push.
 # The earlier full matrix and explicit SHA dispatches run independently.
 concurrency:
-  group: ${{ github.event_name == 'push' && format('starnet-store-functional-{0}', github.ref) || format('starnet-store-e2e-dispatch-{0}', github.run_id) }}
+  group: ${{ inputs.resend_email && 'starnet-resend-test-qualification' || github.event_name == 'push' && format('starnet-store-functional-{0}', github.ref) || format('starnet-store-e2e-dispatch-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
@@ -55,7 +59,7 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '6ef9f37320b301309863dfd7e74f58999875f2b2' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '1366ea4887db91a364f20e92367d1a6670eeb676' }}
       # Build WEB4 image run 49475771980 published this exact source and digest.
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
@@ -75,11 +79,12 @@ jobs:
         id: pins
         env:
           STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
+          STARNET_EMAIL: ${{ inputs.resend_email && 'true' || 'false' }}
           STARNET_FULL_MATRIX: ${{ inputs.full_matrix && 'true' || 'false' }}
         run: |
           python3 -B - <<'PY'
           import os, re
-          assert os.environ['STARNET_PUSH'] != 'true' or os.environ['STARNET_FULL_MATRIX'] != 'true', 'Chromium push and full matrix are separate qualifications.'
+          assert sum(os.environ[name] == 'true' for name in ('STARNET_PUSH', 'STARNET_EMAIL', 'STARNET_FULL_MATRIX')) <= 1, 'Dedicated provider qualifications and full matrix are separate.'
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['STARNET_REVISION'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['OASIS_SOURCE'])
           assert re.fullmatch(r'[a-f0-9]{40}', os.environ['WEB5_OASIS_SOURCE'])
@@ -271,7 +276,7 @@ jobs:
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR catalogue lifecycle storage and ownership
-        if: ${{ !inputs.chromium_push }}
+        if: ${{ !inputs.chromium_push && !inputs.resend_email }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -285,7 +290,7 @@ jobs:
             -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR Smart Brick write contracts
-        if: ${{ !inputs.chromium_push }}
+        if: ${{ !inputs.chromium_push && !inputs.resend_email }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -300,10 +305,12 @@ jobs:
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
-          OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ inputs.chromium_push && 'false' || 'true' }}
+          OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ (inputs.chromium_push || inputs.resend_email) && 'false' || 'true' }}
+          OASIS_STARTUP_STARNET_EMAIL: ${{ inputs.resend_email && 'true' || 'false' }}
+          OASIS_STARNET_RESEND_TEST_KEY: ${{ inputs.resend_email && secrets.STARNET_RESEND_TEST_KEY || '' }}
           OASIS_STARTUP_STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
-          OASIS_STARNET_STRIPE_TEST_SECRET: ${{ !inputs.chromium_push && secrets.STARNET_STRIPE_TEST_SECRET || '' }}
-          OASIS_STARNET_STRIPE_PRICE_IDS: ${{ !inputs.chromium_push && secrets.STARNET_STRIPE_TEST_PRICE_IDS || '' }}
+          OASIS_STARNET_STRIPE_TEST_SECRET: ${{ !inputs.chromium_push && !inputs.resend_email && secrets.STARNET_STRIPE_TEST_SECRET || '' }}
+          OASIS_STARNET_STRIPE_PRICE_IDS: ${{ !inputs.chromium_push && !inputs.resend_email && secrets.STARNET_STRIPE_TEST_PRICE_IDS || '' }}
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
@@ -317,6 +324,7 @@ jobs:
         if: always()
         env:
           CHROMIUM_PUSH_ONLY: ${{ inputs.chromium_push && 'true' || 'false' }}
+          RESEND_EMAIL_ONLY: ${{ inputs.resend_email && 'true' || 'false' }}
         run: |
           python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import collections, json, os, xml.etree.ElementTree as ET
@@ -329,6 +337,12 @@ jobs:
               if push_relay.is_file():
                   relay = json.loads(push_relay.read_text())
                   print(f"- Owned push relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
+          if os.environ['RESEND_EMAIL_ONLY'] == 'true':
+              print('- Scope: simulated Resend signup verification and actual WEB4 token redemption.')
+              email_relay = Path('OASIS/TestResults/Web4CombinedStartup/starnet-resend-relay.json')
+              if email_relay.is_file():
+                  relay = json.loads(email_relay.read_text())
+                  print(f"- Owned Resend relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
           contract_report = Path(os.environ['RUNNER_TEMP']) / 'starnet-star-contracts/star-write-contracts.trx'
           if contract_report.is_file():
               contract_results = ET.parse(contract_report).findall('.//{*}UnitTestResult')
@@ -340,7 +354,7 @@ jobs:
                       test_name = result.get('testName', '').split('(', 1)[0]
                       if test_name and all(part.isidentifier() for part in test_name.split('.')):
                           print(f'  - `{test_name}`')
-          elif os.environ['CHROMIUM_PUSH_ONLY'] != 'true':
+          elif os.environ['CHROMIUM_PUSH_ONLY'] != 'true' and os.environ['RESEND_EMAIL_ONLY'] != 'true':
               print('- STAR write contract report was unavailable.')
           results = Path('starnet-source/tests/e2e/test-results')
           browser = results / 'report.json'
@@ -370,6 +384,7 @@ jobs:
             web4-source/TestResults/Web4FullPackage/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-browser.json
             OASIS/TestResults/Web4CombinedStartup/starnet-push-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-resend-relay.json
             OASIS/TestResults/Web4CombinedStartup/starnet-stripe-relay.json
             OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json

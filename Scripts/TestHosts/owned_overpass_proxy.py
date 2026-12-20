@@ -12,7 +12,7 @@ import time
 
 
 class OwnedOverpassProxy:
-    def __init__(self, gateway, *, public_providers=(), chromium_push=False, stripe_sandbox=False):
+    def __init__(self, gateway, *, public_providers=(), chromium_push=False, stripe_sandbox=False, resend_test=False):
         if not ipaddress.ip_address(gateway).is_private:
             raise ValueError('Owned Docker gateway must be private.')
         public_hosts = {
@@ -135,13 +135,15 @@ class OwnedOverpassProxy:
         }
         if len(set(public_providers)) != len(public_providers) or any(p not in public_hosts for p in public_providers):
             raise ValueError('Choose distinct reviewed public catalogues.')
-        if (chromium_push and stripe_sandbox) or ((chromium_push or stripe_sandbox) and public_providers):
+        if sum((chromium_push, stripe_sandbox, resend_test)) > 1 or ((chromium_push or stripe_sandbox or resend_test) and public_providers):
             raise ValueError('Owned provider checks require a relay dedicated to one provider.')
         count = len(public_providers)
         if chromium_push:
             self.destinations = ('fcm.googleapis.com:443',)
         elif stripe_sandbox:
             self.destinations = ('api.stripe.com:443',)
+        elif resend_test:
+            self.destinations = ('api.resend.com:443',)
         else:
             self.destinations = tuple(host for p in public_providers for host in public_hosts[p]) if count else ('overpass-api.de:443',)
         # Ronin closes TLS between RPCs. The full journey includes idempotent
@@ -152,8 +154,8 @@ class OwnedOverpassProxy:
             connections_per_destination = 96
         elif {'AztecOASIS', 'FarcasterOASIS'}.intersection(public_providers):
             connections_per_destination = 36
-        self.maximum_connections = connections_per_destination * len(self.destinations) if count else 64 if stripe_sandbox else 4 if chromium_push else 2
-        self.maximum_window = 3600 if stripe_sandbox else 120 * count if count else 90
+        self.maximum_connections = connections_per_destination * len(self.destinations) if count else 64 if stripe_sandbox else 4 if chromium_push or resend_test else 2
+        self.maximum_window = 3600 if stripe_sandbox else 300 if resend_test else 120 * count if count else 90
         # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
         paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS', 'SafeOASIS'}
         self.maximum_tunnel_seconds = 180 if stripe_sandbox or paced_uses.intersection(public_providers) else 45

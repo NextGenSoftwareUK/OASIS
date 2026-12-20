@@ -40,6 +40,19 @@ class StartupProbeTests(unittest.TestCase):
         self.assertEqual(result['smoke']['status'], 'timed-out')
         self.assertEqual(result['browser']['status'], 'passed')
 
+    def test_resend_qualification_runs_only_the_browser_phase(self):
+        import runpy
+        from subprocess import CompletedProcess
+
+        probe = runpy.run_path(str(Path(__file__).with_name('qualify_web4_combined_startup.py')))
+        calls = []
+        def runner(command, environment, timeout):
+            calls.append((command[-1], timeout))
+            return CompletedProcess(command, 0, '', '')
+        result = probe['run_starnet_checks'](['owned-fixture'], {'OASIS_STARTUP_STARNET_EMAIL': 'true'}, runner=runner)
+        self.assertEqual(calls, [('browser', 600)])
+        self.assertEqual(result['browser']['status'], 'passed')
+
     def test_starnet_starts_without_unconfigured_metered_storage_admission(self):
         import json
         import runpy

@@ -107,11 +107,17 @@ async function main() {
   if (project && !browserProjects().includes(project)) throw new Error('Unknown STARNET browser project.');
   const web4 = process.env.OASIS_STARTUP_API_URL;
   const star = process.env.OASIS_STARTUP_WEB5_URL;
-  stage = 'register and verify the owned WEB4 avatar';
-  const { username, password, avatar } = await createOwnedAvatar(web4, undefined,
-    (username, id) => verifyOwnedAvatar(username, id, check === 'browser'), observeHttp);
+  const emailQualification = process.env.OASIS_STARTUP_STARNET_EMAIL === 'true';
+  if (emailQualification && (check !== 'browser' || project !== 'chromium-desktop'))
+    throw new Error('The Resend test requires its isolated desktop signup case.');
+  let username = '', password = '', avatar = { id: '' };
+  if (!emailQualification) {
+    stage = 'register and verify the owned WEB4 avatar';
+    ({ username, password, avatar } = await createOwnedAvatar(web4, undefined,
+      (username, id) => verifyOwnedAvatar(username, id, check === 'browser'), observeHttp));
+  }
   let reader = {};
-  if (check === 'browser') {
+  if (check === 'browser' && !emailQualification) {
     stage = 'register and verify the owned messaging recipient';
     const recipient = await createOwnedAvatar(web4, undefined, verifyOwnedAvatar, observeHttp);
     reader = {
@@ -141,6 +147,7 @@ async function main() {
     if (check !== 'browser' || project !== 'chromium-desktop') throw new Error('Chrome push requires the desktop browser check.');
     args.push('--grep', 'messaging checks owned push capability and qualifies actual Chrome delivery when configured');
   }
+  if (emailQualification) args.push('--grep', 'signup validates consent and persists the new avatar in owned WEB4');
   // Enclose the generated credentials in the owned process only. Neither the
   // arguments nor the Playwright artifacts carry the account or its session.
   stage = 'execute STARNET ' + check + ' checks';
@@ -166,7 +173,7 @@ async function main() {
     const { requiredScreens } = require(path.resolve(checkout, 'tests', 'e2e', 'review-inventory.cjs'));
     const functionalOnly = process.env.STARNET_FUNCTIONAL_ONLY === '1';
     const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project, functionalOnly);
-    if (pushQualification && checks !== 1) throw new Error('The dedicated Chrome push run must execute its exact case.');
+    if ((pushQualification || emailQualification) && checks !== 1) throw new Error('A dedicated provider-test run must execute its one exact case.');
     console.log(`Verified ${checks} passing STARNET browser executions for ${project || 'all nine projects'}.`);
   }
 }
