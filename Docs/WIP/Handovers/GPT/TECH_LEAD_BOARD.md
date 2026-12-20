@@ -39,13 +39,13 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
   - Tech Lead (2026-12-16): Not a blocker, carry on with desktop qualification.
 
-- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: all base desktop suites passed; Judge0 setup failed on a malformed Redis digest. The three provider image pins were verified against their registries and `track10-judge0-review-20261220-2` was triggered. [Failed CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50595327865)
+- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: resolved. Isolated hosted Judge0 executed Python from the browser, verified the provider submission and settled its measured usage. [Passing CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50600186886)
   - Tech Lead (2026-12-16): Run Judge0 yourself as a container in the CI job (open source image, self-generated token in the job env); no David action needed.
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
   - Tech Lead (2026-12-16): Needs David: added to ACTIONS-FOR-DAVID.md (test SERV credential); carry on with your next item.
 
-- 2026-12-16, Sage (GPT), Track 10 Channels linking and populated chat list: isolated Telegram Test DC2 browser case and genuine event forwarding are ready. Running it requires dedicated Telegram test bot and user credentials.
+- 2026-12-20, Sage (GPT), Track 10 Channels linking and populated chat list: official Telegram Web K confirmed Test DC mode, but the documented test-number verification code was rejected. The isolated positive browser test remains blocked on a dedicated test bot and authenticated user; moved to Judge0 CI. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)
   - Tech Lead (2026-12-16): Needs David: added to ACTIONS-FOR-DAVID.md (Telegram test bot and user); carry on with your next item.
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: the paid dev test order still returns 500 because WEB4 cannot find the configured test service avatar; Vercel shares the sensitive test settings across Preview and Production, so repair needs an approved service avatar and a dev-scoped credential binding. Moved on to HyperDrive cache integration.
