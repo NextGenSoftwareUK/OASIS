@@ -24,11 +24,17 @@ def starnet_stripe_sandbox():
         prices = json.loads(price_json)
     except (ValueError, TypeError):
         raise RuntimeError('STARNET Stripe Sandbox requires the protected recurring price IDs.') from None
-    if (not isinstance(prices, dict) or set(prices) != {'bronze', 'silver', 'gold'} or
+    if not isinstance(prices, dict):
+        raise RuntimeError('STARNET Stripe Sandbox requires a plan map.')
+    normalized = {plan.lower(): price for plan, price in prices.items()}
+    paid = {'bronze', 'silver', 'gold'}
+    if (len(normalized) != len(prices) or set(normalized) not in (paid, paid | {'enterprise'}) or
+            len(set(price for price in prices.values() if isinstance(price, str))) != len(prices) or
             any(not isinstance(price, str) or not re.fullmatch(r'price_[A-Za-z0-9]+', price)
                 for price in prices.values())):
         raise RuntimeError('STARNET Stripe Sandbox price configuration is incomplete.')
-    return key, prices
+    # Enterprise is contact sales only. Never expose its price to checkout.
+    return key, {plan: normalized[plan] for plan in paid}
 
 
 def configuration(root, mongo, marker, profile='full', *, starnet=False):

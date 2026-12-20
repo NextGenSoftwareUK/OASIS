@@ -39,6 +39,10 @@ on:
         description: Qualify push registration and delivery through Chrome’s real push service
         type: boolean
         default: false
+      plans_checkout:
+        description: Run desktop main including Stripe Sandbox checkout without repeating native mint jobs
+        type: boolean
+        default: false
       resend_email:
         description: Qualify signup with Resend’s simulated delivery address
         type: boolean
@@ -73,9 +77,9 @@ jobs:
       matrix:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
-        native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email) && '["main"]' || '["main","hedera","pinata"]') }}
+        native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '54776e9999112ba03f857f8d1d36d72946d13866' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '07e1c1da1ef246f6673de8440b76a1177906ab9a' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724

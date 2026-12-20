@@ -35,6 +35,17 @@ class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     starnet_stripe_sandbox()
 
+    def test_four_plan_map_only_enables_self_service_prices(self):
+        plans = {k.title(): v for k, v in self.test_prices.items()}
+        plans['Enterprise'] = 'price_testEnterprise'
+        with patch.dict(os.environ, self.environment(self.test_key, json.dumps(plans))):
+            self.assertEqual((self.test_key, self.test_prices), starnet_stripe_sandbox())
+        for extra in ({'bronze': 'price_extra'}, {'Other': 'price_other'},
+                      {'Gold': plans['Silver']}, {'Enterprise': 'invalid'}):
+            with patch.dict(os.environ, self.environment(self.test_key, json.dumps(plans | extra))):
+                with self.assertRaises(RuntimeError):
+                    starnet_stripe_sandbox()
+
     def test_starnet_billing_keeps_both_stores_on_the_existing_dna_database(self):
         root = Path(os.environ.get('OASIS_TEST_DNA_ROOT', Path(__file__).resolve().parents[2]))
         dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json')
