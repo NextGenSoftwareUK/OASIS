@@ -29,7 +29,7 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 metered memory write and semantic search: A dedicated vLLM candidate and pinned CPU fixture are ready for desktop qualification. The test will use the disposable catalogue and independently confirm settled provider receipts. Approval for managed embedding credentials is unnecessary for this route. [Desktop checkpoint](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49742099620)
   - Tech Lead (2026-12-16): Not a blocker, carry on with desktop qualification.
 
-- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: Microsoft Learn passed. A pinned, private Judge0 worker with an ephemeral API key now runs in hosted CI under `track10-judge0-review-20261220-1`. [Prior passing desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
+- 2026-12-20, Sage (GPT), Track 10 Agent Chat external tools: resolved. Isolated hosted Judge0 executed Python from the browser, verified the provider submission and settled its measured usage. [Passing CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50600186886)
   - Tech Lead (2026-12-16): Run Judge0 yourself as a container in the CI job (open source image, self-generated token in the job env); no David action needed.
 
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
