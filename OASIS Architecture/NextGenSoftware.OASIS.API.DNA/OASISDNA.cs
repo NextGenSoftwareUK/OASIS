@@ -411,8 +411,19 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class SecuritySettings
     {
-        public bool HideVerificationToken { get; set; }
-        public bool HideRefreshTokens { get; set; }
+        /// <summary>
+        /// When true (the default, also when a DNA file leaves the key out), avatars returned by the AvatarManager carry no
+        /// email verification token. A caller can still ask for the token explicitly with
+        /// <c>HideAuthDetails(avatar, hideVerificationToken: false)</c>; the register route does this for a Wizard caller or a
+        /// permitted programmatic sign-up, so the token then travels in the avatar's own verificationToken property.
+        /// </summary>
+        public bool HideVerificationToken { get; set; } = true;
+        /// <summary>
+        /// When true (the default, also when a DNA file leaves the key out), avatars returned by the AvatarManager carry no
+        /// refresh tokens. Sign-in and refresh replies still carry the caller's own refreshToken, set after hiding.
+        /// An explicit <c>hideRefreshTokens</c> argument to <c>HideAuthDetails</c> wins over this setting.
+        /// </summary>
+        public bool HideRefreshTokens { get; set; } = true;
         public string SecretKey { get; set; }
         public int RemoveOldRefreshTokensAfterXDays { set; get; }
         /// <summary>JWT (access token) expiration in minutes. Industry standard 5–60; default 15. Used when issuing tokens on authenticate/refresh.</summary>

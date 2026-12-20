@@ -66,8 +66,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Register a new avatar. The response's <c>result.result</c> is the new avatar; it also carries
-        ///     <c>verificationToken</c> next to the avatar's fields when the caller may verify the avatar without the emailed
+        ///     Register a new avatar. The response's <c>result.result</c> is the new avatar; its own <c>verificationToken</c>
+        ///     property is set when the caller may verify the avatar without the emailed
         ///     link: a Wizard caller, or a permitted programmatic signup (<c>suppressVerificationEmail:true</c> on a development
         ///     server with the operator switch on and a ".invalid" email). Every other registration gets no token and verifies
         ///     through the email. No other avatar response ever carries the token.
@@ -75,7 +75,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPost("register")]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IAvatar>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISHttpResponseMessage<RegisteredAvatar>> Register(RegisterRequest model)
+        public async Task<OASISHttpResponseMessage<IAvatar>> Register(RegisterRequest model)
         {
             bool callerIsWizard = Avatar?.AvatarType.Value == AvatarType.Wizard;
             // Only a Wizard caller may specify a non-User avatar type; all other registrations are forced to User
@@ -115,7 +115,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (exposeDiagnostics)
                 result.InnerMessages.InsertRange(0, diagMessages);
 
-            return HttpResponseHelper.FormatResponse(RegisteredAvatar.From(result,
+            return HttpResponseHelper.FormatResponse(Services.ProgrammaticVerificationPolicy.RegistrationReply(AvatarManager, result,
                 Services.ProgrammaticVerificationPolicy.MayReceiveVerificationToken(callerIsWizard, suppressVerificationEmail)));
         }
 
@@ -240,7 +240,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPost("register/{providerType}/{setGlobally}")]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IAvatar>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISHttpResponseMessage<RegisteredAvatar>> Register(RegisterRequest model, ProviderType providerType, bool setGlobally = false)
+        public async Task<OASISHttpResponseMessage<IAvatar>> Register(RegisterRequest model, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
             return await Register(model);

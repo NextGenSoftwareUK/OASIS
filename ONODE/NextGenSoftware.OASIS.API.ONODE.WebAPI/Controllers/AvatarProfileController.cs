@@ -535,7 +535,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var avatar = Avatar ?? AvatarManager.LoggedInAvatar;
             if (avatar == null)
                 return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar> { IsError = true, Message = "Not authenticated." }, HttpStatusCode.Unauthorized);
-            return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar> { Result = avatar });
+            // AvatarManager.LoggedInAvatar is the in-process session avatar and still holds its credentials.
+            return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar> { Result = AvatarManager.HideAuthDetails(avatar) });
         }
 
         /// <summary>
@@ -763,7 +764,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (id != Avatar.Id && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { Result = null, IsError = true, Message = "Unauthorized" }, HttpStatusCode.Unauthorized);
-            var existingAvatarResult = await Program.AvatarManager.LoadAvatarAsync(id);
+            // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
+            var existingAvatarResult = await Program.AvatarManager.LoadAvatarAsync(id, false, false);
             if (existingAvatarResult.IsError || existingAvatarResult.Result == null)
                 return HttpResponseHelper.FormatResponse(existingAvatarResult, HttpStatusCode.NotFound);
             var existingAvatar = existingAvatarResult.Result;
@@ -819,7 +821,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (email != Avatar.Email && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { Result = null, IsError = true, Message = "Unauthorized" }, HttpStatusCode.Unauthorized);
-            var existingAvatarResult = await Program.AvatarManager.LoadAvatarByEmailAsync(email);
+            // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
+            var existingAvatarResult = await Program.AvatarManager.LoadAvatarByEmailAsync(email, false, false);
             if (existingAvatarResult.IsError || existingAvatarResult.Result == null)
                 return HttpResponseHelper.FormatResponse(existingAvatarResult, HttpStatusCode.NotFound);
             var existingAvatar = existingAvatarResult.Result;
@@ -875,7 +878,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (username != Avatar.Username && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { Result = null, IsError = true, Message = "Unauthorized" }, HttpStatusCode.Unauthorized);
-            var existingAvatarResult = await Program.AvatarManager.LoadAvatarAsync(username);
+            // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
+            var existingAvatarResult = await Program.AvatarManager.LoadAvatarAsync(username, false, false);
             if (existingAvatarResult.IsError || existingAvatarResult.Result == null)
                 return HttpResponseHelper.FormatResponse(existingAvatarResult, HttpStatusCode.NotFound);
             var existingAvatar = existingAvatarResult.Result;
