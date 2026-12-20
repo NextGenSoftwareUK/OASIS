@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from owned_starnet_arweave import provision_arweave
-from owned_starnet_mint import native_failure_code, public_relay_receipt
+from owned_starnet_mint import NativeStartupError, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui, ready_chain
 from owned_starnet_tron import provision_tron
@@ -18,6 +18,16 @@ from owned_starnet_pinata import OwnedStarnetPinata
 
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
+
+    def test_startup_categories_do_not_expose_provider_output(self):
+        for output, category in [('STARNET_TRON_STAGE=nft-authority', 'tron-nft-authority'),
+                                 ('STARNET_TRON_STAGE=private', 'startup'),
+                                 ('STARNET_TRON_STAGE=storage-deploy private', 'startup'),
+                                 ('too many open files', 'file-descriptors'),
+                                 ('requestSuiFromFaucetV2', 'sui-funding')]:
+            failure = NativeStartupError('private\n' + output)
+            self.assertNotIn('private', str(failure))
+            self.assertEqual('line 0, ' + category, native_failure_code(failure, provision_solana))
 
     def test_sui_requires_both_rpc_and_faucet_without_requesting_funds(self):
         opener = Mock()

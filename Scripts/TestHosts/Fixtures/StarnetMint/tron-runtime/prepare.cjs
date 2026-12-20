@@ -4,6 +4,7 @@ const solc = require('solc');
 
 const genesis = '0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f';
 const endpoint = process.env.OASIS_STARNET_TRON_RPC;
+let stage = 'genesis';
 
 async function native(path, body) {
   const response = await fetch(endpoint + path, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),
@@ -39,16 +40,20 @@ async function main() {
     throw new Error('The TRON fixture requires its private TRE network.');
   }
   await verifyGenesis();
+  stage = 'accounts';
   // The TRE default key funds only this checked disposable chain. The mint signer is generated anew.
   const sponsor = new TronWeb({ fullHost: endpoint, privateKey: '1'.padStart(64, '0') });
   const owner = await sponsor.createAccount();
   const recipient = await sponsor.createAccount();
   for (const account of [owner, recipient]) {
+    stage = 'funding';
     const tx = await sponsor.transactionBuilder.sendTrx(account.address.base58, 3_000_000_000, sponsor.defaultAddress.base58);
     const sent = await sponsor.trx.sendRawTransaction(await sponsor.trx.sign(tx));
     if (sent.result !== true || sent.txid !== tx.txID) throw new Error('The private test wallet funding was not accepted.');
+    stage = 'funding-receipt';
     await confirmed(tx.txID);
   }
+  stage = 'compile';
   const source = await fs.readFile('/owned/LocalNFT.sol', 'utf8');
   const storageSource = await fs.readFile('/owned/OASISKeyValueStore.sol', 'utf8');
   if (!solc.version().startsWith('0.8.26+')) throw new Error('Unexpected Solidity compiler.');
@@ -57,12 +62,16 @@ async function main() {
   if (compiled.errors?.some(error => error.severity === 'error')) throw new Error('The exact local NFT contract could not compile.');
   const client = new TronWeb({ fullHost: endpoint, privateKey: owner.privateKey });
   async function deployContract(file, name, method) {
+    const kind = name === 'LocalNFT' ? 'nft' : 'storage';
+    stage = kind + '-deploy';
     const artifact = compiled.contracts[file][name];
     const unsigned = await client.transactionBuilder.createSmartContract({ abi: artifact.abi, bytecode: artifact.evm.bytecode.object,
       feeLimit: 1_000_000_000, callValue: 0, userFeePercentage: 100, originEnergyLimit: 10_000_000, name }, owner.address.base58);
     const sent = await client.trx.sendRawTransaction(await client.trx.sign(unsigned));
     if (sent.result !== true || sent.txid !== unsigned.txID) throw new Error('The private contract deployment was not accepted.');
+    stage = kind + '-receipt';
     const receipt = await confirmed(unsigned.txID, true);
+    stage = kind + '-authority';
     const address = TronWeb.address.fromHex(receipt.contract_address);
     const instance = await client.contract(artifact.abi, address);
     if (TronWeb.address.toHex(await instance[method]().call()).toLowerCase() !== owner.address.hex.toLowerCase()) {
@@ -72,10 +81,11 @@ async function main() {
   }
   const contract = await deployContract('LocalNFT.sol', 'LocalNFT', 'minter');
   const storage = await deployContract('OASISKeyValueStore.sol', 'OASISKeyValueStore', 'owner');
+  stage = 'save';
   await fs.writeFile('/owned/tron-fixture.json', JSON.stringify({ genesis, owner: owner.address.base58,
     privateKey: owner.privateKey, publicKey: owner.publicKey, recipient: recipient.address.base58, contract, storage }), { flag: 'wx', mode: 0o600 });
 }
 main().catch(() => {
-  console.error('The owned TRON fixture did not establish its funded signer and native NFT collection.');
+  console.error('STARNET_TRON_STAGE=' + stage);
   process.exit(1);
 });

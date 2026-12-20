@@ -31,6 +31,12 @@ def public_relay_receipt(proof):
     return dict(counters, proxyStopped=True)
 
 
+class NativeStartupError(RuntimeError):
+    def __init__(self, output):
+        super().__init__('Native validator startup failed.')
+        self.reason = _startup_reason(output.lower())
+
+
 def native_failure_code(error, fixture):
     """Return only a fixture line and an allowlisted cause. Container errors can contain credentials."""
     line = 0
@@ -39,27 +45,39 @@ def native_failure_code(error, fixture):
         if frame.tb_frame.f_code.co_filename == fixture.__code__.co_filename:
             line = frame.tb_lineno
         frame = frame.tb_next
-    reason = 'startup'
-    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
+    if isinstance(error, NativeStartupError):
+        reason = error.reason
+    elif isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
         reason = 'timeout'
     elif isinstance(error, FileNotFoundError):
         reason = 'missing-file'
     elif isinstance(error, PermissionError):
         reason = 'permission'
     else:
-        message = str(error).lower()
-        for pattern, label in (
-            ('no space left', 'disk-full'), ('glibc_', 'runtime-library'),
-            ('address already in use', 'port-conflict'), ('could not resolve host', 'dns'),
-            ('curl:', 'download'), ('checksum did not match', 'checksum'),
-            ('npm error', 'npm'), ('manifest unknown', 'image-missing'),
-            ('toomanyrequests', 'registry-limit'), ('permission denied', 'permission'),
-            ('out of memory', 'memory'), ('cannot allocate memory', 'memory'),
-        ):
-            if pattern in message:
-                reason = label
-                break
+        reason = _startup_reason(str(error).lower())
     return f'line {line}, {reason}'
+
+
+def _startup_reason(message):
+    stage = re.search(r'starnet_tron_stage=(genesis|accounts|funding(?:-receipt)?|compile|(?:nft|storage)-(?:deploy|receipt|authority)|save)\s*$', message)
+    if stage:
+        return 'tron-' + stage.group(1)
+    for pattern, label in (
+        ('no space left', 'disk-full'), ('glibc_', 'runtime-library'),
+        ('address already in use', 'port-conflict'), ('could not resolve host', 'dns'),
+        ('curl:', 'download'), ('checksum did not match', 'checksum'),
+        ('npm error', 'npm'), ('manifest unknown', 'image-missing'),
+        ('toomanyrequests', 'registry-limit'), ('permission denied', 'permission'),
+        ('out of memory', 'memory'), ('cannot allocate memory', 'memory'),
+        ('compiled move modules are stale', 'stale-move-modules'),
+        ('requestsuifromfaucet', 'sui-funding'),
+        ('cannot find package', 'missing-dependency'),
+        ('unknown argument', 'unsupported-argument'), ('unexpected argument', 'unsupported-argument'),
+        ('too many open files', 'file-descriptors'),
+    ):
+        if pattern in message:
+            return label
+    return 'startup'
 
 
 def start_owned_starnet_mint(docker, network, marker, created, directory, root, processes, environment, api_image, enable_ipfs=True):
