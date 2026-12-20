@@ -20,7 +20,7 @@ h1{font-size:28px;margin:0 0 4px}h2{margin-top:36px}.sub{color:#5b5b66}
 .tile{border:1px solid #dcdce2;border-radius:10px;padding:14px}.tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
 .tile span{color:#5b5b66;font-size:13px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e6e6ec}.r{text-align:right}.wrap{overflow-x:auto}
-svg{width:100%;height:auto}.note{color:#5b5b66;font-size:13px}
+svg{width:100%;height:auto}.chart{margin:16px 0;background:#fff;border:1px solid #dcdce2;border-radius:10px;padding:8px;color:#1b1b1f}code{font-size:.9em}.note{color:#5b5b66;font-size:13px}
 @media(prefers-color-scheme:dark){body{background:#16161a;color:#ececf1}.tile,th,td{border-color:#34343c}.sub,.note,.tile span{color:#a0a0ac}}"""
 
 
@@ -43,32 +43,53 @@ def load():
     return days, npm, prof, last, top
 
 
-def line_chart(days, vals):
-    W, H, L, B = 800, 260, 64, 30
-    lo, hi = min(vals) * 0.99, max(vals)
-    xs = lambda i: L + i * (W - L - 16) / max(1, len(vals) - 1)
-    ys = lambda v: 12 + (H - B - 12) * (1 - (v - lo) / (hi - lo or 1))
-    pts = " ".join(f"{xs(i):.1f},{ys(v):.1f}" for i, v in enumerate(vals))
-    grid = "".join(f'<line x1="{L}" x2="{W-16}" y1="{ys(v):.1f}" y2="{ys(v):.1f}" stroke="#8884" /><text x="{L-6}" y="{ys(v)+4:.1f}" text-anchor="end" font-size="12" fill="currentColor">{v:,.0f}</text>'
-                   for v in (lo + (hi - lo) * k / 4 for k in range(5)))
-    ticks = "".join(f'<text x="{xs(i):.1f}" y="{H-8}" text-anchor="middle" font-size="12" fill="currentColor">{date.fromisoformat(days[i]):%d %b}</text>'
-                    for i in range(0, len(days), max(1, len(days) // 5)))
-    return (f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Combined downloads per day">{grid}{ticks}'
-            f'<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="{pts}"/></svg>')
+def inline(t):
+    t = escape(t)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: m.group(1) if not m.group(2).startswith("http") else f'<a href="{m.group(2)}">{m.group(1)}</a>', t)
+
+
+def md_to_html(md, base):
+    """Convert DOWNLOAD_DASHBOARD.md (headings, paragraphs, bullets, tables, images) to HTML, inlining the chart SVGs."""
+    out, lines, i = [], md.replace("\r\n", "\n").split("\n"), 0
+    while i < len(lines):
+        ln = lines[i]
+        if ln.startswith("# "):
+            out.append(f"<h1>{inline(ln[2:])}</h1>")
+        elif ln.startswith("## "):
+            out.append(f"<h2>{inline(ln[3:])}</h2>")
+        elif ln.startswith("!["):
+            m = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", ln)
+            svg = re.sub(r"<\?xml[^>]*\?>", "", (base / m.group(2)).read_text(encoding="utf-8"))
+            out.append(f'<figure class="chart" aria-label="{escape(m.group(1))}">{svg}</figure>')
+        elif ln.startswith("|"):
+            blk = []
+            while i < len(lines) and lines[i].startswith("|"):
+                blk.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            i -= 1
+            head, body = blk[0], [r for r in blk[2:]]
+            out.append('<div class="wrap"><table><thead><tr>' + "".join(f"<th>{inline(h)}</th>" for h in head) + "</tr></thead><tbody>"
+                       + "".join("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in r) + "</tr>" for r in body) + "</tbody></table></div>")
+        elif ln.startswith("- "):
+            items = []
+            while i < len(lines) and lines[i].startswith("- "):
+                items.append(f"<li>{inline(lines[i][2:])}</li>")
+                i += 1
+            i -= 1
+            out.append("<ul>" + "".join(items) + "</ul>")
+        elif ln.strip():
+            out.append(f"<p>{inline(ln)}</p>")
+        i += 1
+    return "\n".join(out)
 
 
 def downloads_page():
-    days, npm, prof, last, top = load()
-    comb = [npm[d] + prof[d] for d in days]
-    d = date.fromisoformat(last)
-    tr = "".join(f'<tr><td>{escape(r["package"])}</td><td>{r["registry"]}</td><td class="r">{int(r["total"]):,}</td><td class="r">{int(r["week"] or 0):,}</td></tr>' for r in top)
-    body = (f'<h1>OASIS package downloads</h1><p class="sub">OASIS packages on npm and NuGet have {comb[-1]:,} downloads in total as of {d.day} {d:%B %Y}.</p>'
-            f'<div class="tiles"><div class="tile"><span>Combined</span><b>{comb[-1]:,}</b></div>'
-            f'<div class="tile"><span>NuGet</span><b>{prof[days[-1]]:,}</b></div><div class="tile"><span>npm</span><b>{npm[days[-1]]:,}</b></div></div>'
-            f'<h2>Downloads over time</h2>{line_chart(days, comb)}'
-            f'<p class="note">Downloads include mirrors, bots and CI restores, so they are not user counts. NuGet is the nuget.org profile total.</p>'
-            f'<h2>Top 10 packages</h2><div class="wrap"><table><thead><tr><th>Package</th><th>Registry</th><th class="r">All time</th><th class="r">Last week</th></tr></thead><tbody>{tr}</tbody></table></div>')
-    (ROOT / "Docs/WIP/Stats/package-downloads.html").write_text(page("OASIS package downloads", body), encoding="utf-8", newline="\n")
+    base = ROOT / "Docs/WIP/Stats"
+    body = md_to_html((base / "DOWNLOAD_DASHBOARD.md").read_text(encoding="utf-8"), base)
+    body = re.sub(r" Generated by <code>[^<]*</code> from \S+\. Do not edit by hand\.", "", body)
+    (base / "package-downloads.html").write_text(page("OASIS package downloads", body), encoding="utf-8", newline="\n")
 
 
 def team_page():
