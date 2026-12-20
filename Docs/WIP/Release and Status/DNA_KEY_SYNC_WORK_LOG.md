@@ -134,3 +134,10 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   Not done: staging WEB6-WEB10 (same command, one service at a time, check health between); staging WEB4 and
   production WEB4 must wait for a master build that includes #618 (staging/prod build from master, which lacks it) or
   they crash-loop on two parts; production is on the Tech Lead's hold (new Atlas user cannot reach billing/outbox).
+- 20 Dec: resumed. #640, #648, #650 merged up with Development (#653 pin fix in). Staging WEB5 confirmed healthy on the
+  two-part DNA (deployed, 200, no DNA parse errors). Staging WEB6-WEB10 written with the full key set (+94 keys, 2 parts,
+  read back OK each) and redeploy requested; health after the builds not yet confirmed. Staging WEB4 and production
+  still short (see 15 Dec entries).
+- 20 Dec: "ledger" job failing on every Development push (7 runs): root cause is ac43e678ee (opt-in native tests now fail
+  instead of skip) meeting the Hedera contract step, which runs the whole test class without COSMIC_HEDERA_PUBLIC_SOURCE.
+  Fix: OASIS#664 excludes TestCategory NativeEngineFixture from that step (as coverage.yml does).
