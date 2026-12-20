@@ -51,6 +51,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         public NftController() : this(null) { }
 
+        [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
         public NftController(ISubscriptionService subscriptions)
         {
             _subscriptions = subscriptions;
