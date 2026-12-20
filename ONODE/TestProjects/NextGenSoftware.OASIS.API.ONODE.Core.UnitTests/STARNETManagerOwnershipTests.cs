@@ -116,6 +116,31 @@ public sealed class STARNETManagerOwnershipTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EditingAnOwnedRecordUpdatesItsStoredPackageManifest(bool useAsync)
+    {
+        using var world = new World();
+        var record = world.SeedStarHolon(AvatarA, "Original title");
+        var manager = world.ManagerFor(AvatarA);
+        var read = await manager.LoadAsync(AvatarA, record.Id);
+        read.IsError.Should().BeFalse(read.Message);
+        var edit = read.Result;
+        edit.Name = "Edited title";
+        edit.Description = "Edited description";
+        var saved = useAsync ? await manager.UpdateAsync(AvatarA, edit) : manager.Update(AvatarA, edit);
+        saved.IsError.Should().BeFalse(saved.Message);
+
+        var stored = world.Load(record.Id);
+        var manifest = JsonConvert.DeserializeObject<STARNETDNA>(stored.MetaData["STARHolonDNAJSON"].ToString()!);
+        manifest!.Id.Should().Be(record.Id);
+        manifest.Name.Should().Be("Edited title");
+        manifest.Description.Should().Be("Edited description");
+        manifest.CreatedByAvatarId.Should().Be(AvatarA);
+        manifest.PublishedOnSTARNET.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData(true, false)]
     [InlineData(false, false)]
     [InlineData(true, true)]

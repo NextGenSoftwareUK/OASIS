@@ -522,3 +522,5 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — NFT mint · Direct dev checked ten chain selections and invalid image URLs on 2e647f4. No mint submitted.
 - 2026-12-20 — GeoNFT mint · Direct dev checked coordinate limits, hexadecimal rejection and Int32 overflow on 5e1aaf5. No mint submitted.
 - 2026-12-20 — Desktop functional · [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) main job passed 117/175 browser cases with zero skips and 360/367 API checks. Six package downloads and subscription plans failed. Gallery approval 0/78.
+- 2026-12-20 — Catalogue downloads · [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) returned outdated ZIP names for Templates, Missions, Games, Runtimes, Libraries and Plugins. ONODE 989e78b and STARNET 98ec873 check saved and packaged DNA, pending replay.
+- 2026-12-20 — Runtime releases · [CI 50617889329](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50617889329) returned 400 for 1.2.2 after 1.2.1. ONODE c36592e and STARNET 0cf27f0 cover distinct version creation, history and cleanup, pending replay.
