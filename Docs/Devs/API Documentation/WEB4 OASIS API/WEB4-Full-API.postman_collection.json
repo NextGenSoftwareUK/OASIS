@@ -16947,7 +16947,7 @@
             "url": "{{web4BaseUrl}}/api/settings/holon-storage-policy",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"schemaVersion\": 1,\n  \"mode\": \"Hybrid\",\n  \"readCache\": \"Memory\",\n  \"maximumCacheBytes\": 16777216,\n  \"maximumCacheAgeSeconds\": 120,\n  \"materializeOnExplicitSave\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"

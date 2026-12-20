@@ -186,12 +186,12 @@ public sealed class RadixPublicResourceMetadataTests
         var result = await pending; Assert.IsTrue(result.IsError); Assert.AreEqual("CQL_QUERY_CANCELLED", result.ErrorCode);
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeRadixPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_RADIX_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = RadixPublicResourceMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);
