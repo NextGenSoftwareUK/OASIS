@@ -447,3 +447,13 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Holon dependencies · [Desktop CI 49781800202](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49781800202) exposed failed readback. Native tests reproduced all ten typed-reference failures; ONODE Core 37229ee unifies the provider constructor with the Holon DNA property’s metadata key. The corrected native ownership/dependency tests pass 31/31, visibility 4/4 and STAR HTTP contracts 11/11 locally; the next exact CI reruns all three.
 
 - 2026-12-20 — Subscription plans and Checkout return · [Desktop CI 49781800202](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49781800202) encountered WEB4 catalogue HTTP 503. STARNET 55fbcf9 adds mandatory provider-verified Sandbox choice, expiry, successful payment and exact subscription readback; the owned runner provides a pinned Stripe CLI listener, accepts only this run’s test-avatar webhook events, and reuses the dev DNA database for accounting and outbox. Local relay and configuration tests pass 7/7. Protected Sandbox secrets remain required.
+
+- 2026-12-20 — Desktop functional · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) passed 88/112 browser cases and 349/352 independent API checks, zero skipped. Current revision discovers 118 cases.
+
+- 2026-12-20 — OAPP Builder · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) recorded unchanged X=24 after moving against expected X=60. STARNET 8c87d08 selects the exact card and drags its heading while preserving the position and saved readback checks.
+
+- 2026-12-20 — My Creations · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) failed to open New Celestial Body MetaData; STARNET 8c87d08 sequences the form after menu exit and checks focus for each type.
+
+- 2026-12-20 — Messaging push · [CI 50594686361](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594686361) timed out before the WEB4 enrollment POST; STARNET 8c87d08 uses a disposable persistent Chrome profile and retains native enrollment, delivery and cleanup requirements.
+
+- 2026-12-20 — Owner catalogue · [CI 50594504716](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50594504716) confirmed substantial lifecycle gains; ONODE Core 546c7d9 keeps new inactive owner catalogue behavior while preserving active-only game and quest progress and adds a regression.
