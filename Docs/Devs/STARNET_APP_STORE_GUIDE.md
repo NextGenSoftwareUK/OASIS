@@ -256,6 +256,8 @@ const storeAnalytics = {
 - **Revenue Tracking**: Earnings and payment history
 - **Market Insights**: Competitive analysis
 
+The public Store lists active, registered creations. Sign in and select **Mine** in a catalogue to find your own drafts, published creations and deactivated creations. Open a deactivated creation and use **More → Activate** to make it active again. Deleted creations are excluded.
+
 ## 🚀 **Publishing Applications**
 
 ### **Publishing Process**

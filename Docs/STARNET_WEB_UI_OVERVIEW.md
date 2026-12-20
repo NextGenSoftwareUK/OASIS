@@ -38,6 +38,8 @@ The STARNET marketplace featuring:
 - **Runtimes**: Execution environments
 - **Plugins**: Extensions and add-ons
 
+Creator catalogues also provide a signed-in **Mine** view with All, Published, Drafts and Deactivated filters. A creator can reopen an inactive creation and activate it from its detail page.
+
 ### **3. OAPP Builder**
 Visual application builder with:
 - **Drag-and-Drop Interface**: Visual component mixing

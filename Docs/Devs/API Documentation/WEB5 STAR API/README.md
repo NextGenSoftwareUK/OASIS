@@ -9,6 +9,8 @@ WEB5–WEB10 now share WEB4's operation-ID reserve → execute → settle protoc
 
 Welcome to the WEB5 STAR API documentation. This API provides advanced functionality for the STAR ODK ecosystem, enabling creation of immersive metaverse experiences.
 
+The existing owner-catalogue operations (the SDK’s `loadAll…ForAvatar` methods) return the caller’s own non-deleted records, including drafts and deactivated creations. This permits the creator to reopen and activate an inactive item. The Store’s public catalogue presents active, registered creations.
+
 ## API Documentation
 
 ### Core APIs
