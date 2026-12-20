@@ -103,7 +103,11 @@ public class EthereumMintOutcomeControlledTests
             Assert.IsFalse(result.IsError, result.Exception?.ToString() ?? result.Message); Assert.IsTrue(result.IsSaved);
             Assert.AreEqual(hash, result.Result.TransactionResult); Assert.AreEqual(Contract, result.Result.Web3NFT.NFTTokenAddress);
             Assert.AreEqual(System.Numerics.BigInteger.Parse("0" + token, System.Globalization.NumberStyles.AllowHexSpecifier).ToString(), result.Result.Web3NFT.TokenId);
-            if(operation=="mint")Assert.AreEqual("original mint memo",result.Result.Web3NFT.MemoText);
+            if (operation == "mint")
+            {
+                Assert.AreEqual("original mint memo", result.Result.Web3NFT.MemoText);
+                Assert.AreEqual(hash, result.Result.SendNFTTransactionResult, "The verified native mint already delivered to the requested recipient.");
+            }
             return;
         }
         Assert.IsTrue(result.IsError); Assert.IsFalse(result.IsSaved);

@@ -229,7 +229,8 @@ public partial class Web3CoreOASISBaseProvider
         try
         {
             ArgumentNullException.ThrowIfNull(transaction);
-            var recipient = transaction.SendToAddressAfterMinting ?? _web3CoreOASIS.SigningAddress;
+            var requestedRecipient = transaction.SendToAddressAfterMinting;
+            var recipient = requestedRecipient ?? _web3CoreOASIS.SigningAddress;
             var collection = transaction.CollectionPublicKey ?? _contractAddress;
             if (!AddressUtil.Current.IsValidEthereumAddressHexFormat(collection)
                 || string.Equals(collection,"0x"+new string('0',40),StringComparison.OrdinalIgnoreCase)
@@ -253,7 +254,9 @@ public partial class Web3CoreOASISBaseProvider
                     NFTTokenAddress = collection,
                     MintTransactionHash = transactionHash
                 },
-                TransactionResult = transactionHash
+                TransactionResult = transactionHash,
+                // The native mint receipt proves delivery; avoid a redundant manager transfer.
+                SendNFTTransactionResult = string.IsNullOrWhiteSpace(requestedRecipient) ? null : transactionHash
             };
 
             result.Result = response;

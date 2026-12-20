@@ -124,6 +124,11 @@ public class Web3MintReceiptControlledTests
             Assert.AreEqual(target, result.Result.Web3NFT.NFTTokenAddress);
             Assert.AreEqual("original mint", result.Result.Web3NFT.MemoText);
             Assert.AreEqual(rpc.Hash, result.Result.TransactionResult);
+            if (!transfer)
+            {
+                if (omittedRecipient) Assert.IsTrue(string.IsNullOrEmpty(result.Result.SendNFTTransactionResult));
+                else Assert.AreEqual(rpc.Hash, result.Result.SendNFTTransactionResult, "A verified direct mint is the native delivery receipt.");
+            }
         }
     }
 

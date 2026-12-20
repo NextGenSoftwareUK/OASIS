@@ -384,6 +384,9 @@ public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(stri
 
                 var tokenId = NextGenSoftware.OASIS.Providers.Shared.Evm.EvmErc721MintReceipt.Verify(receipt, nftContractAddress, mintToAddress);
                 result.Result.TransactionResult = receipt.TransactionHash;
+                // The verified mint event already delivered the NFT to the requested recipient.
+                if (!string.IsNullOrWhiteSpace(requestedRecipient))
+                    result.Result.SendNFTTransactionResult = receipt.TransactionHash;
                 result.Result.Web3NFT = new Web3NFT
                 {
                     MemoText = memo,
