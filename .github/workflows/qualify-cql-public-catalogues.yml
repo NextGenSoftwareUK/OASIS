@@ -89,6 +89,10 @@ jobs:
           assert sum('CqlMotherDuckHostedAdmissionTests' in result.get('testName', '') for result in results) == 4
           assert any('CqlDuckDbHostedAdmissionTests' in result.get('testName', '') for result in results)
           PY
+      - name: Verify managed MotherDuck typed CQL and SQL with the restricted reader
+        if: inputs.motherduck_runtime
+        working-directory: OASIS
+        run: python3 -B Scripts/TestHosts/qualify_owned_motherduck_lite.py --web4-reader
       - name: Verify catalogues, DuckDB admission and native failure diagnostics
         if: "!inputs.motherduck_runtime"
         working-directory: OASIS

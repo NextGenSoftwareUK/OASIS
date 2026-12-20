@@ -161,6 +161,34 @@ def qualify(psql):
             'exactManagedRows': 3, 'absentKeyRows': 0, 'readScalingWriteRejected': True, 'ownedDatabaseRemoved': True}
 
 
+def verify_web4_reader(psql):
+    import tempfile
+    import xml.etree.ElementTree as ET
+    project = 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests'
+    with owned_catalogue(psql) as fixture, tempfile.TemporaryDirectory(prefix='motherduck-reader-') as results:
+        environment = dict(os.environ)
+        environment.update(CQL_MOTHERDUCK_QUERY_DATABASE=fixture['database'],
+                           CQL_MOTHERDUCK_QUERY_READER_TOKEN=fixture['readerToken'],
+                           OASIS_MOTHERDUCK_OWNED_KEYS=json.dumps(fixture['keys']),
+                           OASIS_MOTHERDUCK_OWNED_OWNER=fixture['owner'])
+        command = ['dotnet', 'test', project, '--no-build',
+                   '--filter', 'FullyQualifiedName~CqlMotherDuckManagedProofTests',
+                   '--results-directory', results, '--logger', 'trx;LogFileName=managed.trx']
+        result = subprocess.run(command, env=environment, text=True, capture_output=True, timeout=300)
+        report = Path(results) / 'managed.trx'
+        if not report.is_file():
+            raise RuntimeError('The owned managed WEB4 reader did not produce a test receipt.')
+        root = ET.parse(report).getroot()
+        counters = root.find('.//{*}Counters')
+        if result.returncode or counters is None or counters.get('passed') != '1' or counters.get('total') != '1':
+            # The native SDK may echo a connection URI in detailed diagnostics.
+            # Retain only the test identity and result status, never the raw exception.
+            outcomes = [row.get('outcome', 'Unknown') for row in root.findall('.//{*}UnitTestResult')]
+            safe = [value for value in outcomes if value in ('Passed', 'Failed', 'NotExecuted', 'Timeout')]
+            raise RuntimeError('Managed WEB4 MotherDuck reader failed: ' + ','.join(safe))
+        print('Managed MotherDuck typed and SQL CQL exact native read passed (1/1).')
+
+
 def main():
     if os.environ.get('GITHUB_ACTIONS') != 'true':
         raise RuntimeError('The managed MotherDuck test runs exclusively in owned GitHub Actions CI.')
@@ -168,6 +196,9 @@ def main():
     if psql is None or not Path('/etc/ssl/certs/ca-certificates.crt').is_file():
         raise RuntimeError('The CI runner must provide psql and the system TLS trust bundle.')
     try:
+        if '--web4-reader' in __import__('sys').argv[1:]:
+            verify_web4_reader(psql)
+            return
         proof = qualify(psql)
     except subprocess.TimeoutExpired:
         raise RuntimeError('A bounded managed MotherDuck SQL operation timed out.') from None
