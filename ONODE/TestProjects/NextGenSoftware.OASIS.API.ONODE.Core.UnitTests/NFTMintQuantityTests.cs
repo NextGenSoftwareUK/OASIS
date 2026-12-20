@@ -1,4 +1,7 @@
 using System.Reflection;
+using System.Text.Json;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.Utilities;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
@@ -12,6 +15,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 [Collection("NFT provider registry")]
 public sealed class NFTMintQuantityTests
 {
+    [Theory]
+    [InlineData(ProviderType.EthereumOASIS, NFTStandardType.ERC721)]
+    [InlineData(ProviderType.EthereumOASIS, NFTStandardType.ERC1155)]
+    [InlineData(ProviderType.TRONOASIS, NFTStandardType.TRC721)]
+    [InlineData(ProviderType.SolanaOASIS, NFTStandardType.SPL)]
+    public void GeneratesOwnedMetadataWithAnOptionalImage(ProviderType provider, NFTStandardType standard)
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new MintWeb4NFTRequest
+        {
+            Title = "Owned metadata fixture",
+            Description = "NFT without an optional image",
+            OnChainProvider = new EnumValue<ProviderType>(provider),
+            ImageUrl = null,
+            NumberToMint = 1
+        };
+
+        using var metadata = JsonDocument.Parse(manager.CreateMetaDataJson(request, standard));
+        string titleField = standard == NFTStandardType.SPL ? "name" : "title";
+        Assert.Equal(request.Title, metadata.RootElement.GetProperty(titleField).GetString());
+        Assert.Equal(request.Description, metadata.RootElement.GetProperty("description").GetString());
+        Assert.Equal(JsonValueKind.Null, metadata.RootElement.GetProperty("image").ValueKind);
+    }
+
     [Fact]
     public void GeoMintPreservesAnExplicitNativeCollection()
     {
