@@ -1,5 +1,6 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
-import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
+import argparse
+import base64, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
 from contextlib import ExitStack, closing
 from concurrent.futures import ThreadPoolExecutor
@@ -7958,6 +7959,8 @@ def main():
                 del generated,wallet_dna
             web4_fixture_env = dict(fixture_env)
             starnet_mint_env = {}
+            starnet_arweave_sdk = None
+            starnet_sui_sdk = None
             if starnet_root and starnet_stripe_sandbox():
                 if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
                     raise RuntimeError('Stripe Sandbox and Chromium push use separate owned qualifications.')
@@ -8023,9 +8026,97 @@ console.log(JSON.stringify({
             if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
                 if not starnet_root:
                     raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
+                # Each independent provider fixture fails its own tests without preventing unrelated screens from exercising WEB4.
+                # A provider is enabled only after its private native listener and identity are verified.
                 from owned_starnet_mint import start_owned_starnet_mint
-                starnet_mint_env = start_owned_starnet_mint(
-                    docker, network, marker, created, tmp, root, processes, web4_fixture_env)
+                try:
+                    starnet_mint_env = start_owned_starnet_mint(
+                        docker, network, marker, created, tmp, root, processes, web4_fixture_env, image)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+                    stage = re.search(r'not become ready at: (validate-owned-container|start-private-chain|compile-owned-contracts|deploy-erc721|deploy-erc1155|verify-contract-abi-and-publish-receipt|unconfirmed startup)$', str(error))
+                    print('STARNET fixture failed: EVM mint chain (' + (stage.group(1) if stage else 'unconfirmed stage') + '); associated browser tests will fail.')
+                from owned_starnet_arweave import provision_arweave
+                try:
+                    arweave = provision_arweave(docker, network, marker, created, tmp, root, processes)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                    print('STARNET fixture failed: Arweave; associated browser tests will fail.')
+                else:
+                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                    mint_oasis = mint_dna['OASIS']
+                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                        mint_oasis['OASISHyperDriveConfig'][key].append('ArweaveOASIS')
+                    mint_oasis['StorageProviders']['ArweaveOASIS'].update(ConnectionMode='Local',
+                        LocalAddress=arweave['endpoint'], ConnectionString=arweave['connection'])
+                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                        OASIS_ARWEAVE_MINE_AFTER_POST='true', OASIS_ARWEAVE_SDK_BRIDGE='/app/StarnetArweaveSdkBridge/bridge.mjs')
+                    starnet_arweave_sdk = arweave['sdk_bridge_path']
+                    starnet_mint_env.update(OASIS_STARTUP_STARNET_ARWEAVE_RPC=arweave['bridge'],
+                        OASIS_STARTUP_STARNET_ARWEAVE_ORIGIN=arweave['endpoint'], OASIS_STARTUP_STARNET_ARWEAVE_OWNER=arweave['owner'])
+                from owned_starnet_solana import provision_solana
+                try:
+                    solana = provision_solana(docker, network, marker, created, tmp, root, processes)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                    print('STARNET fixture failed: Solana; associated browser tests will fail.')
+                else:
+                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                    mint_oasis = mint_dna['OASIS']
+                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                        mint_oasis['OASISHyperDriveConfig'][key].append('SolanaOASIS')
+                    mint_oasis['StorageProviders']['SolanaOASIS'].update(ConnectionMode='Local',
+                        LocalAddress=solana['endpoint'], ConnectionString=solana['endpoint'], WalletMnemonicWords='',
+                        PrivateKey=solana['private_key'], PublicKey=solana['owner'], NativeImportPrograms='')
+                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                        OASIS_SOLANA_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
+                    starnet_mint_env.update(OASIS_STARTUP_STARNET_SOLANA_RPC=solana['bridge'],
+                        OASIS_STARTUP_STARNET_SOLANA_GENESIS=solana['genesis'], OASIS_STARTUP_STARNET_SOLANA_OWNER=solana['owner'],
+                        OASIS_STARTUP_STARNET_SOLANA_RECIPIENT=solana['recipient'])
+                from owned_starnet_sui import provision_sui
+                try:
+                    sui = provision_sui(docker, network, marker, created, tmp, root, processes)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                    print('STARNET fixture failed: Sui; associated browser tests will fail.')
+                else:
+                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                    mint_oasis = mint_dna['OASIS']
+                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                        mint_oasis['OASISHyperDriveConfig'][key].append('SuiOASIS')
+                    mint_oasis['StorageProviders']['SuiOASIS'].update(ConnectionMode='Local',
+                        LocalAddress=sui['endpoint'], RpcEndpoint=sui['endpoint'], ConnectionString=sui['endpoint'],
+                        Network='localnet', ChainId=sui['chain_id'], ContractAddress=sui['package'], PrivateKey=sui['private_key'],
+                        StorageObjectId=sui['storage'], CurrencyObjectId=sui['currency'], IdBoundTokenEscrow=None,
+                        StorageEncryptionKeyEnvironmentVariable='OASIS_SUI_STORAGE_ENCRYPTION_KEY', MaximumGasBudgetMist=None)
+                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                        OASIS_SUI_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
+                        OASIS_SUI_SDK_BRIDGE='/app/StarnetSuiSdkBridge/bridge.mjs')
+                    starnet_sui_sdk = sui['sdk_bridge_path']
+                    starnet_mint_env.update(OASIS_STARTUP_STARNET_SUI_RPC=sui['bridge'], OASIS_STARTUP_STARNET_SUI_FAUCET=sui['faucet'],
+                        OASIS_STARTUP_STARNET_SUI_CHAIN=sui['chain_id'], OASIS_STARTUP_STARNET_SUI_PACKAGE=sui['package'],
+                        OASIS_STARTUP_STARNET_SUI_RECIPIENT=sui['recipient'], OASIS_STARTUP_STARNET_SUI_SDK_BRIDGE=str(starnet_sui_sdk / 'bridge.mjs'))
+                from owned_starnet_tron import provision_tron
+                try:
+                    tron = provision_tron(docker, network, marker, created, tmp, root, processes)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                    print('STARNET fixture failed: TRON; associated browser tests will fail.')
+                else:
+                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                    mint_oasis = mint_dna['OASIS']
+                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                        mint_oasis['OASISHyperDriveConfig'][key].append('TRONOASIS')
+                    mint_oasis['StorageProviders']['TRONOASIS'].update(ConnectionMode='Local',
+                        LocalAddress=tron['endpoint'], RpcEndpoint=tron['endpoint'], ConnectionString=tron['endpoint'],
+                        Network='local', ChainId=tron['chain_id'], GenesisBlockId=tron['genesis'],
+                        FullNodeGrpcEndpoint=tron['full_grpc'], SolidityNodeGrpcEndpoint=tron['solidity_grpc'],
+                        ContractAddress=tron['contract'], StorageContractAddress=tron['storage'], StorageOwnerAddress=tron['owner'],
+                        StorageSigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
+                        StorageEncryptionKeyEnvironmentVariable='OASIS_TRON_STORAGE_ENCRYPTION_KEY', SigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
+                        ApiKeyEnvironmentVariable='OASIS_STARNET_TRON_API_KEY', EscrowContractAddress='', BridgePoolWalletAddress='', IdBoundTokenEscrow=None)
+                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                        OASIS_STARNET_TRON_MINT_KEY=tron['private_key'], OASIS_STARNET_TRON_MINT_OWNER=tron['owner'],
+                        OASIS_STARNET_TRON_MINT_PUBLIC_KEY=tron['public_key'],
+                        OASIS_TRON_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
+                    starnet_mint_env.update(OASIS_STARTUP_STARNET_TRON_RPC=tron['bridge'], OASIS_STARTUP_STARNET_TRON_GENESIS=tron['genesis'],
+                        OASIS_STARTUP_STARNET_TRON_OWNER=tron['owner'], OASIS_STARTUP_STARNET_TRON_RECIPIENT=tron['recipient'],
+                        OASIS_STARTUP_STARNET_TRON_CONTRACT=tron['contract'], OASIS_STARTUP_STARNET_TRON_RUNTIME=str(tron['runtime']))
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in web4_fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
@@ -8067,6 +8158,10 @@ console.log(JSON.stringify({
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
             if temporal_seed is not None:
                 docker('cp', str(temporal_seed['probe']), api + ':/app/TemporalSandboxProbe.dll')
+            if starnet_arweave_sdk is not None:
+                docker('cp', str(starnet_arweave_sdk), api + ':/app/StarnetArweaveSdkBridge', timeout=120)
+            if starnet_sui_sdk is not None:
+                docker('cp', str(starnet_sui_sdk), api + ':/app/StarnetSuiSdkBridge', timeout=120)
             docker('start', api)
             for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]

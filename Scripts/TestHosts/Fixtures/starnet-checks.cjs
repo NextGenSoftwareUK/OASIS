@@ -11,7 +11,7 @@ let registrationHttp;
 let missingScreens;
 const observeHttp = (fact) => { registrationHttp = fact; };
 
-function verifyOwnedAvatar(username, avatarId, prepareCompetition = false) {
+function verifyOwnedAvatar(username, avatarId, preparation = '') {
   stage = 'verify the owned WEB4 avatar through AvatarManager';
   const owner = 'oasis_startup_' + process.env.GITHUB_RUN_ID + '_' + process.env.GITHUB_RUN_ATTEMPT;
   const api = owner + '_api';
@@ -29,14 +29,14 @@ function verifyOwnedAvatar(username, avatarId, prepareCompetition = false) {
       '--depsfile', '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.deps.json',
       '--runtimeconfig', '/app/NextGenSoftware.OASIS.API.ONODE.WebAPI.runtimeconfig.json',
       '/app/OwnedStarnetVerification.dll', username, avatarId, host,
-      ...(prepareCompetition ? ['competition'] : []),
-    ], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
+      ...(preparation ? [preparation] : []),
+    ], { encoding: 'utf8', timeout: preparation === 'mint' ? 90000 : 30000, stdio: ['ignore', 'pipe', 'pipe'] });
     if (!reply.split(/\r?\n/).includes('STARNET_OWNED_AVATAR_VERIFIED')) {
       throw new Error('Owned avatar verification acknowledgement missing.');
     }
   } catch (error) {
     verificationFailure = String(error.stderr || '').match(
-      /STARNET_AVATAR_VERIFICATION_FAILURE:(VALIDATE_OWNED_SCOPE|LOAD_REGISTERED_AVATAR|VERIFY_REGISTERED_AVATAR|SEED_COMPETITION)/,
+      /STARNET_AVATAR_VERIFICATION_FAILURE:(VALIDATE_OWNED_SCOPE|LOAD_REGISTERED_AVATAR|VERIFY_REGISTERED_AVATAR|SEED_COMPETITION|GRANT_OWNED_MINT_PLAN)/,
     )?.[1];
     throw new Error('Owned avatar verification failed.');
   }
@@ -114,7 +114,7 @@ async function main() {
   if (!emailQualification) {
     stage = 'register and verify the owned WEB4 avatar';
     ({ username, password, avatar } = await createOwnedAvatar(web4, undefined,
-      (username, id) => verifyOwnedAvatar(username, id, check === 'browser'), observeHttp));
+      (username, id) => verifyOwnedAvatar(username, id, check === 'browser' ? 'competition' : ''), observeHttp));
   }
   let reader = {};
   if (check === 'browser' && !emailQualification) {
@@ -124,6 +124,17 @@ async function main() {
       OASIS_READER_USER: recipient.username,
       OASIS_READER_PASS: recipient.password,
       OASIS_STARTUP_READER_ID: recipient.avatar.id,
+    };
+  }
+  let mintIdentity = {};
+  if (check === 'browser' && !emailQualification && process.env.OASIS_STARTUP_STARNET_MINT_SANDBOX === 'true' &&
+      process.env.OASIS_STARTUP_STARNET_PUSH !== 'true') {
+    stage = 'register and grant the owned mint avatar a test entitlement';
+    const mint = await createOwnedAvatar(web4, undefined,
+      (username, id) => verifyOwnedAvatar(username, id, 'mint'), observeHttp);
+    mintIdentity = {
+      OASIS_MINT_USER: mint.username, OASIS_MINT_PASS: mint.password,
+      OASIS_STARTUP_MINT_AVATAR_ID: mint.avatar.id,
     };
   }
   if (check === 'browser' && process.env.OASIS_STARNET_STRIPE_WEBHOOK_READY === 'true') {
@@ -155,7 +166,7 @@ async function main() {
     const child = spawn(command, args, {
       cwd: checkout,
       env: {
-        ...process.env, ...reader, WEB4_HOST: web4, STAR_HOST: star,
+        ...process.env, ...reader, ...mintIdentity, WEB4_HOST: web4, STAR_HOST: star,
         OASIS_USER: username, OASIS_PASS: password, OASIS_STARTUP_AVATAR_ID: avatar.id,
         OASIS_STARNET_SIGNUP_VERIFIER: __filename,
       },

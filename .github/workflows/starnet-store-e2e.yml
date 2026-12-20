@@ -11,6 +11,11 @@ on:
       - Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
       - Scripts/TestHosts/Fixtures/starnet-avatar-verification.cs
       - Scripts/TestHosts/owned_starnet_mint.py
+      - Scripts/TestHosts/owned_starnet_arweave.py
+      - Scripts/TestHosts/owned_starnet_solana.py
+      - Scripts/TestHosts/owned_starnet_sui.py
+      - Scripts/TestHosts/owned_starnet_tron.py
+      - Scripts/TestHosts/test_owned_starnet_native.py
       - Scripts/TestHosts/owned_starnet_stripe.py
       - Scripts/TestHosts/owned_overpass_proxy.py
       - Scripts/TestHosts/test_owned_overpass_proxy.py
@@ -59,13 +64,13 @@ jobs:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'ee377aab30f017f12e622f2983847dc0215fecf1' }}
-      # Build WEB4 image run 49475771980 published this exact source and digest.
-      OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
-      WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
+      STARNET_REVISION: ${{ inputs.starnet_revision || '292f16215c83a0d73d416b2470668525e845ebba' }}
+      # Build WEB4 image run 50609708873 published this exact source and digest.
+      OASIS_SOURCE: 5d8f1516cb7ddaa0c673248c5a22f0627f15287e
+      WEB4_DIGEST: sha256:2af366cd35f1252ede102222e7d7f964c8095405d6fecaa903820b81571ad591
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
-      STAR_SOURCE: 5d00179a749977322f799e2652cabdf4fa72a3f4
-      ONODE_CORE_SOURCE: 546c7d9f1be365a2a506e57f0faed4a912c4e3e7
+      STAR_SOURCE: b5e2d186be8bb50af03d51f47c2870ce2a3e18c2
+      ONODE_CORE_SOURCE: 04153a228e46ac238a2de8005a4300a047e81f54
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - uses: actions/checkout@v7
@@ -108,6 +113,21 @@ jobs:
           sparse-checkout: |
             Docker
             Scripts/TestHosts
+            ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/Contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/SdkBridge
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/Contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests
+            Providers/Shared/Contracts
+            Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/SdkBridge
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pins.outputs.web5 }}
@@ -121,7 +141,8 @@ jobs:
           import shutil
           from pathlib import Path
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
-                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py', 'owned_starnet_stripe.py',
+                       'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py',
+                       'owned_starnet_arweave.py', 'owned_starnet_solana.py', 'owned_starnet_sui.py', 'owned_starnet_tron.py', 'owned_starnet_stripe.py',
                        'owned_overpass_proxy.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
@@ -129,6 +150,33 @@ jobs:
                               Path('OASIS/Scripts/TestHosts/Fixtures') / name)
           shutil.copytree('control/Scripts/TestHosts/Fixtures/StarnetMint',
                           'OASIS/Scripts/TestHosts/Fixtures/StarnetMint', dirs_exist_ok=True)
+          for folder in ('Scripts/TestHosts/arweave-local',
+                         'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/SdkBridge',
+                         'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/contracts',
+                         'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/SdkBridge',
+                         'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/Contracts',
+                         'Providers/Shared/Contracts'):
+              shutil.copytree(Path('web4-source') / folder, Path('OASIS') / folder, dirs_exist_ok=True)
+          # Use the exact WEB4 provider code and regression fixtures to qualify the native mint contract.
+          for name in (
+              'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NFTMintQuantityTests.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronNativeTransferClient.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TRONOASIS.WithdrawMintNFT.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests/TronNftMintSafetyTests.cs',
+              'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/NftController.cs',
+              'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NftMintOptionValidationTests.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS/EthereumOASIS.WithdrawNFT.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/Contracts/Web3CoreOASIS1155.sol',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmErc721MintReceipt.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/Web3CoreOASIS.cs',
+              'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/Web3CoreOASISBaseProvider.Trans.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/EthereumMintOutcomeControlledTests.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/EvmErc721MintReceiptTests.cs',
+              'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/Web3MintReceiptControlledTests.cs',
+          ):
+              destination = Path('OASIS') / name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(Path('web4-source') / name, destination)
           PY
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
         with:
@@ -203,6 +251,7 @@ jobs:
         run: |
           node --test control/Scripts/TestHosts/Fixtures/starnet-checks.test.cjs
           python3 -B control/Scripts/TestHosts/test_owned_overpass_proxy.py
+          python3 -B control/Scripts/TestHosts/test_owned_starnet_native.py
           OASIS_TEST_DNA_ROOT="$GITHUB_WORKSPACE/OASIS" python3 -B control/Scripts/TestHosts/test_owned_starnet_stripe.py
       - uses: actions/setup-dotnet@v4
         with:
@@ -276,6 +325,8 @@ jobs:
             -c Release -o "$GITHUB_WORKSPACE/portal-web5-owned/app" \
             -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR catalogue lifecycle storage and ownership
+        id: catalogue_contracts
+        continue-on-error: true
         if: ${{ !inputs.chromium_push && !inputs.resend_email }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
@@ -287,9 +338,35 @@ jobs:
           unit_tests='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests'
           cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests}.cs "OASIS/$unit_tests/"
           dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
-            -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests' \
+            -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests|FullyQualifiedName~NFTMintQuantityTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Verify native Ethereum and TRON mint outcomes and receipt decoding
+        id: mint_contracts
+        continue-on-error: true
+        if: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email }}
+        env:
+          DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
+          NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/starnet-nuget-http
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          status=0
+          dotnet test 'OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj' -c Release \
+            --filter FullyQualifiedName~NftMintOptionValidationTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests.csproj' -c Release \
+            --filter 'FullyQualifiedName~EthereumMintOutcomeControlledTests' \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests.csproj' -c Release \
+            --filter 'FullyQualifiedName~EvmErc721MintReceiptTests|FullyQualifiedName~Web3MintReceiptControlledTests' \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests.csproj' -c Release \
+            --filter FullyQualifiedName~TronNftMintSafetyTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          exit "$status"
       - name: Verify STAR Smart Brick write contracts
+        id: star_contracts
+        continue-on-error: true
         if: ${{ !inputs.chromium_push && !inputs.resend_email }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
@@ -298,7 +375,7 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
         run: |
           dotnet test 'OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests/NextGenSoftware.OASIS.STAR.WebAPI.UnitTests.csproj' \
-            -c Release --filter 'FullyQualifiedName~SmartBrickCreateContractTests|FullyQualifiedName~StarHolonWriteContractTests' \
+            -c Release --filter 'FullyQualifiedName~SmartBrickCreateContractTests|FullyQualifiedName~StarHolonWriteContractTests|FullyQualifiedName~QuestCreatorContractTests' \
             --logger 'trx;LogFileName=star-write-contracts.trx' \
             --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false
@@ -320,6 +397,9 @@ jobs:
           install -D "$GITHUB_WORKSPACE/web4-source/TestResults/Web4FullPackage/acknowledged.json" \
             TestResults/Web4FullPackage/acknowledged.json
           python3 -B Scripts/TestHosts/qualify_web4_combined_startup.py --digest "$WEB4_DIGEST" --profile full
+      - name: Enforce native regression results after independent browser qualification
+        if: ${{ always() && (steps.catalogue_contracts.outcome == 'failure' || steps.mint_contracts.outcome == 'failure' || steps.star_contracts.outcome == 'failure') }}
+        run: exit 1
       - name: Summarize STARNET qualification and link the review gallery
         if: always()
         env:

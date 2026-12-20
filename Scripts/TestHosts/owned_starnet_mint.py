@@ -1,12 +1,16 @@
 """Start a private Ethereum test chain for the owned STARNET runner."""
 
+from base64 import b64encode
 import ipaddress
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import secrets
+import subprocess
 import time
+from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 from owned_web5_startup import OwnedApiBridge
@@ -17,7 +21,7 @@ RPC_PORT = 8081
 TEST_CHAIN_ID = 1337
 
 
-def start_owned_starnet_mint(docker, network, marker, created, directory, root, processes, environment):
+def start_owned_starnet_mint(docker, network, marker, created, directory, root, processes, environment, api_image):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The STARNET mint fixture runs only in its owned GitHub Actions job.')
     network_state = json.loads(docker('network', 'inspect', network).stdout)[0]
@@ -52,13 +56,17 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
     deadline = time.monotonic() + 90
     while not ready.exists():
         if time.monotonic() >= deadline or docker('inspect', '--format', '{{.State.Running}}', chain).stdout.strip() != 'true':
-            raise RuntimeError('The private STARNET mint chain did not become ready.')
+            diagnostics = docker('logs', chain, check=False)
+            stage = re.search(r'STARNET_MINT_FIXTURE_FAILURE:(validate-owned-container|start-private-chain|compile-owned-contracts|deploy-erc721|deploy-erc1155|verify-contract-abi-and-publish-receipt)',
+                              diagnostics.stdout + diagnostics.stderr)
+            raise RuntimeError('The owned STARNET mint chain did not become ready at: ' + (stage.group(1) if stage else 'unconfirmed startup'))
         time.sleep(0.25)
 
     settings = json.loads(ready.read_text())
     if (settings.get('chainId') != TEST_CHAIN_ID
             or not re.fullmatch(r'0x[0-9a-fA-F]{64}', settings.get('genesisHash', ''))
             or not re.fullmatch(r'0x[0-9a-fA-F]{64}', settings.get('signingKey', ''))
+            or not re.fullmatch(r'0x[0-9a-fA-F]{8}', settings.get('metadataSelector', ''))
             or any(not re.fullmatch(r'0x[0-9a-fA-F]{40}', settings.get(name, ''))
                    for name in ('contractAddress', 'erc1155ContractAddress', 'ownerAddress', 'destinationAddress'))):
         raise RuntimeError('The private mint fixture returned an invalid configuration.')
@@ -92,18 +100,89 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
         raise RuntimeError('The mint fixture requires the isolated Mongo-default routing policy.')
     # Warm startup registers providers from its routing lists. Automatic balancing
     # stays disabled so the Ethereum entry is only used by explicit NFT operations.
-    hyperdrive['EnabledProviders'].append('EthereumOASIS')
-    hyperdrive['LoadBalancingProviders'].append('EthereumOASIS')
-    provider = oasis['StorageProviders']['EthereumOASIS']
-    provider.update(ConnectionMode='Local', LocalAddress=f'http://{address}:{RPC_PORT}',
-                    ConnectionString=f'http://{address}:{RPC_PORT}', ChainId=TEST_CHAIN_ID,
-                    ContractAddress=settings['contractAddress'], ChainPrivateKey=settings['signingKey'])
-    environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
-    return {
+    # Exercise the actual six EVM provider adapters through the same disposable
+    # unforked protocol network. Every RPC endpoint and signer is replaced.
+    evm_providers = ('EthereumOASIS', 'PolygonOASIS', 'ArbitrumOASIS',
+                     'BaseOASIS', 'AvalancheOASIS', 'BNBChainOASIS')
+    endpoint = f'http://{address}:{RPC_PORT}'
+    for name in evm_providers:
+        hyperdrive['EnabledProviders'].append(name)
+        hyperdrive['LoadBalancingProviders'].append(name)
+        provider = oasis['StorageProviders'][name]
+        chain_id = str(TEST_CHAIN_ID) if isinstance(provider['ChainId'], str) else TEST_CHAIN_ID
+        provider.update(ConnectionMode='Local', LocalAddress=endpoint, ConnectionString=endpoint,
+                        ChainId=chain_id, ContractAddress=settings['contractAddress'],
+                        ChainPrivateKey=settings['signingKey'])
+        if 'RpcEndpoint' in provider:
+            provider['RpcEndpoint'] = endpoint
+        if 'NetworkId' in provider:
+            provider['NetworkId'] = str(TEST_CHAIN_ID)
+    fixture = {
         'OASIS_STARTUP_STARNET_MINT_RPC': bridge.url,
         'OASIS_STARTUP_STARNET_MINT_GENESIS': settings['genesisHash'],
         'OASIS_STARTUP_STARNET_MINT_CONTRACT': settings['contractAddress'],
         'OASIS_STARTUP_STARNET_MINT_OWNER': settings['ownerAddress'],
         'OASIS_STARTUP_STARNET_MINT_ERC1155': settings['erc1155ContractAddress'],
+        'OASIS_STARTUP_STARNET_MINT_METADATA_SELECTOR': settings['metadataSelector'],
         'OASIS_STARTUP_STARNET_MINT_RECIPIENT': settings['destinationAddress'],
     }
+    try:
+        ipfs = start_owned_metadata_ipfs(docker, network, marker, created, processes, api_image)
+    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+        print('STARNET fixture failed: IPFS; associated browser tests will fail.')
+    else:
+        hyperdrive['EnabledProviders'].append('IPFSOASIS')
+        hyperdrive['LoadBalancingProviders'].append('IPFSOASIS')
+        oasis['StorageProviders']['IPFSOASIS'].update(ConnectionMode='Local', LocalAddress=ipfs['endpoint'],
+            ConnectionString=ipfs['endpoint'], LookUpIPFSAddress='',
+            CatalogueRootPointerPath='/tmp/starnet-ipfs-catalogue-root', EnableCqlCidKeySets=False)
+        environment['OASIS_IPFS_STORAGE_ENCRYPTION_KEY'] = b64encode(secrets.token_bytes(32)).decode('ascii')
+        fixture.update(OASIS_STARTUP_STARNET_MINT_IPFS_RPC=ipfs['bridge'], OASIS_STARTUP_STARNET_MINT_IPFS_PEER=ipfs['peer'])
+    environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
+    return fixture
+
+
+def start_owned_metadata_ipfs(docker, network, marker, created, processes, api_image):
+    """Start the exact packaged Kubo binary in its own disposable offline service."""
+    name = marker + '_starnet_mint_ipfs'
+    command = """set -eu
+/usr/local/bin/ipfs init --profile=server >/dev/null
+/usr/local/bin/ipfs config Addresses.API /ip4/0.0.0.0/tcp/8081
+/usr/local/bin/ipfs config Addresses.Gateway --json '""'
+/usr/local/bin/ipfs config Addresses.Swarm --json '[]'
+/usr/local/bin/ipfs config Bootstrap --json '[]'
+exec /usr/local/bin/ipfs daemon --offline --migrate=false"""
+    docker('create', '--name', name, '--label', 'oasis.startup.owner=' + marker,
+           '--label', 'owner=lumen-gpt', '--network', network, '--env', 'IPFS_PATH=/tmp/starnet-kubo',
+           '--entrypoint', '/bin/sh', api_image, '-c', command)
+    created.append(('container', name))
+    docker('start', name)
+    state = json.loads(docker('inspect', name).stdout)[0]
+    if state['Config']['Labels'].get('oasis.startup.owner') != marker or set(state['NetworkSettings']['Networks']) != {network}:
+        raise RuntimeError('The NFT metadata node is outside the owned network.')
+    address = ipaddress.ip_address(state['NetworkSettings']['Networks'][network]['IPAddress'])
+    if address.version != 4 or not address.is_private:
+        raise RuntimeError('Owned IPFS node has no private IPv4 address.')
+    bridge = processes.enter_context(OwnedApiBridge(str(address), RPC_PORT))
+    opener = build_opener(ProxyHandler({}))
+
+    def native_json(path):
+        request = Request(bridge.url + path, data=b'', method='POST')
+        with opener.open(request, timeout=2) as response:
+            return json.load(response)
+
+    deadline = time.monotonic() + 30
+    version = None
+    while version is None:
+        if time.monotonic() >= deadline:
+            raise RuntimeError('The owned offline NFT metadata node did not come up.')
+        try:
+            version = native_json('/api/v0/version')
+        except (URLError, OSError):
+            time.sleep(0.25)
+    if version.get('Version') != '0.43.1':
+        raise RuntimeError('The packaged native IPFS version differs.')
+    peer = native_json('/api/v0/id').get('ID')
+    if not isinstance(peer, str) or not re.fullmatch(r'[A-Za-z0-9]{40,128}', peer):
+        raise RuntimeError('The owned IPFS node identity is invalid.')
+    return {'endpoint': f'http://{address}:{RPC_PORT}', 'bridge': bridge.url, 'peer': peer}

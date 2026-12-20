@@ -1,11 +1,17 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
+using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using Rijndael256;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using WebApi = NextGenSoftware.OASIS.API.ONODE.WebAPI.Program;
@@ -13,7 +19,7 @@ using WebApi = NextGenSoftware.OASIS.API.ONODE.WebAPI.Program;
 var stage = "VALIDATE_OWNED_SCOPE";
 try
 {
-    if ((args.Length != 3 && (args.Length != 4 || args[3] != "competition")) ||
+    if ((args.Length != 3 && (args.Length != 4 || (args[3] != "competition" && args[3] != "mint"))) ||
         !Regex.IsMatch(args[0], @"^startup_[a-f0-9]{20}$") ||
         !Guid.TryParseExact(args[1], "D", out var avatarId) || avatarId == Guid.Empty ||
         !IPAddress.TryParse(args[2], out var expectedAddress) ||
@@ -52,7 +58,7 @@ try
         !result.GetProperty("result").GetBoolean())
         throw new InvalidOperationException();
 
-    if (args.Length == 4)
+    if (args.Length == 4 && args[3] == "competition")
     {
         stage = "SEED_COMPETITION";
         const CompetitionType board = CompetitionType.PublishedSTARNETHolons;
@@ -66,6 +72,58 @@ try
         if (rank.IsError || rank.Result?.AvatarId != avatarId || rank.Result.Score != score ||
             rank.Result.Rank != 1 || rank.Result.CurrentLeague != LeagueType.Bronze)
             throw new InvalidOperationException();
+    }
+
+    if (args.Length == 4 && args[3] == "mint")
+    {
+        stage = "GRANT_OWNED_MINT_PLAN";
+        // This native fixture is confined to the disposable Mongo replica and its existing dev DNA.
+        // Use the existing audited plan grant, with no Stripe or payment identifiers.
+        var subscriptions = new MongoSubscriptionUsageRepository(new MongoClient(storage.ConnectionString),
+            storage.DBName, TimeProvider.System, initializeEmptyLedger: true);
+        var grant = await subscriptions.GrantPlanAsync(avatarId.ToString("D"), "bronze",
+            "owned-starnet-ci-fixture", "Isolated provider test mint entitlement", DateTime.UtcNow.AddHours(4));
+        if (grant.UserId != avatarId.ToString("D") || grant.PlanId != "bronze" ||
+            !grant.IsActiveAt(DateTime.UtcNow) || grant.AdminGrantedBy != "owned-starnet-ci-fixture" ||
+            !string.IsNullOrEmpty(grant.StripeSubscriptionId) || !string.IsNullOrEmpty(grant.StripeCustomerId))
+            throw new InvalidOperationException();
+    }
+
+    if (args.Length == 4 && args[3] == "mint" && Environment.GetEnvironmentVariable("OASIS_STARNET_TRON_MINT_KEY") is string tronKey)
+    {
+        // The fixture owns the private TRON signer and its funded, disposable collection.
+        // Persist only via the existing canonical wallet manager for this exact verified avatar.
+        try
+        {
+            if (!Regex.IsMatch(tronKey, @"^[a-fA-F0-9]{64}$")) throw new InvalidOperationException();
+            var owner = Environment.GetEnvironmentVariable("OASIS_STARNET_TRON_MINT_OWNER");
+            var publicKey = Environment.GetEnvironmentVariable("OASIS_STARNET_TRON_MINT_PUBLIC_KEY");
+            if (!Regex.IsMatch(owner ?? "", @"^T[1-9A-HJ-NP-Za-km-z]{33}$") ||
+                !Regex.IsMatch(publicKey ?? "", @"^(?:04)?[a-fA-F0-9]{128}$")) throw new InvalidOperationException();
+            var walletManager = WalletManager.Instance;
+            var created = walletManager.CreateWalletWithoutSaving(avatarId, "Owned TRON mint signer", "Private TRE", ProviderType.TRONOASIS,
+                generateKeyPair: false, isDefaultWallet: true);
+            if (created.IsError || created.Result == null) throw new InvalidOperationException();
+            var wallet = created.Result;
+            var security = OASISDNAManager.OASISDNA.OASIS.Security.OASISProviderPrivateKeys;
+            wallet.PrivateKey = PasswordEncryptionHelper.WrapQuantumLayer(Rijndael.Encrypt(tronKey, security.Rijndael256Key, KeySize.Aes256), security);
+            wallet.PublicKey = publicKey;
+            wallet.WalletAddress = owner;
+            var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(avatarId, providerTypeToLoadFrom: ProviderType.MongoDBOASIS);
+            if (wallets.IsError || wallets.Result == null || (wallets.Result.TryGetValue(ProviderType.TRONOASIS, out var existing) && existing.Count != 0))
+                throw new InvalidOperationException();
+            wallets.Result[ProviderType.TRONOASIS] = new List<IProviderWallet> { wallet };
+            var saved = await walletManager.SaveProviderWalletsForAvatarByIdAsync(avatarId, wallets.Result, ProviderType.MongoDBOASIS);
+            if (saved.IsError || !saved.Result) throw new InvalidOperationException();
+            var selected = await walletManager.GetAvatarDefaultWalletByIdAsync(avatarId, ProviderType.TRONOASIS);
+            if (selected.IsError || selected.Result == null || !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner)
+                throw new InvalidOperationException();
+        }
+        catch
+        {
+            // The independent TRON browser cases require the exact wallet and fail if this preparation did not succeed.
+            Console.Error.WriteLine("STARNET_TRON_WALLET_FIXTURE_FAILURE");
+        }
     }
 
     Console.WriteLine("STARNET_OWNED_AVATAR_VERIFIED");
