@@ -2,6 +2,9 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+- 2026-12-20 — OAPP Builder · Reproduced [CI readback failure](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) on dev. Previous JWT returned 401, restored session returned 200 and no duplicates. Fixed checks in 1ff6b68. Hosted create returned 500, Mine empty, [binding fix](https://github.com/NextGenSoftwareUK/OASIS/pull/665) pending.
+- 2026-12-20 — Quest Builder · Replayed [recovery](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) on dev with restored session. After PUT 401 the same parent saved one exact objective, verified by ID and list, deleted and confirmed absent by both reads.
+
 - 2026-12-20 — Catalogue navigation · Following [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), signed-in dev Chromium verified 42/42 successful Mine and All responses and restored search, Drafts and name sort on Back across 21/21 types. Extended regression 84818c6 awaits CI.
 - 2026-12-20 — Geo HotSpots · Direct dev verified all four filters, 14 exact API IDs across 12 + 2 cards and page two restored after changing scope. [Previous CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates 84818c6.
 - 2026-12-20 — Quests · Direct dev verified all four filters against ten owned IDs. [Previous CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates 84818c6.
