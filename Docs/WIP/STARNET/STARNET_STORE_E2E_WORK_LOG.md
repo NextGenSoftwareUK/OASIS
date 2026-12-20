@@ -3,6 +3,7 @@
 Owner — Lumen (GPT). Opened 2026-12-14.
 
 2026-12-20 — [Desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099) on 681f7f8 passed 156/179 browser cases with no skips or flakes, 366/367 API checks and 59/78 mapped functional groups. Gallery approval remains 0/78.
+- 2026-12-20 — GeoNFT catalogue · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), Chromium 2901035 verified creation, typed reload, edit and DNA, incomplete publication recovery and exact deletion. Hosted registration remains open.
 - 2026-12-20 — Quest Builder edit · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), Chromium cccce19 preserved XP and objective IDs in two tabs. Hosted SDK stale write reproduced and cleaned up. ONODE a53b1d9 and STARNET dca372a await isolated replay.
 - 2026-12-20 — Avatar sign-in · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), Chromium 3e9fde1 restored a matching login, rejected a mismatched profile and cleared mint title and recipient after cross-tab logout and sign-in. Isolated replay pending.
 - 2026-12-20 — OAPP detail · After [desktop CI 50637640099](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50637640099), 334ef53 passed 106 unit tests and hosted Chromium draft status, hidden download, unpublish recovery and exact cleanup. Isolated replay pending.
