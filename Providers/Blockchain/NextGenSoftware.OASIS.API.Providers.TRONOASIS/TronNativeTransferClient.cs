@@ -847,9 +847,30 @@ public sealed partial class TronNativeTransferClient
         await VerifyOwnerSigningAuthorityAsync(source,privateKey,Transaction.Types.Contract.Types.ContractType.TriggerSmartContract,cancellationToken);
         var contract = _wallet.ParseAddress(contractAddress);
         EncodeAddressCall("ownerOf(uint256)", contract);
-        var data = EncodeNftMint(_wallet.ParseAddress(recipient), tokenId, metadataUri);
+        var destination = _wallet.ParseAddress(recipient);
+        var data = EncodeNftMint(destination, tokenId, metadataUri);
         await VerifyNetworkAsync(cancellationToken);
-        return await ExecuteContractAsync(source, contract, data, privateKey, memo, cancellationToken);
+        var hash = await ExecuteContractAsync(source, contract, data, privateKey, memo, cancellationToken);
+        try
+        {
+            var ownerCall = EncodeNftBurn(tokenId);
+            Convert.FromHexString("6352211e").CopyTo(ownerCall, 0); // ownerOf(uint256)
+            var actualOwner = await ReadContractUintAsync(source, contract, ownerCall, cancellationToken);
+            var actualUri = await GetNftMetadataUriAsync(contractAddress, tokenId, cancellationToken);
+            RequireNftMintReadback(destination, actualOwner, metadataUri, actualUri);
+        }
+        catch (Exception error)
+        {
+            throw new TronCommittedReadbackException(hash, _genesisBlockId, error);
+        }
+        return hash;
+    }
+
+    internal static void RequireNftMintReadback(ByteString recipient, System.Numerics.BigInteger actualOwner, string expectedUri, string actualUri)
+    {
+        var expectedOwner = new System.Numerics.BigInteger(recipient.ToByteArray().AsSpan(1), true, true);
+        if (actualOwner != expectedOwner || !string.Equals(expectedUri, actualUri, StringComparison.Ordinal))
+            throw new InvalidOperationException("Confirmed TRC721 mint readback does not match the exact recipient and metadata URI.");
     }
 
     internal static byte[] EncodeNftMint(ByteString recipient, System.Numerics.BigInteger tokenId, string metadataUri)

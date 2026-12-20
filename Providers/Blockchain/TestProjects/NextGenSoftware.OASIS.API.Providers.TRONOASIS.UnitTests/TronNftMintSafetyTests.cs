@@ -87,6 +87,36 @@ public sealed class TronNftMintSafetyTests
     }
 
     [Fact]
+    public void MintReadbackRequiresTheExactRecipientAndMetadata()
+    {
+        var bytes = new byte[21];
+        bytes[0] = 0x41;
+        bytes[20] = 1;
+        var recipient = ByteString.CopyFrom(bytes);
+        const string uri = "ipfs://owned-metadata";
+        TronNativeTransferClient.RequireNftMintReadback(recipient, BigInteger.One, uri, uri);
+        Assert.Throws<InvalidOperationException>(() => TronNativeTransferClient.RequireNftMintReadback(recipient, 2, uri, uri));
+        Assert.Throws<InvalidOperationException>(() => TronNativeTransferClient.RequireNftMintReadback(recipient, 1, uri, "ipfs://wrong"));
+    }
+
+    [Fact]
+    public void ConfirmedDirectMintReportsTheSameReceiptForMintAndDelivery()
+    {
+        var avatar = Guid.NewGuid();
+        var hash = new string('a', 64);
+        var result = TRONOASIS.CreateConfirmedNftMintResponse("collection", new BigInteger(7), "ipfs://owned", avatar, "signer", "recipient", hash);
+        Assert.Equal(hash, result.TransactionResult);
+        Assert.Equal(hash, result.SendNFTTransactionResult);
+        var nft = Assert.Single(result.Web3NFTs);
+        Assert.Same(nft, result.Web3NFT);
+        Assert.Equal("collection/7", nft.NFTTokenAddress);
+        Assert.Equal(avatar, nft.MintedByAvatarId);
+        Assert.Equal("recipient", nft.SendToAddressAfterMinting);
+        Assert.Equal(hash, nft.MintTransactionHash);
+        Assert.Equal(hash, nft.SendNFTTransactionHash);
+    }
+
+    [Fact]
     public void InvalidMintInputsCannotBeEncoded()
     {
         Assert.IsType<ArgumentOutOfRangeException>(Assert.Throws<TargetInvocationException>(() => Encode(-1, "ipfs://test")).InnerException);

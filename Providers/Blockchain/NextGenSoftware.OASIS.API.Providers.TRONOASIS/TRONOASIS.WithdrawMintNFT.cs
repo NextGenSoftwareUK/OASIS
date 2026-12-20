@@ -265,10 +265,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
                 var recipient=resolvedRecipient.Result;
                 var hash = await ExecuteNativeRuntimeAsync(client => client.MintNftAsync(wallet.Result.WalletAddress,
                     recipient, contract, tokenId, metadataUri, wallet.Result.PrivateKey, memo));
-                var nft = NativeNftDescriptor(contract + "/" + tokenId.ToString(System.Globalization.CultureInfo.InvariantCulture),metadataUri);
-                nft.MintedByAvatarId=mintedByAvatarId;nft.SendToAddressAfterMinting=recipient;
-                response.Result = new Web3NFTTransactionResponse { TransactionResult = hash, Web3NFT = nft,
-                    Web3NFTs = new List<IWeb3NFT> { nft } };
+                response.Result = CreateConfirmedNftMintResponse(contract, tokenId, metadataUri, mintedByAvatarId,
+                    wallet.WalletAddress, recipient, hash);
+                response.IsSaved = true;
                 response.Message = "TRC721 mint extension confirmed by solidified contract receipt.";
             }
             catch (Exception ex)
@@ -277,6 +276,25 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
             }
 
             return response;
+        }
+
+        internal static Web3NFTTransactionResponse CreateConfirmedNftMintResponse(string contract, System.Numerics.BigInteger tokenId,
+            string metadataUri, Guid avatarId, string signer, string recipient, string hash)
+        {
+            var nft = NativeNftDescriptor(contract + "/" + tokenId.ToString(System.Globalization.CultureInfo.InvariantCulture), metadataUri);
+            nft.MintedByAvatarId = avatarId;
+            nft.NFTMintedUsingWalletAddress = signer;
+            nft.OASISMintWalletAddress = signer;
+            nft.SendToAddressAfterMinting = recipient;
+            nft.MintTransactionHash = hash;
+            nft.SendNFTTransactionHash = hash;
+            return new Web3NFTTransactionResponse
+            {
+                TransactionResult = hash,
+                SendNFTTransactionResult = hash,
+                Web3NFT = nft,
+                Web3NFTs = new List<IWeb3NFT> { nft }
+            };
         }
 
         //public OASISResult<IWeb3NFT> LoadNFT(Guid id)
