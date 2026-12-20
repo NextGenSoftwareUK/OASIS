@@ -507,7 +507,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Beam In / My Creations · Direct dev browser / bbcf1f3: WEB4 test account sign-in, disabled inputs, waiting stage, owned counts and shortcut navigation passed.
 - 2026-12-20 — Quest Builder · Direct dev browser / bbcf1f3: created and removed disposable quest 9d30832c-b9f7-4189-85bb-871f47df9c24; independent detail confirmed absence.
 - 2026-12-20 — Holons · Direct dev browser / bbcf1f3: optional CreateOptions rejected; [STAR-ODK #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) contains the backend request-contract fix and regression test. Deployment/retest pending.
-- 2026-12-20 — Plans / Help · Direct dev browser / bbcf1f3: all tiers loaded, current plan disabled and Contact Support navigation passed; test checkout remains pending.
+- 2026-12-20 — Plans / Help · Direct dev loaded five tiers, disabled Bronze and opened Help. bec9128 rejects invalid prices. Sandbox checkout pending after [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953).
 - 2026-12-20 — Quest Builder · Direct dev d76bd8e created, edited and reopened Find keys, then verified deletion of 9ecd1bec-750b-4d53-99ba-e06537baa1a1. Expiry regression c3f944e pending.
 - 2026-12-20 — OAPP Builder · Direct dev verified preview, busy controls and retry. Hosted save rejected createOptions ([STAR #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40)). Expiry recovery pending browser proof.
 - 2026-12-20 — Catalogues · Direct dev All and Mine loaded for 21/21 types, including all three metadata switches after 16848b0. Gallery approval 0/78.
@@ -518,3 +518,6 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — STAR CLI · Direct dev 691d13a verified 21 command tabs, all 12 groups twice, search, no matches and clipboard values.
 - 2026-12-20 — Settings · Direct dev verified connection refresh, demo persistence and restoration to live mode, then masked the deduplicated identity in ccd7f44.
 - 2026-12-20 — Messaging · Direct dev verified lookup, error clearing and empty controls. WEB4 SDK 5811c14 passed 53/53 including cross-thread draft isolation. Two-avatar browser replay pending on 33e7990.
+- 2026-12-20 — Inventory · Direct dev verified create, edit, busy states, reload, delete and absence for dd751186-4cba-4a59-a5da-23340e01d8fd. Deactivation failed readback. f3ee032 adds session recovery, isolated replay pending.
+- 2026-12-20 — NFT mint · Direct dev checked ten chain selections and invalid image URLs on 2e647f4. No mint submitted.
+- 2026-12-20 — GeoNFT mint · Direct dev checked coordinate limits, hexadecimal rejection and Int32 overflow on 5e1aaf5. No mint submitted.
