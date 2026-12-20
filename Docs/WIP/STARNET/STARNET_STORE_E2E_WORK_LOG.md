@@ -491,3 +491,5 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Holons · [CI 50598496298](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50598496298) exposed an undefined test method; STARNET 9cf46a1 calls the published SDK republishHolon operation and verifies rejection/readback.
 
 - 2026-12-20 — Quest Builder · [CI 50598496298](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50598496298) exposed a missing objective description; STARNET 70895cd corrects the fixture, STAR ac09d27 validates before persistence and STARNET 4a0c49c tests rejected requests leave no parent. Replay pending.
+
+- 2026-12-20 — NFT/GeoNFT mint · Latest exact [WEB4 image CI 50607639952](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50607639952) covers ordinary paid entitlement, free denial, optional-image generation and loadable metadata, six private EVM adapters, ERC721/ERC1155 single/multiple native receipts, explicit destinations and the owned default wallet; replay remains pending.
