@@ -239,9 +239,11 @@ Verified typed CQL covers **190/226** providers in the historical roster, browse
 [Real WEB6 Ask browser CI 49192584865](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192584865) drafted a focused GUID query across the native LocalFile and Reservoir sources and returned both exact original records. The warm-up used 136 canonical prompt tokens with the same pinned WEB6/Ollama configuration as the core-store proof. Sandy (GPT)
 
 
+The [owned native accounting CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779343484) passed for the guest subscription and holon ledger. The refreshed branch adds provider activation before outbox readiness and real CQL claim coverage; it awaits CI. The existing non-guest billing repository still initializes direct Mongo collections inside its configured database. Its broader billing migration remains outstanding; the new guest accounting and outbox records use holons. Sandy (GPT)
+
 ### Native-import shop demo database
 
-The sandbox DNA builder configures the separate MongoDB database `SANDBOX_NATIVE_APPS`. The existing authenticated `POST /api/sandbox/native-demo` bootstrap explicitly requires a database different from the sandbox holon database and writes the synthetic `customers`, `products` and `orders` collections directly through MongoDB. This is distinct from the owned CI accounting and outbox fixtures. Hold work on this bootstrap for the holon migration. Sandy (GPT)
+The sandbox DNA builder configures the separate MongoDB database `SANDBOX_NATIVE_APPS`. The existing authenticated `POST /api/sandbox/native-demo` bootstrap explicitly requires a database different from the sandbox holon database and writes the synthetic `customers`, `products` and `orders` collections directly through MongoDB. This is distinct from the owned CI accounting and outbox fixtures. The browser candidate replaces this bootstrap with the owner-scoped holon-backed teaching catalogue. Its browser acceptance remains pending. Sandy (GPT)
 
 ### SQL Server private browser continuation
 
