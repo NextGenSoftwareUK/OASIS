@@ -8597,6 +8597,7 @@ const limits = () => ({
             stripe_webhook_proof = starnet_stripe_webhook.proof() if starnet_stripe_webhook else None
             if starnet_stripe_proxy and browser_passed:
                 browser_passed = bool(stripe_webhook_proof and
+                    stripe_webhook_proof['rejectedEvents'] == 0 and
                     stripe_webhook_proof['acceptedEvents'].get('checkout.session.completed', 0) > 0)
             smoke_passed = results['smoke']['status'] == 'passed' if 'smoke' in results else None
             starnet_source = subprocess.check_output(
@@ -8908,7 +8909,10 @@ print(JSON.stringify(facts));
         if starnet_stripe_proxy:
             (out/'starnet-stripe-relay.json').write_text(json.dumps(starnet_stripe_proxy.proof(), indent=2))
         if starnet_stripe_webhook:
-            (out/'starnet-stripe-webhook.json').write_text(json.dumps(starnet_stripe_webhook.proof(), indent=2))
+            stripe_final = starnet_stripe_webhook.proof()
+            (out/'starnet-stripe-webhook.json').write_text(json.dumps(stripe_final, indent=2))
+            if not stripe_final['stopped'] or stripe_final['rejectedEvents']:
+                shutdown_error = shutdown_error or 'Stripe Sandbox listener did not close cleanly or WEB4 rejected an owned event'
         if starnet_pinata_session:
             pinata_proof = starnet_pinata_session.proof()
             (out/'starnet-pinata-cleanup.json').write_text(json.dumps(pinata_proof, indent=2))
