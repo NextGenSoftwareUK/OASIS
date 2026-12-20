@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Moq;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
@@ -43,6 +45,38 @@ public class NftMintOptionValidationTests
         var result = await controller.MintNftAsync(new MintNFTTransactionRequest { OnChainProvider="SuiOASIS",OffChainProvider="LocalFileOASIS",
             NFTOffChainMetaType="OASIS",NFTStandardType="SuiObject",MintedByAvatarId=actor });
         Assert.True(result.IsError); Assert.Null(result.Result); Assert.Contains("MintedByAvatarId",result.Message);
+    }
+
+    [Theory]
+    [InlineData("free", "active", false, false)]
+    [InlineData("bronze", "active", false, true)]
+    [InlineData("silver", "trialing", false, true)]
+    [InlineData("gold", "past_due", false, false)]
+    [InlineData("enterprise", "active", true, false)]
+    public async Task MintRequiresAnActivePaidEntitlementForOrdinaryAvatars(string plan, string status, bool expired, bool allowed)
+    {
+        var id = Guid.NewGuid();
+        var subscriptions = new Mock<ISubscriptionService>(MockBehavior.Strict);
+        subscriptions.Setup(service => service.GetSubscriptionAsync(id.ToString("D"))).ReturnsAsync(new SubscriptionRecord
+        {
+            UserId = id.ToString("D"), PlanId = plan, Status = status,
+            CurrentPeriodEnd = DateTime.UtcNow.AddDays(expired ? -1 : 1)
+        });
+        var controller = new NftController(subscriptions.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Avatar = new Avatar { Id = id, AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
+        var nft = await controller.MintNftAsync(new MintNFTTransactionRequest { OnChainProvider = "invalid" });
+        var geo = await controller.MintAndPlaceGeoNFTAsync(new MintAndPlaceGeoSpatialNFTRequest
+        {
+            Lat = 1, Long = 2, GlobalSpawnQuantity = 10, PlayerSpawnQuantity = 1, OnChainProvider = "invalid"
+        });
+        Assert.True(nft.IsError);
+        Assert.True(geo.IsError);
+        Assert.Contains(allowed ? "OnChainProvider" : "active subscription", nft.Message);
+        Assert.Contains(allowed ? "OnChainProvider" : "active subscription", geo.Message);
+        subscriptions.Verify(service => service.GetSubscriptionAsync(id.ToString("D")), Times.Exactly(2));
     }
 
     [Fact]

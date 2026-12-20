@@ -17,6 +17,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Response;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using System;
@@ -35,6 +36,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class NftController : OASISControllerBase
     {
         NFTManager _NFTManager = null;
+        private readonly ISubscriptionService _subscriptions;
        
         NFTManager NFTManager 
         {
@@ -47,9 +49,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }   
         }
 
-        public NftController()
+        public NftController() : this(null) { }
+
+        public NftController(ISubscriptionService subscriptions)
         {
-           
+            _subscriptions = subscriptions;
+        }
+
+        private async Task<bool> HasMintEntitlementAsync()
+        {
+            if (Avatar?.AvatarType?.Value == AvatarType.Wizard) return true;
+            if (AvatarId == Guid.Empty || _subscriptions == null) return false;
+            var record = await _subscriptions.GetSubscriptionAsync(AvatarId.ToString("D"));
+            return record != null && record.IsActiveAt(DateTime.UtcNow) &&
+                record.Status is ("active" or "trialing") &&
+                record.PlanId is ("bronze" or "silver" or "gold" or "enterprise");
         }
 
         [Authorize]
@@ -434,7 +448,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("mint-nft")]
         public async Task<OASISResult<IWeb4NFT>> MintNftAsync(Models.NFT.MintNFTTransactionRequest request)
         {
-            if (Avatar?.AvatarType.Value != AvatarType.Wizard)
+            if (!await HasMintEntitlementAsync())
                 return new OASISResult<IWeb4NFT>() { IsError = true, Message = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." };
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "NFT mint request body is required." };
@@ -624,6 +638,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (request == null || !AreGeoCoordinatesValid(request.Lat, request.Long) ||
                 !GeoNFTCollectionPolicy.AreLimitsValid(request.GlobalSpawnQuantity, request.PlayerSpawnQuantity, request.RespawnDurationInSeconds))
                 return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "Valid GPS coordinates and spawn quantities of -1, 0, or a positive value are required." };
+            if (!await HasMintEntitlementAsync())
+                return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." };
 
             ProviderType onChainProvider = ProviderType.None;
             ProviderType offChainProvider = ProviderType.None;
