@@ -295,7 +295,7 @@ public sealed class RegisterVerificationTokenTests
     /// Installs an AvatarManager over an in-memory storage fixture (no avatar exists yet; saves are kept), sets the server's
     /// environment signals for the call, and restores everything afterwards.
     /// </summary>
-    private static async Task<T> WithRegistrationFixture<T>(bool emailsDisabled, bool operatorSwitch, string? environment,
+    internal static async Task<T> WithRegistrationFixture<T>(bool emailsDisabled, bool operatorSwitch, string? environment,
         Action<IAvatar> onSaved, Func<Task<T>> call)
     {
         var provider = new Mock<IOASISStorageProvider>();

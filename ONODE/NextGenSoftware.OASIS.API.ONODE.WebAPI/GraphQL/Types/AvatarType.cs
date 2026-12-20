@@ -9,6 +9,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL.Types
         {
             descriptor.Name("Avatar");
 
+            // Implicit binding exposes every IAvatar property; the credentials are never part of the schema.
+            // (verificationToken stays: Core hides it on every avatar except the register reply, which the register mutation narrows per caller.)
+            descriptor.Ignore(a => a.Password);
+            descriptor.Ignore(a => a.ResetToken);
+            descriptor.Ignore(a => a.RefreshTokens);
+
             descriptor.Field(a => a.AvatarId).Name("id");
             descriptor.Field(a => a.Username).Name("username");
             descriptor.Field(a => a.Email).Name("email");
