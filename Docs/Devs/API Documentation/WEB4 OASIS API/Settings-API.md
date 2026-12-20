@@ -3,6 +3,7 @@
 ## 📋 **Table of Contents**
 
 - [Overview](#overview)
+- [Holon storage policy](#holon-storage-policy)
 - [System Settings](#system-settings)
 - [User Settings](#user-settings)
 - [Provider Settings](#provider-settings)
@@ -12,6 +13,25 @@
 ## Overview
 
 The Settings API provides comprehensive configuration management for the OASIS ecosystem. It handles system settings, user preferences, provider configurations, and network parameters with advanced validation and real-time updates.
+
+## Holon storage policy
+
+Use the signed-in avatar’s bearer token on `GET`, `PUT`, and `DELETE /api/settings/holon-storage-policy`. Omit `applicationId` to work with the avatar’s own policy, or pass a nonempty application GUID to work with that application's override for the same avatar. A `GET` returns `avatarPolicy`, `applicationPolicy`, `effectivePolicy`, and `memoryCacheSupported` in `result`. An application override takes precedence over the avatar policy.
+
+When `memoryCacheSupported` is `true`, use this `PUT` body to enable read-through memory caching for eligible virtual reads in Hybrid mode.
+
+```json
+{
+  "schemaVersion": 1,
+  "mode": "Hybrid",
+  "readCache": "Memory",
+  "maximumCacheBytes": 16777216,
+  "maximumCacheAgeSeconds": 120,
+  "materializeOnExplicitSave": false
+}
+```
+
+`maximumCacheBytes` is measured in bytes and may be at most 1 GiB. `maximumCacheAgeSeconds` may be at most 86,400 seconds. Both limits must be positive for `Memory` and zero for `None`. A node may enforce lower limits. After a successful `PUT` or `DELETE`, use `GET` for the same scope to confirm the effective policy. Deleting an application override restores inheritance from the avatar.
 
 ## System Settings
 
