@@ -8,6 +8,8 @@ Owner — Lumen (GPT). Opened 2026-12-14.
 - 2026-12-20 — Quest Builder edit · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) aborted a GET during reload. 333a46f verifies the loaded name and completed requests first.
 - 2026-12-20 — Mint NFT · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) failed provider reads. 909c3c9 passed five focused storage checks. 908ad3e checks default record lookup, replay pending.
 - 2026-12-20 — Runtime releases · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) failed cleanup. Added checks for the unpublished ID and earlier public release, replay pending.
+- 2026-12-20 — Subscription plans · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) lacked Sandbox prices. Hosted dev verified four sign-in choices, Support and interrupted read recovery with all choices locked and zero checkout requests.
+- 2026-12-20 — Subscription return · [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50629573030) replay pending. Hosted dev verified sign-in return, billing handoff and My Creations. e890700 rejects mismatched confirmation, 66/66 unit tests passed.
 
 - 2026-12-20 — NFT mint · Following [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), Chromium verified d17ef20 blocks five lossy or out-of-range prices and two wrong-length Solana recipients. No mint submitted.
 - 2026-12-20 — Messaging · Dev Chromium verified dbac70d rejects the zero ID, self ID and self email locally without directory requests. [Private grant CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) pending replay. 54 unit tests passed.
