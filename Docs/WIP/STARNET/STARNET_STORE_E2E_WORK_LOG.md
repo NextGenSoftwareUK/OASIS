@@ -2,6 +2,10 @@
 
 Owner — Lumen (GPT). Opened 2026-12-14.
 
+- 2026-12-20 — Catalogue navigation · Following [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), signed-in dev Chromium verified 42/42 successful Mine and All responses and restored search, Drafts and name sort on Back across 21/21 types. Extended regression 84818c6 awaits CI.
+- 2026-12-20 — Geo HotSpots · Direct dev verified all four filters, 14 exact API IDs across 12 + 2 cards and page two restored after changing scope. [Previous CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates 84818c6.
+- 2026-12-20 — Quests · Direct dev verified all four filters against ten owned IDs. [Previous CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) predates 84818c6.
+
 - 2026-12-20 — STAR controls · After [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692), a503e7b verified on Chromium against dev with HTTP 200 on load and manual check, zero status requests in 65 simulated idle seconds.
 - 2026-12-20 — My Creations · Rechecked [desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50622393692) dashboard timing on dev Chromium. Sign-in and Store → Back settled with zero pending reads, 47 successful GET responses and no retry prompt on entry.
 
