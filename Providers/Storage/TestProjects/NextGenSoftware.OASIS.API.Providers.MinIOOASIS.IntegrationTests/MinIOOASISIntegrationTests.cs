@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests;
 [TestClass, DoNotParallelize]
 public class MinIOOASISIntegrationTests
 {
-    [DataTestMethod, DataRow(false), DataRow(true)]
+    [DataTestMethod, DataRow(false), DataRow(true), TestCategory("NativeEngineFixture")]
     public async Task SharedMinioStorageInterface(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_MINIO_STORAGE_CONFORMANCE") != "1")
