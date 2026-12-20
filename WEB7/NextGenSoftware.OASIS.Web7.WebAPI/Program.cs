@@ -11,6 +11,10 @@ using NextGenSoftware.OASIS.OASISBootLoader;
 using NextGenSoftware.OASIS.Web7.WebAPI.GraphQL;
 using NextGenSoftware.OASIS.Web7.WebAPI.Grpc;
 
+// A shared API host: only the avatar of the current request may sign or read its keys, never the process-wide
+// signed-in avatar. Set first, before anything can run on behalf of an avatar.
+NextGenSoftware.OASIS.API.Core.OASISCallerIdentity.UseApiHostMode();
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<HostOptions>(options =>
