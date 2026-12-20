@@ -1,0 +1,102 @@
+name: Our World holons (gardens, places, OLAND) on a real MongoDB replica set
+
+on:
+  push:
+    paths:
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/OurWorld/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Gardens/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Places/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/OLand/**"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/OurWorld*.cs"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/GardenNativeTests.cs"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/WorldscapeNativeCreditBudgetTests.cs"
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/OLandHolonOrderStoreNativeTests.cs"
+      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core/**"
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**"
+      - ".github/workflows/our-world-holons-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  our-world-holons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Start one owned loopback Mongo replica
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name our-world-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          for attempt in $(seq 1 45); do
+            if docker exec our-world-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec our-world-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in $(seq 1 45); do
+            if docker exec our-world-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Run the Our World holon tests against the owned replica set
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p TestResults/OurWorld
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~GardenNativeTests|FullyQualifiedName~WorldscapeNativeCreditBudgetTests|FullyQualifiedName~OLandHolonOrderStoreNativeTests|FullyQualifiedName~OurWorldHolonRecordTests' --results-directory TestResults/OurWorld --logger 'trx;LogFileName=our-world.trx'
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          c=ET.parse('TestResults/OurWorld/our-world.trx').getroot().find('.//t:Counters',ns)
+          total=int(c.get('total')); passed=int(c.get('passed'))
+          assert total>=13, 'Expected the Our World native and record tests to be discovered, found %d' % total
+          assert passed==total, 'Every Our World test must pass and none may be skipped: %s' % dict(c.attrib)
+          PY
+      - name: Stop owned Mongo
+        if: always()
+        run: docker rm -f -v our-world-mongo
+      - name: Verify owned Mongo stopped
+        if: always()
+        shell: bash
+        run: |
+          if docker inspect our-world-mongo >/dev/null 2>&1; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: our-world-holons-native
+          path: OASIS/TestResults/OurWorld/our-world.trx
+          if-no-files-found: ignore
+          retention-days: 2

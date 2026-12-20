@@ -5,12 +5,12 @@ using System.Linq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
-using MongoDB.Driver;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Services;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OurWorld;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OLand;
 
@@ -26,8 +26,8 @@ public static class OLandCommerceRegistration
             configuration.GetSection("OLAND").Bind(settings);
             return settings;
         });
-        services.AddSingleton<IOLandOrderStore>(s => new MongoOLandOrderStore(NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(SubscriptionMongoConfiguration.ConnectionString(configuration)),
-            SubscriptionMongoConfiguration.DatabaseName(configuration)));
+        services.TryAddSingleton(_ => OurWorldHolonStore.ForHost());
+        services.AddSingleton<IOLandOrderStore>(s => new HolonOLandOrderStore(s.GetRequiredService<OurWorldHolonStore>()));
         services.AddSingleton<IOLandPaymentGateway>(s =>
         {
             var settings = s.GetRequiredService<OLandCommerceSettings>();

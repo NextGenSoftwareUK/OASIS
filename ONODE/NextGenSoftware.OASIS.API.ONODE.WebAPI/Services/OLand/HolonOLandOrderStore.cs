@@ -3,150 +3,296 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OurWorld;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OLand;
 
-/// <summary>Unique metre-parcel claims and paid ownership are committed atomically on Mongo replica sets.
-/// No TTL index deletes a paid/unresolved payment reservation.</summary>
-public sealed class MongoOLandOrderStore : IOLandOrderStore
+/// <summary>
+/// OLAND orders, one-metre parcel claims and payment receipts, all held as holons. A parcel claim is a record with a unique key
+/// per parcel, so a parcel has at most one claimant; a payment receipt carries a unique key per payment, so a payment can pay
+/// for one order only. Claim, receipt and order changes of one purchase commit as a single native unit of work with revision
+/// checks. Nothing deletes a paid or unresolved payment reservation on a timer.
+/// </summary>
+public sealed class HolonOLandOrderStore : IOLandOrderStore
 {
-    private readonly IMongoClient client;
-    private readonly IMongoCollection<OLandOrder> orders;
-    private readonly IMongoCollection<OLandParcelClaim> claims;
-    private readonly IMongoCollection<BsonDocument> receipts;
-    public MongoOLandOrderStore(IMongoClient client, string database)
+    private const string OrderKind = "oland.order", ClaimKind = "oland.claim", ReceiptKind = "oland.receipt";
+    private const int MembershipChunk = 100;
+    private readonly OurWorldHolonStore store;
+
+    private static readonly UniqueKeyRule[] Rules =
     {
-        this.client = client;
-        var db = client.GetDatabase(database);
-        orders = db.GetCollection<OLandOrder>("oland_orders");
-        claims = db.GetCollection<OLandParcelClaim>("oland_parcel_claims");
-        receipts = db.GetCollection<BsonDocument>("oland_payment_receipts");
-    }
-    private readonly SemaphoreSlim indexGate = new(1, 1);
-    private volatile bool indexed;
-    private async Task EnsureIndexes(CancellationToken token)
+        new("oland.order.request", OrderKind, h => h.Str(nameof(OLandOrder.AvatarId)) + ":" + h.Str(nameof(OLandOrder.RequestId))),
+        // Set only while the order is unpaid and unexpired: at most one open order per avatar.
+        new("oland.order.active", OrderKind, h => h.Str(nameof(OLandOrder.ActiveAvatar))),
+        new("oland.claim.parcel", ClaimKind, h => h.Str(nameof(OLandParcelClaim.Id))),
+        new("oland.receipt.payment", ReceiptKind, h => h.Str("PaymentIdentity")),
+    };
+
+    public HolonOLandOrderStore(OurWorldHolonStore store) { this.store = store ?? throw new ArgumentNullException(nameof(store)); }
+
+    private static Guid OrderHolonId(string orderId) => Guid.TryParse(orderId, out var id) ? id : Guid.Empty;
+    private static Guid ClaimHolonId(string parcelId) => OurWorldHolonStore.IdFor(ClaimKind, parcelId);
+    private static Guid ReceiptHolonId(string paymentIdentity) => OurWorldHolonStore.IdFor(ReceiptKind, paymentIdentity);
+    private static OLandCommerceException Conflict(string message) => new("OLAND_CONFLICT", message);
+
+    private static OLandOrder ToOrder(Holon holon)
     {
-        if (indexed) return;
-        await indexGate.WaitAsync(token);
-        try
-        {
-            if (indexed) return;
-        orders.Indexes.CreateOne(new CreateIndexModel<OLandOrder>(Builders<OLandOrder>.IndexKeys.Ascending(x => x.AvatarId).Ascending(x => x.RequestId),
-            new CreateIndexOptions { Unique = true, Name = "ux_oland_actor_request" }));
-        orders.Indexes.CreateOne(new CreateIndexModel<OLandOrder>(Builders<OLandOrder>.IndexKeys.Ascending(x => x.ActiveAvatar),
-            new CreateIndexOptions<OLandOrder> { Unique = true, Name = "ux_oland_active_actor", PartialFilterExpression = new BsonDocument("ActiveAvatar", new BsonDocument("$type", "string")) }));
-            indexed = true;
-        }
-        finally { indexGate.Release(); }
+        var order = holon.ReadAs<OLandOrder>();
+        order.Id = holon.Id.ToString("D");
+        return order;
     }
+    private static OLandParcelClaim ToClaim(Holon holon) => holon.ReadAs<OLandParcelClaim>();
+    private static void WriteOrder(Holon holon, OLandOrder order)
+    {
+        holon.WriteFrom(order);
+        holon.MetaData.Remove(nameof(OLandOrder.Id)); // The holon identity is the order id.
+    }
+    private static void WriteClaim(Holon holon, OLandParcelClaim claim) => holon.WriteFrom(claim);
+
+    private async Task<Holon> FindOrder(OurWorldHolonStore.HolonUnit unit, string id, CancellationToken token)
+    {
+        var holonId = OrderHolonId(id);
+        return holonId == Guid.Empty ? null : await unit.Find(holonId, OrderKind, token);
+    }
+
+    private static async Task<IReadOnlyList<Holon>> OrdersOf(OurWorldHolonStore.HolonUnit unit, string avatar, CancellationToken token, bool track = false)
+        => await unit.Query(row => CosmicQueryMetadata.Value<string>(row, OurWorldHolonStore.KindKey) == OrderKind
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandOrder.AvatarId)) == avatar, token, track: track);
+
+    private static async Task<List<Holon>> ClaimsOfOrder(OurWorldHolonStore.HolonUnit unit, string orderId, CancellationToken token, bool track = false)
+        => (await unit.Query(row => CosmicQueryMetadata.Value<string>(row, OurWorldHolonStore.KindKey) == ClaimKind
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandParcelClaim.OrderId)) == orderId, token, track: track)).ToList();
+
     public async Task<List<OLandOrder>> List(string avatar, string beforeOrderId, int limit, CancellationToken token)
     {
         if (limit < 1 || limit > 100) throw new ArgumentOutOfRangeException(nameof(limit));
-        var f = Builders<OLandOrder>.Filter;
-        var filter = f.Eq(x => x.AvatarId, avatar);
+        using var unit = store.Begin();
+        var orders = (await OrdersOf(unit, avatar, token)).Select(ToOrder).ToList();
+        IEnumerable<OLandOrder> rows = orders;
         if (beforeOrderId != null)
         {
-            var anchor = await Get(beforeOrderId, token);
-            if (anchor?.AvatarId != avatar) throw Conflict("Invalid purchase-history cursor.");
-            filter &= f.Lt(x => x.CreatedUtc, anchor.CreatedUtc) | (f.Eq(x => x.CreatedUtc, anchor.CreatedUtc) & f.Lt(x => x.Id, anchor.Id));
+            var anchor = orders.FirstOrDefault(o => o.Id == beforeOrderId);
+            if (anchor == null) throw Conflict("Invalid purchase-history cursor.");
+            rows = rows.Where(o => o.CreatedUtc < anchor.CreatedUtc
+                || (o.CreatedUtc == anchor.CreatedUtc && string.CompareOrdinal(o.Id, anchor.Id) < 0));
         }
-        return await orders.Find(filter).SortByDescending(x => x.CreatedUtc).ThenByDescending(x => x.Id).Limit(limit).ToListAsync(token);
+        return rows.OrderByDescending(o => o.CreatedUtc).ThenByDescending(o => o.Id, StringComparer.Ordinal).Take(limit).ToList();
     }
-    public Task<List<OLandOrder>> PendingMint(CancellationToken token) => orders.Find(x => x.State == "paid" && x.MintState == "not_started").Limit(25).ToListAsync(token);
-    public Task<OLandOrder> Get(string id, CancellationToken token) => orders.Find(x => x.Id == id).FirstOrDefaultAsync(token);
-    public Task<OLandOrder> FindRequest(string avatar, string request, CancellationToken token) => orders.Find(x => x.AvatarId == avatar && x.RequestId == request).FirstOrDefaultAsync(token);
-    public async Task<Dictionary<string, OLandParcelClaim>> Claims(IReadOnlyList<string> parcels, CancellationToken token) =>
-        (await claims.Find(Builders<OLandParcelClaim>.Filter.In(x => x.Id, parcels)).ToListAsync(token)).ToDictionary(x => x.Id);
+
+    public async Task<List<OLandOrder>> PendingMint(CancellationToken token)
+    {
+        using var unit = store.Begin();
+        var rows = await unit.Query(row => CosmicQueryMetadata.Value<string>(row, OurWorldHolonStore.KindKey) == OrderKind
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandOrder.State)) == "paid"
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandOrder.MintState)) == "not_started", token);
+        return rows.Select(ToOrder).OrderBy(o => o.CreatedUtc).Take(25).ToList();
+    }
+
+    public async Task<OLandOrder> Get(string id, CancellationToken token)
+    {
+        using var unit = store.Begin();
+        var holon = await FindOrder(unit, id, token);
+        return holon == null ? null : ToOrder(holon);
+    }
+
+    public async Task<OLandOrder> FindRequest(string avatar, string request, CancellationToken token)
+    {
+        using var unit = store.Begin();
+        return await FindRequest(unit, avatar, request, token);
+    }
+
+    private static async Task<OLandOrder> FindRequest(OurWorldHolonStore.HolonUnit unit, string avatar, string request, CancellationToken token)
+    {
+        var rows = await unit.Query(row => CosmicQueryMetadata.Value<string>(row, OurWorldHolonStore.KindKey) == OrderKind
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandOrder.AvatarId)) == avatar
+            && CosmicQueryMetadata.Value<string>(row, nameof(OLandOrder.RequestId)) == request, token);
+        return rows.Count == 0 ? null : ToOrder(rows[0]);
+    }
+
+    public async Task<Dictionary<string, OLandParcelClaim>> Claims(IReadOnlyList<string> parcels, CancellationToken token)
+    {
+        using var unit = store.Begin();
+        return (await ClaimRows(unit, parcels, token, false)).ToDictionary(row => row.Str(nameof(OLandParcelClaim.Id)), ToClaim);
+    }
+
+    private static async Task<List<Holon>> ClaimRows(OurWorldHolonStore.HolonUnit unit, IEnumerable<string> parcels, CancellationToken token, bool track)
+    {
+        var found = new List<Holon>();
+        foreach (var chunk in parcels.Distinct(StringComparer.Ordinal).Chunk(MembershipChunk))
+        {
+            var ids = chunk.Select(ClaimHolonId).ToArray();
+            found.AddRange(await unit.Query(row => ids.Contains(row.Id), token, track: track));
+        }
+        return found.Where(row => row.IsLoadedKind(ClaimKind)).ToList();
+    }
+
     public async Task<OLandOrder> Reserve(OLandOrder order, CancellationToken token)
     {
-        await EnsureIndexes(token);
-        using var session = await client.StartSessionAsync(cancellationToken: token);
+        var orderHolonId = OrderHolonId(order.Id);
+        if (orderHolonId == Guid.Empty) throw new ArgumentException("An OLAND order needs a UUID identity.", nameof(order));
         try
         {
-            return await session.WithTransactionAsync(async (s, ct) =>
+            return await store.Run(async unit =>
             {
-                var existing = await orders.Find(s, x => x.AvatarId == order.AvatarId && x.RequestId == order.RequestId).FirstOrDefaultAsync(ct);
+                var existing = await FindRequest(unit, order.AvatarId, order.RequestId, token);
                 if (existing != null)
                 {
                     if (existing.Fingerprint != order.Fingerprint) throw Conflict("Idempotency key belongs to different purchase details.");
                     return existing;
                 }
                 // Only untouched quotes can time out without a payment-provider reconciliation.
-                var conflictingClaims = await claims.Find(s, Builders<OLandParcelClaim>.Filter.In(x => x.Id, order.ParcelIds)).ToListAsync(ct);
-                var related = conflictingClaims.Select(c => c.OrderId).Distinct().ToArray();
-                var candidateFilter = Builders<OLandOrder>.Filter.Eq(x => x.State, "quoted") & Builders<OLandOrder>.Filter.Lte(x => x.ExpiresUtc, order.CreatedUtc) &
-                    (Builders<OLandOrder>.Filter.Eq(x => x.AvatarId, order.AvatarId) | Builders<OLandOrder>.Filter.In(x => x.Id, related));
-                var old = await orders.Find(s, candidateFilter).ToListAsync(ct);
-                foreach (var expired in old)
+                // Read once without tracking; a record is tracked (loaded again by identity) only where this unit changes it.
+                var parcelRows = await ClaimRows(unit, order.ParcelIds, token, track: false);
+                var related = parcelRows.Select(c => c.Str(nameof(OLandParcelClaim.OrderId))).Distinct(StringComparer.Ordinal).ToList();
+                var candidates = new Dictionary<string, Holon>(StringComparer.Ordinal);
+                foreach (var row in await OrdersOf(unit, order.AvatarId, token, track: false)) candidates[row.Id.ToString("D")] = row;
+                foreach (var orderId in related)
+                    if (!candidates.ContainsKey(orderId) && await FindOrder(unit, orderId, token) is { } other) candidates[orderId] = other;
+
+                var released = new HashSet<string>(StringComparer.Ordinal);
+                var takenOver = new HashSet<string>(order.ParcelIds, StringComparer.Ordinal);
+                foreach (var row in candidates.Values.ToArray())
                 {
-                    await orders.UpdateOneAsync(s, x => x.Id == expired.Id && x.State == "quoted", Builders<OLandOrder>.Update.Set(x => x.State, "expired").Unset(x => x.ActiveAvatar), cancellationToken: ct);
-                    await claims.DeleteManyAsync(s, Builders<OLandParcelClaim>.Filter.Where(x => x.OrderId == expired.Id && !x.Owned), cancellationToken: ct);
+                    var candidate = ToOrder(row);
+                    if (candidate.State != "quoted" || candidate.ExpiresUtc > order.CreatedUtc) continue;
+                    var holon = await unit.Find(row.Id, OrderKind, token) ?? throw Conflict("Order not found.");
+                    candidate.State = "expired"; candidate.ActiveAvatar = null;
+                    WriteOrder(holon, candidate);
+                    unit.Update(holon);
+                    released.Add(candidate.Id);
                 }
-                await orders.InsertOneAsync(s, order, cancellationToken: ct);
-                await claims.InsertManyAsync(s, order.ParcelIds.Select(id => new OLandParcelClaim { Id = id, OrderId = order.Id, AvatarId = order.AvatarId }), cancellationToken: ct);
+                // An unpaid, unexpired order of this avatar blocks another reservation (one open order per avatar).
+                if (candidates.Values.Any(h => h.Str(nameof(OLandOrder.AvatarId)) == order.AvatarId && !released.Contains(h.Id.ToString("D"))
+                    && !string.IsNullOrEmpty(h.Str(nameof(OLandOrder.ActiveAvatar)))))
+                    throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
+
+                var current = parcelRows.ToDictionary(c => c.Str(nameof(OLandParcelClaim.Id)), StringComparer.Ordinal);
+                foreach (var parcel in order.ParcelIds)
+                {
+                    if (!current.TryGetValue(parcel, out var claimHolon))
+                    {
+                        var created = unit.New(ClaimKind, ClaimHolonId(parcel));
+                        WriteClaim(created, new OLandParcelClaim { Id = parcel, OrderId = order.Id, AvatarId = order.AvatarId });
+                        unit.Add(created);
+                        continue;
+                    }
+                    var claim = ToClaim(claimHolon);
+                    // A claim of an expired, unpaid quote passes to the new order in place (its unique key stays held, one claimant).
+                    if (claim.Owned || !released.Contains(claim.OrderId))
+                        throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
+                    var tracked = await unit.Find(claimHolon.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
+                    claim.OrderId = order.Id; claim.AvatarId = order.AvatarId;
+                    WriteClaim(tracked, claim);
+                    unit.Update(tracked);
+                }
+                // Claims of an expired quote that this order does not reuse are released.
+                foreach (string expired in released)
+                    foreach (var stale in await ClaimsOfOrder(unit, expired, token, track: false))
+                        if (!stale.Bool(nameof(OLandParcelClaim.Owned)) && !takenOver.Contains(stale.Str(nameof(OLandParcelClaim.Id))))
+                            unit.Remove(await unit.Find(stale.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order."));
+
+                var holonForOrder = unit.New(OrderKind, orderHolonId);
+                WriteOrder(holonForOrder, order);
+                unit.Add(holonForOrder);
+                await unit.Commit(token);
                 return order;
-            }, Options(), token);
+            }, token, Rules);
         }
-        catch (MongoException ex) when (ex is MongoWriteException || ex is MongoBulkWriteException<OLandParcelClaim> || ex is MongoCommandException { Code: 11000 })
+        catch (HolonConflictException)
         {
             var replay = await FindRequest(order.AvatarId, order.RequestId, token);
             if (replay != null && replay.Fingerprint == order.Fingerprint) return replay;
             throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
         }
     }
-    public async Task<bool> Transition(string id, string from, string to, CancellationToken token) =>
-        (await orders.UpdateOneAsync(x => x.Id == id && x.State == from, Builders<OLandOrder>.Update.Set(x => x.State, to), cancellationToken: token)).ModifiedCount == 1;
+
+    public Task<bool> Transition(string id, string from, string to, CancellationToken token)
+        => Change(id, token, o => o.State == from, o => o.State = to);
+
     public async Task AttachStripe(string id, string session, string url, CancellationToken token)
     {
-        var filter = Builders<OLandOrder>.Filter.Eq(x => x.Id, id) &
-            (Builders<OLandOrder>.Filter.Eq(x => x.StripeSessionId, null) | Builders<OLandOrder>.Filter.Eq(x => x.StripeSessionId, session));
-        var result = await orders.UpdateOneAsync(filter, Builders<OLandOrder>.Update.Set(x => x.StripeSessionId, session).Set(x => x.CheckoutUrl, url), cancellationToken: token);
-        if (result.MatchedCount != 1) throw Conflict("Checkout session identity changed.");
+        if (!await Change(id, token, o => o.StripeSessionId == null || o.StripeSessionId == session,
+            o => { o.StripeSessionId = session; o.CheckoutUrl = url; }))
+            throw Conflict("Checkout session identity changed.");
     }
-    public async Task<OLandOrder> GrantPaid(string id, string paymentIdentity, DateTime paidUtc, CancellationToken token)
-    {
-        using var session = await client.StartSessionAsync(cancellationToken: token);
-        return await session.WithTransactionAsync(async (s, ct) =>
+
+    public Task<bool> BeginMint(string id, CancellationToken token)
+        => Change(id, token, o => o.State == "paid" && o.MintState == "not_started", o => o.MintState = "submitting");
+
+    public Task CompleteMint(string id, string transactionId, string message, CancellationToken token)
+        => Change(id, token, o => o.State == "paid" && o.MintState == "submitting", o =>
         {
-            var order = await orders.Find(s, x => x.Id == id).FirstOrDefaultAsync(ct) ?? throw Conflict("Order not found.");
+            o.MintState = string.IsNullOrWhiteSpace(transactionId) ? "needs_reconciliation" : "minted";
+            o.MintTransactionId = transactionId; o.MintMessage = message;
+        });
+
+    /// <summary>A revision-checked change of one order when its current state satisfies <paramref name="when"/>; false when it does not.</summary>
+    private Task<bool> Change(string id, CancellationToken token, Func<OLandOrder, bool> when, Action<OLandOrder> change)
+        => store.Run(async unit =>
+        {
+            var holon = await FindOrder(unit, id, token);
+            if (holon == null) return false;
+            var order = ToOrder(holon);
+            if (!when(order)) return false;
+            change(order);
+            WriteOrder(holon, order);
+            unit.Update(holon);
+            await unit.Commit(token);
+            return true;
+        }, token, Rules);
+
+    public Task<OLandOrder> GrantPaid(string id, string paymentIdentity, DateTime paidUtc, CancellationToken token)
+        => store.Run(async unit =>
+        {
+            var holon = await FindOrder(unit, id, token) ?? throw Conflict("Order not found.");
+            var order = ToOrder(holon);
             if (order.State == "paid")
             {
                 if (order.PaymentIdentity != paymentIdentity) throw Conflict("Order already has another payment.");
                 return order;
             }
             if (order.State is not ("checkout_starting" or "payment_pending")) throw Conflict("Order cannot receive this payment in its current state.");
-            var held = await claims.Find(s, x => x.OrderId == id && !x.Owned).ToListAsync(ct);
-            if (held.Count != order.ParcelIds.Count || !held.Select(x => x.Id).OrderBy(x => x).SequenceEqual(order.ParcelIds.OrderBy(x => x)))
+            var held = (await ClaimsOfOrder(unit, id, token, track: true)).Where(c => !c.Bool(nameof(OLandParcelClaim.Owned))).ToList();
+            if (held.Count != order.ParcelIds.Count
+                || !held.Select(c => c.Str(nameof(OLandParcelClaim.Id))).OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(order.ParcelIds.OrderBy(x => x, StringComparer.Ordinal)))
                 throw Conflict("The order no longer holds every selected parcel; payment requires reconciliation.");
-            var receipt = await receipts.Find(s, new BsonDocument("_id", paymentIdentity)).FirstOrDefaultAsync(ct);
-            if (receipt != null && receipt["orderId"].AsString != id) throw Conflict("Payment has already been used for another order.");
-            if (receipt == null) await receipts.InsertOneAsync(s, new BsonDocument { { "_id", paymentIdentity }, { "orderId", id }, { "paidUtc", paidUtc } }, cancellationToken: ct);
-            await claims.UpdateManyAsync(s, x => x.OrderId == id, Builders<OLandParcelClaim>.Update.Set(x => x.Owned, true), cancellationToken: ct);
-            await orders.UpdateOneAsync(s, x => x.Id == id, Builders<OLandOrder>.Update.Set(x => x.State, "paid").Set(x => x.PaymentIdentity, paymentIdentity).Set(x => x.PaidUtc, paidUtc).Unset(x => x.ActiveAvatar), cancellationToken: ct);
+            var receipt = await unit.Find(ReceiptHolonId(paymentIdentity), ReceiptKind, token);
+            if (receipt != null && receipt.Str("OrderId") != id) throw Conflict("Payment has already been used for another order.");
+            if (receipt == null)
+            {
+                receipt = unit.New(ReceiptKind, ReceiptHolonId(paymentIdentity));
+                receipt.Set("PaymentIdentity", paymentIdentity); receipt.Set("OrderId", id); receipt.Set("PaidUtc", paidUtc);
+                unit.Add(receipt);
+            }
+            foreach (var claimHolon in held)
+            {
+                var claim = ToClaim(claimHolon);
+                claim.Owned = true;
+                WriteClaim(claimHolon, claim);
+                unit.Update(claimHolon);
+            }
             order.State = "paid"; order.PaymentIdentity = paymentIdentity; order.PaidUtc = paidUtc; order.ActiveAvatar = null;
+            WriteOrder(holon, order);
+            unit.Update(holon);
+            await unit.Commit(token);
             return order;
-        }, Options(), token);
-    }
-    public async Task Expire(string id, string expectedState, CancellationToken token)
-    {
-        using var session = await client.StartSessionAsync(cancellationToken: token);
-        await session.WithTransactionAsync(async (s, ct) =>
+        }, token, Rules);
+
+    public Task Expire(string id, string expectedState, CancellationToken token)
+        => store.Run(async unit =>
         {
-            var result = await orders.UpdateOneAsync(s, x => x.Id == id && x.State == expectedState,
-                Builders<OLandOrder>.Update.Set(x => x.State, "expired").Unset(x => x.ActiveAvatar), cancellationToken: ct);
-            if (result.ModifiedCount == 1) await claims.DeleteManyAsync(s, Builders<OLandParcelClaim>.Filter.Where(x => x.OrderId == id && !x.Owned), cancellationToken: ct);
+            var holon = await FindOrder(unit, id, token);
+            if (holon == null) return true;
+            var order = ToOrder(holon);
+            if (order.State != expectedState) return true;
+            order.State = "expired"; order.ActiveAvatar = null;
+            WriteOrder(holon, order);
+            unit.Update(holon);
+            foreach (var claim in await ClaimsOfOrder(unit, id, token, track: true))
+                if (!claim.Bool(nameof(OLandParcelClaim.Owned))) unit.Remove(claim);
+            await unit.Commit(token);
             return true;
-        }, Options(), token);
-    }
-    public async Task<bool> BeginMint(string id, CancellationToken token) =>
-        (await orders.UpdateOneAsync(x => x.Id == id && x.State == "paid" && x.MintState == "not_started",
-            Builders<OLandOrder>.Update.Set(x => x.MintState, "submitting"), cancellationToken: token)).ModifiedCount == 1;
-    public Task CompleteMint(string id, string transactionId, string message, CancellationToken token) => orders.UpdateOneAsync(
-        x => x.Id == id && x.State == "paid" && x.MintState == "submitting", Builders<OLandOrder>.Update
-            .Set(x => x.MintState, string.IsNullOrWhiteSpace(transactionId) ? "needs_reconciliation" : "minted")
-            .Set(x => x.MintTransactionId, transactionId).Set(x => x.MintMessage, message), cancellationToken: token);
-    private static TransactionOptions Options() => new(readConcern: ReadConcern.Snapshot, writeConcern: WriteConcern.WMajority);
-    private static OLandCommerceException Conflict(string message) => new("OLAND_CONFLICT", message);
+        }, token, Rules);
 }
