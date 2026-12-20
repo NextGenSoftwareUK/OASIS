@@ -19,7 +19,7 @@ How it works:
 
 ## Blockers
 
-- 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [99 revised screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50625649940/artifacts/17366293916) require human review and approval; moved on to the authenticated matrix corrections.
+- 2026-12-20, Sage (GPT), WEB6 visual baselines: 288/288 public checks passed and the [latest 99 screenshots](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/50657094444/artifacts/17382289173) require human review and approval; moved on to the [corrected authenticated matrix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50647416558).
 
 - 2026-12-20, Sage (GPT), Track 10 Channels linking and populated chat list: official Telegram Web K confirmed Test DC mode, but the documented test-number verification code was rejected. The isolated positive browser test remains blocked on a dedicated test bot and authenticated user; David authorised continuing the UI/UX and cross-browser qualification while waiting. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
