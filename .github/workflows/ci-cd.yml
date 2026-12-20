@@ -392,8 +392,9 @@ jobs:
           # Object storage.
           - name: MinIO
             project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests
-            # Native CQL runs in storage-native-cql.yml; the delete tests need the bucket made by the later conformance step.
-            filter: TestCategory!=CosmicNativeCql&FullyQualifiedName!~MinIOConditionalDeleteTests
+            # Native CQL runs in storage-native-cql.yml; the delete tests and the shared conformance test need the bucket and the
+            # explicit opt-in that only the later conformance step provides, so they are excluded here and run there.
+            filter: TestCategory!=CosmicNativeCql&FullyQualifiedName!~MinIOConditionalDeleteTests&FullyQualifiedName!~SharedMinioStorageInterface
             image: ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
             ports: 9000:9000
             wait: 9000
