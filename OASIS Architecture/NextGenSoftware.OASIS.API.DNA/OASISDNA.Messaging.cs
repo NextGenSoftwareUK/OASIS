@@ -1,9 +1,11 @@
 namespace NextGenSoftware.OASIS.API.DNA
 {
     /// <summary>
-    /// Per-avatar limits on messaging. Core counts the sender's stored records inside each window, so the limits hold
-    /// across every ONODE instance and survive a restart. A send or invitation past a limit is refused with the error
-    /// code <c>MESSAGE_RATE_LIMITED</c> (WEB4 answers 429 with a <c>Retry-After</c> header). A value of 0 or less turns
+    /// Per-avatar limits on messaging. Each avatar has one allowance record per kind (sends, group invitations) in the
+    /// store. A send or invitation reserves its share on that record in one write that commits only while the record
+    /// is unchanged since it was read, so the limits hold across every ONODE instance, however many sends arrive
+    /// together, and survive a restart. A send or invitation past a limit is refused with the error code
+    /// <c>MESSAGE_RATE_LIMITED</c> (WEB4 answers 429 with a <c>Retry-After</c> header). A value of 0 or less turns
     /// that one limit off.
     /// </summary>
     public class MessagingSettings

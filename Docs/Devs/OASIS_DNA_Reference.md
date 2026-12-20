@@ -602,10 +602,14 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 
 ### `OASIS.Messaging`
 
-Per-avatar limits for `api/messaging` and chat sends. Every limit is counted from the sender's stored records (messages,
-chat messages and group invitations), so it is the same on every ONODE instance and survives a restart. A refused send
-returns the error code `MESSAGE_RATE_LIMITED`; WEB4 answers HTTP 429 with a `Retry-After` header (whole seconds until the
-oldest counted record leaves the window). A value of 0 or less turns that limit off. A replay of an already stored message
+Per-avatar limits for `api/messaging` and chat sends. Each avatar has one allowance record per kind (sends, group
+invitations) in the store. A send reserves its share on that record in one write that commits only while the record is
+unchanged since it was read, and is refused when the share is not there. The limit is therefore the same on every ONODE
+instance, holds for requests that arrive together, and survives a restart. A window is kept in 60 buckets, so a send is
+counted for up to one sixtieth of the window longer than its own time (1 second, or 24 minutes for the daily limits),
+never shorter. A reservation is spent even if the send then fails. A refused send returns the error code
+`MESSAGE_RATE_LIMITED`; WEB4 answers HTTP 429 with a `Retry-After` header (whole seconds until the oldest counted send
+leaves the window). A value of 0 or less turns that limit off. A replay of an already stored message
 id is not counted.
 
 | Key | Meaning |

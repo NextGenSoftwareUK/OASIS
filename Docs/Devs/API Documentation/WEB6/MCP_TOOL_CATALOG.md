@@ -245,9 +245,9 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_map_zoom_out` | WEB4/Map: zooms the Our World map out by value units. |
 | `web4_map_zoom_to_holon` | WEB4/Map: zooms and centres the map on a holon, identified by GUID. |
 | `web4_map_zoom_to_quest` | WEB4/Map: zooms and centres the map on a quest, identified by GUID. |
-| `web4_message_get` | WEB4: retrieves messages for an avatar, newest first (paginated). |
-| `web4_message_get_conversation` | WEB4: retrieves the conversation thread between two avatars, newest first (paginated). |
-| `web4_message_mark_read` | WEB4: marks a set of messages as read. messageIdsJson is a JSON array of GUID strings. |
+| `web4_message_get` | WEB4: retrieves the calling avatar's messages, newest first (paginated). |
+| `web4_message_get_conversation` | WEB4: retrieves the conversation thread between the calling avatar and another avatar, newest first (paginated). |
+| `web4_message_mark_read` | WEB4: marks a set of messages as read by the calling avatar. messageIdsJson is a JSON array of GUID strings. |
 | `web4_message_send` | WEB4: sends a direct message from the calling avatar to another. messageType is a MessagingType value (e.g. 'Direct', 'Broadcast'). |
 | `web4_nft_collect` | WEB4 NFT: marks an NFT as collected by an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, and optional collection metadata. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
@@ -266,8 +266,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_nft_load_by_hash` | WEB4 NFT: loads a Web4 NFT by its on-chain hash (mint address / transaction hash). |
 | `web4_nft_mint` | WEB4: mints a new Web4 NFT. mintRequestJson fields: Title, Description, Price, NumberToMint, OnChainProvider (e.g. 'Solana'), OffChainProvider (e.g. 'IPFSOASIS', 'PinataOASIS', 'ArweaveOASIS'), NFTStandardType (e.g. 'Metaplex'), StoreNFTMetaDataOnChain. |
 | `web4_nft_send` | WEB4: sends (transfers) a Web4 NFT to another wallet. sendRequestJson fields: NFTId (GUID), ToWalletAddress or ToAvatarId, optionally Message. |
-| `web4_notification_get` | WEB4: retrieves notifications for an avatar, newest first (paginated). |
-| `web4_notification_mark_read` | WEB4: marks a set of notifications as read. notificationIdsJson is a JSON array of GUID strings. |
+| `web4_notification_get` | WEB4: retrieves the calling avatar's notifications, newest first (paginated). |
+| `web4_notification_mark_read` | WEB4: marks a set of the calling avatar's notifications as read. notificationIdsJson is a JSON array of GUID strings. |
 | `web4_oidc_authorize` | WEB4 OIDC: runs the authorization-code step for an already-authenticated avatar and returns the redirect location carrying the short-lived code (and state). responseType must be 'code'. |
 | `web4_oidc_discovery` | WEB4 OIDC: returns the OpenID Connect discovery document (/.well-known/openid-configuration). Requires OIDC to be enabled in OASISDNA. |
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |

@@ -17,17 +17,42 @@ service MessagingService {
   rpc RevokeDeviceKey (RevokeDeviceKeyRequest) returns (OASISGrpcResponse);
 }
 
-message GetMessagesRequest { string avatar_id = 1; int32 limit = 2; int32 offset = 3; }
+message GetMessagesRequest {
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
+  int32 limit = 2;
+  int32 offset = 3;
+}
 message GetConversationRequest {
-  string avatar_id = 1;
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
   string other_avatar_id = 2;
   int32 limit = 3;
   int32 offset = 4;
 }
-message PublishDeviceKeyGrpcRequest { string avatar_id = 1; string device_id = 2; string public_key = 3; }
+message PublishDeviceKeyGrpcRequest {
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
+  string device_id = 2;
+  string public_key = 3;
+}
 message GetDeviceKeysRequest { string avatar_id = 1; }
-message RevokeDeviceKeyRequest { string avatar_id = 1; string device_id = 2; }
-message GetNotificationsRequest { string avatar_id = 1; int32 limit = 2; int32 offset = 3; }
+message RevokeDeviceKeyRequest {
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
+  string device_id = 2;
+}
+message GetNotificationsRequest {
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
+  int32 limit = 2;
+  int32 offset = 3;
+}
 message SendMessageRequest {
   // The sender is the authenticated caller; a sender field is not accepted.
   reserved 1;
@@ -36,10 +61,14 @@ message SendMessageRequest {
   string content = 3;
 }
 message MarkMessagesAsReadRequest {
-  string avatar_id = 1;
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
   repeated string message_ids = 2;
 }
 message MarkNotificationsAsReadRequest {
-  string avatar_id = 1;
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
   repeated string notification_ids = 2;
 }

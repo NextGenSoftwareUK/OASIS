@@ -279,17 +279,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Messaging ─────────────────────────────────────────────────────────────
 
-        public async Task<IEnumerable<Message>> GetMessages(Guid avatarId, int limit = 50, int offset = 0)
+        /// <summary>The authenticated caller's messages: there is no avatar argument to name anyone else.</summary>
+        public async Task<IEnumerable<Message>> GetMessages([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 50, int offset = 0)
         {
-            var result = await MessagingManager.Instance.GetMessagesAsync(avatarId, limit, offset);
+            var result = await MessagingManager.Instance.GetMessagesAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Message>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<Message>> GetConversation(Guid avatarId, Guid otherAvatarId, int limit = 50, int offset = 0)
+        /// <summary>The conversation between the authenticated caller and another avatar.</summary>
+        public async Task<IEnumerable<Message>> GetConversation(Guid otherAvatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 50, int offset = 0)
         {
-            var result = await MessagingManager.Instance.GetConversationAsync(avatarId, otherAvatarId, limit, offset);
+            var result = await MessagingManager.Instance.GetConversationAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), otherAvatarId, limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Message>()
                 : result.Result;
@@ -303,9 +305,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                 : result.Result;
         }
 
-        public async Task<IEnumerable<Notification>> GetNotifications(Guid avatarId, int limit = 20, int offset = 0)
+        /// <summary>The authenticated caller's notifications: there is no avatar argument to name anyone else.</summary>
+        public async Task<IEnumerable<Notification>> GetNotifications([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 20, int offset = 0)
         {
-            var result = await MessagingManager.Instance.GetNotificationsAsync(avatarId, limit, offset);
+            var result = await MessagingManager.Instance.GetNotificationsAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), limit, offset);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<Notification>()
                 : result.Result;

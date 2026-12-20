@@ -26,7 +26,7 @@ One messaging component for every OASIS app (HerzApp, Our World, any WEB4 client
 | `GET groups/invitations` | Groups the caller is invited to and has not answered: group id, title and inviter only |
 | `POST groups/{id}/accept`, `POST groups/{id}/decline` | The invited avatar answers. Only the invitee can; anyone else gets `GROUP_INVITATION_NOT_FOUND`. After accepting the group is listed, readable and delivered to the member |
 
-Sending is limited per avatar (`OASIS.Messaging` in the DNA: 60 a minute, 5000 a day, 200 group invitations a day by default). A refused send, group create or member add returns HTTP 429, error code `MESSAGE_RATE_LIMITED` and a `Retry-After` header. Chat sends (`api/chat/send-message/{sessionId}`) use the same count.
+Sending is limited per avatar (`OASIS.Messaging` in the DNA: 60 a minute, 5000 a day, 200 group invitations a day by default). A refused send, group create or member add returns HTTP 429, error code `MESSAGE_RATE_LIMITED` and a `Retry-After` header. Chat sends (`api/chat/send-message/{sessionId}`) use the same count. The count is one allowance record per avatar and kind, raised in the same revision-checked write that decides the send, so requests that arrive together on several instances cannot overshoot the limit.
 
 Real-time events on the socket: `message`, `receipt`, `typing` (client sends `{"type":"typing", ...}`).
 
@@ -100,8 +100,13 @@ one avatar and one key; rotate by publishing a new device and revoking the old o
 | `GET push-subscriptions` | Your push subscriptions. |
 | `DELETE push-subscriptions/{subscriptionId}` | Remove one (for example on sign-out). |
 
-gRPC (`PublishDeviceKey`, `GetDeviceKeys`, `RevokeDeviceKey`) and GraphQL (`publishDeviceKey`, `getDeviceKeys`,
-`revokeDeviceKey`) take an avatar id and are therefore limited to Wizard accounts.
+gRPC and GraphQL stay limited to Wizard accounts, and the messaging operations on them act as the signed-in caller:
+`PublishDeviceKey`/`publishDeviceKey`, `RevokeDeviceKey`/`revokeDeviceKey`, `GetMessages`/`messages`,
+`GetConversation`/`conversation`, `GetNotifications`/`notifications`, `MarkMessagesAsRead`/`markMessagesAsRead` and
+`MarkNotificationsAsRead`/`markNotificationsAsRead` have no avatar field or
+argument (the old gRPC field number 1 and the name `avatar_id` are reserved). A Wizard cannot read, mark or publish for
+another avatar; there is no admin path for it. Only `GetDeviceKeys`/`deviceKeys` still names an avatar: it returns
+that avatar's public keys, as `GET device-keys/{avatarId}` does.
 
 **Envelope.** `oasis-e2e:v1:` + base64 JSON `{ s, e, iv, ct, k: [{ d, iv, k }] }`. A random AES-256-GCM key encrypts
 the content, bound to `oasis-e2e:v1|messageId|fromAvatarId`. For each recipient and sender device it is wrapped with

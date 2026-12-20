@@ -109,8 +109,8 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
 - Deployed store: WEB4 runs on MongoDBOASIS; a test plans every query messaging runs against the MongoDB capabilities.
   A store without typed queries (LocalFile) answers an error, never an empty inbox (tested).
 - Send limits: chat and messages share one allowance, invitations are counted separately, every surface reaches the
-  same Core check, and there are no system sends to block. Residual: concurrent requests at the limit can each pass
-  the count before either is stored, so a burst can overshoot by the number of requests in flight.
+  same Core check, and there are no system sends to block. Residual (closed in B4b above): concurrent requests at the
+  limit could each pass the count before either was stored.
 - Clients: SDK, OChat and OPORTAL-JS show invitations with accept and decline (branches `security/a3-b4-messaging`, not
   pushed); the STAR WebUI downloadable client gained the invitation calls and its chat calls now use the real routes.
 - Still open: push the SDK branch so OChat and OPORTAL `npm ci` resolve it; publish the SDK so the UI libraries pick
@@ -118,6 +118,32 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   after a store read); the first messaging call after a deploy waits for the upgrade, which is long on a big history.
 - Docs in this entry are on the task branch only; this reviewer may not push, so they reach `Development` and `master`
   with the batch merge.
+
+### 2026-12-20 (batch B4b: exact send limits, caller-only avatar arguments; branch `security/a3-b4b-messaging`)
+- Send limits no longer overshoot. Each avatar has one allowance record per kind (`send`, `invite`; a fixed id derived from
+  the avatar, entity type `messagingQuota`, owned by the messaging managers so an ordinary save cannot reset or forge it).
+  `MessageSendQuota` reserves the share with `HolonManager.UpdateSystemRecordAsync` (read with the provider revision,
+  check, raise, write against that revision, re-decide on a conflict), before the message, chat message or group is
+  stored. One invariant for direct, group, chat and invitations, under HyperDrive V2 and Legacy; no in-process lock. The
+  allowance of an avatar with no record yet is counted once from its stored records, so older records still count. A
+  window is 60 buckets, so a send counts for up to 1/60 of the window longer, never shorter. A reservation is spent
+  even if the send then fails.
+- Tests (SQLite, real managers): a second instance uses the whole allowance between the waiting send's decision and its
+  write; the waiting send must be refused and exactly the limit stored. Per minute, per day, Legacy, chat vs direct (both
+  ways), group invitations; plus no limits means nothing is counted, and the allowance cannot be reset through an
+  ordinary save. These six failed on the B4 code (the waiting send was stored) and pass now. True parallel sends cannot
+  be exercised on the shared SQLite connection (one DbContext), hence the deterministic interleaving used for the
+  concurrent-writer tests.
+- Avatar arguments: gRPC `GetMessages`, `GetConversation`, `GetNotifications`, `MarkMessagesAsRead`,
+  `MarkNotificationsAsRead`, `PublishDeviceKey` and `RevokeDeviceKey` lost `avatar_id` (field 1 and the name reserved), the
+  GraphQL fields lost `avatarId`, and MCP `web4_message_get`, `web4_message_get_conversation`, `web4_message_mark_read`,
+  `web4_notification_get` and `web4_notification_mark_read` lost `avatarId`. All act as the signed-in caller. REST was
+  already caller-bound (checked by a test). There is no admin path: a Wizard acting for another avatar is refused by there
+  being no way to say it. `GetDeviceKeys` keeps its avatar argument (it returns public keys of the named avatar, as REST does).
+- SDK, OChat and OPORTAL-JS call REST only and pass no avatar id to these operations: no change.
+- Open: chat session operations on gRPC, GraphQL and MCP (`web4_chat_get_active_sessions`, `web4_chat_end_session`) still
+  take an avatar id; the stored-record seed and the older `conversationInvite` records can go once every avatar has an
+  allowance record.
 
 ### 2026-12-09 (OChat batch 3: push to a closed app)
 - WEB4 (OASIS branch `work/messaging-safety-ui`): `api/messaging/push-subscriptions` (POST register, GET list, DELETE one,

@@ -160,4 +160,19 @@ public sealed partial class MessagingSqliteTests
         Assert.False((await waiting.CreateGroupAsync(_alice, "Free", new[] { Guid.NewGuid() })).IsError);
         Assert.Equal(5, await InboxSizeAsync(_messaging, _bob));
     }
+
+    [Fact]
+    public async Task Allowance_CannotBeResetOrForgedThroughAnOrdinarySave()
+    {
+        var manager = NewMessaging(new MessagingSettings { MaxSendsPerMinute = 1, MaxSendsPerDay = 1000 });
+        Assert.False((await manager.SendMessageAsync(_alice, Direct(_bob, "one"))).IsError);
+        var allowance = MessageSendQuota.RecordId(MessageSendQuota.SendKind, _alice);
+
+        var reset = Record(allowance, ("oasisEntityType", "messagingQuota"));
+        var forged = Record(Guid.NewGuid(), ("oasisEntityType", "messagingQuota"));
+
+        Assert.True((await _holons.SaveHolonAsync(reset, _alice)).IsError);
+        Assert.True((await _legacy.SaveHolonAsync(forged, _alice)).IsError);
+        Assert.True((await manager.SendMessageAsync(_alice, Direct(_bob, "two"))).IsError);
+    }
 }
