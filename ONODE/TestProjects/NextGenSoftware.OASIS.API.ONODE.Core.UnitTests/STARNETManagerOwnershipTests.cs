@@ -189,6 +189,9 @@ public sealed class STARNETManagerOwnershipTests
 
         var added = await manager.SetDependencyReferenceAsync(AvatarA, record.Id, listName, referenceId, name, version, false);
         added.IsError.Should().BeFalse(added.Message);
+        var stored = world.Load(record.Id);
+        stored.MetaData.Should().ContainKey("STARHolonDNAJSON");
+        stored.MetaData.Should().NotContainKey("HolonDNAJSON");
         var read = await manager.LoadAsync(AvatarA, record.Id);
         read.IsError.Should().BeFalse(read.Message);
         var list = (IEnumerable<STARNETDependency>)read.Result.STARNETDNA.Dependencies.GetType().GetProperty(listName)!.GetValue(read.Result.STARNETDNA.Dependencies)!;

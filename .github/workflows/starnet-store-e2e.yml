@@ -58,8 +58,8 @@ jobs:
       OASIS_SOURCE: e1d81e5f6e657e151e41bac39c85be6f31e4e43d
       WEB4_DIGEST: sha256:5c224759c68838d0577ac32d6e81a7a6031ba4f9d459c0dc46b06b7aec222f5b
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
-      STAR_SOURCE: e1988b8468cd8b3da5ce99a594248a8e4129f78f
-      ONODE_CORE_SOURCE: 3e8f2bc54e634bd9875d23b559b548e10b7e93d4
+      STAR_SOURCE: 5d00179a749977322f799e2652cabdf4fa72a3f4
+      ONODE_CORE_SOURCE: 37229eee36062b6cc09803789ef3bc4c3b5a08fd
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - uses: actions/checkout@v7
@@ -276,7 +276,7 @@ jobs:
           unit_tests='ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests'
           cp "control/$unit_tests/"{STARNETManagerOwnershipTests,STARNETManagerBaseVisibilityTests}.cs "OASIS/$unit_tests/"
           dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
-            -c Release --filter 'FullyQualifiedName~DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord|FullyQualifiedName~STARNETManagerBaseVisibilityTests' \
+            -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Verify STAR Smart Brick write contracts
         if: ${{ !inputs.chromium_push }}
@@ -296,6 +296,8 @@ jobs:
         env:
           OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ inputs.chromium_push && 'false' || 'true' }}
           OASIS_STARTUP_STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
+          OASIS_STARNET_STRIPE_TEST_SECRET: ${{ !inputs.chromium_push && secrets.STARNET_STRIPE_TEST_SECRET || '' }}
+          OASIS_STARNET_STRIPE_PRICE_IDS: ${{ !inputs.chromium_push && secrets.STARNET_STRIPE_TEST_PRICE_IDS || '' }}
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
