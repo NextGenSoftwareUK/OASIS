@@ -65,6 +65,23 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                             fixture(docker, 'owned', marker, [], None, None, None)
                     docker.assert_called_once_with('network', 'inspect', 'owned')
 
+    @patch('owned_starnet_hedera.subprocess.run')
+    def test_hedera_template_permissions_and_sanitized_failure(self, run):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': os.getcwd()}):
+            fixture = OwnedStarnetHedera(Mock(), 'oasis_startup_123_1', None)
+        fixture.work = fixture.temp_root
+        run.return_value = SimpleNamespace(returncode=0)
+        for public, mask in ((True, 0o022), (False, 0o077)):
+            fixture.run(['npm', 'ci'], 240, public_config=public)
+            options = run.call_args.kwargs
+            self.assertEqual(mask, options['umask'])
+            self.assertEqual(mask, int(options['env']['npm_config_umask'], 8))
+            self.assertNotIn('OASIS_HEDERA_LOCAL_SIGNING_KEY', options['env'])
+        run.return_value = SimpleNamespace(returncode=1, stdout='private fixture', stderr='EACCES hidden data')
+        with self.assertRaises(RuntimeError) as failure:
+            fixture.run(['node', 'cli', 'start'], 900, public_config=True)
+        self.assertEqual('Owned Hedera node startup failed (exit 1, permissions).', str(failure.exception))
+
     def test_hedera_requires_fresh_owned_runner_before_local_node_start(self):
         docker = Mock(return_value=SimpleNamespace(stdout='other-container'))
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'false'}):

@@ -39,7 +39,9 @@ class OwnedStarnetHedera:
             shutil.copyfile(self.root / 'Providers/Shared/Contracts/OASISKeyValueStore.sol', self.work / 'OASISKeyValueStore.sol')
             shutil.copytree(self.root / 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge',
                             self.work / 'SdkBridge', ignore=shutil.ignore_patterns('node_modules'))
-            self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240)
+            # The CLI copies its shipped network templates with their original
+            # permissions. Non-root node containers need to read these files.
+            self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240, public_config=True)
             self.run(['npm', 'ci', '--prefix', 'SdkBridge', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240)
             self.started = True
             # The upstream CLI generates network configuration for its own non-root containers.
@@ -66,12 +68,30 @@ class OwnedStarnetHedera:
 
     def run(self, args, timeout, public_config=False):
         environment = dict(os.environ, npm_config_cache=str(self.work / 'npm-cache'),
-                           FIRING_UP_RETRY_ATTEMPTS='1200', OASIS_STARNET_HEDERA_OWNED='true',
-                           OASIS_HEDERA_LOCAL_SIGNING_KEY=LOCAL_GENESIS_KEY)
+                           FIRING_UP_RETRY_ATTEMPTS='1200', OASIS_STARNET_HEDERA_OWNED='true')
+        if args[0] == 'npm':
+            environment.pop('OASIS_HEDERA_LOCAL_SIGNING_KEY', None)
+            environment['npm_config_umask'] = '0022' if public_config else '0077'
+        else:
+            environment['OASIS_HEDERA_LOCAL_SIGNING_KEY'] = LOCAL_GENESIS_KEY
         options = {'umask': 0o022} if public_config else {'umask': 0o077}
         outcome = subprocess.run(args, cwd=self.work, env=environment, capture_output=True, text=True, timeout=timeout, **options)
         if outcome.returncode:
-            raise RuntimeError('The owned Hedera local fixture operation failed.')
+            # Never include CLI output, commands or generated ledger keys in CI.
+            phase = ('dependency install' if args[0] == 'npm' else
+                     'node startup' if 'start' in args else
+                     'node shutdown' if 'stop' in args else 'ledger preparation')
+            output = (outcome.stdout + '\n' + outcome.stderr).lower()
+            reasons = {
+                'permissions': ('permission denied', 'eacces'),
+                'disk capacity': ('no space left', 'enospc'),
+                'port conflict': ('ports are in use', 'address already in use'),
+                'image pull': ('pull access denied', 'failed to pull', 'manifest unknown'),
+                'memory': ('out of memory', 'oomkilled'),
+                'service readiness': ('unhealthy', 'timed out', 'timeout', 'econnrefused'),
+            }
+            reason = next((label for label, terms in reasons.items() if any(t in output for t in terms)), 'unclassified')
+            raise RuntimeError(f'Owned Hedera {phase} failed (exit {outcome.returncode}, {reason}).')
 
     def owned_container(self, name):
         state = json.loads(self.docker('inspect', name).stdout)[0]
