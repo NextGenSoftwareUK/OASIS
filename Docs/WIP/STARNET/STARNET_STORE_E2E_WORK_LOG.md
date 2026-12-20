@@ -517,7 +517,7 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — Competitions · Direct dev hit HTTP 429 across seasons. After dc51b49, all 12 affected combinations showed the selected season and unranked state.
 - 2026-12-20 — STAR CLI · Direct dev 691d13a verified 21 command tabs, all 12 groups twice, search, no matches and clipboard values.
 - 2026-12-20 — Settings · Direct dev verified connection refresh, demo persistence and restoration to live mode, then masked the deduplicated identity in ccd7f44.
-- 2026-12-20 — Messaging · Direct dev verified lookup, error clearing and empty controls. WEB4 SDK 5811c14 passed 53/53 including cross-thread draft isolation. Two-avatar browser replay pending on 33e7990.
+- 2026-12-20 — Messaging · Direct dev verified username/email misses, self-chat rejection, busy controls and recovery. 26/26 UI unit tests passed. [WEB4 image 50627734666](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50627734666) and STARNET cb421ec await paired directory grant and revocation replay.
 - 2026-12-20 — Inventory · Direct dev verified create, edit, busy states, reload, delete and absence for dd751186-4cba-4a59-a5da-23340e01d8fd. Deactivation failed readback. [ONODE #26](https://github.com/NextGenSoftwareUK/OASIS-ONODE-Core/pull/26) and [OASIS #666](https://github.com/NextGenSoftwareUK/OASIS/pull/666) cover persistence and ownership. e73a719 draft activation and session replay pending.
 - 2026-12-20 — NFT mint · Direct dev checked ten chain selections and invalid image URLs on 2e647f4. No mint submitted.
 - 2026-12-20 — GeoNFT mint · Direct dev checked coordinate limits, hexadecimal rejection and Int32 overflow on 5e1aaf5. No mint submitted.
