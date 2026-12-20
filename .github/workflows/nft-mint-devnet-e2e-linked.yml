@@ -479,7 +479,6 @@ jobs:
           sp['AutoReplicationEnabled'] = False
           sp['AutoLoadBalanceEnabled'] = False
           o['Security']['SecretKey'] = secrets.token_urlsafe(64)
-          o['Security']['HideVerificationToken'] = False
           o['Email']['DisableAllEmails'] = True
           out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
           json.dump(dna, open(out, 'w'), indent=2)
@@ -964,7 +963,6 @@ jobs:
           sp['AutoReplicationEnabled'] = False
           sp['AutoLoadBalanceEnabled'] = False
           o['Security']['SecretKey'] = secrets.token_urlsafe(64)
-          o['Security']['HideVerificationToken'] = False
           o['Email']['DisableAllEmails'] = True
           out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
           json.dump(dna, open(out, 'w'), indent=2)
