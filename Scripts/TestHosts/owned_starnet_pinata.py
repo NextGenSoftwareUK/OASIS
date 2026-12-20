@@ -91,20 +91,30 @@ class OwnedStarnetPinata:
     def __exit__(self, *_):
         # Diff the account inventory and check the synthetic run marker in the content before unpinning.
         # A concurrent or pre-existing pin must never be deleted.
-        added = self.pinned() - self.baseline
-        owned = {}
-        for cid in added:
-            for attempt in range(5):
+        # Pin inventory and gateway content can become visible independently.
+        # Retry discovery as well as reads. Never repeat a successful classification.
+        checked, pending, owned = set(), set(), {}
+        inventory_ok = False
+        for delay in (0, 1, 2, 4, 8):
+            if delay:
+                time.sleep(delay)
+            try:
+                pending.update(self.pinned() - self.baseline - checked)
+                inventory_ok = True
+            except (HTTPError, URLError, OSError, RuntimeError, ValueError):
+                inventory_ok = False
+            for cid in pending.copy():
                 try:
                     kind = self.contains_marker(cid)
-                    if kind:
-                        owned[cid] = kind
-                    break
                 except (HTTPError, URLError, OSError, RuntimeError):
-                    if attempt == 4:
-                        self.unverified += 1
-                    else:
-                        time.sleep(2)
+                    continue
+                pending.remove(cid)
+                checked.add(cid)
+                if kind:
+                    owned[cid] = kind
+            if inventory_ok and not pending and {'NFT', 'GeoNFT'} <= set(owned.values()):
+                break
+        self.unverified = len(pending)
         for cid in owned:
             try:
                 if self.api('/pinning/unpin/' + cid, method='DELETE') in (200, 202, 204):
@@ -120,7 +130,7 @@ class OwnedStarnetPinata:
             self.remaining = len(owned.keys() & self.pinned())
             if not self.remaining:
                 break
-        if self.remaining or self.unverified:
+        if not inventory_ok or self.remaining or self.unverified:
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal.')
 
     def proof(self):

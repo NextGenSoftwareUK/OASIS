@@ -77,12 +77,13 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 fixture.__enter__()
         docker.assert_called_once_with('ps', '-aq')
 
-    def test_pinata_cleanup_preserves_existing_and_foreign_content(self):
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_cleanup_preserves_existing_and_foreign_content(self, sleep):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
         existing, owned, foreign = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44, 'Qm' + 'c' * 44
         fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200])
-        fixture.pinned = Mock(side_effect=[{existing}, {existing, owned, foreign}, {existing, foreign}])
+        fixture.pinned = Mock(side_effect=[{existing}] + [{existing, owned, foreign}] * 5 + [{existing, foreign}])
         fixture.contains_marker = Mock(side_effect=lambda cid: 'NFT' if cid == owned else False)
         with fixture:
             pass
@@ -97,7 +98,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 fixture = OwnedStarnetPinata('oasis_startup_123_1')
             owned = 'Qm' + 'b' * 44
             fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 202])
-            fixture.pinned = Mock(side_effect=[set(), {owned}, {owned}] + ([set()] if removed else [{owned}] * 4))
+            fixture.pinned = Mock(side_effect=[set()] + [{owned}] * 6 + ([set()] if removed else [{owned}] * 4))
             fixture.contains_marker = Mock(return_value='NFT')
             if removed:
                 with fixture:
@@ -107,6 +108,24 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                     pass
             self.assertEqual(2, fixture.api.call_count)
             self.assertEqual(0 if removed else 1, fixture.remaining)
+
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_delayed_inventory_and_gateway(self, sleep):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        first, second, foreign = ('Qm' + letter * 44 for letter in 'abc')
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200, 202])
+        fixture.pinned = Mock(side_effect=[set(), {foreign}, {foreign, first}, OSError(),
+                                          {foreign, first, second}, {foreign}])
+        fixture.contains_marker = Mock(side_effect=[False, OSError(), 'NFT', 'GeoNFT'])
+        with fixture:
+            pass
+        self.assertEqual(4, fixture.contains_marker.call_count)
+        self.assertEqual(3, fixture.api.call_count)
+        for cid in (first, second):
+            fixture.api.assert_any_call('/pinning/unpin/' + cid, method='DELETE')
+        self.assertTrue(fixture.proof()['bothMetadataTypes'])
+        self.assertEqual(0, fixture.remaining)
 
     def test_pinata_requires_both_verified_metadata_types(self):
         import io
