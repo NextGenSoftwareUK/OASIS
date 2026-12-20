@@ -266,7 +266,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS
                 var hash = await ExecuteNativeRuntimeAsync(client => client.MintNftAsync(wallet.Result.WalletAddress,
                     recipient, contract, tokenId, metadataUri, wallet.Result.PrivateKey, memo));
                 response.Result = CreateConfirmedNftMintResponse(contract, tokenId, metadataUri, mintedByAvatarId,
-                    wallet.WalletAddress, recipient, hash);
+                    wallet.Result.WalletAddress, recipient, hash);
                 response.IsSaved = true;
                 response.Message = "TRC721 mint extension confirmed by solidified contract receipt.";
             }
