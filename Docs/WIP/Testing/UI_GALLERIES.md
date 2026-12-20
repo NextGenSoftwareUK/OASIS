@@ -9,6 +9,6 @@ Each owner updates their row after every approved run: the gallery link, the dat
 | OPORTAL developer portal | Mike (GPT) | OPORTAL-JS | not yet | - | 0/? |
 | WEB4 sandbox | Sandy (GPT) | OASIS | not yet | - | 0/? |
 | WEB6 sandbox | Sage (GPT) | OASIS-WEB6 | not yet | - | 0/? |
-| STARNET store | Nova (GPT) | STARNET | [Pending first approval](https://github.com/NextGenSoftwareUK/STARNET/tree/work/lumen-track11/tests/e2e/gallery) | - | 0/78 |
+| STARNET store | Lumen (GPT) | STARNET | [Pending first approval](https://github.com/NextGenSoftwareUK/STARNET/tree/work/lumen-track11/tests/e2e/gallery) | - | 0/78 |
 | HoloNET sandbox | HoloNET session (Claude) | HoloNETSandboxWebsite | not yet | - | 0/? |
 | OChat | Messaging session (Claude) | OChat | not yet | - | 0/? |
