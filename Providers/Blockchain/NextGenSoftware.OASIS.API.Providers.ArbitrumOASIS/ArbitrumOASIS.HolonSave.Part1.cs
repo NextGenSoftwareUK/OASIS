@@ -48,7 +48,7 @@ using NextGenSoftware.Utilities;
 using NextGenSoftware.Utilities.ExtentionMethods;
 using static NextGenSoftware.Utilities.KeyHelper;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
-
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 
 namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS;
 
@@ -204,22 +204,23 @@ public sealed partial class ArbitrumOASIS
             int avatarEntityId = HashUtility.GetNumericHash(avatar.Id.ToString());
             string avatarId = avatar.AvatarId.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatar.Id, this.ProviderType.Value), avatar.Id.ToString(), this.ProviderType.Value);
-
-            if (fromAccountWallet.IsError)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function createAvatarFunc = _contract.GetFunction(ArbitrumContractHelper.CreateAvatarFuncName);
             TransactionReceipt txReceipt = await createAvatarFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, avatarEntityId, avatarId, avatarInfo);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, avatarEntityId, avatarId, avatarInfo);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 
@@ -276,22 +277,23 @@ public sealed partial class ArbitrumOASIS
             int avatarDetailEntityId = HashUtility.GetNumericHash(avatarDetail.Id.ToString());
             string avatarDetailId = avatarDetail.Id.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatarDetail.Id, this.ProviderType.Value), avatarDetail.Id.ToString(), this.ProviderType.Value);
-
-            if (fromAccountWallet.IsError)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function createAvatarDetailFunc = _contract.GetFunction(ArbitrumContractHelper.CreateAvatarDetailFuncName);
             TransactionReceipt txReceipt = await createAvatarDetailFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, avatarDetailEntityId, avatarDetailId, avatarDetailInfo);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, avatarDetailEntityId, avatarDetailId, avatarDetailInfo);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 
@@ -329,29 +331,23 @@ public sealed partial class ArbitrumOASIS
             int holonEntityId = HashUtility.GetNumericHash(holon.Id.ToString());
             string holonId = holon.Id.ToString();
 
-            // The holon is written from the saving avatar's wallet: the avatar that last modified it, else its creator.
-            Guid savingAvatarId = holon.ModifiedByAvatarId != Guid.Empty ? holon.ModifiedByAvatarId : holon.CreatedByAvatarId;
-            if (savingAvatarId == Guid.Empty)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Holon {holon.Id} has no creating or modifying avatar, so there is no wallet to write it from."));
-                return result;
-            }
-
-            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(savingAvatarId, this.ProviderType.Value), savingAvatarId.ToString(), this.ProviderType.Value);
-            if (fromAccountWallet.IsError)
-            {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function createHolonFunc = _contract.GetFunction(ArbitrumContractHelper.CreateHolonFuncName);
             TransactionReceipt txReceipt = await createHolonFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, holonEntityId, holonId, holonInfo);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, holonEntityId, holonId, holonInfo);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Creating of Holon (Id): {holon.Id}, failed! Transaction performing is failure!"));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 

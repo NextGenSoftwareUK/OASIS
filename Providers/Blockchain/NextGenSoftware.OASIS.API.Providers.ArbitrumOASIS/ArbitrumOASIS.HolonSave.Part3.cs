@@ -145,75 +145,11 @@ public sealed partial class ArbitrumOASIS
     public OASISResult<IWeb3NFTTransactionResponse> MintNFT(IMintWeb3NFTRequest transation)
         => MintNFTAsync(transation).Result;
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest transaction)
-    {
-        OASISResult<IWeb3NFTTransactionResponse> result = new();
-        string errorMessage = "Error in MintNFTAsync method in ArbitrumOASIS while minting nft. Reason: ";
-
-        try
-        {
-            if (_contract == null || _oasisAccount == null)
-                throw new InvalidOperationException("ArbitrumOASIS is not activated; ActivateProvider must succeed before minting.");
-
-            Function mintFunction = _contract.GetFunction(ArbitrumContractHelper.MintFuncName);
-
-            HexBigInteger gasEstimate = await mintFunction.EstimateGasAsync(
-                from: _oasisAccount.Address,
-                //from: transaction.MintWalletAddress,
-                gas: null,
-                value: null,
-                //transaction.MintWalletAddress,
-                _oasisAccount.Address,
-                transaction.JSONMetaDataURL
-            );
-            HexBigInteger gasPrice = await _web3Client.Eth.GasPrice.SendRequestAsync();
-
-            TransactionReceipt txReceipt = await mintFunction.SendTransactionAndWaitForReceiptAsync(
-                _oasisAccount.Address,
-                //transaction.MintWalletAddress,
-                gas: gasEstimate,
-                value: gasPrice,
-                receiptRequestCancellationToken: null,
-                //transaction.MintWalletAddress,
-                _oasisAccount.Address,
-                transaction.JSONMetaDataURL
-            );
-
-            if (txReceipt.HasErrors() is true && txReceipt.Logs.Any())
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
-                return result;
-            }
-
-            IWeb3NFTTransactionResponse response = new Web3NFTTransactionResponse
-            {
-                Web3NFT = new Web3NFT()
-                {
-                    MemoText = transaction.MemoText,
-                    MintTransactionHash = txReceipt.TransactionHash
-                },
-                TransactionResult = txReceipt.TransactionHash
-            };
-
-            result.Result = response;
-            result.IsError = false;
-            result.IsSaved = true;
-        }
-        catch (RpcResponseException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.RpcError.Message), ex);
-        }
-        catch (SmartContractCustomErrorRevertException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.ExceptionEncodedData), ex);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-
-        return result;
-    }
+    // The storage contract's mint is onlyOwner, so only the configured account could sign it, and the configured key
+    // never mints on an avatar's behalf. A mint signed by the minting avatar's own key cannot be made on this contract,
+    // so it is refused before anything is read or submitted.
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest transaction)
+        => Task.FromResult(EvmOwnerSignedOperations.NftMintUnsupported<IWeb3NFTTransactionResponse>("ArbitrumOASIS"));
 
     public OASISResult<IWeb3NFTTransactionResponse> BurnNFT(IBurnWeb3NFTRequest request)
     {

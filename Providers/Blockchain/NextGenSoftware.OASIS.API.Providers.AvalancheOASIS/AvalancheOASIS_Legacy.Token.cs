@@ -58,68 +58,23 @@ public sealed partial class AvalancheOASIS_Legacy
         return SendTokenAsync(request).Result;
     }
 
+    /// <summary>Transfers exactly <c>Amount</c> of <c>FromTokenAddress</c> (scaled by the token's decimals) from
+    /// <c>FromWalletAddress</c> to <c>ToWalletAddress</c>, signed for this chain by the owner's key
+    /// (<c>OwnerPrivateKey</c> or <c>FromWalletPrivateKey</c>). The key's address must equal <c>FromWalletAddress</c>,
+    /// and a reverted transfer is an error.</summary>
     public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
     {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
+        string errorMessage = "Error in SendTokenAsync method in AvalancheOASIS. Reason: ";
         try
         {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Avalanche provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.FromTokenAddress) || 
-                string.IsNullOrWhiteSpace(request.ToWalletAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and to wallet address are required");
-                return result;
-            }
-
-            // Get private key from request
-            string privateKey = null;
-            if (!string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-                privateKey = request.OwnerPrivateKey;
-            else if (request is SendWeb3TokenRequest sendRequest && !string.IsNullOrWhiteSpace(sendRequest.FromWalletPrivateKey))
-                privateKey = sendRequest.FromWalletPrivateKey;
-            
-            if (string.IsNullOrWhiteSpace(privateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Private key is required (OwnerPrivateKey or FromWalletPrivateKey)");
-                return result;
-            }
-
-            var senderAccount = new Account(privateKey, _chainId);
-            var web3Client = new Web3(senderAccount, _hostURI);
-
-            // ERC20 transfer ABI
-            var erc20Abi = "[{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"}]";
-            var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.FromTokenAddress);
-            var decimalsFunction = erc20Contract.GetFunction("decimals");
-            var decimals = await decimalsFunction.CallAsync<byte>();
-            var multiplier = BigInteger.Pow(10, decimals);
-            var amountBigInt = new BigInteger(request.Amount * (decimal)multiplier);
-            var transferFunction = erc20Contract.GetFunction("transfer");
-            var receipt = await transferFunction.SendTransactionAndWaitForReceiptAsync(
-                senderAccount.Address, 
-                _gasLimit, 
-                null, 
-                null, 
-                request.ToWalletAddress, 
-                amountBigInt);
-
-            result.Result = new TransactionResponse
-            {
-                TransactionResult = receipt.TransactionHash
-            };
-            result.IsError = false;
-            result.Message = "Token sent successfully on Avalanche";
+            return await EvmOwnerSignedOperations.TransferErc20Async(request, _chainId, () => IsProviderActivated && _web3Client != null, SignerClient, _gasLimit, errorMessage);
         }
         catch (Exception ex)
         {
-            OASISErrorHandling.HandleError(ref result, $"Error sending token on Avalanche: {ex.Message}", ex);
+            var result = new OASISResult<ITransactionResponse>();
+            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+            return result;
         }
-        return result;
     }
 
     public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)

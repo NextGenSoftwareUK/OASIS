@@ -62,11 +62,10 @@ public sealed partial class AvalancheOASIS_Legacy
     public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
         => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, "AVAX");
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-        => await SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
-            await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(fromAvatarUsername, false, true, false, Core.Enums.ProviderType.AvalancheOASIS),
-            WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, Core.Enums.ProviderType.AvalancheOASIS), toAvatarUsername, Core.Enums.ProviderType.AvalancheOASIS),
-            fromAvatarUsername);
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletByUsernameAsync(fromAvatarUsername, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, Chain), toAvatarUsername, Chain));
 
     private async Task<OASISResult<ITransactionResponse>> SendAvalancheTransaction(string senderAccountPrivateKey, string receiverAccountAddress, decimal amount)
     {
@@ -162,72 +161,11 @@ public sealed partial class AvalancheOASIS_Legacy
     public OASISResult<IWeb3NFTTransactionResponse> MintNFT(IMintWeb3NFTRequest transation)
         => MintNFTAsync(transation).Result;
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest transaction)
-    {
-        OASISResult<IWeb3NFTTransactionResponse> result = new();
-        string errorMessage = "Error in MintNFTAsync method in AvalancheOASIS while minting nft. Reason: ";
-
-        try
-        {
-            Function mintFunction = _contract.GetFunction(AvalancheContractHelper.MintFuncName);
-
-            HexBigInteger gasEstimate = await mintFunction.EstimateGasAsync(
-                from: _oasisAccount.Address,
-                //from: transaction.MintWalletAddress,
-                gas: null,
-                value: null,
-                //transaction.MintWalletAddress,
-                _oasisAccount.Address,
-                transaction.JSONMetaDataURL
-            );
-            HexBigInteger gasPrice = await _web3Client.Eth.GasPrice.SendRequestAsync();
-
-            TransactionReceipt txReceipt = await mintFunction.SendTransactionAndWaitForReceiptAsync(
-                _oasisAccount.Address,
-                //transaction.MintWalletAddress,
-                gas: gasEstimate,
-                value: gasPrice,
-                receiptRequestCancellationToken: null,
-                //transaction.MintWalletAddress,
-                _oasisAccount.Address,
-                transaction.JSONMetaDataURL
-            );
-
-            if (txReceipt.HasErrors() is true && txReceipt.Logs.Any())
-            {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
-                return result;
-            }
-
-            IWeb3NFTTransactionResponse response = new Web3NFTTransactionResponse
-            {
-                Web3NFT = new Web3NFT()
-                {
-                    MemoText = transaction.MemoText,
-                    MintTransactionHash = txReceipt.TransactionHash
-                },
-                TransactionResult = txReceipt.TransactionHash
-            };
-
-            result.Result = response;
-            result.IsError = false;
-            result.IsSaved = true;
-        }
-        catch (RpcResponseException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.RpcError.Message), ex);
-        }
-        catch (SmartContractCustomErrorRevertException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.ExceptionEncodedData), ex);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-
-        return result;
-    }
+    // The NFT contract's mint is owner-only (Ownable), so only the configured account could sign it, and the configured
+    // key never mints on an avatar's behalf. A mint signed by the minting avatar's own key cannot be made on this
+    // contract, so it is refused before anything is read or submitted.
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest transaction)
+        => Task.FromResult(EvmOwnerSignedOperations.NftMintUnsupported<IWeb3NFTTransactionResponse>("AvalancheOASIS"));
 
     public OASISResult<IWeb3NFT> LoadOnChainNFTData(string nftTokenAddress)
     {

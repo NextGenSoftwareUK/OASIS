@@ -48,7 +48,7 @@ using NextGenSoftware.Utilities;
 using NextGenSoftware.Utilities.ExtentionMethods;
 using static NextGenSoftware.Utilities.KeyHelper;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
-
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 
 namespace NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS;
 
@@ -75,26 +75,10 @@ public sealed partial class ArbitrumOASIS
         return SendTransactionByDefaultWalletAsync(fromAvatarId, toAvatarId, amount).Result;
     }
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in ArbitrumOASIS sending transaction. Reason: ";
-
-        // The sender's key signs the transaction, so it is loaded decrypted (the wallet holds only ciphertext).
-        // Only the authenticated caller's own Arbitrum wallet may sign.
-        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = WalletManager.RequireCallerSigningWallet(fromAvatarId, WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.ArbitrumOASIS, showPrivateKeys: true), fromAvatarId.ToString(), Core.Enums.ProviderType.ArbitrumOASIS), Core.Enums.ProviderType.ArbitrumOASIS);
-        if (senderAvatarPrivateKeysResult.IsError)
-            return SendRefused(errorMessage, senderAvatarPrivateKeysResult);
-
-        OASISResult<IProviderWallet> receiverAvatarAddressesResult = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.ArbitrumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.ArbitrumOASIS);
-        if (receiverAvatarAddressesResult.IsError)
-            return SendRefused(errorMessage, receiverAvatarAddressesResult);
-
-        result = await SendArbitrumTransaction(senderAvatarPrivateKeysResult.Result.PrivateKey, receiverAvatarAddressesResult.Result.WalletAddress, amount);
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByDefaultWalletAsync", null, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletAsync(fromAvatarId, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Chain), toAvatarId.ToString(), Chain));
 
     public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount)
         => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount).Result;
@@ -105,11 +89,10 @@ public sealed partial class ArbitrumOASIS
     public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
         => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, null);
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-        => await SendFromCallerDefaultWalletAsync("SendTransactionByEmailAsync", token, amount,
-            await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(fromAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS, showPrivateKeys: true),
-            WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS), toAvatarEmail, Core.Enums.ProviderType.ArbitrumOASIS),
-            fromAvatarEmail);
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByEmailAsync", token, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletByEmailAsync(fromAvatarEmail, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Chain), toAvatarEmail, Chain));
 
     public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount)
         => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount).Result;
@@ -120,11 +103,10 @@ public sealed partial class ArbitrumOASIS
     public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
         => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, null);
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
-        => await SendFromCallerDefaultWalletAsync("SendTransactionByIdAsync", token, amount,
-            await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.ArbitrumOASIS, showPrivateKeys: true),
-            WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.ArbitrumOASIS), toAvatarId.ToString(), Core.Enums.ProviderType.ArbitrumOASIS),
-            fromAvatarId.ToString());
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByIdAsync", token, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletAsync(fromAvatarId, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Chain), toAvatarId.ToString(), Chain));
 
     public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount)
         => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount).Result;
@@ -135,16 +117,18 @@ public sealed partial class ArbitrumOASIS
     public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
         => SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, null);
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-        => await SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
-            await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(fromAvatarUsername, false, true, false, Core.Enums.ProviderType.ArbitrumOASIS),
-            WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, Core.Enums.ProviderType.ArbitrumOASIS), toAvatarUsername, Core.Enums.ProviderType.ArbitrumOASIS),
-            fromAvatarUsername);
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByUsernameAsync", token, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletByUsernameAsync(fromAvatarUsername, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByUsernameAsync(toAvatarUsername, false, false, false, Chain), toAvatarUsername, Chain));
 
-    // A send by avatar is signed with the sender's own decrypted default Arbitrum wallet, and only when the sender is
-    // the authenticated caller. These sends move native ETH; another token is refused rather than sent as ETH.
+    private const Core.Enums.ProviderType Chain = Core.Enums.ProviderType.ArbitrumOASIS;
+
+    // A send by avatar is signed with the sender's own decrypted default Arbitrum wallet. The caller check runs before
+    // anything is loaded: no wallet is decrypted unless the sender is the authenticated caller. These sends move native
+    // ETH; another token is refused rather than sent as ETH.
     private async Task<OASISResult<ITransactionResponse>> SendFromCallerDefaultWalletAsync(string operation, string token, decimal amount,
-        OASISResult<IProviderWallet> senderLookup, OASISResult<IProviderWallet> receiver, string sender)
+        Func<Task<OASISResult<IProviderWallet>>> loadSender, Func<Task<OASISResult<IProviderWallet>>> loadReceiver)
     {
         string errorMessage = $"Error in {operation} method in ArbitrumOASIS. Reason: ";
         if (!string.IsNullOrWhiteSpace(token) && !string.Equals(token, "ETH", StringComparison.OrdinalIgnoreCase))
@@ -155,11 +139,10 @@ public sealed partial class ArbitrumOASIS
             return refused;
         }
 
-        var senderWallet = WalletManager.RequireDefaultWallet(senderLookup, sender, Core.Enums.ProviderType.ArbitrumOASIS);
-        if (!senderWallet.IsError)
-            senderWallet = WalletManager.RequireCallerSigningWallet(senderWallet.Result.AvatarId, senderWallet, Core.Enums.ProviderType.ArbitrumOASIS);
+        var senderWallet = await loadSender();
         if (senderWallet.IsError)
             return SendRefused(errorMessage, senderWallet);
+        var receiver = await loadReceiver();
         if (receiver.IsError)
             return SendRefused(errorMessage, receiver);
 

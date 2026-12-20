@@ -46,7 +46,7 @@ using System.Text;
 
 
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
-
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 namespace NextGenSoftware.OASIS.API.Providers.AvalancheOASIS;
 
 public sealed partial class AvalancheOASIS_Legacy
@@ -380,21 +380,23 @@ public sealed partial class AvalancheOASIS_Legacy
 
             int holonEntityId = HashUtility.GetNumericHash(id.ToString());
 
-            OASISResult<IProviderWallet> fromAccountWallet = WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(id, this.ProviderType.Value), id.ToString(), this.ProviderType.Value);
-            if (fromAccountWallet.IsError)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function deleteHolonFunc = _contract.GetFunction(AvalancheContractHelper.DeleteHolonFuncName);
             TransactionReceipt txReceipt = await deleteHolonFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, holonEntityId);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, holonEntityId);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 
