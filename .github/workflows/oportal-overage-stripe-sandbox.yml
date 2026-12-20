@@ -2,6 +2,13 @@ name: OPORTAL isolated Stripe Sandbox overage fixture
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - work/mike-oportal-overage-fixture
+    paths:
+      - .github/workflows/oportal-overage-stripe-sandbox.yml
+      - Scripts/TestHosts/provision-isolated-overage-stripe-fixture.mjs
+      - ONODE/**/Subscription/**
 
 permissions:
   contents: read
