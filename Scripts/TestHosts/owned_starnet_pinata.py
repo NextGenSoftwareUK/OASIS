@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import time
+from uuid import uuid4
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -26,6 +27,7 @@ class OwnedStarnetPinata:
                 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
             raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
         self.marker = 'starnet-' + run_marker + '-' + secrets.token_hex(12)
+        self.title_ids = {kind: str(uuid4()) for kind in ('NFT', 'GeoNFT')}
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
         self.baseline = set()
         self.unpinned = 0
@@ -71,15 +73,12 @@ class OwnedStarnetPinata:
             value = json.loads(payload)
         except (UnicodeDecodeError, json.JSONDecodeError):
             return False
-        if self.marker not in json.dumps(value, separators=(',', ':')):
-            return False
-        # Still remove malformed content carrying the unique run marker, but
-        # never credit it as a verified NFT or GeoNFT.
         if not isinstance(value, dict) or value.get('description') != 'Owned STARNET mint verification ' + self.marker:
-            return 'invalid'
-        match = re.fullmatch(r'Track 11 private (NFT|GeoNFT) [0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}',
-                             str(value.get('title', '')))
-        return match.group(1) if match else 'invalid'
+            return False
+        for kind, title_id in self.title_ids.items():
+            if value.get('title') == f'Track 11 private {kind} {title_id}':
+                return kind
+        return False
 
     def __enter__(self):
         authentication = self.api('/data/testAuthentication')
@@ -127,10 +126,14 @@ class OwnedStarnetPinata:
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
-            self.remaining = len(owned.keys() & self.pinned())
+            try:
+                self.remaining = len(owned.keys() & self.pinned())
+            except (HTTPError, URLError, OSError, RuntimeError, ValueError):
+                self.remaining = None
+                continue
             if not self.remaining:
                 break
-        if not inventory_ok or self.remaining or self.unverified:
+        if not inventory_ok or self.remaining != 0 or self.unverified:
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal.')
 
     def proof(self):
