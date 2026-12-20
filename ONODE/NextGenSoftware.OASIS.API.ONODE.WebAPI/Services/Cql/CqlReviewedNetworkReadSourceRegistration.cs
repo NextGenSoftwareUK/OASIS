@@ -505,6 +505,33 @@ public static class CqlReviewedNetworkReadSourceRegistration
                     provider.GetRequiredKeyedService<System.Net.Http.HttpClient>(appwriteClientKey), appwriteReader, appwriteProbe)));
         }
 
+        if (configuration["CQL_INFURA_ETHEREUM_CATALOGUE_OWNER"] is string infuraOwner)
+        {
+            if (!sandboxEnabled || !Guid.TryParseExact(infuraOwner, "D", out var owner) || owner == Guid.Empty)
+                throw new InvalidOperationException("Infura Ethereum metadata requires sandbox mode and a projection owner.");
+            var project = configuration["CQL_INFURA_API_KEY"]
+                ?? throw new InvalidOperationException("An Infura project ID is required for the reviewed Ethereum catalogue.");
+            var projectSecret = configuration["CQL_INFURA_API_SECRET"];
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                new InfuraEthereumFinalizedBlockQuerySource(owner, project, projectSecret)));
+        }
+
+        if (configuration["CQL_ZKSYNC_OS_VALIDATORS_JSON"] is string ssoValidators)
+        {
+            if (!sandboxEnabled || configuration["CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON"] != null)
+                throw new InvalidOperationException("Select only one reviewed ZKsync SSO source in sandbox mode.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.ZkSyncOs(ssoValidators)));
+        }
+
+        if (configuration["CQL_ORION_SETTLEMENTS_JSON"] is string orionSettlements)
+        {
+            if (!sandboxEnabled)
+                throw new InvalidOperationException("Reviewed Orion settlement metadata requires sandbox mode.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.OrionSettlements(orionSettlements)));
+        }
+
         if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
         {
             if (!sandboxEnabled || !Guid.TryParseExact(aztecOwner, "D", out var owner) || owner == Guid.Empty)

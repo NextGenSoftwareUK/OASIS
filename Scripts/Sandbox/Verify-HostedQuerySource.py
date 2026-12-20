@@ -32,7 +32,7 @@ REVIEWED_EXACT_KEY_PROVIDERS = (
     "MeilisearchOASIS", "SolrOASIS", "ElasticsearchOASIS", "OpenSearchOASIS",
     "ArcadeDBOASIS", "SurrealDBOASIS", "QdrantOASIS", "RedisOASIS", "ValKeyOASIS",
     "DynamoDBOASIS", "TypesenseOASIS", "MinIOOASIS", "PocketBaseOASIS", "SupabaseOASIS", "FirebaseOASIS",
-    "WeaviateOASIS", "TigrisOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS", "CockroachDBOASIS", "TimescaleDBOASIS", "CassandraOASIS", "RavenDBOASIS", "ScyllaDBOASIS", "LitestreamOASIS", "PineconeOASIS", "LanceDBOASIS", "NeonOASIS", "AlgoliaOASIS", "NileOASIS", "NetlifyBlobsOASIS", "FastlyOASIS", "DaprOASIS", "CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "ENSOffchainOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "CloudinaryOASIS", "PgVectorOASIS", "ProofOfHumanityOASIS", "OracleObjectStorageOASIS", "SafeOASIS", "DruidOASIS", "PinotOASIS", "TemporalOASIS", "DiscordOASIS", "LivepeerOASIS", "TenderlyOASIS", "QuickNodeOASIS", "InfuraOASIS", "PinataOASIS", "PushProtocolOASIS", "LayerZeroOASIS",
+    "WeaviateOASIS", "TigrisOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS", "CockroachDBOASIS", "TimescaleDBOASIS", "CassandraOASIS", "RavenDBOASIS", "ScyllaDBOASIS", "LitestreamOASIS", "PineconeOASIS", "LanceDBOASIS", "NeonOASIS", "AlgoliaOASIS", "NileOASIS", "NetlifyBlobsOASIS", "FastlyOASIS", "DaprOASIS", "CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "ENSOffchainOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "ZillizOASIS", "CloudinaryOASIS", "PgVectorOASIS", "ProofOfHumanityOASIS", "OracleObjectStorageOASIS", "SafeOASIS", "DruidOASIS", "PinotOASIS", "TemporalOASIS", "DiscordOASIS", "LivepeerOASIS", "TenderlyOASIS", "QuickNodeOASIS", "InfuraOASIS", "PinataOASIS", "PushProtocolOASIS", "LayerZeroOASIS",
     "WorldIDOASIS", "ReclaimProtocolOASIS", "DecentralandOASIS", "TheGraphOASIS", "SubqueryOASIS", "SelfProtocolOASIS", "HolonymOASIS", "CivicOASIS", "MapLibreOASIS", "GOMapOASIS", "TheSandboxOASIS", "PolygonIDOASIS", "SEEDSOASIS", "IntelOpenVINOOASIS", "WakuOASIS", "DuckDBOASIS", "NATSJetStreamOASIS", "TRONOASIS",
 )
 FIXED_PUBLIC_CATALOGUES = {
@@ -644,6 +644,19 @@ def reviewed_sign_public_source(path):
             "sourceBinding": {"CQL_SIGN_PUBLIC_SOURCE_JSON": json.dumps(source, separators=(",", ":"))}}
 
 
+def require_nile_reader(settings):
+    connection = settings.get("CQL_NILE_QUERY_CONNECTION_STRING")
+    if (not isinstance(connection, str) or not 1 <= len(connection) <= 8192
+            or not connection.strip() or any(ord(character) < 32 or ord(character) == 127 for character in connection)):
+        raise ValueError("A protected Nile reader connection string is required.")
+
+
+def require_zilliz_reader(settings):
+    token = settings.get("CQL_ZILLIZ_QUERY_READER_TOKEN")
+    if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9._~-]{1,4096}", token):
+        raise ValueError("A valid protected Zilliz source token is required.")
+
+
 def reviewed_exact_key_source(provider, path):
     if provider == "TRONOASIS":
         return reviewed_tron_header_source(path)
@@ -1233,6 +1246,9 @@ def main():
         parser.error("This provider requires protected settings for read-only public readiness.")
     if options.provider in ("SignProtocolOASIS", "EASOASIS", "FlowOASIS", "RoninOASIS", "ImmutableZkEVMOASIS") and options.public_readiness_settings is None:
         parser.error("These public providers require protected settings and an acknowledged visitor for read-only readiness.")
+    if (options.provider == "ZillizOASIS" and options.read_only_readiness
+            and options.public_readiness_settings is None):
+        parser.error("Zilliz requires protected settings for read-only public readiness.")
     public_review = None
     if options.public_readiness_settings is not None:
         try:
@@ -1248,10 +1264,19 @@ def main():
             parser.error("The protected settings snapshot must contain all four reviewed provider presets.")
         if options.provider in (*REDIS_FAMILY_PROVIDERS, "SignProtocolOASIS", "EASOASIS", "FlowOASIS",
                                 "RoninOASIS", "ImmutableZkEVMOASIS", "SupabaseOASIS", "SQLServerDBOASIS",
-                                "ElasticsearchOASIS", "OpenSearchOASIS", "PgVectorOASIS"):
+                                "ElasticsearchOASIS", "OpenSearchOASIS", "PgVectorOASIS", "NileOASIS", "ZillizOASIS"):
             binding = reviewed_source.get("sourceBinding", {})
             if any(settings.get(key) != value for key, value in binding.items()):
                 parser.error("The protected source settings must match the reviewed catalogue.")
+            reader_check = {
+                "NileOASIS": require_nile_reader,
+                "ZillizOASIS": require_zilliz_reader,
+            }.get(options.provider)
+            if reader_check is not None:
+                try:
+                    reader_check(settings)
+                except ValueError as error:
+                    parser.error(str(error))
             if options.provider == "SQLServerDBOASIS":
                 connection = settings.get("CQL_SQLSERVER_QUERY_CONNECTION_STRING")
                 if (not isinstance(connection, str)
