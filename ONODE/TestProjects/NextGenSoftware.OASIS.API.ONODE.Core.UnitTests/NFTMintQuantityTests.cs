@@ -66,6 +66,29 @@ public sealed class NFTMintQuantityTests
         Assert.Contains("ERC-1155 mint requires an explicit compatible collection contract", result.Message);
     }
 
+    [Theory]
+    [InlineData(ProviderType.SolanaOASIS, NFTStandardType.SPL, "abcdefghijklmnopqrstuvwxyz1234567", "Metaplex names and symbols")]
+    [InlineData(ProviderType.HashgraphOASIS, NFTStandardType.HederaHTS, "Owned NFT", "native NFT collection token ID")]
+    [InlineData(ProviderType.TRONOASIS, NFTStandardType.TRC721, "Owned NFT", "explicit uint256 token ID")]
+    [InlineData(ProviderType.TRONOASIS, NFTStandardType.ERC721, "Owned NFT", "requires the native TRC721")]
+    public async Task InvalidNativeMintFailsBeforeProviderAccess(ProviderType provider, NFTStandardType standard, string title, string error)
+    {
+        var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), new NextGenSoftware.OASIS.API.DNA.OASISDNA());
+        var request = new MintWeb4NFTRequest
+        {
+            Title = title,
+            NumberToMint = 1,
+            MintedByAvatarId = Guid.NewGuid(),
+            OnChainProvider = new EnumValue<ProviderType>(provider),
+            OffChainProvider = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS),
+            NFTStandardType = new EnumValue<NFTStandardType>(standard),
+            NFTOffChainMetaType = new EnumValue<NFTOffChainMetaType>(NFTOffChainMetaType.OASIS)
+        };
+        var result = await manager.MintNftAsync(request);
+        Assert.True(result.IsError);
+        Assert.Contains(error, result.Message);
+    }
+
     [Fact]
     public async Task InvalidFirstEntryStopsBeforeChangingOrProcessingLaterEntry()
     {
