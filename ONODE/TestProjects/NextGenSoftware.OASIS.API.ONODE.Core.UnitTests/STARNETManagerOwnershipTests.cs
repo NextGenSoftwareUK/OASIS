@@ -165,6 +165,46 @@ public sealed class STARNETManagerOwnershipTests
         records.Result.Single(record => record.Id == inactive.Id).IsActive.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("Libraries", DependencyType.Library)]
+    [InlineData("Templates", DependencyType.Template)]
+    [InlineData("OAPPs", DependencyType.OAPP)]
+    [InlineData("Zomes", DependencyType.Zome)]
+    [InlineData("Holons", DependencyType.Holon)]
+    [InlineData("NFTs", DependencyType.NFT)]
+    [InlineData("GeoNFTs", DependencyType.GeoNFT)]
+    [InlineData("Quests", DependencyType.Quest)]
+    [InlineData("InventoryItems", DependencyType.InventoryItem)]
+    public async Task DependencyReferenceRoundTripsTheExactIdentity(string listName, DependencyType dependencyType)
+    {
+        using var world = new World();
+        var record = world.SeedStarHolon(AvatarA, "Owned dependent holon");
+        var referenceId = Guid.NewGuid();
+        var manager = world.ManagerFor(AvatarA);
+        const string name = "Published dependency";
+        const string version = "1.2.3";
+
+        var added = await manager.SetDependencyReferenceAsync(AvatarA, record.Id, listName, referenceId, name, version, false);
+        added.IsError.Should().BeFalse(added.Message);
+        var read = await manager.LoadAsync(AvatarA, record.Id);
+        read.IsError.Should().BeFalse(read.Message);
+        var list = (IEnumerable<STARNETDependency>)read.Result.STARNETDNA.Dependencies.GetType().GetProperty(listName)!.GetValue(read.Result.STARNETDNA.Dependencies)!;
+        list.Should().ContainSingle();
+        var dependency = list.Single();
+        dependency.STARNETHolonId.Should().Be(referenceId);
+        dependency.HolonId.Should().Be(referenceId);
+        dependency.Type.Should().Be(dependencyType);
+        dependency.Name.Should().Be(name);
+        dependency.Version.Should().Be(version);
+
+        var removed = await manager.SetDependencyReferenceAsync(AvatarA, record.Id, listName, referenceId, name, version, true);
+        removed.IsError.Should().BeFalse(removed.Message);
+        var after = await manager.LoadAsync(AvatarA, record.Id);
+        after.IsError.Should().BeFalse(after.Message);
+        var remaining = (IEnumerable<STARNETDependency>)after.Result.STARNETDNA.Dependencies.GetType().GetProperty(listName)!.GetValue(after.Result.STARNETDNA.Dependencies)!;
+        remaining.Should().BeEmpty();
+    }
+
     // ---- delete ----------------------------------------------------------------------------------------------
 
     [Fact]
