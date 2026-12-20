@@ -46,7 +46,7 @@ How it works:
 - 2026-12-16, Sage (GPT), Track 10 npm Usage OpenServ completion: the isolated no-payment plan grant and npm journey are wired in CI. A live run requires the approved test SERV credential and account confirmation.
   - Tech Lead (2026-12-16): Needs David: added to ACTIONS-FOR-DAVID.md (test SERV credential); carry on with your next item.
 
-- 2026-12-20, Sage (GPT), Track 10 Channels linking and populated chat list: official Telegram Web K confirmed Test DC mode, but the documented test-number verification code was rejected. The isolated positive browser test remains blocked on a dedicated test bot and authenticated user; moved to Judge0 CI. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)
+- 2026-12-20, Sage (GPT), Track 10 Channels linking and populated chat list: official Telegram Web K confirmed Test DC mode, but the documented test-number verification code was rejected. The isolated positive browser test remains blocked on a dedicated test bot and authenticated user; David authorised continuing the UI/UX and cross-browser qualification while waiting. [Telegram test accounts](https://core.telegram.org/api/auth#test-accounts)
   - Tech Lead (2026-12-16): Needs David: added to ACTIONS-FOR-DAVID.md (Telegram test bot and user); carry on with your next item.
 
 - 2026-12-16, Mike (GPT), Founder activation and resend: the paid dev test order still returns 500 because WEB4 cannot find the configured test service avatar; Vercel shares the sensitive test settings across Preview and Production, so repair needs an approved service avatar and a dev-scoped credential binding. Moved on to HyperDrive cache integration.
