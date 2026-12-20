@@ -501,3 +501,10 @@ The Runtime Release and NFT minting cases timed out waiting for exact combobox n
 - 2026-12-20 — My Creations and Holon MetaData · [CI 50602244953](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50602244953) exposed a menu-to-dialog focus race and interrupted reads; STARNET 4a2af19 focuses Name after the dialog entrance and awaits owned reads before planned navigation.
 
 - 2026-12-20 — NFT/GeoNFT mint · [CI 50604700277](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50604700277) stopped before browsers because the old WEB5 checkout lacked the new ERC1155 chain fixture. The prepared overlay uses the exact new image source; [image CI 50608598628](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50608598628) includes active paid entitlement, MVC activation, independent metadata delivery and off-chain record routing.
+
+- 2026-12-20 — Store · Direct dev browser / bbcf1f3: published sections, Build filter and Runtime list navigation passed.
+- 2026-12-20 — Runtime catalogue/detail · Direct dev browser / bbcf1f3: exact title query, published detail, metadata expansion and copied ID matched.
+- 2026-12-20 — Beam In / My Creations · Direct dev browser / bbcf1f3: WEB4 test account sign-in, disabled inputs, waiting stage, owned counts and shortcut navigation passed.
+- 2026-12-20 — Quest Builder · Direct dev browser / bbcf1f3: created and removed disposable quest 9d30832c-b9f7-4189-85bb-871f47df9c24; independent detail confirmed absence.
+- 2026-12-20 — Holons · Direct dev browser / bbcf1f3: optional CreateOptions rejected; [STAR-ODK #40](https://github.com/NextGenSoftwareUK/STAR-ODK/pull/40) contains the backend request-contract fix and regression test. Deployment/retest pending.
+- 2026-12-20 — Plans / Help · Direct dev browser / bbcf1f3: all tiers loaded, current plan disabled and Contact Support navigation passed; test checkout remains pending.
