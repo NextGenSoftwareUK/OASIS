@@ -23,10 +23,14 @@ internal sealed class UnlockCallerRig : IDisposable
     internal readonly Dictionary<Guid, Dictionary<ProviderType, List<IProviderWallet>>> Wallets = new();
     internal readonly Mock<IOASISBlockchainStorageProvider> Chain = new();
     internal readonly List<IUnlockWeb3TokenRequest> Submitted = new();
+    internal readonly List<IMintWeb3TokenRequest> Minted = new();
+    /// <summary>The signing keys each provider call saw, copied while the call ran.</summary>
+    internal readonly List<string[]?> KeysSeen = new();
     internal WalletManager Manager { get; }
     internal ProviderType ChainType { get; }
 
-    internal UnlockCallerRig(ProviderType chainType = ProviderType.HashgraphOASIS, Func<IUnlockWeb3TokenRequest, OASISResult<ITransactionResponse>>? submit = null)
+    internal UnlockCallerRig(ProviderType chainType = ProviderType.HashgraphOASIS, Func<IUnlockWeb3TokenRequest, OASISResult<ITransactionResponse>>? submit = null,
+        Func<IMintWeb3TokenRequest, OASISResult<ITransactionResponse>>? mint = null)
     {
         ChainType = chainType;
         var storage = new Mock<IOASISStorageProvider>();
@@ -44,8 +48,11 @@ internal sealed class UnlockCallerRig : IDisposable
         Chain.As<IOASISIdBoundTokenEscrowProvider>();
         Chain.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(chainType));
         submit ??= _ => new OASISResult<ITransactionResponse>(new TransactionResponse { TransactionResult = "unlock-hash" });
-        Chain.Setup(p => p.UnlockToken(It.IsAny<IUnlockWeb3TokenRequest>())).Returns((IUnlockWeb3TokenRequest r) => { Submitted.Add(r); return submit(r); });
-        Chain.Setup(p => p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>())).Returns((IUnlockWeb3TokenRequest r) => { Submitted.Add(r); return Task.FromResult(submit(r)); });
+        Chain.Setup(p => p.UnlockToken(It.IsAny<IUnlockWeb3TokenRequest>())).Returns((IUnlockWeb3TokenRequest r) => { Submitted.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return submit(r); });
+        Chain.Setup(p => p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>())).Returns((IUnlockWeb3TokenRequest r) => { Submitted.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return Task.FromResult(submit(r)); });
+        mint ??= _ => new OASISResult<ITransactionResponse>(new TransactionResponse { TransactionResult = "mint-hash" });
+        Chain.Setup(p => p.MintToken(It.IsAny<IMintWeb3TokenRequest>())).Returns((IMintWeb3TokenRequest r) => { Minted.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return mint(r); });
+        Chain.Setup(p => p.MintTokenAsync(It.IsAny<IMintWeb3TokenRequest>())).Returns((IMintWeb3TokenRequest r) => { Minted.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return Task.FromResult(mint(r)); });
 
         var dna = new OASISDNA();
         dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
@@ -85,6 +92,7 @@ internal sealed class UnlockCallerRig : IDisposable
 
 // A token unlock is signed with the releasing avatar's own proven keys. WalletManager resolves them for the
 // authenticated caller and passes them in the request; the provider never looks keys up from UnlockedByAvatarId.
+[Collection(ProcessCallerIdentityCollection.Name)]
 public sealed class WalletUnlockCallerKeysTests
 {
     [Theory]
@@ -103,7 +111,10 @@ public sealed class WalletUnlockCallerKeysTests
 
         Assert.False(result.IsError, result.Message);
         var submitted = Assert.Single(rig.Submitted);
-        Assert.Equal(new[] { "caller-proven-key" }, submitted.SigningPrivateKeys);
+        // During the provider call the request carried exactly the caller's proven key...
+        Assert.Equal(new[] { "caller-proven-key" }, Assert.Single(rig.KeysSeen));
+        // ...and once the call returned the keys were cleared from it.
+        Assert.Null(submitted.SigningPrivateKeys);
     }
 
     [Theory]
@@ -165,5 +176,41 @@ public sealed class WalletUnlockCallerKeysTests
         Assert.True(result.IsError);
         Assert.Equal("OWNER_KEY_REQUIRED", result.ErrorCode);
         Assert.Empty(rig.Submitted);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnlockKeysAreDroppedWhenTheProviderReturns(bool asynchronous)
+    {
+        using var rig = new UnlockCallerRig();
+        var caller = Guid.NewGuid();
+        rig.AddWallet(caller, "0.0.1001", "caller-proven-key");
+        UnlockCallerRig.SignIn(caller);
+
+        var result = asynchronous ? await rig.Manager.UnlockTokenAsync(rig.Request(caller)) : rig.Manager.UnlockToken(rig.Request(caller));
+
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(new[] { "caller-proven-key" }, Assert.Single(rig.KeysSeen));
+        Assert.Null(Assert.Single(rig.Submitted).SigningPrivateKeys);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnlockKeysAreDroppedWhenTheProviderThrows(bool asynchronous)
+    {
+        IReadOnlyList<string>? held = null;
+        using var rig = new UnlockCallerRig(submit: r => { held = r.SigningPrivateKeys; throw new InvalidOperationException("chain unavailable"); });
+        var caller = Guid.NewGuid();
+        rig.AddWallet(caller, "0.0.1001", "caller-proven-key");
+        UnlockCallerRig.SignIn(caller);
+
+        var result = asynchronous ? await rig.Manager.UnlockTokenAsync(rig.Request(caller)) : rig.Manager.UnlockToken(rig.Request(caller));
+
+        Assert.True(result.IsError);
+        Assert.Equal(new[] { "caller-proven-key" }, Assert.Single(rig.KeysSeen));
+        Assert.Null(Assert.Single(rig.Submitted).SigningPrivateKeys);
+        Assert.Empty(held!);
     }
 }

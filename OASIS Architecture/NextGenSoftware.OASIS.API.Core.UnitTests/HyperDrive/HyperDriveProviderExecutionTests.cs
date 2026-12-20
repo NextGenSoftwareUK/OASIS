@@ -3691,7 +3691,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         var singletonBefore = ProviderManager.Instance.CurrentStorageProvider;
-        AvatarManager.LoggedInAvatar = avatar;
+        // Keys are read for the request's caller; an API host never uses the process-wide signed-in avatar.
+        var previousCaller = OASISRequestContext.CurrentAvatar;
+        OASISRequestContext.CurrentAvatar = avatar;
         try
         {
             var result = new KeyManager(null, dna, providerManager)
@@ -3704,7 +3706,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         }
         finally
         {
-            AvatarManager.LoggedInAvatar = null;
+            OASISRequestContext.CurrentAvatar = previousCaller;
         }
     }
 
