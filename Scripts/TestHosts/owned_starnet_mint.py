@@ -21,7 +21,7 @@ RPC_PORT = 8081
 TEST_CHAIN_ID = 1337
 
 
-def start_owned_starnet_mint(docker, network, marker, created, directory, root, processes, environment, api_image):
+def start_owned_starnet_mint(docker, network, marker, created, directory, root, processes, environment, api_image, enable_ipfs=True):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The STARNET mint fixture runs only in its owned GitHub Actions job.')
     network_state = json.loads(docker('network', 'inspect', network).stdout)[0]
@@ -126,18 +126,19 @@ def start_owned_starnet_mint(docker, network, marker, created, directory, root, 
         'OASIS_STARTUP_STARNET_MINT_METADATA_SELECTOR': settings['metadataSelector'],
         'OASIS_STARTUP_STARNET_MINT_RECIPIENT': settings['destinationAddress'],
     }
-    try:
-        ipfs = start_owned_metadata_ipfs(docker, network, marker, created, processes, api_image)
-    except (RuntimeError, OSError, subprocess.TimeoutExpired):
-        print('STARNET fixture failed: IPFS; associated browser tests will fail.')
-    else:
-        hyperdrive['EnabledProviders'].append('IPFSOASIS')
-        hyperdrive['LoadBalancingProviders'].append('IPFSOASIS')
-        oasis['StorageProviders']['IPFSOASIS'].update(ConnectionMode='Local', LocalAddress=ipfs['endpoint'],
-            ConnectionString=ipfs['endpoint'], LookUpIPFSAddress='',
-            CatalogueRootPointerPath='/tmp/starnet-ipfs-catalogue-root', EnableCqlCidKeySets=False)
-        environment['OASIS_IPFS_STORAGE_ENCRYPTION_KEY'] = b64encode(secrets.token_bytes(32)).decode('ascii')
-        fixture.update(OASIS_STARTUP_STARNET_MINT_IPFS_RPC=ipfs['bridge'], OASIS_STARTUP_STARNET_MINT_IPFS_PEER=ipfs['peer'])
+    if enable_ipfs:
+        try:
+            ipfs = start_owned_metadata_ipfs(docker, network, marker, created, processes, api_image)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired):
+            print('STARNET fixture failed: IPFS; associated browser tests will fail.')
+        else:
+            hyperdrive['EnabledProviders'].append('IPFSOASIS')
+            hyperdrive['LoadBalancingProviders'].append('IPFSOASIS')
+            oasis['StorageProviders']['IPFSOASIS'].update(ConnectionMode='Local', LocalAddress=ipfs['endpoint'],
+                ConnectionString=ipfs['endpoint'], LookUpIPFSAddress='',
+                CatalogueRootPointerPath='/tmp/starnet-ipfs-catalogue-root', EnableCqlCidKeySets=False)
+            environment['OASIS_IPFS_STORAGE_ENCRYPTION_KEY'] = b64encode(secrets.token_bytes(32)).decode('ascii')
+            fixture.update(OASIS_STARTUP_STARNET_MINT_IPFS_RPC=ipfs['bridge'], OASIS_STARTUP_STARNET_MINT_IPFS_PEER=ipfs['peer'])
     environment['OASIS_DNA_JSON'] = json.dumps(dna, separators=(',', ':'))
     return fixture
 

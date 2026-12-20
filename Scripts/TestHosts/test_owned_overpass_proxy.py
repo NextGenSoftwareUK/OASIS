@@ -112,4 +112,18 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
         self.assertTrue(proxy.proof()['proxyStopped'])
 
 
+    def test_pinata_fixture_relay_is_restricted_to_exact_pinning_api_and_gateway(self):
+        for mode in ({'chromium_push': True}, {'stripe_sandbox': True}, {'resend_test': True}, {'public_providers': ('PinataOASIS',)}):
+            with self.assertRaises(ValueError):
+                OwnedOverpassProxy('127.0.0.1', pinata_test=True, **mode)
+        with OwnedOverpassProxy('127.0.0.1', pinata_test=True) as proxy:
+            self.assertEqual(['api.pinata.cloud:443', 'gateway.pinata.cloud:443'], proxy.proof()['allowedHosts'])
+            proxy.admit('127.0.0.1')
+            for target in ('api.pinata.cloud:80', 'api.stripe.com:443', 'ipfs.io:443'):
+                with socket.create_connection(proxy.server.server_address, timeout=2) as stream:
+                    stream.sendall(f'CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n'.encode())
+                    self.assertIn(b' 403 ', stream.recv(4096).split(b'\r\n')[0])
+            self.assertEqual(0, proxy.proof()['connections'])
+        self.assertTrue(proxy.proof()['proxyStopped'])
+
 if __name__ == '__main__': unittest.main()

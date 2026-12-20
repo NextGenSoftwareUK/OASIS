@@ -100,29 +100,29 @@ try
             var publicKey = Environment.GetEnvironmentVariable("OASIS_STARNET_TRON_MINT_PUBLIC_KEY");
             if (!Regex.IsMatch(owner ?? "", @"^T[1-9A-HJ-NP-Za-km-z]{33}$") ||
                 !Regex.IsMatch(publicKey ?? "", @"^(?:04)?[a-fA-F0-9]{128}$")) throw new InvalidOperationException();
-            var walletManager = WalletManager.Instance;
-            var created = walletManager.CreateWalletWithoutSaving(avatarId, "Owned TRON mint signer", "Private TRE", ProviderType.TRONOASIS,
-                generateKeyPair: false, isDefaultWallet: true);
-            if (created.IsError || created.Result == null) throw new InvalidOperationException();
-            var wallet = created.Result;
-            var security = OASISDNAManager.OASISDNA.OASIS.Security.OASISProviderPrivateKeys;
-            wallet.PrivateKey = PasswordEncryptionHelper.WrapQuantumLayer(Rijndael.Encrypt(tronKey, security.Rijndael256Key, KeySize.Aes256), security);
-            wallet.PublicKey = publicKey;
-            wallet.WalletAddress = owner;
-            var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(avatarId, providerTypeToLoadFrom: ProviderType.MongoDBOASIS);
-            if (wallets.IsError || wallets.Result == null || (wallets.Result.TryGetValue(ProviderType.TRONOASIS, out var existing) && existing.Count != 0))
-                throw new InvalidOperationException();
-            wallets.Result[ProviderType.TRONOASIS] = new List<IProviderWallet> { wallet };
-            var saved = await walletManager.SaveProviderWalletsForAvatarByIdAsync(avatarId, wallets.Result, ProviderType.MongoDBOASIS);
-            if (saved.IsError || !saved.Result) throw new InvalidOperationException();
-            var selected = await walletManager.GetAvatarDefaultWalletByIdAsync(avatarId, ProviderType.TRONOASIS);
-            if (selected.IsError || selected.Result == null || !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner)
-                throw new InvalidOperationException();
+            await SeedOwnedNativeWalletAsync(avatarId, ProviderType.TRONOASIS, tronKey, publicKey, owner, "Owned TRON mint signer");
         }
         catch
         {
             // The independent TRON browser cases require the exact wallet and fail if this preparation did not succeed.
             Console.Error.WriteLine("STARNET_TRON_WALLET_FIXTURE_FAILURE");
+        }
+    }
+
+    if (args.Length == 4 && args[3] == "mint" && Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_KEY") is string hederaKey)
+    {
+        try
+        {
+            var owner = Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_OWNER");
+            var publicKey = Environment.GetEnvironmentVariable("OASIS_STARNET_HEDERA_MINT_PUBLIC_KEY");
+            if (!Regex.IsMatch(owner ?? "", @"^0\.0\.[1-9][0-9]*$") ||
+                !Regex.IsMatch(hederaKey, @"^[a-fA-F0-9]{64,200}$") || !Regex.IsMatch(publicKey ?? "", @"^[a-fA-F0-9]{64,200}$"))
+                throw new InvalidOperationException();
+            await SeedOwnedNativeWalletAsync(avatarId, ProviderType.HashgraphOASIS, hederaKey, publicKey, owner, "Owned Hedera mint signer");
+        }
+        catch
+        {
+            Console.Error.WriteLine("STARNET_HEDERA_WALLET_FIXTURE_FAILURE");
         }
     }
 
@@ -133,4 +133,27 @@ catch
 {
     Console.Error.WriteLine("STARNET_AVATAR_VERIFICATION_FAILURE:" + stage);
     return 1;
+}
+
+static async System.Threading.Tasks.Task SeedOwnedNativeWalletAsync(Guid avatarId, ProviderType provider, string privateKey,
+    string publicKey, string owner, string label)
+{
+    var walletManager = WalletManager.Instance;
+    var created = walletManager.CreateWalletWithoutSaving(avatarId, label, "Isolated native test wallet", provider,
+        generateKeyPair: false, isDefaultWallet: true);
+    if (created.IsError || created.Result == null) throw new InvalidOperationException();
+    var wallet = created.Result;
+    var security = OASISDNAManager.OASISDNA.OASIS.Security.OASISProviderPrivateKeys;
+    wallet.PrivateKey = PasswordEncryptionHelper.WrapQuantumLayer(Rijndael.Encrypt(privateKey, security.Rijndael256Key, KeySize.Aes256), security);
+    wallet.PublicKey = publicKey;
+    wallet.WalletAddress = owner;
+    var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(avatarId, providerTypeToLoadFrom: ProviderType.MongoDBOASIS);
+    if (wallets.IsError || wallets.Result == null || (wallets.Result.TryGetValue(provider, out var existing) && existing?.Count > 0))
+        throw new InvalidOperationException();
+    wallets.Result[provider] = new List<IProviderWallet> { wallet };
+    var saved = await walletManager.SaveProviderWalletsForAvatarByIdAsync(avatarId, wallets.Result, ProviderType.MongoDBOASIS);
+    if (saved.IsError || !saved.Result) throw new InvalidOperationException();
+    var selected = await walletManager.GetAvatarDefaultWalletByIdAsync(avatarId, provider);
+    if (selected.IsError || selected.Result == null || !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner)
+        throw new InvalidOperationException();
 }

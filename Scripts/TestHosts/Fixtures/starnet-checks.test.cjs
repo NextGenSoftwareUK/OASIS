@@ -40,3 +40,12 @@ test('visual qualification still requires all screenshots for the selected proje
   const evidence = [{ name: 'screen-store', contentType: 'image/png', path: 'store.png' }];
   assert.equal(verifyBrowserReport(report(evidence), requiredScreens, project), 1);
 });
+
+test('dedicated native action qualification can run at any selected device and still rejects skips', () => {
+  const dedicated = report();
+  dedicated.suites[0].specs[0].tests[0].projectName = 'firefox-phone';
+  assert.equal(verifyBrowserReport(dedicated, requiredScreens, 'firefox-phone', false, true), 1);
+  assert.throws(() => verifyBrowserReport(dedicated, requiredScreens, 'firefox-phone'), /Missing STARNET screenshot evidence/);
+  dedicated.stats.skipped = 1;
+  assert.throws(() => verifyBrowserReport(dedicated, requiredScreens, 'firefox-phone', false, true), /browser error, failure, retry recovery or skip/);
+});

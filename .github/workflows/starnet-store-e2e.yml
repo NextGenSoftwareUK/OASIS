@@ -15,6 +15,8 @@ on:
       - Scripts/TestHosts/owned_starnet_solana.py
       - Scripts/TestHosts/owned_starnet_sui.py
       - Scripts/TestHosts/owned_starnet_tron.py
+      - Scripts/TestHosts/owned_starnet_hedera.py
+      - Scripts/TestHosts/owned_starnet_pinata.py
       - Scripts/TestHosts/test_owned_starnet_native.py
       - Scripts/TestHosts/owned_starnet_stripe.py
       - Scripts/TestHosts/owned_overpass_proxy.py
@@ -41,6 +43,14 @@ on:
         description: Qualify signup with Resend’s simulated delivery address
         type: boolean
         default: false
+      hedera_mint:
+        description: Qualify the two native HTS mint actions on a dedicated private local consensus runner
+        type: boolean
+        default: false
+      pinata_mint:
+        description: Qualify the two Pinata metadata actions on the dedicated protected test account
+        type: boolean
+        default: false
 
 # Preserve the active functional run and keep only its latest pending push.
 # The earlier full matrix and explicit SHA dispatches run independently.
@@ -59,20 +69,30 @@ jobs:
     timeout-minutes: 105
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: ${{ inputs.pinata_mint && 1 || 3 }}
       matrix:
         engine: ${{ fromJSON(inputs.full_matrix && '["chromium","firefox","webkit"]' || '["chromium"]') }}
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
+        native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '292f16215c83a0d73d416b2470668525e845ebba' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '164fd212e53cb000cee753532124413436d5c33e' }}
       # Build WEB4 image run 50609708873 published this exact source and digest.
       OASIS_SOURCE: 5d8f1516cb7ddaa0c673248c5a22f0627f15287e
       WEB4_DIGEST: sha256:2af366cd35f1252ede102222e7d7f964c8095405d6fecaa903820b81571ad591
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: b5e2d186be8bb50af03d51f47c2870ce2a3e18c2
-      ONODE_CORE_SOURCE: 04153a228e46ac238a2de8005a4300a047e81f54
+      ONODE_CORE_SOURCE: 18c44cc93f47ae6397c062bc02f040804b32fded
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
+      - name: Require the dedicated protected Pinata account before starting its fixture
+        if: ${{ matrix.native_profile == 'pinata' }}
+        env:
+          PINATA_TEST_CREDENTIAL: ${{ secrets.STARNET_PINATA_TEST_JWT }}
+        run: |
+          if [ -z "$PINATA_TEST_CREDENTIAL" ]; then
+            echo 'The dedicated STARNET_PINATA_TEST_JWT protected test-account secret is required.' >&2
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           path: control
@@ -125,6 +145,7 @@ jobs:
             Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS
             Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests
             Providers/Shared/Contracts
+            Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge
             Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArweaveOASIS/SdkBridge
             Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests
             Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
@@ -142,7 +163,7 @@ jobs:
           from pathlib import Path
           for name in ('qualify_web4_full_package.py', 'qualify_web4_combined_startup.py', 'owned_docker_resources.py',
                        'owned_web5_startup.py', 'owned_migration_bootstrap.py', 'owned_starnet_mint.py',
-                       'owned_starnet_arweave.py', 'owned_starnet_solana.py', 'owned_starnet_sui.py', 'owned_starnet_tron.py', 'owned_starnet_stripe.py',
+                       'owned_starnet_arweave.py', 'owned_starnet_solana.py', 'owned_starnet_sui.py', 'owned_starnet_tron.py', 'owned_starnet_hedera.py', 'owned_starnet_pinata.py', 'owned_starnet_stripe.py',
                        'owned_overpass_proxy.py'):
               shutil.copyfile(Path('control/Scripts/TestHosts') / name, Path('OASIS/Scripts/TestHosts') / name)
           for name in ('starnet-checks.cjs', 'startup-authentication.cjs', 'starnet-avatar-verification.cs'):
@@ -155,7 +176,8 @@ jobs:
                          'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/contracts',
                          'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/SdkBridge',
                          'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/Contracts',
-                         'Providers/Shared/Contracts'):
+                         'Providers/Shared/Contracts',
+                         'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge'):
               shutil.copytree(Path('web4-source') / folder, Path('OASIS') / folder, dirs_exist_ok=True)
           # Use the exact WEB4 provider code and regression fixtures to qualify the native mint contract.
           for name in (
@@ -327,7 +349,7 @@ jobs:
       - name: Verify STAR catalogue lifecycle storage and ownership
         id: catalogue_contracts
         continue-on-error: true
-        if: ${{ !inputs.chromium_push && !inputs.resend_email }}
+        if: ${{ !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -343,7 +365,7 @@ jobs:
       - name: Verify native Ethereum and TRON mint outcomes and receipt decoding
         id: mint_contracts
         continue-on-error: true
-        if: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email }}
+        if: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -367,7 +389,7 @@ jobs:
       - name: Verify STAR Smart Brick write contracts
         id: star_contracts
         continue-on-error: true
-        if: ${{ !inputs.chromium_push && !inputs.resend_email }}
+        if: ${{ !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' }}
         env:
           DOTNET_CLI_HOME: ${{ runner.temp }}/starnet-dotnet
           NUGET_PACKAGES: ${{ runner.temp }}/starnet-nuget
@@ -384,10 +406,14 @@ jobs:
         env:
           OASIS_STARTUP_STARNET_MINT_SANDBOX: ${{ (inputs.chromium_push || inputs.resend_email) && 'false' || 'true' }}
           OASIS_STARTUP_STARNET_EMAIL: ${{ inputs.resend_email && 'true' || 'false' }}
+          OASIS_STARTUP_STARNET_HEDERA: ${{ matrix.native_profile == 'hedera' && 'true' || 'false' }}
+          OASIS_STARTUP_STARNET_PINATA: ${{ matrix.native_profile == 'pinata' && 'true' || 'false' }}
+          OASIS_STARNET_PINATA_TEST_JWT: ${{ matrix.native_profile == 'pinata' && secrets.STARNET_PINATA_TEST_JWT || '' }}
+          OASIS_STARTUP_STARNET_MAIN_NATIVE: ${{ matrix.native_profile == 'main' && !inputs.chromium_push && !inputs.resend_email && 'true' || 'false' }}
           OASIS_STARNET_RESEND_TEST_KEY: ${{ inputs.resend_email && secrets.STARNET_RESEND_TEST_KEY || '' }}
           OASIS_STARTUP_STARNET_PUSH: ${{ inputs.chromium_push && 'true' || 'false' }}
-          OASIS_STARNET_STRIPE_TEST_SECRET: ${{ !inputs.chromium_push && !inputs.resend_email && secrets.STARNET_STRIPE_TEST_SECRET || '' }}
-          OASIS_STARNET_STRIPE_PRICE_IDS: ${{ !inputs.chromium_push && !inputs.resend_email && secrets.STARNET_STRIPE_TEST_PRICE_IDS || '' }}
+          OASIS_STARNET_STRIPE_TEST_SECRET: ${{ !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' && secrets.STARNET_STRIPE_TEST_SECRET || '' }}
+          OASIS_STARNET_STRIPE_PRICE_IDS: ${{ !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' && secrets.STARNET_STRIPE_TEST_PRICE_IDS || '' }}
           STARNET_FUNCTIONAL_ONLY: ${{ inputs.full_matrix && '0' || '1' }}
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/starnet-browsers
           OASIS_STARTUP_STARNET_ROOT: ${{ github.workspace }}/starnet-source
@@ -405,7 +431,9 @@ jobs:
         env:
           CHROMIUM_PUSH_ONLY: ${{ inputs.chromium_push && 'true' || 'false' }}
           RESEND_EMAIL_ONLY: ${{ inputs.resend_email && 'true' || 'false' }}
-          DESKTOP_FUNCTIONAL: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && 'true' || 'false' }}
+          HEDERA_MINT_ONLY: ${{ matrix.native_profile == 'hedera' && 'true' || 'false' }}
+          PINATA_MINT_ONLY: ${{ matrix.native_profile == 'pinata' && 'true' || 'false' }}
+          DESKTOP_FUNCTIONAL: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && matrix.native_profile == 'main' && 'true' || 'false' }}
         run: |
           python3 -B - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import collections, json, os, subprocess, xml.etree.ElementTree as ET
@@ -418,6 +446,14 @@ jobs:
               if push_relay.is_file():
                   relay = json.loads(push_relay.read_text())
                   print(f"- Owned push relay: {int(relay['connections'])} provider connections, closed={bool(relay['proxyStopped'])}.")
+          if os.environ['PINATA_MINT_ONLY'] == 'true':
+              print('- Scope: native Pinata pinning and independent gateway readback for both NFT/GeoNFT actions.')
+              cleanup = Path('OASIS/TestResults/Web4CombinedStartup/starnet-pinata-cleanup.json')
+              if cleanup.is_file():
+                  evidence = json.loads(cleanup.read_text())
+                  print(f"- Pinata owned cleanup: removed={int(evidence['ownedUnpinned'])}, remaining={evidence['ownedRemaining']}, unverified={int(evidence['unverifiedCandidates'])}.")
+          if os.environ['HEDERA_MINT_ONLY'] == 'true':
+              print('- Scope: both native Hedera HTS NFT/GeoNFT mint actions with real private consensus and mirror readback.')
           if os.environ['RESEND_EMAIL_ONLY'] == 'true':
               print('- Scope: simulated Resend signup verification and actual WEB4 token redemption.')
               email_relay = Path('OASIS/TestResults/Web4CombinedStartup/starnet-resend-relay.json')
@@ -467,7 +503,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: starnet-result-diagnostics-${{ matrix.engine }}-${{ matrix.viewport }}
+          name: starnet-result-diagnostics-${{ matrix.engine }}-${{ matrix.viewport }}-${{ matrix.native_profile }}
           path: |
             starnet-source/tests/e2e/test-results/*.json
             web4-source/TestResults/Web4FullPackage/acknowledged.json
@@ -477,6 +513,8 @@ jobs:
             OASIS/TestResults/Web4CombinedStartup/starnet-resend-relay.json
             OASIS/TestResults/Web4CombinedStartup/starnet-stripe-relay.json
             OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-pinata-cleanup.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-pinata-relay.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json
@@ -485,7 +523,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: starnet-browser-attachments-${{ matrix.engine }}-${{ matrix.viewport }}
+          name: starnet-browser-attachments-${{ matrix.engine }}-${{ matrix.viewport }}-${{ matrix.native_profile }}
           # The Playwright DOM context may include values from sign-in and signup forms.
           path: |
             starnet-source/tests/e2e/test-results/artifacts/

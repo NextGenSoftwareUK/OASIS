@@ -9,6 +9,8 @@ from owned_starnet_arweave import provision_arweave
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui
 from owned_starnet_tron import provision_tron
+from owned_starnet_hedera import OwnedStarnetHedera
+from owned_starnet_pinata import OwnedStarnetPinata
 
 
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
@@ -35,6 +37,31 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                         with self.assertRaisesRegex(RuntimeError, 'owned internal network'):
                             fixture(docker, 'owned', marker, [], None, None, None)
                     docker.assert_called_once_with('network', 'inspect', 'owned')
+
+    def test_hedera_requires_fresh_owned_runner_before_local_node_start(self):
+        docker = Mock(return_value=SimpleNamespace(stdout='other-container'))
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'false'}):
+            with self.assertRaisesRegex(RuntimeError, 'owned CI runner'):
+                OwnedStarnetHedera(docker, 'oasis_startup_123_1', None)
+        docker.assert_not_called()
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': os.getcwd()}):
+            fixture = OwnedStarnetHedera(docker, 'oasis_startup_123_1', None)
+            with self.assertRaisesRegex(RuntimeError, 'before any other test container'):
+                fixture.__enter__()
+        docker.assert_called_once_with('ps', '-aq')
+
+    def test_pinata_cleanup_preserves_existing_and_foreign_content(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        existing, owned, foreign = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44, 'Qm' + 'c' * 44
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200])
+        fixture.pinned = Mock(side_effect=[{existing}, {existing, owned, foreign}, {existing, foreign}])
+        fixture.contains_marker = Mock(side_effect=lambda cid: cid == owned)
+        with fixture:
+            pass
+        fixture.api.assert_any_call('/pinning/unpin/' + owned, method='DELETE')
+        self.assertEqual(2, fixture.api.call_count)
+        self.assertEqual({'ownedUnpinned': 1, 'ownedRemaining': 0, 'unverifiedCandidates': 0}, fixture.proof())
 
     def test_solana_key_encoding_keeps_leading_zero_bytes(self):
         self.assertEqual('112', base58_encode(bytes([0, 0, 1])))

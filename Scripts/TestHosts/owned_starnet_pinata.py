@@ -1,0 +1,109 @@
+"""Own only synthetic Pinata pins made by one dedicated protected test-account run."""
+
+import json
+import os
+import re
+import secrets
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+API = 'https://api.pinata.cloud'
+GATEWAY = 'https://gateway.pinata.cloud'
+CID = re.compile(r'[A-Za-z0-9]{40,128}')
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        raise RuntimeError('Pinata fixture may not follow redirects.')
+
+
+class OwnedStarnetPinata:
+    def __init__(self, run_marker):
+        self.credential = os.environ.get('OASIS_STARNET_PINATA_TEST_JWT', '')
+        if (os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', run_marker)
+                or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
+            raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
+        self.marker = 'starnet-' + run_marker + '-' + secrets.token_hex(12)
+        self.opener = build_opener(ProxyHandler({}), NoRedirect())
+        self.baseline = set()
+        self.unpinned = 0
+        self.remaining = None
+        self.unverified = 0
+
+    @property
+    def connection(self):
+        return API + '?jwt=' + quote(self.credential, safe='') + '&gateway=' + quote(GATEWAY, safe='')
+
+    def api(self, path, method='GET'):
+        request = Request(API + path, method=method, headers={'Authorization': 'Bearer ' + self.credential, 'Accept': 'application/json'})
+        with self.opener.open(request, timeout=15) as response:
+            if method == 'DELETE':
+                return response.status
+            return json.load(response)
+
+    def pinned(self):
+        result = set()
+        for page in range(10):
+            reply = self.api('/data/pinList?status=pinned&pageLimit=1000&includeCount=false&pageOffset=' + str(page * 1000))
+            rows = reply.get('rows')
+            if not isinstance(rows, list):
+                raise RuntimeError('Pinata did not return the expected account pin inventory.')
+            for row in rows:
+                cid = row.get('ipfs_pin_hash', '')
+                if not CID.fullmatch(cid) or cid in result:
+                    raise RuntimeError('Pinata did not return an unambiguous native CID inventory.')
+                result.add(cid)
+            if len(rows) < 1000:
+                return result
+        raise RuntimeError('The protected test-account pin inventory exceeds its bounded scan.')
+
+    def contains_marker(self, cid):
+        if not CID.fullmatch(cid):
+            raise RuntimeError('Invalid native Pinata content identifier.')
+        with self.opener.open(Request(GATEWAY + '/ipfs/' + cid, headers={'Accept': 'application/json'}), timeout=15) as response:
+            payload = response.read(2 * 1024 * 1024 + 1)
+        if len(payload) > 2 * 1024 * 1024:
+            return False
+        try:
+            value = json.loads(payload)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return False
+        return self.marker in json.dumps(value, separators=(',', ':'))
+
+    def __enter__(self):
+        authentication = self.api('/data/testAuthentication')
+        if not isinstance(authentication.get('message'), str):
+            raise RuntimeError('The protected Pinata test account did not authenticate.')
+        self.baseline = self.pinned()
+        return self
+
+    def __exit__(self, *_):
+        # Diff the account inventory and check the synthetic run marker in the content before unpinning.
+        # A concurrent or pre-existing pin must never be deleted.
+        added = self.pinned() - self.baseline
+        owned = set()
+        for cid in added:
+            for attempt in range(5):
+                try:
+                    if self.contains_marker(cid):
+                        owned.add(cid)
+                    break
+                except (HTTPError, URLError, OSError, RuntimeError):
+                    if attempt == 4:
+                        self.unverified += 1
+                    else:
+                        time.sleep(2)
+        for cid in owned:
+            try:
+                if self.api('/pinning/unpin/' + cid, method='DELETE') in (200, 202, 204):
+                    self.unpinned += 1
+            except (HTTPError, URLError, OSError, RuntimeError):
+                continue
+        self.remaining = len(owned & self.pinned())
+        if self.remaining or self.unverified:
+            raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal.')
+
+    def proof(self):
+        return {'ownedUnpinned': self.unpinned, 'ownedRemaining': self.remaining, 'unverifiedCandidates': self.unverified}

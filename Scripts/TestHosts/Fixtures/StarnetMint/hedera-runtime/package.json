@@ -1,0 +1,8 @@
+{
+  "name": "starnet-owned-hedera-runtime",
+  "private": true,
+  "dependencies": {
+    "solc": "0.8.26",
+    "@hashgraph/hedera-local": "2.40.2"
+  }
+}

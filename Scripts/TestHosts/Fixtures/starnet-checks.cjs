@@ -47,10 +47,10 @@ function browserProjects() {
     ['desktop', 'tablet', 'phone'].map((viewport) => engine + '-' + viewport)).sort();
 }
 
-function verifyBrowserReport(report, requiredScreens, project, functionalOnly = false) {
+function verifyBrowserReport(report, requiredScreens, project, functionalOnly = false, dedicatedOnly = false) {
   const available = browserProjects();
   if (project && !available.includes(project)) throw new Error('Unknown STARNET browser project.');
-  if (functionalOnly && project !== 'chromium-desktop') {
+  if (functionalOnly && !dedicatedOnly && project !== 'chromium-desktop') {
     throw new Error('The functional pass requires the Chromium desktop project.');
   }
   const projects = project ? [project] : available;
@@ -88,7 +88,7 @@ function verifyBrowserReport(report, requiredScreens, project, functionalOnly = 
   if (!checks || checks !== report.stats.expected) {
     throw new Error('The STARNET browser report does not account for all passing executions.');
   }
-  if (functionalOnly) return checks;
+  if (functionalOnly || dedicatedOnly) return checks;
   const missing = projects.flatMap((project) => {
     const screens = [...requiredScreens].filter((screen) => !capturedScreens.get(project).has(screen));
     return screens.length ? [{ project, screens }] : [];
@@ -108,6 +108,11 @@ async function main() {
   const web4 = process.env.OASIS_STARTUP_API_URL;
   const star = process.env.OASIS_STARTUP_WEB5_URL;
   const emailQualification = process.env.OASIS_STARTUP_STARNET_EMAIL === 'true';
+  const hederaQualification = process.env.OASIS_STARTUP_STARNET_HEDERA === 'true';
+  const pinataQualification = process.env.OASIS_STARTUP_STARNET_PINATA === 'true';
+  if ((hederaQualification || pinataQualification) && (check !== 'browser' || !project || emailQualification ||
+      process.env.OASIS_STARTUP_STARNET_PUSH === 'true' || (hederaQualification && pinataQualification)))
+    throw new Error('The native provider qualification requires its own selected browser project.');
   if (emailQualification && (check !== 'browser' || project !== 'chromium-desktop'))
     throw new Error('The Resend test requires its isolated desktop signup case.');
   let username = '', password = '', avatar = { id: '' };
@@ -159,6 +164,10 @@ async function main() {
     args.push('--grep', 'messaging checks owned push capability and qualifies actual Chrome delivery when configured');
   }
   if (emailQualification) args.push('--grep', 'signup validates consent and persists the new avatar in owned WEB4');
+  if (hederaQualification) args.push('hedera-mint-submission.spec.js');
+  else if (pinataQualification) args.push('--grep', '(NFT|GeoNFT) mint stores and reads the exact JSON through a dedicated Pinata test account');
+  else if (check === 'browser' && process.env.OASIS_STARTUP_STARNET_MAIN_NATIVE === 'true')
+    args.push('--grep-invert', 'Hedera (NFT|GeoNFT) mint retains native HTS consensus receipts and exact recipient serial|(NFT|GeoNFT) mint stores and reads the exact JSON through a dedicated Pinata test account');
   // Enclose the generated credentials in the owned process only. Neither the
   // arguments nor the Playwright artifacts carry the account or its session.
   stage = 'execute STARNET ' + check + ' checks';
@@ -183,7 +192,8 @@ async function main() {
     const reportPath = path.join(checkout, 'tests', 'e2e', 'test-results', 'report.json');
     const { requiredScreens } = require(path.resolve(checkout, 'tests', 'e2e', 'review-inventory.cjs'));
     const functionalOnly = process.env.STARNET_FUNCTIONAL_ONLY === '1';
-    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project, functionalOnly);
+    const checks = verifyBrowserReport(JSON.parse(await readFile(reportPath, 'utf8')), requiredScreens, project, functionalOnly, hederaQualification || pinataQualification);
+    if ((hederaQualification || pinataQualification) && checks !== 2) throw new Error('The dedicated native provider run must execute both exact mint cases.');
     if ((pushQualification || emailQualification) && checks !== 1) throw new Error('A dedicated provider-test run must execute its one exact case.');
     console.log(`Verified ${checks} passing STARNET browser executions for ${project || 'all nine projects'}.`);
   }

@@ -1,0 +1,121 @@
+"""Own a pinned local Hiero consensus and mirror fixture on a fresh CI runner."""
+
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+# Public, official genesis test key also used by the repository's local-Hiero qualification.
+LOCAL_GENESIS_KEY = '302e020100300506032b65700422042091132178e72057a1d7528025956fe39b0b847f200ab59b2fdd367017f3087137'
+
+
+class OwnedStarnetHedera:
+    def __init__(self, docker, marker, root):
+        if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
+            raise RuntimeError('Hedera local consensus requires its owned CI runner.')
+        self.docker = docker
+        self.marker = marker
+        self.root = root
+        self.temp_root = Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+        self.work = None
+        self.started = False
+        self.owned_ids = set()
+        self.settings = None
+        self.cleaned = False
+
+    def __enter__(self):
+        if self.docker('ps', '-aq').stdout.strip() or self.docker('network', 'ls', '--filter', 'name=hedera-', '--format', '{{.ID}}').stdout.strip():
+            raise RuntimeError('The Hedera profile must start before any other test container exists.')
+        self.work = Path(tempfile.mkdtemp(prefix='oasis-hedera.', dir=self.temp_root))
+        try:
+            fixture = self.root / 'Scripts/TestHosts/Fixtures/StarnetMint'
+            for name in ('package.json', 'package-lock.json'):
+                shutil.copyfile(fixture / 'hedera-runtime' / name, self.work / name)
+            shutil.copyfile(fixture / 'prepare-hedera.mjs', self.work / 'prepare-hedera.mjs')
+            shutil.copyfile(self.root / 'Providers/Shared/Contracts/OASISKeyValueStore.sol', self.work / 'OASISKeyValueStore.sol')
+            shutil.copytree(self.root / 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge',
+                            self.work / 'SdkBridge', ignore=shutil.ignore_patterns('node_modules'))
+            self.run(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240)
+            self.run(['npm', 'ci', '--prefix', 'SdkBridge', '--ignore-scripts', '--no-audit', '--no-fund'], timeout=240)
+            self.started = True
+            # The upstream CLI generates network configuration for its own non-root containers.
+            self.run(['node', str(self.work / 'node_modules/@hashgraph/hedera-local/build/index.js'),
+                      'start', '--host=127.0.0.1', '--accounts=1'], timeout=900, public_config=True)
+            self.owned_ids = set(self.docker('ps', '-aq', '--no-trunc').stdout.split())
+            for name in ('network-node', 'mirror-node-api-proxy'):
+                self.owned_container(name)
+            self.run(['node', str(self.work / 'prepare-hedera.mjs')], timeout=360)
+            receipt = self.work / 'hedera-fixture.json'
+            self.settings = json.loads(receipt.read_text())
+            receipt.unlink()
+            if (any(not re.fullmatch(r'0\.0\.[1-9][0-9]*', self.settings.get(key, ''))
+                    for key in ('owner', 'recipient', 'collection', 'storageContractId'))
+                    or not re.fullmatch(r'[0-9a-fA-F]{64,200}', self.settings.get('ownerPrivateKey', ''))
+                    or not re.fullmatch(r'[0-9a-fA-F]{64,200}', self.settings.get('ownerPublicKey', ''))):
+                raise RuntimeError('The native Hedera fixture did not verify its funded ledger identities.')
+            return self
+        except BaseException:
+            if self.started:
+                self.owned_ids = set(self.docker('ps', '-aq', '--no-trunc').stdout.split())
+            self.__exit__(None, None, None)
+            raise
+
+    def run(self, args, timeout, public_config=False):
+        environment = dict(os.environ, npm_config_cache=str(self.work / 'npm-cache'),
+                           FIRING_UP_RETRY_ATTEMPTS='1200', OASIS_STARNET_HEDERA_OWNED='true',
+                           OASIS_HEDERA_LOCAL_SIGNING_KEY=LOCAL_GENESIS_KEY)
+        options = {'umask': 0o022} if public_config else {'umask': 0o077}
+        outcome = subprocess.run(args, cwd=self.work, env=environment, capture_output=True, text=True, timeout=timeout, **options)
+        if outcome.returncode:
+            raise RuntimeError('The owned Hedera local fixture operation failed.')
+
+    def owned_container(self, name):
+        state = json.loads(self.docker('inspect', name).stdout)[0]
+        expected = str(self.work.resolve())
+        labels = state['Config']['Labels']
+        if (state['Id'] not in self.owned_ids or labels.get('com.docker.compose.project.working_dir') != expected):
+            raise RuntimeError('The native Hedera service is outside its owned local compose project.')
+        return state
+
+    def attach(self, network):
+        state = json.loads(self.docker('network', 'inspect', network).stdout)[0]
+        if not state['Internal'] or state['Labels'].get('oasis.startup.owner') != self.marker:
+            raise RuntimeError('The Hedera profile requires the isolated OASIS test network.')
+        endpoints = []
+        for name, port in [('network-node', 50211), ('mirror-node-api-proxy', 5551)]:
+            self.owned_container(name)
+            self.docker('network', 'connect', network, name)
+            attached = self.owned_container(name)
+            address = ipaddress.ip_address(attached['NetworkSettings']['Networks'][network]['IPAddress'])
+            if address.version != 4 or not address.is_private:
+                raise RuntimeError('The local Hedera service has no private IPv4 address.')
+            endpoints.append(f'{address}:{port}')
+        return {'consensus': endpoints[0], 'mirror': 'http://' + endpoints[1], 'browserMirror': 'http://127.0.0.1:5551',
+                'sdk': self.work / 'SdkBridge', **self.settings}
+
+    def __exit__(self, *_):
+        if self.work is None:
+            return
+        cleanup_error = None
+        try:
+            if self.started:
+                try:
+                    self.run(['node', str(self.work / 'node_modules/@hashgraph/hedera-local/build/index.js'), 'stop'], timeout=240, public_config=True)
+                except Exception as error:
+                    cleanup_error = error
+                remaining = set(self.docker('ps', '-aq', '--no-trunc').stdout.split())
+                if remaining & self.owned_ids or self.docker('network', 'ls', '--filter', 'name=hedera-', '--format', '{{.ID}}').stdout.strip():
+                    cleanup_error = RuntimeError('Owned Hedera resources remain.')
+        finally:
+            target = self.work.resolve()
+            if target.parent != self.temp_root or not target.name.startswith('oasis-hedera.'):
+                raise RuntimeError('Refusing cleanup outside the owned Hedera fixture directory.')
+            subprocess.run(['sudo', 'rm', '-rf', '--', str(target)], check=True, timeout=60)
+            self.work = None
+        if cleanup_error:
+            raise cleanup_error
+        self.cleaned = True

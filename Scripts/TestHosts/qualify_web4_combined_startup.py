@@ -7406,7 +7406,7 @@ def starnet_web5_dna(fixture_environment):
 
 def run_starnet_checks(command, environment, runner=run_owned_browser):
     results = {}
-    dedicated = any(environment.get(name) == 'true' for name in ('OASIS_STARTUP_STARNET_PUSH', 'OASIS_STARTUP_STARNET_EMAIL'))
+    dedicated = any(environment.get(name) == 'true' for name in ('OASIS_STARTUP_STARNET_PUSH', 'OASIS_STARTUP_STARNET_EMAIL', 'OASIS_STARTUP_STARNET_HEDERA', 'OASIS_STARTUP_STARNET_PINATA'))
     phases = (('browser', 600),) if dedicated else (('smoke', 900), ('browser', 3600))
     for phase, timeout in phases:
         print(f'STARNET {phase}: starting against owned shipping services.', flush=True)
@@ -7439,6 +7439,15 @@ def main():
     starnet_package_store = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
     starnet_root = os.environ.get('OASIS_STARTUP_STARNET_ROOT', '')
+    hedera_qualification = os.environ.get('OASIS_STARTUP_STARNET_HEDERA') == 'true'
+    pinata_qualification = os.environ.get('OASIS_STARTUP_STARNET_PINATA') == 'true'
+    starnet_pinata_session = None
+    starnet_pinata_proxy = None
+    if pinata_qualification and (not starnet_root or hedera_qualification or os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true' or os.environ.get('OASIS_STARTUP_STARNET_EMAIL') == 'true'):
+        raise RuntimeError('Native Pinata requires its own protected STARNET qualification profile.')
+    starnet_hedera = None
+    if hedera_qualification and (not starnet_root or os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true' or os.environ.get('OASIS_STARTUP_STARNET_EMAIL') == 'true'):
+        raise RuntimeError('Native Hedera requires its own STARNET qualification profile.')
     sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     if starnet_root:
         candidate = Path(starnet_root)
@@ -7526,6 +7535,9 @@ def main():
         return False
     for kind,name in [('network',network),('container',mongo),('container',api)]: assert absent(kind,name)
     try:
+        if hedera_qualification:
+            from owned_starnet_hedera import OwnedStarnetHedera
+            starnet_hedera = processes.enter_context(OwnedStarnetHedera(docker, marker, root))
         docker('network','create','--internal','--label','oasis.startup.owner='+marker,network);created.append(('network',network))
         if sandbox_site:
             neo = marker + '_neo'
@@ -7961,6 +7973,7 @@ def main():
             starnet_mint_env = {}
             starnet_arweave_sdk = None
             starnet_sui_sdk = None
+            starnet_hedera_sdk = None
             if starnet_root and starnet_stripe_sandbox():
                 if os.environ.get('OASIS_STARTUP_STARNET_PUSH') == 'true':
                     raise RuntimeError('Stripe Sandbox and Chromium push use separate owned qualifications.')
@@ -8023,7 +8036,7 @@ console.log(JSON.stringify({
                     EmailFrom='OASIS Test <onboarding@resend.dev>', ResendKey='')
                 web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(email_dna, separators=(',', ':')),
                     OASIS_RESEND_KEY=key, HTTPS_PROXY=starnet_email_proxy.url, https_proxy=starnet_email_proxy.url)
-            if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true':
+            if os.environ.get('OASIS_STARTUP_STARNET_MINT_SANDBOX') == 'true' and not hedera_qualification:
                 if not starnet_root:
                     raise RuntimeError('The isolated mint chain requires the STARNET qualification profile.')
                 # Each independent provider fixture fails its own tests without preventing unrelated screens from exercising WEB4.
@@ -8031,92 +8044,132 @@ console.log(JSON.stringify({
                 from owned_starnet_mint import start_owned_starnet_mint
                 try:
                     starnet_mint_env = start_owned_starnet_mint(
-                        docker, network, marker, created, tmp, root, processes, web4_fixture_env, image)
+                        docker, network, marker, created, tmp, root, processes, web4_fixture_env, image, enable_ipfs=not pinata_qualification)
                 except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
                     stage = re.search(r'not become ready at: (validate-owned-container|start-private-chain|compile-owned-contracts|deploy-erc721|deploy-erc1155|verify-contract-abi-and-publish-receipt|unconfirmed startup)$', str(error))
                     print('STARNET fixture failed: EVM mint chain (' + (stage.group(1) if stage else 'unconfirmed stage') + '); associated browser tests will fail.')
-                from owned_starnet_arweave import provision_arweave
-                try:
-                    arweave = provision_arweave(docker, network, marker, created, tmp, root, processes)
-                except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                    print('STARNET fixture failed: Arweave; associated browser tests will fail.')
-                else:
-                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
-                    mint_oasis = mint_dna['OASIS']
-                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
-                        mint_oasis['OASISHyperDriveConfig'][key].append('ArweaveOASIS')
-                    mint_oasis['StorageProviders']['ArweaveOASIS'].update(ConnectionMode='Local',
-                        LocalAddress=arweave['endpoint'], ConnectionString=arweave['connection'])
-                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
-                        OASIS_ARWEAVE_MINE_AFTER_POST='true', OASIS_ARWEAVE_SDK_BRIDGE='/app/StarnetArweaveSdkBridge/bridge.mjs')
-                    starnet_arweave_sdk = arweave['sdk_bridge_path']
-                    starnet_mint_env.update(OASIS_STARTUP_STARNET_ARWEAVE_RPC=arweave['bridge'],
-                        OASIS_STARTUP_STARNET_ARWEAVE_ORIGIN=arweave['endpoint'], OASIS_STARTUP_STARNET_ARWEAVE_OWNER=arweave['owner'])
-                from owned_starnet_solana import provision_solana
-                try:
-                    solana = provision_solana(docker, network, marker, created, tmp, root, processes)
-                except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                    print('STARNET fixture failed: Solana; associated browser tests will fail.')
-                else:
-                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
-                    mint_oasis = mint_dna['OASIS']
-                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
-                        mint_oasis['OASISHyperDriveConfig'][key].append('SolanaOASIS')
-                    mint_oasis['StorageProviders']['SolanaOASIS'].update(ConnectionMode='Local',
-                        LocalAddress=solana['endpoint'], ConnectionString=solana['endpoint'], WalletMnemonicWords='',
-                        PrivateKey=solana['private_key'], PublicKey=solana['owner'], NativeImportPrograms='')
-                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
-                        OASIS_SOLANA_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
-                    starnet_mint_env.update(OASIS_STARTUP_STARNET_SOLANA_RPC=solana['bridge'],
-                        OASIS_STARTUP_STARNET_SOLANA_GENESIS=solana['genesis'], OASIS_STARTUP_STARNET_SOLANA_OWNER=solana['owner'],
-                        OASIS_STARTUP_STARNET_SOLANA_RECIPIENT=solana['recipient'])
-                from owned_starnet_sui import provision_sui
-                try:
-                    sui = provision_sui(docker, network, marker, created, tmp, root, processes)
-                except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                    print('STARNET fixture failed: Sui; associated browser tests will fail.')
-                else:
-                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
-                    mint_oasis = mint_dna['OASIS']
-                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
-                        mint_oasis['OASISHyperDriveConfig'][key].append('SuiOASIS')
-                    mint_oasis['StorageProviders']['SuiOASIS'].update(ConnectionMode='Local',
-                        LocalAddress=sui['endpoint'], RpcEndpoint=sui['endpoint'], ConnectionString=sui['endpoint'],
-                        Network='localnet', ChainId=sui['chain_id'], ContractAddress=sui['package'], PrivateKey=sui['private_key'],
-                        StorageObjectId=sui['storage'], CurrencyObjectId=sui['currency'], IdBoundTokenEscrow=None,
-                        StorageEncryptionKeyEnvironmentVariable='OASIS_SUI_STORAGE_ENCRYPTION_KEY', MaximumGasBudgetMist=None)
-                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
-                        OASIS_SUI_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
-                        OASIS_SUI_SDK_BRIDGE='/app/StarnetSuiSdkBridge/bridge.mjs')
-                    starnet_sui_sdk = sui['sdk_bridge_path']
-                    starnet_mint_env.update(OASIS_STARTUP_STARNET_SUI_RPC=sui['bridge'], OASIS_STARTUP_STARNET_SUI_FAUCET=sui['faucet'],
-                        OASIS_STARTUP_STARNET_SUI_CHAIN=sui['chain_id'], OASIS_STARTUP_STARNET_SUI_PACKAGE=sui['package'],
-                        OASIS_STARTUP_STARNET_SUI_RECIPIENT=sui['recipient'], OASIS_STARTUP_STARNET_SUI_SDK_BRIDGE=str(starnet_sui_sdk / 'bridge.mjs'))
-                from owned_starnet_tron import provision_tron
-                try:
-                    tron = provision_tron(docker, network, marker, created, tmp, root, processes)
-                except (RuntimeError, OSError, subprocess.TimeoutExpired):
-                    print('STARNET fixture failed: TRON; associated browser tests will fail.')
-                else:
-                    mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
-                    mint_oasis = mint_dna['OASIS']
-                    for key in ('EnabledProviders', 'LoadBalancingProviders'):
-                        mint_oasis['OASISHyperDriveConfig'][key].append('TRONOASIS')
-                    mint_oasis['StorageProviders']['TRONOASIS'].update(ConnectionMode='Local',
-                        LocalAddress=tron['endpoint'], RpcEndpoint=tron['endpoint'], ConnectionString=tron['endpoint'],
-                        Network='local', ChainId=tron['chain_id'], GenesisBlockId=tron['genesis'],
-                        FullNodeGrpcEndpoint=tron['full_grpc'], SolidityNodeGrpcEndpoint=tron['solidity_grpc'],
-                        ContractAddress=tron['contract'], StorageContractAddress=tron['storage'], StorageOwnerAddress=tron['owner'],
-                        StorageSigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
-                        StorageEncryptionKeyEnvironmentVariable='OASIS_TRON_STORAGE_ENCRYPTION_KEY', SigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
-                        ApiKeyEnvironmentVariable='OASIS_STARNET_TRON_API_KEY', EscrowContractAddress='', BridgePoolWalletAddress='', IdBoundTokenEscrow=None)
-                    web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
-                        OASIS_STARNET_TRON_MINT_KEY=tron['private_key'], OASIS_STARNET_TRON_MINT_OWNER=tron['owner'],
-                        OASIS_STARNET_TRON_MINT_PUBLIC_KEY=tron['public_key'],
-                        OASIS_TRON_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
-                    starnet_mint_env.update(OASIS_STARTUP_STARNET_TRON_RPC=tron['bridge'], OASIS_STARTUP_STARNET_TRON_GENESIS=tron['genesis'],
-                        OASIS_STARTUP_STARNET_TRON_OWNER=tron['owner'], OASIS_STARTUP_STARNET_TRON_RECIPIENT=tron['recipient'],
-                        OASIS_STARTUP_STARNET_TRON_CONTRACT=tron['contract'], OASIS_STARTUP_STARNET_TRON_RUNTIME=str(tron['runtime']))
+                if not pinata_qualification:
+                    from owned_starnet_arweave import provision_arweave
+                    try:
+                        arweave = provision_arweave(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                        print('STARNET fixture failed: Arweave; associated browser tests will fail.')
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('ArweaveOASIS')
+                        mint_oasis['StorageProviders']['ArweaveOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=arweave['endpoint'], ConnectionString=arweave['connection'])
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_ARWEAVE_MINE_AFTER_POST='true', OASIS_ARWEAVE_SDK_BRIDGE='/app/StarnetArweaveSdkBridge/bridge.mjs')
+                        starnet_arweave_sdk = arweave['sdk_bridge_path']
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_ARWEAVE_RPC=arweave['bridge'],
+                            OASIS_STARTUP_STARNET_ARWEAVE_ORIGIN=arweave['endpoint'], OASIS_STARTUP_STARNET_ARWEAVE_OWNER=arweave['owner'])
+                    from owned_starnet_solana import provision_solana
+                    try:
+                        solana = provision_solana(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                        print('STARNET fixture failed: Solana; associated browser tests will fail.')
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('SolanaOASIS')
+                        mint_oasis['StorageProviders']['SolanaOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=solana['endpoint'], ConnectionString=solana['endpoint'], WalletMnemonicWords='',
+                            PrivateKey=solana['private_key'], PublicKey=solana['owner'], NativeImportPrograms='')
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_SOLANA_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_SOLANA_RPC=solana['bridge'],
+                            OASIS_STARTUP_STARNET_SOLANA_GENESIS=solana['genesis'], OASIS_STARTUP_STARNET_SOLANA_OWNER=solana['owner'],
+                            OASIS_STARTUP_STARNET_SOLANA_RECIPIENT=solana['recipient'])
+                    from owned_starnet_sui import provision_sui
+                    try:
+                        sui = provision_sui(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                        print('STARNET fixture failed: Sui; associated browser tests will fail.')
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('SuiOASIS')
+                        mint_oasis['StorageProviders']['SuiOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=sui['endpoint'], RpcEndpoint=sui['endpoint'], ConnectionString=sui['endpoint'],
+                            Network='localnet', ChainId=sui['chain_id'], ContractAddress=sui['package'], PrivateKey=sui['private_key'],
+                            StorageObjectId=sui['storage'], CurrencyObjectId=sui['currency'], IdBoundTokenEscrow=None,
+                            StorageEncryptionKeyEnvironmentVariable='OASIS_SUI_STORAGE_ENCRYPTION_KEY', MaximumGasBudgetMist=None)
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_SUI_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
+                            OASIS_SUI_SDK_BRIDGE='/app/StarnetSuiSdkBridge/bridge.mjs')
+                        starnet_sui_sdk = sui['sdk_bridge_path']
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_SUI_RPC=sui['bridge'], OASIS_STARTUP_STARNET_SUI_FAUCET=sui['faucet'],
+                            OASIS_STARTUP_STARNET_SUI_CHAIN=sui['chain_id'], OASIS_STARTUP_STARNET_SUI_PACKAGE=sui['package'],
+                            OASIS_STARTUP_STARNET_SUI_RECIPIENT=sui['recipient'], OASIS_STARTUP_STARNET_SUI_SDK_BRIDGE=str(starnet_sui_sdk / 'bridge.mjs'))
+                    from owned_starnet_tron import provision_tron
+                    try:
+                        tron = provision_tron(docker, network, marker, created, tmp, root, processes)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+                        print('STARNET fixture failed: TRON; associated browser tests will fail.')
+                    else:
+                        mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                        mint_oasis = mint_dna['OASIS']
+                        for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                            mint_oasis['OASISHyperDriveConfig'][key].append('TRONOASIS')
+                        mint_oasis['StorageProviders']['TRONOASIS'].update(ConnectionMode='Local',
+                            LocalAddress=tron['endpoint'], RpcEndpoint=tron['endpoint'], ConnectionString=tron['endpoint'],
+                            Network='local', ChainId=tron['chain_id'], GenesisBlockId=tron['genesis'],
+                            FullNodeGrpcEndpoint=tron['full_grpc'], SolidityNodeGrpcEndpoint=tron['solidity_grpc'],
+                            ContractAddress=tron['contract'], StorageContractAddress=tron['storage'], StorageOwnerAddress=tron['owner'],
+                            StorageSigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
+                            StorageEncryptionKeyEnvironmentVariable='OASIS_TRON_STORAGE_ENCRYPTION_KEY', SigningKeyEnvironmentVariable='OASIS_STARNET_TRON_MINT_KEY',
+                            ApiKeyEnvironmentVariable='OASIS_STARNET_TRON_API_KEY', EscrowContractAddress='', BridgePoolWalletAddress='', IdBoundTokenEscrow=None)
+                        web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                            OASIS_STARNET_TRON_MINT_KEY=tron['private_key'], OASIS_STARNET_TRON_MINT_OWNER=tron['owner'],
+                            OASIS_STARNET_TRON_MINT_PUBLIC_KEY=tron['public_key'],
+                            OASIS_TRON_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'))
+                        starnet_mint_env.update(OASIS_STARTUP_STARNET_TRON_RPC=tron['bridge'], OASIS_STARTUP_STARNET_TRON_GENESIS=tron['genesis'],
+                            OASIS_STARTUP_STARNET_TRON_OWNER=tron['owner'], OASIS_STARTUP_STARNET_TRON_RECIPIENT=tron['recipient'],
+                            OASIS_STARTUP_STARNET_TRON_CONTRACT=tron['contract'], OASIS_STARTUP_STARNET_TRON_RUNTIME=str(tron['runtime']))
+            if hedera_qualification:
+                from owned_starnet_hedera import LOCAL_GENESIS_KEY
+                hedera = starnet_hedera.attach(network)
+                mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                mint_oasis = mint_dna['OASIS']
+                for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                    mint_oasis['OASISHyperDriveConfig'][key].append('HashgraphOASIS')
+                mint_oasis['StorageProviders']['HashgraphOASIS'].update(ConnectionMode='Local', LocalAddress=hedera['mirror'],
+                    RpcEndpoint=hedera['mirror'], ConnectionString=hedera['mirror'], Network='local', ChainId='298',
+                    ConsensusNodes={hedera['consensus']: '0.0.3'}, StorageContractId=hedera['storageContractId'], StorageOperatorAccountId='0.0.2',
+                    StorageSigningKeyType='der', StorageSigningKeyEnvironmentVariable='OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY',
+                    StorageEncryptionKeyEnvironmentVariable='OASIS_STARNET_HEDERA_STORAGE_ENCRYPTION_KEY', StorageGasLimit=4_000_000,
+                    StorageMaxFeeTinybars=10_000_000_000, StorageQueryPreparation=None, BridgePoolAccountId='', RawTransferAccountId='',
+                    NftEscrowContractId='', TokenEscrowContractId='', TokenEscrowProtocol=None)
+                starnet_hedera_sdk = hedera['sdk']
+                web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                    OASIS_STARNET_HEDERA_STORAGE_SIGNING_KEY=LOCAL_GENESIS_KEY,
+                    OASIS_STARNET_HEDERA_STORAGE_ENCRYPTION_KEY=base64.b64encode(secrets.token_bytes(32)).decode('ascii'),
+                    OASIS_HEDERA_SDK_BRIDGE='/app/StarnetHederaSdkBridge/bridge.mjs', OASIS_STARNET_HEDERA_MINT_KEY=hedera['ownerPrivateKey'],
+                    OASIS_STARNET_HEDERA_MINT_PUBLIC_KEY=hedera['ownerPublicKey'], OASIS_STARNET_HEDERA_MINT_OWNER=hedera['owner'])
+                starnet_mint_env.update(OASIS_STARTUP_STARNET_HEDERA_MIRROR=hedera['browserMirror'],
+                    OASIS_STARTUP_STARNET_HEDERA_OWNER=hedera['owner'], OASIS_STARTUP_STARNET_HEDERA_RECIPIENT=hedera['recipient'],
+                    OASIS_STARTUP_STARNET_HEDERA_COLLECTION=hedera['collection'])
+            if pinata_qualification:
+                from owned_starnet_pinata import OwnedStarnetPinata
+                from owned_overpass_proxy import OwnedOverpassProxy
+                pinata_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not pinata_network['Internal'] or pinata_network['Labels'].get('oasis.startup.owner') != marker:
+                    raise RuntimeError('The Pinata relay requires an owned private network.')
+                starnet_pinata_session = processes.enter_context(OwnedStarnetPinata(marker))
+                starnet_pinata_proxy = processes.enter_context(OwnedOverpassProxy(pinata_network['IPAM']['Config'][0]['Gateway'], pinata_test=True))
+                mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
+                mint_oasis = mint_dna['OASIS']
+                for key in ('EnabledProviders', 'LoadBalancingProviders'):
+                    mint_oasis['OASISHyperDriveConfig'][key].append('PinataOASIS')
+                mint_oasis['StorageProviders']['PinataOASIS'].update(ConnectionMode='External', LocalAddress='', ConnectionString=starnet_pinata_session.connection)
+                web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
+                    HTTPS_PROXY=starnet_pinata_proxy.url, https_proxy=starnet_pinata_proxy.url)
+                starnet_mint_env['OASIS_STARTUP_STARNET_PINATA_MARKER'] = starnet_pinata_session.marker
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in web4_fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None
@@ -8162,8 +8215,10 @@ console.log(JSON.stringify({
                 docker('cp', str(starnet_arweave_sdk), api + ':/app/StarnetArweaveSdkBridge', timeout=120)
             if starnet_sui_sdk is not None:
                 docker('cp', str(starnet_sui_sdk), api + ':/app/StarnetSuiSdkBridge', timeout=120)
+            if starnet_hedera_sdk is not None:
+                docker('cp', str(starnet_hedera_sdk), api + ':/app/StarnetHederaSdkBridge', timeout=120)
             docker('start', api)
-            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy)):
+            for proxy in filter(None, (catalogue_proxy, starnet_push_proxy, starnet_stripe_proxy, starnet_email_proxy, starnet_pinata_proxy)):
                 selected_api=json.loads(docker('inspect',api).stdout)[0]
                 assert selected_api['Config']['Labels']['oasis.startup.owner']==marker
                 proxy.admit(selected_api['NetworkSettings']['Networks'][network]['IPAddress'])
@@ -8502,6 +8557,7 @@ const limits = () => ({
                                OASIS_STARNET_OWNED_MONGO_HOST=selected_ip,
                                OASIS_STARTUP_STARNET_LOCAL_PACKAGES='true')
             browser_env.update(starnet_mint_env)
+            browser_env.pop('OASIS_STARNET_PINATA_TEST_JWT', None)
             if starnet_stripe_webhook:
                 try:
                     starnet_stripe_webhook.start(bridge.url, web4_fixture_env['SUBSCRIPTION_MONGODB_DATABASE'])
@@ -8535,6 +8591,7 @@ const limits = () => ({
                 'onodeCoreSource': subprocess.check_output(
                     ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
+                'hederaMint': bool(hedera_qualification and browser_passed), 'pinataMint': bool(pinata_qualification and browser_passed), 'testProject': browser_env.get('OASIS_STARTUP_STARNET_PROJECT'),
                 'chromiumPush': push_proof, 'resendTest': email_proof,
                 'stripeWebhookSetup': stripe_webhook_setup, 'stripeWebhook': stripe_webhook_proof,
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
@@ -8804,6 +8861,10 @@ print(JSON.stringify(facts));
             proof = starnet_stripe_proxy.proof()
             assert proof['proxyStopped'] and proof['activeTunnels'] == 0
             assert 0 < proof['connections'] <= proof['maximumConnections'] and 0 < proof['ciphertextBytes'] <= proof['maximumCiphertextBytes']
+        if starnet_pinata_proxy:
+            proof = starnet_pinata_proxy.proof()
+            assert proof['proxyStopped'] and proof['activeTunnels'] == 0 and proof['connections'] > 0
+            assert starnet_pinata_session.unpinned > 0 and starnet_pinata_session.remaining == 0 and starnet_pinata_session.unverified == 0
         if web5_process and web5_process.graceful_exit!=0:
             raise RuntimeError('Owned WEB5 did not exit gracefully.')
         native="const x=require('/app/host-sandbox-openvino.cjs');x.verifyNative(require('/app/openvino-model-server-pins.json'),AbortSignal.timeout(10000)).then(()=>console.log('native-metadata-verified')).catch(e=>{console.error(e);process.exit(1)})"
@@ -8828,6 +8889,16 @@ print(JSON.stringify(facts));
             (out/'starnet-stripe-relay.json').write_text(json.dumps(starnet_stripe_proxy.proof(), indent=2))
         if starnet_stripe_webhook:
             (out/'starnet-stripe-webhook.json').write_text(json.dumps(starnet_stripe_webhook.proof(), indent=2))
+        if starnet_pinata_session:
+            pinata_proof = starnet_pinata_session.proof()
+            (out/'starnet-pinata-cleanup.json').write_text(json.dumps(pinata_proof, indent=2))
+            browser_receipt = out/'starnet-browser.json'
+            if browser_receipt.exists():
+                evidence = json.loads(browser_receipt.read_text())
+                evidence['pinataCleanup'] = pinata_proof
+                browser_receipt.write_text(json.dumps(evidence, indent=2))
+        if starnet_pinata_proxy:
+            (out/'starnet-pinata-relay.json').write_text(json.dumps(starnet_pinata_proxy.proof(), indent=2))
         if ('container',api) in created:
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker
@@ -8854,7 +8925,19 @@ print(JSON.stringify(facts));
         cleanup = {'ownedContainersAbsent':True,'ownedNetworkAbsent':True,'ephemeralDatabaseVolumesRemoved':True,'web5ProcessStopped':web5_process is None or web5_process.process.poll() is not None,'web5DnaAbsent':web5_process is None or not web5_process.dna_path.exists()}
         if starnet_package_store is not None:
             cleanup['starnetPackageStoreAbsent'] = not starnet_package_store.exists()
+        if hedera_qualification:
+            cleanup['hederaLocalNodeAbsent'] = bool(starnet_hedera and starnet_hedera.cleaned)
         (out/'cleanup.json').write_text(json.dumps(cleanup))
+        if hedera_qualification or pinata_qualification:
+            browser_receipt = out/'starnet-browser.json'
+            if browser_receipt.exists():
+                evidence = json.loads(browser_receipt.read_text())
+                if hedera_qualification:
+                    evidence['hederaCleanup'] = cleanup.get('hederaLocalNodeAbsent', False)
+                    browser_receipt.write_text(json.dumps(evidence, indent=2))
+                public_fields = ('starnet', 'web4Image', 'web5Source', 'starSource', 'onodeCoreSource', 'isolated',
+                                 'browserPassed', 'testProject', 'hederaMint', 'hederaCleanup', 'pinataMint', 'pinataCleanup')
+                print('STARNET_NATIVE_QUALIFICATION ' + json.dumps({key: evidence[key] for key in public_fields if key in evidence}), flush=True)
         if starnet_package_store is not None and not cleanup['starnetPackageStoreAbsent']:
             raise RuntimeError('The isolated STARNET package store was not removed.')
         if shutdown_error:
