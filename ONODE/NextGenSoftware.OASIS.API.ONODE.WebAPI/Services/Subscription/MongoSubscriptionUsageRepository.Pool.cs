@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
@@ -51,12 +51,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         }
 
         /// <summary>Sums every shard's month and day buckets in one read.</summary>
-        private async Task<SubscriptionUsageAggregate> LoadPoolAggregateAsync(IClientSessionHandle session, string appId, DateTime time, CancellationToken ct)
+        private async Task<SubscriptionUsageAggregate> LoadPoolAggregateAsync(LedgerSession session, string appId, DateTime time, CancellationToken ct)
         {
             var culture = System.Globalization.CultureInfo.InvariantCulture;
             string Id(int shard, string type) => PoolShardSubject(appId, shard) + ":" + type + ":" + time.ToString(type == "month" ? "yyyy-MM" : "yyyy-MM-dd", culture);
             var ids = Enumerable.Range(0, MaxPoolShards).SelectMany(s => new[] { Id(s, "month"), Id(s, "day") }).ToList();
-            var buckets = await _buckets.Find(session, x => ids.Contains(x.Id)).ToListAsync(ct);
+            // Keyed reads see this attempt's own pending bucket writes, exactly like the former snapshot read.
+            var buckets = new List<SubscriptionUsageBucket>();
+            foreach (var id in ids)
+                if (await session.GetAsync(LedgerKinds.UsageBuckets, id, ct) is { } bucket) buckets.Add(bucket);
             var month = buckets.Where(b => b.PeriodType == "month").ToList();
             var day = buckets.Where(b => b.PeriodType == "day").ToList();
             var all = month.Concat(day).ToList();
@@ -77,13 +80,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         /// Emits an 80% and a 100% threshold metric when this request is the one that crosses it.
         /// No-op for requests without a pooled app, so every other flow is unchanged.
         /// </summary>
-        private async Task EnsurePoolAdmissionAsync(IClientSessionHandle session, SubscriptionUsageEvent usageEvent, SubscriptionRecord consumingSubscriber, CancellationToken ct)
+        private async Task EnsurePoolAdmissionAsync(LedgerSession session, SubscriptionUsageEvent usageEvent, SubscriptionRecord consumingSubscriber, CancellationToken ct)
         {
             if (usageEvent.PooledAppId == null) return;
             // Every pooled admission must share a write with other admissions and app mutations.
             // Snapshot reads across distinct buckets alone permit write skew and quota overshoot.
             // The transaction driver retries a conflicting writer against a fresh app/pool snapshot.
-            var account = await AppAccounts.Find(session, x => x.AppId == usageEvent.PooledAppId).FirstOrDefaultAsync(ct)
+            var account = await session.GetAsync(LedgerKinds.AppAccounts, usageEvent.PooledAppId, ct)
                 ?? throw new SubscriptionUsageLimitException("APP_ACCOUNT_NOT_FOUND", "The app account no longer exists.", 404);
             if (account.Status != "active")
                 throw new SubscriptionUsageLimitException("APP_ACCOUNT_INACTIVE", "The app account is not active.", 403);
@@ -92,9 +95,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             if (usageEvent.AppId != account.AppId || usageEvent.PooledAppPlanId != account.PlanId ||
                 usageEvent.AppPlanId != AppAccountRules.PerUserPlan(account))
                 throw new SubscriptionUsageLimitException("APP_ACCOUNT_CHANGED", "The app quota configuration changed; refresh the app authorization before reserving usage.", 409);
-            await AppAccounts.UpdateOneAsync(session, x => x.AppId == account.AppId,
-                Builders<AppAccountRecord>.Update.Set(x => x.AuthorizationVersion, checked(account.AuthorizationVersion + 1)),
-                cancellationToken: ct);
+            account.AuthorizationVersion = checked(account.AuthorizationVersion + 1);
+            session.Replace(LedgerKinds.AppAccounts, account);
             var pool = await LoadPoolAggregateAsync(session, usageEvent.PooledAppId, usageEvent.AuthorizedAtUtc, ct);
             var policy = _policyProvider.GetPolicy(usageEvent.PooledAppPlanId, 0);
             bool appPaidRequest = policy.MonthlyRequestLimit >= 0 && pool.MonthlyRequests >= policy.MonthlyRequestLimit &&
@@ -143,52 +145,75 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         }
 
         /// <summary>Administrator view of an app pool: this month's and today's usage against the plan.</summary>
-        public async Task<AppPoolUsage> GetAppPoolUsageAsync(string appId, CancellationToken cancellationToken = default)
+        public Task<AppPoolUsage> GetAppPoolUsageAsync(string appId, CancellationToken cancellationToken = default)
         {
             AppAccountRules.ValidateAppId(appId);
-            var account = await AppAccounts.Find(x => x.AppId == appId).FirstOrDefaultAsync(cancellationToken)
-                ?? throw new KeyNotFoundException("The app account was not found.");
-            using var session = await _client.StartSessionAsync(cancellationToken: cancellationToken);
-            var now = _time.GetUtcNow().UtcDateTime;
-            var aggregate = await LoadPoolAggregateAsync(session, appId, now, cancellationToken);
-            var policy = _policyProvider.GetPolicy(account.PlanId, 0);
-            return AppPoolUsage.Build(account.Redacted(), policy, aggregate, AppAccountRules.PooledQuotasEnabled);
+            return ReadAsync(async (session, ct) =>
+            {
+                var account = await session.GetAsync(LedgerKinds.AppAccounts, appId, ct)
+                    ?? throw new KeyNotFoundException("The app account was not found.");
+                var now = _time.GetUtcNow().UtcDateTime;
+                var aggregate = await LoadPoolAggregateAsync(session, appId, now, ct);
+                var policy = _policyProvider.GetPolicy(account.PlanId, 0);
+                return AppPoolUsage.Build(account.Redacted(), policy, aggregate, AppAccountRules.PooledQuotasEnabled);
+            }, cancellationToken);
         }
 
         /// <summary>The avatars using the most of a pooled app's quota this UTC month, busiest first (limit 1 to 100, default 10).</summary>
-        public async Task<IReadOnlyList<AppPoolTopUser>> GetAppTopUsersAsync(string appId, int limit = 10, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<AppPoolTopUser>> GetAppTopUsersAsync(string appId, int limit = 10, CancellationToken cancellationToken = default)
         {
             AppAccountRules.ValidateAppId(appId);
             limit = Math.Clamp(limit, 1, 100);
-            if (!await AppAccounts.Find(x => x.AppId == appId).AnyAsync(cancellationToken))
-                throw new KeyNotFoundException("The app account was not found.");
-            var now = _time.GetUtcNow().UtcDateTime;
-            var start = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var end = start.AddMonths(1);
-            // Audit deltas are the same net values applied to the pool buckets. Counting event projections
-            // includes expired reservations and ignores corrections to settled units/cost.
-            var pipeline = new[]
+            return ReadAsync<IReadOnlyList<AppPoolTopUser>>(async (session, ct) =>
             {
-                new BsonDocument("$match", new BsonDocument { { "PooledAppId", appId },
-                    { "AuthorizedAtUtc", new BsonDocument { { "$gte", start }, { "$lt", end } } } }),
-                new BsonDocument("$lookup", new BsonDocument { { "from", _audit.CollectionNamespace.CollectionName },
-                    { "localField", "OperationId" }, { "foreignField", "OperationId" }, { "as", "deltas" } }),
-                new BsonDocument("$unwind", "$deltas"),
-                new BsonDocument("$group", new BsonDocument { { "_id", "$UserId" },
-                    { "Requests", new BsonDocument("$sum", "$deltas.RequestsDelta") },
-                    { "Units", new BsonDocument("$sum", "$deltas.SettledUnitsDelta") },
-                    { "CostUsd", new BsonDocument("$sum", "$deltas.SettledCostDeltaUsd") } }),
-                new BsonDocument("$match", new BsonDocument("$or", new BsonArray {
-                    new BsonDocument("Requests", new BsonDocument("$ne", 0)),
-                    new BsonDocument("Units", new BsonDocument("$ne", 0)),
-                    new BsonDocument("CostUsd", new BsonDocument("$ne", 0)) })),
-                new BsonDocument("$sort", new BsonDocument { { "Requests", -1 }, { "_id", 1 } }),
-                new BsonDocument("$limit", limit)
-            };
-            var rows = await _events.Aggregate<BsonDocument>(pipeline, cancellationToken: cancellationToken)
-                .ToListAsync(cancellationToken);
-            return rows.Select(row => new AppPoolTopUser { UserId = row["_id"].AsString,
-                Requests = row["Requests"].ToInt64(), Units = row["Units"].ToInt64(), SettledCostUsd = row["CostUsd"].ToDecimal() }).ToList();
+                if (await session.GetAsync(LedgerKinds.AppAccounts, appId, ct) == null)
+                    throw new KeyNotFoundException("The app account was not found.");
+                var now = _time.GetUtcNow().UtcDateTime;
+                var start = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+                var end = start.AddMonths(1);
+                // Audit deltas are the same net values applied to the pool buckets. Counting event projections
+                // includes expired reservations and ignores corrections to settled units/cost.
+                var operations = await PoolOperationsAsync(session, appId, start, end, ct);
+                var owners = operations.ToDictionary(x => x.OperationId, x => x.UserId, StringComparer.Ordinal);
+                var totals = new Dictionary<string, (long Requests, long Units, decimal CostUsd)>(StringComparer.Ordinal);
+                foreach (var delta in await AuditForOperationsAsync(session, owners.Keys, null, ct))
+                {
+                    var user = owners[delta.OperationId];
+                    var sum = totals.GetValueOrDefault(user);
+                    totals[user] = (checked(sum.Requests + delta.RequestsDelta), checked(sum.Units + delta.SettledUnitsDelta), checked(sum.CostUsd + delta.SettledCostDeltaUsd));
+                }
+                return totals.Where(x => x.Value.Requests != 0 || x.Value.Units != 0 || x.Value.CostUsd != 0)
+                    .OrderByDescending(x => x.Value.Requests).ThenBy(x => x.Key, StringComparer.Ordinal).Take(limit)
+                    .Select(x => new AppPoolTopUser { UserId = x.Key, Requests = x.Value.Requests, Units = x.Value.Units, SettledCostUsd = x.Value.CostUsd }).ToList();
+            }, cancellationToken);
+        }
+
+        /// <summary>The pooled operations of one app that were authorized in [start, end), untracked.</summary>
+        private static async Task<List<SubscriptionUsageEvent>> PoolOperationsAsync(LedgerSession session, string appId, DateTime start, DateTime end, CancellationToken ct)
+        {
+            long startTicks = LedgerFields.Ticks(start), endTicks = LedgerFields.Ticks(end);
+            var rows = new List<SubscriptionUsageEvent>();
+            await foreach (var row in session.StreamAsync(LedgerKinds.UsageEvents,
+                x => CosmicQueryMetadata.Value<string>(x, LedgerKeys.PooledAppId) == appId &&
+                    CosmicQueryMetadata.Value<long>(x, LedgerKeys.AuthorizedAtUtc) >= startTicks && CosmicQueryMetadata.Value<long>(x, LedgerKeys.AuthorizedAtUtc) < endTicks,
+                q => q.OrderBy(x => CosmicQueryMetadata.Value<long>(x, LedgerKeys.AuthorizedAtUtc)).ThenBy(x => CosmicQueryMetadata.Value<string>(x, LedgerKeys.OperationId)), 500, ct))
+                rows.Add(row);
+            return rows;
+        }
+
+        /// <summary>Every audit entry (optionally of one kind) of the given operations, untracked, read in bounded id groups.</summary>
+        private static async Task<List<SubscriptionUsageAuditEntry>> AuditForOperationsAsync(LedgerSession session, IEnumerable<string> operationIds, string kind, CancellationToken ct)
+        {
+            var found = new List<SubscriptionUsageAuditEntry>();
+            foreach (var group in operationIds.Distinct(StringComparer.Ordinal).Chunk(100))
+            {
+                var ids = group;
+                found.AddRange(kind == null
+                    ? await session.FindAsync(LedgerKinds.UsageAudit, x => ids.Contains(CosmicQueryMetadata.Value<string>(x, LedgerKeys.OperationId)), track: false, token: ct)
+                    : await session.FindAsync(LedgerKinds.UsageAudit, x => ids.Contains(CosmicQueryMetadata.Value<string>(x, LedgerKeys.OperationId)) &&
+                        CosmicQueryMetadata.Value<string>(x, LedgerKeys.Kind) == kind, track: false, token: ct));
+            }
+            return found;
         }
     }
 

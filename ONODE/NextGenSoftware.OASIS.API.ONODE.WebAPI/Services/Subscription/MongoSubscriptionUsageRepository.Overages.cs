@@ -7,16 +7,14 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 public sealed partial class MongoSubscriptionUsageRepository
 {
-    private IMongoCollection<PaidOverageStatement> OverageStatements => _database.GetCollection<PaidOverageStatement>("subscription_overage_statements");
-    private IMongoCollection<PaidOverageAdjustment> OverageAdjustments => _database.GetCollection<PaidOverageAdjustment>("subscription_overage_adjustments");
-    private string OverageScope => _database.DatabaseNamespace.DatabaseName;
+    private string OverageScope => _scope;
     private static string StatementId(string user,string month,string key) => "ovg_"+Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(user+":"+month+":"+key)));
     private static DateTime MonthStart(string month) => DateTime.SpecifyKind(DateTime.ParseExact(month,"yyyy-MM",CultureInfo.InvariantCulture),DateTimeKind.Utc);
 
@@ -27,38 +25,61 @@ public sealed partial class MongoSubscriptionUsageRepository
         return PreparePersonalStatementAsync(userId, month, requestKey, creditsOnly, token);
     }
 
-    public async Task<IReadOnlyList<PaidOverageAccount>> GetClosedAccountsAsync(DateTime now,CancellationToken token)
+    public Task<IReadOnlyList<PaidOverageAccount>> GetClosedAccountsAsync(DateTime now,CancellationToken token)
     {
         var cutoff=new DateTime(now.Year,now.Month,1,0,0,0,DateTimeKind.Utc);
+        long cutoffTicks=LedgerFields.Ticks(cutoff);
         var month=now.ToString("yyyy-MM",CultureInfo.InvariantCulture);
-        var rows=await _events.Aggregate().Match(x=>x.Status=="settled" && x.PaidOveragePricingVersion!=null && x.BillingStatementId==null &&
-            x.AuthorizedAtUtc<cutoff && (x.SettledRequestOverageUsd>0 || x.SettledAiOverageUsd>0 || x.PersonalAiCorrectionUsd>0))
-            .Group<BsonDocument>(new BsonDocument {{"_id",new BsonDocument {{"UserId","$UserId"},
-                {"Month",new BsonDocument("$dateToString",new BsonDocument {{"format","%Y-%m"},{"date","$AuthorizedAtUtc"},{"timezone","UTC"}})}}}})
-            .Sort(new BsonDocument { { "_id.Month", 1 }, { "_id.UserId", 1 } }).Limit(25).ToListAsync(token);
-        var accounts=rows.Select(x=>new PaidOverageAccount(x["_id"]["UserId"].AsString,x["_id"]["Month"].AsString)).ToList();
-        var appRows=await _events.Aggregate().Match(x=>x.Status=="settled" && x.PooledAppId!=null && x.AppBillingStatementId==null &&
-            x.AuthorizedAtUtc<cutoff && x.SettledAppRequestOverageUsd>0)
-            .Group<BsonDocument>(new BsonDocument {{"_id",new BsonDocument {{"AppId","$PooledAppId"},
-                {"Month",new BsonDocument("$dateToString",new BsonDocument {{"format","%Y-%m"},{"date","$AuthorizedAtUtc"},{"timezone","UTC"}})}}}})
-            .Sort(new BsonDocument { { "_id.Month", 1 }, { "_id.AppId", 1 } }).Limit(25).ToListAsync(token);
-        accounts.AddRange(appRows.Select(x=>new PaidOverageAccount(PoolSubject(x["_id"]["AppId"].AsString),x["_id"]["Month"].AsString)));
-        var creditFilter=Builders<PaidOverageAdjustment>.Filter.Eq(x=>x.BillingStatementId,null) & Builders<PaidOverageAdjustment>.Filter.Or(
-            Builders<PaidOverageAdjustment>.Filter.Lt(x=>x.Month,month),Builders<PaidOverageAdjustment>.Filter.Lt(x=>x.AmountUsd,0));
-        var credits=await OverageAdjustments.Find(creditFilter).SortBy(x=>x.Month).ThenBy(x=>x.Id).Limit(100).ToListAsync(token);
-        accounts.AddRange(credits.Select(x=>new PaidOverageAccount(x.UserId,x.Month,x.Month==month)));
-        return accounts.Distinct().OrderBy(x=>x.Month,StringComparer.Ordinal).ThenBy(x=>x.UserId,StringComparer.Ordinal).Take(25).ToArray();
+        long monthKey=LedgerKinds.MonthKey(month);
+        return ReadAsync<IReadOnlyList<PaidOverageAccount>>(async (session,ct)=>
+        {
+            // One group per avatar and UTC authorization month of unbilled personal charges.
+            var personal=new HashSet<(string Month,string UserId)>();
+            await foreach(var x in session.StreamAsync(LedgerKinds.UsageEvents,row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Status)=="settled" &&
+                CosmicQueryMetadata.Value<string>(row,LedgerKeys.PaidOveragePricingVersion)!="" && CosmicQueryMetadata.Value<string>(row,LedgerKeys.BillingStatementId)=="" &&
+                CosmicQueryMetadata.Value<long>(row,LedgerKeys.AuthorizedAtUtc)<cutoffTicks && CosmicQueryMetadata.Value<bool>(row,LedgerKeys.PersonalOverageCharge),
+                q=>q.OrderBy(row=>CosmicQueryMetadata.Value<long>(row,LedgerKeys.AuthorizedAtUtc)).ThenBy(row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.OperationId)),500,ct))
+                personal.Add((x.AuthorizedAtUtc.ToUniversalTime().ToString("yyyy-MM",CultureInfo.InvariantCulture),x.UserId));
+            var accounts=personal.OrderBy(x=>x.Month,StringComparer.Ordinal).ThenBy(x=>x.UserId,StringComparer.Ordinal).Take(25)
+                .Select(x=>new PaidOverageAccount(x.UserId,x.Month)).ToList();
+            var apps=new HashSet<(string Month,string AppId)>();
+            await foreach(var x in session.StreamAsync(LedgerKinds.UsageEvents,row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Status)=="settled" &&
+                CosmicQueryMetadata.Value<string>(row,LedgerKeys.PooledAppId)!="" && CosmicQueryMetadata.Value<string>(row,LedgerKeys.AppBillingStatementId)=="" &&
+                CosmicQueryMetadata.Value<long>(row,LedgerKeys.AuthorizedAtUtc)<cutoffTicks && CosmicQueryMetadata.Value<bool>(row,LedgerKeys.AppRequestCharge),
+                q=>q.OrderBy(row=>CosmicQueryMetadata.Value<long>(row,LedgerKeys.AuthorizedAtUtc)).ThenBy(row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.OperationId)),500,ct))
+                apps.Add((x.AuthorizedAtUtc.ToUniversalTime().ToString("yyyy-MM",CultureInfo.InvariantCulture),x.PooledAppId));
+            accounts.AddRange(apps.OrderBy(x=>x.Month,StringComparer.Ordinal).ThenBy(x=>x.AppId,StringComparer.Ordinal).Take(25)
+                .Select(x=>new PaidOverageAccount(PoolSubject(x.AppId),x.Month)));
+            var credits=await session.FindAsync(LedgerKinds.OverageAdjustments,row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.BillingStatementId)=="" &&
+                (CosmicQueryMetadata.Value<long>(row,LedgerKeys.MonthKey)<monthKey || CosmicQueryMetadata.Value<bool>(row,LedgerKeys.Credit)),
+                q=>q.OrderBy(row=>CosmicQueryMetadata.Value<long>(row,LedgerKeys.MonthKey)).ThenBy(row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Id)).Take(100),100,track:false,token:ct);
+            accounts.AddRange(credits.Select(x=>new PaidOverageAccount(x.UserId,x.Month,x.Month==month)));
+            return accounts.Distinct().OrderBy(x=>x.Month,StringComparer.Ordinal).ThenBy(x=>x.UserId,StringComparer.Ordinal).Take(25).ToArray();
+        },token);
     }
-    public async Task<IReadOnlyList<PaidOverageStatement>> GetReadyAsync(DateTime now,CancellationToken token) =>
-        await OverageStatements.Find(x=>x.Scope==OverageScope && x.State!="paid" && x.State!="void" && x.State!="uncollectible" && x.NextAttemptAtUtc<=now &&
-            (x.LeaseUntilUtc==null || x.LeaseUntilUtc<=now)).SortBy(x=>x.NextAttemptAtUtc).Limit(25).ToListAsync(token);
-    public async Task<IReadOnlyList<PaidOverageStatement>> GetStatementsAsync(string userId,int limit,CancellationToken token) =>
-        await OverageStatements.Find(Builders<PaidOverageStatement>.Filter.Eq(x=>x.Scope,OverageScope) &
-            (userId==null ? Builders<PaidOverageStatement>.Filter.Empty : Builders<PaidOverageStatement>.Filter.Eq(x=>x.UserId,userId)))
-            .SortByDescending(x=>x.CreatedAtUtc).Limit(Math.Clamp(limit,1,500)).ToListAsync(token);
+    public Task<IReadOnlyList<PaidOverageStatement>> GetReadyAsync(DateTime now,CancellationToken token)
+    {
+        string scope=_scope; long nowTicks=LedgerFields.Ticks(now);
+        return ReadAsync<IReadOnlyList<PaidOverageStatement>>(async (session,ct)=>await session.FindAsync(LedgerKinds.OverageStatements,
+            row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Scope)==scope && CosmicQueryMetadata.Value<string>(row,LedgerKeys.State)!="paid" &&
+                CosmicQueryMetadata.Value<string>(row,LedgerKeys.State)!="void" && CosmicQueryMetadata.Value<string>(row,LedgerKeys.State)!="uncollectible" &&
+                CosmicQueryMetadata.Value<long>(row,LedgerKeys.NextAttemptAtUtc)<=nowTicks && CosmicQueryMetadata.Value<long>(row,LedgerKeys.LeaseUntilUtc)<=nowTicks,
+            q=>q.OrderBy(row=>CosmicQueryMetadata.Value<long>(row,LedgerKeys.NextAttemptAtUtc)).ThenBy(row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Id)).Take(25),
+            25,track:false,token:ct),token);
+    }
+    public Task<IReadOnlyList<PaidOverageStatement>> GetStatementsAsync(string userId,int limit,CancellationToken token)
+    {
+        string scope=_scope; int take=Math.Clamp(limit,1,500);
+        return ReadAsync<IReadOnlyList<PaidOverageStatement>>(async (session,ct)=>
+            userId==null
+                ? await session.FindAsync(LedgerKinds.OverageStatements,row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Scope)==scope,
+                    q=>q.OrderByDescending(row=>CosmicQueryMetadata.Value<long>(row,LedgerKeys.CreatedAtUtc)).ThenByDescending(row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Id)).Take(take),take,track:false,token:ct)
+                : await session.FindAsync(LedgerKinds.OverageStatements,row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Scope)==scope && CosmicQueryMetadata.Value<string>(row,LedgerKeys.UserId)==userId,
+                    q=>q.OrderByDescending(row=>CosmicQueryMetadata.Value<long>(row,LedgerKeys.CreatedAtUtc)).ThenByDescending(row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.Id)).Take(take),take,track:false,token:ct),token);
+    }
     public async Task<PaidOverageStatement> GetStatementAsync(string id,CancellationToken token)
     {
-        var statement=await OverageStatements.Find(x=>x.Id==id).FirstOrDefaultAsync(token);
+        var statement=await ReadAsync((session,ct)=>session.GetAsync(LedgerKinds.OverageStatements,id,ct),token);
         if(statement!=null)RequireStoredStatementBinding(statement);
         return statement;
     }
@@ -76,34 +97,40 @@ public sealed partial class MongoSubscriptionUsageRepository
         if(id==null || id.Length!=68 || !id.StartsWith("ovg_",StringComparison.Ordinal) ||
             !id.Substring(4).All(c=>c is >= '0' and <= '9' or >= 'a' and <= 'f'))
             throw new ArgumentException("A valid personal overage statement identity is required.");
-        return await OverageStatements.Find(x=>x.Id==id && x.UserId==userId && x.Scope==OverageScope &&
-            x.AppId==null && x.PayerAvatarId==null).FirstOrDefaultAsync(token)
-            ?? throw new KeyNotFoundException("The subscriber billing statement was not found.");
+        var statement=await ReadAsync((session,ct)=>session.GetAsync(LedgerKinds.OverageStatements,id,ct),token);
+        return statement!=null && statement.UserId==userId && statement.Scope==OverageScope && statement.AppId==null && statement.PayerAvatarId==null
+            ? statement : throw new KeyNotFoundException("The subscriber billing statement was not found.");
     }
 
     public Task<PaidOverageStatement> ClaimAsync(string id,string owner,DateTime now,CancellationToken token) =>
         TransactAsync(async(session,ct)=>
         {
-            var statement=await OverageStatements.Find(session,x=>x.Id==id).FirstOrDefaultAsync(ct);
+            var statement=await session.GetAsync(LedgerKinds.OverageStatements,id,ct);
             if(statement==null)return null;
-            // Validate before any lease write or gateway call, in the same snapshot as the claim.
+            // Validate before any lease write or gateway call, in the same unit of work as the claim.
             RequireStoredStatementBinding(statement);
-            var eligible=Builders<PaidOverageStatement>.Filter.Where(x=>x.Id==id && x.Scope==OverageScope && x.State!="paid" && x.State!="void" && x.State!="uncollectible" &&
-                (x.LeaseUntilUtc==null || x.LeaseUntilUtc<=now));
-            return await OverageStatements.FindOneAndUpdateAsync<PaidOverageStatement>(session,eligible,Builders<PaidOverageStatement>.Update.Set(x=>x.LeaseOwner,owner)
-            .Set(x=>x.LeaseUntilUtc,now.AddMinutes(10)).Set(x=>x.UpdatedAtUtc,now).Inc(x=>x.Attempts,1),
-            new FindOneAndUpdateOptions<PaidOverageStatement,PaidOverageStatement>{ReturnDocument=ReturnDocument.After},ct);
+            bool eligible=statement.State!="paid" && statement.State!="void" && statement.State!="uncollectible" &&
+                (statement.LeaseUntilUtc==null || statement.LeaseUntilUtc<=now);
+            if(!eligible)return null;
+            statement.LeaseOwner=owner;statement.LeaseUntilUtc=now.AddMinutes(10);statement.UpdatedAtUtc=now;statement.Attempts=checked(statement.Attempts+1);
+            session.Replace(LedgerKinds.OverageStatements,statement);
+            return statement;
         },token);
-    public async Task AttachInvoiceAsync(string id,string owner,string invoiceId,CancellationToken token)
-    {
-        var result=await OverageStatements.UpdateOneAsync(x=>x.Id==id && x.Scope==OverageScope && x.LeaseOwner==owner &&
-            (x.StripeInvoiceId==null || x.StripeInvoiceId==invoiceId),Builders<PaidOverageStatement>.Update.Set(x=>x.StripeInvoiceId,invoiceId),cancellationToken:token);
-        if(result.MatchedCount!=1)throw new SubscriptionUsageConflictException("The billing lease was lost or another invoice owns this statement.");
-    }
+    public Task AttachInvoiceAsync(string id,string owner,string invoiceId,CancellationToken token) =>
+        TransactAsync(async(session,ct)=>
+        {
+            var statement=await session.GetAsync(LedgerKinds.OverageStatements,id,ct);
+            if(statement==null || statement.Scope!=OverageScope || statement.LeaseOwner!=owner ||
+                (statement.StripeInvoiceId!=null && statement.StripeInvoiceId!=invoiceId))
+                throw new SubscriptionUsageConflictException("The billing lease was lost or another invoice owns this statement.");
+            statement.StripeInvoiceId=invoiceId;
+            session.Replace(LedgerKinds.OverageStatements,statement);
+            return true;
+        },token);
     public Task RecordInvoiceAsync(string id,string owner,PaidOverageInvoiceResult invoice,string eventId,string fingerprint,CancellationToken token) =>
         TransactAsync(async(session,ct)=>
         {
-            var statement=await OverageStatements.Find(session,x=>x.Id==id).FirstOrDefaultAsync(ct) ?? throw new KeyNotFoundException("Overage statement not found.");
+            var statement=await session.GetAsync(LedgerKinds.OverageStatements,id,ct) ?? throw new KeyNotFoundException("Overage statement not found.");
             RequireStoredStatementBinding(statement);
             bool appScope = statement.AppId != null;
             if(statement.State=="paid" && invoice.Status!="paid")return true;
@@ -112,10 +139,10 @@ public sealed partial class MongoSubscriptionUsageRepository
                 invoice.Status is not ("paid" or "open" or "uncollectible" or "void"))throw new SubscriptionUsageConflictException("Canonical USD invoice differs from its immutable statement.");
             if(eventId!=null)
             {
-                var prior=await BillingAudit.Find(session,new BsonDocument("_id","overage-stripe:"+eventId)).FirstOrDefaultAsync(ct);
+                var prior=await session.GetAsync(LedgerKinds.BillingAudit,"overage-stripe:"+eventId,ct);
                 if(prior!=null)
                 {
-                    if(prior["SourceFingerprint"].AsString!=fingerprint)throw new SubscriptionUsageConflictException("Stripe event id was reused with another payload.");
+                    if(prior.Text("SourceFingerprint")!=fingerprint)throw new SubscriptionUsageConflictException("Stripe event id was reused with another payload.");
                     return true;
                 }
             }
@@ -123,31 +150,49 @@ public sealed partial class MongoSubscriptionUsageRepository
             statement.PaymentFailed=invoice.Status is "open" or "uncollectible" && invoice.Attempted;
             statement.LeaseOwner=null;statement.LeaseUntilUtc=null;statement.LastError=null;
             statement.UpdatedAtUtc=_time.GetUtcNow().UtcDateTime;statement.NextAttemptAtUtc=statement.UpdatedAtUtc.AddMinutes(5);
-            await OverageStatements.ReplaceOneAsync(session,x=>x.Id==id,statement,cancellationToken:ct);
-            var blocked=statement.PaymentFailed || await OverageStatements.Find(session,x=>x.UserId==statement.UserId && x.Id!=id && x.PaymentFailed && x.State!="paid").AnyAsync(ct);
+            session.Replace(LedgerKinds.OverageStatements,statement);
+            string statementUser=statement.UserId;
+            var blocked=statement.PaymentFailed || await session.AnyAsync(LedgerKinds.OverageStatements,row=>CosmicQueryMetadata.Value<string>(row,LedgerKeys.UserId)==statementUser &&
+                CosmicQueryMetadata.Value<string>(row,LedgerKeys.Id)!=id && CosmicQueryMetadata.Value<bool>(row,LedgerKeys.PaymentFailed) &&
+                CosmicQueryMetadata.Value<string>(row,LedgerKeys.State)!="paid",ct);
             if (appScope)
             {
-                var app = await AppAccounts.Find(session, x => x.AppId == statement.AppId).FirstOrDefaultAsync(ct)
+                var app = await session.GetAsync(LedgerKinds.AppAccounts, statement.AppId, ct)
                     ?? throw new SubscriptionUsageConflictException("APP_STATEMENT_BINDING_REQUIRED: The app billing account is unavailable.");
-                await AppAccounts.UpdateOneAsync(session, x => x.AppId == app.AppId,
-                    Builders<AppAccountRecord>.Update.Set(x => x.AppOveragePaymentBlocked, blocked)
-                        .Set(x => x.AuthorizationVersion, checked(app.AuthorizationVersion + 1)), cancellationToken: ct);
+                app.AppOveragePaymentBlocked = blocked;
+                app.AuthorizationVersion = checked(app.AuthorizationVersion + 1);
+                session.Replace(LedgerKinds.AppAccounts, app);
             }
             else
-                await Subscriptions.UpdateOneAsync(session,x=>x.UserId==statement.UserId,Builders<SubscriptionRecord>.Update.Set(x=>x.OveragePaymentBlocked,blocked).Inc(x=>x.AuthorizationVersion,1),cancellationToken:ct);
+            {
+                var subscriber = await session.GetAsync(LedgerKinds.Subscriptions, statement.UserId, ct);
+                if (subscriber != null)
+                {
+                    subscriber.OveragePaymentBlocked = blocked;
+                    subscriber.AuthorizationVersion = checked(subscriber.AuthorizationVersion + 1);
+                    session.Replace(LedgerKinds.Subscriptions, subscriber);
+                }
+            }
             if(invoice.Status=="paid" && invoice.InvoiceId!=null)
                 await InsertInvoiceAsync(session,new OrderRecord {UserId=appScope ? statement.PayerAvatarId : statement.UserId,StripeInvoiceId=invoice.InvoiceId,Amount=invoice.AmountPaid/100m,
                     BilledAmount=invoice.Subtotal/100m,Currency="USD",Description="OASIS USD paid overages "+statement.Month+(appScope ? " app "+statement.AppId : ""),Status="paid",CreatedAt=_time.GetUtcNow().UtcDateTime},ct);
             if(eventId!=null)
-                await BillingAudit.InsertOneAsync(session,new BsonDocument{{"_id","overage-stripe:"+eventId},{"Kind","overage-stripe-event"},
-                    {"UserId",statement.UserId},{"SourceFingerprint",fingerprint},{"OccurredAtUtc",statement.UpdatedAtUtc},{"PayloadJson",JsonSerializer.Serialize(invoice)}},cancellationToken:ct);
+                session.Insert(LedgerKinds.BillingAudit,Evidence("overage-stripe:"+eventId,"overage-stripe-event",statement.UserId,statement.UpdatedAtUtc,
+                    JsonSerializer.Serialize(invoice),("SourceFingerprint",fingerprint)));
             return true;
         },token);
-    public async Task RetryAsync(string id,string owner,string error,CancellationToken token)
+    public Task RetryAsync(string id,string owner,string error,CancellationToken token)
     {
         var now=_time.GetUtcNow().UtcDateTime;
-        await OverageStatements.UpdateOneAsync(x=>x.Id==id && x.Scope==OverageScope && x.LeaseOwner==owner,Builders<PaidOverageStatement>.Update
-            .Set(x=>x.LeaseOwner,null).Set(x=>x.LeaseUntilUtc,null).Set(x=>x.State,"retry").Set(x=>x.LastError,error)
-            .Set(x=>x.NextAttemptAtUtc,now.AddMinutes(5)).Set(x=>x.UpdatedAtUtc,now),cancellationToken:token);
+        return TransactAsync(async(session,ct)=>
+        {
+            var statement=await session.GetAsync(LedgerKinds.OverageStatements,id,ct);
+            // The lease owner must still hold the statement; otherwise nothing is rescheduled (as before: no match, no change).
+            if(statement==null || statement.Scope!=OverageScope || statement.LeaseOwner!=owner)return false;
+            statement.LeaseOwner=null;statement.LeaseUntilUtc=null;statement.State="retry";statement.LastError=error;
+            statement.NextAttemptAtUtc=now.AddMinutes(5);statement.UpdatedAtUtc=now;
+            session.Replace(LedgerKinds.OverageStatements,statement);
+            return true;
+        },token);
     }
 }

@@ -5,10 +5,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
@@ -22,20 +21,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     public sealed partial class MongoSubscriptionUsageRepository : IDelegatedUsageGrantRepository
     {
         public const int MaxActiveGrantsPerAvatar = 100;
-        private IMongoCollection<GrantDocument> Grants => _database.GetCollection<GrantDocument>("subscription_usage_grants");
-        private IMongoCollection<GrantBucket> GrantBuckets => _database.GetCollection<GrantBucket>("subscription_usage_grant_buckets");
-
-        private void InitializeGrantIndexes() =>
-            EnsureSubscriptionIndexes(Grants, new CreateIndexModel<GrantDocument>(
-                Builders<GrantDocument>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.CreatedAtUtc), new CreateIndexOptions { Name = "ix_grant_owner" }));
 
         public Task<DelegatedUsageGrant> CreateGrantAsync(string userId, CreateDelegatedUsageGrantRequest request, CancellationToken cancellationToken)
         {
             var now = _time.GetUtcNow().UtcDateTime;
             DelegatedUsageGrantValidation.ValidateCreate(userId, request, now);
+            long nowTicks = LedgerFields.Ticks(now);
             return TransactAsync(async (session, ct) =>
             {
-                long active = await Grants.CountDocumentsAsync(session, x => x.UserId == userId && x.RevokedAtUtc == null && x.ExpiresAtUtc > now, cancellationToken: ct);
+                long active = await session.CountAsync(LedgerKinds.Grants, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                    CosmicQueryMetadata.Value<long>(row, LedgerKeys.RevokedAtUtc) == 0 && CosmicQueryMetadata.Value<long>(row, LedgerKeys.ExpiresAtUtc) > nowTicks, ct);
                 if (active >= MaxActiveGrantsPerAvatar)
                     throw new SubscriptionUsageLimitException("GRANT_LIMIT_REACHED", $"An avatar may hold at most {MaxActiveGrantsPerAvatar} active delegated grants.", 409);
                 var grant = new GrantDocument
@@ -45,8 +40,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     MonthlyBudgetUsd = request.MonthlyBudgetUsd, MaxOperationCostUsd = request.MaxOperationCostUsd,
                     CreatedAtUtc = now, ExpiresAtUtc = DateTime.SpecifyKind(request.ExpiresAtUtc, DateTimeKind.Utc)
                 };
-                await Grants.InsertOneAsync(session, grant, cancellationToken: ct);
-                await GrantAuditAsync(session, grant, "grant-created", now, userId, ct);
+                session.Insert(LedgerKinds.Grants, grant);
+                GrantAudit(session, grant, "grant-created", now, userId);
                 return await ProjectAsync(session, grant, now, ct);
             }, cancellationToken);
         }
@@ -55,7 +50,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             TransactAsync<IReadOnlyList<DelegatedUsageGrant>>(async (session, ct) =>
             {
                 var now = _time.GetUtcNow().UtcDateTime;
-                var grants = await Grants.Find(session, x => x.UserId == userId).SortByDescending(x => x.CreatedAtUtc).Limit(500).ToListAsync(ct);
+                var grants = await session.FindAsync(LedgerKinds.Grants, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId,
+                    q => q.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.CreatedAtUtc)).Take(500), 500, track: false, token: ct);
                 var result = new List<DelegatedUsageGrant>(grants.Count);
                 foreach (var grant in grants) result.Add(await ProjectAsync(session, grant, now, ct));
                 return result;
@@ -64,7 +60,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public Task<DelegatedUsageGrant> GetGrantAsync(string grantId, CancellationToken cancellationToken) =>
             TransactAsync(async (session, ct) =>
             {
-                var grant = await Grants.Find(session, x => x.GrantId == grantId).FirstOrDefaultAsync(ct)
+                var grant = await session.GetAsync(LedgerKinds.Grants, grantId, ct)
                     ?? throw new KeyNotFoundException("The delegated usage grant was not found.");
                 return await ProjectAsync(session, grant, _time.GetUtcNow().UtcDateTime, ct);
             }, cancellationToken);
@@ -74,27 +70,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             TransactAsync(async (session, ct) =>
             {
                 var now = _time.GetUtcNow().UtcDateTime;
-                var grant = await Grants.Find(session, x => x.GrantId == grantId).FirstOrDefaultAsync(ct);
+                var grant = await session.GetAsync(LedgerKinds.Grants, grantId, ct);
                 if (grant == null || grant.UserId != userId) throw new KeyNotFoundException("The delegated usage grant was not found.");
                 if (grant.RevokedAtUtc == null)
                 {
                     grant.RevokedAtUtc = now;
-                    await Grants.ReplaceOneAsync(session, x => x.GrantId == grantId, grant, cancellationToken: ct);
-                    await GrantAuditAsync(session, grant, "grant-revoked", now, userId, ct);
+                    session.Replace(LedgerKinds.Grants, grant);
+                    GrantAudit(session, grant, "grant-revoked", now, userId);
                 }
                 return await ProjectAsync(session, grant, now, ct);
             }, cancellationToken);
 
-        private async Task ReserveAgainstGrantAsync(IClientSessionHandle session, SubscriptionUsageEvent usageEvent, CancellationToken ct)
+        private async Task ReserveAgainstGrantAsync(LedgerSession session, SubscriptionUsageEvent usageEvent, CancellationToken ct)
         {
-            var grant = await Grants.Find(session, x => x.GrantId == usageEvent.GrantId).FirstOrDefaultAsync(ct)
+            var grant = await session.GetAsync(LedgerKinds.Grants, usageEvent.GrantId, ct)
                 ?? throw new SubscriptionUsageLimitException("GRANT_NOT_FOUND", "The delegated usage grant was not found.", 403);
             var bucket = await LoadGrantBucketAsync(session, grant.GrantId, usageEvent.AuthorizedAtUtc, ct);
             DelegatedUsageGrantValidation.EnsureReservable(ToContract(grant, bucket), usageEvent);
             await ApplyGrantDeltaAsync(session, usageEvent, usageEvent.ReservedCostUsd, 0m, usageEvent.AuthorizedAtUtc, ct);
         }
 
-        private async Task ApplyGrantDeltaAsync(IClientSessionHandle session, SubscriptionUsageEvent operation, decimal reservedDelta, decimal settledDelta, DateTime now, CancellationToken ct)
+        private async Task ApplyGrantDeltaAsync(LedgerSession session, SubscriptionUsageEvent operation, decimal reservedDelta, decimal settledDelta, DateTime now, CancellationToken ct)
         {
             var bucket = await LoadGrantBucketAsync(session, operation.GrantId, operation.AuthorizedAtUtc, ct);
             bucket.ReservedCostUsd = checked(bucket.ReservedCostUsd + reservedDelta);
@@ -102,18 +98,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             if (bucket.ReservedCostUsd < 0 || bucket.SettledCostUsd < 0)
                 throw new InvalidOperationException("Delegated grant bucket invariant violated. Reconcile ledger before accepting further writes.");
             bucket.UpdatedAtUtc = now;
-            await GrantBuckets.ReplaceOneAsync(session, x => x.Id == bucket.Id, bucket, new ReplaceOptions { IsUpsert = true }, ct);
+            // A bucket read here is replaced against its revision; a missing one is created create-only.
+            await session.PutAsync(LedgerKinds.GrantBuckets, bucket, ct);
         }
 
-        private async Task<GrantBucket> LoadGrantBucketAsync(IClientSessionHandle session, string grantId, DateTime time, CancellationToken ct)
+        private async Task<GrantBucket> LoadGrantBucketAsync(LedgerSession session, string grantId, DateTime time, CancellationToken ct)
         {
             string month = time.ToString("yyyy-MM", CultureInfo.InvariantCulture);
             string id = grantId + ":" + month;
-            return await GrantBuckets.Find(session, x => x.Id == id).FirstOrDefaultAsync(ct)
+            return await session.GetAsync(LedgerKinds.GrantBuckets, id, ct)
                 ?? new GrantBucket { Id = id, GrantId = grantId, Month = month, UpdatedAtUtc = time };
         }
 
-        private async Task<DelegatedUsageGrant> ProjectAsync(IClientSessionHandle session, GrantDocument grant, DateTime now, CancellationToken ct)
+        private async Task<DelegatedUsageGrant> ProjectAsync(LedgerSession session, GrantDocument grant, DateTime now, CancellationToken ct)
         {
             return ToContract(grant, await LoadGrantBucketAsync(session, grant.GrantId, now, ct));
         }
@@ -127,39 +124,37 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 MonthReservedCostUsd = bucket.ReservedCostUsd, MonthSettledCostUsd = bucket.SettledCostUsd
             };
 
-        private Task GrantAuditAsync(IClientSessionHandle session, GrantDocument grant, string kind, DateTime now, string actor, CancellationToken ct) =>
-            _audit.InsertOneAsync(session, new SubscriptionUsageAuditEntry
+        private static void GrantAudit(LedgerSession session, GrantDocument grant, string kind, DateTime now, string actor) =>
+            session.Insert(LedgerKinds.UsageAudit, new SubscriptionUsageAuditEntry
             {
                 Id = grant.GrantId + ":" + kind, OperationId = grant.GrantId, UserId = grant.UserId, ConsumingService = grant.ConsumingService,
                 Kind = kind, Actor = actor, OccurredAtUtc = now,
                 Month = now.ToString("yyyy-MM", CultureInfo.InvariantCulture), Day = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 PayloadJson = JsonSerializer.Serialize(new { grant.Scope, grant.Endpoints, grant.MonthlyBudgetUsd, grant.MaxOperationCostUsd, grant.ExpiresAtUtc, grant.RevokedAtUtc })
-            }, cancellationToken: ct);
+            });
+    }
 
-        [BsonIgnoreExtraElements]
-        internal sealed class GrantDocument
-        {
-            [BsonId] public string GrantId { get; set; }
-            public string UserId { get; set; }
-            public string ConsumingService { get; set; }
-            public string Scope { get; set; }
-            public List<string> Endpoints { get; set; } = new();
-            [BsonRepresentation(BsonType.Decimal128)] public decimal MonthlyBudgetUsd { get; set; }
-            [BsonRepresentation(BsonType.Decimal128)] public decimal MaxOperationCostUsd { get; set; }
-            public DateTime CreatedAtUtc { get; set; }
-            public DateTime ExpiresAtUtc { get; set; }
-            public DateTime? RevokedAtUtc { get; set; }
-        }
+    internal sealed class GrantDocument
+    {
+        public string GrantId { get; set; }
+        public string UserId { get; set; }
+        public string ConsumingService { get; set; }
+        public string Scope { get; set; }
+        public List<string> Endpoints { get; set; } = new();
+        public decimal MonthlyBudgetUsd { get; set; }
+        public decimal MaxOperationCostUsd { get; set; }
+        public DateTime CreatedAtUtc { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+        public DateTime? RevokedAtUtc { get; set; }
+    }
 
-        [BsonIgnoreExtraElements]
-        internal sealed class GrantBucket
-        {
-            [BsonId] public string Id { get; set; }
-            public string GrantId { get; set; }
-            public string Month { get; set; }
-            [BsonRepresentation(BsonType.Decimal128)] public decimal ReservedCostUsd { get; set; }
-            [BsonRepresentation(BsonType.Decimal128)] public decimal SettledCostUsd { get; set; }
-            public DateTime UpdatedAtUtc { get; set; }
-        }
+    internal sealed class GrantBucket
+    {
+        public string Id { get; set; }
+        public string GrantId { get; set; }
+        public string Month { get; set; }
+        public decimal ReservedCostUsd { get; set; }
+        public decimal SettledCostUsd { get; set; }
+        public DateTime UpdatedAtUtc { get; set; }
     }
 }

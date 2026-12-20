@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson.Serialization.Attributes;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 {
@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public string PricingVersion { get; set; }
         public string PricingSha256 { get; set; }
         public string Currency { get; set; }
-        [BsonRepresentation(MongoDB.Bson.BsonType.Decimal128)] public decimal RatePerRequestUsd { get; set; }
+        public decimal RatePerRequestUsd { get; set; }
         public string ConsentId { get; set; }
         public int ConsentSchemaVersion { get; set; }
         public DateTime? ConsentAtUtc { get; set; }
@@ -45,10 +45,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     /// with many users does not need a grant per user. Usage is still recorded per avatar, and the settlement protocol
     /// is unchanged; requests without app credentials behave exactly as before.
     /// </summary>
-    [BsonIgnoreExtraElements]
+    
     public class AppAccountRecord
     {
-        [BsonId] public string AppId { get; set; }
+        public string AppId { get; set; }
         public string Name { get; set; }
         public string PlanId { get; set; }
         /// <summary>active or disabled.</summary>

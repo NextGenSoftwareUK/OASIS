@@ -15,7 +15,10 @@ public static partial class LedgerKinds
         (f, x) => f.Text("OperationId", x.OperationId).Text("UserId", x.UserId).Text("Status", x.Status)
             .Text("ConsumingService", x.ConsumingService).Text("PooledAppId", x.PooledAppId).Text("AppId", x.AppId)
             .Text("GrantId", x.GrantId).Text("BillingStatementId", x.BillingStatementId).Text("AppBillingStatementId", x.AppBillingStatementId)
-            .Time("AuthorizedAtUtc", x.AuthorizedAtUtc).Time("ExpiresAtUtc", x.ExpiresAtUtc).Time("SettledAtUtc", x.SettledAtUtc));
+            .Time("AuthorizedAtUtc", x.AuthorizedAtUtc).Time("ExpiresAtUtc", x.ExpiresAtUtc).Time("SettledAtUtc", x.SettledAtUtc)
+            .Text("PaidOveragePricingVersion", x.PaidOveragePricingVersion).Number("SettledSequence", x.SettledSequence)
+            .Flag("PersonalOverageCharge", x.SettledRequestOverageUsd > 0 || x.SettledAiOverageUsd > 0 || x.PersonalAiCorrectionUsd > 0)
+            .Flag("AppRequestCharge", x.SettledAppRequestOverageUsd > 0).Flag("SettledCost", x.SettledCostUsd > 0));
 
     /// <summary>Calendar bucket (month or day) of one subject. Key: Id = subject:type:period.</summary>
     public static readonly LedgerKind<SubscriptionUsageBucket> UsageBuckets = new("subscription_usage_buckets",
@@ -47,7 +50,7 @@ public static partial class LedgerKinds
 
     /// <summary>A paid invoice. Key: StripeInvoiceId (the old unique index).</summary>
     public static readonly LedgerKind<OrderRecord> Orders = new("subscription_orders",
-        x => x.StripeInvoiceId, (f, x) => f.Text("UserId", x.UserId).Time("CreatedAt", x.CreatedAt));
+        x => x.StripeInvoiceId, (f, x) => f.Text("Id", x.Id).Text("UserId", x.UserId).Time("CreatedAt", x.CreatedAt));
 
     /// <summary>Free-form billing audit/evidence row (the former BsonDocument collection). Key: Id.</summary>
     public static readonly LedgerKind<LedgerDocument> BillingAudit = new("subscription_billing_audit",

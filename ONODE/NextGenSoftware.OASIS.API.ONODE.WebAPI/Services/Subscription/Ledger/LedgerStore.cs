@@ -15,6 +15,8 @@ public sealed class LedgerStore
 {
     /// <summary>Whole-callback attempts before a contended unit of work is reported as a conflict.</summary>
     public const int DefaultAttempts = 12;
+    /// <summary>Prefix of the conflict message when a unit of work lost every attempt.</summary>
+    public const string ContendedCode = "SUBSCRIPTION_LEDGER_CONTENDED";
     private readonly OurWorldHolonStore store;
 
     public LedgerStore(OurWorldHolonStore store) { this.store = store ?? throw new ArgumentNullException(nameof(store)); }
@@ -57,6 +59,6 @@ public sealed class LedgerStore
             }
         }
         throw new SubscriptionUsageConflictException(
-            "SUBSCRIPTION_LEDGER_CONTENDED: the ledger changed concurrently " + attempts + " times in a row (" + lastCode + "); retry the request.");
+            ContendedCode + ": the ledger changed concurrently " + attempts + " times in a row (" + lastCode + "); retry the request.");
     }
 }

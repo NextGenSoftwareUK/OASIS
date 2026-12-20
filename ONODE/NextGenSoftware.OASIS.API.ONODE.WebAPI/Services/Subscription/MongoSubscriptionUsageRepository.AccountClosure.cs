@@ -2,8 +2,8 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Driver;
-using MongoDB.Bson;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
@@ -12,37 +12,43 @@ internal sealed record AccountClosureLedgerSnapshot(SubscriptionRecord Subscript
 
 public sealed partial class MongoSubscriptionUsageRepository
 {
+    private const string CheckoutSlotPrefix = "checkout-slot:";
+
     // A read snapshot, not permission to delete. Closure must linearize admission and
     // revalidate these conditions before committing any irreversible account changes.
-    internal async Task<AccountClosureLedgerSnapshot> ReadAccountClosureLedgerAsync(Guid avatarId, CancellationToken token)
+    internal Task<AccountClosureLedgerSnapshot> ReadAccountClosureLedgerAsync(Guid avatarId, CancellationToken token)
     {
         if (avatarId == Guid.Empty) throw new ArgumentException("An authenticated avatar is required.", nameof(avatarId));
         var actor = avatarId.ToString("D");
-        using var session = await _client.StartSessionAsync(cancellationToken: token);
-        session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot, readPreference: ReadPreference.Primary));
-        var snapshot = await ReadAccountClosureLedgerInSessionAsync(session, actor, token);
-        await session.CommitTransactionAsync(token);
-        return snapshot;
+        return ReadAsync((session, ct) => ReadAccountClosureLedgerInSessionAsync(session, actor, ct), token);
     }
 
     private async Task<AccountClosureLedgerSnapshot> ReadAccountClosureLedgerInSessionAsync(
-        IClientSessionHandle session, string actor, CancellationToken token)
+        LedgerSession session, string actor, CancellationToken token)
     {
-        var subscription = await Subscriptions.Find(session, row => row.UserId == actor).SingleOrDefaultAsync(token);
-        var ownedApps = await AppAccounts.Find(session, row => row.OwnerAvatarIds.Contains(actor)).AnyAsync(token);
-        var unsettled = await _events.Find(session, row => row.UserId == actor && row.Status != "settled" && row.Status != "expired").AnyAsync(token);
-        var unbilled = await _events.Find(session, row => row.UserId == actor && row.Status == "settled" &&
-            row.PaidOveragePricingVersion != null && row.BillingStatementId == null &&
-            (row.SettledRequestOverageUsd > 0 || row.SettledAiOverageUsd > 0 || row.PersonalAiCorrectionUsd > 0)).AnyAsync(token);
-        var statements = await OverageStatements.Find(session, row => row.UserId == actor && row.Scope == OverageScope &&
-            row.State != "paid" && row.State != "void" && row.State != "uncollectible").AnyAsync(token);
-        var unresolvedCheckout = await BillingAudit.Aggregate(session)
-            .Match(new BsonDocument { { "UserId", actor }, { "Kind", "checkout-requested" } })
-            .AppendStage<BsonDocument>(new BsonDocument("$lookup", new BsonDocument {
-                { "from", BillingAudit.CollectionNamespace.CollectionName }, { "localField", "ClosedEventId" },
-                { "foreignField", "_id" }, { "as", "closureAcknowledgement" } }))
-            .Match(new BsonDocument("closureAcknowledgement.0", new BsonDocument("$exists", false)))
-            .Limit(1).FirstOrDefaultAsync(token);
-        return new AccountClosureLedgerSnapshot(subscription, ownedApps, unsettled, unbilled, statements, unresolvedCheckout != null);
+        string scope = _scope, ownerKey = "|" + actor + "|";
+        var subscription = await session.GetAsync(LedgerKinds.Subscriptions, actor, token);
+        var ownedApps = await session.AnyAsync(LedgerKinds.AppAccounts,
+            row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OwnerAvatarIds).Contains(ownerKey), token);
+        var unsettled = await session.AnyAsync(LedgerKinds.UsageEvents, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == actor &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) != "settled" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) != "expired", token);
+        var unbilled = await session.AnyAsync(LedgerKinds.UsageEvents, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == actor &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "settled" &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.PaidOveragePricingVersion) != "" &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.BillingStatementId) == "" &&
+            CosmicQueryMetadata.Value<bool>(row, LedgerKeys.PersonalOverageCharge), token);
+        var statements = await session.AnyAsync(LedgerKinds.OverageStatements, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == actor &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Scope) == scope &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.State) != "paid" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.State) != "void" &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.State) != "uncollectible", token);
+        // A requested checkout is unresolved until its closed acknowledgement row exists.
+        bool unresolvedCheckout = false;
+        foreach (var requested in await RequestedCheckoutsAsync(session, actor, token))
+            if (await session.GetAsync(LedgerKinds.BillingAudit, requested.Text("ClosedEventId"), token) == null) { unresolvedCheckout = true; break; }
+        return new AccountClosureLedgerSnapshot(subscription, ownedApps, unsettled, unbilled, statements, unresolvedCheckout);
     }
+
+    private static Task<System.Collections.Generic.List<LedgerDocument>> RequestedCheckoutsAsync(LedgerSession session, string avatarId, CancellationToken token) =>
+        session.FindAsync(LedgerKinds.BillingAudit, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == avatarId &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Kind) == "checkout-requested", track: false, token: token);
 }

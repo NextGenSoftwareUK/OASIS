@@ -3,43 +3,51 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 public sealed partial class MongoSubscriptionUsageRepository
 {
-    private sealed record PersonalCorrectionCandidate(UsageEventDocument Operation, decimal Before, decimal After,
+    private sealed record PersonalCorrectionCandidate(SubscriptionUsageEvent Operation, decimal Before, decimal After,
         decimal OriginalActual, decimal TargetActual, decimal TargetWriteOff);
 
-    private async Task ApplyOverageCorrectionAsync(IClientSessionHandle session, SubscriptionUsageEvent operation,
+    private async Task ApplyOverageCorrectionAsync(LedgerSession session, SubscriptionUsageEvent operation,
         SubscriptionUsageAuditEntry correction, CancellationToken token)
     {
         // Request fees are immutable. Unit-only/app-request adjustments cannot change personal AI charges.
         if (correction.SettledCostDeltaUsd == 0) return;
         var start = MonthStart(correction.Month); var end = start.AddMonths(1);
-        var filter = Builders<UsageEventDocument>.Filter.Where(x => x.UserId == operation.UserId && x.Status == "settled" &&
-            x.AuthorizedAtUtc >= start && x.AuthorizedAtUtc < end);
-        if (!await _events.Find(session, filter & Builders<UsageEventDocument>.Filter.Ne(x => x.PaidOveragePricingVersion, null)).AnyAsync(token)) return;
-        var history = await _audit.Find(session, x => x.UserId == operation.UserId && x.Month == correction.Month && x.Kind == "correction").ToListAsync(token);
+        long startTicks = LedgerFields.Ticks(start), endTicks = LedgerFields.Ticks(end);
+        string userId = operation.UserId, correctionMonth = correction.Month;
+        if (!await session.AnyAsync(LedgerKinds.UsageEvents, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "settled" &&
+            CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) >= startTicks && CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) < endTicks &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.PaidOveragePricingVersion) != "", token)) return;
+        var history = await session.FindAsync(LedgerKinds.UsageAudit, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Month) == correctionMonth && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Kind) == "correction",
+            track: false, token: token);
         if (history.Any(x => (x.SettledOverageDeltaUsd != 0 || x.OverageWriteOffDeltaUsd != 0) && x.PersonalChargeMovements == null))
             throw new SubscriptionUsageConflictException("PERSONAL_CORRECTION_LEGACY_REVIEW_REQUIRED: Historical personal corrections lack operation-level liability and writeoff attribution.");
         var offsets = history.GroupBy(x => x.OperationId).ToDictionary(x => x.Key, x => x.Sum(e => e.SettledCostDeltaUsd));
-        var feePipeline = new[] {
-            new BsonDocument("$match", new BsonDocument { { "UserId", operation.UserId }, { "Status", "settled" },
-                { "AuthorizedAtUtc", new BsonDocument { { "$gte", start }, { "$lt", end } } } }),
-            new BsonDocument("$group", new BsonDocument { { "_id", BsonNull.Value }, { "Fees", new BsonDocument("$sum", "$SettledRequestOverageUsd") } })
-        };
-        using var feeCursor = await _events.AggregateAsync<BsonDocument>(session, feePipeline, cancellationToken: token);
-        var fees = (await feeCursor.ToListAsync(token)).SingleOrDefault()?.GetValue("Fees", 0).ToDecimal() ?? 0;
+        decimal fees = 0;
+        await foreach (var settled in session.StreamAsync(LedgerKinds.UsageEvents, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "settled" &&
+            CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) >= startTicks && CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) < endTicks,
+            q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc)).ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OperationId)), 500, token))
+            fees = checked(fees + settled.SettledRequestOverageUsd);
         decimal beforeCost = 0, afterCost = 0, actualCharges = fees, writeoffs = 0;
         var candidates = new List<PersonalCorrectionCandidate>();
         var revisedIds = offsets.Keys.Append(operation.OperationId).ToArray();
-        var costFilter = filter & Builders<UsageEventDocument>.Filter.Or(Builders<UsageEventDocument>.Filter.Gt(x => x.SettledCostUsd, 0),
-            Builders<UsageEventDocument>.Filter.In(x => x.OperationId, revisedIds));
-        using var cursor = await _events.Find(session, costFilter).SortBy(x => x.SettledSequence).ThenBy(x => x.SettledAtUtc).ThenBy(x => x.OperationId).ToCursorAsync(token);
-        while (await cursor.MoveNextAsync(token)) foreach (var current in cursor.Current) {
+        // Tracked: the personal charge fields of these operations are rewritten below.
+        var costed = await session.FindAsync(LedgerKinds.UsageEvents, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+            CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) == "settled" &&
+            CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) >= startTicks && CosmicQueryMetadata.Value<long>(row, LedgerKeys.AuthorizedAtUtc) < endTicks &&
+            (CosmicQueryMetadata.Value<bool>(row, LedgerKeys.SettledCost) == true || revisedIds.Contains(CosmicQueryMetadata.Value<string>(row, LedgerKeys.OperationId))),
+            q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.SettledSequence)).ThenBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.SettledAtUtc))
+                .ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.OperationId)), token: token);
+        foreach (var current in costed) {
             var cost = checked(current.SettledCostUsd + offsets.GetValueOrDefault(current.OperationId));
             var revised = checked(cost + (current.OperationId == operation.OperationId ? correction.SettledCostDeltaUsd : 0));
             if (current.PaidOveragePricingVersion != null) {
@@ -62,11 +70,12 @@ public sealed partial class MongoSubscriptionUsageRepository
             throw new SubscriptionUsageConflictException("PERSONAL_CORRECTION_HISTORY_CONFLICT: Personal monthly charge/writeoff history does not balance.");
         var payers = await ReadPersonalPayersAsync(session, operation.UserId, candidates.Select(x => x.Operation.PersonalOverageChargeTerms), token);
         var sourceIds = candidates.Where(x => x.Operation.BillingStatementId != null).Select(x => x.Operation.BillingStatementId).Distinct(StringComparer.Ordinal).ToArray();
-        var sources = sourceIds.Length == 0 ? new List<PaidOverageStatement>() : await OverageStatements.Find(session,
-            Builders<PaidOverageStatement>.Filter.In(x => x.Id, sourceIds)).ToListAsync(token);
+        var sources = new List<PaidOverageStatement>();
+        foreach (var sourceId in sourceIds)
+            if (await session.GetAsync(LedgerKinds.OverageStatements, sourceId, token) is { } sourceStatement) sources.Add(sourceStatement);
         // A positive correction may never exceed the customer's currently approved cap: if they lowered it after
         // the original request, the lower cap wins over the cap bound into that request's terms.
-        var currentCap = (await Subscriptions.Find(session, x => x.UserId == operation.UserId).FirstOrDefaultAsync(token))?.MonthlyOverageLimitUsd ?? 0;
+        var currentCap = (await session.GetAsync(LedgerKinds.Subscriptions, operation.UserId, token))?.MonthlyOverageLimitUsd ?? 0;
         // Refunds release capacity before positive redistribution, in deterministic settlement order.
         var running = checked(aggregate.SettledOverageUsd + candidates.Sum(x => Math.Min(0, x.TargetActual - x.OriginalActual)));
         var movements = new List<PersonalChargeMovement>();
@@ -92,18 +101,19 @@ public sealed partial class MongoSubscriptionUsageRepository
                     throw new SubscriptionUsageConflictException("PERSONAL_CORRECTION_SOURCE_CONFLICT: Original operation statement binding is unavailable or inconsistent.");
             }
             // Allocation writes the same event/version, so either commit order observes the original statement identity.
-            await _events.UpdateOneAsync(session, x => x.OperationId == current.OperationId,
-                Builders<UsageEventDocument>.Update.Set(x => x.PersonalAiCorrectionUsd, target - current.SettledAiOverageUsd)
-                    .Set(x => x.PersonalAiWriteOffUsd, writeoff).Inc(x => x.PersonalChargeVersion, 1), cancellationToken: token);
+            current.PersonalAiCorrectionUsd = target - current.SettledAiOverageUsd;
+            current.PersonalAiWriteOffUsd = writeoff;
+            current.PersonalChargeVersion = checked(current.PersonalChargeVersion + 1);
+            session.Replace(LedgerKinds.UsageEvents, current);
             movements.Add(new() { OperationId = current.OperationId, ConsentId = terms.ConsentId, SourceStatementId = current.BillingStatementId,
                 ChargeDeltaUsd = chargeDelta, WriteOffDeltaUsd = writeoffDelta });
             if (chargeDelta != 0 && current.BillingStatementId != null)
-                await OverageAdjustments.InsertOneAsync(session, new PaidOverageAdjustment {
+                session.Insert(LedgerKinds.OverageAdjustments, new PaidOverageAdjustment {
                     Id = "personal-ai:" + correction.Id + ":" + current.OperationId, UserId = operation.UserId, Month = correction.Month,
                     Scope = OverageScope, SourceStatementId = current.BillingStatementId, SourceOperationId = current.OperationId,
                     PersonalOverageChargeTerms = terms, AmountUsd = chargeDelta, Reason = correction.Reason,
                     EvidenceReference = correction.ExternalReference, CreatedAtUtc = correction.OccurredAtUtc
-                }, cancellationToken: token);
+                });
         }
         correction.PersonalChargeMovements = movements.ToArray();
         correction.SettledOverageDeltaUsd = movements.Sum(x => x.ChargeDeltaUsd);

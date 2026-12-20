@@ -1,11 +1,11 @@
 using System;
-using System.Text.Json;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
@@ -21,7 +21,7 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
 
         return TransactAsync(async (session, ct) => {
             await EnsureOpeningBalanceAsync(session, ct);
-            var existing = await Subscriptions.Find(session, record => record.UserId == avatarId).FirstOrDefaultAsync(ct);
+            var existing = await session.GetAsync(LedgerKinds.Subscriptions, avatarId, ct);
             if (existing != null) {
                 if (SandboxSubscriptionRules.IsIssuedFreeSubscription(existing) && existing.CreatedAt == createdUtc && existing.SandboxExpiresAtUtc == expiresUtc)
                     return true; // Same issuance is idempotent; it never extends a lifetime.
@@ -33,11 +33,9 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
                 CreatedAt = createdUtc, UpdatedAt = now, FreePlanActivatedAtUtc = now,
                 CurrentPeriodStart = createdUtc, CurrentPeriodEnd = expiresUtc, SandboxExpiresAtUtc = expiresUtc
             };
-            await Subscriptions.InsertOneAsync(session, record, cancellationToken: ct);
-            await BillingAudit.InsertOneAsync(session, new BsonDocument {
-                { "_id", Guid.NewGuid().ToString("D") }, { "Kind", "sandbox-free-plan-activation" },
-                { "UserId", avatarId }, { "OccurredAtUtc", now }, { "PayloadJson", JsonSerializer.Serialize(record) }
-            }, cancellationToken: ct);
+            session.Insert(LedgerKinds.Subscriptions, record);
+            session.Insert(LedgerKinds.BillingAudit, Evidence(Guid.NewGuid().ToString("D"), "sandbox-free-plan-activation", avatarId, now,
+                JsonSerializer.Serialize(record)));
             return true;
         }, token);
     }
@@ -46,52 +44,51 @@ public sealed partial class MongoSubscriptionUsageRepository : ISandboxSubscript
     {
         if (maximumRecords < 1 || maximumRecords > 1000) throw new ArgumentOutOfRangeException(nameof(maximumRecords));
         var now = _time.GetUtcNow().UtcDateTime;
+        long nowTicks = LedgerFields.Ticks(now);
         // Exclude unresolved work before taking the retirement page. Otherwise a full
         // page of old recovery cases would indefinitely starve later eligible records.
-        // The lookup returns at most one event; facet output and query time are bounded.
-        var pipeline = new BsonDocument[] {
-            new("$match", new BsonDocument {
-                { "SandboxExpiresAtUtc", new BsonDocument { { "$type", "date" }, { "$lte", now } } },
-                { "PlanId", "free" }, { "Status", new BsonDocument("$in", new BsonArray { "free", "active" }) },
-                { "PayAsYouGoEnabled", false }, { "StripeCustomerId", BsonNull.Value }, { "StripeSubscriptionId", BsonNull.Value },
-                { "AccountClosureOperationId", BsonNull.Value }, { "AccountClosureStartedAtUtc", BsonNull.Value }
-            }),
-            new("$sort", new BsonDocument { { "SandboxExpiresAtUtc", 1 }, { "_id", 1 } }),
-            new("$lookup", new BsonDocument {
-                { "from", "subscription_usage_events" }, { "localField", "_id" }, { "foreignField", "UserId" },
-                { "pipeline", new BsonArray { new BsonDocument("$match", new BsonDocument("Status", new BsonDocument("$nin", new BsonArray { "settled", "expired" }))), new BsonDocument("$limit", 1) } },
-                { "as", "SandboxPending" }
-            }),
-            new("$facet", new BsonDocument {
-                { "eligible", new BsonArray {
-                    new BsonDocument("$match", new BsonDocument("SandboxPending.0", new BsonDocument("$exists", false))),
-                    new BsonDocument("$limit", maximumRecords), new BsonDocument("$project", new BsonDocument("SandboxPending", 0)) } },
-                { "deferred", new BsonArray {
-                    new BsonDocument("$match", new BsonDocument("SandboxPending.0", new BsonDocument("$exists", true))),
-                    new BsonDocument("$limit", maximumRecords), new BsonDocument("$count", "count") } }
-            })
-        };
-        var page = await Subscriptions.Aggregate<BsonDocument>(pipeline,
-            new AggregateOptions { MaxTime = TimeSpan.FromSeconds(15), AllowDiskUse = false }, token).SingleAsync(token);
-        var candidates = page["eligible"].AsBsonArray.Select(value => BsonSerializer.Deserialize<SubscriptionRecord>(value.AsBsonDocument));
-        int removed = 0, deferred = page["deferred"].AsBsonArray.Count == 0 ? 0 : page["deferred"][0]["count"].AsInt32;
+        var candidates = new List<SubscriptionRecord>();
+        int removed = 0, deferred = 0;
+        await ReadAsync(async (session, ct) =>
+        {
+            await foreach (var record in session.StreamAsync(LedgerKinds.Subscriptions,
+                row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.SandboxExpiresAtUtc) > 0
+                    && CosmicQueryMetadata.Value<long>(row, LedgerKeys.SandboxExpiresAtUtc) <= nowTicks
+                    && CosmicQueryMetadata.Value<string>(row, LedgerKeys.StripeCustomerId) == ""
+                    && CosmicQueryMetadata.Value<string>(row, LedgerKeys.StripeSubscriptionId) == "",
+                q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.SandboxExpiresAtUtc))
+                    .ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId)), 500, ct))
+            {
+                if (record.SandboxExpiresAtUtc is not { } expires || expires > now || record.PlanId != "free" ||
+                    record.Status is not ("free" or "active") || record.PayAsYouGoEnabled ||
+                    record.StripeCustomerId != null || record.StripeSubscriptionId != null || !record.IsBillingAdmissionOpen)
+                    continue;
+                string userId = record.UserId;
+                bool pending = await session.AnyAsync(LedgerKinds.UsageEvents, row =>
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) != "settled" &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) != "expired", ct);
+                if (pending) { if (deferred < maximumRecords) deferred++; }
+                else candidates.Add(record);
+                if (candidates.Count >= maximumRecords) break;
+            }
+            return true;
+        }, token);
         foreach (var candidate in candidates) {
             var retired = await TransactAsync(async (session, ct) => {
                 await EnsureOpeningBalanceAsync(session, ct);
-                var record = await Subscriptions.Find(session, value => value.UserId == candidate.UserId).FirstOrDefaultAsync(ct);
+                var record = await session.GetAsync(LedgerKinds.Subscriptions, candidate.UserId, ct);
                 if (!SandboxSubscriptionRules.IsIssuedFreeSubscription(record) || !record.IsBillingAdmissionOpen || record.SandboxExpiresAtUtc > _time.GetUtcNow().UtcDateTime) return false;
-                // Authorize also writes this subscription document. Snapshot transactions serialize
+                // Authorize also writes this subscription document, so its revision check serializes
                 // retirement against a concurrent reservation; unresolved work is never orphaned.
-                if (await _events.Find(session, entry => entry.UserId == record.UserId &&
-                    entry.Status != "settled" && entry.Status != "expired").Limit(1).AnyAsync(ct)) return false;
-                var deleted = await Subscriptions.DeleteOneAsync(session,
-                    Builders<SubscriptionRecord>.Filter.Eq(value => value.UserId, record.UserId), cancellationToken: ct);
-                if (deleted.DeletedCount != 1) throw new SubscriptionUsageConflictException("Sandbox retirement did not delete its exact subscription.");
-                await BillingAudit.InsertOneAsync(session, new BsonDocument {
-                    { "_id", Guid.NewGuid().ToString("D") }, { "Kind", "sandbox-free-plan-retirement" },
-                    { "UserId", record.UserId }, { "OccurredAtUtc", _time.GetUtcNow().UtcDateTime },
-                    { "PayloadJson", JsonSerializer.Serialize(record) }
-                }, cancellationToken: ct);
+                string userId = record.UserId;
+                if (await session.AnyAsync(LedgerKinds.UsageEvents, row =>
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) != "settled" &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.Status) != "expired", ct)) return false;
+                session.Delete(LedgerKinds.Subscriptions, record);
+                session.Insert(LedgerKinds.BillingAudit, Evidence(Guid.NewGuid().ToString("D"), "sandbox-free-plan-retirement", record.UserId,
+                    _time.GetUtcNow().UtcDateTime, JsonSerializer.Serialize(record)));
                 return true;
             }, token);
             if (retired) removed++; else deferred++;

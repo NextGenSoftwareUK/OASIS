@@ -155,6 +155,25 @@ public sealed class LedgerSession
         if (!holon.IsNewHolon) unit.Update(holon);
     }
 
+    /// <summary>The replacement for <c>ReplaceOne(..., IsUpsert = true)</c> with a freshly built document: stores
+    /// <paramref name="value"/> as the new state of the record with its key. If the record exists (or was inserted in this
+    /// attempt) it is replaced, checked against the revision it was read at; otherwise it is inserted create-only.
+    /// <paramref name="value"/> becomes the tracked instance.</summary>
+    public async Task<T> PutAsync<T>(LedgerKind<T> kind, T value, CancellationToken token = default) where T : class
+    {
+        var existing = await GetAsync(kind, kind.KeyOf(value), token);
+        if (existing == null) return Insert(kind, value);
+        if (!ReferenceEquals(existing, value))
+        {
+            var entry = byValue[existing];
+            byValue.Remove(existing);
+            entry.Value = value;
+            byValue[value] = entry;
+        }
+        Replace(kind, value);
+        return value;
+    }
+
     /// <summary>Stages the permanent deletion of a tracked record (releases its unique keys).</summary>
     public void Delete<T>(LedgerKind<T> kind, T value) where T : class
     {
