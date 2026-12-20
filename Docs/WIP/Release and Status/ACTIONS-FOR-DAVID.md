@@ -1,3 +1,11 @@
+## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
+Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
+- Track 10 OpenServ: approve a test SERV credential and confirm the account for the npm Usage journey (Sage).
+- Track 10 Channels: create a dedicated Telegram test bot and test user for the protected CI secrets (Sage).
+- Founders dev: approve a dev-scoped Vercel credential binding for the test service avatar (Mike).
+- AI Generate Image: approve the WEB6 image rates and a test usage limit; provide a Stability credential if wanted (Mike).
+- NFT metadata: create a free CoinGecko Demo API key for the protected CI secrets (Mike).
+
 2026-11-19 — ATLAS/DEVELOPMENT CLARIFICATION COMPLETE: David clarified that Development updates were never frozen by his Atlas load restriction. Heavy database qualification stays isolated; small paced Atlas checks and verified Dev rollouts are authorized. Earlier cloud/stand-down wording below is historical and superseded on this point; no further owner confirmation or repeated sign-in is requested. Staging/production approval and PIPER data protections remain.
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
@@ -2957,7 +2965,7 @@ Decided 13 Dec 2026: David approved the recommendation (relayed in chat by the T
 14 December 2026 UTC. The reviewed SSO v0.4.3 catalogue was on Era Sepolia chain 300. The pinned public RPC now serves chain 312, and all three reviewed addresses returned empty code at its finalized block 43000. Provide an official replacement deployment manifest for the account factory, passkey validator and session validator on chain 312, or identify an approved archive endpoint that still reports chain 300 and serves the reviewed contracts. For a replacement deployment, include each validator’s implementation address. Existing historical qualification is retained. [Official ZKsync testnet migration](https://www.zksync.io/blog/zksync-era-testnet-chain-312). Sandy (GPT)
 ## WEB6-SANDBOX-TRACK10-DEV-ISOLATION · 14 December 2026
 
-Track 10, Sage (GPT). The isolated WEB4/WEB6 stack verified 72/75 desktop actions, including real 402 recovery and the Microsoft Learn MCP tool. Dedicated provider test accounts are still needed for Telegram link and chat readback, Judge0 execution, and the OpenServ npm completion. The local vLLM write and semantic search suite passed. The authenticated GitHub run is still in progress. [Desktop evidence](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49757055881)
+Track 10, Sage (GPT). Hosted isolated desktop CI passed the corrected FAHRN and metered vLLM checks, maintaining 72/75 desktop actions verified. The Judge0 test provider is provisioned in hosted CI and awaits its positive code execution run. David’s remaining provider actions are the Telegram Test DC2 bot and user credentials, and the approved OpenServ test SERV credential. [Desktop CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49779482412)
 
 - **Screenshot approval.** During the final visual phase, use a fresh capture from the final UI revision. The earlier [99-capture review archive](https://github.com/NextGenSoftwareUK/Web6Site/actions/runs/49734646345/artifacts/16969866704) is historical evidence. Approval of the fresh capture is required before publishing the new baselines and gallery.
 
