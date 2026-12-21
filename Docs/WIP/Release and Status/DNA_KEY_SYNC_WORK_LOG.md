@@ -145,3 +145,8 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   railway-dna-sync --add (+7 node tests in dna-key-sync, branch work/dna-add-key). Dry run dev: +1 key per service
   (+146 chars), still 2 parts, every other value verified unchanged. Local BACKUP DEV and LIVE updated (.bak beside).
   Live write to dev and prod NOT done: waiting for David's yes in this session. Prod stays on the Tech Lead's hold.
+- 21 Dec (David: "yes write dev"): OASIS.Email.PasswordResetReturnHosts added to OASIS_DNA_JSON on dev WEB4-WEB10 (7/7),
+  +1 key and +146 chars each, still 2 parts, written with --skip-deploys (no redeploy), read back OK, every other value
+  verified unchanged; a second dry run shows 7/7 already complete. Not printed. Scratch DNA backups deleted.
+  Production NOT written (needs David's yes and the Tech Lead's hold lifted; prod DNA is single-part today, adding
+  this one key keeps it single-part).
