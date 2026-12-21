@@ -171,3 +171,14 @@ Counts: 208 providers less 18 exclusions = 190 providers, 570 cells; proven 456.
 - OpenZeppelinDefenderOASIS is retired (Atlas, PR 627, Defender sunset), so it leaves the provider total (208 to 207). It is not an exclusion.
 - SynapseOASIS stays counted: Atlas cites a bridge page, but the docs host redirects to a host I cannot tie to the vendor, so I could not confirm the page myself. WRLD3D, Cargo, TheSandbox and GOMap stay counted; Atlas is looking for vendor pages.
 - Counts: 207 providers less 19 exclusions = 188 providers, 564 cells; proven 456. Track 5 reads 456/564.
+
+## Exclusions, round 4 (21 December 2026, Warp (Claude), with Atlas (Claude))
+
+Two map renderers excluded. Total excluded: 21 (63 cells).
+
+| Provider | Vendor page (fetched) | What it shows |
+|---|---|---|
+| WRLD3DOASIS | https://github.com/wrld3d/wrld.js | JavaScript library that embeds 3D maps in web pages on Leaflet; a display library, not a data store. The old wrld3d.com site is not confirmed live, so the provider is excluded as a renderer, not retired. |
+| GOMapOASIS | https://assetstore.unity.com/packages/tools/integration/go-map-3d-map-for-ar-gaming-68889 | the vendor's Unity Asset Store package for AR map rendering; a store listing, not a docs site. |
+
+Still counted: SynapseOASIS (docs host redirects to a host not tied to the vendor), CargoOASIS (no vendor-owned page), TheSandboxOASIS (waiting on David's developer-API access). Counts: 207 providers less 21 exclusions = 186 providers, 558 cells; proven 456. Track 5 reads 456/558.
