@@ -108,6 +108,23 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             fixture.run(['node', 'cli', 'start'], 900, public_config=True)
         self.assertEqual('Owned Hedera node startup failed (exit 1, permissions).', str(failure.exception))
 
+    def test_hedera_compose_requires_exact_package_and_owned_id(self):
+        import json
+        docker = Mock()
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'RUNNER_TEMP': os.getcwd()}):
+            fixture = OwnedStarnetHedera(docker, 'oasis_startup_123_1', None)
+        fixture.work = fixture.temp_root / 'oasis-hedera.fixture'
+        fixture.owned_ids = {'owned'}
+        package = fixture.work / 'node_modules/@hashgraph/hedera-local'
+        for identity, directory in [('owned', package), ('foreign', package), ('owned', fixture.work)]:
+            labels = {'com.docker.compose.project.working_dir': str(directory)}
+            docker.return_value.stdout = json.dumps([{'Id': identity, 'Config': {'Labels': labels}}])
+            if identity == 'owned' and directory == package:
+                self.assertEqual(fixture.owned_container('network-node')['Id'], identity)
+            else:
+                with self.assertRaisesRegex(RuntimeError, 'outside'):
+                    fixture.owned_container('network-node')
+
     def test_hedera_requires_fresh_owned_runner_before_local_node_start(self):
         docker = Mock(return_value=SimpleNamespace(stdout='other-container'))
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'false'}):

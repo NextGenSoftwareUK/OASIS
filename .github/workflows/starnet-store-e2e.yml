@@ -188,6 +188,10 @@ jobs:
                          'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/SdkBridge'):
               shutil.copytree(Path('web4-source') / folder, Path('OASIS') / folder, dirs_exist_ok=True)
           # Use the exact WEB4 provider code and regression fixtures to qualify the native mint contract.
+          # Only this isolated build grants the mint safety tests access to internal receipt construction.
+          tron = Path('OASIS/Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS')
+          with (tron / 'StarnetMintTestAccess.cs').open('x', encoding='utf-8') as friend:
+              friend.write('[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.TRONOASIS.UnitTests")]\n')
           for name in (
               'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NFTMintQuantityTests.cs',
               'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.TRONOASIS/TronNativeTransferClient.cs',

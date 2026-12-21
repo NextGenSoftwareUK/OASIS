@@ -46,7 +46,7 @@ class OwnedStarnetHedera:
             self.started = True
             # The upstream CLI generates network configuration for its own non-root containers.
             self.run(['node', str(self.work / 'node_modules/@hashgraph/hedera-local/build/index.js'),
-                      'start', '--host=127.0.0.1', '--accounts=1'], timeout=900, public_config=True)
+                      'start', '--workdir=' + str(self.work), '--host=127.0.0.1', '--accounts=1'], timeout=900, public_config=True)
             self.owned_ids = set(self.docker('ps', '-aq', '--no-trunc').stdout.split())
             for name in ('network-node', 'mirror-node-api-proxy'):
                 self.owned_container(name)
@@ -95,9 +95,12 @@ class OwnedStarnetHedera:
 
     def owned_container(self, name):
         state = json.loads(self.docker('inspect', name).stdout)[0]
-        expected = str(self.work.resolve())
+        # hedera-local 2.40.2 runs Compose from build/state/../.. inside its own package.
+        package = self.work / 'node_modules/@hashgraph/hedera-local'
+        expected = str(package.absolute())
         labels = state['Config']['Labels']
-        if (state['Id'] not in self.owned_ids or labels.get('com.docker.compose.project.working_dir') != expected):
+        if (state['Id'] not in self.owned_ids or package.resolve() != package.absolute()
+                or labels.get('com.docker.compose.project.working_dir') != expected):
             raise RuntimeError('The native Hedera service is outside its owned local compose project.')
         return state
 
@@ -124,7 +127,8 @@ class OwnedStarnetHedera:
         try:
             if self.started:
                 try:
-                    self.run(['node', str(self.work / 'node_modules/@hashgraph/hedera-local/build/index.js'), 'stop'], timeout=240, public_config=True)
+                    self.run(['node', str(self.work / 'node_modules/@hashgraph/hedera-local/build/index.js'),
+                              'stop', '--workdir=' + str(self.work)], timeout=240, public_config=True)
                 except Exception as error:
                     cleanup_error = error
                 remaining = set(self.docker('ps', '-aq', '--no-trunc').stdout.split())
