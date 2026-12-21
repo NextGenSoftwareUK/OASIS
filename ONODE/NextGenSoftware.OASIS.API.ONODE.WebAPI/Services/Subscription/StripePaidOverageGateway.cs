@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 public interface IPaidOverageGateway
 {
-    Task<PaidOverageInvoiceResult> CollectAsync(PaidOverageStatement statement,Func<string,Task> attachInvoice,CancellationToken token);
+    Task<PaidOverageInvoiceResult> CollectAsync(PaidOverageStatement statement,Func<string,Task> attachInvoice,CancellationToken token,bool retryPayment=false);
     Task VerifyPaymentReadyAsync(SubscriptionRecord subscriber,CancellationToken token);
     Task<PaidOverageInvoiceResult> GetAsync(PaidOverageStatement statement,string invoiceId,CancellationToken token);
 }
@@ -30,7 +30,7 @@ public sealed class StripePaidOverageGateway(IConfiguration configuration) : IPa
         if(string.IsNullOrWhiteSpace(method))method=(await new CustomerService(client).GetAsync(subscriber.StripeCustomerId,cancellationToken:token)).InvoiceSettings?.DefaultPaymentMethodId;
         if(string.IsNullOrWhiteSpace(method))throw new InvalidOperationException("Add a default payment method in Manage billing before enabling overages.");
     }
-    public async Task<PaidOverageInvoiceResult> CollectAsync(PaidOverageStatement statement,Func<string,Task> attachInvoice,CancellationToken token)
+    public async Task<PaidOverageInvoiceResult> CollectAsync(PaidOverageStatement statement,Func<string,Task> attachInvoice,CancellationToken token,bool retryPayment=false)
     {
         var identity = IdentityMetadata(statement);
         if(statement.AmountMinorUsd==0)return new(null,"paid",null,0,0,false);
@@ -47,10 +47,7 @@ public sealed class StripePaidOverageGateway(IConfiguration configuration) : IPa
                 }
             if(invoice==null)
             {
-                var subscription=await new Stripe.SubscriptionService(client).GetAsync(statement.StripeSubscriptionId,cancellationToken:token);
-                if(subscription.CustomerId!=statement.StripeCustomerId)throw new InvalidOperationException("The Stripe subscription/customer owner changed.");
-                string method=subscription.DefaultPaymentMethodId;
-                if(string.IsNullOrWhiteSpace(method))method=(await new CustomerService(client).GetAsync(statement.StripeCustomerId,cancellationToken:token)).InvoiceSettings?.DefaultPaymentMethodId;
+                string method=await ResolvePayerMethodAsync(client,statement,token);
                 if(statement.AmountMinorUsd>0 && string.IsNullOrWhiteSpace(method))throw new InvalidOperationException("A default Stripe payment method is required to collect the agreed USD overages.");
                 invoice=await invoices.CreateAsync(new InvoiceCreateOptions {Customer=statement.StripeCustomerId,Currency="usd",AutoAdvance=false,
                     CollectionMethod="charge_automatically",DefaultPaymentMethod=method,PendingInvoiceItemsBehavior="exclude",
@@ -72,16 +69,37 @@ public sealed class StripePaidOverageGateway(IConfiguration configuration) : IPa
             if(invoice.Subtotal!=statement.AmountMinorUsd)throw new InvalidOperationException("The Stripe draft subtotal differs from its immutable USD overage statement.");
             invoice=await invoices.FinalizeInvoiceAsync(invoice.Id,new InvoiceFinalizeOptions {AutoAdvance=true},Options(statement.Id,"finalize"),token);
         }
-        if(invoice.Status=="open" && !invoice.Attempted)
+        if(invoice.Status=="open" && (!invoice.Attempted || retryPayment && invoice.AmountRemaining>0))
         {
-            try {invoice=await invoices.PayAsync(invoice.Id,new InvoicePayOptions(),Options(statement.Id,"pay"),token);}
+            // A user explicitly retrying the same open invoice may have repaired their payment method.
+            // A background observation never starts a second attempt. The Stripe attempt count makes a
+            // retry idempotent across a lost acknowledgement, while permitting a later deliberate retry.
+            bool retry=invoice.Attempted;
+            long attemptBefore=invoice.AttemptCount;
+            var payOptions=new InvoicePayOptions();
+            if(retry)
+            {
+                payOptions.PaymentMethod=await ResolvePayerMethodAsync(client,statement,token);
+                if(string.IsNullOrWhiteSpace(payOptions.PaymentMethod))throw new InvalidOperationException("A current Stripe payment method is required to retry this invoice.");
+            }
+            string action=retry ? "retry-pay:"+attemptBefore.ToString(System.Globalization.CultureInfo.InvariantCulture) : "pay";
+            try {invoice=await invoices.PayAsync(invoice.Id,payOptions,Options(statement.Id,action),token);}
             catch(StripeException)
             {
                 invoice=await invoices.GetAsync(invoice.Id,cancellationToken:token);
-                if(!invoice.Attempted && invoice.Status!="paid")throw;
+                if(invoice.Status!="paid" && (!invoice.Attempted || retry && invoice.AttemptCount<=attemptBefore))throw;
             }
         }
         return Result(statement,invoice);
+    }
+
+    private static async Task<string> ResolvePayerMethodAsync(StripeClient client,PaidOverageStatement statement,CancellationToken token)
+    {
+        var subscription=await new Stripe.SubscriptionService(client).GetAsync(statement.StripeSubscriptionId,cancellationToken:token);
+        if(subscription.CustomerId!=statement.StripeCustomerId)throw new InvalidOperationException("The Stripe subscription/customer owner changed.");
+        string method=subscription.DefaultPaymentMethodId;
+        if(string.IsNullOrWhiteSpace(method))method=(await new CustomerService(client).GetAsync(statement.StripeCustomerId,cancellationToken:token)).InvoiceSettings?.DefaultPaymentMethodId;
+        return method;
     }
     public async Task<PaidOverageInvoiceResult> GetAsync(PaidOverageStatement statement,string invoiceId,CancellationToken token)
         => Result(statement,await new InvoiceService(Client()).GetAsync(invoiceId,cancellationToken:token));
