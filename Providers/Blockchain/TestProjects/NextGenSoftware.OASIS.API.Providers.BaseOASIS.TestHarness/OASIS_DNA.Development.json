@@ -746,6 +746,14 @@
       "EscalationRules": []
     },
     "SubscriptionConfig": {
+      "AllowedReturnOrigins": [
+        "https://oasisomniverse.one",
+        "https://www.oasisomniverse.one",
+        "https://web4.oasisomniverse.one",
+        "https://sandbox.oasisomniverse.one",
+        "https://oportal.oasisomniverse.one",
+        "https://oasisweb4.one"
+      ],
       "PlanType": "Free",
       "MaxReplicationsPerMonth": 100,
       "MaxFailoversPerMonth": 10,

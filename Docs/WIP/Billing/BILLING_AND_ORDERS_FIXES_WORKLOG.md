@@ -1,0 +1,33 @@
+# Billing, OLAND orders and settings fixes: work log
+
+Branch `fix/billing-and-orders` (from integration/audit3-fixes). Local only; not pushed.
+
+## Progress
+
+| Item | State |
+|---|---|
+| Delegated grants count the per-call fee | done (1/1) |
+| OLAND stale holds released (quote, checkout, native grace) | done (1/1) |
+| OLAND mint result recorded after disconnect | done (1/1) |
+| OLAND refund / dispute handling | done (1/1) |
+| Stripe error text hidden; checkout reservation released on refusal; plans failure cached | done (1/1) |
+| Return URL allow-list (new DNA key) | done (1/1) |
+| Overage consent blocked while a failed payment stands | done (1/1) |
+| Privacy flags enforced (showKarma, requireTwoFactor) | partial (2/9 flags; rest reported) |
+| Karma text bounds and paged reads | partial (per-entry ledger needs Core) |
+| Settings profile save touches only changed fields | partial (field-level Core update needed) |
+
+## 2026-12-21
+
+- Implemented all in-scope fixes with tests in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests`.
+- New DNA key `SubscriptionConfig.AllowedReturnOrigins` added to all 24 copies and the DNA reference; `check_dna_key_sync.py --require-submodules` passes 24/24. Railway `OASIS_DNA_JSON` and the encrypted `OASIS_DNA_SYSTEM.json` are not updated.
+- SDK, docs, OASISDocsWebsite updated; Postman and MCP route catalogue need no change (routes unchanged, query args only).
+
+## Open items
+
+- Refund policy for partial refunds (currently ignored).
+- Remaining privacy flags have no serving place: remove from API/UI or enforce where served.
+- Core: field-level avatar update method; per-entry karma ledger or revision-checked save.
+- Periodic OLAND sweeper (needs a store method; conflicts with PR 651 holon store).
+- Mint versus reversal race in `CompleteMint`.
+- PR 651: `ReleaseCheckoutAsync` must also be implemented in its holon checkout journal.

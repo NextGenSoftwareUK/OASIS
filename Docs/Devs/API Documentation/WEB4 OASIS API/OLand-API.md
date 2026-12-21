@@ -65,6 +65,8 @@ POST /api/oland/{olandId}/purchase
 Authorization: Bearer YOUR_TOKEN
 ```
 
+Card orders are released when their quote or checkout expires; native-payment orders are released two hours after expiry unless the payment was verified. A refunded card payment or a lost chargeback moves the order to `refunded`, an opened dispute to `disputed`; the parcels stay held for review and no mint happens.
+
 ### Transfer OLand
 ```http
 POST /api/oland/{olandId}/transfer
