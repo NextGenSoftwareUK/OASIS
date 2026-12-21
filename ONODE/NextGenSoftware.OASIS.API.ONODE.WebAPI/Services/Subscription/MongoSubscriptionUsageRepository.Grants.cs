@@ -91,7 +91,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 ?? throw new SubscriptionUsageLimitException("GRANT_NOT_FOUND", "The delegated usage grant was not found.", 403);
             var bucket = await LoadGrantBucketAsync(session, grant.GrantId, usageEvent.AuthorizedAtUtc, ct);
             DelegatedUsageGrantValidation.EnsureReservable(ToContract(grant, bucket), usageEvent);
-            await ApplyGrantDeltaAsync(session, usageEvent, usageEvent.ReservedCostUsd, 0m, usageEvent.AuthorizedAtUtc, ct);
+            await ApplyGrantDeltaAsync(session, usageEvent, DelegatedUsageGrantAccounting.ReservedCharge(usageEvent), 0m, usageEvent.AuthorizedAtUtc, ct);
         }
 
         private async Task ApplyGrantDeltaAsync(IClientSessionHandle session, SubscriptionUsageEvent operation, decimal reservedDelta, decimal settledDelta, DateTime now, CancellationToken ct)

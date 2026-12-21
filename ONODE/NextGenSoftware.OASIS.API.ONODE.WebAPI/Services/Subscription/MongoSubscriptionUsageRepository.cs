@@ -244,7 +244,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 else
                 {
                     if (operation.GrantId != null)
-                        await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, request.ActualCostUsd.Value, now, ct);
+                        await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), DelegatedUsageGrantAccounting.SettledCharge(operation, request.ActualCostUsd.Value), now, ct);
                     await ApplyDeltaAsync(session, operation, entry, ct);
                 }
                 await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
@@ -402,7 +402,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 entry.ReservedOverageDeltaUsd = -operation.ReservedOverageUsd;
                 entry.ReservedAppRequestOverageDeltaUsd = -operation.ReservedAppRequestOverageUsd;
                 if (operation.GrantId != null)
-                    await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, 0m, now, ct);
+                    await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), 0m, now, ct);
                 await ApplyDeltaAsync(session, operation, entry, ct);
             }            entry.PayloadJson = JsonSerializer.Serialize(new { operation.OperationId, operation.ExpiresAtUtc });
             await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);

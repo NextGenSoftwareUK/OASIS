@@ -51,10 +51,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 throw new SubscriptionUsageLimitException("GRANT_EXPIRED", "The delegated grant has expired.", 403);
             if (!grant.Endpoints.Contains(usageEvent.Endpoint, StringComparer.Ordinal))
                 throw new SubscriptionUsageLimitException("GRANT_ENDPOINT_NOT_ALLOWED", "The delegated grant does not cover this endpoint.", 403);
-            if (usageEvent.ReservedCostUsd > grant.MaxOperationCostUsd)
+            decimal charge = DelegatedUsageGrantAccounting.ReservedCharge(usageEvent);
+            if (charge > grant.MaxOperationCostUsd)
                 throw new SubscriptionUsageLimitException("GRANT_OPERATION_CAP_EXCEEDED", "This reservation exceeds the grant's per-operation USD cap.", 402);
-            if (checked(grant.MonthReservedCostUsd + grant.MonthSettledCostUsd + usageEvent.ReservedCostUsd) > grant.MonthlyBudgetUsd)
+            if (checked(grant.MonthReservedCostUsd + grant.MonthSettledCostUsd + charge) > grant.MonthlyBudgetUsd)
                 throw new SubscriptionUsageLimitException("GRANT_BUDGET_EXCEEDED", "This reservation would exceed the grant's monthly USD budget.", 402);
         }
+    }
+
+    /// <summary>
+    /// What one operation costs the grant: the service's reserved cost plus the per-request fee billed to the avatar.
+    /// Reservation, settlement and release all use these two functions, so a grant's budget can never lag the avatar's bill.
+    /// </summary>
+    public static class DelegatedUsageGrantAccounting
+    {
+        public static decimal ReservedCharge(SubscriptionUsageEvent operation) =>
+            checked(operation.ReservedCostUsd + operation.ReservedRequestOverageUsd);
+
+        /// <summary>The settled charge: the actual cost plus the request fee that was billed, never more than was reserved.</summary>
+        public static decimal SettledCharge(SubscriptionUsageEvent operation, decimal actualCostUsd) =>
+            Math.Min(checked(actualCostUsd + operation.SettledRequestOverageUsd), ReservedCharge(operation));
     }
 }
