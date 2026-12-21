@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
@@ -95,7 +96,9 @@ public class AvatarAccountFlowTests
         AssertHidden(signedIn.Result, "authenticate");
         Assert.False(string.IsNullOrEmpty(signedIn.Result.JwtToken));
         Assert.False(string.IsNullOrEmpty(signedIn.Result.RefreshToken));
-        Assert.Contains(_stored.RefreshTokens, t => t.Token == signedIn.Result.RefreshToken);
+        // The avatar stores only the hash of the refresh token the client got, never the token itself.
+        Assert.Contains(_stored.RefreshTokens, t => t.Token == RefreshCredentialStorage.StoredForm(signedIn.Result.RefreshToken));
+        Assert.DoesNotContain(_stored.RefreshTokens, t => t.Token == signedIn.Result.RefreshToken);
 
         var refreshed = manager.RefreshToken(signedIn.Result.RefreshToken, "127.0.0.1");
         Assert.False(refreshed.IsError, refreshed.Message);

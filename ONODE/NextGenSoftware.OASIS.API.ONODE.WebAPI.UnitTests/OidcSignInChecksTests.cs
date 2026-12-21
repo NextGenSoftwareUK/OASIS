@@ -148,7 +148,9 @@ public sealed class OidcSignInChecksTests
         Assert.DoesNotContain(RefreshCredentialStorage.StoredPrefix, refresh!);
         Assert.False(string.IsNullOrEmpty(OidcTestHost.Prop(result, "access_token")));
         // The avatar now holds the hash of the token the client got, next to the earlier credential, which stays as it was.
-        var reloaded = (await host.Manager.LoadAvatarAsync(host.Signer.Id)).Result;
+        // A load hides the refresh tokens by default, so the stored record is read with its credentials kept.
+        var reloaded = (await host.Manager.LoadAvatarAsync(host.Signer.Id, hideAuthDetails: false)).Result;
+        Assert.NotNull(reloaded.RefreshTokens);
         Assert.Contains(reloaded.RefreshTokens, t => t.Token == RefreshCredentialStorage.StoredForm(refresh!));
         Assert.DoesNotContain(reloaded.RefreshTokens, t => t.Token == refresh);
         Assert.Contains(reloaded.RefreshTokens, t => t.Token == stored && t.IsActive);

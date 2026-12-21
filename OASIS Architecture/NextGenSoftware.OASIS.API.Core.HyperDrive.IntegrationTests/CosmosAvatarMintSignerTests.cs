@@ -142,8 +142,18 @@ public sealed class CosmosAvatarMintSignerTests
                 (useSui ? ((API.Providers.SuiOASIS.SuiIdBoundEscrowResponse)locked.Result).LockId : ((CosmosIdBoundEscrowResponse)locked.Result).LockId).Should().Be(id);
                 var unlocking = new UnlockWeb4TokenRequest { UnlockedByAvatarId = avatarId, LockId = id,
                     TokenAddress = locking.TokenAddress, EscrowContractAddress = escrowAddress, ProviderType = new(providerType) };
-                var released = viaManager ? synchronous ? manager.UnlockToken(avatarId, unlocking) : await manager.UnlockTokenAsync(avatarId, unlocking)
-                    : synchronous ? chain.UnlockToken(unlocking) : await chain.UnlockTokenAsync(unlocking);
+                NextGenSoftware.OASIS.Common.OASISResult<Core.Interfaces.Wallet.Responses.ITransactionResponse> released;
+                if (viaManager) {
+                    // The manager signs only with the keys of the request's authenticated avatar, which the API sets.
+                    var refused = synchronous ? manager.UnlockToken(avatarId, unlocking) : await manager.UnlockTokenAsync(avatarId, unlocking);
+                    refused.IsError.Should().BeTrue();
+                    refused.ErrorCode.Should().Be(WalletManager.SigningKeyAccessDeniedErrorCode);
+                    var previousCaller = OASISRequestContext.CurrentAvatarId;
+                    OASISRequestContext.CurrentAvatarId = avatarId;
+                    try { released = synchronous ? manager.UnlockToken(avatarId, unlocking) : await manager.UnlockTokenAsync(avatarId, unlocking); }
+                    finally { OASISRequestContext.CurrentAvatarId = previousCaller; }
+                }
+                else released = synchronous ? chain.UnlockToken(unlocking) : await chain.UnlockTokenAsync(unlocking);
                 released.IsError.Should().BeFalse(released.Message);
                 (useSui ? ((API.Providers.SuiOASIS.SuiIdBoundEscrowResponse)released.Result).LockId : ((CosmosIdBoundEscrowResponse)released.Result).LockId).Should().Be(id);
                 using var observed = JsonDocument.Parse(File.ReadAllText(state));
