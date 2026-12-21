@@ -458,7 +458,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> CreateKey(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/create") }, request, context);
         public override Task<RestResponse> DecodePrivateWif(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/decode-private-wif/{data}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/decode-private-wif") }, request, context);
         public override Task<RestResponse> EncodeSignature(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/encode-signature/{source}") }, request, context);
         public override Task<RestResponse> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail(RestRequest request, ServerCallContext context)
@@ -478,7 +478,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> GenerateKeyPairWithWalletAddressForProvider(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/generate-keypair-with-wallet-address-for-provider/{providerType}") }, request, context);
         public override Task<RestResponse> GetPrivateWif(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/get-private-wifi/{source}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/get-private-wifi") }, request, context);
         public override Task<RestResponse> GetPublicWif(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/get-public-wifi") }, request, context);
         public override Task<RestResponse> LinkProviderPrivateKeyToAvatarByAvatarId(RestRequest request, ServerCallContext context)

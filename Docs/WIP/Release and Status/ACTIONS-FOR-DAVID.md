@@ -36,6 +36,21 @@ Status: waiting on David, updated 9 December 2026.
 
 There are seven steps in all: one account password change, key revocations and rotations, GitHub repository settings, and (new, urgent) rotating a database credential and two API keys for the Founders site. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-7. The details stay private, so they are not repeated here. D-7 (the Founders site credential and keys) and D-1 (an account password change) are the most urgent. Please tell the Tech Lead when D-7 is done, because the related code fix is pushed only after it.
 
+## MFA-LIVE-SETTING-2026-12-13 - Live MFA setting, and the next MCP server release (Security audit 3 (Claude))
+
+Status: step 2 approved by David on 14 December 2026; step 1 (the `SecretKey` confirmation) still waiting on David. The code is on branch `security/mcp-auth-keys` in OASIS, Core, WEB6 and STAR ODK, and on `security/mcp-auth-keys-on-set2` merged onto the search projection set (not pushed).
+
+1. Tell the Tech Lead whether `OASIS.Security.Mfa.Enabled` is `true` in the live `OASIS_DNA_JSON` of WEB4, WEB5 and WEB6 on Railway. Every DNA template in the repo has it `false`, and an agent may not read the live value. When it is `true`, the WEB5 and WEB6 services must be able to reach the MongoDB database named in their DNA once this change ships; if they cannot, sign-in returns an error. When it is `false`, nothing changes for anyone. When it is `true`, also confirm that `OASIS.Security.SecretKey` is set in the same DNA (do not send the value): it encrypts the authenticator app secrets, setting one up is refused without it, and changing it later stops existing set-ups from working.
+2. APPROVED by David, 14 December 2026 ("ok fine", to the Tech Lead): release once the branch has merged into Development. After the merge, approve a new MCP server release (`publish-mcp.yml`, next version after 3.1.0) so the npm and NuGet packages carry the token-first set-up guide. The hosted tool changes ship with the normal WEB6 deploy.
+
+## NFT-MINT-DEVNET-PAYER-2026-12-14 - Optional: a funded devnet wallet for the NFT mint test (Security audit 3 (Claude))
+
+Status: optional, not blocking, added 14 December 2026. The NFT mint end-to-end test now runs on a local Solana test chain in CI and needs nothing from you. An optional second job runs the same test on the public Solana devnet, and it is skipped until this secret exists. Solana closed the devnet airdrop that the test used, so devnet test SOL now comes only from the web faucet, which needs your sign-in.
+
+1. Create a new throwaway Solana wallet used only for this test (never a real wallet). Keep its secret key as the 64-number JSON array that Solana tools save.
+2. Sign in at faucet.solana.com, choose devnet, and send about 5 devnet SOL to that wallet's address. Each test run uses about 0.05.
+3. In GitHub, NextGenSoftwareUK/OASIS, Settings, Secrets and variables, Actions, add a repository secret named `SOLANA_DEVNET_PAYER_KEYPAIR` holding that JSON array. Then tell the Tech Lead.
+
 ## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
 
 Status: waiting on David, 8 December 2026. All the Leela code is on `leela-si-backend` branch `oasis-web6`, off by default.

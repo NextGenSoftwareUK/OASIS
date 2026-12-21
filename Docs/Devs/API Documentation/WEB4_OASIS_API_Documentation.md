@@ -525,69 +525,64 @@ GET /api/wallet/avatar/{avatarId}/wallet/{walletId}/tokens
 
 #### **Key Management**
 ```http
-POST /api/keys/clear_cache
-POST /api/keys/link_provider_public_key_to_avatar_by_id
-POST /api/keys/link_provider_public_key_to_avatar_by_username
-POST /api/keys/link_provider_public_key_to_avatar_by_email
-POST /api/keys/link_provider_private_key_to_avatar_by_id
-POST /api/keys/link_provider_private_key_to_avatar_by_username
-POST /api/keys/link_provider_private_key_to_avatar_by_email
+POST /api/keys/clear-cache
+POST /api/keys/link-provider-public-key-to-avatar-by-id
+POST /api/keys/link-provider-public-key-to-avatar-by-username
+POST /api/keys/link-provider-public-key-to-avatar-by-email
+POST /api/keys/link-provider-private-key-to-avatar-by-id
+POST /api/keys/link-provider-private-key-to-avatar-by-username
 ```
 
 #### **Key Generation**
 ```http
-POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id
-POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_username
-POST /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_email
-POST /api/keys/generate_keypair_for_provider/{providerType}
-POST /api/keys/generate_keypair/{keyPrefix}
+POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id
+POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username
+POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email
+POST /api/keys/generate-keypair-for-provider/{providerType}
 ```
 
 #### **Key Retrieval**
 ```http
-GET /api/keys/get_provider_unique_storage_key_for_avatar_by_id
-GET /api/keys/get_provider_unique_storage_key_for_avatar_by_username
-GET /api/keys/get_provider_unique_storage_key_for_avatar_by_email
-GET /api/keys/get_provider_private_key_for_avatar_by_id
-GET /api/keys/get_provider_private_key_for_avatar_by_username
-GET /api/keys/get_provider_public_keys_for_avatar_by_id
-GET /api/keys/get_provider_public_keys_for_avatar_by_username
-GET /api/keys/get_provider_public_keys_for_avatar_by_email
+GET /api/keys/get-provider-unique-storage-key-for-avatar-by-id
+GET /api/keys/get-provider-unique-storage-key-for-avatar-by-username
+GET /api/keys/get-provider-unique-storage-key-for-avatar-by-email
+GET /api/keys/get-provider-private-key-for-avatar-by-id
+GET /api/keys/get-provider-private-key-for-avatar-by-username
+GET /api/keys/get-provider-public-keys-for-avatar-by-id
+GET /api/keys/get-provider-public-keys-for-avatar-by-username
+GET /api/keys/get-provider-public-keys-for-avatar-by-email
 ```
 
 #### **Key Operations**
 ```http
-GET /api/keys/get_all_provider_public_keys_for_avatar_by_id/{id}
-GET /api/keys/get_all_provider_public_keys_for_avatar_by_username/{username}
-GET /api/keys/get_all_provider_private_keys_for_avatar_by_id/{id}
-GET /api/keys/get_all_provider_private_keys_for_avatar_by_username/{username}
-GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_id/{id}
-GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_username/{username}
-GET /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_email/{email}
+GET /api/keys/get-all-provider-public-keys-for-avatar-by-id/{id}
+GET /api/keys/get-all-provider-public-keys-for-avatar-by-username/{username}
+GET /api/keys/get-all-provider-private-keys-for-avatar-by-id/{id}
+GET /api/keys/get-all-provider-private-keys-for-avatar-by-username/{username}
+GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-id/{id}
+GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-username/{username}
+GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}
 ```
 
 #### **Key Lookup**
 ```http
-GET /api/keys/get_avatar_id_for_provider_unique_storage_key/{providerKey}
-GET /api/keys/get_avatar_username_for_provider_unique_storage_key/{providerKey}
-GET /api/keys/get_avatar_email_for_provider_unique_storage_key/{providerKey}
-GET /api/keys/get_avatar_for_provider_unique_storage_key/{providerKey}
-GET /api/keys/get_avatar_id_for_provider_public_key/{providerKey}
-GET /api/keys/get_avatar_username_for_provider_public_key/{providerKey}
-GET /api/keys/get_avatar_email_for_provider_public_key/{providerKey}
-GET /api/keys/get_avatar_for_provider_public_key/{providerKey}
-GET /api/keys/get_avatar_id_for_provider_private_key/{providerKey}
-GET /api/keys/get_avatar_username_for_provider_private_key/{providerKey}
-GET /api/keys/get_avatar_for_provider_private_key/{providerKey}
+GET /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}
+GET /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}
+GET /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}
+GET /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}
+GET /api/keys/get-avatar-id-for-provider-public-key/{providerKey}
+GET /api/keys/get-avatar-username-for-provider-public-key/{providerKey}
+GET /api/keys/get-avatar-email-for-provider-public-key/{providerKey}
+GET /api/keys/get-avatar-for-provider-public-key/{providerKey}
 ```
 
-#### **WiFi Operations**
+#### **WIF Operations**
 ```http
-POST /api/keys/get_private_wifi/{source}
-POST /api/keys/get_public_wifi
-POST /api/keys/decode_private_wif/{data}
-POST /api/keys/base58_check_decode/{data}
-POST /api/keys/encode_signature/{source}
+POST /api/keys/get-private-wifi
+POST /api/keys/get-public-wifi
+POST /api/keys/decode-private-wif
+POST /api/keys/base58-check-decode/{data}
+POST /api/keys/encode-signature/{source}
 ```
 
 #### **Key CRUD**
@@ -1231,28 +1226,6 @@ GET /api/wallet/balance
 GET /api/wallet/transactions
 ```
 
-### **Keys API**
-
-#### **Link Telos Account**
-```http
-POST /api/keys/link-telos-account
-```
-
-#### **Link EOSIO Account**
-```http
-POST /api/keys/link-eosio-account
-```
-
-#### **Link Holochain Agent**
-```http
-POST /api/keys/link-holochain-agent
-```
-
-#### **Get Provider Key**
-```http
-GET /api/keys/provider-key/{avatarUsername}/{providerType}
-```
-
 ### **OLand API**
 
 #### **Get OLand Price**
@@ -1777,63 +1750,35 @@ DELETE /provider/delete-provider/{id}
 
 ### **Keys API**
 
-#### **Get All Keys**
+Key records are labels an avatar keeps for its keys (name and type). They hold no key material.
+The full key routes are in [Keys-API.md](WEB4%20OASIS%20API/Keys-API.md).
+
 ```http
-GET /keys/get-all-keys
+GET    /api/keys/all
+POST   /api/keys/create
+PUT    /api/keys/{keyId}
+DELETE /api/keys/{keyId}
+GET    /api/keys/stats
 ```
 
-**Response:**
+**Response item (`GET /api/keys/all`):**
 ```json
 {
-  "result": [
-    {
-      "id": "uuid",
-      "name": "string",
-      "type": "encryption|signing|authentication",
-      "algorithm": "RSA|ECDSA|AES",
-      "keySize": 2048,
-      "publicKey": "string",
-      "privateKey": "string",
-      "createdDate": "2024-01-15T10:30:00Z",
-      "lastUsed": "2024-01-15T14:30:00Z",
-      "isActive": true,
-      "permissions": ["read", "write", "sign"]
-    }
-  ],
-  "isError": false,
-  "message": "Keys loaded successfully"
+  "id": "uuid",
+  "name": "string",
+  "type": "string",
+  "createdAt": "2026-01-15T10:30:00Z",
+  "updatedAt": null,
+  "isActive": true
 }
 ```
 
-#### **Generate New Key**
-```http
-POST /keys/generate-key
-```
-
-**Request Body:**
+**Request body (`POST /api/keys/create`, `PUT /api/keys/{keyId}`):**
 ```json
 {
   "name": "string",
-  "type": "encryption|signing|authentication",
-  "algorithm": "RSA|ECDSA|AES",
-  "keySize": 2048,
-  "permissions": ["read", "write", "sign"]
+  "type": "string"
 }
-```
-
-#### **Get Key by ID**
-```http
-GET /keys/get-key/{id}
-```
-
-#### **Update Key**
-```http
-PUT /keys/update-key
-```
-
-#### **Delete Key**
-```http
-DELETE /keys/delete-key/{id}
 ```
 
 ### **Wallets API**

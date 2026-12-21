@@ -154,6 +154,9 @@ EXAMPLE_BODIES = {
                              "username": "test_buyer_01", "password": "a-long-test-password",
                              "confirmPassword": "a-long-test-password", "acceptTerms": True,
                              "suppressVerificationEmail": True},
+    # A private key goes in the body, never in the URL.
+    "/api/Keys/get-private-wifi": {"source": "{{privateKeyBase64}}"},
+    "/api/Keys/decode-private-wif": {"data": "{{privateKeyWif}}"},
 }
 
 

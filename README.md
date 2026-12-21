@@ -1049,7 +1049,7 @@ Typed clients for each API layer:
 - [`@oasisomniverse/web8-api`](https://www.npmjs.com/package/@oasisomniverse/web8-api)
 - [`@oasisomniverse/web9-api`](https://www.npmjs.com/package/@oasisomniverse/web9-api)
 - [`@oasisomniverse/web10-api`](https://www.npmjs.com/package/@oasisomniverse/web10-api)
-- [`@oasisomniverse/mcp-server`](https://www.npmjs.com/package/@oasisomniverse/mcp-server): the OASIS MCP server (531 tools across WEB4–WEB10)
+- [`@oasisomniverse/mcp-server`](https://www.npmjs.com/package/@oasisomniverse/mcp-server): the OASIS MCP server (518 tools across WEB4–WEB10)
 
 ### .NET packages (NuGet)
 All OASIS .NET packages (Core, providers, HoloNET, STAR and clients) are published under [nuget.org/profiles/OASISOmniverse](https://www.nuget.org/profiles/OASISOmniverse).

@@ -440,11 +440,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.GenerateKeyPairWithWalletAddress(providerType);
         }
 
+        /// <summary>Returns the WIF of a private key. The key is sent in the request body, never in the URL, so it stays out of
+        /// access logs, proxies and browser history.</summary>
         [Authorize]
-        [HttpPost("get-private-wifi/{source}")]
-        public OASISResult<string> GetPrivateWif(byte[] source)
+        [HttpPost("get-private-wifi")]
+        public OASISResult<string> GetPrivateWif([FromBody] PrivateWifRequest request)
         {
-            return KeyManager.GetPrivateWif(source);
+            if (request?.Source == null || request.Source.Length == 0)
+                return new OASISResult<string> { IsError = true, Message = "The request body must carry source, the private key bytes." };
+            return KeyManager.GetPrivateWif(request.Source);
         }
 
         [Authorize]
@@ -454,11 +458,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.GetPublicWif(wifParams.PublicKey, wifParams.Prefix);
         }
 
+        /// <summary>Decodes a WIF private key. The key is sent in the request body, never in the URL.</summary>
         [Authorize]
-        [HttpPost("decode-private-wif/{data}")]
-        public OASISResult<byte[]> DecodePrivateWif(string data)
+        [HttpPost("decode-private-wif")]
+        public OASISResult<byte[]> DecodePrivateWif([FromBody] DecodePrivateWifRequest request)
         {
-            return KeyManager.DecodePrivateWif(data);
+            if (string.IsNullOrWhiteSpace(request?.Data))
+                return new OASISResult<byte[]> { IsError = true, Message = "The request body must carry data, the private key in WIF." };
+            return KeyManager.DecodePrivateWif(request.Data);
         }
 
         [Authorize]
