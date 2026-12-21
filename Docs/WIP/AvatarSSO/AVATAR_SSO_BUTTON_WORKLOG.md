@@ -38,3 +38,18 @@ Use the device / system-browser flow, not the web component: Unity opens the sys
 ## Work log
 
 - 21 Dec 2026: surveyed SDKs and OIDC; built `Tools/AvatarSSO` core (PKCE client, button element, brand SVGs, d.ts, node tests, 8/8 pass); wrote this plan; messaged the audit session about the authorize JSON answer. Open: wrappers, hub, site rollout, Playwright, integration test and harness, docs site pages, Postman/MCP unaffected until an endpoint changes.
+
+## Scope additions from the Tech Lead (21 Dec 2026)
+
+1. Docs: OASISDocsWebsite (guide per framework, button and SDK reference), OASISLearnWebsite tutorial (site, then Unity device/browser flow), API docs + Postman for any OIDC change; on Development and master.
+2. Signing: RS256 with public keys at the JWKS endpoint, rotation by `kid`, private key only in the DNA secret path. The audit-3 integration signs HS256 with an empty JWKS, so this is a Core change that goes to the audit session for review. Status: asked the audit session who owns it (21 Dec). Our packages assume token endpoint + userinfo only until RS256 lands.
+3. Reverse direction ("Continue with Google, Facebook, Apple, GitHub, Microsoft, X ..."): one generic external-provider layer (OIDC where supported, OAuth2 + profile call otherwise), config-driven in the DNA per provider (enabled, client id, secret; typed defaults, every copy). Tier 1 first: Google, Apple, Microsoft, Facebook, X, GitHub; then LinkedIn, Discord, Amazon, Twitch, Reddit, Spotify, Slack, Yahoo; gaming (Steam OpenID 2.0, Epic, Xbox, PlayStation); wallets (SIWE EIP-4361, Sign-In With Solana via KeyManager/WalletManager); regional (WeChat, LINE, Kakao, Naver, VK, Telegram, TikTok). Rules: validate ID tokens server side against published keys; link to an existing avatar only with a verified email and the user's confirmation, never a silent merge; storage is one link holon per linked account parented to the avatar (provider, subject, verified email, link date) with a unique claim on (provider, subject), sign-in resolves by that key; avatar metadata is display-only. Developer-app registrations go in ACTIONS-FOR-DAVID grouped by provider. Not started: needs a design pass first (check Core/ONODE for existing external-login code).
+
+## Progress (done/total), added
+
+| Item | Done/Total |
+|---|---|
+| OIDC authorize JSON mode + hub-only CORS (commit 9f82bcc01f, branch work/avatar-sso-authorize-json, 9 tests pass, awaiting Opus review) | 1/1 |
+| RS256 + JWKS rotation | 0/1 |
+| External-provider layer + tier 1 providers | 0/6 |
+| Docs sites (Docs, Learn), Postman | 0/3 |
