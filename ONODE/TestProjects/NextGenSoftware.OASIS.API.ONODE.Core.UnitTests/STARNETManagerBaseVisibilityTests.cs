@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces.STAR;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
@@ -11,6 +12,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
     {
         private static readonly Guid Owner = Guid.NewGuid();
         private static readonly Guid Other = Guid.NewGuid();
+
+        [Fact]
+        public void Packages_survive_title_edits_and_read_exact_legacy_files()
+        {
+            var root = Directory.CreateTempSubdirectory("starnet-package-");
+            try
+            {
+                var dna = new Mock<ISTARNETDNA>();
+                dna.SetupGet(x => x.Id).Returns(Owner);
+                dna.SetupGet(x => x.Name).Returns("Original");
+                dna.SetupGet(x => x.Version).Returns("1.0");
+                string Resolve(bool write) => RuntimeManager.ResolvePackagePath(root.FullName, "runtime", dna.Object, write);
+                string legacy = Path.Combine(root.FullName, "runtime", Owner.ToString("N"), "1.0", "Original_v1.0.runtime");
+                Directory.CreateDirectory(Path.GetDirectoryName(legacy)!);
+                File.WriteAllText(legacy, "old");
+                Resolve(false).Should().Be(legacy);
+                string stored = Resolve(true);
+                stored.Should().NotBe(legacy);
+                File.WriteAllText(stored, "current");
+                Resolve(false).Should().Be(stored);
+                dna.SetupGet(x => x.Name).Returns("Edited");
+                File.ReadAllText(Resolve(false)).Should().Be("current");
+                dna.SetupGet(x => x.Version).Returns("1.1");
+                File.Exists(Resolve(false)).Should().BeFalse();
+            }
+            finally { root.Delete(true); }
+        }
 
         [Theory]
         [InlineData(true, "store", false, false, true)]
