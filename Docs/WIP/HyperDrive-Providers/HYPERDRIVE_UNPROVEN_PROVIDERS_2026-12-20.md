@@ -147,3 +147,38 @@ Not excluded yet, kept counted as unproven (no confirming vendor page, or the pa
 ## Correction (20 December 2026, Warp (Claude)): 16 of these were already proven
 
 The EVM-delegating providers are in the `evm-native-storage` workflow (list in `Scripts/TestHosts/run-local-evm-storage-conformance.cjs`), which runs HyperDrive feature conformance against an in-process Hardhat chain and prints one HYPERDRIVE_MATRIX line each. Run 49349569759 (Development, commit f4d236bf06, 14 Dec 2026, success) shows replication, load balancing and failover all pass for: Biconomy, ChainLink, ChainlinkFunctions, EAS, EigenLayer, GelatoNetwork, Infura, LitProtocol, OrionProtocol, Pimlico, PolygonID, QuickNode, StoryProtocol, XMTP, ZeroDev and ZkSyncSSO. They were only missing from the generated matrix, which is now merged (456 of 459 cells, 153 providers). The "peer test over the EVM providers" next step above is therefore already done; strike those 16 rows from the unproven list. Counts: 71 no-row providers, less these 16 and the 14 exclusions, leaves 41 unproven. Total base is 153 reporting plus 41 = 194 providers, 582 cells, so track 5 reads 456/582 (the earlier 408/447 in this file's Exclusions section and in the 20 Dec roadmap note used the old 163-provider base and is superseded). Covalent and OpenZeppelinDefender are not in that runner and stay unproven.
+
+Second correction (20 December 2026, Warp (Claude)): the first Network table above said CovalentOASIS delegates SaveHolon to an inner EVM provider. That was wrong. `CovalentOASIS.cs` (SaveHolonAsync, SaveHolonsAsync) returns an error saying it is a read-only analytics API; it has no ConfigureEvm and is not in the EVM runner. OpenZeppelinDefenderOASIS returns NoRecordStore from SaveHolonAsync (an automation and admin service). Both are write-refusers: candidates for exclusion once a fetched vendor page shows the service is not a data store; until then they stay counted as unproven.
+
+## Exclusions, round 2 (20 December 2026, Warp (Claude))
+
+Four more providers excluded as non-data-stores, each with its SaveHolon code (see the passes above) and a fetched vendor page. Total excluded: 18 (54 cells).
+
+| Provider | Vendor page | What it shows |
+|---|---|---|
+| CovalentOASIS | https://goldrush.dev/docs/ | read-only API of indexed onchain balances, transactions and prices (GoldRush is Covalent's current product name; the page does not say "Covalent"); our code says read-only analytics API |
+| ProofOfHumanityOASIS | https://docs.kleros.io/products/proof-of-humanity | registry that verifies each person is a unique human |
+| PushProtocolOASIS | https://comms.push.org/docs/notifications | decentralized network that sends notifications to wallet addresses |
+| NianticLightshipOASIS | https://nianticspatial.com/docs/nsdk/features/lightship_vps/ | Lightship VPS is a positioning service against Niantic's map |
+
+Still counted as unproven (no page that settles it): OpenZeppelinDefenderOASIS (no docs page found), CargoOASIS (no vendor found), zkPassOASIS (no definition page), WRLD3DOASIS (product appears defunct), TheSandboxOASIS (page does not say LAND is not a data store), SynapseOASIS (official host redirects to a host I cannot tie to the vendor; may now be part of Cortex), GOMapOASIS (only a Unity Asset Store listing, not a docs site). Note: PushProtocolOASIS was on the list sent to Atlas as a real-method gap; it is withdrawn from that list.
+
+Counts: 208 providers less 18 exclusions = 190 providers, 570 cells; proven 456. Track 5 reads 456/570.
+
+## Exclusions, round 3 (21 December 2026, Warp (Claude), with Atlas (Claude))
+
+- zkPassOASIS excluded: its FAQ (https://docs.zkpass.org/supports/faq, fetched; the old gitbook address redirects there) says TransGate runs client side and does not keep the user's private data, and the verifier cannot access it. It is a proof protocol, not a data store. Total excluded: 19 (57 cells).
+- OpenZeppelinDefenderOASIS is retired (Atlas, PR 627, Defender sunset), so it leaves the provider total (208 to 207). It is not an exclusion.
+- SynapseOASIS stays counted: Atlas cites a bridge page, but the docs host redirects to a host I cannot tie to the vendor, so I could not confirm the page myself. WRLD3D, Cargo, TheSandbox and GOMap stay counted; Atlas is looking for vendor pages.
+- Counts: 207 providers less 19 exclusions = 188 providers, 564 cells; proven 456. Track 5 reads 456/564.
+
+## Exclusions, round 4 (21 December 2026, Warp (Claude), with Atlas (Claude))
+
+Two map renderers excluded. Total excluded: 21 (63 cells).
+
+| Provider | Vendor page (fetched) | What it shows |
+|---|---|---|
+| WRLD3DOASIS | https://github.com/wrld3d/wrld.js | JavaScript library that embeds 3D maps in web pages on Leaflet; a display library, not a data store. The old wrld3d.com site is not confirmed live, so the provider is excluded as a renderer, not retired. |
+| GOMapOASIS | https://assetstore.unity.com/packages/tools/integration/go-map-3d-map-for-ar-gaming-68889 | the vendor's Unity Asset Store package for AR map rendering; a store listing, not a docs site. |
+
+Still counted: SynapseOASIS (docs host redirects to a host not tied to the vendor), CargoOASIS (no vendor-owned page), TheSandboxOASIS (waiting on David's developer-API access). Counts: 207 providers less 21 exclusions = 186 providers, 558 cells; proven 456. Track 5 reads 456/558.
