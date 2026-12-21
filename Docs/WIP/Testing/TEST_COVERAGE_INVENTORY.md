@@ -8,11 +8,11 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 216/309 |
-| Integration test project | 188/309 |
-| Test harness project | 194/309 |
-| All three | 174/309 |
-| Line coverage measured | 0/309 (coverlet report not set up yet) |
+| Unit test project | 217/310 |
+| Integration test project | 191/310 |
+| Test harness project | 197/310 |
+| All three | 176/310 |
+| Line coverage measured | 0/310 (coverlet report not set up yet) |
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
@@ -40,7 +40,7 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | WEB6 | 4 | 2/4 | 1/4 | 0/4 |
 | Providers/AI | 3 | 1/3 | 0/3 | 0/3 |
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
-| Tools | 3 | 1/3 | 0/3 | 0/3 |
+| Tools | 4 | 2/4 | 3/4 | 3/4 |
 | Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
 | WEB10 | 2 | 1/2 | 0/2 | 0/2 |
 | WEB7 | 2 | 1/2 | 0/2 | 0/2 |
@@ -349,8 +349,9 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
 | MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | - | - | - |
-| NextGenSoftware.OASIS.HyperDrive.Migration | `Tools/NextGenSoftware.OASIS.HyperDrive.Migration` | 5 | - | - |
-| OasisDnaTrim | `Tools/OasisDnaTrim` | - | - | - |
+| NextGenSoftware.OASIS.HyperDrive.Migration | `Tools/NextGenSoftware.OASIS.HyperDrive.Migration` | 5 | 1 | yes |
+| NextGenSoftware.OASIS.KeyRotation | `Tools/NextGenSoftware.OASIS.KeyRotation` | 69 | 5 | yes |
+| OasisDnaTrim | `Tools/OasisDnaTrim` | - | 2 | yes |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
 | NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | yes | - | - |
 | NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | - | - |
