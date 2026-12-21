@@ -153,6 +153,23 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 fixture.contains_marker('Qm' + 'a' * 44)
             self.assertEqual([call.args[0].get_method() for call in fixture.opener.open.call_args_list], ['GET', 'GET'])
 
+    def test_pinata_dashboard_domain_requires_a_safe_https_origin(self):
+        for value in ('fixture.mypinata.cloud', 'https://fixture.mypinata.cloud',
+                      'http://fixture.mypinata.cloud', 'fixture.mypinata.cloud.example.com',
+                      'secret@fixture.mypinata.cloud', 'fixture.mypinata.cloud:8443',
+                      'fixture.mypinata.cloud/path', 'fixture.mypinata.cloud?token=secret',
+                      '//fixture.mypinata.cloud', '127.0.0.1'):
+            with self.subTest(value=value), patch.dict(os.environ, {
+                    'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                    'OASIS_STARNET_PINATA_TEST_GATEWAY': value}):
+                if value in ('fixture.mypinata.cloud', 'https://fixture.mypinata.cloud'):
+                    fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                    self.assertEqual(fixture.gateway, 'https://fixture.mypinata.cloud')
+                    self.assertTrue(fixture.connection.endswith('&gateway=https%3A%2F%2Ffixture.mypinata.cloud'))
+                else:
+                    with self.assertRaises(RuntimeError):
+                        OwnedStarnetPinata('oasis_startup_123_1')
+
     def test_pinata_gateway_preflight_stops_before_writes(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
                                      'OASIS_STARNET_PINATA_TEST_GATEWAY': 'https://fixture.mypinata.cloud'}):

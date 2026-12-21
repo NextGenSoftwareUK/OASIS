@@ -49,6 +49,10 @@ class OwnedStarnetPinata:
                 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
             raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
         self.gateway = os.environ.get('OASIS_STARNET_PINATA_TEST_GATEWAY') or GATEWAY
+        # Pinata's dashboard gives the domain without the scheme. Validate the
+        # resulting origin before passing it to either WEB4 or the proxy.
+        if '://' not in self.gateway:
+            self.gateway = 'https://' + self.gateway
         gateway_target(self.gateway)
         self.marker = 'starnet-' + run_marker + '-' + secrets.token_hex(12)
         self.title_ids = {kind: str(uuid4()) for kind in ('NFT', 'GeoNFT')}
