@@ -119,6 +119,11 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      - name: Ignore rules must track source code and keep key files out
+        run: |
+          python3 Scripts/check_ignored_source_files.py
+          python3 -B -m unittest discover -s Scripts/tests -p "test_check_ignored_source_files.py"
+
       - name: Every project must be in a solution
         run: python3 Scripts/check_solution_coverage.py
 

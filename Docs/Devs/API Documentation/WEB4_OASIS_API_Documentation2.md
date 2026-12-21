@@ -1669,15 +1669,18 @@ Content-Type: application/json
 Authorization: Bearer YOUR_TOKEN
 ```
 
-**Request Body:**
+**Request Body (`ImportPrivateKeyRequest`):**
 ```json
 {
-  "privateKey": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
-  "chain": "Ethereum",
-  "name": "Imported Wallet",
-  "password": "secure_password"
+  "key": "<private key>",
+  "providerToImportTo": "EthereumOASIS"
 }
 ```
+
+The private key goes only in the JSON body. A request that still carries `key` in the query string is
+refused with HTTP 400 and error code `PRIVATE_KEY_IN_URL`, because URLs are kept in access and proxy logs.
+The same body is used by `/api/wallet/avatar/username/{username}/import/private-key` and
+`/api/wallet/avatar/email/{email}/import/private-key`. The response never contains the private key.
 
 **Response:**
 ```json
@@ -1701,19 +1704,12 @@ Authorization: Bearer YOUR_TOKEN
 
 #### **Import Public Key**
 ```http
-POST /api/wallet/avatar/{avatarId}/import/public-key
-Content-Type: application/json
+POST /api/wallet/avatar/{avatarId}/import/public-key?key={publicKey}&walletAddress={address}&providerToImportTo=EthereumOASIS
 Authorization: Bearer YOUR_TOKEN
 ```
 
-**Request Body:**
-```json
-{
-  "publicKey": "0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6",
-  "chain": "Ethereum",
-  "name": "Watch-Only Wallet"
-}
-```
+**Query parameters:** `key` (the public key), `walletAddress`, `providerToImportTo`. A public key is not secret,
+so it may travel in the URL; a wallet imported this way is watch-only until control of its key is proven.
 
 ### **Wallet Operations**
 

@@ -158,6 +158,23 @@ EXAMPLE_BODIES = {
     "/api/Keys/get-private-wifi": {"source": "{{privateKeyBase64}}"},
     "/api/Keys/decode-private-wif": {"data": "{{privateKeyWif}}"},
 }
+# A private key travels only in the JSON body. Set walletPrivateKey in a local environment, never in the collection.
+for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
+    EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/import/private-key"] = {
+        "key": "{{walletPrivateKey}}", "providerToImportTo": "EthereumOASIS"}
+for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
+    EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/wallet/{{walletId}}"] = {
+        "name": "Main Ethereum wallet", "description": "Renamed from Postman"}
+
+# Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
+EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
+WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, "
+                       "and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.")
+
+PRIVATE_KEY_IMPORT_DESCRIPTION = ("Send the private key only in this JSON body. A request that carries key in the query string "
+                                  "is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.")
+WALLET_UPDATE_DESCRIPTION = ("Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, "
+                             "and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.")
 
 
 REGISTER_DESCRIPTION = (
@@ -206,6 +223,12 @@ def build():
                     "See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.")
             if path.lower().startswith("/api/avatar/register"):
                 request["description"] = REGISTER_DESCRIPTION
+            if verb == "POST" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/import/private-key"):
+                request["description"] = PRIVATE_KEY_IMPORT_DESCRIPTION
+            if verb == "POST" and path.lower() in ("/api/keys/get-private-wifi", "/api/keys/decode-private-wif", "/api/keys/base58-check-decode"):
+                request["description"] = WIF_KEY_DESCRIPTION
+            if verb == "PUT" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/wallet/{walletid}"):
+                request["description"] = WALLET_UPDATE_DESCRIPTION
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

@@ -2216,7 +2216,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         [GraphQLName("keysBase58CheckDecode")]
         public Task<RestOperationResult> KeysBase58CheckDecode([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/base58-check-decode/{data}") },
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/base58-check-decode") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("keysClearCache")]
         public Task<RestOperationResult> KeysClearCache([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

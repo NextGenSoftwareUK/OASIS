@@ -48,6 +48,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
             options.Converters.Add(new ISTARNETDNAJsonConverter());
             options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
             Helpers.HolonJsonContracts.Configure(options);
+            Helpers.WalletJsonContracts.Configure(options);
             NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(options);
             Helpers.AvatarSecretJsonContracts.Configure(options);
         }

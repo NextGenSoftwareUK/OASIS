@@ -19,7 +19,8 @@
    "WEB4 * /oauth/authorize*": "issues an authorization code for the caller; token issuance stays with the REST API",
    "WEB4 * /oauth/token*": "exchanges a code or refresh token for new tokens; token issuance stays with the REST API",
    "WEB4 POST /api/avatar/mfa/*": "turns the second sign-in step on or off and returns its secret and recovery codes; owner only, through the REST API",
-   "WEB5 POST /api/star/ignite*": "signs in with a password; MCP callers are already signed in by their bearer token"
+   "WEB5 POST /api/star/ignite*": "signs in with a password; MCP callers are already signed in by their bearer token",
+   "WEB4 POST /api/wallet/avatar/*/import/secret-phrase": "carries a recovery phrase: agents never handle wallet key material"
   },
   "postman": {
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"

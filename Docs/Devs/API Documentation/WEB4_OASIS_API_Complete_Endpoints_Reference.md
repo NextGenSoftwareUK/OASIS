@@ -342,7 +342,7 @@ GET    /api/keys/get-avatar-for-provider-public-key/{providerKey}
 POST   /api/keys/get-private-wifi                                              # Get private WIF (private key in the JSON body: source)
 POST   /api/keys/get-public-wifi                                              # Get public WIF
 POST   /api/keys/decode-private-wif                                            # Decode private WIF (WIF in the JSON body: data)
-POST   /api/keys/base58-check-decode/{data}                                    # Base58 check decode
+POST   /api/keys/base58-check-decode                                           # Base58 check decode (string in the JSON body: data)
 POST   /api/keys/encode-signature/{source}                                     # Encode signature
 ```
 

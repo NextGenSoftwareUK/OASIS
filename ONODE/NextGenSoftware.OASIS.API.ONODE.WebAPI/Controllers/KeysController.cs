@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Keys;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
@@ -22,6 +23,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     public class KeysController : OASISControllerBase
     {
         private KeyManager _keyManager = null;
+
+        public KeysController()
+        {
+        }
+
+        /// <summary>Runs the controller over a given key manager (a host that owns its storage provider).</summary>
+        internal KeysController(KeyManager keyManager)
+        {
+            _keyManager = keyManager ?? throw new ArgumentNullException(nameof(keyManager));
+        }
 
         public KeyManager KeyManager
         {
@@ -124,6 +135,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// is never attached to an existing wallet.
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString("providerKey")]
         [HttpPost("link-provider-private-key-to-avatar-by-id")]
         public OASISResult<IProviderWallet> LinkProviderPrivateKeyToAvatarByAvatarId(LinkProviderKeyToAvatarParams linkProviderPrivateKeyToAvatarParams)
         {
@@ -142,6 +154,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// is never attached to an existing wallet.
         /// </summary>
         [Authorize]
+        [RejectKeyInQueryString("providerKey")]
         [HttpPost("link-provider-private-key-to-avatar-by-username")]
         public OASISResult<IProviderWallet> LinkProviderPrivateKeyToAvatarByUsername(LinkProviderKeyToAvatarParams linkProviderPrivateKeyToAvatarParams)
         {
@@ -443,6 +456,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>Returns the WIF of a private key. The key is sent in the request body, never in the URL, so it stays out of
         /// access logs, proxies and browser history.</summary>
         [Authorize]
+        [RejectKeyInQueryString("source")]
         [HttpPost("get-private-wifi")]
         public OASISResult<string> GetPrivateWif([FromBody] PrivateWifRequest request)
         {
@@ -460,6 +474,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>Decodes a WIF private key. The key is sent in the request body, never in the URL.</summary>
         [Authorize]
+        [RejectKeyInQueryString("data")]
         [HttpPost("decode-private-wif")]
         public OASISResult<byte[]> DecodePrivateWif([FromBody] DecodePrivateWifRequest request)
         {
@@ -468,11 +483,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return KeyManager.DecodePrivateWif(request.Data);
         }
 
+        /// <summary>
+        /// Decodes a Base58Check string, such as a WIF private key. The string is sent in the request body, never in the URL.
+        /// </summary>
         [Authorize]
-        [HttpPost("base58-check-decode/{data}")]
-        public OASISResult<byte[]> Base58CheckDecode(string data)
+        [RejectKeyInQueryString("data")]
+        [HttpPost("base58-check-decode")]
+        public OASISResult<byte[]> Base58CheckDecode([FromBody] Base58CheckDecodeRequest request)
         {
-            return KeyManager.Base58CheckDecode(data);
+            if (string.IsNullOrWhiteSpace(request?.Data))
+                return new OASISResult<byte[]> { IsError = true, Message = "The request body must carry data, the Base58Check string." };
+            return KeyManager.Base58CheckDecode(request.Data);
         }
 
         [Authorize]

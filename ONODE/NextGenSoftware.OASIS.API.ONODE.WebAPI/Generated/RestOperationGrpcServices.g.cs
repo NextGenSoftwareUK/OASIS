@@ -452,7 +452,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> GetKeyStats(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Keys/stats") }, request, context);
         public override Task<RestResponse> Base58CheckDecode(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/base58-check-decode/{data}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/base58-check-decode") }, request, context);
         public override Task<RestResponse> ClearCache(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/clear-cache") }, request, context);
         public override Task<RestResponse> CreateKey(RestRequest request, ServerCallContext context)
