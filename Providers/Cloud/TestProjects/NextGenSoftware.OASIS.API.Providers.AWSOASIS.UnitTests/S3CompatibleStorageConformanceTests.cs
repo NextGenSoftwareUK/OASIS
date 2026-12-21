@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests;
 [TestClass, DoNotParallelize]
 public class S3CompatibleStorageConformanceTests
 {
-    [DataTestMethod, DataRow(false), DataRow(true)]
+    [DataTestMethod, DataRow(false), DataRow(true), TestCategory("NativeEngineFixture")]
     public async Task SharedMinioStorageInterface(bool synchronous)
     {
         if (Environment.GetEnvironmentVariable("OASIS_MINIO_STORAGE_CONFORMANCE") != "1")
