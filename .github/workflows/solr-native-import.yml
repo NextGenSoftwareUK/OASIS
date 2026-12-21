@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/solr-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/SolrOASIS.NativeDataImport.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS/SolrOASIS.NativeDataQuery.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests/SolrNativeImportAcceptanceTests.cs'
 
 permissions:
@@ -53,8 +54,10 @@ jobs:
             'http://127.0.0.1:18985/solr/admin/info/system?wt=json' > /dev/null
           docker exec "$container" solr create -c native_import
           export OASIS_SOLR_IMPORT_CORE=native_import
+          docker exec "$container" solr create -c native_virtual
+          export OASIS_SOLR_VIRTUAL_CORE=native_virtual
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests \
             --filter "FullyQualifiedName~SolrNativeImportAcceptanceTests" --logger "trx;LogFileName=import.trx" \
             --results-directory "$RUNNER_TEMP/results" -m:2 -nr:false -p:UseSharedCompilation=false
           # A skipped or unmatched test must not count as a pass.
-          grep -q '<Counters total="1" executed="1" passed="1"' "$RUNNER_TEMP/results/import.trx"
+          grep -q '<Counters total="2" executed="2" passed="2"' "$RUNNER_TEMP/results/import.trx"

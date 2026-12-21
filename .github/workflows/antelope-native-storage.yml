@@ -2,8 +2,9 @@ name: Antelope native storage
 
 on:
   push:
-    branches: [work/hyperdrive-provider-completion]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - '.github/workflows/antelope-native-storage.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests/**'
@@ -135,7 +136,7 @@ jobs:
           export OASIS_ANTELOPE_STORAGE_MODE="${{ matrix.mode }}"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-AntelopeStorage -Operation {
-              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageConformanceOnOfficialAntelope" --results-directory $env:OASIS_ANTELOPE_RESULTS --logger "trx;LogFileName=antelope.trx" --logger "console;verbosity=normal" /m:2 /nr:false /p:UseSharedCompilation=false
+              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~CoreStorageConformanceOnOfficialAntelope" --results-directory $env:OASIS_ANTELOPE_RESULTS --logger "trx;LogFileName=antelope.trx" --logger "console;verbosity=detailed" /m:2 /nr:false /p:UseSharedCompilation=false
               if ($LASTEXITCODE -ne 0) { throw "Native Antelope storage verification failed." }
             }'
           python3 - "$fixture/results/antelope.trx" <<'PY'

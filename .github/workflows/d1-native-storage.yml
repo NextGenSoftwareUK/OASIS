@@ -1,5 +1,15 @@
 name: Cloudflare D1 official development server native storage
 on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/d1-native-storage.yml'
+      - 'Scripts/TestHosts/run_d1_native.py'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/**'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+  workflow_dispatch:
   workflow_call:
     inputs:
       source:
@@ -17,6 +27,10 @@ on:
         required: false
         type: boolean
         default: false
+      native_data_only:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
@@ -30,7 +44,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ inputs.source }}
+          ref: ${{ inputs.source || github.sha }}
           path: OASIS
           submodules: recursive
           persist-credentials: false
@@ -63,6 +77,7 @@ jobs:
         with:
           node-version: 22.12.0
       - name: Run shipping Cloudflare D1 provider through the real 52-check suite
+        if: ${{ !inputs.native_data_only }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -79,7 +94,7 @@ jobs:
             if ($LASTEXITCODE) { throw 'Real Cloudflare D1 native storage failed.' }
           }
       - name: Clean exact owned native runtime and build outputs
-        if: always()
+        if: ${{ always() && !inputs.native_data_only }}
         working-directory: OASIS
         shell: pwsh
         run: |
@@ -87,6 +102,16 @@ jobs:
             python3 -B Scripts/TestHosts/run_d1_native.py --cleanup
             if ($LASTEXITCODE) { throw 'Owned D1 native cleanup failed.' }
           }
+      - name: Run native import and virtual mapping on official D1
+        if: ${{ inputs.native_data_only }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_d1_native.py --native-data-only
+      - name: Remove the owned native data fixture
+        if: ${{ always() && inputs.native_data_only }}
+        working-directory: OASIS
+        shell: bash
+        run: python3 -B Scripts/TestHosts/run_d1_native.py --cleanup
       - uses: actions/upload-artifact@v7
         if: always()
         with:

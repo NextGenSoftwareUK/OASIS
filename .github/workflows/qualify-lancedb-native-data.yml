@@ -1,0 +1,20 @@
+name: LanceDB native data import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/qualify-lancedb-native-data.yml'
+      - '.github/workflows/lancedb-native-storage.yml'
+      - 'Scripts/TestHosts/run_lancedb_native.py'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    uses: ./.github/workflows/lancedb-native-storage.yml
+    with:
+      source: ${{ github.sha }}
+      native_data: true
+    secrets: inherit

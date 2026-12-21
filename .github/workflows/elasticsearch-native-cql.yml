@@ -1,0 +1,93 @@
+name: Elasticsearch native CQL over TLS restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.IntegrationTests/ElasticsearchCql*.cs"
+      - ".github/workflows/elasticsearch-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Elasticsearch 9.5.5 with built-in TLS and auth, seed, restart, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-es-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state"' EXIT
+          export OASIS_ELASTICSEARCH_CQL_STATE="$state/source"
+          src="$OASIS_ELASTICSEARCH_CQL_STATE"; mkdir -m 700 "$src"
+          password="$(openssl rand -hex 24)"; echo "::add-mask::$password"
+          printf '{"username":"elastic","password":"%s"}' "$password" > "$src/credentials.json"
+          export SSL_CERT_FILE="$src/ca.pem"
+          container="$(docker create -p 127.0.0.1:19200:9200 -e discovery.type=single-node -e ELASTIC_PASSWORD="$password" \
+            -e ES_JAVA_OPTS='-Xms768m -Xmx768m' docker.elastic.co/elasticsearch/elasticsearch:9.5.5)"
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.IntegrationTests
+          for phase in seed restart; do
+            docker start "$container" >/dev/null
+            for attempt in $(seq 1 90); do
+              if docker cp "$container:/usr/share/elasticsearch/config/certs/http_ca.crt" "$src/ca.pem" 2>/dev/null \
+                && curl -fsS --cacert "$src/ca.pem" -u "elastic:$password" https://localhost:19200/ >/dev/null 2>&1; then break; fi
+              [[ "$attempt" != 90 ]] || { docker logs "$container" | tail -30; exit 1; }
+              sleep 2
+            done
+            if [[ "$phase" == seed ]]; then
+              curl -fsS --cacert "$src/ca.pem" -u "elastic:$password" https://localhost:19200/ \
+                | python3 -c 'import json,sys; r=json.load(sys.stdin); json.dump({"product":"elasticsearch","version":r["version"]["number"],"observations":[{"clusterUuid":r["cluster_uuid"]}]},open(sys.argv[1],"w"))' "$src/environment.json"
+            fi
+            dotnet test "$project" --filter 'FullyQualifiedName~ElasticsearchCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Elasticsearch CQL test: {c}")
+          print("native Elasticsearch CQL passed")
+          PY
+            docker stop -t 60 "$container" >/dev/null
+          done
+          test -f "$src/demo-seed.json"

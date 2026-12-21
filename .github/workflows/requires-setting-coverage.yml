@@ -1,0 +1,21 @@
+name: RequiresSetting coverage
+
+on:
+  pull_request:
+    paths:
+      - 'Providers/**/*.cs'
+      - '.github/workflows/**'
+      - 'Scripts/check_requires_setting_coverage.py'
+      - 'Scripts/requires_setting_manual_only.txt'
+  workflow_dispatch:
+
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Every RequiresSetting test is run by a workflow
+        run: python3 Scripts/check_requires_setting_coverage.py

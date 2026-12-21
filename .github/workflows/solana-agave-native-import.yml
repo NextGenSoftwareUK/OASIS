@@ -1,0 +1,156 @@
+name: Solana Agave program account import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/SolanaOasis.NativeDataImport.cs'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests/SolanaAgaveNativeImportTests.cs'
+      - '.github/workflows/solana-agave-native-import.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Qualify native paging and virtual projection on the owned Agave ledger
+        run: |
+          umask 077
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-agave-import.XXXXXXXX")"
+          validator_pid=""
+          tls_pid=""
+          cleanup() {
+            status=$?
+            if (( status != 0 )) && [[ -f "$fixture/validator.log" ]]; then tail -40 "$fixture/validator.log"; fi
+            for pid in "$tls_pid" "$validator_pid"; do
+              [[ -n "$pid" ]] || continue
+              kill -TERM "$pid" 2>/dev/null || true
+              for attempt in {1..20}; do
+                kill -0 "$pid" 2>/dev/null || break
+                sleep 0.25
+              done
+              if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid"; fi
+              wait "$pid" || true
+            done
+            [[ "$fixture" == "$RUNNER_TEMP"/oasis-agave-import.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --max-time 120 \
+            https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
+            --output "$fixture/agave.tar.bz2"
+          echo "c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8  $fixture/agave.tar.bz2" | sha256sum --check
+          tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
+          rm -- "$fixture/agave.tar.bz2"
+          bin="$fixture/solana-release/bin"
+          "$bin/solana-test-validator" --version | grep -F 'solana-test-validator 4.3.0 (src:825efd18;'
+          for file in mint first second; do
+            "$bin/solana-keygen" new --silent --no-bip39-passphrase --outfile "$fixture/$file.json"
+          done
+          mint="$("$bin/solana-keygen" pubkey "$fixture/mint.json")"
+          export OASIS_SOLANA_FIRST_ADDRESS="$("$bin/solana-keygen" pubkey "$fixture/first.json")"
+          export OASIS_SOLANA_SECOND_ADDRESS="$("$bin/solana-keygen" pubkey "$fixture/second.json")"
+          rpc=http://127.0.0.1:18899
+          "$bin/solana-test-validator" --ledger "$fixture/ledger" --mint "$mint" \
+            --bind-address 127.0.0.1 --rpc-port 18899 --faucet-port 18900 --dynamic-port-range 18901-18927 \
+            --rpc-pubsub-worker-threads 1 --rpc-pubsub-notification-threads 1 --quiet >"$fixture/validator.log" 2>&1 &
+          validator_pid=$!
+          for attempt in {1..90}; do
+            kill -0 "$validator_pid"
+            slot="$(curl --silent --max-time 2 -H 'Content-Type: application/json' \
+              --data '{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}' \
+              "$rpc" | jq -r '.result // 0')" || slot=0
+            if [[ "$slot" =~ ^[0-9]+$ && "$slot" -gt 0 ]]; then break; fi
+            [[ "$attempt" != 90 ]]
+            sleep 2
+          done
+          "$bin/solana" airdrop 0.123456789 "$OASIS_SOLANA_FIRST_ADDRESS" --url "$rpc" --commitment finalized
+          "$bin/solana" airdrop 0.246813579 "$OASIS_SOLANA_SECOND_ADDRESS" --url "$rpc" --commitment finalized
+          openssl req -x509 -newkey rsa:2048 -noenc -days 1 -subj '/CN=127.0.0.1' \
+            -addext 'subjectAltName=IP:127.0.0.1' -keyout "$fixture/key.pem" -out "$fixture/cert.pem" 2>/dev/null
+          # Pass real JSON-RPC requests through TLS so the normal named-connection guard stays enabled.
+          python3 - "$fixture/cert.pem" "$fixture/key.pem" <<'PY' &
+          import http.client
+          import ssl
+          import sys
+          from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+          class RpcTlsProxy(BaseHTTPRequestHandler):
+              def do_POST(self):
+                  size = int(self.headers.get("Content-Length", "0"))
+                  if self.path != "/" or not 0 < size <= 1048576:
+                      self.send_error(400)
+                      return
+                  rpc = http.client.HTTPConnection("127.0.0.1", 18899, timeout=20)
+                  try:
+                      rpc.request("POST", "/", self.rfile.read(size), {"Content-Type": "application/json"})
+                      response = rpc.getresponse()
+                      data = response.read()
+                  finally:
+                      rpc.close()
+                  self.send_response(response.status)
+                  self.send_header("Content-Type", "application/json")
+                  self.send_header("Content-Length", str(len(data)))
+                  self.end_headers()
+                  self.wfile.write(data)
+
+          tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          tls.load_cert_chain(sys.argv[1], sys.argv[2])
+          with ThreadingHTTPServer(("127.0.0.1", 18932), RpcTlsProxy) as server:
+              server.socket = tls.wrap_socket(server.socket, server_side=True)
+              server.serve_forever()
+          PY
+          tls_pid=$!
+          export OASIS_SOLANA_AGAVE_IMPORT=1
+          export OASIS_SOLANA_AGAVE_RPC=https://127.0.0.1:18932
+          curl --fail --silent --retry 10 --retry-all-errors --retry-delay 1 --max-time 5 \
+            --cacert "$fixture/cert.pem" -H 'Content-Type: application/json' \
+            --data '{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[{"commitment":"finalized"}]}' \
+            "$OASIS_SOLANA_AGAVE_RPC" | jq -e '.result > 0'
+          cat /etc/ssl/certs/ca-certificates.crt "$fixture/cert.pem" > "$fixture/ca-bundle.pem"
+          SSL_CERT_FILE="$fixture/ca-bundle.pem" dotnet test \
+            Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests \
+            --filter FullyQualifiedName~SolanaAgaveNativeImportTests --artifacts-path "$fixture/build" \
+            --results-directory "$fixture/results" --logger "trx;LogFileName=solana-agave-import.trx" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/solana-agave-import.trx"

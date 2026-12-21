@@ -2,11 +2,12 @@ name: PgVector and Vercel KV native data import
 
 on:
   push:
-    branches: [work/native-import-delegates, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-delegates.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS/PostgreSQLOASIS.NativeDataQuery.cs'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.IntegrationTests/PgVectorNativeDataImportTests.cs'
   workflow_dispatch:
 

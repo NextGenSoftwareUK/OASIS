@@ -147,7 +147,7 @@ jobs:
           echo "::add-mask::$OASIS_TRON_STORAGE_ENCRYPTION_KEY"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-TronStorage -Operation {
-              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~TronNativeStorageLifecycleTests.SharedStorageLifecycle" /p:TronDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.TRONOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~TronNativeStorageLifecycleTests.SharedStorageLifecycle" /p:TronDirectProviderOnly=true /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native TRON storage verification failed." }
             }'
           for mode in async sync; do

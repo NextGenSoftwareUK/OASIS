@@ -69,7 +69,7 @@ jobs:
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture" OASIS_MULTIVERSX_PROXY="http://127.0.0.1:18085" OASIS_MULTIVERSX_CHAIN_ID="$chain" OASIS_MULTIVERSX_KUBO="http://127.0.0.1:15001"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ElrondOASIS.IntegrationTests" \
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~ElrondNativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

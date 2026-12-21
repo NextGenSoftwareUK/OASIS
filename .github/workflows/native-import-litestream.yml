@@ -7,6 +7,7 @@ on:
       - '.github/workflows/native-import-litestream.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.UnitTests/LitestreamNativeDataImportTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests/LitestreamNativeDataTests.cs'
   workflow_dispatch:
 
 permissions:
@@ -56,6 +57,10 @@ jobs:
         run: |
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.UnitTests"             --filter "FullyQualifiedName~LitestreamNativeDataImportTests"             -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=import.trx" --results-directory "$RUNNER_TEMP/trx"
           grep -q 'passed="1"' "$RUNNER_TEMP/trx/import.trx"
+      - name: Query an uploaded SQLite file through Litestream
+        run: |
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LitestreamOASIS.IntegrationTests" --filter "FullyQualifiedName~LitestreamNativeDataTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=virtual.trx" --results-directory "$RUNNER_TEMP/trx"
+          grep -q 'passed="1"' "$RUNNER_TEMP/trx/virtual.trx"
       - name: The WEB4 reader registry offers Litestream
         run: |
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests"             --filter "FullyQualifiedName~NativeImportReadersTests" -m:2 -nr:false -p:UseSharedCompilation=false

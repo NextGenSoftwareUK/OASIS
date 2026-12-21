@@ -79,7 +79,7 @@ jobs:
           OASIS_BNB_PUBLIC_WALLET_READ: '1'
         run: |
           ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-BNBPublicWallet -Operation {
-            dotnet test 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests' --filter 'FullyQualifiedName~BnbPublicWalletBalanceTests' /m:2 /nr:false /p:UseSharedCompilation=false --logger 'console;verbosity=normal'
+            dotnet test 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests' --filter 'FullyQualifiedName~BnbPublicWalletBalanceTests' /m:2 /nr:false /p:UseSharedCompilation=false --logger 'console;verbosity=detailed'
             if ($LASTEXITCODE -ne 0) { throw 'BNB public wallet verification failed.' }
           }
       - uses: actions/setup-node@v4
@@ -166,7 +166,7 @@ jobs:
               $settings = Get-Content -Raw (Join-Path $env:OASIS_BNB_CI_FIXTURE settings.json) | ConvertFrom-Json -AsHashtable
               foreach ($entry in $settings.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value) }
               ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-BNBNft -Operation {
-                dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests" --filter "FullyQualifiedName~BnbNativeNftTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+                dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests" --filter "FullyQualifiedName~BnbNativeNftTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
                 if ($LASTEXITCODE -ne 0) { throw "Native BNB NFT verification failed." }
               }'
             exit
@@ -175,7 +175,7 @@ jobs:
             $settings = Get-Content -Raw (Join-Path $env:OASIS_BNB_CI_FIXTURE settings.json) | ConvertFrom-Json -AsHashtable
             foreach ($entry in $settings.GetEnumerator()) { [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value) }
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-BNBChainStorage -Operation {
-              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~BnbNativeStorageConformanceTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~BnbNativeStorageConformanceTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Native BNBChain storage verification failed." }
             }'
           for mode in async sync; do

@@ -1,0 +1,83 @@
+name: Polybase native import and virtual mapping
+
+on:
+  push:
+    branches: [work/mira-track4, Development]
+    paths:
+      - '.github/workflows/polybase-native-data.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PolybaseOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PolybaseOASIS.IntegrationTests/**'
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run the pinned real Polybase node and verify native reads
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/polybase-track4.XXXXXXXX")"
+          polybase_pid=""
+          cleanup() {
+            status=$?
+            if [[ -n "$polybase_pid" ]]; then
+              kill "$polybase_pid" 2>/dev/null || true
+              wait "$polybase_pid" 2>/dev/null || true
+            fi
+            if (( status != 0 )) && [[ -f "$fixture/polybase.log" ]]; then tail -60 "$fixture/polybase.log"; fi
+            [[ "$fixture" == "$RUNNER_TEMP"/polybase-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler libprotobuf-dev libclang-dev libssl-dev libglib2.0-dev
+          rustup toolchain install 1.79.0 --profile minimal --component rustfmt
+          revision=2ba30639f63bdf0c2df1a02d4698467c94fb4f0f
+          mkdir -p "$fixture/upstream"
+          curl -fsSL --retry 2 "https://codeload.github.com/polybase/polybase-db/tar.gz/$revision" |
+            tar -xz --strip-components=1 -C "$fixture/upstream"
+          export CARGO_TARGET_DIR="$fixture/cargo"
+          export CARGO_HOME="$fixture/cargo-home"
+          export CARGO_NET_GIT_FETCH_WITH_CLI=true
+          export CARGO_PROFILE_DEV_DEBUG=0
+          export CXXFLAGS="-include cstdint"
+          (cd "$fixture/upstream" && cargo +1.79.0 build --locked --bin polybase -j 2)
+          "$CARGO_TARGET_DIR/debug/polybase" --rpc-laddr=127.0.0.1:18084 --root-dir="$fixture/node" >"$fixture/polybase.log" 2>&1 &
+          polybase_pid=$!
+          for attempt in $(seq 1 45); do
+            if curl -fsS --max-time 3 http://127.0.0.1:18084/v0/health >/dev/null; then break; fi
+            kill -0 "$polybase_pid"
+            [[ "$attempt" != 45 ]]; sleep 2
+          done
+          dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PolybaseOASIS.IntegrationTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~PolybaseNativeDataTests" --results-directory "$fixture/results" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=polybase.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/polybase.trx"

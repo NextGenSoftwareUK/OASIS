@@ -1,0 +1,96 @@
+name: Bitcoin Core confirmed native transactions and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/bitcoin-native-data.yml'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read confirmed application transactions on disposable Bitcoin Core regtest
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-bitcoin-data.XXXXXXXX")"
+          engine=''
+          cleanup() {
+            if [[ -n "$engine" ]]; then
+              kill "$engine" 2>/dev/null || true
+              wait "$engine" 2>/dev/null || true
+            fi
+            rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          archive=bitcoin-30.4-x86_64-linux-gnu.tar.gz
+          curl -fsSL --max-time 120 "https://bitcoincore.org/bin/bitcoin-core-30.4/$archive" -o "$fixture/$archive"
+          (
+            cd "$fixture"
+            printf '%s  %s\n' 051a18c595d9a27df23cb7187ff9fb343e90943cb142af751e12787806500c3d "$archive" | sha256sum --check
+            tar -xzf "$archive" bitcoin-30.4/bin/bitcoind bitcoin-30.4/bin/bitcoin-cli
+          )
+          export PATH="$fixture/bitcoin-30.4/bin:$PATH"
+          mkdir "$fixture/chain"
+          export OASIS_TRACK4_BITCOIN_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$OASIS_TRACK4_BITCOIN_PASSWORD"
+          rpc=(-datadir="$fixture/chain" -regtest -rpcport=18443 -rpcuser=oasis -rpcpassword="$OASIS_TRACK4_BITCOIN_PASSWORD")
+          bitcoind "${rpc[@]}" -rpcbind=127.0.0.1 -networkactive=0 -txindex=1 -printtoconsole >"$fixture/bitcoind.log" 2>&1 &
+          engine=$!
+          bitcoin() { bitcoin-cli "${rpc[@]}" "$@"; }
+          bitcoin -rpcwait -rpcwaittimeout=30 getblockchaininfo | jq -e '.chain == "regtest"' >/dev/null
+          bitcoin createwallet application >/dev/null
+          miner="$(bitcoin -rpcwallet=application getnewaddress)"
+          bitcoin generatetoaddress 101 "$miner" >/dev/null
+          tx_first="$(bitcoin -rpcwallet=application -named sendtoaddress address="$(bitcoin -rpcwallet=application getnewaddress)" amount=1.125 fee_rate=2)"
+          tx_second="$(bitcoin -rpcwallet=application -named sendtoaddress address="$(bitcoin -rpcwallet=application getnewaddress)" amount=2.25 fee_rate=2)"
+          bitcoin generatetoaddress 1 "$miner" >/dev/null
+          export OASIS_TRACK4_BITCOIN_URL=http://127.0.0.1:18443/
+          export OASIS_TRACK4_BITCOIN_TXIDS="$tx_first,$tx_second"
+          export OASIS_TRACK4_BITCOIN_BLOCK="$(bitcoin getbestblockhash)"
+          for attempt in {1..30}; do
+            if bitcoin getindexinfo | jq -e '.txindex.synced' >/dev/null; then break; fi
+            sleep 1
+          done
+          bitcoin getindexinfo | jq -e '.txindex.synced' >/dev/null
+          dotnet test 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests.csproj' --filter FullyQualifiedName~BitcoinNativeDataTests \
+            --artifacts-path "$fixture/build" /m:2 /nr:false /p:UseSharedCompilation=false

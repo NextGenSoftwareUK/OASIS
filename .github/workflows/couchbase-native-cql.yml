@@ -1,0 +1,99 @@
+name: Couchbase native CQL restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.IntegrationTests/CouchbaseCql*.cs"
+      - ".github/workflows/couchbase-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Couchbase Community 7.6.2, seed, restart, reuse
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-couchbase-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state"' EXIT
+          export OASIS_COUCHBASE_CQL_STATE="$state/source"
+          src="$OASIS_COUCHBASE_CQL_STATE"; mkdir -m 700 "$src"
+          password="$(openssl rand -hex 16)"; echo "::add-mask::$password"
+          printf '{"username":"Administrator","password":"%s"}' "$password" > "$src/credentials.json"
+          echo '{"product":"couchbase","version":"community-7.6.2","owner":"couchbase-native-cql workflow"}' > "$src/environment.json"
+          container="$(docker create -p 127.0.0.1:8091-8097:8091-8097 -p 127.0.0.1:11210:11210 -p 127.0.0.1:11280:11280 couchbase/server:community-7.6.2)"
+          query_ready() {
+            for attempt in $(seq 1 90); do
+              if curl -fsS -u "Administrator:$password" http://127.0.0.1:8093/query/service -d 'statement=SELECT 1' >/dev/null 2>&1; then return 0; fi
+              sleep 2
+            done
+            docker logs "$container" | tail -30; return 1
+          }
+          docker start "$container" >/dev/null
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8091/ui/index.html >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec "$container" couchbase-cli cluster-init -c 127.0.0.1 --cluster-username Administrator --cluster-password "$password" \
+            --services data,index,query --cluster-ramsize 1024 --cluster-index-ramsize 256 --index-storage-setting default
+          docker exec "$container" couchbase-cli bucket-create -c 127.0.0.1 -u Administrator -p "$password" --bucket oasis \
+            --bucket-type couchbase --bucket-ramsize 512 --wait
+          query_ready
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS.IntegrationTests
+          for phase in seed restart; do
+            if [[ "$phase" == restart ]]; then docker start "$container" >/dev/null; query_ready; fi
+            dotnet test "$project" --filter 'FullyQualifiedName~CouchbaseCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Couchbase CQL test: {c}")
+          print("native Couchbase CQL passed")
+          PY
+            docker stop -t 60 "$container" >/dev/null
+          done
+          test -f "$src/demo-seed.json"

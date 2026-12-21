@@ -2,8 +2,9 @@ name: EVM native storage
 
 on:
   push:
-    branches: [Development]
+    branches: [Development, work/hd-matrix-wiring]
     paths:
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
       - '.github/workflows/evm-native-storage.yml'
       - 'Scripts/TestHosts/run-local-evm-storage-conformance.cjs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/**'
@@ -11,6 +12,26 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FhenixOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BasechainOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.RoninOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EigenLayerOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainlinkFunctionsOASIS/**'
+      - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS/**'
+      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS/**'
+      - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS/**'
+      - 'Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.EASOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
+      - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.XMTPOASIS/**'
+      - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PimlicoOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.GelatoNetworkOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.InfuraOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ImmutableZkEVMOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SeiOASIS/**'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BerachainOASIS/**'
@@ -59,4 +80,5 @@ jobs:
         run: |
           project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
           dotnet build "$project" -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet test "$project" --no-build -p:IncludeCoreStorageConformance=true --filter FullyQualifiedName~EvmDelegationUnitTests
           node Scripts/TestHosts/run-local-evm-storage-conformance.cjs "$project"

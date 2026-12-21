@@ -1,0 +1,87 @@
+name: Qualify COSMIC RediSearch public-holon mirror on Dragonfly, Redis Stack and Valkey
+
+on:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedisOASIS/**"
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests/RedisSearchMirrorNativeTests.cs"
+      - ".github/workflows/qualify-cosmic-redis-search-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  redis-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Start disposable search engines
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name cosmic-s-dfly -p 127.0.0.1:16401:6379 docker.dragonflydb.io/dragonflydb/dragonfly
+          docker run -d --name cosmic-s-stack -p 127.0.0.1:16402:6379 redis/redis-stack-server:latest
+          docker run -d --name cosmic-s-valkey -p 127.0.0.1:16403:6379 valkey/valkey-bundle:latest
+          for c in cosmic-s-dfly cosmic-s-stack; do
+            for i in $(seq 1 60); do docker exec $c redis-cli ping >/dev/null 2>&1 && break; sleep 2; done
+            docker exec $c redis-cli ping
+          done
+          for i in $(seq 1 60); do docker exec cosmic-s-valkey valkey-cli ping >/dev/null 2>&1 && break; sleep 2; done
+          docker exec cosmic-s-valkey valkey-cli ping
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify the mirror, breadth and invariants on each engine
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p TestResults/RedisSearch
+          export OASIS_REDIS_STORAGE_ENCRYPTION_KEY="$(python3 -c 'import os,base64;print(base64.b64encode(os.urandom(32)).decode())')"
+          dotnet build Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false
+          for engine in "dragonfly 16401" "redisstack 16402" "valkey 16403"; do
+            set -- $engine
+            OASIS_REDIS_SEARCH_ENGINE=$1 OASIS_REDIS_SEARCH_ENDPOINT=127.0.0.1:$2 dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests --no-build --filter 'FullyQualifiedName~RedisSearchMirrorNativeTests' --logger "trx;LogFileName=$1.trx" --results-directory TestResults/RedisSearch
+          done
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for e in ('dragonfly','redisstack','valkey'):
+              c=ET.parse('TestResults/RedisSearch/%s.trx'%e).getroot().find('.//t:Counters',ns)
+              assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), e+' search scenario must pass'
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cosmic-redis-search-native
+          path: OASIS/TestResults/RedisSearch/*.trx
+          if-no-files-found: ignore
+          retention-days: 2

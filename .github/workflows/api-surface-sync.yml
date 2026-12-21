@@ -42,7 +42,14 @@ jobs:
       - name: Fetch the public SDK repositories
         run: |
           mkdir -p "$RUNNER_TEMP/sdk"
-          for repo in OASIS-API-Javascipt-Package-WEB4 OASIS-API-Javascript-Package-WEB{5,6,7,8,9,10}; do
+          # Use the verified WEB4 source commit while the npm release is awaiting owner approval.
+          web4_repo=OASIS-API-Javascipt-Package-WEB4
+          web4_ref=cb0b4e0dac7f7270139a49454bd9c889d026ae1a
+          web4_dir="$RUNNER_TEMP/sdk/$web4_repo"
+          git init -q "$web4_dir"
+          git -C "$web4_dir" fetch -q --depth 1 "https://github.com/NextGenSoftwareUK/$web4_repo.git" "$web4_ref"
+          git -C "$web4_dir" checkout -q --detach FETCH_HEAD
+          for repo in OASIS-API-Javascript-Package-WEB{5,6,7,8,9,10}; do
             git clone -q --depth 1 "https://github.com/NextGenSoftwareUK/$repo.git" "$RUNNER_TEMP/sdk/$repo"
           done
       - run: python3 Scripts/check_api_surface_sync.py --sdk-root "$RUNNER_TEMP/sdk"

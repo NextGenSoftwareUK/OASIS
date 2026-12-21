@@ -1,0 +1,88 @@
+name: Memcached native CQL on a fresh volatile generation
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests/MemcachedCql*.cs"
+      - ".github/workflows/memcached-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed Memcached, then a fresh process reuses the same live cache generation
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-memcached-cql.XXXXXXXX")"
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; rm -rf -- "$state" /var/tmp/oasis-memcached-cql' EXIT
+          export OASIS_MEMCACHED_CQL_STATE=/var/tmp/oasis-memcached-cql; rm -rf "$OASIS_MEMCACHED_CQL_STATE"; mkdir -m 700 "$OASIS_MEMCACHED_CQL_STATE"
+          # Memcached is memory-only by design, so reuse is a second process against the same live server, not a restart.
+          container="$(docker run -d -p 127.0.0.1:11239:11211 memcached:1.6.39 -m 64)"
+          for attempt in $(seq 1 30); do (echo stats; sleep 0.2) | nc -q1 127.0.0.1 11239 | grep -q uptime && break; sleep 1; done
+          # Same admission receipts run-cosmic-memcached-linux.py writes before the test: the canonical seed and the active volatile generation.
+          python3 - "$OASIS_MEMCACHED_CQL_STATE" <<'PY'
+          import hashlib, json, sys, uuid, pathlib
+          state = pathlib.Path(sys.argv[1])
+          seed = state / "demo-seed.json"
+          seed.write_text(json.dumps(dict(Actor=str(uuid.uuid4()), Ids=[str(uuid.uuid4()) for _ in range(3)], DeletedId=str(uuid.uuid4()))))
+          (state / "active-generation.pending.json").write_text(json.dumps(dict(generation=str(uuid.uuid4()), runtimeSha256="memcached:1.6.39",
+              seedSha256=hashlib.sha256(seed.read_bytes()).hexdigest(), port=11239, lifecycle="active-volatile", dataset="canonical synthetic fixture")))
+          PY
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests
+          # Each run admits one fresh volatile generation (as the local runner does), so there is one phase.
+          for phase in seed; do
+            dotnet test "$project" --filter 'FullyQualifiedName~MemcachedCqlNativeTests' \
+              --results-directory "$state/results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$state/results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if int(c["total"]) < 1 or c["passed"] != c["total"]:
+              raise SystemExit(f"Expected passing native Memcached CQL tests: {c}")
+          print("native Memcached CQL passed", c["passed"])
+          PY
+          done
+          test -f "$OASIS_MEMCACHED_CQL_STATE/demo-seed.json"

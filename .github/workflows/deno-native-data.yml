@@ -1,0 +1,19 @@
+name: Deno KV native data import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/deno-native-data.yml'
+      - '.github/workflows/deno-native-storage.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS.IntegrationTests/**'
+permissions:
+  contents: read
+jobs:
+  native:
+    uses: ./.github/workflows/deno-native-storage.yml
+    with:
+      source: ${{ github.sha }}
+      native_data: true
+    secrets: inherit

@@ -74,7 +74,7 @@ jobs:
             OASIS_TON_NODE="$(command -v node)" OASIS_TON_WORKER="$sdk/native-worker.cjs"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.TONOASIS.IntegrationTests" \
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~TonNativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done

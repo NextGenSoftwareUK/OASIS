@@ -61,7 +61,7 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw "Firebase test project failed to compile: $project" }
             }
             $unit = $projects | Where-Object { $_ -like '*UnitTests.csproj' }
-            dotnet test $unit --no-build --no-restore /p:IncludeCoreStorageConformance=true --filter 'FullyQualifiedName~FirebaseOwnershipTests' --logger 'console;verbosity=normal'
+            dotnet test $unit --no-build --no-restore /p:IncludeCoreStorageConformance=true --filter 'FullyQualifiedName~FirebaseOwnershipTests' --logger 'console;verbosity=detailed'
             if ($LASTEXITCODE -ne 0) { throw 'Firebase write acknowledgement regression failed.' }
           }
       - uses: actions/setup-java@v4
@@ -121,9 +121,9 @@ jobs:
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-FirebaseStorage -Operation {
               $project = "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests"
-              dotnet test $project --no-build --no-restore --filter "FullyQualifiedName~HolonGraphReadAgainstRealtimeDatabase|FullyQualifiedName~HardAvatarDeleteReportsPartialCommitAgainstRealtimeDatabase" --logger "console;verbosity=normal"
+              dotnet test $project --no-build --no-restore --filter "FullyQualifiedName~HolonGraphReadAgainstRealtimeDatabase|FullyQualifiedName~HardAvatarDeleteReportsPartialCommitAgainstRealtimeDatabase" --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Firebase native graph verification failed." }
-              dotnet test $project --no-build --no-restore --filter "FullyQualifiedName~CoreStorageAgainstRealtimeDatabase" --logger "console;verbosity=normal"
+              dotnet test $project --no-build --no-restore --filter "FullyQualifiedName~CoreStorageAgainstRealtimeDatabase" --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Firebase native storage verification failed." }
             }'
           for mode in async sync; do

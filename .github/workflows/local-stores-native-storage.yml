@@ -1,0 +1,58 @@
+name: Local stores native storage
+
+# Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line)
+# for LocalFileOASIS (SQLite peer) and SQLLiteDBOASIS (LocalFile peer), on real files.
+
+on:
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/local-stores-native-storage.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/**'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/**'
+      - 'Providers/Shared/TestSupport/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run HyperDrive features for LocalFile and SQLite
+        shell: bash
+        env:
+          OASIS_HYPERDRIVE_STRICT: '1'
+        run: |
+          set -euo pipefail
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~LocalStoresHyperDriveFeatureTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
+          grep -q 'HYPERDRIVE_MATRIX|LocalFileOASIS|' "$RUNNER_TEMP/test.log"
+          grep -q 'HYPERDRIVE_MATRIX|SQLLiteDBOASIS|' "$RUNNER_TEMP/test.log"

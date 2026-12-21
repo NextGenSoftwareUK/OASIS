@@ -1,5 +1,13 @@
 name: Nile first-party engine native storage / driver diagnosis
 on:
+  # Standalone runs publish the HYPERDRIVE_MATRIX line under this workflow's own name (track 5 matrix).
+  push:
+    branches: [Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/nile-native-storage.yml'
+      - 'Scripts/TestHosts/run_nile_native.py'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+  workflow_dispatch:
   workflow_call:
     inputs:
       source:
@@ -19,13 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      EXPECTED_SOURCE: ${{ inputs.source }}
+      EXPECTED_SOURCE: ${{ inputs.source || github.sha }}
       NILE_PROTOCOL_ONLY: ${{ inputs.protocol_only }}
     steps:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-          ref: ${{ inputs.source }}
+          ref: ${{ inputs.source || github.sha }}
           path: OASIS
           submodules: recursive
           persist-credentials: false

@@ -2,7 +2,7 @@ name: Qualify COSMIC Azure Cosmos DB CQL breadth (phase 2b)
 
 on:
   push:
-    branches: [work/cosmic-cql-ton-public, Development]
+    branches: [work/cosmic-cql-ton-public, work/mira-track4, Development]
     paths:
       - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS/**"
       - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS.IntegrationTests/CosmosCqlBreadthNativeTests.cs"
@@ -63,7 +63,7 @@ jobs:
           import xml.etree.ElementTree as ET
           ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
           c=ET.parse('TestResults/CosmosBreadth/cosmos-breadth.trx').getroot().find('.//t:Counters',ns)
-          assert c.get('passed')=='1' and c.get('total')=='1' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
+          assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
           PY
       - name: Remove owned Cosmos emulator
         if: always()

@@ -1,0 +1,118 @@
+name: Qualify COSMIC Supabase CQL breadth (phase 2b)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/cosmic-cql-ton-public, Development]
+    paths:
+      - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/**"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests/SupabaseCqlBreadthNativeTests.cs"
+      - "Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/**"
+      - ".github/workflows/qualify-cosmic-supabase-breadth-native.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-breadth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Write rows on an unmigrated table, apply the additive migration, query natively
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-supabase-breadth.XXXXXXXX")"
+          server=""
+          stop() { if [[ -n "$server" ]] && kill -0 "$server" 2>/dev/null; then kill "$server"; wait "$server" || true; fi; server=""; }
+          trap 'stop; docker rm -f -v supabase-breadth-pg >/dev/null 2>&1 || true; rm -rf -- "$fixture"' EXIT
+          archive="$fixture/postgrest.tar.xz"
+          curl --fail --silent --show-error --location --max-time 90 --output "$archive" https://github.com/PostgREST/postgrest/releases/download/v16.5/postgrest-v16.5-linux-static-x86-64.tar.xz
+          printf '%s  %s\n' 5099e7ada38f9f6846cd87c14c5f158b7c165f1e9959665ad412e61f4dceba95 "$archive" | sha256sum --check
+          tar -xJf "$archive" -C "$fixture" postgrest
+          password="$(openssl rand -hex 24)"; echo "::add-mask::$password"
+          login="$(openssl rand -hex 24)"; echo "::add-mask::$login"
+          docker run -d --name supabase-breadth-pg -p 127.0.0.1:15433:5432 -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=cosmic_supabase_breadth postgres:16
+          for attempt in $(seq 1 60); do
+            if docker exec supabase-breadth-pg pg_isready -h 127.0.0.1 -U postgres -d cosmic_supabase_breadth >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          sleep 2
+          sql() { docker exec -i supabase-breadth-pg psql -X -v ON_ERROR_STOP=1 -U postgres -d cosmic_supabase_breadth; }
+          printf "CREATE ROLE cosmic_supabase_api NOLOGIN; CREATE ROLE cosmic_supabase_login LOGIN NOINHERIT PASSWORD '%s'; GRANT cosmic_supabase_api TO cosmic_supabase_login;\n" "$login" | sql
+          # The documented ORIGINAL schema (no CQL breadth columns).
+          sql <<'SQL'
+          REVOKE ALL ON SCHEMA public FROM PUBLIC;
+          GRANT USAGE ON SCHEMA public TO cosmic_supabase_api;
+          CREATE TABLE public.oasis_holons(id uuid PRIMARY KEY, parent_holon_id uuid, holon_type integer NOT NULL,
+              is_deleted boolean NOT NULL DEFAULT false, data_json text NOT NULL);
+          GRANT SELECT,INSERT,UPDATE ON public.oasis_holons TO cosmic_supabase_api;
+          SQL
+          secret="$(openssl rand -hex 32)"; echo "::add-mask::$secret"
+          SECRET="$secret" python3 - "$fixture/api-token" <<'PY'
+          import base64, hashlib, hmac, json, os, sys
+          b64 = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+          body = b64(b'{"alg":"HS256","typ":"JWT"}') + "." + b64(json.dumps({"role": "cosmic_supabase_api", "exp": 2208988800}).encode())
+          sig = hmac.new(os.environ["SECRET"].encode(), body.encode(), hashlib.sha256).digest()
+          open(sys.argv[1], "w").write(body + "." + b64(sig))
+          PY
+          PGRST_DB_URI="postgresql://cosmic_supabase_login:$login@127.0.0.1:15433/cosmic_supabase_breadth" PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE= PGRST_SERVER_HOST=127.0.0.1 PGRST_SERVER_PORT=18093 PGRST_JWT_SECRET="$secret" "$fixture/postgrest" >>"$fixture/postgrest.log" 2>&1 &
+          server=$!
+          for attempt in {1..30}; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $(cat "$fixture/api-token")" http://127.0.0.1:18093/oasis_holons?limit=1 || true)"
+            if [[ "$code" == 200 ]]; then break; fi
+            [[ "$attempt" != 30 ]] || { cat "$fixture/postgrest.log"; exit 1; }
+            sleep 1
+          done
+          export OASIS_SUPABASE_CQL_BREADTH_URL=http://127.0.0.1:18093
+          export OASIS_SUPABASE_CQL_BREADTH_TOKEN_FILE="$fixture/api-token"
+          export OASIS_SUPABASE_CQL_BREADTH_STATE="$fixture/state.json"
+          project=Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS.IntegrationTests
+          run_phase() {
+            dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~SupabaseCqlBreadthNativeTests.$1" --results-directory "$fixture/results" --logger "trx;LogFileName=$1.trx"
+            python3 - "$fixture/results/$1.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing phase: {c}")
+          PY
+          }
+          run_phase Phase1
+          # Apply the additive migration TWICE to the table that already holds rows (must be idempotent).
+          rows_before="$(docker exec -i supabase-breadth-pg psql -X -At -U postgres -d cosmic_supabase_breadth -c 'select count(*) from public.oasis_holons')"
+          [[ "$rows_before" == 5 ]]
+          sql < Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/Migrations/001_cql_breadth.sql
+          sql < Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS/Migrations/001_cql_breadth.sql
+          sleep 3
+          run_phase Phase2

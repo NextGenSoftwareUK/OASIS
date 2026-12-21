@@ -1,0 +1,114 @@
+name: Sui native import and virtual mapping
+
+on:
+  push:
+    branches: [work/mira-track4, Development]
+    paths:
+      - '.github/workflows/sui-native-data.yml'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SuiOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiOASIS.IntegrationTests/SuiNativeDataTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: sui_track4
+          POSTGRES_USER: sui_track4
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U sui_track4 -d sui_track4"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify import and virtual mapping on the Sui GraphQL local network
+        run: |
+          tools="$(mktemp -d "$RUNNER_TEMP/sui-track4.XXXXXXXX")"
+          node_pid=""
+          cleanup() {
+            status=$?
+            if [[ -n "$node_pid" ]]; then kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true; fi
+            if (( status != 0 )) && [[ -f "$tools/sui.log" ]]; then tail -n 60 "$tools/sui.log"; fi
+            [[ "$tools" == "$RUNNER_TEMP"/sui-track4.* ]] && rm -rf -- "$tools"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          archive="$tools/sui.tgz"
+          curl -fsSL --retry 3 -o "$archive" \
+            https://github.com/MystenLabs/sui/releases/download/testnet-v1.81.1/sui-testnet-v1.81.1-ubuntu-x86_64.tgz
+          echo "d921910fdedf5ae2bc3f08a7236c57819a457ce53a8cc60c85f3653c7831b5d4  $archive" | sha256sum --check
+          entry="$(tar -tzf "$archive" | awk '/(^|\/)sui$/ {print}')"
+          tar -xOzf "$archive" "$entry" >"$tools/sui"
+          rm -- "$archive"
+          chmod u+x "$tools/sui"
+          mkdir -p "$tools/config" "$tools/ingestion"
+          SUI_CONFIG_DIR="$tools/config" "$tools/sui" start --force-regenesis \
+            --with-faucet=127.0.0.1:9123 --fullnode-rpc-port 9000 --data-ingestion-dir "$tools/ingestion" \
+            --with-indexer=postgres://sui_track4:local-ci-only@127.0.0.1:55432/sui_track4 \
+            --with-graphql=127.0.0.1:9125 >"$tools/sui.log" 2>&1 &
+          node_pid=$!
+          export OASIS_TRACK4_SUI=http://127.0.0.1:9125/graphql
+          graphql() {
+            jq -cn --arg query "$1" '{query:$query}' | curl -fsS --max-time 10 \
+              -H 'content-type: application/json' --data-binary @- "$OASIS_TRACK4_SUI"
+          }
+          for attempt in $(seq 1 120); do
+            kill -0 "$node_pid"
+            if genesis="$(graphql '{ checkpoint(sequenceNumber: 0) { digest } }' | jq -er '.data.checkpoint.digest')" &&
+               curl -fsS --max-time 3 http://127.0.0.1:9123/ >/dev/null; then break; fi
+            [[ "$attempt" != 120 ]]; sleep 2
+          done
+          fund() {
+            local address="0x$(openssl rand -hex 32)"
+            jq -cn --arg recipient "$address" '{FixedAmountRequest:{recipient:$recipient}}' | \
+              curl -fsS --max-time 30 -H 'content-type: application/json' --data-binary @- http://127.0.0.1:9123/v2/gas | \
+              jq -er 'select(.status == "Success") | .coins_sent[0].transferTxDigest | select(test("^[1-9A-HJ-NP-Za-km-z]{32,44}$"))'
+          }
+          first="$(fund)"
+          second="$(fund)"
+          [[ "$first" != "$second" ]]
+          for attempt in $(seq 1 45); do
+            if graphql "{ a: transaction(digest: \"$first\") { effects { checkpoint { sequenceNumber } } } b: transaction(digest: \"$second\") { effects { checkpoint { sequenceNumber } } } }" | \
+               jq -e '(.data.a.effects.checkpoint.sequenceNumber > 0) and (.data.b.effects.checkpoint.sequenceNumber > 0)' >/dev/null; then break; fi
+            [[ "$attempt" != 45 ]]; sleep 2
+          done
+          export OASIS_TRACK4_SUI_GENESIS="$genesis" OASIS_TRACK4_SUI_FUND_FIRST="$first" OASIS_TRACK4_SUI_FUND_SECOND="$second"
+          dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiOASIS.IntegrationTests" \
+            -p:SuiDirectNativeDataOnly=true --artifacts-path "$tools/build" --filter "FullyQualifiedName~SuiNativeDataTests" \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"

@@ -78,7 +78,7 @@ jobs:
           export OASIS_VALKEY_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-ValkeyStorage -Operation {
-              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" /p:IncludeCoreStorageConformance=true --filter "FullyQualifiedName~ValKeyCoreStorageConformanceTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=normal"
+              dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests" /p:IncludeCoreStorageConformance=true --filter "FullyQualifiedName~ValKeyCoreStorageConformanceTests" /m:2 /nr:false /p:UseSharedCompilation=false --logger "console;verbosity=detailed"
               if ($LASTEXITCODE -ne 0) { throw "Valkey native storage verification failed." }
             }'
           for mode in async sync; do

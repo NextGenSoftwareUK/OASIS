@@ -1,0 +1,66 @@
+name: Qualify Nostr relay handshake retries
+
+on:
+  push:
+    branches: [work/sandy-track9]
+    paths:
+      - .github/workflows/qualify-nostr-handshake.yml
+      - Providers/Social/NextGenSoftware.OASIS.API.Providers.NostrOASIS/NostrPublicRelayRead.cs
+      - Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.UnitTests/NostrHandshakeFailureTests.cs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  handshake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read reviewed dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify real loopback handshake and typed failure behavior
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d "$RUNNER_TEMP/oasis-nostr-handshake.XXXXXXXX")
+          [[ "$work" == "$RUNNER_TEMP"/oasis-nostr-handshake.* ]]
+          trap 'rm -rf -- "$work"' EXIT
+          project=Providers/Social/TestProjects/NextGenSoftware.OASIS.API.Providers.NostrOASIS.UnitTests
+          dotnet test "$project" /m:2 /nr:false /p:UseSharedCompilation=false \
+            --filter FullyQualifiedName~NostrHandshakeFailureTests --artifacts-path "$work/build" \
+            --results-directory "$work" --logger 'trx;LogFileName=handshake.trx'
+          python3 -B - "$work/handshake.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          counters = ET.parse(sys.argv[1]).find('.//{*}Counters').attrib
+          assert counters['passed'] == counters['total'] == '8', counters
+          print('All eight real loopback handshake cases passed.')
+          PY

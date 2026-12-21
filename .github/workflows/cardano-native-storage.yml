@@ -75,7 +75,7 @@ jobs:
             OASIS_CARDANO_TOPUP_URL="http://127.0.0.1:10000/local-cluster/api/addresses/topup"
           dotnet test "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CardanoOASIS.IntegrationTests" \
             -p:NativeStorageConformance=true --filter "FullyQualifiedName~CardanoNativeStorageConformanceTests" \
-            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal" || {
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" || {
             api=http://127.0.0.1:8080/api/v1
             echo "== blocks/latest"; curl -sS -o "$fixture/dump" "$api/blocks/latest" || true; head -c 3000 "$fixture/dump"; echo
             echo "== epochs/latest/parameters"; curl -sS -o "$fixture/dump" "$api/epochs/latest/parameters" || true; head -c 3000 "$fixture/dump"; echo

@@ -3,7 +3,7 @@ name: SurrealDB native data import
 on:
   workflow_dispatch:
   push:
-    branches: [work/virtual-surrealdb, Development]
+    branches: [work/surreal-v3, Development]
     paths:
       - '.github/workflows/surrealdb-native-import.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS/SurrealDBOASIS.NativeDataImport.cs'
@@ -50,13 +50,16 @@ jobs:
         run: |
           export OASIS_SURREALDB_IMPORT_KEY="$(openssl rand -hex 32)"
           echo "::add-mask::$OASIS_SURREALDB_IMPORT_KEY"
-          image=docker.io/surrealdb/surrealdb:v2
+          # Both supported major versions of the server.
+          for tag in v2 v3.3.5; do
+          image="docker.io/surrealdb/surrealdb:$tag"
           container="$(docker run --detach --publish 127.0.0.1:18001:8000 "$image" \
             start --user root --pass "$OASIS_SURREALDB_IMPORT_KEY" memory)"
-          trap 'docker rm --force --volumes "$container"' EXIT
           curl --fail --silent --show-error --retry 35 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1:18001/health
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests \
-            --filter "FullyQualifiedName~SurrealDBNativeImportAcceptanceTests|FullyQualifiedName~SurrealDBVirtualQueryTests" --logger "trx;LogFileName=import.trx" \
+            --filter "FullyQualifiedName~SurrealDBNativeImportAcceptanceTests|FullyQualifiedName~SurrealDBVirtualQueryTests" --logger "trx;LogFileName=import-${tag}.trx" \
             --results-directory "$RUNNER_TEMP/results" -m:2 -nr:false -p:UseSharedCompilation=false
           # A skipped or unmatched test must not count as a pass.
-          grep -q '<Counters total="2" executed="2" passed="2"' "$RUNNER_TEMP/results/import.trx"
+          grep -q '<Counters total="2" executed="2" passed="2"' "$RUNNER_TEMP/results/import-${tag}.trx"
+          docker rm --force --volumes "$container"
+          done

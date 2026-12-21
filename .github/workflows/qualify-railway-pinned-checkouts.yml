@@ -38,6 +38,11 @@ jobs:
           paths={'OASIS_API_CORE_COMMIT':'OASIS Architecture/NextGenSoftware.OASIS.API.Core','OASIS_ONODE_CORE_COMMIT':'ONODE/NextGenSoftware.OASIS.API.ONODE.Core','ONODE_MANAGER_COMMIT':'ONODE/ONODEManager','STAR_ODK_COMMIT':'STAR ODK','OASIS_WEB6_COMMIT':'WEB6','OGENGINE_CLIENT_COMMIT':'OASIS Omniverse/OGEngineClient','HOLONET_ORM_COMMIT':'HoloNET-ORM'}
           actual={key:subprocess.check_output(['git','-C',path,'rev-parse','HEAD'],text=True).strip() for key,path in paths.items()}
           assert all(actual[key]==pins[key] for key in paths)
+          # The token must not survive in any checkout (it would ship in the image layer).
+          for path in paths.values():
+              url=subprocess.check_output(['git','-C',path,'remote','get-url','origin'],text=True).strip()
+              assert '@' not in url, f'{path}: the origin URL carries credentials'
+              assert os.environ['GITHUB_PAT'] not in Path(path,'.git','config').read_text(), f'{path}: the token is stored in .git/config'
           target=Path('TestResults/RailwayPinnedCheckouts');target.mkdir(parents=True)
           (target/'acknowledged.json').write_text(json.dumps({'source':os.environ['GITHUB_SHA'],'exactHeads':actual,'allSevenPass':True,'liveDeployment':False},indent=2))
           PY

@@ -2,7 +2,7 @@ name: InfluxDB native data import
 
 on:
   push:
-    branches: [work/native-import-influxdb, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-influxdb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS/**'

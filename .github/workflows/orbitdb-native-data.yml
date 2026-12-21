@@ -1,0 +1,111 @@
+name: OrbitDB caller-owned key-value import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService/**'
+      - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS.csproj'
+      - '.github/workflows/orbitdb-native-data.yml'
+      - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/OrbitDbNativeKeyValueReader.cs'
+      - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS.IntegrationTests/OrbitDbNativeKeyValueImportTests.cs'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+      - name: Seed and restart an owned OrbitDB and verify the caller import
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/orbitdb-track4.XXXXXXXX")"
+          pid=
+          stop() {
+            if [[ -n "$pid" ]]; then
+              kill -TERM "$pid" 2>/dev/null || true
+              wait "$pid" || true
+              pid=
+            fi
+          }
+          cleanup() {
+            status=$?
+            stop
+            if (( status != 0 )); then tail -60 "$fixture/orbitdb.log" 2>/dev/null || true; fi
+            [[ "$fixture" == "$RUNNER_TEMP"/orbitdb-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          mkdir "$fixture/engine"
+          cp Providers/Other/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS/StorageService/{package.json,package-lock.json,storage-service.mjs} "$fixture/engine/"
+          npm ci --prefix "$fixture/engine"
+          export OASIS_ORBITDB_STORAGE_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$OASIS_ORBITDB_STORAGE_TOKEN"
+          export OASIS_TRACK4_ORBITDB_TOKEN="$OASIS_ORBITDB_STORAGE_TOKEN"
+          export OASIS_TRACK4_ORBITDB_URL=http://127.0.0.1:18901
+          service() { curl -fsS -H "Authorization: Bearer $OASIS_ORBITDB_STORAGE_TOKEN" "$@"; }
+          start() {
+            node "$fixture/engine/storage-service.mjs" "$fixture/data" 18901 >>"$fixture/orbitdb.log" 2>&1 &
+            pid=$!
+            for attempt in {1..50}; do
+              kill -0 "$pid"
+              if service "$OASIS_TRACK4_ORBITDB_URL/health" >"$fixture/health.json" 2>/dev/null; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          start
+          export OASIS_TRACK4_ORBITDB_ADDRESS="$(jq -er '.address | select(startswith("/orbitdb/"))' "$fixture/health.json")"
+          service -X PUT --data-binary alpha "$OASIS_TRACK4_ORBITDB_URL/kv?key=scope%2Fa" | jq -e '.hash | strings' >/dev/null
+          service -X PUT --data-binary 'bravo ☄' "$OASIS_TRACK4_ORBITDB_URL/kv?key=scope%2Fb" | jq -e '.hash | strings' >/dev/null
+          service -X PUT --data-binary outside "$OASIS_TRACK4_ORBITDB_URL/kv?key=outside%2Fc" | jq -e '.hash | strings' >/dev/null
+          stop
+          start
+          test "$(jq -er .address "$fixture/health.json")" = "$OASIS_TRACK4_ORBITDB_ADDRESS"
+          dotnet test Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS.IntegrationTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~OrbitDbNativeKeyValueImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=orbitdb.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/orbitdb.trx"

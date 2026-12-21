@@ -1,0 +1,94 @@
+name: Fastly Compute KV import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Providers/Shared/NativeImport/NativeScanQuery.cs'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.IntegrationTests/fixture/start-viceroy.sh'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/FastlyOASIS.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/ComputeService/**'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.csproj'
+      - '.github/workflows/fastly-compute-native-data.yml'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/FastlyNativeComputeKvReader.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.UnitTests/FastlyNativeComputeKvImportTests.cs'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Run native import against Fastly Compute on Viceroy
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/fastly-track4.XXXXXXXX")"
+          pid=
+          cleanup() {
+            status=$?
+            if [[ -n "$pid" ]]; then kill -TERM "$pid" 2>/dev/null || true; fi
+            if (( status != 0 )); then tail -80 "$fixture/native-kv/viceroy.log" 2>/dev/null || true; fi
+            [[ "$fixture" == "$RUNNER_TEMP"/fastly-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          cargo install viceroy --version 0.22.0 --locked --root "$fixture/viceroy-bin" --quiet
+          viceroy="$fixture/viceroy-bin/bin/viceroy"
+          test "$("$viceroy" --version)" = 'viceroy 0.22.0'
+          cp -R Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS/ComputeService "$fixture/compute"
+          npm ci --prefix "$fixture/compute" --no-audit --no-fund
+          npm run build --prefix "$fixture/compute"
+          export OASIS_FASTLY_SERVICE_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$OASIS_FASTLY_SERVICE_TOKEN"
+          export OASIS_TRACK4_FASTLY_URL=http://127.0.0.1:17681
+          starter=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.IntegrationTests/fixture/start-viceroy.sh
+          pid="$(bash "$starter" "$fixture" "$viceroy" "$fixture/compute/bin/main.wasm" native-kv 17681)"
+          service() { curl -fsS -H "Authorization: Bearer $OASIS_FASTLY_SERVICE_TOKEN" "$@"; }
+          service -X PUT --data-binary alpha "$OASIS_TRACK4_FASTLY_URL/kv?key=import%2Fa"
+          service -X PUT --data-binary 'bravo ☄' "$OASIS_TRACK4_FASTLY_URL/kv?key=import%2Fb"
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.FastlyOASIS.UnitTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~FastlyNativeComputeKvImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=fastly.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/fastly.trx"

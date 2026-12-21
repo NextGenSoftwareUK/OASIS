@@ -2,7 +2,7 @@ name: ArcadeDB native data import
 
 on:
   push:
-    branches: [work/native-import-arcadedb, Development]
+    branches: [Development]
     paths:
       - '.github/workflows/native-import-arcadedb.yml'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS/**'

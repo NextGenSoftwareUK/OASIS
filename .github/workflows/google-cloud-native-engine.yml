@@ -1,9 +1,13 @@
 name: Google Cloud native engine
 
 on:
-  # Not green yet: runs on request and on its working branch only, until the suites pass.
   push:
-    branches: [work/engine-ci]
+    branches: [work/engine-ci, Development, work/hd-matrix-wiring]
+    paths:
+      - '.github/workflows/google-cloud-native-engine.yml'
+      - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
+      - 'Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS/**'
+      - 'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.*/**'
   workflow_dispatch:
 
 permissions:
@@ -53,23 +57,83 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: fake-gcs-server and the Firestore emulator, then the shipping provider's tests
+      - name: Firestore emulator with a proven export and restart, fake-gcs-server, then the shipping provider's tests
         run: |
           set -uo pipefail
           fixture="$(mktemp -d "$RUNNER_TEMP/oasis-firestore.XXXXXXXX")"
+          work="$fixture/history"; export_dir="$work/retained-export"; mkdir -p "$export_dir"
           docker run -d --name fake-gcs -p 127.0.0.1:4443:4443 fsouza/fake-gcs-server:1.53.1 -scheme http -port 4443 -public-host 127.0.0.1:4443
           curl -fsSL 'https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.22.0.jar' -o "$fixture/firestore.jar"
           (cd "$fixture" && echo '9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c  firestore.jar' | sha256sum -c) || exit 1
-          (cd "$fixture" && exec java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port 18080) >"$fixture/emulator.log" 2>&1 &
-          curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:18080/ || exit 1
+          start_firestore() { # port, project, log, extra arguments...
+            local port="$1" project="$2" log="$3"; shift 3
+            (cd "$fixture" && exec java -Xms128m -Xmx1g -jar firestore.jar --host 127.0.0.1 --port "$port" \
+              --webchannel_port $((port+1)) --websocket_port $((port+2)) --project_id "$project" "$@") >"$fixture/$log" 2>&1 &
+            emulator=$!
+            curl -sS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 "http://127.0.0.1:$port/" >/dev/null
+          }
           curl -sS --retry 20 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:4443/storage/v1/b >/dev/null || exit 1
-          export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
+
+          # The history suites require proof that the emulator's data survives an export and restart: write a record,
+          # export, restart from the export, read it back, delete it under its observed revision, then record the proof.
+          start_firestore 18080 oasis-google-native emulator.log || exit 1
+          documents='http://127.0.0.1:18080/v1/projects/oasis-google-native/databases/(default)/documents'
+          name='projects/oasis-google-native/databases/(default)/documents/_oasis_history_durability/6cb0ff2b-85a0-49d4-ad12-264c97cb070a'
+          uri="$documents/_oasis_history_durability/6cb0ff2b-85a0-49d4-ad12-264c97cb070a"
+          curl -gfsS -X PATCH "$uri?currentDocument.exists=false" -H 'Content-Type: application/json' \
+            -d "{\"name\":\"$name\",\"fields\":{\"proof\":{\"stringValue\":\"owned-retained-firestore-durability-v1\"}}}" >/dev/null || exit 1
+          curl -gfsS -X POST http://127.0.0.1:18080/emulator/v1/projects/oasis-google-native:export -H 'Content-Type: application/json' \
+            -d "{\"database\":\"projects/oasis-google-native/databases/(default)\",\"export_directory\":\"$export_dir\",\"export_name\":\"firestore_export\"}" >/dev/null || exit 1
+          metadata="$export_dir/firestore_export/firestore_export.overall_export_metadata"
+          test -f "$metadata" || exit 1
+          kill "$emulator"; wait "$emulator" 2>/dev/null || true
+          start_firestore 18080 oasis-google-native emulator-imported.log --import-data "$metadata" || exit 1
+          export uri name metadata work
+          python3 - <<'PY' || exit 1
+          import json, os, urllib.request, urllib.error
+          uri=os.environ['uri']; name=os.environ['name']
+          def call(url, body=None):
+              request=urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(), headers={'Content-Type':'application/json'})
+              return json.load(urllib.request.urlopen(request, timeout=15))
+          read=call(uri)
+          assert read['name']==name and read['fields']['proof']['stringValue']=='owned-retained-firestore-durability-v1' and read['updateTime']
+          done=call(uri.split('/documents/')[0]+'/documents:commit', {'writes':[{'delete':name,'currentDocument':{'updateTime':read['updateTime']}}]})
+          assert len(done['writeResults'])==1 and done['commitTime']
+          try: call(uri); raise SystemExit('the proof record is still present')
+          except urllib.error.HTTPError as error: assert error.code==404
+          json.dump({'status':'PASS','originalName':name,'exportMetadata':os.environ['metadata'],'restartReadback':True,'conditionalCleanup':True},
+                    open(os.environ['work']+'/history-durability-ready.json','w'))
+          print('Firestore export and restart proven.')
+          PY
+
           status=0
-          for kind in IntegrationTests UnitTests; do
-            timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.$kind" \
-              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \
-              --logger "trx;LogFileName=$kind.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
-          done
+          run() { # report name, project kind, filter
+            timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.$2" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m --filter "$3" --logger "console;verbosity=detailed" \
+              --logger "trx;LogFileName=$1.trx" --results-directory "$RUNNER_TEMP/trx" || status=1
+          }
+          export FIRESTORE_EMULATOR_HOST=127.0.0.1:18080 OASIS_GCS_NATIVE_IMPORT=1 OASIS_FIRESTORE_HISTORY_WORK="$work" \
+            OASIS_FIRESTORE_CI_FIXTURE="$fixture" OASIS_GOOGLE_CORE_SCOPE=oasis-google-core-conformance
+          run integration IntegrationTests "FullyQualifiedName!~FirestoreSqliteOutageTests&FullyQualifiedName!~FirestoreCqlNativeTests&FullyQualifiedName!~FirestoreMongoCqlNativeTests&FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~TransactionInspection"
+          # Core storage conformance plus HyperDrive replication, load balancing and failover (HYPERDRIVE_MATRIX line), on its own
+          # core-sync/core-async databases of the same emulator.
+          OASIS_HYPERDRIVE_STRICT=1 timeout 1500 dotnet test "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.IntegrationTests"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m             --filter "FullyQualifiedName~GoogleCoreStorageConformanceTests" --logger "console;verbosity=detailed"             --logger "trx;LogFileName=core-conformance.trx" --results-directory "$RUNNER_TEMP/trx" | tee "$RUNNER_TEMP/core-conformance.log" || status=1
+          grep -q 'HYPERDRIVE_MATRIX|GoogleCloudOASIS|' "$RUNNER_TEMP/core-conformance.log" || status=1
+          # The outage test stops its own emulator, so it has one to itself.
+          start_firestore 18180 demo-oasis-firestore-outage emulator-outage.log --single_project_mode --single_project_mode_error || exit 1
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:18180 run outage IntegrationTests "FullyQualifiedName~FirestoreSqliteOutageTests"
+          # The CQL journey expects an emulator of its own on this port.
+          start_firestore 18084 demo-oasis-firestore-cql emulator-cql.log || exit 1
+          export OASIS_FIRESTORE_CQL_STATE="$RUNNER_TEMP/firestore-cql"; mkdir -p "$OASIS_FIRESTORE_CQL_STATE"
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:18084 run cql IntegrationTests "FullyQualifiedName~FirestoreCqlNativeTests"
+          # The federation journey joins that seed with a one-node Mongo replica set.
+          docker run -d --name oasis-cql-mongo -p 27029:27029 mongo:7 --replSet oasisRecoveryRs --port 27029 --bind_ip_all || exit 1
+          for i in $(seq 1 30); do docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "db.runCommand({ping:1}).ok" >/dev/null 2>&1 && break; sleep 2; done
+          docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "rs.initiate({_id:'oasisRecoveryRs',members:[{_id:0,host:'127.0.0.1:27029'}]})" || exit 1
+          for i in $(seq 1 30); do docker exec oasis-cql-mongo mongosh --port 27029 --quiet --eval "db.hello().isWritablePrimary" | grep -q true && break; sleep 2; done
+          OASIS_MONGO_REPLICA_SET_CONNECTION="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"             FIRESTORE_EMULATOR_HOST=127.0.0.1:18084 run federation IntegrationTests "FullyQualifiedName~FirestoreMongoCqlNativeTests"
+          # The two public-data demos need a hand-prepared catalogue of live Google objects, so they stay local.
+          run unit UnitTests "FullyQualifiedName~GoogleCloudOASIS&FullyQualifiedName!~GooglePublicCSharpDemoTests&FullyQualifiedName!~AnonymousSdkCqlReturnsThreeRealObjects"
           exit $status
       - name: Report every test outcome
         if: always()
@@ -82,7 +146,8 @@ jobs:
               c=root.find('.//t:Counters',ns)
               print(os.path.basename(path), {k:c.get(k) for k in ('total','executed','passed','failed','inconclusive','notExecuted')})
               for r in root.findall('.//t:UnitTestResult',ns):
-                  if r.get('outcome')!='Passed':
+                  # Replication status journeys are named even when they pass, so a skipped or filtered one is visible.
+                  if r.get('outcome')!='Passed' or 'BoundRouteWriteReports' in r.get('testName'):
                       m=r.find('.//t:Message',ns)
                       print('  ',r.get('outcome'),r.get('testName'),'|',(m.text or '').strip().replace('\n',' ')[:220] if m is not None else '')
           PY

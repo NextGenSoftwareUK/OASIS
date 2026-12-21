@@ -1,0 +1,119 @@
+name: Ethereum, Optimism and Base finalized native data import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/ethereum-native-data.yml'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/EvmNativeLogReader.cs'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/EthereumNativeLogTests.cs'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: EthereumOASIS
+            chain: 31337
+          - provider: OptimismOASIS
+            chain: 10
+          - provider: BaseOASIS
+            chain: 8453
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - name: Verify finalized contract log reads on disposable Anvil
+        env:
+          OASIS_TRACK4_EVM_PROVIDER: ${{ matrix.provider }}
+          OASIS_TRACK4_EVM_CHAIN: ${{ matrix.chain }}
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d "$RUNNER_TEMP/oasis-ethereum-native.XXXXXXXX")"
+          container=""
+          cleanup() {
+            if [[ -n "$container" ]]; then docker rm -f -v "$container" >/dev/null; fi
+            rm -rf -- "$state"
+          }
+          trap cleanup EXIT
+          container="$(docker create -p 127.0.0.1:18547:8545 --entrypoint anvil ghcr.io/foundry-rs/foundry:v1.3.6 --host 0.0.0.0 --chain-id "$OASIS_TRACK4_EVM_CHAIN")"
+          docker start "$container" >/dev/null
+          export OASIS_TRACK4_EVM_URL=http://127.0.0.1:18547
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' "$OASIS_TRACK4_EVM_URL" |
+            jq -e --arg expected "$(printf '0x%x' "$OASIS_TRACK4_EVM_CHAIN")" '.result == $expected' >/dev/null
+          rpc() {
+            jq -cn --arg method "$1" --argjson params "$2" '{jsonrpc:"2.0",id:1,$method,$params}' |
+              curl -fsS --max-time 5 -H 'Content-Type: application/json' --data @- "$OASIS_TRACK4_EVM_URL" |
+              jq -c 'if has("error") then error(.error.message) else .result end'
+          }
+          (cd "$state" && npm install --no-audit --no-fund --no-save solc@0.8.26 >/dev/null)
+          bytecode="$(cd "$state" && node <<'JS'
+          const solc = require('solc');
+          const source = 'pragma solidity ^0.8.26; contract NativeSource { event Sample(uint indexed number, string text); function add(uint number, string calldata text) external { emit Sample(number,text); } }';
+          const result = JSON.parse(solc.compile(JSON.stringify({language:'Solidity', sources:{'Seed.sol':{content:source}}, settings:{outputSelection:{'*':{'*':['evm.bytecode']}}}})));
+          const code = result.contracts['Seed.sol'].NativeSource.evm.bytecode.object;
+          if (!code) process.exit(1);
+          console.log('0x' + code);
+          JS
+          )"
+          from="$(rpc eth_accounts '[]' | jq -er '.[0]')"
+          send() {
+            local parameters
+            parameters="$(jq -cn --arg from "$from" --arg data "$1" --arg to "$2" '[{$from,$data} + (if $to == "" then {} else {$to} end)]')"
+            rpc eth_sendTransaction "$parameters" | jq -er '.'
+          }
+          receipt() { rpc eth_getTransactionReceipt "$(jq -cn --arg hash "$1" '[$hash]')"; }
+          deployment="$(send "$bytecode" '')"
+          OASIS_TRACK4_EVM_CONTRACT="$(receipt "$deployment" | jq -er 'select(.status=="0x1").contractAddress')"
+          export OASIS_TRACK4_EVM_CONTRACT
+          OASIS_TRACK4_EVM_TX_FIRST="$(send "$(docker exec "$container" cast calldata 'add(uint256,string)' 1 Tea)" "$OASIS_TRACK4_EVM_CONTRACT")"
+          OASIS_TRACK4_EVM_TX_SECOND="$(send "$(docker exec "$container" cast calldata 'add(uint256,string)' 2 Coffee)" "$OASIS_TRACK4_EVM_CONTRACT")"
+          start="$(receipt "$OASIS_TRACK4_EVM_TX_FIRST" | jq -er 'select(.status=="0x1").blockNumber')"
+          end="$(receipt "$OASIS_TRACK4_EVM_TX_SECOND" | jq -er 'select(.status=="0x1").blockNumber')"
+          rpc anvil_mine '["0x50"]' >/dev/null
+          export OASIS_TRACK4_EVM_TX_FIRST OASIS_TRACK4_EVM_TX_SECOND
+          OASIS_TRACK4_EVM_FROM="$(python3 -c 'import sys; print(int(sys.argv[1],16))' "$start")"
+          OASIS_TRACK4_EVM_TO="$(python3 -c 'import sys; print(int(sys.argv[1],16))' "$end")"
+          export OASIS_TRACK4_EVM_FROM OASIS_TRACK4_EVM_TO
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests -m:2 -nr:false -p:UseSharedCompilation=false --filter "FullyQualifiedName~EthereumNativeLogTests" --logger "trx;LogFileName=ethereum.trx" --results-directory "$state/results"
+          grep -q 'total="1"[^>]*passed="1"' "$state/results/ethereum.trx"

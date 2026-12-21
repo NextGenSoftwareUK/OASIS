@@ -1,0 +1,112 @@
+name: Garnet native CQL across a checkpoint restart
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      PRIVATE_SUBMODULE_PAT:
+        required: true
+  push:
+    branches: [Development, work/cosmic-cql-ton-public]
+    paths:
+      - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.GarnetOASIS/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.IntegrationTests/GarnetCqlNativeTests.cs"
+      - ".github/workflows/garnet-native-cql.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-cql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the pinned companion revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed Garnet, checkpoint, restart from the checkpoint, then reuse the same source
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          results="$(mktemp -d "$RUNNER_TEMP/oasis-garnet-cql.XXXXXXXX")"
+          state=/var/tmp/oasis-garnet-cql/generations/2
+          container=""
+          trap '[[ -n "$container" ]] && docker rm -f -v "$container" >/dev/null; sudo rm -rf -- /var/tmp/oasis-garnet-cql "$results"' EXIT
+          sudo rm -rf /var/tmp/oasis-garnet-cql; mkdir -p "$state/data/checkpoints"; chmod 700 /var/tmp/oasis-garnet-cql "$state"
+          chmod 777 "$state/data" "$state/data/checkpoints"
+          # Official Microsoft release v2.2.5, linux/amd64 (same pin as redis-compatible-native-storage.yml).
+          image=ghcr.io/microsoft/garnet@sha256:87e22ffa38533c207c5210ed2c11c39ed34f5b84981837a752ac2b4ec813a674
+          export OASIS_GARNET_CQL_STATE="$state" OASIS_GARNET_FIXTURE_GENERATION=2
+          export OASIS_GARNET_NATIVE_PASSWORD="$(openssl rand -hex 24)"
+          export OASIS_GARNET_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$OASIS_GARNET_NATIVE_PASSWORD"; echo "::add-mask::$OASIS_GARNET_STORAGE_ENCRYPTION_KEY"
+          start() {
+            # --recover loads the latest checkpoint from the bind-mounted directory; the first start has none.
+            container="$(docker run -d --user "$(id -u):$(id -g)" -p 127.0.0.1:16392:6379 -v "$state/data/checkpoints:/checkpoints" "$image" \
+              --auth Password --password "$OASIS_GARNET_NATIVE_PASSWORD" --lua --lua-transaction-mode \
+              --memory 256m --index 16m --checkpointdir /checkpoints --recover)"
+            for attempt in $(seq 1 60); do
+              # Garnet speaks RESP arrays only (no inline commands).
+              printf '*2\r\n$4\r\nAUTH\r\n$%s\r\n%s\r\n*1\r\n$4\r\nPING\r\n' "${#OASIS_GARNET_NATIVE_PASSWORD}" "$OASIS_GARNET_NATIVE_PASSWORD" \
+                | timeout 2 nc -q1 127.0.0.1 16392 | grep -q PONG && return 0
+              sleep 1
+            done
+            docker logs "$container"; return 1
+          }
+          # The admission receipts admit-cosmic-garnet-demo-generation.py writes before the owned runner starts.
+          python3 - "$state" "$image" <<'PY'
+          import hashlib, json, sys, uuid, pathlib
+          state, image = pathlib.Path(sys.argv[1]), sys.argv[2]
+          seed = state / "admitted-seed.json"
+          seed.write_text(json.dumps(dict(Actor=str(uuid.uuid4()), Ids=[str(uuid.uuid4()) for _ in range(3)], DeletedId=str(uuid.uuid4()))))
+          (state / "fixture-admission.json").write_text(json.dumps(dict(generation=2, runtime=image,
+              seedSha256=hashlib.sha256(seed.read_bytes()).hexdigest(), port=16392, database=0)))
+          PY
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.IntegrationTests
+          dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          for phase in seed reuse; do
+            start
+            printf '%s' "{\"container\":\"$container\",\"image\":\"$image\"}" > "$state/active-process.json"
+            dotnet test "$project" --no-build --filter 'FullyQualifiedName~GarnetCqlNativeTests' \
+              --results-directory "$results" --logger "trx;LogFileName=$phase.trx"
+            python3 - "$results/$phase.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Garnet CQL test: {c}")
+          print("native Garnet CQL passed", sys.argv[1])
+          PY
+            rm -f "$state/active-process.json"
+            docker rm -f -v "$container" >/dev/null; container=""
+          done
+          # The reuse phase must have found the seeded source restored from the native checkpoint, not reseeded it.
+          test -f "$state/demo-seed.json" && test -f "$state/checkpoint.json"
+          test -n "$(find "$state/data/checkpoints" -type f | head -1)"

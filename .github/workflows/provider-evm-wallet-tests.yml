@@ -1,0 +1,384 @@
+name: provider-evm-wallet-tests
+
+# Runs the ChainLink wallet tests against a disposable anvil node and the Connext transfer tests against real PostgREST over Postgres.
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development]
+    paths:
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MoralisOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests/**'
+      - 'Scripts/TestHosts/tfchain/**'
+      - '.github/workflows/provider-evm-wallet-tests.yml'
+
+  pull_request:
+    paths:
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ConnextOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.MoralisOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.WakuOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests/**'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests/**'
+      - 'Scripts/TestHosts/tfchain/**'
+      - '.github/workflows/provider-evm-wallet-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  chainlink-wallet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+      - name: Start anvil
+        run: |
+          anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' http://127.0.0.1:8545 && break; sleep 1; done
+      - name: Run ChainLink wallet tests
+        env:
+          OASIS_EVM_RPC: http://127.0.0.1:8545
+          OASIS_EVM_FUNDED_ADDRESS: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
+        run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests --filter FullyQualifiedName~ChainLinkWalletTests
+
+  connext-transfers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Seed the transfers table
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          create role web_anon nologin;
+          create table public.transfers (transfer_id text primary key, status text, origin_domain text, destination_domain text, origin_sender text, xcall_timestamp bigint, xcall_transaction_hash text);
+          insert into public.transfers values
+            ('0x' || repeat('a',64), 'Executed', '6648936', '1869640809', '0x1111111111111111111111111111111111111111', 1700000000, '0x' || repeat('d',64)),
+            ('0x' || repeat('b',64), 'XCalled', '6648936', '1869640809', '0x1111111111111111111111111111111111111111', 1700000100, '0x' || repeat('e',64));
+          grant usage on schema public to web_anon;
+          grant select on public.transfers to web_anon;
+          SQL
+      - name: Start PostgREST
+        run: |
+          docker run -d --name postgrest --network host \
+            -e PGRST_DB_URI="postgres://postgres:postgres@127.0.0.1:5432/postgres" \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=web_anon -e PGRST_SERVER_PORT=3000 \
+            postgrest/postgrest:v12.2.3
+          for i in $(seq 1 30); do curl -sf "http://127.0.0.1:3000/transfers?limit=1" && break; sleep 1; done
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+      - name: Start anvil for the balance test
+        run: |
+          anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' http://127.0.0.1:8545 && break; sleep 1; done
+      - name: Run Connext tests
+        env:
+          OASIS_CONNEXT_POSTGREST: http://127.0.0.1:3000
+          OASIS_EVM_RPC: http://127.0.0.1:8545
+          OASIS_EVM_FUNDED_ADDRESS: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'
+          # anvil's published default dev account 0 key (public test key, funded only on the disposable node)
+          OASIS_EVM_FUNDED_KEY: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+        run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.ConnextOASIS.IntegrationTests
+
+  moralis-nft-writes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+      - name: Start anvil and deploy the test NFT
+        env:
+          # anvil's published default dev account 0 key (public test key, funded only on the disposable node)
+          KEY: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+        run: |
+          anvil --host 127.0.0.1 --port 8545 > "$RUNNER_TEMP/anvil.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -X POST -H 'content-type: application/json' --data '{"jsonrpc":"2.0","method":"eth_chainId","params":[],"id":1}' http://127.0.0.1:8545 && break; sleep 1; done
+          cd Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests
+          addr="$(forge create --root "$PWD" contracts/TestNft.sol:TestNft --rpc-url http://127.0.0.1:8545 --private-key "$KEY" --broadcast --json | jq -r .deployedTo)"
+          [[ "$addr" =~ ^0x[0-9a-fA-F]{40}$ ]]
+          cast send "$addr" 'mint(address,uint256)' 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 1 --rpc-url http://127.0.0.1:8545 --private-key "$KEY"
+          echo "OASIS_TEST_NFT=$addr" >> "$GITHUB_ENV"
+      - name: Run the Moralis NFT write test
+        env:
+          OASIS_EVM_RPC: http://127.0.0.1:8545
+          OASIS_EVM_FUNDED_KEY: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80'
+        run: dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.IntegrationTests --filter FullyQualifiedName~MoralisNftWriteTests
+
+  sui-public-reads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Read Sui mainnet through GraphQL RPC (public, no key)
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS.IntegrationTests --filter FullyQualifiedName~SuiZkLoginMainnetReadTests
+      - name: Read a Push profile (public, no key)
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PushProtocolOASIS.IntegrationTests --filter FullyQualifiedName~PushLiveProfileTests
+
+  waku-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start a local nwaku node
+        run: |
+          docker run -d --name nwaku --network host wakuorg/nwaku:v0.34.0 \
+            --rest=true --rest-address=127.0.0.1 --rest-port=8645 --relay=true --store=true \
+            --cluster-id=0 --num-shards-in-network=1 --shard=0 --tcp-port=60123 --metrics-server=false --nat=extip:127.0.0.1 --rln-relay=false --discv5-discovery=false --max-connections=5
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8645/debug/v1/info && break; sleep 2; done
+          docker logs nwaku | tail -5
+      - name: Run the Waku publish test
+        env:
+          OASIS_WAKU_REST: http://127.0.0.1:8645
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.WakuOASIS.IntegrationTests --filter FullyQualifiedName~WakuPublishE2ETests
+
+  threefold-zdb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and start 0-db (zdb) from the official source
+        run: |
+          src="$RUNNER_TEMP/0-db"
+          git clone --depth 1 https://github.com/threefoldtech/0-db "$src"
+          make -C "$src" > "$RUNNER_TEMP/zdb-build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/zdb-build.log"; exit 1; }
+          bin="$(find "$src" -type f \( -name zdbd -o -name zdb \) -perm -u+x | head -1)"; echo "zdb binary: $bin"
+          [[ -n "$bin" ]]
+          "$bin" --listen 127.0.0.1 --port 9900 --mode user --data "$RUNNER_TEMP/zdb-data" --index "$RUNNER_TEMP/zdb-index" > "$RUNNER_TEMP/zdb.log" 2>&1 &
+          for i in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/9900) 2>/dev/null && break; sleep 1; done
+      - name: Run the zdb backend test
+        env:
+          OASIS_ZDB_HOST: 127.0.0.1
+          OASIS_ZDB_PORT: '9900'
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests --filter FullyQualifiedName~ZdbKeyValueBackendTests
+
+  threefold-tfchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start a TFChain dev node (official image)
+        run: |
+          docker run -d --name tfchain -p 127.0.0.1:9944:9944 ghcr.io/threefoldtech/tfchain:2.14.0 --dev --rpc-external --rpc-cors all
+          health='{"jsonrpc":"2.0","id":1,"method":"system_health","params":[]}'
+          for i in $(seq 1 90); do curl -sf -H 'Content-Type: application/json' -d "$health" http://127.0.0.1:9944 && break; sleep 2; done
+          curl -sf -H 'Content-Type: application/json' -d "$health" http://127.0.0.1:9944 || { docker logs tfchain | tail -60; exit 1; }
+      - name: Create or find the twin of //Alice (funded in the dev genesis)
+        run: |
+          cd Scripts/TestHosts/tfchain
+          npm install --no-audit --no-fund
+          node create-twin.mjs | tee -a "$GITHUB_ENV"
+      - name: Run the TFChain unit tests
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.UnitTests --filter FullyQualifiedName~TfChainTwinReaderTests
+      - name: Run the TFChain twin test
+        env:
+          OASIS_TFCHAIN_RPC: http://127.0.0.1:9944
+        run: dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS.IntegrationTests --filter FullyQualifiedName~TfChainTwinReaderE2ETests

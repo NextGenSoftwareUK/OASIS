@@ -1,0 +1,72 @@
+name: Redshift COPY text file import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS/RedshiftCopyFileReader.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.UnitTests/RedshiftCopyFileImportTests.cs'
+      - '.github/workflows/redshift-copy-file-import.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify the original AWS TICKIT Redshift COPY file
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/redshift-copy-track4.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            if [[ "$fixture" == "$RUNNER_TEMP"/redshift-copy-track4.* ]]; then rm -rf -- "$fixture" || status=1; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          curl --fail --silent --show-error --location --max-time 30 -o "$fixture/venue_pipe.txt" https://redshift-downloads.s3.amazonaws.com/tickit/venue_pipe.txt
+          (cd "$fixture"; printf '%s\n' '6543eba956fb09def2bad45d5b10bcb5b4b33d60ee9ca54462cac3d4b29dc152  venue_pipe.txt' | sha256sum -c)
+          export OASIS_REDSHIFT_TICKIT_VENUE="$fixture/venue_pipe.txt"
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.UnitTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~RedshiftCopyFileImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=redshift-copy.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/redshift-copy.trx"

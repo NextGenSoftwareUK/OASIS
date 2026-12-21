@@ -12,11 +12,14 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    # contents: write only for the GITHUB_TOKEN fallback when PRIVATE_SUBMODULE_PAT is not configured.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,6 +27,7 @@ jobs:
           # fix-up commit can pass branch protection and start the follow-up Railway deploy;
           # commits made with the default GITHUB_TOKEN do neither. Falls back to GITHUB_TOKEN.
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT || secrets.GITHUB_TOKEN }}
+          persist-credentials: false
           submodules: false
       - name: Check the pins match the gitlinks
         id: drift
@@ -35,6 +39,14 @@ jobs:
           fi
       - name: Commit the corrected pins
         if: steps.drift.outputs.drift == 'true'
+        env:
+          # The push token reaches git only in this step, through a credential helper that reads it from
+          # the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT || secrets.GITHUB_TOKEN }}
         run: |
           python Scripts/sync_railway_dependency_manifest.py
           python Scripts/validate_railway_dependency_manifest.py --require-gitlinks

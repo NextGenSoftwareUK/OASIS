@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner self-protocol-registry-ci -Operation {
-            dotnet test Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'TestCategory!=SelfProtocolRegistryNative&TestCategory!=Live' --results-directory TestResults/SelfProtocolRegistryCurrent --logger 'trx;LogFileName=controlled.trx'
+            dotnet test Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'TestCategory!=SelfProtocolRegistryNative&TestCategory!=NativeSelfProtocolPublic&TestCategory!=Live' --results-directory TestResults/SelfProtocolRegistryCurrent --logger 'trx;LogFileName=controlled.trx'
             if ($LASTEXITCODE) { throw 'Controlled Self Protocol registry qualification failed' }
             [xml]$report = Get-Content TestResults/SelfProtocolRegistryCurrent/controlled.trx
             $counts = $report.TestRun.ResultSummary.Counters

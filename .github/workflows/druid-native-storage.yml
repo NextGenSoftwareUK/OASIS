@@ -79,7 +79,7 @@ jobs:
           done
           export OASIS_NATIVE_STORAGE_FIXTURE="$fixture"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DruidOASIS.IntegrationTests" -p:NativeStorageConformance=true \
-            --filter "FullyQualifiedName~DruidNativeStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+            --filter "FullyQualifiedName~DruidNativeStorageConformanceTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
           for mode in async sync; do
             jq -e '.Succeeded and .FixtureCleanupComplete and (.Passed | length == 26)' "$fixture/$mode.json" >/dev/null
           done
