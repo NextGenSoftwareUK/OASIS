@@ -23,8 +23,14 @@ const ENV = arg('--env');
 if (!['dev', 'staging', 'production'].includes(ENV)) throw new Error('--env dev|staging|production is required');
 const APPLY = has('--apply'), REDEPLOY = has('--redeploy'), JOINS = has('--image-joins-parts'), BACKUP = arg('--backup-dir');
 const only = arg('--service');
-const SET_ONLY = has('--set-only');
-if (SET_ONLY && !process.argv.includes('--set')) throw new Error('--set-only needs at least one --set');
+// --add Dotted.Path=json adds one missing key and nothing else (no template merge); an existing key is left alone.
+const ADDS = process.argv.flatMap((a, i) => a === '--add' ? [process.argv[i + 1]] : []).map(s => {
+  const eq = s.indexOf('=');
+  if (eq < 1) throw new Error('--add: use Dotted.Path.To.Key=json');
+  return { dotted: s.slice(0, eq), path: '/' + s.slice(0, eq).split('.').join('/'), json: s.slice(eq + 1) };
+});
+const SET_ONLY = has('--set-only') || ADDS.length > 0;
+if (has('--set-only') && !process.argv.includes('--set')) throw new Error('--set-only needs at least one --set');
 // --set PATH=JSON changes one existing value, e.g. --set OASIS.Sandbox.Sidecars.HoloNET=true (dotted: Git Bash rewrites a leading /). Repeatable. The key must already
 // exist with a scalar value, and the read-back must show that only these paths changed.
 const SETS = process.argv.flatMap((a, i) => a === '--set' ? [process.argv[i + 1]] : []).map(s => {
@@ -63,6 +69,8 @@ function verify(name, before, after) {
   if (unexpected.length) throw new Error(`${name}: ${unexpected.length} existing values would change`);
   const unset = SETS.filter(s => b[s.path] !== s.value);
   if (unset.length) throw new Error(`${name}: --set ${unset[0].path} did not take effect`);
+  const missingAdd = ADDS.filter(x => !(x.path in a) && b[x.path] !== JSON.stringify(JSON.parse(x.json)));
+  if (missingAdd.length) throw new Error(`${name}: --add ${missingAdd[0].dotted} did not take effect`);
   const keys = new Set(j.paths(JSON.parse(after)));
   const missing = tplPaths.filter(p => !keys.has(p));
   if (missing.length && !SET_ONLY) throw new Error(`${name}: still missing ${missing.length} keys`);
@@ -109,6 +117,7 @@ for (const service of selected) {
   const before = dnaOf(v);
   // --set-only changes just the --set values and adds no template keys, so the variable keeps its size and part count.
   let { text, added } = SET_ONLY ? { text: before, added: [] } : merge(before, tpl, {}, { compact: true });
+  for (const a of ADDS) { const r = require('./merge').add(text, a.dotted, a.json); text = r.text; added = added.concat(r.added); }
   const set = applySets(service, text);
   text = set;
   verify(service, before, text);

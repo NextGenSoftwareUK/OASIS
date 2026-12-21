@@ -50,3 +50,5 @@ jobs:
         run: python3 Scripts/check_dna_key_sync.py --require-submodules --list
       - name: Entrypoints join split DNA and export it whole
         run: python3 -B -m unittest discover -s Scripts -p test_docker_entrypoint_dna.py -v
+      - name: DNA sync tool keeps every other byte when it adds a key
+        run: node --test Scripts/DnaSync
