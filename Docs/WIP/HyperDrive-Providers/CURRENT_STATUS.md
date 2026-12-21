@@ -651,3 +651,10 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 
 - 2026-12-20 (Warp (Claude)): 71 of the 114 roadmap "no" providers have no row in the feature matrix (the other 43 do). Sorted them in `HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md`: 47 whose source has SaveHolon (prove with a CI peer test or exclude with a citation), 23 with none (exclude if non-storage, with a citation), 1 retired. Open: work the rows, starting with Storage and Cloud.
 - 2026-12-20 (Warp (Claude)): the five Storage and Cloud rows in `HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md` now carry their reason (four hosted-only, waiting on accounts in ACTIONS-FOR-DAVID; EdgeSQLite not a storage provider). Next: the 25 Network rows (API clients such as Alchemy, Infura, Covalent: check whether SaveHolon stores or refuses), then Social, Identity, Blockchain, Maps, Other.
+
+### 20 December 2026, Warp (Claude): LocalFile provider key, unproven providers read, denominator
+
+- Fixed `LocalProfileProviderKeyHonorsExactVersionWithoutStaleFallback` (sync and async), failing on Development with a NullReferenceException. Root cause: `LocalFileOASIS` avatar and avatar-detail saves overwrote a caller-supplied `ProviderUniqueStorageKey[LocalFileOASIS]` with the avatar Id (commit 5c56cf5447). Now the Id is published only when no key exists. 12 tests pass locally (`LocalProfileProviderKey*` and `LocalFileLatestVersionTests`); CI not run yet. PR 679 into Development.
+- Read the SaveHolon source of all 71 providers with no matrix row; evidence in `HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md`. Nothing was run.
+- Tech Lead decision: providers whose service is not a data store by nature leave the count as "excluded", each citing code and a fetched vendor page. 14 excluded (42 cells), so track 5 reads 408/447. Ten more kept counted for want of a confirming page. Providers whose service could store but whose write path is missing or refuses were sent to Atlas as real-method gaps.
+- Open: one CI peer test covering the providers that store through an inner EVM provider; per-row proof or exclusion for the rest.
