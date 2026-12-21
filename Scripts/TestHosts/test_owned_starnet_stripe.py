@@ -8,12 +8,28 @@ from uuid import uuid4
 from unittest.mock import patch
 
 from qualify_web4_combined_startup import configuration, prepare_starnet_billing, starnet_stripe_sandbox
-from owned_starnet_stripe import owned_event, rejection_category
+from owned_starnet_stripe import applied_receipt, owned_event, rejection_category
 
 
 class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
     test_key = 'sk_test_fixtureNotARealCredential'
     test_prices = {'bronze': 'price_testBronze', 'silver': 'price_testSilver', 'gold': 'price_testGold'}
+
+    def test_webhook_proof_requires_the_matching_ledger_outcome(self):
+        complete = 'checkout.session.completed'
+        expiry = 'checkout.session.expired'
+        for kind in (complete, 'customer.subscription.created', 'customer.subscription.updated',
+                     'customer.subscription.deleted'):
+            for diag in ('applied', 'already_applied'):
+                self.assertTrue(applied_receipt(kind, 200, {'processed': True, 'diag': diag}))
+        expired = {'processed': True, 'diag': 'checkout_expiry_recorded'}
+        self.assertTrue(applied_receipt(expiry, 200, expired))
+        self.assertFalse(applied_receipt(complete, 200, expired))
+        self.assertFalse(applied_receipt(expiry, 200, {'processed': True, 'diag': 'applied'}))
+        self.assertFalse(applied_receipt(expiry, 500, expired))
+        for receipt in (None, {'processed': True}, {'processed': 1, 'diag': 'applied'},
+                        {'processed': True, 'diag': 'other_ledger_checkout'}):
+            self.assertFalse(applied_receipt(complete, 200, receipt))
 
     def test_only_fixed_categories_leave_the_webhook_bridge(self):
         for message, reason in [('API version mismatch', 'api-version'), ('Invalid signature', 'signature'),

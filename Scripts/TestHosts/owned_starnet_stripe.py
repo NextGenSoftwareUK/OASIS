@@ -24,6 +24,16 @@ EVENT_TYPES = (
 )
 
 
+def applied_receipt(event_type, status, receipt):
+    # WEB4 also acknowledges deliberately ignored events with HTTP 200.
+    if (event_type not in EVENT_TYPES or status != 200 or not isinstance(receipt, dict)
+            or receipt.get('processed') is not True):
+        return False
+    if event_type == 'checkout.session.expired':
+        return receipt.get('diag') == 'checkout_expiry_recorded'
+    return receipt.get('diag') in ('applied', 'already_applied')
+
+
 def rejection_category(status, receipt):
     # Never emit WEB4 messages, provider payloads, signing headers or event IDs.
     if isinstance(receipt, dict) and receipt.get('code', receipt.get('Code')) == 'INVALID_STRIPE_WEBHOOK':
@@ -144,8 +154,7 @@ class OwnedStripeWebhook:
                     response = connection.getresponse()
                     response_body = response.read(65537)
                     receipt = json.loads(response_body) if len(response_body) <= 65536 else None
-                    accepted = (response.status == 200 and isinstance(receipt, dict)
-                                and receipt.get('processed') is True)
+                    accepted = applied_receipt(event_type, response.status, receipt)
                     with owner.lock:
                         if accepted:
                             owner.accepted[event_type] = owner.accepted.get(event_type, 0) + 1
