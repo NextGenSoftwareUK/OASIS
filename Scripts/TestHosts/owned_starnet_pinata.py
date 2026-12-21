@@ -97,11 +97,13 @@ class OwnedStarnetPinata:
         self.baseline = self.pinned()
         # Confirm that the runner can read this test account before creating additional pins.
         if self.baseline:
-            request = Request(self.gateway + '/ipfs/' + min(self.baseline), method='HEAD')
+            # Some gateways allow HEAD but reject the GET used for verification and cleanup.
+            # Read one byte only. The baseline pin may be unrelated to this run.
+            request = Request(self.gateway + '/ipfs/' + min(self.baseline), headers={'Accept': 'application/json'})
             try:
                 with self.opener.open(request, timeout=15) as response:
-                    if response.status != 200:
-                        raise RuntimeError('Pinata test gateway unavailable before mint.')
+                    if response.status != 200 or not response.read(1):
+                        raise RuntimeError('Pinata test gateway cannot read account pins. No new pins created.')
             except (HTTPError, URLError, HTTPException, OSError):
                 raise RuntimeError('Pinata test gateway cannot read account pins. No new pins created.') from None
         return self

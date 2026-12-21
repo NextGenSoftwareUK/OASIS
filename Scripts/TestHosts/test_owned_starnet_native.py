@@ -119,10 +119,36 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'No new pins'):
                 fixture.__enter__()
             request = fixture.opener.open.call_args.args[0]
-            self.assertEqual(request.get_method(), 'HEAD')
+            self.assertEqual(request.get_method(), 'GET')
+            self.assertEqual(request.get_header('Accept'), 'application/json')
             self.assertEqual(request.host, 'fixture.mypinata.cloud')
             self.assertFalse(request.has_header('Authorization'))
             fixture.api.assert_called_once_with('/data/testAuthentication')
+
+    def test_pinata_preflight_requires_readable_content_and_never_sends_api_credentials(self):
+        from contextlib import nullcontext
+        for status, chunk in [(200, b''), (403, b'!'), (200, b'{')]:
+            with self.subTest(status=status, chunk=chunk), patch.dict(os.environ, {
+                    'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+                fixture = OwnedStarnetPinata('oasis_startup_123_1')
+                fixture.api = Mock(return_value={'message': 'authenticated'})
+                fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+                read = Mock(return_value=chunk)
+                fixture.opener = Mock()
+                fixture.opener.open.return_value = nullcontext(SimpleNamespace(status=status, read=read))
+                if status == 200 and chunk:
+                    self.assertIs(fixture.__enter__(), fixture)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, 'No new pins'):
+                        fixture.__enter__()
+                request = fixture.opener.open.call_args.args[0]
+                self.assertEqual(request.get_method(), 'GET')
+                self.assertFalse(request.has_header('Authorization'))
+                if status == 200:
+                    read.assert_called_once_with(1)
+                else:
+                    read.assert_not_called()
+                fixture.api.assert_called_once_with('/data/testAuthentication')
 
     def test_hedera_compose_requires_exact_package_and_owned_id(self):
         import json
@@ -160,7 +186,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         existing, owned, foreign = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44, 'Qm' + 'c' * 44
         from contextlib import nullcontext
         fixture.opener = Mock()
-        fixture.opener.open.return_value = nullcontext(SimpleNamespace(status=200))
+        fixture.opener.open.return_value = nullcontext(SimpleNamespace(status=200, read=Mock(return_value=b'{')))
         fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200])
         fixture.pinned = Mock(side_effect=[{existing}] + [{existing, owned, foreign}] * 5 + [{existing, foreign}])
         fixture.contains_marker = Mock(side_effect=lambda cid: 'NFT' if cid == owned else False)
