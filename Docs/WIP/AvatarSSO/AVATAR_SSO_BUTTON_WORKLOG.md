@@ -1,0 +1,40 @@
+# Sign In With OASIS Avatar: design, plan and work log
+
+Owner: Sign-in session (Claude). Branch: `work/avatar-sso-button`. Code: `Tools/AvatarSSO` (core, brand, tests).
+
+## Findings (21 Dec 2026)
+
+- The 7 existing Avatar SSO SDKs (`STAR ODK/.../ClientApp/public/downloads/oasis-avatar-sso-sdk-{angular,nextjs,pack,react,svelte,vanilla,vue}`) are stubs: they redirect to an `/authorize` URL read from a build-time env var and call `/avatar/session`, endpoints that do not exist. 6 more full WebUI devkits (`oasis-webui-devkit-*`) and the API SDKs (`oasis-web4-*`, `OASIS-API-Javascript-Package-WEB4..10`, UI component libraries per framework) exist beside them.
+- WEB4 `OidcController` on `integration/audit3-fixes` is the fixed flow: registered clients (`OASIS.Security.Oidc.Clients`), exact redirect URIs, PKCE S256 mandatory for public clients, single-use codes, empty JWKS (HS256 never leaves the server; clients read claims from `/oauth/userinfo`). Routes are at the root: `/oauth/authorize`, `/oauth/token`, `/oauth/userinfo`. The original (L-5) flow must not be used.
+- Gap: `/oauth/authorize` identifies the avatar only by a bearer header, which a browser redirect cannot send, and OASIS has no sign-in page.
+
+## Design
+
+1. Button (`<oasis-signin-button>`, framework wrappers over it): variants light, dark, outline; sizes small, medium, large, icon; text forms "Sign in / Sign up / Continue with OASIS Avatar" plus `text-only`; 44 px touch target, focus ring, busy spinner with "Opening OASIS sign-in..." and disabled while busy. Brand assets live only in `Tools/AvatarSSO/brand` (mark + three button SVGs); everything else imports from there.
+2. Flow: site calls `signIn()` -> browser goes to the **OASIS sign-in hub** (one page on the OPORTAL origin, `https://oasisomniverse.one/sso`) -> hub signs the avatar in (or offers sign-up), holds the OASIS login on its own origin so every other OASIS site is one click (that is the SSO) -> hub calls `/oauth/authorize` with the avatar bearer and redirects to the site with `code` + `state` -> site's callback page calls `handleCallback()` (state check, `/oauth/token` with the PKCE verifier, `/oauth/userinfo`).
+3. Each site registers one public client (client id + exact redirect URIs) in DNA `Oidc.Clients` (all DNA copies and Railway `OASIS_DNA_JSON` must change together).
+
+## Needed from the audit session (asked 21 Dec)
+
+`/oauth/authorize` to answer `Accept: application/json` with `{ redirect_url }` (same client, redirect and PKCE checks; CORS limited to the registered origins) so the hub can call it with fetch. Until agreed, the hub is blocked; nothing else in OIDC is touched.
+
+## Our World (Unity) recommendation
+
+Use the device / system-browser flow, not the web component: Unity opens the system browser (or a custom-tab) to the same hub with `code_challenge`, and receives the code on a loopback `http://127.0.0.1:<port>/cb` or custom scheme (`ourworld://cb`) redirect registered for the Our World client; the game exchanges the code with the PKCE verifier. For consoles/TV use the device-code variant (hub shows a short code, game polls). A tiny C# `OasisAvatarSso` class in the Unity SDK (`oasis-web4-unity-sdk`) mirrors `signIn`/`handleCallback`. Needs: loopback and custom-scheme redirect URIs allowed for native clients in the registry (exact match, port range rule decided with audit).
+
+## Progress (done/total)
+
+| Item | Done/Total |
+|---|---|
+| Brand assets (mark, light, dark, outline) | 4/4 |
+| Core flow + web component + types + unit tests (8 pass) | 1/1 |
+| Framework SSO SDKs (angular, nextjs, react, svelte, vanilla, vue, pack) | 0/7 |
+| Full framework SDKs / devkits (angular, nextjs, react, svelte, vanilla, vue) | 0/6 |
+| Sites live with Playwright e2e (OPORTAL, Founders, Trust) | 0/3 |
+| Sign-in hub page | 0/1 (blocked on authorize JSON answer) |
+| Our World plan written | 1/1 |
+| Integration test, harness | 0/2 |
+
+## Work log
+
+- 21 Dec 2026: surveyed SDKs and OIDC; built `Tools/AvatarSSO` core (PKCE client, button element, brand SVGs, d.ts, node tests, 8/8 pass); wrote this plan; messaged the audit session about the authorize JSON answer. Open: wrappers, hub, site rollout, Playwright, integration test and harness, docs site pages, Postman/MCP unaffected until an endpoint changes.
