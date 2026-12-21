@@ -14,10 +14,8 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId, out Guid avatarId))
-                    return new CreateSpaceResponse { IsError = true, Message = "Invalid avatar_id GUID." };
 
-                var manager = new CollectiveConsciousnessManager(avatarId);
+                var manager = new CollectiveConsciousnessManager(Web7GrpcCaller.AvatarId(context));
                 var result = await manager.CreateSpaceAsync(request.Name);
 
                 if (result.IsError)
@@ -32,7 +30,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new CreateSpaceResponse { IsError = true, Message = ex.Message };
+                return new CreateSpaceResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -40,12 +38,11 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId,  out Guid avatarId)  ||
-                    !Guid.TryParse(request.SpaceId,   out Guid spaceId)   ||
+                if (!Guid.TryParse(request.SpaceId,   out Guid spaceId)   ||
                     !Guid.TryParse(request.SessionId, out Guid sessionId))
                     return new JoinSpaceResponse { IsError = true, Message = "One or more GUIDs are invalid." };
 
-                var manager = new CollectiveConsciousnessManager(avatarId);
+                var manager = new CollectiveConsciousnessManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.JoinSpaceAsync(spaceId, sessionId);
 
                 if (result.IsError)
@@ -60,7 +57,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new JoinSpaceResponse { IsError = true, Message = ex.Message };
+                return new JoinSpaceResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -68,11 +65,10 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId, out Guid avatarId) ||
-                    !Guid.TryParse(request.SpaceId,  out Guid spaceId))
+                if (!Guid.TryParse(request.SpaceId,  out Guid spaceId))
                     return new GetAggregateFieldResponse { IsError = true, Message = "One or more GUIDs are invalid." };
 
-                var manager = new CollectiveConsciousnessManager(avatarId);
+                var manager = new CollectiveConsciousnessManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.GetAggregateFieldAsync(spaceId);
 
                 if (result.IsError)
@@ -87,7 +83,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new GetAggregateFieldResponse { IsError = true, Message = ex.Message };
+                return new GetAggregateFieldResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -101,7 +97,8 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             {
                 Id         = src.Id.ToString(),
                 Name       = src.Name ?? string.Empty,
-                CreatedUtc = Timestamp.FromDateTime(DateTime.SpecifyKind(src.CreatedUtc, DateTimeKind.Utc))
+                CreatedUtc = Timestamp.FromDateTime(DateTime.SpecifyKind(src.CreatedUtc, DateTimeKind.Utc)),
+                ParticipantCount = src.ParticipantCount
             };
 
             if (src.ParticipantSessionIds != null)

@@ -22,6 +22,18 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
     /// </summary>
     public class SymbiosisSessionManager : OASISManager
     {
+        /// <summary>The most samples one SubmitSignals call may carry.</summary>
+        public const int MaxSamplesPerBatch = 32;
+        /// <summary>The most values one sample may carry (32 seconds at 256 Hz).</summary>
+        public const int MaxValuesPerSample = 8192;
+        /// <summary>The longest channel name accepted.</summary>
+        public const int MaxChannelLength = 64;
+        /// <summary>The newest audit entries a session keeps; older ones are dropped and counted in <see cref="SymbiosisSession.AuditEntriesDropped"/>.</summary>
+        public const int MaxAuditEntries = 100;
+
+        /// <summary>The one reply for a session that does not exist, is not a session, or belongs to another avatar.</summary>
+        public const string SessionNotFoundCode = "SESSION_NOT_FOUND";
+
         private static readonly string[] InvasiveChannelTerms = { "implant", "subdermal", "cranial", "neural-lace", "electrode-array-internal" };
 
         private readonly IntentionEngine _intentionEngine = new IntentionEngine();
@@ -31,10 +43,19 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
         public SymbiosisSessionManager(IOASISStorageProvider OASISStorageProvider, Guid avatarId, OASISDNA OASISDNA = null)
             : base(OASISStorageProvider, avatarId, OASISDNA) { }
 
-        /// <summary>Starts a new symbiosis session. ConsentGranted must be explicitly true - the default is always private/disconnected.</summary>
-        public async Task<OASISResult<SymbiosisSession>> StartSessionAsync(Guid avatarId, bool consentGranted, Enums.RetentionMode retention = Enums.RetentionMode.Ephemeral)
+        /// <summary>
+        /// Starts a new symbiosis session owned by this manager's avatar (the signed-in caller). ConsentGranted must be
+        /// explicitly true - the default is always private/disconnected.
+        /// </summary>
+        public async Task<OASISResult<SymbiosisSession>> StartSessionAsync(bool consentGranted, Enums.RetentionMode retention = Enums.RetentionMode.Ephemeral)
         {
             OASISResult<SymbiosisSession> result = new OASISResult<SymbiosisSession>();
+
+            if (AvatarId == Guid.Empty)
+            {
+                OASISErrorHandling.HandleError(ref result, "A signed-in avatar is required to start a WEB7 symbiosis session.");
+                return result;
+            }
 
             if (!consentGranted)
             {
@@ -42,8 +63,8 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
                 return result;
             }
 
-            SymbiosisSession session = new SymbiosisSession { Id = Guid.NewGuid(), AvatarId = avatarId, ConsentGranted = true, Retention = retention };
-            session.AuditLog.Add($"{DateTime.UtcNow:o} - session started with explicit consent.");
+            SymbiosisSession session = new SymbiosisSession { Id = Guid.NewGuid(), AvatarId = AvatarId, ConsentGranted = true, Retention = retention };
+            AddAudit(session, "session started with explicit consent.");
 
             Holon holon = new Holon(HolonType.SymbiosisSession) { Name = $"Symbiosis-{session.Id}", Description = "WEB7 symbiosis session." };
             WriteSessionToMetaData(holon, session);
@@ -52,7 +73,8 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
             if (saveResult.IsError || saveResult.Result == null)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error starting symbiosis session. Reason: {saveResult.Message}");
+                OASISErrorHandling.HandleError($"WEB7 symbiosis session save failed: {saveResult.Message}");
+                OASISErrorHandling.HandleError(ref result, "The symbiosis session could not be saved.");
                 return result;
             }
 
@@ -73,15 +95,15 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
                 return result;
             }
 
-            OASISResult<SymbiosisSession> sessionResult = await GetSessionAsync(sessionId);
+            OASISResult<(IHolon Holon, SymbiosisSession Session)> owned = await LoadOwnedSessionAsync(sessionId);
 
-            if (sessionResult.IsError || sessionResult.Result == null)
+            if (owned.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, $"Session {sessionId} not found.");
+                CopyError(owned, result);
                 return result;
             }
 
-            SymbiosisSession session = sessionResult.Result;
+            SymbiosisSession session = owned.Result.Session;
 
             if (!session.ConsentGranted || !session.IsActive)
             {
@@ -91,9 +113,13 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
             IntentionState state = _intentionEngine.ComputeIntentionState(samples);
             session.LastIntentionState = state;
-            session.AuditLog.Add($"{DateTime.UtcNow:o} - processed {samples.Count} signal sample(s).");
+            AddAudit(session, $"processed {samples.Count} signal sample(s).");
 
-            await PersistSessionAsync(sessionId, session);
+            if (!await SaveSessionAsync(owned.Result.Holon, session))
+            {
+                OASISErrorHandling.HandleError(ref result, "The symbiosis session could not be saved.");
+                return result;
+            }
 
             result.Result = state;
             return result;
@@ -103,42 +129,134 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
         public async Task<OASISResult<bool>> EndSessionAsync(Guid sessionId)
         {
             OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<SymbiosisSession> sessionResult = await GetSessionAsync(sessionId);
+            OASISResult<(IHolon Holon, SymbiosisSession Session)> owned = await LoadOwnedSessionAsync(sessionId);
 
-            if (sessionResult.IsError || sessionResult.Result == null)
+            if (owned.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, $"Session {sessionId} not found.");
+                CopyError(owned, result);
                 return result;
             }
 
-            SymbiosisSession session = sessionResult.Result;
+            SymbiosisSession session = owned.Result.Session;
             session.IsActive = false;
             session.EndedUtc = DateTime.UtcNow;
-            session.AuditLog.Add($"{DateTime.UtcNow:o} - session ended by human. Reversible by design - no trace left behind.");
+            AddAudit(session, "session ended by human. Reversible by design - no trace left behind.");
 
             if (session.Retention == Enums.RetentionMode.Ephemeral)
             {
                 session.LastIntentionState = null;
-                session.AuditLog.Add($"{DateTime.UtcNow:o} - ephemeral retention: all signal-derived data wiped on session end.");
+                AddAudit(session, "ephemeral retention: all signal-derived data wiped on session end.");
             }
 
-            result.Result = await PersistSessionAsync(sessionId, session);
-            return result;
-        }
-
-        public async Task<OASISResult<SymbiosisSession>> GetSessionAsync(Guid sessionId)
-        {
-            OASISResult<SymbiosisSession> result = new OASISResult<SymbiosisSession>();
-            OASISResult<IHolon> loadResult = await Data.LoadHolonAsync(sessionId, false);
-
-            if (loadResult.IsError || loadResult.Result == null)
+            if (!await SaveSessionAsync(owned.Result.Holon, session))
             {
-                OASISErrorHandling.HandleError(ref result, $"Session {sessionId} not found.");
+                OASISErrorHandling.HandleError(ref result, "The symbiosis session could not be saved.");
                 return result;
             }
 
-            result.Result = ReadSessionFromMetaData(loadResult.Result);
+            result.Result = true;
             return result;
+        }
+
+        /// <summary>Returns a session of this manager's avatar. Another avatar's session, a missing one and a record that is not a session all get the same not-found error.</summary>
+        public async Task<OASISResult<SymbiosisSession>> GetSessionAsync(Guid sessionId)
+        {
+            OASISResult<SymbiosisSession> result = new OASISResult<SymbiosisSession>();
+            OASISResult<(IHolon Holon, SymbiosisSession Session)> owned = await LoadOwnedSessionAsync(sessionId);
+
+            if (owned.IsError)
+                CopyError(owned, result);
+            else
+                result.Result = owned.Result.Session;
+
+            return result;
+        }
+
+        /// <summary>
+        /// Loads a stored session whatever its owner, for the collective-space aggregate, which only reads the last intention
+        /// state. Not for anything returned to a caller as a session.
+        /// </summary>
+        internal async Task<OASISResult<SymbiosisSession>> LoadStoredSessionAsync(Guid sessionId)
+        {
+            OASISResult<SymbiosisSession> result = new OASISResult<SymbiosisSession>();
+            OASISResult<IHolon> stored = await LoadSessionHolonAsync(sessionId);
+
+            if (stored.IsError)
+                CopyError(stored, result);
+            else
+                result.Result = ReadSessionFromMetaData(stored.Result);
+
+            return result;
+        }
+
+        private async Task<OASISResult<(IHolon Holon, SymbiosisSession Session)>> LoadOwnedSessionAsync(Guid sessionId)
+        {
+            var result = new OASISResult<(IHolon Holon, SymbiosisSession Session)>();
+
+            if (AvatarId == Guid.Empty)
+            {
+                NotFound(result);
+                return result;
+            }
+
+            OASISResult<IHolon> stored = await LoadSessionHolonAsync(sessionId);
+
+            if (stored.IsError)
+            {
+                CopyError(stored, result);
+                return result;
+            }
+
+            SymbiosisSession session = ReadSessionFromMetaData(stored.Result);
+
+            if (session.AvatarId == Guid.Empty || session.AvatarId != AvatarId)
+            {
+                NotFound(result);
+                return result;
+            }
+
+            result.Result = (stored.Result, session);
+            return result;
+        }
+
+        private async Task<OASISResult<IHolon>> LoadSessionHolonAsync(Guid sessionId)
+        {
+            var result = new OASISResult<IHolon>();
+            OASISResult<IHolon> loadResult = sessionId == Guid.Empty ? null : await Data.LoadHolonAsync(sessionId, false);
+
+            if (loadResult == null || loadResult.IsError || loadResult.Result == null
+                || loadResult.Result.Id != sessionId || loadResult.Result.HolonType != HolonType.SymbiosisSession)
+            {
+                NotFound(result);
+                return result;
+            }
+
+            result.Result = loadResult.Result;
+            return result;
+        }
+
+        private static void NotFound<T>(OASISResult<T> result)
+        {
+            OASISErrorHandling.HandleError(ref result, "Session not found.");
+            result.ErrorCode = SessionNotFoundCode;
+        }
+
+        private static void CopyError<TFrom, TTo>(OASISResult<TFrom> from, OASISResult<TTo> to)
+        {
+            OASISErrorHandling.HandleError(ref to, from.Message);
+            to.ErrorCode = from.ErrorCode;
+        }
+
+        private static void AddAudit(SymbiosisSession session, string entry)
+        {
+            session.AuditLog.Add($"{DateTime.UtcNow:o} - {entry}");
+            int excess = session.AuditLog.Count - MaxAuditEntries;
+
+            if (excess > 0)
+            {
+                session.AuditLog.RemoveRange(0, excess);
+                session.AuditEntriesDropped += excess;
+            }
         }
 
         /// <summary>
@@ -151,10 +269,25 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             if (samples == null || samples.Count == 0)
                 return "At least one bio-signal sample is required.";
 
+            if (samples.Count > MaxSamplesPerBatch)
+                return $"At most {MaxSamplesPerBatch} bio-signal samples may be sent at once.";
+
             foreach (BioSignalSample sample in samples)
             {
+                if (sample == null || sample.Values == null || sample.Values.Count == 0)
+                    return "Every bio-signal sample needs at least one value.";
+
+                if (sample.Values.Count > MaxValuesPerSample)
+                    return $"A bio-signal sample may carry at most {MaxValuesPerSample} values.";
+
+                if (sample.Values.Any(v => double.IsNaN(v) || double.IsInfinity(v)))
+                    return "Bio-signal values must be finite numbers.";
+
                 if (string.IsNullOrEmpty(sample.Channel))
                     continue;
+
+                if (sample.Channel.Length > MaxChannelLength)
+                    return $"A channel name may be at most {MaxChannelLength} characters.";
 
                 string channelLower = sample.Channel.ToLowerInvariant();
 
@@ -165,15 +298,14 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             return null;
         }
 
-        private async Task<bool> PersistSessionAsync(Guid sessionId, SymbiosisSession session)
+        private async Task<bool> SaveSessionAsync(IHolon holon, SymbiosisSession session)
         {
-            OASISResult<IHolon> loadResult = await Data.LoadHolonAsync(sessionId, false);
+            WriteSessionToMetaData(holon, session);
+            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(holon, AvatarId, false);
 
-            if (loadResult.IsError || loadResult.Result == null)
-                return false;
+            if (saveResult.IsError)
+                OASISErrorHandling.HandleError($"WEB7 symbiosis session save failed: {saveResult.Message}");
 
-            WriteSessionToMetaData(loadResult.Result, session);
-            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(loadResult.Result, AvatarId, false);
             return !saveResult.IsError;
         }
 
@@ -187,6 +319,7 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             holon.MetaData["EndedUtc"] = session.EndedUtc?.ToString("o");
             holon.MetaData["LastIntentionState"] = session.LastIntentionState != null ? JsonSerializer.Serialize(session.LastIntentionState) : null;
             holon.MetaData["AuditLog"] = JsonSerializer.Serialize(session.AuditLog);
+            holon.MetaData["AuditEntriesDropped"] = session.AuditEntriesDropped;
         }
 
         private static SymbiosisSession ReadSessionFromMetaData(IHolon holon)
@@ -211,6 +344,17 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
             if (holon.MetaData.TryGetValue("AuditLog", out object log) && log != null)
                 session.AuditLog = JsonSerializer.Deserialize<List<string>>(log.ToString()) ?? new List<string>();
+
+            if (holon.MetaData.TryGetValue("AuditEntriesDropped", out object dropped) && dropped != null && long.TryParse(dropped.ToString(), out long droppedCount))
+                session.AuditEntriesDropped = droppedCount;
+
+            // A session stored before the audit cap existed is trimmed the next time it is saved.
+            int excess = session.AuditLog.Count - MaxAuditEntries;
+            if (excess > 0)
+            {
+                session.AuditLog.RemoveRange(0, excess);
+                session.AuditEntriesDropped += excess;
+            }
 
             return session;
         }
