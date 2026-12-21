@@ -53,3 +53,5 @@ Use the device / system-browser flow, not the web component: Unity opens the sys
 | RS256 + JWKS rotation | 0/1 |
 | External-provider layer + tier 1 providers | 0/6 |
 | Docs sites (Docs, Learn), Postman | 0/3 |
+
+- 21 Dec 2026 (design change, David via Tech Lead): linked external accounts are stored in the avatar's metadata, not as link holons. Uniqueness is a Core unique claim on "<provider>:<subject>" owned by the avatar, taken atomically when the account is linked and released when unlinked. Sign-in resolves the claim to the avatar directly. A link is never made unless the claim succeeds. Verified email, user confirmation and no silent merges still apply. This replaces the link-holon storage in the scope-additions section above.
