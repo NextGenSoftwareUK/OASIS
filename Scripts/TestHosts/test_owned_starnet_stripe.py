@@ -8,12 +8,18 @@ from uuid import uuid4
 from unittest.mock import patch
 
 from qualify_web4_combined_startup import configuration, prepare_starnet_billing, starnet_stripe_sandbox
-from owned_starnet_stripe import applied_receipt, owned_event, rejection_category
+from owned_starnet_stripe import applied_receipt, event_release_date, owned_event, rejection_category
 
 
 class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
     test_key = 'sk_test_fixtureNotARealCredential'
     test_prices = {'bronze': 'price_testBronze', 'silver': 'price_testSilver', 'gold': 'price_testGold'}
+
+    def test_api_mismatch_reports_only_release_date(self):
+        for version in ('2024-10-28.acacia', '2024-10-28'):
+            self.assertEqual('2024-10-28', event_release_date(json.dumps(dict(api_version=version))))
+        for version in (None, [], 'private', '2024-10-28.acacia private', '2024-10-28\n'):
+            self.assertEqual('unknown', event_release_date(json.dumps(dict(api_version=version))))
 
     def test_webhook_proof_requires_the_matching_ledger_outcome(self):
         complete = 'checkout.session.completed'

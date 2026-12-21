@@ -33,6 +33,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                                  ('STARNET_ARWEAVE_STAGE=private', 'startup'),
                                  ('STARNET_TRON_STAGE=private', 'startup'),
                                  ('STARNET_TRON_STAGE=storage-deploy private', 'startup'),
+                                 ('UnspecifiedIpAddr(0.0.0.0)', 'invalid-advertised-address'),
                                  ('too many open files', 'file-descriptors'),
                                  ('requestSuiFromFaucetV2', 'sui-funding')]:
             failure = NativeStartupError('private\n' + output)
@@ -42,7 +43,14 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
     def test_sui_requires_both_rpc_and_faucet_without_requesting_funds(self):
         opener = Mock()
         rpc, faucet = 'http://127.0.0.1:9000', 'http://127.0.0.1:9123'
-        identity = b'{"result":"local-chain"}'
+        import json
+        digest = 'A' * 44
+        identity = json.dumps(dict(result=dict(sequenceNumber='0', digest=digest))).encode()
+        for invalid in ('abcd1234', dict(sequenceNumber='1', digest=digest),
+                        dict(sequenceNumber='0', digest='0' * 44), dict(sequenceNumber='0', digest='abcd1234')):
+            opener.open.return_value = BytesIO(json.dumps(dict(result=invalid)).encode())
+            self.assertIsNone(ready_chain(opener, rpc, faucet))
+        opener.reset_mock()
         ok = BytesIO()
         ok.status = 200
         opener.open.side_effect = [BytesIO(b'{}'), BytesIO(identity), ConnectionRefusedError(),
@@ -50,7 +58,9 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertIsNone(ready_chain(opener, rpc, faucet))
         self.assertEqual(1, opener.open.call_count)
         self.assertIsNone(ready_chain(opener, rpc, faucet))
-        self.assertEqual('local-chain', ready_chain(opener, rpc, faucet))
+        self.assertEqual(digest, ready_chain(opener, rpc, faucet))
+        request = json.loads(opener.open.call_args_list[0].args[0].data)
+        self.assertEqual(('sui_getCheckpoint', ['0']), (request['method'], request['params']))
         self.assertEqual([faucet + '/', faucet + '/'], [call.args[0] for call in opener.open.call_args_list
                                                         if isinstance(call.args[0], str)])
 
@@ -170,7 +180,8 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                     with self.assertRaises(RuntimeError):
                         OwnedStarnetPinata('oasis_startup_123_1')
 
-    def test_pinata_gateway_preflight_stops_before_writes(self):
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_gateway_preflight_stops_before_writes(self, sleep):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
                                      'OASIS_STARNET_PINATA_TEST_GATEWAY': 'https://fixture.mypinata.cloud'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
@@ -185,6 +196,23 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertEqual(request.get_header('Accept'), 'application/json')
             self.assertEqual(request.host, 'fixture.mypinata.cloud')
             self.assertFalse(request.has_header('Authorization'))
+            fixture.api.assert_called_once_with('/data/testAuthentication')
+
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_gateway_retries_service_errors_but_stops_on_access_denied(self, sleep):
+        from urllib.error import HTTPError
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': 'fixture.mypinata.cloud'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+            fixture.api = Mock(return_value={'message': 'ok'})
+            fixture.pinned = Mock(return_value={'Qm' + 'a' * 44})
+            fixture.opener = Mock()
+            fixture.opener.open.side_effect = [HTTPError('private', code, 'private', {}, None) for code in (503, 403)]
+            with self.assertRaisesRegex(RuntimeError, 'dedicated, HTTP 403') as exc:
+                fixture.__enter__()
+            self.assertNotIn('private', str(exc.exception))
+            self.assertEqual(fixture.opener.open.call_count, 2)
+            sleep.assert_called_once_with(1)
             fixture.api.assert_called_once_with('/data/testAuthentication')
 
     def test_pinata_preflight_requires_readable_content_and_never_sends_api_credentials(self):

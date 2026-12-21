@@ -124,12 +124,24 @@ class OwnedStarnetPinata:
             # Some gateways allow HEAD but reject the GET used for verification and cleanup.
             # Read one byte only. The baseline pin may be unrelated to this run.
             request = Request(self.gateway + '/ipfs/' + min(self.baseline), headers={'Accept': 'application/json'})
-            try:
-                with self.opener.open(request, timeout=15) as response:
-                    if response.status != 200 or not response.read(1):
-                        raise RuntimeError('Pinata test gateway cannot read account pins. No new pins created.')
-            except (HTTPError, URLError, HTTPException, OSError):
-                raise RuntimeError('Pinata test gateway cannot read account pins. No new pins created.') from None
+            for delay in (0, 1, 2):
+                if delay:
+                    time.sleep(delay)
+                try:
+                    with self.opener.open(request, timeout=15) as response:
+                        if response.status == 200 and response.read(1):
+                            return self
+                        reason = 'incomplete response'
+                        break
+                except HTTPError as error:
+                    error.close()
+                    reason = f'HTTP {error.code}'
+                    if error.code not in (408, 429, 500, 502, 503, 504):
+                        break
+                except (URLError, HTTPException, OSError):
+                    reason = 'connection failed'
+            mode = 'public' if self.gateway == GATEWAY else 'dedicated'
+            raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
         return self
 
     def __exit__(self, *_):

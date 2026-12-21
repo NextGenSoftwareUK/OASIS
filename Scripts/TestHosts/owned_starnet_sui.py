@@ -15,12 +15,17 @@ from owned_web5_startup import OwnedApiBridge
 
 
 def ready_chain(opener, rpc_url, faucet_url):
-    request = Request(rpc_url, data=b'{"jsonrpc":"2.0","id":1,"method":"sui_getChainIdentifier","params":[]}',
+    request = Request(rpc_url, data=b'{"jsonrpc":"2.0","id":1,"method":"sui_getCheckpoint","params":["0"]}',
                       headers={'Content-Type': 'application/json'})
     try:
         with opener.open(request, timeout=3) as response:
-            chain_id = json.load(response).get('result')
-        if not isinstance(chain_id, str) or not chain_id:
+            payload = json.load(response)
+        # The gRPC SDK records the full genesis digest, not the short JSON-RPC identifier.
+        checkpoint = payload.get('result') if isinstance(payload, dict) and 'error' not in payload else None
+        if not isinstance(checkpoint, dict) or checkpoint.get('sequenceNumber') != '0':
+            return None
+        chain_id = checkpoint.get('digest')
+        if not isinstance(chain_id, str) or not re.fullmatch(r'[1-9A-HJ-NP-Za-km-z]{32,44}', chain_id):
             return None
         # RPC becomes available before the native faucet. Probe without
         # requesting funds or writing the irreversible deployment receipt.

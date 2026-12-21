@@ -67,6 +67,7 @@ def _startup_reason(message):
         return 'tron-' + stage.group(1)
     for pattern, label in (
         ('no space left', 'disk-full'), ('glibc_', 'runtime-library'),
+        ('unspecifiedipaddr', 'invalid-advertised-address'),
         ('address already in use', 'port-conflict'), ('could not resolve host', 'dns'),
         ('curl:', 'download'), ('checksum did not match', 'checksum'),
         ('npm error', 'npm'), ('manifest unknown', 'image-missing'),

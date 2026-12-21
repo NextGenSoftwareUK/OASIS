@@ -46,6 +46,15 @@ def rejection_category(status, receipt):
     return 'http-' + str(status)
 
 
+def event_release_date(body):
+    # Called only for an owned event after WEB4 rejects its API version.
+    # Expose only the public release date, never arbitrary provider strings.
+    version = json.loads(body).get('api_version')
+    if isinstance(version, str) and re.fullmatch(r'20[0-9]{2}-[01][0-9]-[0-3][0-9](?:[.][a-z]{1,24})?', version):
+        return version[:10]
+    return 'unknown'
+
+
 def owned_event(body, owners_path, database_name):
     try:
         event = json.loads(body)
@@ -79,6 +88,7 @@ class OwnedStripeWebhook:
         self.ignored = 0
         self.rejected = 0
         self.rejections = {}
+        self.mismatched_versions = set()
         self.stopped = False
         self._env = {name: os.environ[name] for name in ('PATH', 'HOME', 'LANG', 'SSL_CERT_FILE', 'SSL_CERT_DIR')
                      if name in os.environ}
@@ -161,6 +171,8 @@ class OwnedStripeWebhook:
                         else:
                             owner.rejected += 1
                             reason = rejection_category(response.status, receipt)
+                            if reason == 'api-version':
+                                owner.mismatched_versions.add(event_release_date(body))
                             owner.rejections[reason] = owner.rejections.get(reason, 0) + 1
                     self.send_response(200 if accepted else 502)
                     self.end_headers()
@@ -198,7 +210,8 @@ class OwnedStripeWebhook:
         with self.lock:
             return {'ready': self.ready.is_set(), 'stopped': self.stopped, 'acceptedEvents': dict(self.accepted),
                     'ignoredEvents': self.ignored, 'rejectedEvents': self.rejected,
-                    'rejectionCategories': dict(self.rejections)}
+                    'rejectionCategories': dict(self.rejections),
+                    'mismatchedApiReleaseDates': sorted(self.mismatched_versions)}
 
     def close(self):
         if self.stopped:

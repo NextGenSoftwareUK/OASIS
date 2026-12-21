@@ -58,12 +58,14 @@ def provision_solana(docker, network, marker, created, directory, root, processe
     if not re.fullmatch(r'[0-9a-f]{64}', program_hash) or sha256((work / 'mpl_token_metadata.so').read_bytes()).hexdigest() != program_hash:
         raise RuntimeError('The Metaplex program did not have a verified file identity.')
     validator = marker + '_starnet_solana_validator'
+    # Agave 4.3 advertises this address in ContactInfo, which rejects 0.0.0.0.
+    # Its RPC listener separately binds all interfaces inside the isolated network.
     docker('create', '--name', validator, *labels, '--network', network, *mount,
            '--env', 'HOME=/owned', NODE_IMAGE, '/owned/solana-release/bin/solana-test-validator',
-           '--ledger', '/owned/ledger', '--mint', owner, '--bind-address', '0.0.0.0',
+           '--ledger', '/owned/ledger', '--mint', owner, '--bind-address', '127.0.0.1',
            '--rpc-port', str(RPC_PORT), '--faucet-port', str(RPC_PORT + 2), '--dynamic-port-range', '8090-8118',
            '--rpc-pubsub-worker-threads', '1', '--rpc-pubsub-notification-threads', '1',
-           '--bpf-program', METAPLEX, '/owned/mpl_token_metadata.so', '--quiet')
+           '--bpf-program', METAPLEX, '/owned/mpl_token_metadata.so', '--log')
     created.append(('container', validator))
     docker('start', validator)
     state = json.loads(docker('inspect', validator).stdout)[0]
