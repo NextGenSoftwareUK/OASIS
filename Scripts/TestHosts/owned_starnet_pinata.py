@@ -63,12 +63,12 @@ class OwnedStarnetPinata:
         result = set()
         for page in range(10):
             reply = self.api('/data/pinList?status=pinned&pageLimit=1000&includeCount=false&pageOffset=' + str(page * 1000))
-            rows = reply.get('rows')
+            rows = reply.get('rows') if isinstance(reply, dict) else None
             if not isinstance(rows, list):
                 raise RuntimeError('Pinata did not return the expected account pin inventory.')
             for row in rows:
-                cid = row.get('ipfs_pin_hash', '')
-                if not CID.fullmatch(cid) or cid in result:
+                cid = row.get('ipfs_pin_hash') if isinstance(row, dict) else None
+                if not isinstance(cid, str) or not CID.fullmatch(cid) or cid in result:
                     raise RuntimeError('Pinata did not return an unambiguous native CID inventory.')
                 result.add(cid)
             if len(rows) < 1000:

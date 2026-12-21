@@ -111,6 +111,26 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             fixture.run(['node', 'cli', 'start'], 900, public_config=True)
         self.assertEqual('Owned Hedera node startup failed (exit 1, permissions).', str(failure.exception))
 
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_partial_inventory_cannot_authorize_removal_or_prove_absence(self, sleep):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        first, second, unknown = ('Qm' + letter * 44 for letter in 'abc')
+        def row(cid):
+            return {'ipfs_pin_hash': cid}
+        fixture.api = Mock(side_effect=[
+            {'message': 'authenticated'}, {'rows': []},
+            {'rows': [row(unknown), None]}, {'rows': [row(first), row(second)]},
+            202, 200, None, {'rows': [row(None)]}, {'rows': []},
+        ])
+        fixture.contains_marker = Mock(side_effect={first: 'NFT', second: 'GeoNFT'}.__getitem__)
+        with fixture:
+            pass
+        self.assertEqual(fixture.contains_marker.call_count, 2)
+        self.assertEqual(fixture.api.call_count, 9)
+        self.assertTrue(fixture.proof()['bothMetadataTypes'])
+        self.assertEqual(fixture.remaining, 0)
+
     def test_pinata_gateway_preflight_stops_before_writes(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
                                      'OASIS_STARNET_PINATA_TEST_GATEWAY': 'https://fixture.mypinata.cloud'}):
