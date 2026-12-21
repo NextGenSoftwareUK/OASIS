@@ -78,8 +78,14 @@ class OwnedStarnetPinata:
             payload = response.read(2 * 1024 * 1024 + 1)
         if len(payload) > 2 * 1024 * 1024:
             raise RuntimeError('Pinata gateway content exceeded the bounded verification read.')
+        def unique_fields(pairs):
+            fields = dict(pairs)
+            if len(fields) != len(pairs):
+                raise RuntimeError('Pinata gateway returned ambiguous metadata.')
+            return fields
+
         try:
-            value = json.loads(payload)
+            value = json.loads(payload, object_pairs_hook=unique_fields)
         except (UnicodeDecodeError, json.JSONDecodeError):
             # A truncated response cannot establish that a candidate is foreign.
             raise RuntimeError('Pinata gateway did not return complete metadata.') from None
@@ -157,10 +163,12 @@ class OwnedStarnetPinata:
                 continue
             if not self.remaining:
                 break
-        if not inventory_ok or self.remaining != 0 or self.unverified:
+        if not inventory_ok or self.remaining != 0 or self.unverified or self.unpinned != len(owned):
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal. '
                                f'Inventory={inventory_ok}, pending={self.unverified}, matched={len(owned)}, '
                                f'unpinned={self.unpinned}, remaining={self.remaining}, gateway failures={failures}')
+        if len(owned) != len(set(owned.values())):
+            raise RuntimeError('Pinata returned multiple owned pins for one mint action. All owned pins removed.')
 
     def proof(self):
         return {'ownedUnpinned': self.unpinned, 'ownedRemaining': self.remaining, 'unverifiedCandidates': self.unverified,

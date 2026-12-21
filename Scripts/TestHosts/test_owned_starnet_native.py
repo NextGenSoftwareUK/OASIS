@@ -253,6 +253,24 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertFalse(fixture.proof()['bothMetadataTypes'])
 
     @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_ambiguous_title_is_never_deleted(self, sleep):
+        import io
+        import json
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        cid = 'Qm' + 'a' * 44
+        fixture.api = Mock(return_value={'message': 'authenticated'})
+        fixture.pinned = Mock(side_effect=[set()] + [{cid}] * 6)
+        owned = json.dumps({'title': 'Track 11 private NFT ' + fixture.title_ids['NFT'],
+                            'description': 'Owned STARNET mint verification ' + fixture.marker})
+        ambiguous = ('{"title":"another upload",' + owned[1:]).encode()
+        fixture.opener.open = Mock(side_effect=lambda *args, **kwargs: io.BytesIO(ambiguous))
+        with self.assertRaisesRegex(RuntimeError, 'pending=1, matched=0'), fixture:
+            pass
+        fixture.api.assert_called_once_with('/data/testAuthentication')
+        self.assertEqual(1, fixture.proof()['unverifiedCandidates'])
+
+    @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_requires_both_verified_metadata_types(self, sleep):
         import io
         import json
@@ -283,6 +301,21 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(3, fixture.api.call_count)
         for cid in (first, second):
             fixture.api.assert_any_call('/pinning/unpin/' + cid, method='DELETE')
+        self.assertEqual(0, fixture.remaining)
+
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_duplicate_metadata_fails_after_cleaning_every_owned_pin(self, sleep):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        cids = {'Qm' + letter * 44 for letter in 'abc'}
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200, 200, 202])
+        fixture.pinned = Mock(side_effect=[set(), cids, set()])
+        fixture.contains_marker = Mock(side_effect=['NFT', 'GeoNFT', 'NFT'])
+        with self.assertRaisesRegex(RuntimeError, 'multiple owned pins'), fixture:
+            pass
+        for cid in cids:
+            fixture.api.assert_any_call('/pinning/unpin/' + cid, method='DELETE')
+        self.assertEqual(3, fixture.unpinned)
         self.assertEqual(0, fixture.remaining)
 
     @patch('owned_starnet_pinata.time.sleep')
