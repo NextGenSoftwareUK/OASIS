@@ -9,7 +9,7 @@
     "@openzeppelin/contracts": "5.0.1",
     "@openzeppelin/contracts-upgradeable": "5.0.1",
     "ethers": "6.15.0",
-    "hardhat": "2.26.3",
+    "hardhat": "2.30.0",
     "solc": "0.8.26"
   }
 }
