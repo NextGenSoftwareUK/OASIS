@@ -35,17 +35,31 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                     request.SuppressVerificationEmail, callerIsWizard, request.Email,
                     Services.ProgrammaticVerificationPolicy.OperatorEnabled(_configuration));
 
-                var result = await AvatarManager.RegisterAsync(
-                    request.Title,
-                    request.FirstName,
-                    request.LastName,
-                    request.Email,
-                    request.Password,
-                    request.Username,
-                    avatarType,
-                    OASISType.OASISAPIgRPC,
-                    callerIsWizard: callerIsWizard,
-                    suppressVerificationEmail: suppressVerificationEmail);
+                // Any type other than User goes through Core's admin path with the authenticated caller, whose stored
+                // Wizard role Core checks again.
+                var result = avatarType == AvatarType.User
+                    ? await AvatarManager.RegisterAsync(
+                        request.Title,
+                        request.FirstName,
+                        request.LastName,
+                        request.Email,
+                        request.Password,
+                        request.Username,
+                        avatarType,
+                        OASISType.OASISAPIgRPC,
+                        callerIsWizard: callerIsWizard,
+                        suppressVerificationEmail: suppressVerificationEmail)
+                    : await AvatarManager.RegisterAvatarAsWizardAsync(
+                        Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()),
+                        request.Title,
+                        request.FirstName,
+                        request.LastName,
+                        request.Email,
+                        request.Password,
+                        request.Username,
+                        avatarType,
+                        OASISType.OASISAPIgRPC,
+                        suppressVerificationEmail: suppressVerificationEmail);
 
                 // The same reply as REST: the token is in the avatar's own verification_token only when the caller may have it.
                 var registered = Services.ProgrammaticVerificationPolicy.RegistrationReply(AvatarManager, result,

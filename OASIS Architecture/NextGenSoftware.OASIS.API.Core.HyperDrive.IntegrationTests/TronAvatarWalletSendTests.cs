@@ -262,7 +262,7 @@ public sealed class TronAvatarWalletSendTests
                     ProviderType=new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.TRONOASIS)};
                 mutateMintRequest=()=>{request.UnlockedByAvatarId=recipient;request.LockId=Guid.Empty;request.TokenAddress=owner;};
                 var response=selector=="escrow-manager-release"
-                    ?synchronous?wallets.UnlockToken(request):await wallets.UnlockTokenAsync(request)
+                    ?synchronous?wallets.UnlockToken(sender,request):await wallets.UnlockTokenAsync(sender,request)
                     :synchronous?tron.UnlockToken(request):await tron.UnlockTokenAsync(request);
                 Assert.False(response.IsError,response.Message);var native=Assert.IsType<TronIdBoundEscrowResponse>(response.Result);
                 Assert.Equal(depositId,native.LockId);Assert.Equal(native.TransactionResult,Assert.Single(native.NativeTransactions));

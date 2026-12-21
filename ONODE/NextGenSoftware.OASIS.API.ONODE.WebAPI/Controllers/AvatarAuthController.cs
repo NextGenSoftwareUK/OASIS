@@ -102,18 +102,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 model.SuppressVerificationEmail, callerIsWizard, model.Email,
                 Services.ProgrammaticVerificationPolicy.OperatorEnabled(_configuration));
 
-            var result = await AvatarManager.RegisterAsync(
-                model.Title,
-                model.FirstName,
-                model.LastName,
-                model.Email,
-                model.Password,
-                model.Username,
-                avatarType,
-                OASISType.OASISAPIREST,
-                callerIsWizard: callerIsWizard,
-                suppressVerificationEmail: suppressVerificationEmail
-            );
+            // Any type other than User goes through Core's admin path, which re-checks the caller's stored Wizard role.
+            var result = avatarType == AvatarType.User
+                ? await AvatarManager.RegisterAsync(
+                    model.Title,
+                    model.FirstName,
+                    model.LastName,
+                    model.Email,
+                    model.Password,
+                    model.Username,
+                    avatarType,
+                    OASISType.OASISAPIREST,
+                    callerIsWizard: callerIsWizard,
+                    suppressVerificationEmail: suppressVerificationEmail)
+                : await AvatarManager.RegisterAvatarAsWizardAsync(
+                    AvatarId,
+                    model.Title,
+                    model.FirstName,
+                    model.LastName,
+                    model.Email,
+                    model.Password,
+                    model.Username,
+                    avatarType,
+                    OASISType.OASISAPIREST,
+                    suppressVerificationEmail: suppressVerificationEmail);
 
             if (exposeDiagnostics)
                 result.InnerMessages.InsertRange(0, diagMessages);

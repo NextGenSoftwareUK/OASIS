@@ -88,7 +88,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request.BurntByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("burn");
-            return await WalletManager.BurnTokenAsync(request);
+            return await WalletManager.BurnTokenAsync(AvatarId, request);
         }
 
 
@@ -109,7 +109,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request.LockedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("lock");
-            return await WalletManager.LockTokenAsync(request);
+            return await WalletManager.LockTokenAsync(AvatarId, request);
         }
 
 
@@ -130,7 +130,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request.UnlockedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("unlock");
-            return await WalletManager.UnlockTokenAsync(request);
+            return await WalletManager.UnlockTokenAsync(AvatarId, request);
         }
 
 

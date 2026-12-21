@@ -26,23 +26,36 @@ GET /api/oland/{olandId}
 Authorization: Bearer YOUR_TOKEN
 ```
 
-### Create OLand
+### Create, update and delete OLand (Wizard only)
+
+OLAND parcels are platform catalogue records, so these three routes need a Wizard avatar on every surface (REST, GraphQL, gRPC and the MCP tools `web4_oland_save`, `web4_oland_update` and `web4_oland_delete`). The authenticated Wizard is always the acting avatar; an avatar id in the request is ignored.
+
 ```http
-POST /api/oland
-Authorization: Bearer YOUR_TOKEN
+POST /api/oland/save-oland
+Authorization: Bearer WIZARD_TOKEN
+Content-Type: application/json
+
+{ "price": 100, "discount": 0, "topSize": 1, "rightSize": 1, "unitOfMeasure": "m", "olandsCount": 1 }
 ```
 
-### Update OLand
+The body is an `Oland` object. Each save creates a new OLAND record with a new id.
+
 ```http
-PUT /api/oland/{olandId}
-Authorization: Bearer YOUR_TOKEN
+POST /api/oland/update-oland
+Authorization: Bearer WIZARD_TOKEN
+Content-Type: application/json
+
+{ "id": "EXISTING_OLAND_ID", "price": 120, "discount": 0, "topSize": 1, "rightSize": 1, "unitOfMeasure": "m", "olandsCount": 1 }
 ```
 
-### Delete OLand
+An update writes a new OLAND version with a new id and `previousId` set to the id you sent.
+
 ```http
-DELETE /api/oland/{olandId}
-Authorization: Bearer YOUR_TOKEN
+POST /api/oland/delete-oland/{olandId}
+Authorization: Bearer WIZARD_TOKEN
 ```
+
+Update and delete need an existing OLAND record: a missing id, or an id that is not an OLAND, returns `RecordNotFound`. Below these routes, the OLAND manager lets only the avatar that created the record, or an avatar whose stored role is Wizard, change it; anyone else gets `OWNERSHIP_FORBIDDEN`.
 
 ## OLand Operations
 

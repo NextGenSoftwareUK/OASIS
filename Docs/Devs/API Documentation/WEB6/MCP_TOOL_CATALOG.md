@@ -57,7 +57,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_avatar_load_detail_by_email` | WEB4: loads the detailed avatar profile by email address. |
 | `web4_avatar_load_detail_by_id` | WEB4: loads the detailed avatar profile (AvatarDetail) by GUID id. |
 | `web4_avatar_load_detail_by_username` | WEB4: loads the detailed avatar profile by username. |
-| `web4_avatar_register` | WEB4: registers a new OASIS avatar. |
+| `web4_avatar_register` | WEB4: registers a new OASIS avatar. Anyone can register a User avatar; only an authenticated Wizard can register a Wizard avatar. |
 | `web4_avatar_remove_karma` | WEB4: removes karma from an avatar. karmaType is KarmaTypeNegative (e.g. 'Hacking'), sourceType is KarmaSourceType. |
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
 | `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token issued by web4_avatar_forgot_password. |
@@ -115,7 +115,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_data_load` | WEB4: loads a custom value by key from the current avatar's data store. avatarId must match the authenticated avatar. |
 | `web4_data_load_all_holons` | WEB4 COSMIC ORM: loads every holon of a given type from the OASIS network. holonType defaults to 'All'. loadChildren and recursive control child loading. |
 | `web4_data_load_by_metadata` | WEB4: loads holons whose metadata contains the given key/value pair. holonType defaults to 'All'. Returns a list of matching holons. |
-| `web4_data_load_file` | WEB4: loads a file previously saved via web4_data_save_file. Returns file bytes as a Base64-encoded string in the result. Provide the holon GUID returned at save time. |
+| `web4_data_load_file` | WEB4: loads a file previously saved via web4_data_save_file. Returns file bytes as a Base64-encoded string in the result. Provide the holon GUID returned at save time. You can load your own files, public files and files shared with you. |
 | `web4_data_load_holons_for_parent` | WEB4 COSMIC ORM: loads all child holons of a given parent by its GUID id. holonType filters to a specific subtype. |
 | `web4_data_save` | WEB4: saves a custom key/value string to the current avatar's data store. avatarId must match the authenticated avatar. |
 | `web4_data_save_file` | WEB4: saves binary file data to OASIS storage and returns the holon GUID that identifies it. Provide the file bytes as a Base64-encoded string. |
@@ -141,7 +141,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_file_get_metadata` | WEB4: gets file metadata (without downloading the content) for a file by GUID id. |
 | `web4_file_update_metadata` | WEB4: updates metadata key-value pairs for a file. metadataJson is a JSON object with the new/updated metadata fields. |
 | `web4_file_upload` | WEB4: uploads a file for an avatar. avatarId is the GUID. fileName is the file name. fileDataBase64 is the file content as a Base64-encoded string. contentType is the MIME type (e.g. 'image/png'). metadataJson is an optional JSON object. |
-| `web4_geo_nft_delete` | WEB4: deletes a Web4 Geo-Spatial NFT (soft-delete by default). Set burnChildWeb3NFTs=true to also burn its on-chain tokens. |
+| `web4_geo_nft_delete` | WEB4: deletes a Web4 Geo-Spatial NFT you created (soft-delete by default). Set burnChildWeb3NFTs=true to also burn its on-chain tokens. Nothing is deleted or burnt unless you created the NFT (or are a Wizard). |
 | `web4_geo_nft_load` | WEB4: loads a Web4 Geo-Spatial NFT by id. |
 | `web4_geo_nft_load_all` | WEB4 NFT: loads all Geo-Spatial NFTs across the OASIS network (admin/server-side use). |
 | `web4_geo_nft_load_all_for_avatar` | WEB4: loads every Geo-Spatial NFT owned by/minted for an avatar. |
@@ -252,11 +252,11 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_nft_collect` | WEB4 NFT: marks an NFT as collected by an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, and optional collection metadata. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
 | `web4_nft_collection_create` | WEB4 NFT: creates a new Web4 NFT collection. collectionJson fields: Name, Description, OnChainProvider, OffChainProvider, and optional metadata. |
-| `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
+| `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection you created (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
 | `web4_nft_collection_load` | WEB4: loads a Web4 NFT collection by id, optionally pre-loading child NFT records. |
 | `web4_nft_collection_load_all_for_avatar` | WEB4: loads every Web4 NFT collection owned by an avatar. |
-| `web4_nft_collection_update` | WEB4 NFT: updates an existing Web4 NFT collection. updateJson fields: Id (GUID), Name, Description, and mutable metadata. |
-| `web4_nft_delete` | WEB4: deletes a Web4 NFT (soft-delete by default). Set burnChildWeb3NFTs=true to also burn its on-chain tokens. |
+| `web4_nft_collection_update` | WEB4 NFT: updates a Web4 NFT collection you created. updateJson fields: Id (GUID), Name, Description, and mutable metadata. |
+| `web4_nft_delete` | WEB4: deletes a Web4 NFT you created (soft-delete by default). Set burnChildWeb3NFTs=true to also burn its on-chain tokens. Nothing is deleted or burnt unless you created the NFT (or are a Wizard). |
 | `web4_nft_geo_collection_status` | WEB4 NFT: returns per-avatar visibility/respawn state for up to 500 Geo-NFT placements. idsJson is a JSON array of Geo-NFT GUID strings. |
 | `web4_nft_geo_update` | WEB4 NFT: updates a Geo-Spatial NFT placement's authored metadata/rules (restricted to its creator). updateRequestJson fields: Id, Title, Description, Lat, Long, and other mutable fields. |
 | `web4_nft_load` | WEB4: loads a Web4 NFT by its GUID id. |
@@ -273,13 +273,13 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_oidc_jwks` | WEB4 OIDC: returns the JSON Web Key Set (JWKS) used to verify OASIS-issued tokens. |
 | `web4_oidc_token` | WEB4 OIDC: exchanges an authorization code or refresh token for a JWT access token. grantType is 'authorization_code' (needs code, clientId, redirectUri) or 'refresh_token' (needs refreshToken). |
 | `web4_oidc_userinfo` | WEB4 OIDC: returns the UserInfo claims (sub, name, email, id, did, herzid, herzid_clearance) for the avatar the bearer token belongs to. |
-| `web4_oland_delete` | WEB4/OLand: deletes an OLand parcel by olandId on behalf of avatarId. |
+| `web4_oland_delete` | WEB4/OLand (Wizard only): deletes an OLand parcel by olandId. |
 | `web4_oland_get_price` | WEB4/OLand: gets the price for purchasing a given count of OLand parcels. couponCode is optional. |
 | `web4_oland_load` | WEB4/OLand: loads a single OLand parcel by its GUID olandId. |
 | `web4_oland_load_all` | WEB4/OLand: loads all OLand parcels in the OASIS. |
 | `web4_oland_purchase` | WEB4/OLand: purchases OLand parcel(s). requestJson is a PurchaseOlandRequest JSON (AvatarId, Count, Tiles, etc.). |
-| `web4_oland_save` | WEB4/OLand: creates or saves an OLand parcel. olandJson is an Oland JSON object. |
-| `web4_oland_update` | WEB4/OLand: updates an existing OLand parcel. olandJson is an Oland JSON object including Id. |
+| `web4_oland_save` | WEB4/OLand (Wizard only): creates or saves an OLand parcel. olandJson is an Oland JSON object. |
+| `web4_oland_update` | WEB4/OLand (Wizard only): updates an existing OLand parcel. olandJson is an Oland JSON object including Id. |
 | `web4_onet_broadcast_message` | WEB4/ONET: broadcasts a message to all connected P2P nodes. |
 | `web4_onet_connect_node` | WEB4/ONET: connects to a specific P2P node by nodeId and nodeAddress (host:port). |
 | `web4_onet_disconnect_node` | WEB4/ONET: disconnects from a specific P2P node. |
@@ -378,12 +378,12 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_wallet_load_by_username` | WEB4: loads all provider wallets for an avatar by username. Private keys are never decrypted or returned. |
 | `web4_wallet_load_provider_wallets` | WEB4: loads every provider wallet for an avatar, grouped by provider type. Set showOnlyDefault=true to return only the default wallet per provider. Never returns private keys or recovery phrases. |
 | `web4_wallet_set_default` | WEB4: sets the default wallet for an avatar by avatarId and walletId. Provide providerType name, e.g. 'EthereumOASIS'. |
-| `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider. requestJson must match BurnWeb4TokenRequest: { AvatarId, TokenId, Amount, ProviderType, etc. }. |
+| `web4_wallet_token_burn` | WEB4: burns (destroys) a token on the specified blockchain provider, signed by your own proven wallet. requestJson must match BurnWeb4TokenRequest: { BurntByAvatarId, Web3TokenId, TokenAddress, Amount, ProviderType, etc. }. BurntByAvatarId defaults to you; burning another avatar's tokens requires Wizard. |
 | `web4_wallet_token_import_by_email` | WEB4: imports a wallet for an avatar (by email) using a secret phrase. providerType defaults to 'Default'. |
 | `web4_wallet_token_import_by_id` | WEB4: imports a wallet for an avatar (by avatar ID) using a secret phrase. providerType defaults to 'Default'. |
 | `web4_wallet_token_import_by_username` | WEB4: imports a wallet for an avatar (by username) using a secret phrase. providerType defaults to 'Default'. |
-| `web4_wallet_token_lock` | WEB4: locks a token on the specified blockchain provider so it cannot be transferred. requestJson must match LockWeb4TokenRequest. |
-| `web4_wallet_token_unlock` | WEB4: unlocks a previously locked token on the specified blockchain provider. requestJson must match UnlockWeb4TokenRequest. |
+| `web4_wallet_token_lock` | WEB4: locks a token on the specified blockchain provider so it cannot be transferred. requestJson must match LockWeb4TokenRequest. LockedByAvatarId defaults to you; locking another avatar's tokens requires Wizard. |
+| `web4_wallet_token_unlock` | WEB4: unlocks a previously locked token on the specified blockchain provider. requestJson must match UnlockWeb4TokenRequest. UnlockedByAvatarId defaults to you; unlocking for another avatar requires Wizard. |
 
 ## WEB5 commands (97)
 
@@ -503,8 +503,8 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web6_fahrn_evolve_agent_skill` | WEB6 SkillOpt: triggers one SkillOpt epoch for a FAHRN agent and task category — proposes bounded textual edits to the skill document, validates on held-out problems, and accepts only improvements. Returns the updated skill document. |
 | `web6_fahrn_get_agent_skill` | WEB6 SkillOpt: returns the current best_skill.md document for a FAHRN agent and task category — the evolved natural-language procedure that guides the agent's reasoning, produced by the SkillOpt self-improvement loop (Microsoft Research arXiv:2605.23904, +23.5% avg improvement). |
 | `web6_fahrn_get_agents` | WEB6 FAHRN: lists every reasoning agent currently registered, with live composite scoring metadata. |
-| `web6_fahrn_register_agent` | WEB6 FAHRN: registers a new reasoning agent with the Fractal Adaptive Holonic Reasoning Network. |
-| `web6_fahrn_seed_openserv_agents` | WEB6 FAHRN: seeds FAHRN with one reasoning agent per model in the OpenServ SERV catalog (skips any AgentName already registered), so the network can immediately score/route/braid across every OpenServ-reachable model (OpenAI, Anthropic, Google, xAI, Qwen, DeepSeek) behind a single SERV_API_KEY. Safe to call repeatedly. |
+| `web6_fahrn_register_agent` | WEB6 FAHRN (Wizard only): registers a new reasoning agent with the Fractal Adaptive Holonic Reasoning Network. Scores are clamped to 0-1. |
+| `web6_fahrn_seed_openserv_agents` | WEB6 FAHRN (Wizard only): seeds FAHRN with one reasoning agent per model in the OpenServ SERV catalog (skips any AgentName already registered), so the network can immediately score/route/braid across every OpenServ-reachable model (OpenAI, Anthropic, Google, xAI, Qwen, DeepSeek) behind a single SERV_API_KEY. Safe to call repeatedly. |
 | `web6_fahrn_solve` | WEB6 FAHRN hero endpoint: takes a natural-language problem and runs the full pipeline — auto-classify task type, inject avatar context (Web4+Web5), look up Holonic BRAID graph, dispatch to the reasoning network (Serial/Parallel/Decomposed/Debate/Voting), EMA-update agent scores, record session memory — returning the answer, reasoning trace, Mermaid plan, and full telemetry in one call. |
 | `web6_generate_image` | WEB6: generates an image via StabilityAI or OpenAI (gpt-image-1). |
 | `web6_get_avatar_context` | WEB6: assembles and returns a rich context block for an OASIS avatar — karma, karma level, active quests, world memberships — assembled from Web4 and Web5 in parallel. Use this to ground AI prompts in the avatar's real OASIS state. |

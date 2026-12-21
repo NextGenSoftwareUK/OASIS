@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Net;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
@@ -127,7 +126,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
-        /// <summary>Loads chunk <c>Index</c> (zero-based) of a chunked file. Access is checked on the file itself.</summary>
+        /// <summary>
+        /// Loads chunk <c>Index</c> (zero-based) of a chunked file. The caller must be able to read the file, and only a
+        /// chunk saved by the file's creator is returned (Core's LoadFileChunkAsync enforces both).
+        /// </summary>
         [Authorize]
         [HttpPost("load-file-chunk")]
         public async Task<OASISHttpResponseMessage<byte[]>> LoadFileChunk(LoadFileChunkRequest request)
@@ -151,7 +153,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (request.Index < 0 || request.Index >= manifest.ChunkIds.Count)
                     return TestDataHelper.CreateErrorResponse<byte[]>("Chunk index is out of range.", null, HttpStatusCode.BadRequest);
 
-                var chunk = await HolonManager.LoadFileAsync(manifest.ChunkIds[request.Index], AvatarId);
+                var chunk = await HolonManager.LoadFileChunkAsync(request.Id, manifest.ChunkIds[request.Index], AvatarId);
                 return HttpResponseHelper.FormatResponse(chunk, HttpStatusCode.OK, request.ShowDetailedSettings);
             }
             finally
@@ -162,13 +164,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         /// Deletes a file. For a chunked file a hard delete also removes its chunks; a soft delete keeps them so the
-        /// file can be restored. Ownership and revision checks are those of delete-holon.
+        /// file can be restored. Ownership and revision checks are those of delete-holon. Only chunks saved by the file's
+        /// creator are removed: a file's chunk list can name any record.
         /// </summary>
         [Authorize]
         [HttpPost("delete-chunked-file")]
         public async Task<OASISHttpResponseMessage<IHolon>> DeleteChunkedFile(DeleteHolonRequest request)
         {
             ChunkedFileManifest manifest = null;
+            Guid fileCreator = Guid.Empty;
             if (!request.SoftDelete)
             {
                 var denied = await CheckFileReadAccessAsync<IHolon>(request.Id);
@@ -177,6 +181,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var file = await HolonManager.LoadFileAsync(request.Id, AvatarId);
                 if (!file.IsError && file.Result != null)
                     manifest = ChunkedFileManifest.TryParse(file.Result);
+                if (manifest != null)
+                    fileCreator = (await HolonManager.LoadHolonAsync(request.Id))?.Result?.CreatedByAvatarId ?? Guid.Empty;
             }
 
             var deleted = await DeleteHolon(request);
@@ -186,7 +192,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var leftover = 0;
             foreach (var chunkId in manifest.ChunkIds)
             {
-                var chunk = await HolonManager.DeleteHolonAsync(chunkId, AvatarId, false);
+                var chunk = await HolonManager.DeleteFileChunkAsync(chunkId, fileCreator, AvatarId);
                 if (chunk == null || chunk.IsError) leftover++;
             }
             if (leftover > 0)
@@ -213,7 +219,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Rebuilds a chunked file in memory so older clients calling load-file still get the whole file.
         /// Returns the original result untouched when the bytes are not a manifest.
         /// </summary>
-        private async Task<OASISResult<byte[]>> ExpandChunkedFileAsync(OASISResult<byte[]> file)
+        private async Task<OASISResult<byte[]>> ExpandChunkedFileAsync(Guid fileId, OASISResult<byte[]> file)
         {
             if (file == null || file.IsError || file.Result == null)
                 return file;
@@ -222,16 +228,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (manifest == null)
                 return file;
 
-            using var assembled = new MemoryStream(checked((int)Math.Min(manifest.TotalSize, int.MaxValue)));
-            foreach (var chunkId in manifest.ChunkIds)
-            {
-                var chunk = await HolonManager.LoadFileAsync(chunkId, AvatarId);
-                if (chunk.IsError || chunk.Result == null)
-                    return new OASISResult<byte[]> { IsError = true, Message = $"Chunk {chunkId} could not be loaded: {chunk.Message}" };
-                assembled.Write(chunk.Result, 0, chunk.Result.Length);
-            }
+            // Core checks that the caller may read the file and that every chunk was saved by the file's creator.
+            var joined = await HolonManager.LoadFileChunksAsync(fileId, manifest.ChunkIds, AvatarId);
+            if (joined.IsError || joined.Result == null)
+                return new OASISResult<byte[]> { IsError = true, ErrorCode = joined.ErrorCode, Message = $"The file's chunks could not be loaded: {joined.Message}" };
 
-            var bytes = assembled.ToArray();
+            var bytes = joined.Result;
             if (!string.IsNullOrEmpty(manifest.Sha256) &&
                 !string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), manifest.Sha256, StringComparison.OrdinalIgnoreCase))
                 return new OASISResult<byte[]> { IsError = true, Message = "The reassembled file failed its checksum." };

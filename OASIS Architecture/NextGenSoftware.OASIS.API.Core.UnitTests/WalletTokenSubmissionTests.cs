@@ -51,7 +51,7 @@ public sealed class WalletTokenSubmissionTests
         var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA(); dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
         var providers = new ProviderManager(null, dna); Assert.True(providers.RegisterProvider(provider.Object));
         var manager = new WalletManager(null, dna, providers);
-        var actual = asynchronous ? await manager.UnlockTokenAsync(request) : manager.UnlockToken(request);
+        var actual = asynchronous ? await manager.UnlockTokenAsync(request.UnlockedByAvatarId, request) : manager.UnlockToken(request.UnlockedByAvatarId, request);
         Assert.Equal(1, count);
         Assert.NotNull(submitted);
         Assert.Equal(request.UnlockedByAvatarId, submitted.UnlockedByAvatarId);
@@ -95,7 +95,7 @@ public sealed class WalletTokenSubmissionTests
         var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA(); dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
         var providers = new ProviderManager(null, dna); Assert.True(providers.RegisterProvider(provider.Object));
         var manager = new WalletManager(null, dna, providers);
-        var actual = asynchronous ? await manager.LockTokenAsync(request) : manager.LockToken(request);
+        var actual = asynchronous ? await manager.LockTokenAsync(request.LockedByAvatarId, request) : manager.LockToken(request.LockedByAvatarId, request);
         Assert.NotNull(submitted);
         Assert.Equal(request.LockedByAvatarId, submitted.LockedByAvatarId);
         Assert.Equal(request.FromWalletAddress, submitted.FromWalletAddress);
