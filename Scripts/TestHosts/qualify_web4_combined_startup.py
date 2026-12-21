@@ -78,6 +78,9 @@ def configuration(root, mongo, marker, profile='full', *, starnet=False):
         if key.startswith('Auto') and isinstance(storage[key], str): storage[key] = 'MongoDBOASIS'
     storage['OASISProviderBootType'] = 'Warm'
     if starnet:
+        # NFTManager appends /data/load-file/{id}. Resolve that URL on this
+        # job's private network, never against the public WEB4 host.
+        oasis['OASISAPIURL'] = 'http://starnet-web4:8080/api'
         # The same dev DNA database name on a disposable, labelled Mongo engine.
         storage['MongoDBOASIS']['ConnectionString'] = mongo
         # Independent browser sessions, API verification and receipt reads share
@@ -8259,6 +8262,7 @@ console.log(JSON.stringify({
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
+                *(['--network-alias', 'starnet-web4'] if starnet_root else []),
                 '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*nostr_mount,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:

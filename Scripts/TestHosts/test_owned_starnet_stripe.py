@@ -96,6 +96,9 @@ class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
         expected_database = dna['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
         with patch.dict(os.environ, self.environment(self.test_key, json.dumps(self.test_prices))):
             env = configuration(root, 'mongodb://127.0.0.1:27017', 'owned_fixture', starnet=True)
+        metadata_base = json.loads(env['OASIS_DNA_JSON'])['OASIS']['OASISAPIURL']
+        self.assertEqual('http://starnet-web4:8080/api', metadata_base)
+        self.assertLessEqual(len((metadata_base + '/data/load-file/' + str(uuid4())).encode()), 100)
         self.assertEqual(expected_database, env['SUBSCRIPTION_MONGODB_DATABASE'])
         self.assertEqual(expected_database, env['SUBSCRIPTION_OUTBOX_DATABASE'])
         self.assertEqual(expected_database,
