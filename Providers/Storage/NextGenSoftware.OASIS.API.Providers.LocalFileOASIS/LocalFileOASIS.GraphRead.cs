@@ -55,6 +55,8 @@ public partial class LocalFileOASIS
             OASISErrorHandling.HandleError(ref result,"Local holon selector is ambiguous.",new StorageIdentityAmbiguousException());return result;
         }
         result.Result=matches.SingleOrDefault();result.IsLoaded=result.Result!=null;result.LoadedCount=result.IsLoaded?1:0;
+        // A selector that matches nothing is an explicit absence, which callers must be able to tell apart from an outage.
+        if(result.Result==null){result.ErrorCode=OASISResultErrorCodes.RecordNotFound;OASISErrorHandling.HandleError(ref result,"No local holon matches the selector.");}
         return result;
     }
 

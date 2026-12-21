@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using MySqlConnector;
@@ -14,6 +15,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 
 public sealed class PlanetScaleQuerySource : PlanetScaleOASIS, ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation
 {
+    private const int MaximumDocumentBytes = 1024 * 1024;
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly BoundedPublicKeyValueQuery query;
     private readonly Guid probeId;
 
@@ -34,22 +37,35 @@ public sealed class PlanetScaleQuerySource : PlanetScaleOASIS, ICosmicQueryStora
             await using var connection = new MySqlConnection(connectionString);
             await connection.OpenAsync(cancellationToken);
             await using var command = new MySqlCommand("""
-                SELECT id, data_json FROM oasis_holons
+                SELECT id, CASE WHEN OCTET_LENGTH(data_json) <= @maximumBytes THEN data_json END
+                FROM oasis_holons
                 WHERE id = @id AND is_deleted = 0 LIMIT 2
                 """, connection);
             var key = id.ToString("D");
             command.Parameters.AddWithValue("@id", key);
+            command.Parameters.AddWithValue("@maximumBytes", MaximumDocumentBytes);
             await using var rows = await command.ExecuteReaderAsync(cancellationToken);
             if (!await rows.ReadAsync(cancellationToken)) return null!;
-            if (!string.Equals(rows.GetString(0), key, StringComparison.Ordinal) || rows.IsDBNull(1)
-                || rows.GetChars(1, 0, null, 0, 0) > 1024 * 1024)
-                throw new InvalidDataException("PlanetScale returned an invalid teaching record.");
-            var json = rows.GetString(1);
+            var nativeKey = rows.GetValue(0);
+            if (nativeKey is Guid nativeId ? nativeId != id : !string.Equals(ReadText(nativeKey), key, StringComparison.Ordinal))
+                throw new InvalidDataException("PlanetScale returned an unexpected teaching record.");
+            var json = ReadText(rows.GetValue(1));
             if (await rows.ReadAsync(cancellationToken))
                 throw new InvalidDataException("PlanetScale returned duplicate teaching records.");
             return json;
         }
     }
+
+    // Vitess can return textual projections with the binary column flag set.
+    private static string ReadText(object value) => value switch
+    {
+        string text when StrictUtf8.GetByteCount(text) <= MaximumDocumentBytes => text,
+        byte[] bytes when bytes.Length <= MaximumDocumentBytes => StrictUtf8.GetString(bytes),
+        _ => throw new InvalidDataException("PlanetScale returned an invalid teaching record.")
+    };
+
+    public bool AdmitsPublicIdentityLookup<T>(CosmicQuery<T> plan) where T : IHolon =>
+        query.AdmitsPublicIdentityLookup(plan);
 
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PlanetScaleOASIS;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;

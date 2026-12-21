@@ -17,6 +17,42 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
 
 public partial class ClickHouseOASIS : ICosmicQueryStorageProvider
 {
+    public static ClickHouseOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId)
+        : ClickHouseOASIS("Host=clickhouse;Port=8123;Database=oasis;Username=oasis_reader;Password=" + password),
+            ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                await foreach (var record in ReadNativeCqlAsync(new[] { probeId }, cancellationToken))
+                {
+                    if (!record.IsDeleted && record.Id == probeId.ToString("D"))
+                    {
+                        IsProviderActivated = true;
+                        return new(true);
+                    }
+                }
+                throw new InvalidOperationException("The owned ClickHouse probe record could not be read.");
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned ClickHouse source could not be activated."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ClickHouseOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ClickHouseCqlCompiler.Capabilities;
 

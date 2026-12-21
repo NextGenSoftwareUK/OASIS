@@ -15,7 +15,7 @@ public sealed class Web3MutationReconciliationException : Exception, INativeMuta
     public string OriginalTransactionId {get;}
     public TransactionReceipt ObservedReceipt {get;}
     public Web3MutationReconciliationException(string hash,TransactionReceipt receipt,Exception cause)
-        :base("EVM mutation did not complete successfully; inspect retained outcome before replay.",cause)
+        :base("EVM mutation did not complete successfully; inspect retained outcome before replay."+(cause==null ? string.Empty : " Cause: "+cause.GetType().Name+": "+cause.Message),cause)
     {OriginalTransactionId=hash ?? string.Empty;ObservedReceipt=receipt;}
 }
 

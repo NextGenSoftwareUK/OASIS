@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLIDOASIS
     {
         private readonly HttpClient _httpClient;
         private readonly string _podServerUrl;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private bool _disposed;
         public bool IsVersionControlEnabled { get; set; }
 

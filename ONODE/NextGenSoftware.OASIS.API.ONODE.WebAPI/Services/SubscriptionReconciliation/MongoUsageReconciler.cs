@@ -135,7 +135,7 @@ public sealed class MongoUsageReconciler
                     {
                         string operationId = operation["OperationId"].AsString;
                         if (operation["Status"].AsString == "expired") continue; // No execution was claimed; exposure was released by WEB4.
-                        if (operation["Status"].AsString != "settled")
+                        if (operation["Status"].AsString is not ("settled" or "platform-settled"))
                         {
                             providerComplete = false;
                             result.UnsettledOperations++;

@@ -4,7 +4,6 @@ import { Box, Card, CardContent, CardHeader, Chip, Grid, Typography } from '@mui
 const providers: Record<string, { name: string; description: string }[]> = {
   'AI / Decentralised AI': [
     { name: 'Bittensor', description: 'Decentralised ML network' },
-    { name: 'Galadriel', description: 'On-chain AI L1' },
     { name: 'Ritual', description: 'Decentralised AI infrastructure' },
   ],
   'Blockchain / L1 / L2 / Cross-chain': [
@@ -148,7 +147,6 @@ const providers: Record<string, { name: string; description: string }[]> = {
     { name: 'Tenderly', description: 'Smart contract dev & simulation' },
     { name: 'ThreeFold', description: 'Decentralised cloud grid' },
     { name: 'Waku', description: 'Decentralised P2P messaging' },
-    { name: 'Zapper', description: 'DeFi portfolio tracker' },
   ],
   'Other / Infrastructure': [
     { name: 'Dapr', description: 'Distributed application runtime' },
@@ -267,7 +265,7 @@ export default function Providers() {
           <Chip label={`${total} providers`} color="primary" size="medium" />
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          The OASIS inventory lists 238 tracked provider projects across storage and other capabilities. HyperDrive compatibility and live backend verification vary by provider.
+          The OASIS inventory lists 236 tracked provider projects across storage and other capabilities. HyperDrive compatibility and live backend verification vary by provider.
         </Typography>
       </Grid>
       {Object.entries(providers).map(([group, items]) => (

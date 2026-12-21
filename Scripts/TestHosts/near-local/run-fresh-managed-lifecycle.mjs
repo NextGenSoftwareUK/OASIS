@@ -41,7 +41,7 @@ try {
       if ($LASTEXITCODE -ne 0) { throw "Native NEAR integration build failed." }
       npm ci --prefix "$directory/bin/Debug/net10.0/NearSdkBridge" --no-audit --no-fund
       if ($LASTEXITCODE -ne 0) { throw "Locked NEAR SDK installation failed." }
-      dotnet test $project --no-build --filter "FullyQualifiedName~${suite}" /p:NearDirectProviderOnly=true /p:NearRoutingTests=${routing} /m:2 /nr:false /p:UseSharedCompilation=false --results-directory $env:OASIS_NEAR_LIFECYCLE_REPORT_ROOT --logger "trx;LogFileName=near-native.trx" --logger "console;verbosity=normal"
+      dotnet test $project --no-build --filter "FullyQualifiedName~${suite}" /p:NearDirectProviderOnly=true /p:NearRoutingTests=${routing} /m:2 /nr:false /p:UseSharedCompilation=false --results-directory $env:OASIS_NEAR_LIFECYCLE_REPORT_ROOT --logger "trx;LogFileName=near-native.trx" --logger "console;verbosity=detailed"
       if ($LASTEXITCODE -ne 0) { throw "Native NEAR storage verification failed." }
       [xml]$trx = Get-Content -LiteralPath (Join-Path $env:OASIS_NEAR_LIFECYCLE_REPORT_ROOT 'near-native.trx')
       if ($trx.TestRun.ResultSummary.Counters.passed -ne '${expectedTests}' -or $trx.TestRun.ResultSummary.Counters.total -ne '${expectedTests}') { throw 'All selected NEAR native cases must pass.' }

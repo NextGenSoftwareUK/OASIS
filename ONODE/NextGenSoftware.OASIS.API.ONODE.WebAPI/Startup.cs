@@ -40,6 +40,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
         internal static void ConfigureMvcFilters(Microsoft.AspNetCore.Mvc.MvcOptions options)
             => options.Filters.Add(new Filters.NodeRoutingAuthorizationFilter());
 
+        /// <summary>The JSON the REST API writes. Tests use this too, so they check exactly what clients receive.</summary>
+        internal static void ConfigureApiJson(System.Text.Json.JsonSerializerOptions options)
+        {
+            options.IgnoreNullValues = true;
+            options.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+            options.Converters.Add(new ISTARNETDNAJsonConverter());
+            options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
+            Helpers.HolonJsonContracts.Configure(options);
+            NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(options);
+            Helpers.AvatarSecretJsonContracts.Configure(options);
+        }
+
         internal const string SessionCookieOrigin = "https://web4.oasisomniverse.one";
 
         internal static CorsPolicyBuilder ConfigureSessionCookieCorsPolicy(CorsPolicyBuilder policy)
@@ -139,16 +151,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 x.Filters.Add(new Filters.TestDataResponseFilter());
                 ConfigureMvcFilters(x);
             })
-                .AddJsonOptions(x =>
-                {
-                    x.JsonSerializerOptions.IgnoreNullValues = true;
-                    x.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-                    x.JsonSerializerOptions.Converters.Add(new ISTARNETDNAJsonConverter());
-                    x.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
-                    Helpers.HolonJsonContracts.Configure(x.JsonSerializerOptions);
-                    NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(x.JsonSerializerOptions);
-                    Helpers.AvatarSecretJsonContracts.Configure(x.JsonSerializerOptions);
-                });
+                .AddJsonOptions(x => ConfigureApiJson(x.JsonSerializerOptions));
             services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
             services.AddSwaggerGen(c =>
             {
@@ -337,7 +340,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>DuneAnalyticsOASIS</b> - Dune Analytics On-Chain SQL Query Provider (SQL-queryable blockchain data → Holons).</li>
 <li><b>ReservoirOASIS</b> - Reservoir NFT Data and Trading API Provider (unified NFT liquidity and data → Holons).</li>
 <li><b>BlockscoutOASIS</b> - Blockscout Open-Source Block Explorer API Provider (transparent on-chain data → Holons).</li>
-<li><b>ZapperOASIS</b> - Zapper DeFi Portfolio and Position Data Provider (cross-chain DeFi positions → Holons).</li>
 <li><b>OpenZeppelinDefenderOASIS</b> - OpenZeppelin Defender Smart Contract Security Provider (automated monitoring and response → Holons).</li>
 <li><b>GelatoNetworkOASIS</b> - Gelato Network Smart Contract Automation Provider (cron, webhooks, off-chain triggers → Holons).</li>
 <li><b>ChainlinkFunctionsOASIS</b> - Chainlink Functions Serverless On-Chain Compute Provider (call any API from smart contracts → Holons).</li>
@@ -345,7 +347,6 @@ You will note that every request below has a corresponding overload that also ta
 <li><b>DecentralandOASIS</b> - Decentraland Metaverse World Integration Provider (virtual land, wearables, scenes → Holons).</li>
 <li><b>TheSandboxOASIS</b> - The Sandbox Metaverse and Voxel Gaming Provider (LAND, ASSETS, game experiences → Holons).</li>
 <li><b>BittensorOASIS</b> - Bittensor Decentralised ML Network Provider (permissionless AI model marketplace → Holons).</li>
-<li><b>GaladrielOASIS</b> - Galadriel On-Chain AI Smart Contract Provider (LLM inference directly on-chain → Holons).</li>
 <li><b>RitualOASIS</b> - Ritual AI Coprocessor Provider (verifiable AI inference for any blockchain → Holons).</li>
 
 </ul>
@@ -452,6 +453,18 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 var offlineGrantIssuer = new Services.HyperDriveOfflineSessionGrantIssuer(offlineGrantSettings);
                 services.AddSingleton<Services.IHyperDriveOfflineSessionGrantIssuer>(offlineGrantIssuer);
             }
+            var pushSettings = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.MessagingPush ?? new NextGenSoftware.OASIS.API.DNA.MessagingPushSettings();
+            // An enabled deployment builds the sender now, so unusable VAPID keys fail startup instead of the first push.
+            Services.Messaging.IWebPushSender pushSender = pushSettings.Enabled
+                ? new Services.Messaging.WebPushLibrarySender(pushSettings) : new Services.Messaging.DisabledWebPushSender();
+            Services.Messaging.MessagingPushService.Current = new Services.Messaging.MessagingPushService(pushSettings,
+                new Services.Messaging.HolonPushSubscriptionStore(() => NextGenSoftware.OASIS.API.Core.Managers.HolonManager.Instance), pushSender);
+            // COSMIC X07: shared, certificate-protected federation cursor key ring (all hosts mount one key volume).
+            var cursorHost = Services.Cql.CqlFederationKeyRing.HostFromEnvironment();
+            if (cursorHost.IsError)
+                throw new System.InvalidOperationException($"{cursorHost.ErrorCode}: {cursorHost.Message}", cursorHost.Exception);
+            if (cursorHost.Result != null)
+                services.AddSingleton(cursorHost.Result);
             services.AddSingleton<Services.HyperDrive.HyperDriveHostedProviderAccessor>();
             services.AddHostedService<Services.HyperDrive.OASISInitializationHostedService>();
             // Registered on every WEB4, but it does nothing unless that node's DNA has OASIS.Sandbox.Enabled (see SandboxCleanupHostedService).
@@ -536,6 +549,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.AddSingleton<Services.Subscription.ISubscriptionPlanPriceReader, Services.Subscription.StripeSubscriptionPlanPriceReader>();
             services.AddSingleton<Services.Subscription.SubscriptionPlanCatalogue>();
             services.AddSingleton<Services.Subscription.ISubscriptionBillingPortal, Services.Subscription.StripeSubscriptionBillingPortal>();
+            services.AddSingleton<Services.Subscription.IPlatformExposureStore>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IPaidOverageStatementStore>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IPaidOverageGateway, Services.Subscription.StripePaidOverageGateway>();
             services.AddSingleton<Services.Subscription.PaidOverageBillingService>();
@@ -546,7 +560,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             // SQL-like and free-text CQL (api/data/query-cql/sql and /ask).
             services.AddSingleton<Services.Cql.CqlTextCompiler>();
-            services.AddHttpClient(Services.Cql.CqlTextMiddleware.Web6Client, client => client.Timeout = TimeSpan.FromSeconds(30))
+            services.AddHttpClient(Services.Cql.CqlTextMiddleware.Web6Client, client => client.Timeout = TimeSpan.FromSeconds(90))
                 .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
             // What owners shared with a caller (and their groups) is part of every CQL query, per OASIS.Cql in the DNA.
             Services.Cql.CqlV1Compiler.SharedReads = new Services.Cql.DnaCqlSharedReads();
@@ -573,6 +587,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_ELROND_PUBLIC_SOURCE_JSON"] is string elrondPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.ElrondOASIS.ElrondPublicAccountMetadataSource.FromJson(elrondPublicSource)));
+            if (Configuration["CQL_QUICKNODE_PUBLIC_SOURCE_JSON"] is string quickNodePublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    Services.Cql.QuickNodePublicAccountMetadataSource.FromJson(quickNodePublicSource)));
+            if (Configuration["CQL_GELATO_RELAY_PUBLIC_SOURCE_JSON"] is string gelatoRelayPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    Services.Cql.GelatoRelayPublicContractMetadataSource.FromJson(gelatoRelayPublicSource)));
             if (Configuration["CQL_SUI_PUBLIC_SOURCE_JSON"] is string suiPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.SuiOASIS.SuiPublicObjectMetadataSource.FromJson(suiPublicSource)));
@@ -724,6 +744,18 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             if (Configuration["CQL_STORY_PUBLIC_SOURCE_JSON"] is string storyPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS.StoryPublicAccountMetadataSource.FromJson(storyPublicSource)));
+            if (Configuration["CQL_GITCOIN_PASSPORT_PUBLIC_SOURCE_JSON"] is string passportPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS.GitcoinPassportPublicContractMetadataSource.FromJson(passportPublicSource)));
+            if (Configuration["CQL_LIT_CHIPOTLE_PUBLIC_SOURCE_JSON"] is string litPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.LitProtocolOASIS.LitChipotlePublicContractMetadataSource.FromJson(litPublicSource)));
+            if (Configuration["CQL_LENS_V2_PUBLIC_SOURCE_JSON"] is string lensV2PublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.LensV2OASIS.LensV2PublicContractMetadataSource.FromJson(lensV2PublicSource)));
+            if (Configuration["CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON"] is string ssoPublicSource)
+                services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
+                    NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS.ZkSyncSsoPublicContractSource.FromJson(ssoPublicSource)));
             if (Configuration["CQL_LENS_PUBLIC_SOURCE_JSON"] is string lensPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
                     NextGenSoftware.OASIS.API.Providers.LensOASIS.LensPublicAccountMetadataSource.FromJson(lensPublicSource)));
@@ -796,7 +828,10 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             Services.Cql.CqlReviewedNetworkReadSourceRegistration.AddReviewedNetworkReadSources(services, Configuration,
                 NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Enabled);
             Services.Cql.CqlPouchDbReadSourceRegistration.AddPouchDbReadSource(services, Configuration);
-            Services.Cql.CqlSupabaseReadSourceRegistration.AddSupabaseReadSource(services, Configuration);
+            Services.Cql.CqlSupabaseReadSourceRegistration.AddSupabaseReadSource(services, Configuration,
+                NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Enabled);
+            Services.Cql.CqlConvexReadSourceRegistration.AddConvexReadSource(services, Configuration,
+                NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Enabled);
             Services.Cql.CqlPlanetScaleReadSourceRegistration.AddPlanetScaleReadSource(services, Configuration);
             Services.Cql.CqlCouchDbReadSourceRegistration.AddCouchDbReadSource(services, Configuration);
             Services.Cql.CqlInfluxDbReadSourceRegistration.AddInfluxDbReadSource(services, Configuration);
@@ -1005,6 +1040,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             if (env.IsDevelopment())
                 app.UseDeveloperExceptionPage();
+            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.SecurityHeadersMiddleware>();
             app.UseStaticFiles();
             // app.UseMvcWithDefaultRoute();
 
@@ -1036,6 +1072,14 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             app.UseMiddleware<RequestTimingMiddleware>();
             app.UseRateLimiter();
+
+            // Any request may read or write HoloOASIS, by name or through failover. If its on-demand conductor is running it must not stop part-way through one.
+            // This neither starts it nor counts as use.
+            app.Use(async (context, next) =>
+            {
+                using var holo = context.WebSockets.IsWebSocketRequest ? null : Services.Cql.HoloOasisOnDemand.Current?.TryHold();
+                await next();
+            });
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
             // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.

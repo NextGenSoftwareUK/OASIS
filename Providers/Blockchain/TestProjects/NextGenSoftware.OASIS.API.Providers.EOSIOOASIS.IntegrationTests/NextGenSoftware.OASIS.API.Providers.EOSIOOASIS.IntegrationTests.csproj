@@ -25,4 +25,8 @@
     <Compile Include="../../../Shared/TestSupport/NativePriorityRouting.cs" Link="TestSupport/NativePriorityRouting.cs" Condition="'$(AntelopeRoutingTests)' == 'true'" />
     <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(AntelopeRoutingTests)' == 'true'" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/HyperDriveFeatureConformance.cs" Link="TestSupport/HyperDriveFeatureConformance.cs" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.csproj" Condition="'$(AntelopeRoutingTests)' != 'true'" />
+  </ItemGroup>
 </Project>

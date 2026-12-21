@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS
         private readonly string _network;
         private readonly string _privateKey;
         private readonly decimal? _paymentFeeRateSatPerVByte;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private WalletManager _walletManager;
 
         private Network SigningNetwork => _network.ToLowerInvariant() switch

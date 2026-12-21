@@ -7,6 +7,7 @@ const MAX_VALUE = 1024 * 1024;
 const MAX_KEYS = 100000;
 let database;
 let table;
+let readOnly = false;
 
 function fail(code) {
   const error = new Error(code);
@@ -24,6 +25,81 @@ async function schema() {
       fields.some(field => field.type.typeId !== arrow.Type.Utf8 || field.nullable))
     fail('LANCE_KV_SCHEMA_MISMATCH');
 }
+const MAX_APPLICATION_ROWS = 5000;
+const RECORD_TABLE = 'oasis_records_v2';
+
+async function ensureRecordTable() {
+  if (table) return;
+  const model = new arrow.Schema([
+    new arrow.Field('key', new arrow.Utf8(), false),
+    new arrow.Field('value', new arrow.Utf8(), false),
+  ]);
+  table = await database.createEmptyTable(RECORD_TABLE, model, { mode: 'create', existOk: true });
+  await schema();
+}
+
+function isApplicationTable(name) {
+  return typeof name === 'string' && name.length > 0 && name.length <= 128 &&
+    !name.toLowerCase().startsWith('oasis_');
+}
+
+function hasNativeId(fields) {
+  return fields.some(field => field.name === 'id' && field.type.typeId === arrow.Type.Utf8);
+}
+
+async function discoverApplicationTables() {
+  const sources = [];
+  for (const name of (await database.tableNames()).filter(isApplicationTable).sort()) {
+    const source = await database.openTable(name);
+    try {
+      if (hasNativeId((await source.schema()).fields)) sources.push(name);
+    } finally {
+      source.close();
+    }
+  }
+  return sources;
+}
+
+function jsonValue(value) {
+  if (value == null || typeof value === 'boolean' || typeof value === 'string') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : String(value);
+  if (typeof value === 'bigint')
+    return value >= BigInt(Number.MIN_SAFE_INTEGER) && value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : String(value);
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value) || ArrayBuffer.isView(value)) return Array.from(value, jsonValue);
+  if (typeof value.toArray === 'function') return Array.from(value.toArray(), jsonValue);
+  if (typeof value.toJSON === 'function') return jsonValue(value.toJSON());
+  return Object.fromEntries(Object.entries(value).map(([name, field]) => [name, jsonValue(field)]));
+}
+
+async function readApplicationPage(args) {
+  if (!isApplicationTable(args.name) || !Number.isSafeInteger(args.size) || args.size < 1 || args.size > 1000)
+    fail('LANCE_APPLICATION_SOURCE_INVALID');
+  const after = args.after == null ? null : key(args.after);
+  const source = await database.openTable(args.name);
+  try {
+    const fields = (await source.schema()).fields;
+    if (!hasNativeId(fields)) fail('LANCE_APPLICATION_ID_REQUIRED');
+    const rows = await source.query().limit(MAX_APPLICATION_ROWS + 1).toArray();
+    if (rows.length > MAX_APPLICATION_ROWS) fail('LANCE_APPLICATION_SCAN_BUDGET');
+
+    const keys = new Set();
+    for (const row of rows) {
+      if (key(row.id).trim().length === 0 || keys.has(row.id)) fail('LANCE_APPLICATION_ID_INVALID');
+      keys.add(row.id);
+    }
+    const ordered = rows.filter(row => after === null || row.id > after)
+      .sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+    const page = ordered.slice(0, args.size).map(row => ({
+      id: row.id,
+      fields: Object.fromEntries(fields.map(field => [field.name, jsonValue(row[field.name])])),
+    }));
+    return { records: page, next: ordered.length > page.length ? page.at(-1).id : null };
+  } finally {
+    source.close();
+  }
+}
+
 async function invoke(operation, args) {
   if (operation === 'init') {
     if (database) fail('LANCE_SESSION_ALREADY_INITIALIZED');
@@ -32,16 +108,18 @@ async function invoke(operation, args) {
       fail('LANCE_EXPLICIT_DIRECTORY_REQUIRED');
     const sdk = await import('@lancedb/lancedb');
     database = await sdk.connect(args.directory, { readConsistencyInterval: 0 });
-    const model = new arrow.Schema([
-      new arrow.Field('key', new arrow.Utf8(), false),
-      new arrow.Field('value', new arrow.Utf8(), false),
-    ]);
-    // Explicit idempotent creation of our table only. Existing rows/tables are never replaced.
-    table = await database.createEmptyTable(args.table, model, { mode: 'create', existOk: true });
-    await schema();
-    return { engine: '@lancedb/lancedb', schema: ['key', 'value'], version: await table.version() };
+    readOnly = args.readOnly === true;
+    if (readOnly) {
+      table = await database.openTable(RECORD_TABLE);
+      await schema();
+    }
+    return { engine: '@lancedb/lancedb' };
   }
-  if (!database || !table) fail('LANCE_SESSION_NOT_INITIALIZED');
+  if (!database) fail('LANCE_SESSION_NOT_INITIALIZED');
+  if (readOnly && operation !== 'verify' && operation !== 'get') fail('LANCE_READ_ONLY_QUERY_SOURCE');
+  if (operation === 'nativeSources') return discoverApplicationTables();
+  if (operation === 'nativePage') return readApplicationPage(args);
+  await ensureRecordTable();
   if (operation === 'verify') {
     await schema();
     const version = await table.version();
@@ -97,7 +175,13 @@ try {
       result = { id: request.id, ok: true, result: value };
       if (Buffer.byteLength(JSON.stringify(result)) > 8 * 1024 * 1024) fail('LANCE_RESPONSE_BUDGET');
     } catch (error) {
-      const candidate = error?.code ?? error?.name ?? 'LanceError';
+      let candidate = error?.code ?? error?.name ?? 'LanceError';
+      if ((readOnly || request?.args?.readOnly === true) && !error?.code) {
+        const message = typeof error?.message === 'string' ? error.message : '';
+        if (/permission denied|access denied/i.test(message)) candidate = 'LANCE_READ_ONLY_PERMISSION';
+        else if (/read.only file system/i.test(message)) candidate = 'LANCE_READ_ONLY_FILESYSTEM';
+        else if (/no such file|table not found|does not exist/i.test(message)) candidate = 'LANCE_READ_ONLY_DATASET_MISSING';
+      }
       const errorType = /^[A-Za-z0-9_]+$/.test(candidate) ? candidate : 'LanceError';
       result = { id: request?.id ?? 0, ok: false, errorType };
     }

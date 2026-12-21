@@ -56,7 +56,9 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
 
         private async Task<JsonElement> CommandAsync(CancellationToken ct, params string[] command)
         {
-            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8, "application/json");
+            using var content = new StringContent(JsonSerializer.Serialize(command), Encoding.UTF8);
+            // Redis REST servers match the media type exactly; JSON takes no charset parameter.
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
             using var response = await _http.PostAsync(string.Empty, content, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
             using var doc = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);

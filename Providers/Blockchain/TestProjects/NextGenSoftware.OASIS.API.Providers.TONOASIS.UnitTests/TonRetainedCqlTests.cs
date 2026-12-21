@@ -11,11 +11,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TONOASIS.UnitTests;
 [DoNotParallelize]
 public class TonRetainedCqlTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task RetainedPrivateSourceRunsNativeQueriesWithoutReseeding()
     {
         if (Environment.GetEnvironmentVariable("OASIS_TON_CQL_MODE") != "owned-local-tvm-demo")
-            Assert.Inconclusive("Explicit retained local TVM runner required.");
+            Assert.Fail("Explicit retained local TVM runner required. Set the opt-in and run the NativeEngineFixture category.");
         using var ownership = new FileStream(Path.Combine(TonRetainedDemoSource.State, "demo-source.lock"),
             FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var key = PersistedPrivateKeyValueBackend.ResolveEnvironmentKey("OASIS_TON_CQL_STORAGE_KEY");

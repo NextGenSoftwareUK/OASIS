@@ -63,7 +63,9 @@ public class EnsPublicResolutionReaderTests
         }
         var workspace = Environment.GetEnvironmentVariable("COSMIC_ENS_WORKSPACE")
             ?? throw new InvalidOperationException("Explicit worktree required.");
-        Assert.AreEqual(Path.GetFullPath("C:/Source/OASIS-cosmic"), Path.GetFullPath(workspace));
+        // Any OASIS checkout (local worktree or CI), but it must be a real repository root, never an arbitrary folder.
+        Assert.IsTrue(File.Exists(Path.Combine(workspace, "Providers", "Blockchain", "NextGenSoftware.OASIS.API.Providers.EthereumOASIS",
+            "NextGenSoftware.OASIS.API.Providers.EthereumOASIS.csproj")), "COSMIC_ENS_WORKSPACE must be the OASIS repository root.");
         var state = Path.Combine(workspace, "LocalState/COSMIC/EnsPublicQualificationCurrent");
         var evidence = Path.Combine(workspace, "TestResults/EnsPublicSourceCurrent");
         Directory.CreateDirectory(state);

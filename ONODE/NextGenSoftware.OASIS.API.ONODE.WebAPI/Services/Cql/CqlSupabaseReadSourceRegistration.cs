@@ -16,14 +16,18 @@ public static class CqlSupabaseReadSourceRegistration
 {
     private const string ClientKey = "cql-supabase-source";
 
-    public static void AddSupabaseReadSource(this IServiceCollection services, IConfiguration configuration)
+    public static void AddSupabaseReadSource(this IServiceCollection services, IConfiguration configuration,
+        bool sandboxEnabled = false)
     {
         const string prefix = "CQL_SUPABASE_QUERY_";
         var endpoint = configuration[prefix + "ORIGIN"];
         var key = configuration[prefix + "GATEWAY_KEY"];
         var reader = configuration[prefix + "READER_TOKEN"];
         var probe = configuration[prefix + "PROBE_ID"];
-        if (endpoint == null && key == null && reader == null && probe == null) return;
+        var owned = configuration["CQL_SUPABASE_OWNED_DATA_PLANE"];
+        if (endpoint == null && key == null && reader == null && probe == null && owned == null) return;
+        if (owned != null && (!sandboxEnabled || owned != "true" || endpoint != "https://supabase-owned:8443/"))
+            throw new InvalidOperationException("The owned Supabase data plane requires sandbox mode and the fixed HTTPS fixture origin.");
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var origin) || origin.Scheme != Uri.UriSchemeHttps ||
             origin.IsLoopback || origin.AbsolutePath != "/" || origin.UserInfo.Length != 0 ||
             origin.Query.Length != 0 || origin.Fragment.Length != 0)
@@ -33,7 +37,8 @@ public static class CqlSupabaseReadSourceRegistration
             throw new InvalidOperationException("Supabase CQL requires a public gateway key, restricted reader JWT and existing probe.");
 
         services.AddKeyedSingleton<HttpClient>(ClientKey, (_, _) => new HttpClient(
-            new ExactReadHandler(origin, NativeConnectionGuard.CreateGuardedHttpHandler())));
+            new ExactReadHandler(origin, owned == null ? NativeConnectionGuard.CreateGuardedHttpHandler() :
+                new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false })));
         services.AddSingleton<CqlReadSourceProfile>(provider => new CqlReadSourceProfile(new SupabaseQuerySource(
             origin.AbsoluteUri, key, reader, provider.GetRequiredKeyedService<HttpClient>(ClientKey), id)));
     }

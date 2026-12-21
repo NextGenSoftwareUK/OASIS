@@ -224,5 +224,11 @@ internal sealed class SqliteCqlReadBudget : IDisposable
 }
 internal sealed class SqliteCqlDeadlineException : Exception
 { internal SqliteCqlDeadlineException():base("SQLite CQL exceeded its native query deadline."){} }
+/// <summary>The caller's native transaction cannot give one serializable snapshot.</summary>
+internal sealed class SqliteCqlConsistencyException : InvalidOperationException
+{
+    public SqliteCqlConsistencyException(string message) : base(message) { }
+}
+
 internal sealed class SqliteCqlResourceException : Exception
 { internal SqliteCqlResourceException(string message):base(message){} }

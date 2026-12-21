@@ -19,6 +19,32 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS;
 /// ordering and paging before any record is materialized.</summary>
 public partial class ArcadeDBOASIS : ICosmicQueryStorageProvider
 {
+    public static ArcadeDBOASIS ForOwnedSandboxQueries(string password)
+        => new OwnedSandboxReadSource(password);
+
+    private sealed class OwnedSandboxReadSource(string password) :
+        ArcadeDBOASIS("http://arcadedb:2480", "oasis_reader", password), ICosmicReadOnlyQueryActivation, IDisposable
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                await ((ArcadeDBOASIS)this).QueryRowsAsync("SELECT oasisId FROM Holon LIMIT 1", new(), cancellationToken);
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false) { IsError = true, ErrorCount = 1, Exception = error,
+                    ErrorCode = error is OperationCanceledException ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned ArcadeDB query source could not be activated." };
+            }
+        }
+
+        public void Dispose() => ((ArcadeDBOASIS)this)._http.Dispose();
+    }
+
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ArcadeDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => ArcadeDbCqlCompiler.Capabilities;
 

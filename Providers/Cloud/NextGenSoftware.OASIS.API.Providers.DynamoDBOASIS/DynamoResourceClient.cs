@@ -86,13 +86,25 @@ internal sealed class DynamoResourceCapture(Func<string> provider, string region
             case ScanRequest value: operation = "Scan"; value.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES; tables = new[] { value.TableName }; break;
             case UpdateItemRequest value: operation = "UpdateItem"; value.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES; tables = new[] { value.TableName }; break;
             case DeleteItemRequest value: operation = "DeleteItem"; value.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES; tables = new[] { value.TableName }; break;
+            case BatchGetItemRequest value:
+                operation = "BatchGetItem";
+                value.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES;
+                tables = value.RequestItems.Keys.ToArray();
+                break;
+            case ExecuteStatementRequest value when value.Statement is not null &&
+                (value.Statement.StartsWith("SELECT id FROM \"OasisHolons\" WHERE ", StringComparison.Ordinal) ||
+                 value.Statement.StartsWith("SELECT * FROM \"OasisHolons\" WHERE ", StringComparison.Ordinal)):
+                operation = "ExecuteStatement";
+                value.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES;
+                tables = new[] { "OasisHolons" };
+                break;
             case TransactWriteItemsRequest value:
                 operation = "TransactWriteItems";
                 value.ReturnConsumedCapacity = ReturnConsumedCapacity.INDEXES;
                 tables = value.TransactItems.Select(item => item.Put?.TableName ?? item.Update?.TableName ?? item.Delete?.TableName ?? item.ConditionCheck?.TableName).ToArray(); break;
             default: return null; // Describe/Create control-plane requests do not expose capacity.
         }
-        return scope == null ? null : new Invocation(scope, provider(), region, tables, request is TransactWriteItemsRequest, operation);
+        return scope == null ? null : new Invocation(scope, provider(), region, tables, operation);
     }
 
     internal sealed class Invocation
@@ -100,21 +112,28 @@ internal sealed class DynamoResourceCapture(Func<string> provider, string region
         private readonly Scope scope;
         private readonly string provider, region;
         private readonly string[] tables;
-        private readonly bool transaction;
         private readonly string operation;
-        internal Invocation(Scope scope, string provider, string region, string[] tables, bool transaction, string operation)
-        { this.scope = scope; this.provider = provider; this.region = region; this.tables = tables; this.transaction = transaction; this.operation = operation; }
+        internal Invocation(Scope scope, string provider, string region, string[] tables, string operation)
+        { this.scope = scope; this.provider = provider; this.region = region; this.tables = tables; this.operation = operation; }
         internal async Task ObserveAsync(AmazonWebServiceResponse response, Exception failure)
         {
             scope.RequireActive();
             var nativeId = response?.ResponseMetadata?.RequestId ?? (failure as AmazonServiceException)?.RequestId;
             IReadOnlyList<NativeResourceUsageObservation> rows;
-            if (transaction) rows = DynamoCapacityUsage.CaptureTransaction(provider, scope.RequestId, nativeId, region, tables,
-                (response as TransactWriteItemsResponse)?.ConsumedCapacity, DateTime.UtcNow);
+            if (operation == "TransactWriteItems" || operation == "BatchGetItem")
+            {
+                var capacities = response switch
+                {
+                    TransactWriteItemsResponse transaction => transaction.ConsumedCapacity,
+                    BatchGetItemResponse batch => batch.ConsumedCapacity,
+                    _ => null
+                };
+                rows = DynamoCapacityUsage.CaptureTableEntries(provider, scope.RequestId, nativeId, region, tables, capacities, DateTime.UtcNow);
+            }
             else
             {
                 var capacity = response switch { GetItemResponse value => value.ConsumedCapacity, PutItemResponse value => value.ConsumedCapacity, ScanResponse value => value.ConsumedCapacity,
-                    UpdateItemResponse value => value.ConsumedCapacity, DeleteItemResponse value => value.ConsumedCapacity, _ => null };
+                    UpdateItemResponse value => value.ConsumedCapacity, DeleteItemResponse value => value.ConsumedCapacity, ExecuteStatementResponse value => value.ConsumedCapacity, _ => null };
                 rows = DynamoCapacityUsage.Capture(provider, scope.RequestId, nativeId, region, tables[0], capacity, DateTime.UtcNow);
             }
             await scope.Observer(operation, rows).ConfigureAwait(false);

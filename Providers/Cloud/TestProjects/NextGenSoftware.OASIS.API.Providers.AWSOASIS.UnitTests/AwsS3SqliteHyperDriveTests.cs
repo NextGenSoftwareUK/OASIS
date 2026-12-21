@@ -134,8 +134,7 @@ public sealed class AwsS3SqliteHyperDriveTests
                         Assert.IsFalse(deleted.IsError, deleted.Message);
                     }
                 }
-                var after = await client.ListObjectsV2Async(new ListObjectsV2Request { BucketName = bucket, MaxKeys = 1 });
-                Assert.AreEqual(0, after.S3Objects.Count, "The native bucket must be empty after exact cleanup.");
+                await S3FixtureCleanup.AssertNothingLiveThenEmptyAsync(client, bucket);
             }
             finally
             {

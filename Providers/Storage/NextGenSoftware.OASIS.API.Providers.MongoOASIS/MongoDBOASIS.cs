@@ -25,7 +25,8 @@ using Holon = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.Holon;
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
 {
     public partial class MongoDBOASIS : OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider,
-        IOASISSuperStar, IHostedHyperDriveProvider
+        IOASISSuperStar, IHostedHyperDriveProvider,
+        NextGenSoftware.OASIS.API.Core.Helpers.IOASISAvatarNameStore
     {
     }
 }

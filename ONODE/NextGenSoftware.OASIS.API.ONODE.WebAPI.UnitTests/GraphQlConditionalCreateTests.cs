@@ -8,10 +8,8 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
-[CollectionDefinition("GraphQL boot configuration", DisableParallelization = true)]
-public class GraphQlBootConfigurationCollection { }
 
-[Collection("GraphQL boot configuration")]
+[Collection("COSMIC hosted global state")]
 public class GraphQlConditionalCreateTests
 {
     [Theory]

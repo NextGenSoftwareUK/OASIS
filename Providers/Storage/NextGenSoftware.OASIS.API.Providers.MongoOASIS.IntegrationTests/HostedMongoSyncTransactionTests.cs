@@ -629,6 +629,50 @@ public sealed class HostedMongoSyncTransactionTests
     }
 
     [Fact]
+    public async Task AvatarRecordsRemovedFromTheStoreLeaveTheirPublishedHistoryReadableAndCaptureHealthy()
+    {
+        string connectionString = RequiredConnectionString();
+        string databaseName = NewDatabaseName("avatar_removed");
+        var ownerId = Guid.NewGuid();
+        var client = new MongoClient(connectionString);
+        var database = client.GetDatabase(databaseName);
+        try
+        {
+            var avatars = database.GetCollection<NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.Avatar>("Avatar");
+            var details = database.GetCollection<NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.AvatarDetail>("AvatarDetail");
+            await avatars.InsertOneAsync(new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.Avatar
+            {
+                Id = ObjectId.GenerateNewId().ToString(), HolonId = ownerId, VersionId = Guid.NewGuid(), Username = "removed-owner",
+                CreatedDate = DateTime.UtcNow, ModifiedDate = DateTime.UtcNow
+            });
+            await details.InsertOneAsync(new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.AvatarDetail
+            {
+                Id = ObjectId.GenerateNewId().ToString(), HolonId = ownerId, VersionId = Guid.NewGuid(), Username = "removed-owner",
+                CreatedDate = DateTime.UtcNow, ModifiedDate = DateTime.UtcNow
+            });
+            var provider = new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(connectionString, databaseName);
+            Assert.False((await provider.BackfillDomainStateAsync(10, default)).IsError);
+            var before = await provider.ReadChangesAsync(ownerId, Guid.NewGuid(), null, Guid.Empty, 0, 100, default);
+            Assert.False(before.IsError, before.Message);
+            var published = before.Result.Changes.Count;
+            Assert.True(published >= 2);
+
+            // A cleanup that removes the records directly, as the duplicate system account cleanup did.
+            await avatars.DeleteManyAsync(x => x.HolonId == ownerId);
+            await details.DeleteManyAsync(x => x.HolonId == ownerId);
+
+            var again = await provider.BackfillDomainStateAsync(10, default);
+            Assert.False(again.IsError, again.Message);
+            var capture = await provider.CaptureNextDomainChangesAsync(10, TimeSpan.FromSeconds(1), default);
+            Assert.False(capture.IsError, capture.Message);
+            var after = await provider.ReadChangesAsync(ownerId, Guid.NewGuid(), null, Guid.Empty, 0, 100, default);
+            Assert.False(after.IsError, after.Message);
+            Assert.True(after.Result.Changes.Count >= published, "published history must stay readable");
+        }
+        finally { await client.DropDatabaseAsync(databaseName); }
+    }
+
+    [Fact]
     public async Task AvatarBackfillPublishesOnlyPrivateWhitelistedEdgeProjections()
     {
         string connectionString = RequiredConnectionString();

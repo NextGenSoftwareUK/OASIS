@@ -35,7 +35,7 @@ public class NearPreparedActionTests
     public async Task InvalidAuthorityBudgetAndIntentRejectBeforeSdkOrPersistence(string mode)
     {
         var provider=new NEAROASIS("http://127.0.0.1:1","fixture","fixture","contract.near","sender.near","unused");
-        typeof(NEAROASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,mode!="inactive");
+        typeof(NEAROASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,mode!="inactive");
         var store=DispatchProxy.Create<IUsageOutboxStore,Owner>();var owner=(Owner)(object)store;
         var policy=new UsageEndpointPolicy{MaximumNativeFeeCostUsd=mode=="budget"?0.01m:null};
         var result=await provider.ExecutePreparedNativeActionAsync(new NearNativeAction(mode=="action"?"deleteAccount":"transfer","receiver.near","1"),
@@ -53,7 +53,7 @@ public class NearPreparedActionTests
             Environment.SetEnvironmentVariable(names[0],Path.Combine(AppContext.BaseDirectory,"Fixtures","prepared-action.mjs"));
             Environment.SetEnvironmentVariable(names[1],mode);
             var provider=new NEAROASIS("http://127.0.0.1:1","fixture","fixture","contract.near","sender.near","controlled-key");
-            typeof(NEAROASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+            typeof(NEAROASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
             var store=DispatchProxy.Create<IUsageOutboxStore,Owner>();var owner=(Owner)(object)store;owner.Fail=mode=="owner-failure";
             var handle=Handle(store);
             var request=new NearNativeAction("functionCall","contract.near","0","put","100000000000000",Convert.ToBase64String(Encoding.UTF8.GetBytes("{\"value\":9223372036854775807}")));
@@ -81,7 +81,7 @@ public class NearPreparedActionTests
             Environment.SetEnvironmentVariable(names[0],Path.Combine(AppContext.BaseDirectory,"Fixtures","prepared-action.mjs"));
             Environment.SetEnvironmentVariable(names[1],mode);
             var provider=new NEAROASIS("http://127.0.0.1:1","fixture","fixture","contract.near","sender.near","controlled-key");
-            typeof(NEAROASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+            typeof(NEAROASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
             var sdk=typeof(NEAROASIS).GetField("_sdk",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(provider)!;
             var store=DispatchProxy.Create<IUsageOutboxStore,Owner>();var owner=(Owner)(object)store;owner.Fail=mode=="owner-failure";
             var handle=Handle(store);var args=operation=="transfer"?(object)new{receiverId="receiver.near",amountYocto="1",accountId="sender.near"}:
@@ -107,7 +107,7 @@ public class NearPreparedActionTests
     public async Task NestedExplicitExecutionCannotReplaceOrdinaryOwner()
     {
         var provider=new NEAROASIS("http://127.0.0.1:1","fixture","fixture","contract.near","sender.near","unused");
-        typeof(NEAROASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+        typeof(NEAROASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
         var store=DispatchProxy.Create<IUsageOutboxStore,Owner>();var owner=(Owner)(object)store;var handle=Handle(store);
         var result=await provider.ExecutePreparedStorageAsync(()=>provider.ExecutePreparedNativeActionAsync(new NearNativeAction("transfer","receiver.near","1"),
             handle,"replace-owner","sender.near"),handle,"owned-original","sender.near");

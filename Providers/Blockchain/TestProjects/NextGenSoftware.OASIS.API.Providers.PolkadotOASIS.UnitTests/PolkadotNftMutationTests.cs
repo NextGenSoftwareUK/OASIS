@@ -288,7 +288,7 @@ public class PolkadotNftMutationTests
     }
 
     private static void Activate(PolkadotOASIS provider) {
-        typeof(PolkadotOASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+        typeof(PolkadotOASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
         typeof(PolkadotOASIS).GetProperty("ReportedGenesisHash")!.SetValue(provider,"0x"+new string('a',64));
     }
     private sealed class Provider():PolkadotOASIS("http://127.0.0.1:1","fixture","fixture",Recipient,null,new PolkadotNftConfiguration(Code,Sender))

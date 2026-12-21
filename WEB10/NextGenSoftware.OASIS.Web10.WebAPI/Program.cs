@@ -90,6 +90,24 @@ if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB10", storageUsagePolicy);
 
 var app = builder.Build();
+
+// Baseline security headers (2026-12-04 security audit: the hosted APIs sent none). Same set as WEB4's SecurityHeadersMiddleware; HSTS always sent because TLS ends at Railway and browsers ignore it over plain HTTP.
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var h = context.Response.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["X-Frame-Options"] = "DENY";
+        h["Referrer-Policy"] = "no-referrer";
+        h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        if (!h.ContainsKey("Content-Security-Policy") && !context.Request.Path.StartsWithSegments("/swagger"))
+            h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+        return Task.CompletedTask;
+    });
+    await next();
+});
 // First: a request wakes an idle host before anything else handles it.
 NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
 
@@ -120,8 +138,14 @@ app.MapGet("/", () => Results.Redirect("/swagger"));
 // "/health" is already exempt from the API key middleware; no billing policy applies.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow }));
 
-if(builder.Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null){
-    var admittedBoot=await OASISBootLoader.BootOASISForAdmittedStorageAsync(OASISBootLoader.OASISDNAPath??System.IO.Path.Combine(AppContext.BaseDirectory,"OASIS_DNA.json"));
-    if(admittedBoot.IsError||!admittedBoot.Result)throw new InvalidOperationException(admittedBoot.Message);
-}
+// Initialize the configured avatar-login authorities on ordinary hosts as WEB9 does.
+var dnaPath = OASISBootLoader.OASISDNAPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");
+var preparedStorage = builder.Configuration["PREPARED_STORAGE_ADMISSION_JSON"] != null;
+var bootResult = preparedStorage
+    ? await OASISBootLoader.BootOASISForAdmittedStorageAsync(dnaPath)
+    : await OASISBootLoader.BootOASISAsync(dnaPath);
+if (preparedStorage && (bootResult.IsError || !bootResult.Result))
+    throw new InvalidOperationException(bootResult.Message);
+if (bootResult.IsError)
+    NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError($"Warning: WEB10 OASIS boot failed: {bootResult.Message}");
 app.Run();

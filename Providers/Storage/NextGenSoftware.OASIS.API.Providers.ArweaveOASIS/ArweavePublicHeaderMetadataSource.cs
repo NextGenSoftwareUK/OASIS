@@ -140,6 +140,7 @@ public sealed class ArweavePublicHeaderMetadataSource : KeyValueStorageProviderB
         => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = error };
 
     public const string PublicEndpoint = "https://arweave.net/";
+    private const string ArIoPublicEndpoint = "https://ar-io.dev/";
     public const string Network = "arweave.N.1";
     // This profile deliberately supports the documented historical wire era only.
     public const ulong MinimumHeight = 269510;
@@ -205,7 +206,7 @@ public sealed class ArweavePublicHeaderMetadataSource : KeyValueStorageProviderB
         public HeadersBackend(HttpClient client, Uri rpc, IEnumerable<string> addresses, Guid owner, bool ownsClient)
         {
             ArgumentNullException.ThrowIfNull(client);
-            if (rpc == null || rpc.AbsoluteUri != PublicEndpoint ||
+            if (rpc == null || (rpc.AbsoluteUri != PublicEndpoint && rpc.AbsoluteUri != ArIoPublicEndpoint) ||
                 !string.IsNullOrEmpty(rpc.UserInfo) || !string.IsNullOrEmpty(rpc.Query) || !string.IsNullOrEmpty(rpc.Fragment) ||
                 client.DefaultRequestHeaders.Authorization != null || owner == Guid.Empty)
                 throw new ArgumentException("Explicit anonymous HTTPS Arweave source required.");

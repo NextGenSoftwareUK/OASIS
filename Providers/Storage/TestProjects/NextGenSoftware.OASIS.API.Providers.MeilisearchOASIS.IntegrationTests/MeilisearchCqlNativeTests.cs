@@ -102,7 +102,15 @@ public class MeilisearchCqlNativeTests
             using var schema = await Get("/indexes/oasis_holons");
             rows.Insert(0, "native-index|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(schema.RootElement.GetRawText()))));
             using var tasks = await Get("/tasks?limit=20");
-            Assert.AreEqual(7, tasks.RootElement.GetProperty("total").GetInt32(), "Three index tasks and four document tasks, no replay.");
+            // Activation creates three indexes and, since the identity-filter contract (4c3d1016), one
+            // filterable-attributes settings task per index that lacks them; seeding adds four document tasks.
+            // Snapshot equality across the restart proves nothing is replayed.
+            var types = tasks.RootElement.GetProperty("results").EnumerateArray()
+                .GroupBy(task => task.GetProperty("type").GetString()!).ToDictionary(group => group.Key, group => group.Count());
+            Assert.AreEqual(3, types.GetValueOrDefault("indexCreation"), "Three index creation tasks.");
+            Assert.AreEqual(4, types.GetValueOrDefault("documentAdditionOrUpdate") + types.GetValueOrDefault("documentDeletion"), "Four document tasks, no replay.");
+            Assert.IsTrue(types.GetValueOrDefault("settingsUpdate") <= 3, "At most one identity-filter settings task per index.");
+            Assert.AreEqual(0, types.Keys.Except(new[] { "indexCreation", "documentAdditionOrUpdate", "documentDeletion", "settingsUpdate" }).Count(), "No other task types.");
             foreach (var task in tasks.RootElement.GetProperty("results").EnumerateArray())
             {
                 Assert.AreEqual("succeeded", task.GetProperty("status").GetString());

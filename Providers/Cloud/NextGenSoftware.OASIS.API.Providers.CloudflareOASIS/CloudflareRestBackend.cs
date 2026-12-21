@@ -52,7 +52,7 @@ internal sealed class CloudflareRestBackend : IKeyValueBackend
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
         return request;
     }
-    private async Task<JsonDocument> EnvelopeAsync(HttpRequestMessage request, CancellationToken token)
+    private async Task<JsonDocument> EnvelopeAsync(HttpRequestMessage request, CancellationToken token, int? maximumResponseBytes = null)
     {
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
@@ -61,7 +61,9 @@ internal sealed class CloudflareRestBackend : IKeyValueBackend
                 throw new CloudflareCommandRejectedException("Cloudflare rejected the command (HTTP " + (int)response.StatusCode + ").");
             throw new HttpRequestException("Cloudflare did not return an authoritative HTTP200 acknowledgement.", null, response.StatusCode);
         }
-        var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false));
+        var document = JsonDocument.Parse(maximumResponseBytes.HasValue
+            ? await ReadBoundedAsync(response.Content, maximumResponseBytes.Value, token).ConfigureAwait(false)
+            : await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false));
         try
         {
             var root = document.RootElement; RequireObject(root);
@@ -137,36 +139,78 @@ internal sealed class CloudflareRestBackend : IKeyValueBackend
         var keys = new HashSet<string>(StringComparer.Ordinal);
         do
         {
-            using var request = Request(HttpMethod.Get, "/keys?limit=1000&prefix=" + Uri.EscapeDataString(prefix)
-                + (cursor == null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)));
-            using var document = await EnvelopeAsync(request, token).ConfigureAwait(false);
-            var root = document.RootElement;
-            if (!root.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException("Cloudflare key listing omitted its result array.");
-            foreach (var item in result.EnumerateArray())
-            {
-                RequireObject(item);
-                if (!item.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String || !name.GetString()!.StartsWith(prefix, StringComparison.Ordinal))
-                    throw new InvalidDataException("Cloudflare key listing contains an out-of-scope or malformed name.");
-                keys.Add(name.GetString()!);
-            }
-            cursor = null;
-            if (root.TryGetProperty("result_info", out var info))
-            {
-                RequireObject(info);
-                if (info.TryGetProperty("count", out var count) && (count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out var number) || number != result.GetArrayLength()))
-                    throw new InvalidDataException("Cloudflare page count contradicts its keys.");
-                if (info.TryGetProperty("cursor", out var next))
-                {
-                    if (next.ValueKind != JsonValueKind.String) throw new InvalidDataException("Cloudflare cursor must be an opaque string.");
-                    if (next.GetString()!.Length != 0) cursor = next.GetString();
-                }
-            }
-            // REST completion is absence of a continuation cursor, NOT an empty page.
-            if (cursor != null && !cursors.Add(cursor)) throw new InvalidDataException("Cloudflare continuation cursor repeated.");
+            var page = await ReadKeyPageAsync(prefix, cursor, 1000, token).ConfigureAwait(false);
+            keys.UnionWith(page.Keys);
+            cursor = page.Cursor;
+            if (cursor != null && !cursors.Add(cursor))
+                throw new InvalidDataException("Cloudflare continuation cursor repeated.");
         } while (cursor != null);
         return keys.OrderBy(key => key, StringComparer.Ordinal).ToArray();
     }
+
+    internal async Task<(IReadOnlyList<string> Keys, string? Cursor)> ReadKeyPageAsync(string prefix,
+        string? cursor, int limit, CancellationToken token, int? maximumResponseBytes = null)
+    {
+        using var request = Request(HttpMethod.Get, "/keys?limit=" + limit.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + "&prefix=" + Uri.EscapeDataString(prefix) + (cursor == null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)));
+        using var document = await EnvelopeAsync(request, token, maximumResponseBytes).ConfigureAwait(false);
+        var root = document.RootElement;
+        if (!root.TryGetProperty("result", out var result) || result.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("Cloudflare key listing omitted its result array.");
+        var keys = new List<string>();
+        foreach (var item in result.EnumerateArray())
+        {
+            RequireObject(item);
+            if (!item.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String ||
+                !name.GetString()!.StartsWith(prefix, StringComparison.Ordinal))
+                throw new InvalidDataException("Cloudflare key listing contains an out-of-scope or malformed name.");
+            keys.Add(name.GetString()!);
+        }
+        cursor = null;
+        if (root.TryGetProperty("result_info", out var info))
+        {
+            RequireObject(info);
+            if (info.TryGetProperty("count", out var count) &&
+                (count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out var number) || number != keys.Count))
+                throw new InvalidDataException("Cloudflare page count contradicts its keys.");
+            if (info.TryGetProperty("cursor", out var next))
+            {
+                if (next.ValueKind != JsonValueKind.String)
+                    throw new InvalidDataException("Cloudflare cursor must be an opaque string.");
+                if (next.GetString()!.Length != 0)
+                    cursor = next.GetString();
+            }
+        }
+        return (keys, cursor);
+    }
+
+    internal async Task<byte[]?> ReadApplicationValueAsync(string key, int maximumBytes, CancellationToken token)
+    {
+        using var request = Request(HttpMethod.Get, "/values/" + Uri.EscapeDataString(key));
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+        response.EnsureSuccessStatusCode();
+        return await ReadBoundedAsync(response.Content, maximumBytes, token).ConfigureAwait(false);
+    }
+
+    private static async Task<byte[]> ReadBoundedAsync(HttpContent content, int maximumBytes, CancellationToken token)
+    {
+        if (content.Headers.ContentLength > maximumBytes)
+            throw new InvalidDataException("Cloudflare returned more than the permitted bytes.");
+        await using var response = await content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        using var data = new MemoryStream();
+        var buffer = new byte[8192];
+        int count;
+        while ((count = await response.ReadAsync(buffer, token).ConfigureAwait(false)) > 0)
+        {
+            if (data.Length + count > maximumBytes)
+                throw new InvalidDataException("Cloudflare returned more than the permitted bytes.");
+            data.Write(buffer, 0, count);
+        }
+        return data.ToArray();
+    }
+
     public async Task VerifyAsync(CancellationToken cancellationToken = default)
     {
         await AdmitAsync(cancellationToken).ConfigureAwait(false);

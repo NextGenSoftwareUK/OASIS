@@ -288,7 +288,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 }
 
                 // Load current avatar
-                var avatarResult = await Program.AvatarManager.LoadAvatarAsync(Avatar.Id);
+                // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
+                var avatarResult = await Program.AvatarManager.LoadAvatarAsync(Avatar.Id, false, false);
                 if (avatarResult.IsError || avatarResult.Result == null)
                 {
                     result.IsError = true;

@@ -26,10 +26,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private readonly Services.Sandbox.SandboxSubscriptionLifecycle subscriptions;
 
         public SandboxController(Services.Sandbox.SandboxSubscriptionLifecycle subscriptions) => this.subscriptions = subscriptions;
-        /// <summary>How long a provider stays offline before it restores itself, so a demo can never leave it down.</summary>
-
-        /// <summary>The databases sandbox demo avatars use for failover, replication and load balancing.</summary>
-
         /// <summary>The providers a demo avatar routes across (DNA OASIS.Sandbox.Providers), in the comma-separated form HyperDrive settings use.</summary>
         private static string SandboxProviders() => string.Join(", ", SandboxOptions.Providers());
 
@@ -60,16 +56,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return BadRequest(new OASISResult<IAvatar> { IsError = true, Message = $"Could not create a sandbox avatar: {registerResult.Message}" });
 
             IAvatar avatar = registerResult.Result;
-            // Demo avatars route only across the sandbox's three databases (their own HyperDrive settings), so a
-            // visitor's saves and failovers never touch the chains or other providers in the node's DNA lists.
+            // The issued routing cohort is also returned to the demo page, so it can show exactly these stores.
+            var sandboxProviders = SandboxProviders();
             OASISResult<Dictionary<string, object>> routing = AvatarHyperDriveSettings.Normalize(new Dictionary<string, object>
             {
                 [AvatarHyperDriveSettings.AutoFailoverEnabled] = true,
                 [AvatarHyperDriveSettings.AutoReplicationEnabled] = true,
                 [AvatarHyperDriveSettings.AutoLoadBalancingEnabled] = true,
-                [AvatarHyperDriveSettings.AutoFailoverProviders] = SandboxProviders(),
-                [AvatarHyperDriveSettings.AutoReplicationProviders] = SandboxProviders(),
-                [AvatarHyperDriveSettings.LoadBalancingProviders] = SandboxProviders()
+                [AvatarHyperDriveSettings.AutoFailoverProviders] = sandboxProviders,
+                [AvatarHyperDriveSettings.AutoReplicationProviders] = sandboxProviders,
+                [AvatarHyperDriveSettings.LoadBalancingProviders] = sandboxProviders
             }, provider => ProviderManager.Instance.GetStorageProvider(provider) != null);
             if (routing.IsError)
                 return BadRequest(new OASISResult<IAvatar> { IsError = true, Message = $"This node cannot host the sandbox: {routing.Message}" });
@@ -89,6 +85,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             OASISResult<IAvatar> authResult = await Program.AvatarManager.AuthenticateAsync(username, password, HttpContext.Connection.RemoteIpAddress?.ToString());
 
+            if (authResult?.IsError == false)
+            {
+                authResult.MetaData ??= new Dictionary<string, string>();
+                authResult.MetaData["sandboxRoutingProviders"] = sandboxProviders;
+            }
             return CompleteSession(HttpContext, authResult);
         }
 
@@ -107,6 +108,57 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     { StatusCode = 503 };
             Helpers.AvatarSessionCookie.Append(context, authenticated.Result.RefreshToken);
             return new OkObjectResult(authenticated);
+        }
+
+        /// <summary>What deleting a demo session leaves behind on purpose.</summary>
+        private static readonly string[] RetainedAfterDelete =
+        {
+            "Subscription record (retired by the sandbox expiry sweep)",
+            "Subscription usage, billing and audit rows",
+            "Access log events, where access logging is on",
+            "Replication operation receipts and outbox history"
+        };
+
+        /// <summary>
+        /// Deletes the calling demo avatar and every holon it created, from every sandbox database, without waiting for
+        /// the expiry sweep. Only a sandbox demo avatar can be removed, and only by itself. Safe to call again after a
+        /// part-way failure.
+        /// </summary>
+        [Authorize]
+        [HttpDelete("session")]
+        public async Task<ActionResult<OASISResult<SandboxSessionDeletion>>> DeleteSession()
+        {
+            if (!ProviderFaultGate.IsEnabled)
+                return NotFound();
+
+            foreach (var faulted in ProviderFaultGate.GetFaulted(AvatarId).Keys.ToList())
+                ProviderFaultGate.Restore(AvatarId, faulted);
+            var report = await Services.Sandbox.SandboxCleanupHostedService.CreateCleanup().RemoveNowAsync(AvatarId, HttpContext.RequestAborted);
+            var deletion = new SandboxSessionDeletion
+            {
+                AvatarId = AvatarId,
+                AvatarRemoved = report.AvatarsRemoved == 1,
+                HolonsRemoved = report.HolonsRemoved,
+                Failures = report.Failures,
+                ProvidersSkipped = report.ProvidersSkipped.Select(provider => provider.ToString()).ToList(),
+                Retained = RetainedAfterDelete
+            };
+            if (report.AvatarsRemoved + report.AvatarsKept == 0 && report.Failures.Count == 0)
+                return NotFound(new OASISResult<SandboxSessionDeletion> { IsError = true, Result = deletion, Message = "No sandbox demo avatar matches this session." });
+            if (!deletion.AvatarRemoved || report.Failures.Count > 0)
+                return StatusCode(503, new OASISResult<SandboxSessionDeletion> { IsError = true, Result = deletion, Message = "The demo session was only partly deleted; call again to finish." });
+            Helpers.AvatarSessionCookie.Clear(HttpContext);
+            return Ok(new OASISResult<SandboxSessionDeletion>(deletion) { Message = "The demo avatar and its data were deleted." });
+        }
+
+        public sealed class SandboxSessionDeletion
+        {
+            public Guid AvatarId { get; set; }
+            public bool AvatarRemoved { get; set; }
+            public int HolonsRemoved { get; set; }
+            public IReadOnlyList<string> Failures { get; set; }
+            public IReadOnlyList<string> ProvidersSkipped { get; set; }
+            public IReadOnlyList<string> Retained { get; set; }
         }
 
         /// <summary>Lists providers this avatar has taken offline and when each comes back.</summary>

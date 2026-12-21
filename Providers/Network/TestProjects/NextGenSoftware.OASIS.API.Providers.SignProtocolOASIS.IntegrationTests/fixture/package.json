@@ -11,5 +11,13 @@
     "ethers": "6.15.0",
     "hardhat": "2.26.3",
     "solc": "0.8.26"
+  },
+  "overrides": {
+    "ws": "^8.23.1",
+    "undici": "^6.29.2",
+    "@fastify/busboy": "^3.2.7",
+    "adm-zip": "^0.6.1",
+    "serialize-javascript": "^7.1.5",
+    "tmp": "^0.2.7"
   }
 }

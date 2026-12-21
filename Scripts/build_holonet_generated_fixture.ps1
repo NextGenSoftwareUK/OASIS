@@ -20,7 +20,10 @@ if ([int]$counts.total -ne 1 -or [int]$counts.passed -ne 1) { throw 'Generator t
 $env:HOLONET_GENERATED_SOURCE = $source
 Push-Location (Join-Path $workspace 'OASIS-Holochain-hApp')
 try {
-    # Reuse the already pinned Nix toolchain used for the primary hApp build.
+    # Reuse the already pinned Nix toolchain and crate versions of the primary hApp build. The generator's
+    # Cargo.toml uses caret requirements, so without this lock cargo resolves whatever hdk/hdi patch is newest
+    # on crates.io (hdk_derive 0.7.2 broke the fixture on 4 December 2026).
+    Copy-Item (Join-Path (Get-Location) 'Cargo.lock') (Join-Path $source 'Cargo.lock') -Force
     & nix develop . --command bash -euo pipefail -c 'cd "$HOLONET_GENERATED_SOURCE"; export RUSTFLAGS=''--cfg getrandom_backend="custom"''; cargo build --release --target wasm32-unknown-unknown; hc dna pack dnas/holonet_game/workdir; hc app pack workdir'
     if ($LASTEXITCODE -ne 0) { throw 'Generated hApp compilation/packing failed.' }
 } finally { Pop-Location }

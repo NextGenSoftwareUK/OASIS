@@ -8,7 +8,8 @@ IMAGE = 'docker.io/library/solr@sha256:0586be344eeb1eb5682e0bd1260001e004219ed3b
 IMAGE_ID = '86975efef3b366376a29ad27083bcf34e34104a4b376fb009d2735184f75e060'
 NAME = 'oasis-solr-cql'
 CORES = ['oasis_avatars', 'oasis_avatar_details', 'oasis_holons']
-OWNER = pwd.getpwnam('dellams').pw_uid
+# The account that owns the state files: the local runner's user by default, the CI runner user in CI.
+OWNER = pwd.getpwnam(os.environ.get('OASIS_COSMIC_STATE_OWNER', 'dellams')).pw_uid
 
 
 CANONICAL_SOLR_CONFIG = """<config>

@@ -7,7 +7,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.Logging;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.NostrOASIS;
 
@@ -20,13 +22,39 @@ internal static class NostrPublicRelayRead
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
         using var invoker = new HttpMessageInvoker(handler, true);
-        using var socket = new ClientWebSocket();
-        await ConnectAsync(socket, invoker, relay, deadline.Token);
+        using var socket = await ConnectWithBackoffAsync(invoker, relay, deadline.Token);
         try { return await ReadConnectedAsync(socket, ids, "cosmic-" + Guid.NewGuid().ToString("N"), deadline.Token); }
         catch (Exception error)
         {
             error.Data["COSMIC.NativeStage"] = "subscription";
             throw;
+        }
+    }
+
+    // Busy relays can answer the WebSocket upgrade with HTTP 503.
+    internal static async Task<ClientWebSocket> ConnectWithBackoffAsync(HttpMessageInvoker invoker, Uri relay, CancellationToken token)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            var socket = new ClientWebSocket();
+            try
+            {
+                await ConnectAsync(socket, invoker, relay, token);
+                return socket;
+            }
+            catch (HttpRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable && attempt < 2)
+            {
+                socket.Dispose();
+                var delay = TimeSpan.FromSeconds(attempt + 1);
+                var endpoint = relay.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
+                LoggingManager.Log($"Nostr relay {endpoint} returned HTTP 503. Retrying handshake attempt {attempt + 2} of 3 in {delay.TotalMilliseconds:0} ms.", LogType.Warning);
+                await Task.Delay(delay, token);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
         }
     }
 

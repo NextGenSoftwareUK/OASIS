@@ -27,12 +27,14 @@ public sealed class IPFSSqlitePolicyTests
     {
         const string endpoint="http://127.0.0.1:18547";
         if(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_RPC")!=endpoint) throw new InvalidOperationException("Existing owned IPFS runner required.");
-        var path=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_DNA_PATH")!);
+        // Each case owns its own fixture folder beside the runner's DNA path.
+        var runner=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_IPFS_TEST_DNA_PATH")!);
+        var path=Path.Combine(Path.GetDirectoryName(runner)!,$"policy-{synchronous}-{ipfsPrimary}","owned-dna.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var work=Path.GetDirectoryName(path)!;var dbPath=Path.Combine(work,"v2-routing.db");
         if(Path.GetFileName(path)!="owned-dna.json" || !Directory.Exists(work) || File.Exists(path) || File.Exists(dbPath))
             throw new InvalidOperationException("Existing/unexpected fixed fixture requires inspection; no reset.");
-        var resolve=typeof(OASISDNAManager).GetMethod("ResolveEffectiveOASISDNAPath",BindingFlags.Static|BindingFlags.NonPublic)!;
-        Assert.Equal(path,(string)resolve.Invoke(null,new object[]{path})!);
+        Assert.Equal(path,OASISDNAManager.ResolveEffectiveOASISDNAPath(path));
         var priorDna=OASISDNAManager.OASISDNA;var priorPath=OASISDNAManager.OASISDNAPath;
         var dna=new OASISDNA {OASIS=new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode=HyperDriveModes.V2,SubscriptionConfig=new SubscriptionConfig {PlanType="Gold"},
@@ -182,16 +184,20 @@ public sealed class IPFSSqlitePolicyTests
             var corrupt=await ipfs.IPFSClient.FileSystem.AddTextAsync(invalidPayload);cids.Add(corrupt.Id.ToString());
             var corruptionManager=Manager(sqlite);corruptionManager.IsAutoFailOverEnabled=true;
             Assert.False(corruptionManager.SetAndReplaceAutoFailOverListForProviders(types).IsError);
+            string? persistedDna=null;
             var beforeSecondary=corruptionManager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0;
             try
             {
+                // The provider reads the catalogue root from the persisted DNA, so that is where it is damaged.
+                persistedDna=File.ReadAllText(path);Assert.Contains(rootBefore,persistedDna);
+                File.WriteAllText(path,persistedDna.Replace(rootBefore,corrupt.Id.ToString()));
                 dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress=corrupt.Id.ToString();
                 var rejected=await Route<IHolon>(new OASISHyperDrive(corruptionManager),new StorageOperationRequest {
                     Operation="LoadHolon",HolonId=marker,LoadChildren=false,PreferredProvider=ProviderType.IPFSOASIS});
                 Assert.True(rejected.IsError);Assert.Null(rejected.Result);Assert.IsType<InvalidDataException>(rejected.Exception);
                 Assert.Equal(beforeSecondary,corruptionManager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS)?.TotalRequests ?? 0);
             }
-            finally {dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress=rootBefore;}
+            finally {dna.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress=rootBefore;if(persistedDna!=null)File.WriteAllText(path,persistedDna);}
             }
             Assert.Equal("native-ipfs-marker",(await ipfs.LoadHolonAsync(marker,loadChildren:false)).Result.Name);
             Assert.Equal("native-sqlite-marker",(await sqlite.LoadHolonAsync(marker,loadChildren:false)).Result.Name);

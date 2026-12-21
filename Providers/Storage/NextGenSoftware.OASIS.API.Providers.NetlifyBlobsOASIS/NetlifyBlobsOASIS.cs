@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -22,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
     /// Stores OASIS avatars and holons in a Netlify Blobs site store via the Netlify API, using the same protocol as
     /// the official @netlify/blobs client: reads and writes obtain a signed URL first, deletes and listings are direct.
     /// </summary>
-    public class NetlifyBlobsOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
+    public partial class NetlifyBlobsOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider, IDisposable
     {
         public NetlifyBlobsOASIS(string siteId, string accessToken, string storeName = "oasis", string apiUrl = "https://api.netlify.com")
             : this(new NetlifyBlobsBackend(siteId, accessToken, storeName, apiUrl, null))
@@ -69,7 +70,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
         private readonly string _storePath;
         private readonly bool _runtimeAccess;
 
-        public NetlifyBlobsBackend(string siteId, string accessToken, string storeName, string apiUrl, HttpMessageHandler handler, bool runtimeAccess = false)
+        public NetlifyBlobsBackend(string siteId, string accessToken, string storeName, string apiUrl, HttpMessageHandler handler, bool runtimeAccess = false, int? maximumResponseBytes = null)
         {
             if (string.IsNullOrWhiteSpace(siteId)) throw new ArgumentException("A Netlify site id is required.", nameof(siteId));
             if (string.IsNullOrWhiteSpace(accessToken)) throw new ArgumentException("A Netlify access token is required.", nameof(accessToken));
@@ -83,6 +84,11 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
             _api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             // Runtime requests use their runtime token directly. API-signed URLs must never receive the API token.
             _signed = runtimeAccess ? _api : (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
+            if (maximumResponseBytes.HasValue)
+            {
+                _api.MaxResponseContentBufferSize = maximumResponseBytes.Value;
+                _signed.MaxResponseContentBufferSize = maximumResponseBytes.Value;
+            }
         }
 
         private string BlobPath(string key) => $"{_storePath}/{string.Join("/", key.Split('/').Select(Uri.EscapeDataString))}";
@@ -127,9 +133,13 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
             await EnsureSuccessAsync(response, "delete", key);
         }
 
-        public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default) =>
+            ListKeysAsync(prefix, null, cancellationToken);
+
+        internal async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, int? maximumKeys, CancellationToken cancellationToken)
         {
             var keys = new List<string>();
+            var cursors = maximumKeys.HasValue ? new HashSet<string>(StringComparer.Ordinal) : null;
             string cursor = null;
             do
             {
@@ -139,9 +149,43 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
                 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
                 if (doc.RootElement.TryGetProperty("blobs", out var blobs))
                     foreach (var blob in blobs.EnumerateArray()) keys.Add(blob.GetProperty("key").GetString());
+                else if (maximumKeys.HasValue)
+                    throw new InvalidDataException("Netlify did not return a blob listing.");
+
+                if (keys.Count > maximumKeys)
+                    throw new InvalidDataException("Use a narrower application blob prefix.");
                 cursor = doc.RootElement.TryGetProperty("next_cursor", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+                if (!string.IsNullOrEmpty(cursor) && cursors != null &&
+                    (cursor.Length > 4096 || cursors.Count >= 32 || !cursors.Add(cursor)))
+                    throw new InvalidDataException("Netlify returned too many or invalid listing cursors.");
             } while (!string.IsNullOrEmpty(cursor));
             return keys;
+        }
+
+        internal async Task<byte[]> GetApplicationBytesAsync(string key, int maximumBytes, CancellationToken cancellationToken)
+        {
+            var url = await GetReadWriteUrlAsync(HttpMethod.Get, key, cancellationToken);
+            if (url == null) return null;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var blobUri) ||
+                !string.IsNullOrEmpty(blobUri.UserInfo) || !string.IsNullOrEmpty(blobUri.Fragment) ||
+                !(blobUri.Scheme == "https" || (_runtimeAccess && blobUri.IsLoopback && blobUri.Scheme == "http")))
+                throw new InvalidDataException("Netlify returned an invalid signed blob URL.");
+            using var response = await _signed.GetAsync(blobUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentLength > maximumBytes)
+                throw new InvalidDataException("The Netlify application blob is oversized.");
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using var bytes = new MemoryStream();
+            var buffer = new byte[8192];
+            int read;
+            while ((read = await stream.ReadAsync(buffer, cancellationToken)) != 0)
+            {
+                if (bytes.Length + read > maximumBytes)
+                    throw new InvalidDataException("The Netlify application blob is oversized.");
+                bytes.Write(buffer, 0, read);
+            }
+            return bytes.ToArray();
         }
 
         public async Task VerifyAsync(CancellationToken cancellationToken = default)

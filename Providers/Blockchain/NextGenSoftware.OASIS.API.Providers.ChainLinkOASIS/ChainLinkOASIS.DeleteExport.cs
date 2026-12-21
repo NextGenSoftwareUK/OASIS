@@ -44,25 +44,25 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 {
     public partial class ChainLinkOASIS
     {
-        public override OASISResult<IHolon> DeleteHolon(Guid id) => NoRecordStore<IHolon>();
+        public override OASISResult<IHolon> DeleteHolon(Guid id) => _store != null ? _store.DeleteHolon(id) : NoRecordStore<IHolon>();
 
-        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey) { await Task.CompletedTask; return NoRecordStore<IHolon>(); }
+        public override async Task<OASISResult<IHolon>> DeleteHolonAsync(string providerKey) { if (_store != null) return await _store.DeleteHolonAsync(providerKey); await Task.CompletedTask; return NoRecordStore<IHolon>(); }
 
-        public override OASISResult<IHolon> DeleteHolon(string providerKey) => NoRecordStore<IHolon>();
+        public override OASISResult<IHolon> DeleteHolon(string providerKey) => _store != null ? _store.DeleteHolon(providerKey) : NoRecordStore<IHolon>();
 
-        public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) { await Task.CompletedTask; return NoRecordStore<ISearchResults>(); }
+        public override async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) { if (_store != null) return await _store.SearchAsync(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version); await Task.CompletedTask; return NoRecordStore<ISearchResults>(); }
 
-        public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) => NoRecordStore<ISearchResults>();
+        public override OASISResult<ISearchResults> Search(ISearchParams searchParams, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, int version = 0) => _store != null ? _store.Search(searchParams, loadChildren, recursive, maxChildDepth, continueOnError, version) : NoRecordStore<ISearchResults>();
 
-        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) { await Task.CompletedTask; return NoRecordStore<bool>(); }
+        public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons) { if (_store != null) return await _store.ImportAsync(holons); await Task.CompletedTask; return NoRecordStore<bool>(); }
 
-        public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => NoRecordStore<bool>();
+        public override OASISResult<bool> Import(IEnumerable<IHolon> holons) => _store != null ? _store.Import(holons) : NoRecordStore<bool>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0) { if (_store != null) return await _store.ExportAllDataForAvatarByIdAsync(avatarId, version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0) => _store != null ? _store.ExportAllDataForAvatarById(avatarId, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0) { if (_store != null) return await _store.ExportAllDataForAvatarByUsernameAsync(avatarUsername, version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
     }
 }

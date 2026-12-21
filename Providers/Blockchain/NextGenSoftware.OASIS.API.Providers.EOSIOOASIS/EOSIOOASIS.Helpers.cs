@@ -208,6 +208,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 var bridgePoolAddress = EOSAccountName ?? "oasispool"; // Use OASIS account as bridge pool
                 var transferResult = await _transferRepository.TransferEosToken(
                     senderAccountAddress,
+                    senderPrivateKey, // the sender signs with their own key
                     bridgePoolAddress,
                     amount);
 
@@ -282,6 +283,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 var fromAccount = EOSAccountName ?? "oasispool";
                 var transferResult = await _transferRepository.TransferEosToken(
                     fromAccount,
+                    null, // no caller key on this path: the repository refuses rather than sign with the server account
                     receiverAccountAddress,
                     amount);
 

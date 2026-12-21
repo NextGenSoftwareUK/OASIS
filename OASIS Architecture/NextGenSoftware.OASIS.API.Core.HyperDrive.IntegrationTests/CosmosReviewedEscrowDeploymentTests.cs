@@ -27,7 +27,7 @@ public sealed class CosmosReviewedEscrowDeploymentTests(Xunit.Abstractions.ITest
         string Fence()=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(root,"replication-pending.json"))));
         const string fence="9B5A15110B0F21FEF8FCA6D2CE215859EEBC8944E9F1F83733CACE90892DEA81";Assert.Equal(fence,Fence());
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(240));var token=deadline.Token;
-        var wasm=await File.ReadAllBytesAsync(@"\\wsl.localhost\Ubuntu\var\tmp\oasis-cosmos-contract-target\wasm32-unknown-unknown\release\oasis_cosmos_storage.wasm",token);
+        var wasm=await File.ReadAllBytesAsync(Environment.GetEnvironmentVariable("OASIS_COSMOS_STORAGE_WASM")??throw new InvalidOperationException("Set OASIS_COSMOS_STORAGE_WASM to the contract that Scripts/TestHosts/build-cosmos-contract.sh prints."),token);
         Assert.Equal(codeHash,Convert.ToHexString(SHA256.HashData(wasm)).ToLowerInvariant());Assert.Equal(376152,wasm.Length);
         var id=Guid.NewGuid();
         // Dedicated publication policy, not a change to the50000stake asset ceiling.

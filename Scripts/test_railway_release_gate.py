@@ -5,6 +5,17 @@ import railway_release_gate as gate
 
 
 class ReleaseGateContracts(unittest.TestCase):
+    def test_split_dna_parts_are_joined_before_checks(self):
+        values = {"OASIS_DNA_JSON": '{"OASIS":{"StorageProviders":{"MongoDBOASIS":{"DBName":"stag',
+                  "OASIS_DNA_JSON_2": 'ing_db"}}}}', "OTHER": "x"}
+        joined = gate.joined_dna(values)
+        self.assertEqual(gate.mongo_database(joined), "staging_db")
+        self.assertNotIn("OASIS_DNA_JSON_2", joined)
+        self.assertEqual(joined["OTHER"], "x")
+        self.assertEqual(values["OASIS_DNA_JSON_2"], 'ing_db"}}}}')  # input left untouched
+        self.assertEqual(gate.joined_dna({"OASIS_DNA_JSON": "{}"}), {"OASIS_DNA_JSON": "{}"})
+        self.assertEqual(gate.joined_dna({}), {})
+
     def candidate(self):
         return {"candidate": "a" * 40}
 

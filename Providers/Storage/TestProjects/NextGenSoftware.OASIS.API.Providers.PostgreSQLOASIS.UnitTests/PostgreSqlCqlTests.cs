@@ -168,17 +168,17 @@ public class PostgreSqlCqlTests
     [TestMethod]
     public void CompatibleProductsDoNotInheritNewContentCapabilities()
     {
-        // CockroachDB has no native content proof yet, so it stays identity-only.
-        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.CockroachDBOASIS).Result)
-            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), ProviderType.CockroachDBOASIS,
+        // Supabase has no native content proof yet, so it stays identity-only.
+        var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.SupabaseOASIS).Result)
+            .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), ProviderType.SupabaseOASIS,
                 new[] { Guid.NewGuid() }).Result).Result;
-        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.CockroachDBOASIS, ProviderType.CockroachDBOASIS);
+        var compiled = PostgreSqlCqlCompiler.CompileNative(query, ProviderType.SupabaseOASIS, ProviderType.SupabaseOASIS);
         Assert.IsFalse(compiled.IsError, compiled.Message);
         compiled.Result.Dispose();
         Assert.IsTrue(PostgreSqlCqlCompiler.CompileNative(query.Where(h => h.Name == "coffee").Result,
-            ProviderType.CockroachDBOASIS, ProviderType.CockroachDBOASIS).IsError);
-        // TimescaleDB and Neon earn content capabilities through their own native journeys.
-        foreach (var proven in new[] { ProviderType.TimescaleDBOASIS, ProviderType.NeonOASIS })
+            ProviderType.SupabaseOASIS, ProviderType.SupabaseOASIS).IsError);
+        // TimescaleDB, Neon and CockroachDB earn content capabilities through their own native journeys.
+        foreach (var proven in new[] { ProviderType.TimescaleDBOASIS, ProviderType.NeonOASIS, ProviderType.CockroachDBOASIS })
         {
             var content = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(proven).Result)
                 .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(Guid.NewGuid(), proven, new[] { Guid.NewGuid() }).Result).Result

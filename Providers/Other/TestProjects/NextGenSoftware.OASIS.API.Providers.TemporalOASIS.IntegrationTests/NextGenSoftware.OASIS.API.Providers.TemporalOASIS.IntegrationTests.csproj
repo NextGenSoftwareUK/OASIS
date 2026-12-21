@@ -14,4 +14,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.TemporalOASIS\NextGenSoftware.OASIS.API.Providers.TemporalOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" />
+  </ItemGroup>
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
 </Project>

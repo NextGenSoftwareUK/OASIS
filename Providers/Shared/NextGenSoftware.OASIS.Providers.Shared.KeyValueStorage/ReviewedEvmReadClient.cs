@@ -25,7 +25,7 @@ public sealed class ReviewedEvmReadClient : IDisposable
         if (handler is null)
         {
             var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-            transport.UseProxy = false;
+            transport.UseProxy = NativeConnectionGuard.AllowPrivate;
             transport.UseCookies = false;
             handler = transport;
         }

@@ -130,8 +130,9 @@ public partial class ArweaveOASIS : INativeDataImportProvider
         if (connection == null)
             throw new NativeConnectionRefusedException("Arweave import needs a connection: gatewayUrl and owners.");
         connection.RequireOnly(ConnectionSettings);
-        if (!Uri.TryCreate(connection.Require("gatewayUrl"), UriKind.Absolute, out var gateway) || gateway.Scheme != Uri.UriSchemeHttps
-            || !string.IsNullOrEmpty(gateway.UserInfo) || gateway.AbsolutePath != "/" || gateway.Query.Length > 0)
+        if (!Uri.TryCreate(connection.Require("gatewayUrl"), UriKind.Absolute, out var gateway) ||
+            (gateway.Scheme != Uri.UriSchemeHttps && !(gateway.Scheme == Uri.UriSchemeHttp && gateway.IsLoopback && NativeConnectionGuard.AllowPrivate))
+            || !string.IsNullOrEmpty(gateway.UserInfo) || gateway.AbsolutePath != "/" || gateway.Query.Length > 0 || gateway.Fragment.Length > 0)
             throw new NativeConnectionRefusedException("gatewayUrl must be the https origin of an Arweave gateway, for example https://arweave.net/.");
         var owners = connection.Require("owners").Split(',').Select(owner => owner.Trim()).Where(owner => owner.Length > 0)
             .Distinct(StringComparer.Ordinal).ToList();

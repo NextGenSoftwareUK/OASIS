@@ -281,7 +281,7 @@ contract Web3CoreOASIS is ERC721, Ownable, IWeb3CoreOASIS {
         nextTokenId++;
     }
 
-    function burn(uint256 tokenId) external {
+    function burn(uint256 tokenId) external virtual {
         require(ownerOf(tokenId) == msg.sender, OWNER_NOT_TOKEN);
         _burn(tokenId);
     }

@@ -1,9 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
+using System;
 using System.Threading.Tasks;
-using NextGenSoftware.OASIS.API.Core.Holons;
-using NextGenSoftware.OASIS.API.Core.Interfaces;
-using NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.CMOSBCOASIS.TestHarness
 {
@@ -11,41 +7,19 @@ namespace NextGenSoftware.OASIS.API.Providers.CMOSBCOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
-            Console.WriteLine("NEXTGEN SOFTWARE IPFSOASIS TEST HARNESS V1.1");
-            Console.WriteLine("");
+            Console.WriteLine("NEXTGEN SOFTWARE COSMOSOASIS TEST HARNESS");
 
-            string hostUrl = "http://localhost:5001";
-            CosmosBlockChainOASIS.CosmosBlockChainOASIS cosmos = new CosmosBlockChainOASIS.CosmosBlockChainOASIS(hostUrl);
-            cosmos.ActivateProvider();
+            var rpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_RPC");
+            if (string.IsNullOrWhiteSpace(rpc))
+            {
+                Console.WriteLine("Set OASIS_LOCAL_COSMOS_RPC, _CHAIN, _KEY and _CONTRACT for a local wasmd chain and try again.");
+                return;
+            }
 
-
-            Avatar a = new Avatar();
-            a.Username = "farid";
-            a.Password = "man";
-            a.Email = "rttyu@test.com";
-            a.FirstName = "znnn";
-
-            cosmos.SaveAvatar(a);
-
-            Avatar b = new Avatar();
-            b.Username = "qqq";
-            b.Password = "ssss";
-            b.Email = "zzz@test.com";
-            b.FirstName = "xxxwqs";
-
-            cosmos.SaveAvatar(b);
-
-            IEnumerable<IAvatar> avatars = (await cosmos.LoadAllAvatarsAsync()).Result;
-
-            IAvatar avatar = (await cosmos.LoadAvatarByUsernameAsync("farid")).Result;
-
-            bool isdeleted = cosmos.DeleteAvatarByUsername("qqq").Result;
-
-            cosmos.DeActivateProvider();
-
-            //  Console.WriteLine("Output: " + ci.Id);
-
-
+            await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(
+                new global::NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.CosmosBlockChainOASIS(rpc,
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_CHAIN"), Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_KEY"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_COSMOS_CONTRACT"), "wasm", "0.025stake", "stake", 0));
         }
     }
 }

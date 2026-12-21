@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OrbitDBOASIS
     /// Setup: <c>npm ci</c> in StorageService, then
     /// <c>OASIS_ORBITDB_STORAGE_TOKEN=... node storage-service.mjs &lt;data dir&gt; &lt;port&gt;</c>.
     /// </summary>
-    public class OrbitDBOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class OrbitDBOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <param name="serviceUrl">OrbitDB storage service URL, e.g. <c>http://127.0.0.1:18900</c>.</param>
         /// <param name="serviceToken">The service's bearer token.</param>

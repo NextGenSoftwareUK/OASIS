@@ -113,7 +113,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
 
             try
             {
-                await using var lease = await NativeLease.OpenAsync(connection, cancellationToken).ConfigureAwait(false);
+                await using var lease = await NativeLease.OpenAsync(this, connection, cancellationToken).ConfigureAwait(false);
                 var table = (await lease.TablesAsync(cancellationToken).ConfigureAwait(false))
                     .FirstOrDefault(item => item.Name == sourceName && item.HasPrimaryKey);
                 if (table == null)

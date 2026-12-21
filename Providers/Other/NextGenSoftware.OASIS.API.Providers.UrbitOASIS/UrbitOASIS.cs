@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.UrbitOASIS
     /// remote scry or subscriptions. Wrap the backend in <see cref="PrivateKeyValueBackend"/> if the data
     /// must also be hidden from other agents running on the same ship.
     /// </summary>
-    public class UrbitOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class UrbitOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         /// <param name="shipUrl">The ship's Eyre origin, e.g. http://localhost:8080.</param>
         /// <param name="loginCode">The ship's web login code (+code in the dojo). Required to activate.</param>

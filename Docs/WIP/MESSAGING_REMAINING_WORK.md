@@ -76,25 +76,6 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   `revokeDeviceKey`, `getMyDevices` and `revokeDevice`.
 - Open: batch 2 (Nearby plugin), batch 3 (closed-app push), store accounts (G5).
 
-### 2026-12-09 (OChat batch 2: nearby Bluetooth)
-- OChat `ffbd94c` (and `cba4d55`) on `Development`:
-  - `src/nearby/`: a TypeScript port of Edge.NearbySync: frame chunking and reassembly, signed v1 envelopes, ECDSA
-    P-256 node identity, relay with a hop limit and duplicate suppression, and the Edge.Messaging channel packet.
-  - Pairing codes exchanged in person, so a device trusts only the peers its owner paired.
-  - Nearby message text is encrypted pairwise (ECDH P-256, HKDF, AES-256-GCM), so relays can't read it.
-  - The `OChatNearby` Capacitor plugin: Android (Java, BluetoothGatt and GattServer) and iOS (Swift, Core
-    Bluetooth). Each device is both peripheral and central on the OASIS GATT profile.
-  - A Nearby tab on iOS and Android. The web and desktop builds hide it.
-- Interop: OChat's `test/vectors/nearby-v1.json` is verified in .NET by `NearbyCrossLanguageVectorTests` (OASIS
-  `22281d4f97`): it parses, verifies the signature and re-serialises byte for byte. Edge.NearbySync unit tests 23/23.
-- Tests: OChat unit 29/29, Playwright e2e 7/7, harness 9/9, plus a nearby harness 6/6 (three phones over the loopback
-  radio, a two-hop relay that can't read the message, an out-of-range send that fails, the shared vector).
-- Not yet verified: the native radio code. It compiles only in CI, and CI isn't running: GitHub isn't starting any
-  NextGenSoftwareUK jobs (ACTIONS-FOR-DAVID, Actions minutes). OChat's CI now runs its macOS jobs only on `main`
-  and manual runs, to save minutes. Real radio behaviour needs phones (G2).
-- Fixed along the way: the BLE compile job had been queued on a macOS runner since 8 Dec, so the Android compile and
-  the portable tests now run on Linux (`67545cb263`).
-
 ### 2026-12-09 (OChat batch 3: push to a closed app)
 - WEB4 (OASIS branch `work/messaging-safety-ui`): `api/messaging/push-subscriptions` (POST register, GET list, DELETE one,
   GET `vapid-public-key`), scoped to the caller, `OASISResult<T>`. `MessagingPushService` hooks `MessageStored`, sends Web
@@ -120,10 +101,28 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   10 and 11 merge.
 - Open: live VAPID keys (G6), FCM/APNs and store accounts (G5), merge of SDK PRs 10 and 11 then re-pin OChat, STAR-ODK PR.
 
+### 2026-12-09 (OChat batch 2: nearby Bluetooth)
+- OChat `ffbd94c` (and `cba4d55`) on `Development`:
+  - `src/nearby/`: a TypeScript port of Edge.NearbySync: frame chunking and reassembly, signed v1 envelopes, ECDSA
+    P-256 node identity, relay with a hop limit and duplicate suppression, and the Edge.Messaging channel packet.
+  - Pairing codes exchanged in person, so a device trusts only the peers its owner paired.
+  - Nearby message text is encrypted pairwise (ECDH P-256, HKDF, AES-256-GCM), so relays can't read it.
+  - The `OChatNearby` Capacitor plugin: Android (Java, BluetoothGatt and GattServer) and iOS (Swift, Core
+    Bluetooth). Each device is both peripheral and central on the OASIS GATT profile.
+  - A Nearby tab on iOS and Android. The web and desktop builds hide it.
+- Interop: OChat's `test/vectors/nearby-v1.json` is verified in .NET by `NearbyCrossLanguageVectorTests` (OASIS
+  `22281d4f97`): it parses, verifies the signature and re-serialises byte for byte. Edge.NearbySync unit tests 23/23.
+- Tests: OChat unit 29/29, Playwright e2e 7/7, harness 9/9, plus a nearby harness 6/6 (three phones over the loopback
+  radio, a two-hop relay that can't read the message, an out-of-range send that fails, the shared vector).
+- Not yet verified: the native radio code. It compiles only in CI, and CI isn't running: GitHub isn't starting any
+  NextGenSoftwareUK jobs (ACTIONS-FOR-DAVID, Actions minutes). OChat's CI now runs its macOS jobs only on `main`
+  and manual runs, to save minutes. Real radio behaviour needs phones (G2).
+- Fixed along the way: the BLE compile job had been queued on a macOS runner since 8 Dec, so the Android compile and
+  the portable tests now run on Linux (`67545cb263`).
+
 ### 2026-12-13 (follow-ups after batch 3)
 - STARNET PR 1 (head 5669b155): web4-api pinned to main a1b80cd (2.4.0), notifications toggle, `public/sw.js`, Jest 8/8, production build compiled. Browser check of /messaging against dev WEB4 still open (needs a dev test avatar).
 - SDK PR 13 (endpoints-coverage test: `skip` not `todo`) and STAR-ODK PR 31 merged.
 - OASIS-WEB6 PR 62: push-subscription routes in the MCP route catalogue.
 - Docs: Development 70ed164bd3 (STAR Web UI note now "moved to the STARNET repo and upgraded there"); master 919b82a0d2 (OASIS.MessagingPush section in OASIS_DNA_Reference.md; master's copy has no generated key index, so only the section was added).
 - OChat CI red on every run: GitHub reports the jobs never start because account payments failed or the spending limit needs raising (ACTIONS G7).
-

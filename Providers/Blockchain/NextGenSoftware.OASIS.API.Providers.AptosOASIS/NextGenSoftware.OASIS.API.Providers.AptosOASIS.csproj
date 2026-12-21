@@ -36,6 +36,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
     <PackageReference Include="Aptos" Version="0.1.1-beta" />
     <PackageReference Include="NBitcoin" Version="10.0.7" />
   </ItemGroup>

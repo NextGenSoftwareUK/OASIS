@@ -27,6 +27,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
     {
         public MongoDbContext Database { get; set; }
         private AvatarRepository _avatarRepository = null;
+        public OASISResult<bool> IsAvatarNameTaken(string claim) => _avatarRepository.IsAvatarNameTaken(claim);
         private HolonRepository _holonRepository = null;
         private Interfaces.ISearchRepository _searchRepository = null;
         private readonly IHostedMongoSyncFaultInjector _hostedSyncFaultInjector;

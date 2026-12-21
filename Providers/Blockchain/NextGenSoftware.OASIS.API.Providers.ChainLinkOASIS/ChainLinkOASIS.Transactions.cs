@@ -118,13 +118,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return result;
         }
 
-        public OASISResult<IWeb3NFTTransactionResponse> MintNFT(IMintWeb3NFTRequest request) => new OASISResult<IWeb3NFTTransactionResponse> { IsError = true, Message = "MintNFT not supported by ChainLink provider" };
-        public Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest request) => Task.FromResult(MintNFT(request));
-        public OASISResult<IWeb3NFTTransactionResponse> BurnNFT(IBurnWeb3NFTRequest request) => new OASISResult<IWeb3NFTTransactionResponse> { IsError = true, Message = "BurnNFT not supported by ChainLink provider" };
-        public Task<OASISResult<IWeb3NFTTransactionResponse>> BurnNFTAsync(IBurnWeb3NFTRequest request) => Task.FromResult(BurnNFT(request));
-        public OASISResult<IWeb3NFT> LoadOnChainNFTData(string nftTokenAddress) => new OASISResult<IWeb3NFT> { IsError = true, Message = "LoadOnChainNFTData not supported by ChainLink provider" };
-        public Task<OASISResult<IWeb3NFT>> LoadOnChainNFTDataAsync(string nftTokenAddress) => Task.FromResult(LoadOnChainNFTData(nftTokenAddress));
-        public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "DepositNFTAsync not supported by ChainLink provider" });
 
 
 

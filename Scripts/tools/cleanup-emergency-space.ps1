@@ -326,7 +326,7 @@ function Remove-GitGarbage([string]$repository) {
     $packDir = Join-Path $repository '.git\objects\pack'
     if (!(Test-Path -LiteralPath $packDir)) { return }
     if (Test-CleanupProcess '^git$') { Log "git is running; temp packs in $packDir left alone."; return }
-    foreach ($file in Get-ChildItem -LiteralPath $packDir -File -Filter 'tmp_pack_*' | Where-Object LastWriteTimeUtc -lt [DateTime]::UtcNow.AddHours(-12)) {
+    foreach ($file in Get-ChildItem -LiteralPath $packDir -File -Filter 'tmp_pack_*' | Where-Object { $_.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddHours(-12) }) {
         if ($DryRun) { Log "DRY RUN: $($file.FullName) [$($file.Length) bytes]"; continue }
         try { [IO.File]::SetAttributes($file.FullName, 'Normal'); [IO.File]::Delete($file.FullName); $script:cleanupRemovedBytes += $file.Length; Log "Removed stale git temp pack: $($file.FullName)" }
         catch { $script:cleanupFailureCount++; Write-Warning "Temp pack in use: $($file.FullName)" }

@@ -26,14 +26,15 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
     /// Casts (posts) are mapped to Holons; channels map to Holons of type Collection.
     /// Writing requires a registered Farcaster signer — use PublishCastAsync with a Neynar signer UUID.
     /// </summary>
-    public class FarcasterOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
+    public partial class FarcasterOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _httpClient;
         private const string ApiBase = "https://api.neynar.com/v2/farcaster";
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public FarcasterOASIS(string neynarApiKey = null)
+        public FarcasterOASIS(string neynarApiKey = null, string snapchainEndpoint = null)
         {
+            _snapchain = CreateSnapchainClient(snapchainEndpoint ?? Environment.GetEnvironmentVariable("SNAPCHAIN_ENDPOINT"));
             _httpClient = new HttpClient();
             var key = neynarApiKey
                       ?? Environment.GetEnvironmentVariable("NEYNAR_API_KEY")
@@ -229,12 +230,22 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
 
         // ─── AvatarDetail loading ────────────────────────────────────────────────
 
+        private static IAvatarDetail ToAvatarDetailFromAvatar(IAvatar avatar)
+        {
+            var detail = new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail { Id = avatar.Id, Username = avatar.Username, Email = avatar.Email, Description = avatar.Description };
+            if (avatar.MetaData != null) foreach (var pair in avatar.MetaData) detail.MetaData[pair.Key] = pair.Value;
+            foreach (var key in avatar.ProviderUniqueStorageKey) detail.ProviderUniqueStorageKey[key.Key] = key.Value;
+            return detail;
+        }
+
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result,
-                "FarcasterOASIS: LoadAvatarDetail is not supported. Use LoadAvatarByProviderKeyAsync (FID) instead.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarAsync(id, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0)
@@ -253,8 +264,11 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: LoadAvatarDetailByUsername is not supported. Use LoadAvatarByUsernameAsync instead.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarByUsernameAsync(avatarUsername, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0)
@@ -458,9 +472,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
             bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0,
             bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: LoadHolonsForParent is not supported.");
-            return await Task.FromResult(result);
+            return await LoadCastRepliesAsync(providerKey, type);
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(string providerKey, HolonType type = HolonType.All,
@@ -582,9 +594,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByIdAsync(Guid avatarId, int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: Export is not yet implemented.");
-            return await Task.FromResult(result);
+            return await ExportCastsByAvatarIdAsync(avatarId);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarById(Guid avatarId, int version = 0)
@@ -592,9 +602,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FarcasterOASIS
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByUsernameAsync(string avatarUsername, int version = 0)
         {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "FarcasterOASIS: Export is not yet implemented.");
-            return await Task.FromResult(result);
+            return await ExportCastsByUsernameAsync(avatarUsername);
         }
 
         public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0)

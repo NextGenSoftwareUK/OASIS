@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LayerZeroOASIS
     public class LayerZeroOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
     {
         private readonly HttpClient _http;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public LayerZeroOASIS(string apiKey)
         {

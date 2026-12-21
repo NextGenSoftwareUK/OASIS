@@ -44,7 +44,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.TestHarness
             Console.WriteLine("\n--- Avatar Operations ---");
             var avatar = new Avatar { Id = Guid.NewGuid(), Username = "bigquery-harness", Email = "bigquery-harness@test.com" };
             var s = await _provider.SaveAvatarAsync(avatar);
-            Console.WriteLine(s.IsError ? $"FAIL Save: {s.Message}" : "PASS Save");
+            Console.WriteLine(s.IsError ? $"FAIL Save: {s.Message} | cause: {s.Exception?.GetBaseException().Message}" : "PASS Save");
             var l = await _provider.LoadAvatarAsync(avatar.Id);
             Console.WriteLine(l.IsError ? $"FAIL Load: {l.Message}" : "PASS Load");
             var d = await _provider.DeleteAvatarAsync(avatar.Id, softDelete: true);
@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS.TestHarness
             Console.WriteLine("\n--- Holon Operations ---");
             var holon = new Holon { Id = Guid.NewGuid(), Name = "BigQuery Harness Holon" };
             var s = await _provider.SaveHolonAsync(holon);
-            Console.WriteLine(s.IsError ? $"FAIL Save: {s.Message}" : "PASS Save");
+            Console.WriteLine(s.IsError ? $"FAIL Save: {s.Message} | cause: {s.Exception?.GetBaseException().Message}" : "PASS Save");
             var l = await _provider.LoadHolonAsync(holon.Id);
             Console.WriteLine(l.IsError ? $"FAIL Load: {l.Message}" : "PASS Load");
             var d = await _provider.DeleteHolonAsync(holon.Id);

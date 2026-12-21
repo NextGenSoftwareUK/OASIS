@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -10,6 +12,19 @@ namespace NextGenSoftware.OASIS.API.Providers.ValKeyOASIS;
 
 public partial class ValKeyOASIS
 {
+
+    public static ValKeyOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        ValKeyOASIS($"valkey:6379,user=oasisreader,password={password},connectTimeout=3500,asyncTimeout=3500",
+            () => PersistedPrivateKeyValueBackend.ResolveEnvironmentKey("CQL_VALKEY_LOCAL_STORAGE_KEY")),
+        ICosmicReadOnlyQueryActivation
+    {
+        public Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+            => ActivateOwnedSandboxQueryAsync(probeId, cancellationToken);
+    }
+
     // Reuse the encrypted transport executor, with a distinct storage authority.
     protected override ProviderType CqlAuthority => Core.Enums.ProviderType.ValKeyOASIS;
 

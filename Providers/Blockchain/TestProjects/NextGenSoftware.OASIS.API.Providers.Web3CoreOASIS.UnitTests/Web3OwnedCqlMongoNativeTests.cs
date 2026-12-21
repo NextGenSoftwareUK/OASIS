@@ -66,11 +66,11 @@ public class Web3OwnedCqlMongoNativeTests
         finally { Assert.IsFalse((await mongo.DeActivateProviderAsync()).IsError); }
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task ExistingV2ArbitrumAndOwnedMongoCopiesFederateFiveToFour()
     {
         if (Environment.GetEnvironmentVariable("OASIS_EVM_V2_MONGO") != "1")
-            Assert.Inconclusive("Explicit retained paired environment required.");
+            Assert.Fail("Explicit retained paired environment required. Set the opt-in and run the NativeEngineFixture category.");
 
         const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         const string database = "cosmic_cql_mongo_arbitrum_demo";

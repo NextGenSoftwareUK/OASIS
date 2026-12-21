@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text;
@@ -31,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
     /// Writing (creating posts/profiles) requires an EVM wallet signature and is exposed via
     /// CreatePostAsync (returns the typed-data hash for the caller to sign and broadcast).
     ///
-    /// API endpoint: https://api.lens.xyz/graphql (Lens Protocol v2 mainnet)
+    /// API endpoint: https://api.lens.xyz/graphql (Lens Protocol v3 mainnet)
     /// Docs: https://docs.lens.xyz/docs/sdk-overview
     /// </summary>
     public class LensOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider
@@ -44,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
 
         private readonly HttpClient _httpClient;
         private const string GraphQlEndpoint = "https://api.lens.xyz/graphql";
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         /// <param name="accessToken">
         /// Optional Lens Protocol JWT access token for write operations.
@@ -150,29 +151,23 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
             var result = new OASISResult<IAvatar>();
             try
             {
-                // Normalise: Lens v2 handles use "namespace/localname" e.g. "lens/stani"
-                var handle = avatarUsername.Contains('/') ? avatarUsername : $"lens/{avatarUsername}";
+                // Lens v3 usernames are "lens/<localName>"; the global namespace is implied by localName alone.
+                var handle = avatarUsername.Contains('/') ? avatarUsername[(avatarUsername.LastIndexOf('/') + 1)..] : avatarUsername;
 
                 const string gql = @"
-query Profile($handle: Handle!) {
-  profile(request: { forHandle: $handle }) {
-    id
-    handle { fullHandle localName }
-    metadata { displayName bio picture { ... on ImageSet { optimized { uri } } } }
-    stats { followers following posts }
-    ownedBy { address }
-  }
+query Account($localName: String!) {
+  account(request: { username: { localName: $localName } }) { address owner createdAt username { value localName } metadata { name bio picture } }
 }";
                 var payload = JsonSerializer.Serialize(new
                 {
                     query = gql,
-                    variables = new { handle }
+                    variables = new { localName = handle }
                 });
 
                 var doc = await PostGraphQlAsync(payload);
 
                 if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("profile", out var profileEl)
+                    && data.TryGetProperty("account", out var profileEl)
                     && profileEl.ValueKind != JsonValueKind.Null)
                 {
                     result.Result = MapProfileToAvatar(profileEl);
@@ -208,7 +203,7 @@ query Profile($handle: Handle!) {
         public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0)
             => LoadAvatarByEmailAsync(avatarEmail, version).Result;
 
-        /// <param name="providerKey">EVM wallet address (0x...) owning the profile, or profile ID.</param>
+        /// <param name="providerKey">Lens account address (0x...).</param>
         public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
@@ -216,14 +211,8 @@ query Profile($handle: Handle!) {
             {
                 // Query by owner address — returns the default profile for that address
                 const string gql = @"
-query DefaultProfile($address: EvmAddress!) {
-  defaultProfile(request: { for: $address }) {
-    id
-    handle { fullHandle localName }
-    metadata { displayName bio picture { ... on ImageSet { optimized { uri } } } }
-    stats { followers following posts }
-    ownedBy { address }
-  }
+query Account($address: EvmAddress!) {
+  account(request: { address: $address }) { address owner createdAt username { value localName } metadata { name bio picture } }
 }";
                 var payload = JsonSerializer.Serialize(new
                 {
@@ -234,7 +223,7 @@ query DefaultProfile($address: EvmAddress!) {
                 var doc = await PostGraphQlAsync(payload);
 
                 if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("defaultProfile", out var profileEl)
+                    && data.TryGetProperty("account", out var profileEl)
                     && profileEl.ValueKind != JsonValueKind.Null)
                 {
                     result.Result = MapProfileToAvatar(profileEl);
@@ -244,7 +233,7 @@ query DefaultProfile($address: EvmAddress!) {
                 else
                 {
                     OASISErrorHandling.HandleError(ref result,
-                        $"LensOASIS: No default Lens profile found for address '{providerKey}'.");
+                        $"LensOASIS: No Lens account found for address '{providerKey}'.");
                 }
             }
             catch (Exception ex)
@@ -263,24 +252,16 @@ query DefaultProfile($address: EvmAddress!) {
             var result = new OASISResult<IEnumerable<IAvatar>>();
             try
             {
-                // Lens doesn't expose a global profile list; return most followed as a useful proxy
+                // The Lens API pages accounts; unbounded score ordering is disabled, so this returns the first page (50) alphabetically.
                 const string gql = @"
-query ExploreProfiles {
-  exploreProfiles(request: { orderBy: MOST_FOLLOWERS, limit: TEN }) {
-    items {
-      id
-      handle { fullHandle localName }
-      metadata { displayName bio picture { ... on ImageSet { optimized { uri } } } }
-      stats { followers following posts }
-      ownedBy { address }
-    }
-  }
+query Accounts {
+  accounts(request: { orderBy: ALPHABETICAL, pageSize: FIFTY }) { items { address owner createdAt username { value localName } metadata { name bio picture } } }
 }";
                 var doc = await PostGraphQlAsync(@"{ ""query"": """ + gql.Replace("\"", "\\\"").Replace("\n", "\\n") + @""" }");
 
                 var avatars = new List<IAvatar>();
                 if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("exploreProfiles", out var explore)
+                    && data.TryGetProperty("accounts", out var explore)
                     && explore.TryGetProperty("items", out var items))
                 {
                     foreach (var profileEl in items.EnumerateArray())
@@ -289,7 +270,7 @@ query ExploreProfiles {
 
                 result.Result = avatars;
                 result.IsError = false;
-                result.Message = $"Loaded {avatars.Count} Lens profiles (top by followers).";
+                result.Message = $"Loaded {avatars.Count} Lens accounts (first page, alphabetical).";
             }
             catch (Exception ex)
             {
@@ -330,16 +311,8 @@ query ExploreProfiles {
             try
             {
                 const string gql = @"
-query Publication($id: PublicationId!) {
-  publication(request: { forId: $id }) {
-    ... on Post {
-      id
-      by { handle { fullHandle } }
-      metadata { ... on TextOnlyMetadataV3 { content } ... on ArticleMetadataV3 { content } }
-      stats { reactions comments mirrors }
-      createdAt
-    }
-  }
+query Post($id: PostId!) {
+  post(request: { post: $id }) { ... on Post { id timestamp author { address username { value } } metadata { __typename ... on TextOnlyMetadata { content } ... on ArticleMetadata { content } ... on ImageMetadata { content } ... on EventMetadata { content position } ... on CheckingInMetadata { content position location } } stats { reactions comments reposts } } }
 }";
                 var payload = JsonSerializer.Serialize(new
                 {
@@ -350,7 +323,7 @@ query Publication($id: PublicationId!) {
                 var doc = await PostGraphQlAsync(payload);
 
                 if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("publication", out var pubEl)
+                    && data.TryGetProperty("post", out var pubEl)
                     && pubEl.ValueKind != JsonValueKind.Null)
                 {
                     result.Result = MapPublicationToHolon(pubEl);
@@ -378,30 +351,16 @@ query Publication($id: PublicationId!) {
             var result = new OASISResult<IEnumerable<IHolon>>();
             try
             {
-                // Explore trending publications on Lens
+                // Latest root posts on Lens (first page of 50)
                 const string gql = @"
-query ExplorePublications {
-  explorePublications(request: {
-    orderBy: LATEST,
-    limit: TWENTY_FIVE,
-    where: { publicationTypes: [POST] }
-  }) {
-    items {
-      ... on Post {
-        id
-        by { handle { fullHandle } }
-        metadata { ... on TextOnlyMetadataV3 { content } ... on ArticleMetadataV3 { content } }
-        stats { reactions comments mirrors }
-        createdAt
-      }
-    }
-  }
+query Posts {
+  posts(request: { pageSize: FIFTY, filter: { postTypes: [ROOT] } }) { items { ... on Post { id timestamp author { address username { value } } metadata { __typename ... on TextOnlyMetadata { content } ... on ArticleMetadata { content } ... on ImageMetadata { content } ... on EventMetadata { content position } ... on CheckingInMetadata { content position location } } stats { reactions comments reposts } } } }
 }";
                 var doc = await PostGraphQlAsync(@"{ ""query"": """ + EscapeGql(gql) + @""" }");
 
                 var holons = new List<IHolon>();
                 if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("explorePublications", out var explore)
+                    && data.TryGetProperty("posts", out var explore)
                     && explore.TryGetProperty("items", out var items))
                 {
                     foreach (var pubEl in items.EnumerateArray())
@@ -410,7 +369,7 @@ query ExplorePublications {
 
                 result.Result = holons;
                 result.IsError = false;
-                result.Message = $"Loaded {holons.Count} publications from Lens explore feed.";
+                result.Message = $"Loaded {holons.Count} latest Lens posts.";
             }
             catch (Exception ex)
             {
@@ -433,40 +392,27 @@ query ExplorePublications {
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(Guid id, HolonType holonType = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsForParentAsync(id, holonType, loadChildren, recursive, maxChildDepth, version).Result;
 
-        /// <summary>Loads all posts by a Lens profile. providerKey = EVM address or profile ID.</summary>
+        /// <summary>Loads the latest 50 root posts by a Lens account. providerKey = account address.</summary>
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(string providerKey, HolonType holonType = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
             try
             {
                 const string gql = @"
-query Publications($profileId: ProfileId!) {
-  publications(request: {
-    where: { from: [$profileId], publicationTypes: [POST] },
-    limit: FIFTY
-  }) {
-    items {
-      ... on Post {
-        id
-        by { handle { fullHandle } }
-        metadata { ... on TextOnlyMetadataV3 { content } ... on ArticleMetadataV3 { content } }
-        stats { reactions comments mirrors }
-        createdAt
-      }
-    }
-  }
+query Posts($author: EvmAddress!) {
+  posts(request: { pageSize: FIFTY, filter: { authors: [$author], postTypes: [ROOT] } }) { items { ... on Post { id timestamp author { address username { value } } metadata { __typename ... on TextOnlyMetadata { content } ... on ArticleMetadata { content } ... on ImageMetadata { content } ... on EventMetadata { content position } ... on CheckingInMetadata { content position location } } stats { reactions comments reposts } } } }
 }";
                 var payload = JsonSerializer.Serialize(new
                 {
                     query = gql,
-                    variables = new { profileId = providerKey }
+                    variables = new { author = providerKey }
                 });
 
                 var doc = await PostGraphQlAsync(payload);
                 var holons = new List<IHolon>();
 
                 if (doc.RootElement.TryGetProperty("data", out var data)
-                    && data.TryGetProperty("publications", out var pubs)
+                    && data.TryGetProperty("posts", out var pubs)
                     && pubs.TryGetProperty("items", out var items))
                 {
                     foreach (var pubEl in items.EnumerateArray())
@@ -671,89 +617,80 @@ mutation Post($request: OnchainPostRequest!) {
             return JsonDocument.Parse(json);
         }
 
-        private static Avatar MapProfileToAvatar(JsonElement profile)
+        private static string Str(JsonElement e, string name)
+            => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        /// <summary>Maps a Lens v3 Account (address, owner, createdAt, username, metadata).</summary>
+        internal static Avatar MapProfileToAvatar(JsonElement account)
         {
             var avatar = new Avatar();
-
-            if (profile.TryGetProperty("id", out var idEl))
-                avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.LensOASIS] = idEl.GetString() ?? string.Empty;
-
-            if (profile.TryGetProperty("handle", out var handle))
+            string address = Str(account, "address") ?? string.Empty;
+            avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.LensOASIS] = address;
+            if (account.TryGetProperty("username", out var username) && username.ValueKind == JsonValueKind.Object)
             {
-                if (handle.TryGetProperty("localName", out var localName))
-                    avatar.Username = localName.GetString() ?? string.Empty;
-                if (handle.TryGetProperty("fullHandle", out var fullHandle))
-                    avatar.MetaData["LensHandle"] = fullHandle.GetString() ?? string.Empty;
+                avatar.Username = Str(username, "localName") ?? string.Empty;
+                avatar.MetaData["LensHandle"] = Str(username, "value") ?? string.Empty;
             }
-
-            if (profile.TryGetProperty("metadata", out var meta) && meta.ValueKind != JsonValueKind.Null)
+            if (account.TryGetProperty("metadata", out var meta) && meta.ValueKind == JsonValueKind.Object)
             {
-                if (meta.TryGetProperty("displayName", out var dn) && dn.ValueKind != JsonValueKind.Null)
-                    avatar.FirstName = dn.GetString() ?? string.Empty;
-                if (meta.TryGetProperty("bio", out var bio) && bio.ValueKind != JsonValueKind.Null)
-                    avatar.Description = bio.GetString() ?? string.Empty;
-                if (meta.TryGetProperty("picture", out var pic)
-                    && pic.ValueKind != JsonValueKind.Null
-                    && pic.TryGetProperty("optimized", out var opt)
-                    && opt.TryGetProperty("uri", out var uri))
-                    avatar.MetaData["LensPictureUrl"] = uri.GetString() ?? string.Empty;
+                avatar.FirstName = Str(meta, "name") ?? string.Empty;
+                avatar.Description = Str(meta, "bio") ?? string.Empty;
+                if (Str(meta, "picture") is string pic) avatar.MetaData["LensPictureUrl"] = pic;
             }
-
-            if (profile.TryGetProperty("stats", out var stats))
-            {
-                if (stats.TryGetProperty("followers", out var followers))
-                    avatar.MetaData["Followers"] = followers.GetInt64();
-                if (stats.TryGetProperty("following", out var following))
-                    avatar.MetaData["Following"] = following.GetInt64();
-                if (stats.TryGetProperty("posts", out var posts))
-                    avatar.MetaData["Posts"] = posts.GetInt64();
-            }
-
-            if (profile.TryGetProperty("ownedBy", out var owned)
-                && owned.TryGetProperty("address", out var addr))
-                avatar.MetaData["OwnerAddress"] = addr.GetString() ?? string.Empty;
-
-            avatar.MetaData["LensProfileId"] = (avatar.ProviderUniqueStorageKey.TryGetValue(Core.Enums.ProviderType.LensOASIS, out var __pk) ? __pk : string.Empty);
+            if (Str(account, "owner") is string owner) avatar.MetaData["OwnerAddress"] = owner;
+            if (Str(account, "createdAt") is string created) avatar.MetaData["CreatedAt"] = created;
+            avatar.MetaData["LensAccountAddress"] = address;
             avatar.MetaData["Provider"] = "LensOASIS";
             return avatar;
         }
 
-        private static Holon MapPublicationToHolon(JsonElement pub)
+        /// <summary>
+        /// Maps a Lens v3 Post. Event and check-in posts carry a geo URI position ("geo:lat,lng"), which becomes
+        /// Latitude/Longitude metadata for GetHolonsNearMe.
+        /// </summary>
+        internal static Holon MapPublicationToHolon(JsonElement post)
         {
             var holon = new Holon();
-
-            if (pub.TryGetProperty("id", out var id))
-                holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.LensOASIS] = id.GetString() ?? string.Empty;
-
+            string id = Str(post, "id") ?? string.Empty;
+            holon.ProviderUniqueStorageKey[Core.Enums.ProviderType.LensOASIS] = id;
             string content = string.Empty;
-            if (pub.TryGetProperty("metadata", out var meta) && meta.ValueKind != JsonValueKind.Null
-                && meta.TryGetProperty("content", out var contentEl))
-                content = contentEl.GetString() ?? string.Empty;
-
+            if (post.TryGetProperty("metadata", out var meta) && meta.ValueKind == JsonValueKind.Object)
+            {
+                content = Str(meta, "content") ?? string.Empty;
+                if (Str(meta, "__typename") is string kind) holon.MetaData["LensMetadataType"] = kind;
+                if (Str(meta, "location") is string location) holon.MetaData["Location"] = location;
+                if (TryParseGeoUri(Str(meta, "position"), out var lat, out var lng))
+                {
+                    holon.MetaData["Latitude"] = lat;
+                    holon.MetaData["Longitude"] = lng;
+                }
+            }
             holon.Name = content.Length > 80 ? content[..80] : content;
             holon.Description = content;
-
-            if (pub.TryGetProperty("by", out var by)
-                && by.TryGetProperty("handle", out var handle)
-                && handle.TryGetProperty("fullHandle", out var fullHandle))
-                holon.MetaData["AuthorHandle"] = fullHandle.GetString() ?? string.Empty;
-
-            if (pub.TryGetProperty("createdAt", out var createdAt))
-                holon.MetaData["CreatedAt"] = createdAt.GetString() ?? string.Empty;
-
-            if (pub.TryGetProperty("stats", out var stats))
+            if (post.TryGetProperty("author", out var author) && author.ValueKind == JsonValueKind.Object)
             {
-                if (stats.TryGetProperty("reactions", out var reactions))
-                    holon.MetaData["Reactions"] = reactions.GetInt64();
-                if (stats.TryGetProperty("comments", out var comments))
-                    holon.MetaData["Comments"] = comments.GetInt64();
-                if (stats.TryGetProperty("mirrors", out var mirrors))
-                    holon.MetaData["Mirrors"] = mirrors.GetInt64();
+                if (Str(author, "address") is string addr) holon.MetaData["AuthorAddress"] = addr;
+                if (author.TryGetProperty("username", out var un) && Str(un, "value") is string handle) holon.MetaData["AuthorHandle"] = handle;
             }
-
-            holon.MetaData["LensPublicationId"] = (holon.ProviderUniqueStorageKey.TryGetValue(Core.Enums.ProviderType.LensOASIS, out var __pk) ? __pk : string.Empty);
+            if (Str(post, "timestamp") is string ts) holon.MetaData["CreatedAt"] = ts;
+            if (post.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Object)
+                foreach (var (field, key) in new[] { ("reactions", "Reactions"), ("comments", "Comments"), ("reposts", "Reposts") })
+                    if (stats.TryGetProperty(field, out var n) && n.ValueKind == JsonValueKind.Number) holon.MetaData[key] = n.GetInt64();
+            holon.MetaData["LensPostId"] = id;
             holon.MetaData["Provider"] = "LensOASIS";
             return holon;
+        }
+
+        /// <summary>RFC 5870 geo URI ("geo:lat,lng[,alt][;params]") to decimal degrees.</summary>
+        internal static bool TryParseGeoUri(string uri, out double lat, out double lng)
+        {
+            lat = lng = 0;
+            if (string.IsNullOrWhiteSpace(uri) || !uri.StartsWith("geo:", StringComparison.OrdinalIgnoreCase)) return false;
+            var coords = uri[4..].Split(';')[0].Split(',');
+            return coords.Length >= 2
+                && double.TryParse(coords[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lat)
+                && double.TryParse(coords[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out lng)
+                && lat is >= -90 and <= 90 && lng is >= -180 and <= 180;
         }
 
         private static string EscapeGql(string gql)
@@ -1211,16 +1148,27 @@ mutation Post($request: OnchainPostRequest!) {
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
             var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result,
-                "LensOASIS: Geolocation is not supported - Lens Protocol profiles carry no location data.");
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IAvatar>();
+            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
+            result.Result = nearby;
             return result;
         }
 
+        /// <summary>Latest Lens root posts whose geo URI position (event and check-in posts) is within the radius.</summary>
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType holonType)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result,
-                "LensOASIS: Geolocation is not supported - Lens Protocol publications carry no location data.");
+            var all = LoadAllHolons(holonType);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading Lens posts: {all.Message}", all.Exception); return result; }
+            result.Result = all.Result.Where(h => h.MetaData.TryGetValue("Latitude", out var la) && h.MetaData.TryGetValue("Longitude", out var lo)
+                && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(geoLat / 1e6d, geoLong / 1e6d, (double)la, (double)lo) <= radiusInMeters).ToList();
             return result;
         }
 

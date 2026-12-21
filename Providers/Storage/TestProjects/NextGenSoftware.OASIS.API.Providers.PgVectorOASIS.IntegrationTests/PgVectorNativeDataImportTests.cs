@@ -51,6 +51,11 @@ public class PgVectorNativeDataImportTests
             Assert.IsFalse(rest.IsError, rest.Message);
             Assert.IsNull(rest.Result.Records.Single().Fields["embedding"]);
             Assert.IsNull(rest.Result.ContinuationToken);
+            // Virtual mappings query the same table in place, filtering in PostgreSQL before the limit.
+            var match = await reader.QueryNativeRecordsAsync("documents", "title", "b", new[] { "title" }, 1, Connection());
+            Assert.IsFalse(match.IsError, match.Message);
+            Assert.AreEqual(rest.Result.Records.Single().NativeKey, match.Result.Single().NativeKey);
+            Assert.AreEqual("b", match.Result.Single().Fields["title"]);
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ListNativeDataSourcesAsync()).ErrorCode);
         }
         finally

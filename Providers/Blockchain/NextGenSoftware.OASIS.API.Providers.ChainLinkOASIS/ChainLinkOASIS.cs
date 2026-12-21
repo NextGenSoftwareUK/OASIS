@@ -61,13 +61,13 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         }
 
         private readonly HttpClient _httpClient;
-        private readonly string _rpcEndpoint;
+        private string _rpcEndpoint;
         private readonly string _networkId;
-        private readonly string _chainId;
+        private string _chainId;
         private WalletManager _walletManager;
         private Web3 _web3Client;
         private Account _account;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private string _contractAddress;
 
         public WalletManager WalletManager

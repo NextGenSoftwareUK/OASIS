@@ -58,5 +58,7 @@ public class Neo4jCoreStorageConformanceTests
         if(!preserved){result.Succeeded=false;result.CurrentCase="existing-graph-preservation";result.FailureType="ExistingGraphChanged";await Checkpoint(result);}
         Assert.IsTrue(preserved,"An original graph element changed; preserve all evidence, never reconcile unrelated records.");
         Assert.IsTrue(result.Succeeded,result.CurrentCase+": "+result.FailureType+" ["+result.FailureContract+"]");
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

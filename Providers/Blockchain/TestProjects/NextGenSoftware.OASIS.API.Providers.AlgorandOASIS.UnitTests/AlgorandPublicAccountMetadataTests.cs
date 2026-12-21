@@ -129,12 +129,12 @@ public sealed class AlgorandPublicAccountMetadataTests
         Assert.ThrowsException<ArgumentException>(() => AlgorandPublicAccountMetadataSource.FromJson("{\"round\":123}"));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeAlgorandPublic")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_ALGORAND_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var source = AlgorandPublicAccountMetadataSource.FromJson(json);
         using var configuration = JsonDocument.Parse(json);

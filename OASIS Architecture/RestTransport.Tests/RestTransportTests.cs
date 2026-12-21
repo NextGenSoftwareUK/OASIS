@@ -22,6 +22,7 @@ using NextGenSoftware.OASIS.API.RestTransport.Web6.Protos;
 public sealed class Query { public string Ping() => "pong"; }
 public sealed class Mutation { public string Noop() => "ok"; }
 
+[Collection("Process environment")]
 public class RestTransportTests
 {
     // A stand-in REST pipeline: authorizes the caller and echoes what the route received.

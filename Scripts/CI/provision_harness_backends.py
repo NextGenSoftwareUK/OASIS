@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Provision the canonical stores that SolrOASIS and ChromaOASIS expect but deliberately never create."""
+"""Provision the canonical stores that SolrOASIS, ChromaOASIS and MilvusOASIS expect but deliberately never create."""
 import json
+import urllib.parse
 import urllib.request
 
 STORES = ('oasis_avatars', 'oasis_avatar_details', 'oasis_holons')
@@ -31,7 +32,45 @@ def solr(core):
         post(url, {verb: definition})
 
 
+MILVUS = 'http://localhost:19530/v2/vectordb/collections/create'
+# The fields the Milvus storage verification provisions.
+MILVUS_FIELDS = [{'fieldName': 'id', 'dataType': 'VarChar', 'isPrimary': True, 'elementTypeParams': {'max_length': '64'}}] + [
+    {'fieldName': name, 'dataType': 'VarChar', 'elementTypeParams': {'max_length': length}}
+    for name, length in (('doc', '65535'), ('username', '512'), ('email', '512'), ('parent_holon_id', '64'))
+] + [{'fieldName': 'vector', 'dataType': 'FloatVector', 'elementTypeParams': {'dim': '2'}}]
+
+
+def milvus(collection):
+    reply = json.loads(post(MILVUS, {'collectionName': collection, 'params': {'consistencyLevel': 'Strong'},
+                                      'schema': {'autoId': False, 'enableDynamicField': False, 'fields': MILVUS_FIELDS},
+                                      'indexParams': [{'fieldName': 'vector', 'indexName': 'vector_idx', 'metricType': 'L2',
+                                                       'params': {'index_type': 'FLAT'}}]}))
+    if reply.get('code') != 0:
+        raise RuntimeError(reply)
+
+
+def questdb(table):
+    # The table shape the QuestDB verification provisions.
+    statement = ('CREATE TABLE %s (id SYMBOL, data VARCHAR, ts TIMESTAMP) TIMESTAMP(ts) '
+                 'PARTITION BY DAY WAL DEDUP UPSERT KEYS(ts, id)' % table)
+    url = 'http://localhost:19000/exec?' + urllib.parse.urlencode({'query': statement})
+    with urllib.request.urlopen(url, timeout=60) as response:
+        if json.load(response).get('ddl') != 'OK':
+            raise RuntimeError('table not created')
+
+
 for store in STORES:
+    try:
+        questdb(store)
+    except Exception as error:
+        print('::warning::questdb table %s not provisioned: %s' % (store, error))
+
+
+for store in STORES:
+    try:
+        milvus(store)
+    except Exception as error:
+        print('::warning::milvus store %s not provisioned: %s' % (store, error))
     for provision, name in ((lambda: solr(store), 'solr'), (lambda: post(CHROMA, {'name': store, 'metadata': CHROMA_SCHEMA}), 'chroma')):
         try:
             provision()

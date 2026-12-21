@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS;
 public sealed class LivepeerOrchestratorQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "livepeer-bonding-manager/arbitrum-one";
+    internal const string Source = "livepeer-bonding-manager/arbitrum-one";
     private static readonly HashSet<string> Reviewed = new(StringComparer.Ordinal)
     {
         "0x525419ff5707190389bfb5c87c375d710f5fcb0e",
@@ -138,6 +138,20 @@ public sealed class LivepeerOrchestratorQuerySource : KeyValueStorageProviderBas
         backend.Dispose();
     }
 
+    internal static NativeRecord NativeRecordFor(LivepeerBondingManagerReader.Observation observation)
+    {
+        var fields = new Dictionary<string, object>
+        {
+            ["name"] = observation.Address,
+            ["description"] = "Livepeer BondingManager observation on Arbitrum One",
+            ["LivepeerOrchestratorAddress"] = observation.Address,
+            ["LivepeerOrchestratorActive"] = observation.IsActive,
+            ["LivepeerArbitrumBlock"] = observation.BlockNumber,
+            ["LivepeerArbitrumBlockHash"] = observation.BlockHash
+        };
+        return new NativeRecord(Source, observation.Address, fields);
+    }
+
     private sealed class OrchestratorBackend(Guid owner, IEnumerable<string> catalogue, LivepeerBondingManagerReader reader)
         : IKeyValueBackend, IDisposable
     {
@@ -156,17 +170,8 @@ public sealed class LivepeerOrchestratorQuerySource : KeyValueStorageProviderBas
 
         private IHolon Map(LivepeerBondingManagerReader.Observation observation)
         {
-            var fields = new Dictionary<string, object>
-            {
-                ["name"] = observation.Address,
-                ["description"] = "Livepeer BondingManager observation on Arbitrum One",
-                ["LivepeerOrchestratorAddress"] = observation.Address,
-                ["LivepeerOrchestratorActive"] = observation.IsActive,
-                ["LivepeerArbitrumBlock"] = observation.BlockNumber,
-                ["LivepeerArbitrumBlockHash"] = observation.BlockHash
-            };
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.LivepeerOASIS,
-                new NativeRecord(Source, observation.Address, fields), NativeDataMapping.ForSource(Source));
+                NativeRecordFor(observation), NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var row = mapped.Result;
             row.CreatedByAvatarId = owner;

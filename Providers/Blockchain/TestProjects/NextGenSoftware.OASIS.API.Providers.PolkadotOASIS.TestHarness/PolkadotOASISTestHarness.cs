@@ -12,6 +12,30 @@ namespace NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_POLKADOT_RPC");
+            if (!string.IsNullOrWhiteSpace(localRpc))
+            {
+                // The storage contract settings are read from the OASIS_POLKADOT_STORAGE_* variables.
+                var polkadot = new global::NextGenSoftware.OASIS.API.Providers.PolkadotOASIS.PolkadotOASIS(localRpc,
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_POLKADOT_GENESIS"),
+                    Environment.GetEnvironmentVariable("OASIS_LOCAL_POLKADOT_KEY"), null);
+                // The preparation scope needs an activated, verified network.
+                var activated = await polkadot.ActivateProviderAsync();
+                Console.WriteLine(activated.IsError ? "FAIL  activate: " + activated.Message : "PASS  activate");
+                if (activated.IsError)
+                    return;
+                // Record writes are only admitted inside a preparation scope; nothing needs journaling for a throwaway chain.
+                await polkadot.WithRecordStoragePreparationAsync(async () =>
+                    {
+                        await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(polkadot);
+                        return 0;
+                    },
+                    (action, key) => new global::NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.PreparedSubmissionServer(
+                        (original, token) => System.Threading.Tasks.Task.CompletedTask),
+                    new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(10)).Token);
+                return;
+            }
+
             Console.WriteLine("=== PolkadotOASIS Test Harness ===");
             Console.WriteLine("Testing PolkadotOASIS integration with OASIS...\n");
 

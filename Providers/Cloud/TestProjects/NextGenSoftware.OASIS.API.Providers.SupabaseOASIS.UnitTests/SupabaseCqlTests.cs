@@ -24,6 +24,9 @@ public class SupabaseCqlTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             if (request.RequestUri!.Query == "?select=id&limit=0") return Response("[]");
+            // An unmigrated table: the additive CQL breadth columns do not exist (PostgREST answers 400).
+            if (request.RequestUri.Query == "?select=cql_name,cql_description,cql_doc&limit=0")
+                return Response("{\"code\":\"42703\"}", status: HttpStatusCode.BadRequest);
             var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(token);
             if (request.Method == HttpMethod.Get) Reads.Add(request.RequestUri);
             else Mutation = body;

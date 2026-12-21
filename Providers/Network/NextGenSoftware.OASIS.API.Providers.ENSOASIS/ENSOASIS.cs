@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOASIS
         public const string MainnetRegistry = "0x00000000000c2e074ec69a0dfb2997ba6c7d2e1e";
         private const string OwnerSelector = "0x02571be3"; // owner(bytes32)
         private readonly HttpClient _httpClient;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public ENSOASIS(string rpcUrl = "https://ethereum-rpc.publicnode.com") : this(rpcUrl, null) { }
 

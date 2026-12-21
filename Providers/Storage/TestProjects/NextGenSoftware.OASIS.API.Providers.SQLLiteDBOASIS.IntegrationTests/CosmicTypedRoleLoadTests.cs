@@ -47,18 +47,18 @@ public partial class SQLLiteDBOASISIntegrationTests
         var pairs=new Dictionary<string,string>{{"typed-kind","query-owner"}};
         var loaded=route switch
         {
-            "search"=>synchronous ? reader.SearchHolons<NativeRoleOwner>("typed query owner",actor,searchOnlyForCurrentAvatar:false,holonType:HolonType.Quest,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.SearchHolonsAsync<NativeRoleOwner>("typed query owner",actor,searchOnlyForCurrentAvatar:false,holonType:HolonType.Quest,providerType:ProviderType.SQLLiteDBOASIS),
-            "all"=>synchronous ? reader.LoadAllHolons<NativeRoleOwner>(holonType:HolonType.Quest,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadAllHolonsAsync<NativeRoleOwner>(holonType:HolonType.Quest,providerType:ProviderType.SQLLiteDBOASIS),
-            "metadata"=>synchronous ? reader.LoadHolonsByMetaData<NativeRoleOwner>("typed-kind","query-owner",providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadHolonsByMetaDataAsync<NativeRoleOwner>("typed-kind","query-owner",providerType:ProviderType.SQLLiteDBOASIS),
-            "pairs"=>synchronous ? reader.LoadHolonsByMetaData<NativeRoleOwner>(pairs,MetaKeyValuePairMatchMode.All,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadHolonsByMetaDataAsync<NativeRoleOwner>(pairs,MetaKeyValuePairMatchMode.All,providerType:ProviderType.SQLLiteDBOASIS),
-            "parent"=>synchronous ? reader.LoadHolonsForParent<NativeRoleOwner>(parent.Id,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadHolonsForParentAsync<NativeRoleOwner>(parent.Id,providerType:ProviderType.SQLLiteDBOASIS),
-            _=>synchronous ? reader.LoadHolonsForParent<NativeRoleOwner>(parentKey,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadHolonsForParentAsync<NativeRoleOwner>(parentKey,providerType:ProviderType.SQLLiteDBOASIS)
+            "search"=>synchronous ? reader.SearchHolons<NativeRoleOwner>("typed query owner",actor,searchOnlyForCurrentAvatar:false,holonType:HolonType.Quest,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.SearchHolonsAsync<NativeRoleOwner>("typed query owner",actor,searchOnlyForCurrentAvatar:false,holonType:HolonType.Quest,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS),
+            "all"=>synchronous ? reader.LoadAllHolons<NativeRoleOwner>(holonType:HolonType.Quest,cache:false,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadAllHolonsAsync<NativeRoleOwner>(holonType:HolonType.Quest,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS),
+            "metadata"=>synchronous ? reader.LoadHolonsByMetaData<NativeRoleOwner>("typed-kind","query-owner",loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadHolonsByMetaDataAsync<NativeRoleOwner>("typed-kind","query-owner",loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS),
+            "pairs"=>synchronous ? reader.LoadHolonsByMetaData<NativeRoleOwner>(pairs,MetaKeyValuePairMatchMode.All,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadHolonsByMetaDataAsync<NativeRoleOwner>(pairs,MetaKeyValuePairMatchMode.All,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS),
+            "parent"=>synchronous ? reader.LoadHolonsForParent<NativeRoleOwner>(parent.Id,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadHolonsForParentAsync<NativeRoleOwner>(parent.Id,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS),
+            _=>synchronous ? reader.LoadHolonsForParent<NativeRoleOwner>(parentKey,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadHolonsForParentAsync<NativeRoleOwner>(parentKey,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
         };
         loaded.IsError.Should().BeFalse(loaded.Message+loaded.Exception);
         var result=loaded.Result.Should().ContainSingle().Subject;
@@ -69,7 +69,7 @@ public partial class SQLLiteDBOASISIntegrationTests
         var resaved=await reader.SaveHolonAsync(result,actor,new CosmicWriteOptions(Guid.NewGuid()));
         resaved.IsError.Should().BeFalse(resaved.Message+resaved.Exception);
         result.PreviousVersionId.Should().Be(originalVersion);
-        var independentlyLoaded=await writer.LoadHolonAsync<NativeRoleOwner>(root.Id,providerType:ProviderType.SQLLiteDBOASIS);
+        var independentlyLoaded=await writer.LoadHolonAsync<NativeRoleOwner>(root.Id,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS);
         independentlyLoaded.IsError.Should().BeFalse(independentlyLoaded.Message+independentlyLoaded.Exception);
         independentlyLoaded.Result.Components.Should().ContainSingle().Which.Name.Should().Be("query member edited");
         if(route=="search")
@@ -82,9 +82,9 @@ public partial class SQLLiteDBOASISIntegrationTests
             foreach(var childType in new[]{HolonType.Holon,HolonType.Quest})
             {
                 var selected=synchronous ? reader.SearchHolons("typed query owner",actor,searchOnlyForCurrentAvatar:false,
-                        maxChildDepth:1,loadChildrenFromProvider:nativeChildren,childHolonType:childType,providerType:ProviderType.SQLLiteDBOASIS)
+                        loadChildren:true,maxChildDepth:1,loadChildrenFromProvider:nativeChildren,childHolonType:childType,providerType:ProviderType.SQLLiteDBOASIS)
                     :await reader.SearchHolonsAsync("typed query owner",actor,searchOnlyForCurrentAvatar:false,
-                        maxChildDepth:1,loadChildrenFromProvider:nativeChildren,childHolonType:childType,providerType:ProviderType.SQLLiteDBOASIS);
+                        loadChildren:true,maxChildDepth:1,loadChildrenFromProvider:nativeChildren,childHolonType:childType,providerType:ProviderType.SQLLiteDBOASIS);
                 selected.IsError.Should().BeFalse(selected.Message+selected.Exception);
                 var selectedRoot=selected.Result.Should().ContainSingle().Subject;selectedRoot.Id.Should().Be(root.Id);
                 if(childType==HolonType.Quest)selectedRoot.Children.Should().BeEmpty();
@@ -111,10 +111,10 @@ public partial class SQLLiteDBOASISIntegrationTests
         created.IsError.Should().BeFalse(created.Message+created.Exception);
         var rootVersion=source.VersionId;var childVersion=child.VersionId;
         var loaded=byKey
-            ? synchronous ? reader.LoadHolon<NativeRoleOwner>(key,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadHolonAsync<NativeRoleOwner>(key,providerType:ProviderType.SQLLiteDBOASIS)
-            : synchronous ? reader.LoadHolon<NativeRoleOwner>(source.Id,providerType:ProviderType.SQLLiteDBOASIS)
-                :await reader.LoadHolonAsync<NativeRoleOwner>(source.Id,providerType:ProviderType.SQLLiteDBOASIS);
+            ? synchronous ? reader.LoadHolon<NativeRoleOwner>(key,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadHolonAsync<NativeRoleOwner>(key,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+            : synchronous ? reader.LoadHolon<NativeRoleOwner>(source.Id,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS)
+                :await reader.LoadHolonAsync<NativeRoleOwner>(source.Id,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS);
         loaded.IsError.Should().BeFalse(loaded.Message+loaded.Exception);loaded.Result.Children.Should().BeEmpty();
         var component=loaded.Result.Components.Should().ContainSingle().Subject;
         component.Name.Should().Be("typed component");component.Children.Should().ContainSingle().Which.Name.Should().Be("nested child");
@@ -124,7 +124,7 @@ public partial class SQLLiteDBOASISIntegrationTests
             :await reader.SaveHolonAsync(loaded.Result,actor,new CosmicWriteOptions(Guid.NewGuid()));
         saved.IsError.Should().BeFalse(saved.Message+saved.Exception);
         loaded.Result.PreviousVersionId.Should().Be(rootVersion);component.PreviousVersionId.Should().Be(childVersion);
-        var independent=await writer.LoadHolonAsync<NativeRoleOwner>(source.Id,providerType:ProviderType.SQLLiteDBOASIS);
+        var independent=await writer.LoadHolonAsync<NativeRoleOwner>(source.Id,loadChildren:true,providerType:ProviderType.SQLLiteDBOASIS);
         independent.IsError.Should().BeFalse(independent.Message+independent.Exception);
         independent.Result.Components.Should().ContainSingle().Which.Name.Should().Be("edited component");
         independent.Result.Children.Should().BeEmpty();

@@ -9,6 +9,15 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS.CqlTests;
 [TestClass]
 public class AkashPublicNativeQualificationTests
 {
+    // The OASIS checkout these tests were built from (local worktree or CI), found from the test assembly's location.
+    internal static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "Docker", "oasis-dependency-versions.env")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new InvalidOperationException("OASIS repository root not found above the test assembly.");
+    }
+
     [TestMethod, TestCategory("AkashPublicNativeContinuation")]
     public async Task QualifyBoundedPrefixAfterOriginalByteBudgetFailureOnce()
     {
@@ -18,7 +27,7 @@ public class AkashPublicNativeQualificationTests
             return;
         }
 
-        const string root = "C:/Source/OASIS-cosmic";
+        var root = RepositoryRoot();
         const string endpoint = "https://console-api.akash.network/";
         var state = Path.Combine(root, "LocalState/COSMIC/AkashPublicQualificationCurrent");
         var evidence = Path.Combine(root, "TestResults/AkashPublicSourceCurrent");
@@ -97,7 +106,7 @@ public class AkashPublicNativeQualificationTests
             Assert.Inconclusive("Explicit native opt-in required.");
             return;
         }
-        const string root = "C:/Source/OASIS-cosmic";
+        var root = RepositoryRoot();
         const string endpoint = "https://console-api.akash.network/";
         var state = Path.Combine(root, "LocalState/COSMIC/AkashPublicQualificationCurrent");
         var evidence = Path.Combine(root, "TestResults/AkashPublicSourceCurrent");

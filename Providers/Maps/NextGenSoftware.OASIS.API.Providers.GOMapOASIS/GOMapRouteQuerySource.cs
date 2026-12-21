@@ -33,6 +33,11 @@ public sealed class GOMapRouteQuerySource : KeyValueStorageProviderBase,
     public static GOMapRouteQuerySource ForHostedTeachingCatalogue(Guid owner, Uri origin) =>
         new(new RouteBackend(owner, new[] { "west-north", "north-east", "east-west" }, null, origin));
 
+    public static GOMapRouteQuerySource ForOwnedSandboxTeachingCatalogue(Guid owner) =>
+        new(owner, new[] { "west-north", "north-east", "east-west" },
+            new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false },
+            new Uri("https://gomap:8443/"));
+
     internal GOMapRouteQuerySource(Guid owner, IEnumerable<string> routes, HttpMessageHandler? handler, Uri? origin = null)
         : this(new RouteBackend(owner, routes, handler, origin)) { }
     private GOMapRouteQuerySource(RouteBackend backend) : base(backend, Source + ":")

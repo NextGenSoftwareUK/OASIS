@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 /// GET health → {"address":...}; GET kv?key=K → 200 value / 404; PUT kv?key=K → {"hash":entry};
 /// DELETE kv?key=K → {"hash":entry|null} (null only when the key did not exist); GET keys?prefix=P → [keys].
 /// </summary>
-public sealed class StorageServiceKeyValueBackend : IKeyValueBackend
+public sealed class StorageServiceKeyValueBackend : IKeyValueBackend, IDisposable
 {
     private readonly HttpClient _http;
     private readonly string _service;
@@ -32,6 +32,10 @@ public sealed class StorageServiceKeyValueBackend : IKeyValueBackend
 
     /// <param name="transport">The HTTP transport to reach the service through, e.g. a Tor SOCKS5 proxy handler.</param>
     public StorageServiceKeyValueBackend(string serviceUrl, string serviceToken, string service, string addressPrefix, HttpMessageHandler transport)
+        : this(serviceUrl, serviceToken, service, addressPrefix, transport, maximumResponseBytes: null) { }
+
+    public StorageServiceKeyValueBackend(string serviceUrl, string serviceToken, string service, string addressPrefix,
+        HttpMessageHandler transport, int? maximumResponseBytes)
     {
         ArgumentNullException.ThrowIfNull(transport);
         _service = string.IsNullOrWhiteSpace(service) ? throw new ArgumentException("A service name is required.", nameof(service)) : service;
@@ -41,18 +45,34 @@ public sealed class StorageServiceKeyValueBackend : IKeyValueBackend
         if (string.IsNullOrWhiteSpace(serviceToken))
             throw new ArgumentException($"The {service} token is required.", nameof(serviceToken));
         _http = new HttpClient(transport) { BaseAddress = baseUri, Timeout = TimeSpan.FromSeconds(60) };
+        if (maximumResponseBytes.HasValue)
+            _http.MaxResponseContentBufferSize = maximumResponseBytes.Value;
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", serviceToken);
     }
 
     private static string KeyPath(string key) => "kv?key=" + Uri.EscapeDataString(key);
 
+    public void Dispose() => _http.Dispose();
+
     public async Task VerifyAsync(CancellationToken cancellationToken = default)
+    {
+        var address = await ReadAddressAsync(cancellationToken);
+        if (address?.StartsWith(_addressPrefix, StringComparison.Ordinal) != true)
+            throw new InvalidDataException($"The {_service} did not report a database address.");
+    }
+
+    public async Task VerifyAddressAsync(string expected, CancellationToken cancellationToken = default)
+    {
+        if (!string.Equals(await ReadAddressAsync(cancellationToken), expected, StringComparison.Ordinal))
+            throw new InvalidDataException($"The {_service} did not report the selected database address.");
+    }
+
+    private async Task<string> ReadAddressAsync(CancellationToken cancellationToken)
     {
         using var response = await _http.GetAsync("health", cancellationToken);
         await EnsureSuccessAsync(response, "report its health");
         using var health = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        if (!health.RootElement.TryGetProperty("address", out var address) || address.GetString()?.StartsWith(_addressPrefix, StringComparison.Ordinal) != true)
-            throw new InvalidDataException($"The {_service} did not report a database address.");
+        return health.RootElement.TryGetProperty("address", out var address) ? address.GetString() : null;
     }
 
     public async Task<string> GetAsync(string key, CancellationToken cancellationToken = default)

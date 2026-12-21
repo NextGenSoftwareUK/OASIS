@@ -275,11 +275,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
                     return result;
                 }
 
-                // Miden transactions are private, so we can't query them directly
-                // Return empty list for now
-                result.Result = new List<IWalletTransaction>();
-                result.IsError = false;
-                result.Message = "Transaction history not available for Miden (privacy-focused blockchain)";
+                // Public account history comes from the node's gRPC SyncState (transaction summaries per account id);
+                // that client is not wired yet, so say so rather than returning an empty "success".
+                OASISErrorHandling.HandleError(ref result, "Miden transaction history needs the node gRPC SyncState client, which this provider does not have yet.");
             }
             catch (Exception ex)
             {

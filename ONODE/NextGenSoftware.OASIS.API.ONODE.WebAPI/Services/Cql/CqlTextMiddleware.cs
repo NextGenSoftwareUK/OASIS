@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
@@ -61,6 +62,8 @@ public sealed class CqlTextMiddleware
         var execute = true;
         string provider = null, mapping = null;
         var publicExample = false;
+        string[] pointLookupProviders = null;
+        var pointLookupId = Guid.Empty;
         try
         {
             using var document = JsonDocument.Parse(body);
@@ -72,6 +75,8 @@ public sealed class CqlTextMiddleware
                 else if (ask && property.Name.Equals("provider", StringComparison.OrdinalIgnoreCase)) provider = property.Value.GetString();
                 else if (ask && property.Name.Equals("virtualMappingId", StringComparison.OrdinalIgnoreCase)) mapping = property.Value.GetString();
                 else if (ask && property.Name.Equals("publicExample", StringComparison.OrdinalIgnoreCase)) publicExample = property.Value.GetBoolean();
+                else if (ask && property.Name.Equals("pointLookupProviders", StringComparison.OrdinalIgnoreCase))
+                    pointLookupProviders = property.Value.EnumerateArray().Select(item => item.GetString()).ToArray();
             }
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
@@ -106,7 +111,26 @@ public sealed class CqlTextMiddleware
         // The provider only narrows drafting for a mapping or a public example.
         var only = mapping != null || publicExample ? provider : null;
 
-        var prompt = sources == null ? null : compiler.SystemPrompt(sources, only, mapping, publicExample);
+        if (pointLookupProviders != null)
+        {
+            var keys = Regex.Matches(text, @"(?<![0-9a-f-])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![0-9a-f-])",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+                .Select(match => match.Value).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if (mapping != null || publicExample || !string.IsNullOrEmpty(provider) ||
+                pointLookupProviders.Length is < 2 or > 8 ||
+                pointLookupProviders.Any(string.IsNullOrWhiteSpace) ||
+                pointLookupProviders.Distinct(StringComparer.Ordinal).Count() != pointLookupProviders.Length ||
+                keys.Length != 1 || !Guid.TryParseExact(keys[0], "D", out pointLookupId) || pointLookupId == Guid.Empty)
+                return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID",
+                    "A federated ID lookup needs two to eight distinct providers and one non-empty record GUID.");
+        }
+
+        var prompt = sources == null ? null : pointLookupProviders == null
+            ? compiler.SystemPrompt(sources, only, mapping, publicExample)
+            : compiler.PointLookupPrompt(sources, pointLookupProviders);
+        if (prompt == null && pointLookupProviders != null)
+            return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
+                "A selected provider is unavailable or does not support a federated ID lookup.");
         if (prompt == null)
             return CqlTextOutcome.Fail(503, "CQL_SOURCE_CATALOGUE_UNAVAILABLE", "No query source is ready on this host.");
 
@@ -118,6 +142,9 @@ public sealed class CqlTextMiddleware
         {
             var started = System.Diagnostics.Stopwatch.GetTimestamp();
             var query = compiler.Compile(drafted.Sql, null, sources);
+            if (pointLookupProviders != null && !CqlTextCompiler.MatchesPointLookup(query, pointLookupProviders, pointLookupId))
+                return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
+                    "The draft did not preserve the exact ID and selected providers. Nothing was run.");
             if (publicExample && !compiler.MatchesPublicExample(query, sources, provider))
                 return CqlTextOutcome.Fail(422, "CQL_ASK_UNSUPPORTED",
                     "The draft did not preserve the reviewed public example. Nothing was run.");

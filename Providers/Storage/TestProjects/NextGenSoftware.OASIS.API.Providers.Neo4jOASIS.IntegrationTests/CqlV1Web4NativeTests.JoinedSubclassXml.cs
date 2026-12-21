@@ -81,7 +81,7 @@ public sealed partial class CqlV1Web4NativeTests
         builder.Entity<JoinedXmlUntouchedHolon>().Property(row=>row.Value).HasMetadataKey("kept_alias");
         var invalid=new[]{
             JoinedNestedXml.Replace("table='XmlMidRows'","table='XmlMidRows' optional='true'"),
-            JoinedNestedXml.Replace("column='Id'","column='WrongId'"),
+            JoinedNestedXml.Replace("<key><column name='Id'/></key>","<key><column name='WrongId'/></key>"),
             JoinedNestedXml.Replace("name='xml-leaf'","name='not-allowlisted'"),
             // This reaches complete-model Build after successful XML normalization.
             JoinedNestedXml.Replace("column='root_caption'","column='cosmic_type'")

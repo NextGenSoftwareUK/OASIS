@@ -105,17 +105,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
              return HttpResponseHelper.FormatResponse(written, status, request.ShowDetailedSettings).BindRoutingPolicy(context.Result.Policy);
          }
 
-         // For updates (non-empty ID), verify the caller owns the existing holon or is a Wizard
-         if (request.Holon?.Id != null && request.Holon.Id != Guid.Empty && Avatar?.AvatarType?.Value != AvatarType.Wizard)
-         {
-             var existing = await HolonManager.LoadHolonAsync(request.Holon.Id);
-             var ownership=HolonWriteOwnership.Validate(existing,request.Holon.Id,AvatarId);
-             if(ownership.IsError)
-                 return TestDataHelper.CreateErrorResponse<IHolon>(ownership.Message,ownership.Exception,
-                     ownership.ErrorCode=="OWNERSHIP_FORBIDDEN" ? System.Net.HttpStatusCode.Forbidden : System.Net.HttpStatusCode.ServiceUnavailable);
-         }
-
-         OASISResult<IHolon> response = await HolonManager.SaveHolonAsync(request.Holon, AvatarId, request.SaveChildren, request.Recursive, request.MaxChildDepth, request.ContinueOnError);
+         // Every holon in the saved graph (the holon and, when saveChildren is set, its children) must be new or the caller's;
+         // a Wizard is exempt. The check fails closed.
+         OASISResult<IHolon> response = await HolonManager.SaveHolonForCallerAsync(request.Holon, AvatarId,
+             Avatar?.AvatarType?.Value == AvatarType.Wizard, request.SaveChildren, request.Recursive, request.MaxChildDepth, request.ContinueOnError);
+         if (response.IsError && response.ErrorCode == CallerHolonWrites.ForbiddenCode)
+             { Response.StatusCode = (int)System.Net.HttpStatusCode.Forbidden; return TestDataHelper.CreateErrorResponse<IHolon>(response.Message, response.Exception, System.Net.HttpStatusCode.Forbidden); }
+         if (response.IsError && response.ErrorCode == CallerHolonWrites.LookupFailedCode)
+             { Response.StatusCode = (int)System.Net.HttpStatusCode.ServiceUnavailable; return TestDataHelper.CreateErrorResponse<IHolon>(response.Message, response.Exception, System.Net.HttpStatusCode.ServiceUnavailable); }
          return HttpResponseHelper.FormatResponse(response, System.Net.HttpStatusCode.OK, request.ShowDetailedSettings);
          }
          finally

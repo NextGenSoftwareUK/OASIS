@@ -23,6 +23,9 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
     /// </summary>
     public partial class CouchDBOASIS : INativeDataQueryProvider
     {
+        /// <summary>Set for a server that speaks this protocol but evaluates $regex as JavaScript, such as PouchDB Server.</summary>
+        public bool NativeRegexIsJavaScript { get; init; }
+
         private const int MaximumNativeQueryBytes = 1024 * 1024;
 
         public string DescribeVirtualQueryConnection(NativeConnection connection) =>
@@ -69,7 +72,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                     return NativeQueryError("NATIVE_QUERY_INVALID", "Select an importable database of the connection.");
                 var selector = new JsonObject
                 {
-                    ["$and"] = new JsonArray(filters.Select(filter => (JsonNode)NativeSelector(filter))
+                    ["$and"] = new JsonArray(filters.Select(filter => (JsonNode)NativeSelector(filter, NativeRegexIsJavaScript))
                         .Append(new JsonObject { ["_id"] = new JsonObject { ["$gt"] = null } }).ToArray())
                 };
                 var body = new JsonObject
@@ -121,7 +124,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
             }
         }
 
-        private static JsonObject NativeSelector(NativeRecordFilter filter)
+        private static JsonObject NativeSelector(NativeRecordFilter filter, bool javaScript)
         {
             if (filter.Field.StartsWith("$", StringComparison.Ordinal) || filter.Field.StartsWith("_", StringComparison.Ordinal))
                 throw new NotSupportedException("Reserved CouchDB field names cannot be filtered.");
@@ -149,14 +152,19 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                 // Text is matched with anchored regular expressions: ordinal, where Mango's $eq follows ICU collation.
                 var literal = filter.Value is Guid guid ? guid.ToString("D") : (string)filter.Value;
                 var pattern = EscapeRegex(literal);
+                // CouchDB's PCRE needs \A and \z because ^ and $ also match around a final newline. A JavaScript server has
+                // exact ^ and $, reads \A and \z as letters and has no inline (?i), so a GUID lists both cases there.
+                var (start, end) = javaScript ? ("^", "$") : ("\\A", "\\z");
+                if (filter.Value is Guid && javaScript)
+                    pattern = string.Concat(literal.Select(c => char.IsAsciiLetter(c) ? $"[{c}{char.ToUpperInvariant(c)}]" : c.ToString()));
                 pattern = filter.Function switch
                 {
                     NativeRecordFunction.Contains => pattern,
-                    NativeRecordFunction.StartsWith => "\\A" + pattern,
-                    NativeRecordFunction.EndsWith => pattern + "\\z",
-                    _ => "\\A" + pattern + "\\z"
+                    NativeRecordFunction.StartsWith => start + pattern,
+                    NativeRecordFunction.EndsWith => pattern + end,
+                    _ => start + pattern + end
                 };
-                if (filter.Value is Guid) pattern = "(?i)" + pattern;
+                if (filter.Value is Guid && !javaScript) pattern = "(?i)" + pattern;
                 if (!negated) return All(Is("$type", "string"), Is("$regex", pattern));
                 // A missing, null or non-string value does not match, so its negation is true.
                 return Any(Is("$exists", false), All(Is("$exists", true), new JsonObject { ["$not"] = Is("$type", "string") }),

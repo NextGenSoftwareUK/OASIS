@@ -13,7 +13,7 @@ The sibling OPORTAL-JS repo (../OPORTAL-JS, or OASIS_OPORTAL_DIR) holds the Post
 that part is reported and skipped. Release-history files inside submodules that are not checked out are reported and skipped.
 Run by Scripts/Invoke-OASISGlobalRelease.ps1 (see Docs/Devs/GLOBAL_RELEASE_AUTOMATION.md); you never run it by hand.
 """
-import argparse, os, re, sys
+import argparse, hashlib, os, re, sys
 from datetime import date
 from pathlib import Path
 
@@ -116,6 +116,17 @@ def sync():
             t = title_re(api).sub(lambda m: m.group(1) + v[api], read(p))
             t = re.sub(rf"{re.escape(POSTMAN_DIR)}/{re.escape(prefix)}{VER}\.postman_collection\.json", f"{POSTMAN_DIR}/{prefix}{v[api]}.postman_collection.json", t)
             write(p, t)
+    restamp_dev_portal()
+
+
+def restamp_dev_portal():
+    """OPORTAL fetches dev-portal.html with a content-hash cache key (checked by test-developer-portal-focus.mjs);
+    editing the fragment must refresh that key and, in turn, the modal script's key in portal.html."""
+    fragment, modal, shell = "assets/components/modals/dev-portal.html", "assets/js/dev-portal-modal.js", "portal.html"
+    key = lambda rel: hashlib.sha256((OPORTAL / rel).read_bytes()).hexdigest()[:12]
+    for target, asset in ((modal, fragment), (shell, modal)):
+        path = OPORTAL / target
+        write(path, re.sub(re.escape(asset) + r"\?v=[0-9a-f]+", f"{asset}?v={key(asset)}", read(path)))
 
 
 def add_history_entry(path, version, notes):

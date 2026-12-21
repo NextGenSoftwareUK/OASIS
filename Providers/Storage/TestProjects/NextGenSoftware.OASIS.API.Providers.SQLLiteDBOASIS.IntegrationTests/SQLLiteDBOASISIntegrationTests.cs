@@ -123,7 +123,7 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
         var id=Guid.NewGuid(); var unrelatedId=Guid.NewGuid();
         foreach(var key in new[] {id,unrelatedId})
         {
-            (await provider.SaveAvatarAsync(new Avatar {Id=key,Username=key.ToString(),Email="preserved@test.invalid",IsActive=true,
+            (await provider.SaveAvatarAsync(new Avatar {Id=key,Username=key.ToString(),Email=key==id?"preserved@test.invalid":"unrelated@test.invalid",IsActive=true,
                 AvatarType=new NextGenSoftware.Utilities.EnumValue<AvatarType>(AvatarType.User)})).IsError.Should().BeFalse();
             (await provider.SaveAvatarDetailAsync(new AvatarDetail {Id=key,XP=73,Karma=19,IsActive=true})).IsError.Should().BeFalse();
         }
@@ -145,7 +145,7 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
         context.Entry(tracked).Property("DeletedDateKind").OriginalValue.Should().Be((int)DateTimeKind.Utc);
         context.Entry(tracked).Property("DeletedDateKind").IsModified.Should().BeFalse();
         avatar.DeletedByAvatarId.Should().Be(tombstone.DeletedByAvatarId.ToString()); detail.DeletedByAvatarId.Should().Be(avatar.DeletedByAvatarId);
-        control.Avatars.AsNoTracking().Single(row=>row.Id==unrelatedId.ToString()).Email.Should().Be("preserved@test.invalid");
+        control.Avatars.AsNoTracking().Single(row=>row.Id==unrelatedId.ToString()).Email.Should().Be("unrelated@test.invalid");
         context.Entry(unrelated).State.Should().Be(EntityState.Modified);
         control.Database.ExecuteSqlRaw("CREATE TRIGGER reject_tombstone_repeat BEFORE UPDATE ON AvatarDetail BEGIN SELECT RAISE(ABORT, 'owned duplicate patch write'); END;");
         try
@@ -619,6 +619,7 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
     {
         using var provider = new SQLLiteDBOASIS(TestConnectionString);
         (await provider.ActivateProviderAsync()).IsError.Should().BeFalse();
+        AllowDuplicateIdentities();
         foreach (var version in new[] { 3, 4 })
             (await provider.SaveAvatarAsync(new Avatar { Id = Guid.NewGuid(), Username = "wallet-collision",
                 Email = "wallet-collision@test.local", Version = version,
@@ -979,6 +980,14 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
             exported.Exception.Should().BeOfType<Microsoft.Data.Sqlite.SqliteException>();
         }
         File.Exists(_databasePath).Should().BeFalse();
+    }
+
+    // Activation now keeps usernames and emails unique (b71528fb0c). The selectors must still refuse to guess if a
+    // database holds two, so these tests remove the indexes from their own database first.
+    private void AllowDuplicateIdentities()
+    {
+        using var context = new DataContext(TestConnectionString);
+        context.Database.ExecuteSqlRaw("DROP INDEX oasis_avatar_username_unique; DROP INDEX oasis_avatar_email_unique;");
     }
 
     private readonly string _databasePath;
@@ -2226,6 +2235,7 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
     {
         using var provider = new SQLLiteDBOASIS(TestConnectionString);
         (await provider.ActivateProviderAsync()).IsError.Should().BeFalse();
+        AllowDuplicateIdentities();
         foreach (var version in new[] { 3, 4 })
             (await provider.SaveAvatarAsync(new Avatar { Id = Guid.NewGuid(), Version = version, Username = "shared-owned-identity",
                 Email = "shared@test.invalid", AvatarType = new NextGenSoftware.Utilities.EnumValue<AvatarType>(AvatarType.User) })).IsError.Should().BeFalse();
@@ -2254,6 +2264,7 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
     {
         using var provider = new SQLLiteDBOASIS(TestConnectionString);
         (await provider.ActivateProviderAsync()).IsError.Should().BeFalse();
+        AllowDuplicateIdentities();
         foreach (var version in new[] { 3, 4 })
             (await provider.SaveAvatarAsync(new Avatar { Id = Guid.NewGuid(), Version = version, Username = "duplicate-owned-login",
                 Email = version + "@login.invalid", Password = "owned-fixture-password",
@@ -2314,6 +2325,7 @@ public partial class SQLLiteDBOASISIntegrationTests : IDisposable
     {
         using var provider = new SQLLiteDBOASIS(TestConnectionString);
         (await provider.ActivateProviderAsync()).IsError.Should().BeFalse();
+        AllowDuplicateIdentities();
         var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
         foreach (var id in ids) {
             (await provider.SaveAvatarAsync(new Avatar { Id = id, Username = "shared-delete-owned", Email = "shared-delete@test.invalid",

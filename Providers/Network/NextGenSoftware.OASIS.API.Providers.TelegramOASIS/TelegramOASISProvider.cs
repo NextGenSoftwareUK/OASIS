@@ -45,6 +45,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
         {
             this.ProviderName = "TelegramOASIS";
             this.ProviderDescription = "Telegram Provider for social accountability and achievement tracking";
+            // Without its own type HyperDrive cannot register, route to or fail over to this provider.
+            this.ProviderType = new NextGenSoftware.Utilities.EnumValue<ProviderType>(Core.Enums.ProviderType.TelegramOASIS);
+            this.ProviderCategory = new NextGenSoftware.Utilities.EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageAndNetwork);
 
             _botToken = botToken;
             _webhookUrl = webhookUrl;
@@ -704,7 +707,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
                 await _oasisHolons.ReplaceOneAsync(
                     Builders<BsonDocument>.Filter.Eq("_id", holon.Id.ToString()),
                     doc, new ReplaceOptions { IsUpsert = true });
-                result.Result = holon; result.IsError = false;
+                result.Result = holon; result.IsError = false; result.IsSaved = true; result.SavedCount = 1;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error saving holon: {ex.Message}", ex); }
             return result;
@@ -724,8 +727,8 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                await _oasisHolons.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", id.ToString()));
-                result.IsError = false;
+                var deleted = await _oasisHolons.DeleteOneAsync(Builders<BsonDocument>.Filter.Eq("_id", id.ToString()));
+                result.IsError = false; result.IsDeleted = deleted.DeletedCount == 1; result.DeletedCount = (int)deleted.DeletedCount;
             }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error deleting holon: {ex.Message}", ex); }
             return result;

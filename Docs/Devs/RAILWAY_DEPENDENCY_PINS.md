@@ -26,6 +26,8 @@ The WEB4-WEB10 Dockerfiles must:
 
 On `Development` and `master`, the seven private repository values in that branch's manifest must exactly match the parent repository's gitlinks. This makes the locally tested checkout and the Railway checkout identical without allowing Development revisions to leak into production.
 
+`HOLONET_SANDBOX_COMMIT` is separate from `HOLOCHAIN_COMMIT`. It pins only the HoloNET sandbox service that the WEB4 image builds from `HOLOCHAIN_REPO` (it uses the published HoloNET packages). WEB4's own HoloNET source stays at `HOLOCHAIN_COMMIT`, so either can move without the other.
+
 ## Keeping the pins in step (automatic)
 
 Moving a submodule gitlink without the matching pin means Railway keeps building the OLD source, so the change never ships (a Core fix once sat undeployed for a day this way).
@@ -40,7 +42,7 @@ Moving a submodule gitlink without the matching pin means Railway keeps building
 | [`Docker/oasis-dependency-versions.env`](../../Docker/oasis-dependency-versions.env) | The single authoritative dependency SHA set for the current parent branch. |
 | [`Docker/clone-pinned-oasis-dependencies.sh`](../../Docker/clone-pinned-oasis-dependencies.sh) | Reads the manifest and checks out the private repositories at those exact revisions. |
 | [`Scripts/validate_railway_dependency_manifest.py`](../../Scripts/validate_railway_dependency_manifest.py) | Rejects missing or malformed pins, Dockerfile-local pins, Dockerfiles that bypass the manifest, and manifest/gitlink mismatches. |
-| [`Scripts/sync_railway_dependency_manifest.py`](../../Scripts/sync_railway_dependency_manifest.py) | Regenerates the seven private pins from the currently checked-out submodule commits. |
+| [`Scripts/sync_railway_dependency_manifest.py`](../../Scripts/sync_railway_dependency_manifest.py) | Regenerates the seven private pins from the currently checked-out submodule commits. With `--siblings-from <manifest>` it instead copies every pin that has no parent gitlink (the libraries, Holochain client and HoloNET sandbox pins, and any sibling added later) from that manifest, adding keys the target lacks; the promotion uses this to take the sibling pins from Development. |
 | [`Scripts/check_submodule_branches.py`](../../Scripts/check_submodule_branches.py) | Enforces `Development → Development` and `master → main`, including the branch declarations in `.gitmodules`. |
 | [`.github/workflows/ci-cd.yml`](../../.github/workflows/ci-cd.yml) | Runs both policy checks on pushes and pull requests and blocks drift from merging. |
 | [`.github/workflows/submodule-sync.yml`](../../.github/workflows/submodule-sync.yml) | Detects new submodule branch tips and opens a reviewed pointer-update pull request. |

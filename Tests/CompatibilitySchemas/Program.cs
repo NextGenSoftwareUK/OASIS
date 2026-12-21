@@ -30,19 +30,27 @@ foreach (var (service, assembly, sourcePath) in services)
     var collection = new ServiceCollection();
     collection.AddLogging();
     collection.AddHttpContextAccessor();
-    var builder = collection.AddGraphQLServer();
-    builder.DisableIntrospection(false);
-    if (service == "WEB4") builder.AddType(new HotChocolate.Types.AnyType("JSON")).BindRuntimeType<Dictionary<string, object>>("JSON");
-    if (service == "WEB4") builder.AddOasisDataTypes();
     var source = await File.ReadAllTextAsync(Path.Combine(root, sourcePath));
-    Type Resolve(string name) => assembly.GetType(name) ?? assembly.GetTypes().Single(t => (t.Name == name || t.FullName?.EndsWith("." + name, StringComparison.Ordinal) == true) && t.Namespace?.Contains("GraphQL") == true);
-    foreach (Match match in Regex.Matches(source, @"\.Add(Query|Mutation)Type<([\w.]+)>\(\)"))
+    if (service == "WEB5" && Regex.IsMatch(source, @"\.AddStarGraphQLServer\s*\(\s*\)"))
     {
-        if (match.Groups[1].Value == "Query") builder.AddQueryType(Resolve(match.Groups[2].Value));
-        else builder.AddMutationType(Resolve(match.Groups[2].Value));
+        // WEB5 shares its production registrations with tests through this extension.
+        NextGenSoftware.OASIS.STAR.WebAPI.GraphQL.StarGraphQLRegistration.AddStarGraphQLServer(collection);
     }
-    foreach (Match match in Regex.Matches(source, @"\.AddType<([\w.]+)>\(\)")) builder.AddType(Resolve(match.Groups[1].Value));
-    if (service == "WEB4") builder.TryAddTypeInterceptor<NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL.OASISMethodFieldTypeInterceptor>();
+    else
+    {
+        var builder = collection.AddGraphQLServer();
+        builder.DisableIntrospection(false);
+        if (service == "WEB4") builder.AddType(new HotChocolate.Types.AnyType("JSON")).BindRuntimeType<Dictionary<string, object>>("JSON");
+        if (service == "WEB4") builder.AddOasisDataTypes();
+        Type Resolve(string name) => assembly.GetType(name) ?? assembly.GetTypes().Single(t => (t.Name == name || t.FullName?.EndsWith("." + name, StringComparison.Ordinal) == true) && t.Namespace?.Contains("GraphQL") == true);
+        foreach (Match match in Regex.Matches(source, @"\.Add(Query|Mutation)Type<([\w.]+)>\(\)"))
+        {
+            if (match.Groups[1].Value == "Query") builder.AddQueryType(Resolve(match.Groups[2].Value));
+            else builder.AddMutationType(Resolve(match.Groups[2].Value));
+        }
+        foreach (Match match in Regex.Matches(source, @"\.AddType<([\w.]+)>\(\)")) builder.AddType(Resolve(match.Groups[1].Value));
+        if (service == "WEB4") builder.TryAddTypeInterceptor<NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL.OASISMethodFieldTypeInterceptor>();
+    }
     try
     {
         await using var provider = collection.BuildServiceProvider();

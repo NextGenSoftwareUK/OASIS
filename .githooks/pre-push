@@ -20,9 +20,35 @@ if [ -z "$PY" ]; then
   exit 1
 fi
 while read -r local_ref local_oid remote_ref remote_oid; do
-  # Git supplies a zero local object ID for ref deletions, which deploy nothing.
-  [ "$local_oid" = 0000000000000000000000000000000000000000 ] && continue
+  # Git supplies a zero local object ID for ref deletions. An empty shell variable in a
+  # refspec (git push origin $N:refs/heads/X) deletes the branch, so never allow it here.
+  if [ "$local_oid" = 0000000000000000000000000000000000000000 ]; then
+    case "$remote_ref" in
+      refs/heads/Development|refs/heads/master|refs/heads/main)
+        echo "pre-push: refusing to delete $remote_ref." >&2
+        exit 1 ;;
+    esac
+    continue
+  fi
   commit=$(git rev-parse --verify "${local_oid}^{commit}" 2>/dev/null) || continue
+  # A commit built from a partial index silently deletes every file it left out.
+  case "$remote_ref" in
+    refs/heads/Development|refs/heads/master|refs/heads/main)
+      if [ "${OASIS_ALLOW_MASS_DELETE:-}" != 1 ] &&
+         [ "$remote_oid" != 0000000000000000000000000000000000000000 ]; then
+        if ! removed_files=$(git diff --name-only --diff-filter=D "$remote_oid" "$commit" --); then
+          echo "pre-push: cannot compare with the current $remote_ref. Run git fetch first." >&2
+          exit 1
+        fi
+        removed=$(printf '%s
+' "$removed_files" | grep -c .)
+        if [ "$removed" -gt 200 ]; then
+          echo "pre-push: this push deletes $removed files from $remote_ref." >&2
+          echo "If that is intended, set OASIS_ALLOW_MASS_DELETE=1 for this push." >&2
+          exit 1
+        fi
+      fi ;;
+  esac
   # Legacy branches can predate the Railway WEB4 Dockerfile.
   git cat-file -e "$commit:Docker/Dockerfile.web4" 2>/dev/null || continue
   if ! "$PY" Scripts/sync_railway_dependency_manifest.py --check-ref "$commit"; then

@@ -1,3 +1,5 @@
+using NextGenSoftware.OASIS.API.Core.Enums;
+using System.Collections.Generic;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -26,7 +28,7 @@ public sealed class AlgorandRecordBoxTests
         try
         {
             var id = Guid.NewGuid();
-            var avatar = new Avatar { Id = id, Version = 1, VersionId = Guid.NewGuid(), Username = "enrolled-avatar", Email = "native@example.invalid" };
+            var avatar = new Avatar { Id = id, Version = 1, VersionId = Guid.NewGuid(), Username = "enrolled-avatar", Email = "native@example.invalid", MetaData = new Dictionary<string, object> { ["Latitude"] = "51.5007", ["Longitude"] = "-0.1246" } };
             var created = await writer.SaveAvatarAsync(avatar);
             Assert.IsFalse(created.IsError, created.Exception?.ToString() ?? created.Message);
             var detail = new AvatarDetail { Id = id, Version = 1, VersionId = Guid.NewGuid(), Username = "enrolled-detail" };
@@ -41,6 +43,29 @@ public sealed class AlgorandRecordBoxTests
             Assert.IsFalse(byEmail.IsError, byEmail.Message);
             Assert.AreEqual(id, byUsername.Result.Id);
             Assert.AreEqual(id, byEmail.Result.Id);
+            var ownedId = Guid.NewGuid();
+            var ownedWrite = await writer.SaveStoredHolonAsync(new Holon { Id = ownedId, Name = "Owned by the enrolled avatar", CreatedByAvatarId = id, MetaData = new Dictionary<string, object> { ["Latitude"] = "51.5007", ["Longitude"] = "-0.1246" } }, 0);
+            Assert.IsFalse(ownedWrite.IsError, ownedWrite.Exception?.ToString() ?? ownedWrite.Message);
+            var exportByEmail = await writer.ExportAllDataForAvatarByEmailAsync("native@example.invalid");
+            Assert.IsFalse(exportByEmail.IsError, exportByEmail.Message);
+            Assert.IsTrue(exportByEmail.Result.Any(h => h.Id == ownedId));
+            Assert.IsTrue(exportByEmail.Result.All(h => h.CreatedByAvatarId == id));
+            var exportAll = await writer.ExportAllAsync();
+            Assert.IsFalse(exportAll.IsError, exportAll.Message);
+            Assert.IsTrue(exportAll.Result.Any(h => h.Id == ownedId));
+            Assert.IsTrue((await writer.ExportAllDataForAvatarByEmailAsync("nobody@example.invalid")).IsError);
+            var near = writer.GetHolonsNearMe(51500700, -124600, 500, HolonType.All);
+            Assert.IsFalse(near.IsError, near.Message);
+            Assert.IsTrue(near.Result.Any(h => h.Id == ownedId));
+            var far = writer.GetHolonsNearMe(40712800, -74006000, 500, HolonType.All);
+            Assert.IsFalse(far.IsError, far.Message);
+            Assert.IsFalse(far.Result.Any(h => h.Id == ownedId));
+            var avatarsNear = writer.GetAvatarsNearMe(51500700, -124600, 500);
+            Assert.IsFalse(avatarsNear.IsError, avatarsNear.Message);
+            Assert.IsTrue(avatarsNear.Result.Any(a => a.Id == id));
+            var avatarsFar = writer.GetAvatarsNearMe(40712800, -74006000, 500);
+            Assert.IsFalse(avatarsFar.IsError, avatarsFar.Message);
+            Assert.IsFalse(avatarsFar.Result.Any(a => a.Id == id));
             var collisionId = Guid.NewGuid();
             var collision = await writer.SaveAvatarAsync(new Avatar
                 { Id = collisionId, Version = 1, VersionId = Guid.NewGuid(), Username = avatar.Username.ToUpperInvariant() });
@@ -76,7 +101,7 @@ public sealed class AlgorandRecordBoxTests
             Assert.AreEqual(created.Result.VersionId, latest.Result.PreviousVersionId);
             Assert.AreEqual(id, all.Result.Single().Id);
             Assert.AreEqual("enrolled-detail", allDetails.Result.Single().Username);
-            Assert.AreEqual(id, (await reader.DiscoverStoredHolonIdsAsync()).Result.Single());
+            CollectionAssert.AreEquivalent(new[] { id, ownedId }, (await reader.DiscoverStoredHolonIdsAsync()).Result.ToArray());
             Assert.AreEqual("Ordinary holon", (await reader.LoadStoredHolonAsync(id)).Result.Name);
 
             var softDeleted = await writer.DeleteAvatarByUsernameAsync(avatar.Username);

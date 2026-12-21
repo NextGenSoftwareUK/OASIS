@@ -1,3 +1,4 @@
+using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -7,13 +8,14 @@ using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
+using NextGenSoftware.OASIS.Providers.Shared.S3;
 using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
 
 /// <summary>
-/// Explicit read-only view of native public S3 object metadata. It never downloads
-/// object bodies and is separate from encrypted, owned AWSS3OASIS record storage.
+/// Explicit read-only view of native public S3 object metadata. The only body it downloads is one the size of
+/// an OASIS tombstone, to leave deleted records out. It is separate from encrypted, owned AWSS3OASIS record storage.
 /// </summary>
 public sealed class AwsS3PublicMetadataSource : KeyValueStorageProviderBase,
     ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation, IDisposable
@@ -26,6 +28,39 @@ public sealed class AwsS3PublicMetadataSource : KeyValueStorageProviderBase,
     public AwsS3PublicMetadataSource(IAmazonS3 client, string bucket, IEnumerable<string> keys,
         Guid sourceOwner, bool ownsClient = false)
         : this(new MetadataBackend(client, bucket, keys, sourceOwner, ownsClient)) { }
+
+    public static AwsS3PublicMetadataSource ForReviewedNoaaCatalogue(Guid owner)
+    {
+        var config = new AmazonS3Config
+        {
+            ServiceURL = "https://s3.us-east-1.amazonaws.com",
+            AuthenticationRegion = "us-east-1",
+            ForcePathStyle = true,
+            MaxErrorRetry = 0,
+            HttpClientFactory = new ReviewedTransportFactory()
+        };
+        var client = new AmazonS3Client(new AnonymousAWSCredentials(), config);
+        try
+        {
+            return new AwsS3PublicMetadataSource(client, "noaa-goes16",
+            [
+                "ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010000206_e20230010009514_c20230010009594.nc",
+                "ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010010206_e20230010019514_c20230010019594.nc",
+                "ABI-L2-CMIPF/2023/001/00/OR_ABI-L2-CMIPF-M6C01_G16_s20230010020206_e20230010029514_c20230010030008.nc"
+            ], owner, ownsClient: true);
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    private sealed class ReviewedTransportFactory : HttpClientFactory
+    {
+        public override HttpClient CreateHttpClient(IClientConfig clientConfig)
+            => new(NativeConnectionGuard.CreateGuardedHttpHandler());
+    }
 
     private AwsS3PublicMetadataSource(MetadataBackend backend) : base(backend, Prefix)
     {
@@ -162,6 +197,7 @@ public sealed class AwsS3PublicMetadataSource : KeyValueStorageProviderBase,
             token.ThrowIfCancellationRequested();
             if (response == null || response.ContentLength < 0 || string.IsNullOrWhiteSpace(response.ETag))
                 throw new InvalidDataException("Native S3 metadata is incomplete.");
+            if (response.ContentLength == S3ObjectBackend.TombstoneLength && await IsDeletedAsync(key, token)) return null;
             var fields = new Dictionary<string, object>
             {
                 ["name"] = key,
@@ -183,6 +219,17 @@ public sealed class AwsS3PublicMetadataSource : KeyValueStorageProviderBase,
             row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[Core.Enums.ProviderType.AWSS3OASIS] = key;
             return row;
+        }
+
+        private async Task<bool> IsDeletedAsync(string key, CancellationToken token)
+        {
+            try
+            {
+                using var found = await client.GetObjectAsync(new GetObjectRequest { BucketName = bucket, Key = key }, token);
+                using var reader = new StreamReader(found.ResponseStream);
+                return S3ObjectBackend.IsTombstone(await reader.ReadToEndAsync(token));
+            }
+            catch (AmazonS3Exception error) when (error.StatusCode == System.Net.HttpStatusCode.NotFound) { return true; }
         }
 
         public async Task<string?> GetAsync(string key, CancellationToken cancellationToken = default)
