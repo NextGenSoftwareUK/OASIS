@@ -108,6 +108,7 @@
         "ProviderName": "OASIS",
         "Enabled": false,
         "AuthorizationCodeLifetimeSeconds": 60,
+        "HubOrigins": [ "https://oasisomniverse.one" ],
         "Clients": []
       },
       "HerzId": {

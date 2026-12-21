@@ -133,6 +133,7 @@
         "Issuer": "",
         "ProviderName": "OASIS",
         "AuthorizationCodeLifetimeSeconds": 60,
+        "HubOrigins": [ "https://oasisomniverse.one" ],
         "Clients": []
       },
       "HerzId": {

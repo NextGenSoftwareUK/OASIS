@@ -633,6 +633,7 @@ The OAuth 2.0 / OpenID Connect endpoints of WEB4 (`/.well-known/openid-configura
 | `Issuer` | The public URL of this instance. Access tokens carry it as issuer and audience (`"OASIS"` when empty), and WEB4 checks every bearer token against it, so changing it ends the access tokens already issued. |
 | `ProviderName` | Display name for the discovery document (default `"OASIS"`). |
 | `AuthorizationCodeLifetimeSeconds` | How long a code from `/oauth/authorize` stays valid (default 60). A code works once, for the client and redirect URI it was issued to. |
+| `HubOrigins` | The origins of the OASIS sign-in hub page(s) (default `["https://oasisomniverse.one"]`). Only these origins get CORS headers on `/oauth/authorize`, with `GET` and the `Authorization` and `Accept` headers and no credentials mode, so only the hub can read the JSON answer (`Accept: application/json` returns `{ "redirect_url": ... }` with the code and state instead of a 302). A client application's own origin never gets them. Exact origins, no path. |
 | `Clients` | The applications allowed to use OAuth sign-in (default none: every request is refused until one is listed). WEB4 logs at startup when the list is empty or an entry is unusable. |
 | `Clients[].ClientId` | The `client_id` the application sends, compared exactly. Must be unique. |
 | `Clients[].Name` | Display name for administrators. |
@@ -756,6 +757,7 @@ id is not counted.
 | `OASIS.Security.Oidc.Issuer` | string | `""` |
 | `OASIS.Security.Oidc.ProviderName` | string | `"OASIS"` |
 | `OASIS.Security.Oidc.AuthorizationCodeLifetimeSeconds` | number | `60` |
+| `OASIS.Security.Oidc.HubOrigins` | list | `["https://oasisomniverse.one"]` |
 | `OASIS.Security.Oidc.Clients` | list | `[]` |
 | `OASIS.Security.HerzId` | section |  |
 | `OASIS.Security.HerzId.Enabled` | bool | `false` |

@@ -62,7 +62,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
         internal const string DevelopmentSessionCookieOrigin = "https://sandbox.web4.oasisomniverse.one";
 
         internal static void ConfigureBrowserCors(IApplicationBuilder app,
-            NextGenSoftware.OASIS.API.DNA.SandboxSettings sandbox, Func<string, string> environment = null)
+            NextGenSoftware.OASIS.API.DNA.SandboxSettings sandbox, Func<string, string> environment = null,
+            System.Collections.Generic.IEnumerable<string> oidcHubOrigins = null)
         {
             var allowDevelopmentPreview = sandbox?.EnableDevelopmentWeb4Preview == true
                 && NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ProgrammaticVerificationPolicy
@@ -78,8 +79,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 context.Response.Headers.AppendCommaSeparatedValues("Vary", "Origin");
                 await next();
             });
-            app.UseWhen(CookieOrigin, branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
-            app.UseWhen(context => !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
+            // /oauth/authorize can answer with an authorisation code as JSON, so only the OASIS sign-in hub may read it from a browser:
+            // the hub origins (OASIS.Security.Oidc.HubOrigins), the Authorization and Accept headers, GET, no credentials mode. Every
+            // other origin, including a registered client's own, gets no CORS headers on this path.
+            var hubOrigins = (oidcHubOrigins ?? System.Array.Empty<string>()).Where(o => !string.IsNullOrWhiteSpace(o)).ToArray();
+            bool OidcAuthorize(HttpContext context) => context.Request.Path.Equals("/oauth/authorize", StringComparison.OrdinalIgnoreCase);
+            if (hubOrigins.Length > 0)
+                app.UseWhen(OidcAuthorize, branch => branch.UseCors(policy => policy.WithOrigins(hubOrigins).WithMethods("GET").WithHeaders("Authorization", "Accept")));
+            app.UseWhen(context => !OidcAuthorize(context) && CookieOrigin(context), branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
+            app.UseWhen(context => !OidcAuthorize(context) && !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
         }
 
         private string VERSION
@@ -1069,7 +1077,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             //app.UseSession();
 
             // global cors policy — open to any origin so OASIS APIs are pluggable everywhere
-            ConfigureBrowserCors(app, NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Sandbox);
+            ConfigureBrowserCors(app, NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Sandbox, null,
+                NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc?.HubOrigins);
 
             //TODO: Was this, check later...
             //app.UseCors(MyAllowSpecificOrigins);

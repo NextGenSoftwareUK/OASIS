@@ -140,6 +140,36 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             [FromQuery] string code_challenge = null,
             [FromQuery] string code_challenge_method = null)
         {
+            var result = AuthorizeCore(response_type, client_id, redirect_uri, scope, state, code_challenge, code_challenge_method);
+            var request = HttpContext?.Request;
+            if (request == null)
+                return result;
+
+            // The answer depends on the Accept header, so caches must key on it.
+            Response.Headers.Append("Vary", "Accept");
+            if (!(request.Headers.Accept.ToString().IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0))
+                return result;
+
+            // JSON mode is for the OASIS sign-in hub, which holds the avatar token and cannot make the browser send it on a redirect.
+            // Same checks as the 302 path (it is the same method); only the reply shape differs: the redirect URL (the code and state, or the
+            // error and state) as JSON, never stored. A 400 for an unknown client or redirect_uri stays a 400 with no URL.
+            Response.Headers["Cache-Control"] = "no-store";
+            if (result is RedirectResult redirect)
+                return Ok(new { redirect_url = redirect.Url });
+            return result;
+        }
+
+        /// <summary>The authorisation checks and the redirect they end in; <see cref="Authorize"/> only changes the reply shape.</summary>
+        [NonAction]
+        private IActionResult AuthorizeCore(
+            [FromQuery] string response_type,
+            [FromQuery] string client_id,
+            [FromQuery] string redirect_uri,
+            [FromQuery] string scope,
+            [FromQuery] string state,
+            [FromQuery] string code_challenge = null,
+            [FromQuery] string code_challenge_method = null)
+        {
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
 

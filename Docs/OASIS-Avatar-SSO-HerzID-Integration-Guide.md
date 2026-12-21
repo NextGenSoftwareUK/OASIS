@@ -103,6 +103,8 @@ example a public client without PKCE), or `login_required` when the request carr
 OASIS redirects to your `redirect_uri` with `?code=AUTH_CODE&state=...`; check that the state is the one you sent. The code
 works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client and redirect URI.
 
+**Sign-in hub (browser, JSON mode).** A browser redirect cannot carry the avatar's bearer token, so the OASIS sign-in hub page calls `GET /oauth/authorize` with `fetch`, `Authorization: Bearer ...` and `Accept: application/json`. The checks are the same as above; the reply is `{ "redirect_url": "...?code=...&state=..." }` (or the same URL with `error=...`) with `Cache-Control: no-store` and `Vary: Accept`, and the hub navigates to that URL. Only the origins in `OASIS.Security.Oidc.HubOrigins` receive CORS headers on this endpoint (`GET`, `Authorization` and `Accept` only, no credentials); a client application's own origin never does. The hub must show the client name and scopes and wait for the avatar's click before calling it, must not be framed (`frame-ancestors 'none'`) and must never put the token in a URL.
+
 Exchange the code:
 
 ```http

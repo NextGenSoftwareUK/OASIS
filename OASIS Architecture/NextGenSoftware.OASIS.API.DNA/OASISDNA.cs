@@ -514,6 +514,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool Enabled { get; set; } = false;
         /// <summary>Seconds an authorisation code stays valid after /oauth/authorize issues it. A code works once, for the client and redirect URI it was issued to. Default 60.</summary>
         public int AuthorizationCodeLifetimeSeconds { get; set; } = 60;
+        /// <summary>The origins of the OASIS sign-in hub page(s) that may call /oauth/authorize from a browser with fetch (Accept: application/json) and read the answer. Only these origins get CORS headers on that endpoint; a client application's own origin never does, because the answer carries an authorisation code. Exact origins (scheme, host, port; no path). Default: the OPORTAL origin.</summary>
+        public System.Collections.Generic.List<string> HubOrigins { get; set; } = new System.Collections.Generic.List<string> { "https://oasisomniverse.one" };
         /// <summary>The OAuth clients allowed to use this OASIS instance as their sign-in. A client that is not listed here is refused, and a redirect URI is only used when it equals one of the client's RedirectUris exactly. Default: none, so nothing can sign in through /oauth/authorize until a client is registered.</summary>
         public System.Collections.Generic.List<OidcClientSettings> Clients { get; set; } = new System.Collections.Generic.List<OidcClientSettings>();
     }
