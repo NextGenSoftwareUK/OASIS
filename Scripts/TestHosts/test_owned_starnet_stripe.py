@@ -50,6 +50,12 @@ class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     starnet_stripe_sandbox()
 
+    def test_duplicate_json_keys_cannot_silently_replace_a_price(self):
+        prices = '{"bronze":"price_wrong",' + json.dumps(self.test_prices)[1:]
+        with patch.dict(os.environ, self.environment(self.test_key, prices)):
+            with self.assertRaisesRegex(RuntimeError, '^Stripe Sandbox plan keys must be unique.$'):
+                starnet_stripe_sandbox()
+
     def test_starnet_billing_keeps_both_stores_on_the_existing_dna_database(self):
         root = Path(os.environ.get('OASIS_TEST_DNA_ROOT', Path(__file__).resolve().parents[2]))
         dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json')

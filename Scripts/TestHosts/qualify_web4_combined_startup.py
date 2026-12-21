@@ -20,8 +20,14 @@ def starnet_stripe_sandbox():
         return None
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'(?:sk|rk)_test_[A-Za-z0-9]+', key):
         raise RuntimeError('STARNET Stripe access requires a protected Sandbox key in the owned CI job.')
+    def unique_prices(pairs):
+        prices = dict(pairs)
+        if len(prices) != len(pairs):
+            raise RuntimeError('Stripe Sandbox plan keys must be unique.')
+        return prices
+
     try:
-        prices = json.loads(price_json)
+        prices = json.loads(price_json, object_pairs_hook=unique_prices)
     except (ValueError, TypeError):
         raise RuntimeError('STARNET Stripe Sandbox requires the protected recurring price IDs.') from None
     if not isinstance(prices, dict):
