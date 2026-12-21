@@ -91,7 +91,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             }
             else
             {
-                var result=synchronous?manager.SaveAvatar(avatar):await manager.SaveAvatarAsync(avatar);
+                var result=synchronous?manager.SaveAvatar(avatar,hideAuthDetails:false):await manager.SaveAvatarAsync(avatar,hideAuthDetails:false);
                 Assert.False(result.IsError,result.Message);Assert.True(result.IsSaved);
                 avatar=Assert.IsAssignableFrom<Avatar>(result.Result);
             }

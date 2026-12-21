@@ -1,4 +1,8 @@
 using System;
+using Microsoft.Extensions.Configuration;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
 {
@@ -75,6 +79,65 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
         /// </summary>
         public static bool ShouldSuppress(bool requested, bool callerIsWizard, string email, bool programmaticVerificationEnabled, Func<string, string> env = null) =>
             requested && (callerIsWizard || Honour(email, programmaticVerificationEnabled, env));
+
+        /// <summary>The operator switch's environment variable; <see cref="ConfigurationKey"/> is the same switch in app settings.</summary>
+        public const string OperatorSwitchVariable = "OASIS_ALLOW_PROGRAMMATIC_VERIFICATION";
+        public const string ConfigurationKey = "OASIS:AllowProgrammaticVerification";
+
+        /// <summary>
+        /// The operator switch for programmatic signup: <c>OASIS_ALLOW_PROGRAMMATIC_VERIFICATION=true</c> in the server's
+        /// environment, or <c>OASIS:AllowProgrammaticVerification=true</c> in its configuration. Every register surface
+        /// (REST and gRPC) reads it here. On its own it allows nothing; see <see cref="Honour"/>.
+        /// </summary>
+        public static bool OperatorEnabled(IConfiguration configuration, Func<string, string> env = null)
+        {
+            env ??= Environment.GetEnvironmentVariable;
+            if (bool.TryParse(env(OperatorSwitchVariable), out var fromEnv) && fromEnv)
+                return true;
+
+            return configuration?.GetValue<bool>(ConfigurationKey, false) ?? false;
+        }
+
+        /// <summary>
+        /// Whether a registration response may carry the new avatar's verification token: only for a Wizard caller, or when
+        /// <see cref="ShouldSuppress"/> honoured the request to skip the email (so the caller is the one who verifies).
+        /// Core also keeps the token on the avatar when an email could not be sent; that is for in-process callers only and
+        /// never reaches an ordinary API caller, who verifies through the emailed link.
+        /// </summary>
+        public static bool MayReceiveVerificationToken(bool callerIsWizard, bool verificationEmailSuppressed) =>
+            callerIsWizard || verificationEmailSuppressed;
+
+        /// <summary>
+        /// The message for a caller who gets no token although no verification email went out (emails disabled, or the send
+        /// failed). Core's own message says the token is in the result, which is true only for a caller who may receive it.
+        /// </summary>
+        public const string EmailNotSentMessage =
+            "Avatar Created Successfully, but the verification email could not be sent. The avatar cannot log in until its email is verified; please try again later or contact support.";
+
+        /// <summary>
+        /// Shapes the result of <c>AvatarManager.RegisterAsync</c> into the register reply. The avatar is Core's own hidden
+        /// copy, and the token is shown on it (through <see cref="AvatarManager.HideAuthDetails"/>, in the avatar's own
+        /// <c>VerificationToken</c> property) only when <paramref name="callerMayReceiveToken"/> is true. Core keeps the token
+        /// for a caller who may not receive it only when no email was sent, so that caller gets
+        /// <see cref="EmailNotSentMessage"/> rather than a message pointing at a token it does not have.
+        /// </summary>
+        public static OASISResult<IAvatar> RegistrationReply(AvatarManager avatarManager, OASISResult<IAvatar> registration, bool callerMayReceiveToken)
+        {
+            ArgumentNullException.ThrowIfNull(avatarManager);
+            ArgumentNullException.ThrowIfNull(registration);
+
+            IAvatar avatar = registration.Result;
+            if (avatar == null)
+                return registration;
+
+            bool coreKeptToken = !string.IsNullOrEmpty(avatar.VerificationToken);
+            registration.Result = avatarManager.HideAuthDetails(avatar, hideVerificationToken: registration.IsError || !callerMayReceiveToken);
+
+            if (!registration.IsError && coreKeptToken && !callerMayReceiveToken)
+                registration.Message = EmailNotSentMessage;
+
+            return registration;
+        }
 
         private static string Norm(string value) => string.IsNullOrWhiteSpace(value) ? "" : value.Trim().ToLowerInvariant();
     }

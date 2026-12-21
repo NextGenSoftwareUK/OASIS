@@ -103,6 +103,9 @@ message AvatarMessage {
   bool   is_verified = 10;
   google.protobuf.Timestamp created_date = 11;
   google.protobuf.Timestamp modified_date = 12;
+  // The avatar's email verification token. Empty in every response except Register's, and there it is set only when the
+  // caller may verify the avatar without the emailed link (a Wizard, or a permitted programmatic signup).
+  string verification_token = 13;
 }
 
 message AvatarResponse {
