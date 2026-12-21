@@ -1,6 +1,7 @@
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
 
+- 2026-12-20, Sage (GPT): review and approve the WEB6 visual baselines (99 screenshots, Web6Site run 50657094444 artifact). Why: baselines need a human look before they become the reference. Steps: open the artifact, check each screen at its size, reply approve or list the faults.
 - 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
 - Track 10 OpenServ: approve a test SERV credential and confirm the account for the npm Usage journey (Sage).
 - Track 10 Channels: create a dedicated Telegram test bot and test user for the protected CI secrets (Sage).
@@ -232,6 +233,7 @@ Not blocking: CI verifies the same things, later.
 ## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
 
 - 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
+- 20 December 2026, Pixel (Claude): still blocking. Every OPORTAL job on dev (Portal checks, e2e, gitleaks) is refused before starting with the same billing message, so the signed-in popup layout run and its gallery cannot run. After the fix, run the Popup layout workflow on dev (target dev) and tell the Tech Lead.
 
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
