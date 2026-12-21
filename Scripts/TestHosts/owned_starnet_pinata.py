@@ -16,6 +16,17 @@ GATEWAY = 'https://gateway.pinata.cloud'
 CID = re.compile(r'[A-Za-z0-9]{40,128}')
 
 
+def complete_body(response, limit):
+    # A byte range can itself parse as JSON. It cannot establish ownership or absence.
+    if response.status != 200 or response.headers.get('Content-Range') is not None:
+        raise RuntimeError('Pinata returned a partial response.')
+    payload = response.read(limit + 1)
+    length = response.headers.get('Content-Length')
+    if len(payload) > limit or (length is not None and length.strip() != str(len(payload))):
+        raise RuntimeError('Pinata did not return a complete bounded response.')
+    return payload
+
+
 def gateway_target(origin):
     if not re.fullmatch(r'https://(?:gateway\.pinata\.cloud|[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.mypinata\.cloud)', origin):
         raise RuntimeError('Expected a credential-free Pinata test gateway origin.')
@@ -57,7 +68,7 @@ class OwnedStarnetPinata:
         with self.opener.open(request, timeout=15) as response:
             if method == 'DELETE':
                 return response.status
-            return json.load(response)
+            return json.loads(complete_body(response, 16 * 1024 * 1024))
 
     def pinned(self):
         result = set()
@@ -79,9 +90,8 @@ class OwnedStarnetPinata:
         if not CID.fullmatch(cid):
             raise RuntimeError('Invalid native Pinata content identifier.')
         with self.opener.open(Request(self.gateway + '/ipfs/' + cid, headers={'Accept': 'application/json'}), timeout=15) as response:
-            payload = response.read(2 * 1024 * 1024 + 1)
-        if len(payload) > 2 * 1024 * 1024:
-            raise RuntimeError('Pinata gateway content exceeded the bounded verification read.')
+            payload = complete_body(response, 2 * 1024 * 1024)
+
         def unique_fields(pairs):
             fields = dict(pairs)
             if len(fields) != len(pairs):

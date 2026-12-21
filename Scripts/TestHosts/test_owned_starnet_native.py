@@ -16,6 +16,13 @@ from owned_starnet_hedera import OwnedStarnetHedera
 from owned_starnet_pinata import OwnedStarnetPinata
 
 
+def pinata_reply(payload, status=200, **headers):
+    response = BytesIO(payload)
+    response.status = status
+    response.headers = headers
+    return response
+
+
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
 
@@ -130,6 +137,21 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(fixture.api.call_count, 9)
         self.assertTrue(fixture.proof()['bothMetadataTypes'])
         self.assertEqual(fixture.remaining, 0)
+
+    def test_partial_pinata_json_cannot_confirm_inventory_or_ownership(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        metadata = json.dumps({'title': 'Track 11 private NFT ' + fixture.title_ids['NFT'],
+                               'description': 'Owned STARNET mint verification ' + fixture.marker}).encode()
+        for status, headers in [(206, {}), (200, {'Content-Range': 'bytes 0-10/500'}),
+                                (200, {'Content-Length': '500'})]:
+            fixture.opener.open = Mock(side_effect=[pinata_reply(b'{"rows":[]}', status, **headers),
+                                                    pinata_reply(metadata, status, **headers)])
+            with self.assertRaises(RuntimeError):
+                fixture.pinned()
+            with self.assertRaises(RuntimeError):
+                fixture.contains_marker('Qm' + 'a' * 44)
+            self.assertEqual([call.args[0].get_method() for call in fixture.opener.open.call_args_list], ['GET', 'GET'])
 
     def test_pinata_gateway_preflight_stops_before_writes(self):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
@@ -257,7 +279,6 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
 
     @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_retries_incomplete_gateway_json_before_classifying_a_pin(self, sleep):
-        import io
         import json
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
@@ -266,7 +287,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         fixture.pinned = Mock(side_effect=[set()] + [{cid}] * 5 + [set()])
         valid = json.dumps({'title': 'Track 11 private NFT ' + str(fixture.title_ids['NFT']),
                             'description': 'Owned STARNET mint verification ' + fixture.marker}).encode()
-        fixture.opener.open = Mock(side_effect=[io.BytesIO(valid[:-1]), io.BytesIO(valid)])
+        fixture.opener.open = Mock(side_effect=[pinata_reply(valid[:-1]), pinata_reply(valid)])
         with fixture:
             pass
         self.assertEqual(2, fixture.opener.open.call_count)
@@ -277,7 +298,6 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
 
     @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_ambiguous_title_is_never_deleted(self, sleep):
-        import io
         import json
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
@@ -287,7 +307,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         owned = json.dumps({'title': 'Track 11 private NFT ' + fixture.title_ids['NFT'],
                             'description': 'Owned STARNET mint verification ' + fixture.marker})
         ambiguous = ('{"title":"another upload",' + owned[1:]).encode()
-        fixture.opener.open = Mock(side_effect=[io.BytesIO(ambiguous), io.BytesIO(owned.encode())])
+        fixture.opener.open = Mock(side_effect=[pinata_reply(ambiguous), pinata_reply(owned.encode())])
         with self.assertRaisesRegex(RuntimeError, 'pending=1, matched=0'), fixture:
             pass
         fixture.opener.open.assert_called_once()
@@ -296,7 +316,6 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
 
     @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_requires_both_verified_metadata_types(self, sleep):
-        import io
         import json
         from uuid import uuid4
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
@@ -316,7 +335,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 data['title'] = f'Track 11 private NFT {uuid4()}'
             elif request.full_url.endswith(wrong_description):
                 data['description'] += ' quoted'
-            return io.BytesIO(json.dumps(data).encode())
+            return pinata_reply(json.dumps(data).encode())
         fixture.opener.open = Mock(side_effect=metadata)
         with fixture:
             pass
