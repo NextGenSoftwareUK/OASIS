@@ -232,6 +232,7 @@ Links: [full handoff](../COSMIC%20ORM/CLOUD_HANDOFF_2026-11-18.md), [official Cl
 ## OPORTAL browser CI runner access
 
 - 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
+- 20 December 2026, Pixel (Claude): still blocking. Every OPORTAL job on dev (Portal checks, e2e, gitleaks) is refused before starting with the same billing message, so the signed-in popup layout run and its gallery cannot run. After the fix, run the Popup layout workflow on dev (target dev) and tell the Tech Lead.
 
 ### WEB4 COSMIC demo preview access · 13 November
 
