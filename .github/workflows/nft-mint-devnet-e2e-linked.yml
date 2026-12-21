@@ -478,6 +478,10 @@ jobs:
               sp[k] = 'MongoDBOASIS'
           sp['AutoReplicationEnabled'] = False
           sp['AutoLoadBalanceEnabled'] = False
+          # The boot loader registers only providers named in these lists, and the mint needs SolanaOASIS registered
+          # (GetNFTProvider activates it on first use). The load-balance list registers it without making it a storage
+          # target: load balancing is off, and fail-over and replication stay on MongoDBOASIS alone.
+          sp['AutoLoadBalanceProviders'] = 'MongoDBOASIS, SolanaOASIS'
           o['Security']['SecretKey'] = secrets.token_urlsafe(64)
           o['Email']['DisableAllEmails'] = True
           out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
@@ -962,6 +966,10 @@ jobs:
               sp[k] = 'MongoDBOASIS'
           sp['AutoReplicationEnabled'] = False
           sp['AutoLoadBalanceEnabled'] = False
+          # The boot loader registers only providers named in these lists, and the mint needs SolanaOASIS registered
+          # (GetNFTProvider activates it on first use). The load-balance list registers it without making it a storage
+          # target: load balancing is off, and fail-over and replication stay on MongoDBOASIS alone.
+          sp['AutoLoadBalanceProviders'] = 'MongoDBOASIS, SolanaOASIS'
           o['Security']['SecretKey'] = secrets.token_urlsafe(64)
           o['Email']['DisableAllEmails'] = True
           out = os.environ['E2E_DIR'] + '/OASIS_DNA.json'
