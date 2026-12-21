@@ -141,3 +141,7 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - 20 Dec: "ledger" job failing on every Development push (7 runs): root cause is ac43e678ee (opt-in native tests now fail
   instead of skip) meeting the Hedera contract step, which runs the whole test class without COSMIC_HEDERA_PUBLIC_SOURCE.
   Fix: OASIS#664 excludes TestCategory NativeEngineFixture from that step (as coverage.yml does).
+- 21 Dec: OASIS.Email.PasswordResetReturnHosts (4 hosts, audit B17, PR 689/690) to the live DNA. Built merge.add() and
+  railway-dna-sync --add (+7 node tests in dna-key-sync, branch work/dna-add-key). Dry run dev: +1 key per service
+  (+146 chars), still 2 parts, every other value verified unchanged. Local BACKUP DEV and LIVE updated (.bak beside).
+  Live write to dev and prod NOT done: waiting for David's yes in this session. Prod stays on the Tech Lead's hold.
