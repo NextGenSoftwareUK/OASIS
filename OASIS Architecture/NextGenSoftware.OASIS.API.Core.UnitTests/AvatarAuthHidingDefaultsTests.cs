@@ -93,4 +93,28 @@ public class AvatarAuthHidingDefaultsTests
         Assert.Single(response.RefreshTokens);
         Assert.Equal("stored-refresh-string", response.RefreshToken);
     }
+
+    [Fact]
+    public void APendingResetTokenIsNeverInAReplyWhateverTheCallerOrDnaAsks()
+    {
+        var source = CreateAvatar();
+        source.ResetToken = "stored-reset-token";
+        source.ResetTokenExpires = DateTime.UtcNow.AddHours(1);
+        var manager = CreateManager(new SecuritySettings { HideVerificationToken = false, HideRefreshTokens = false });
+
+        foreach (var response in new[]
+        {
+            manager.HideAuthDetails(source),
+            manager.HideAuthDetails(source, hidePassword: false, hidePrivateKeys: false, hideVerificationToken: false, hideRefreshTokens: false)
+        })
+        {
+            Assert.Null(response.ResetToken);
+            Assert.Null(response.ResetTokenExpires);
+            Assert.DoesNotContain("stored-reset-token", System.Text.Json.JsonSerializer.Serialize(response));
+        }
+
+        // The stored avatar keeps its token, so the emailed link still works.
+        Assert.Equal("stored-reset-token", source.ResetToken);
+        Assert.NotNull(source.ResetTokenExpires);
+    }
 }
