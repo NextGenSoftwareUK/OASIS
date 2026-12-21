@@ -40,7 +40,7 @@ on:
         type: boolean
         default: false
       chromium_push:
-        description: Qualify push registration and delivery through Chrome’s real push service
+        description: Qualify push registration and delivery through Chromeâ€™s real push service
         type: boolean
         default: false
       plans_checkout:
@@ -48,7 +48,7 @@ on:
         type: boolean
         default: false
       resend_email:
-        description: Qualify signup with Resend’s simulated delivery address
+        description: Qualify signup with Resendâ€™s simulated delivery address
         type: boolean
         default: false
       hedera_mint:
@@ -84,11 +84,11 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || '8cc8544d559a80b230a4cbaf32101254d5525b7a' }}
-      # Build WEB4 image run 50710690000 published this exact source and digest.
-      OASIS_SOURCE: 8fd795a0a55ff81fdd29d513c662504731987976
-      WEB4_DIGEST: sha256:295058be7fd29c40bde58f22f4bb1ce0dccd8bf6eda0cbb24d9dd971065d11c0
-      WEB5_OASIS_SOURCE: 8fd795a0a55ff81fdd29d513c662504731987976
+      STARNET_REVISION: ${{ inputs.starnet_revision || '21917cb368e4acb9d296dc6e3b0d1b936d239681' }}
+      # Build WEB4 image run 50791463743 published this exact source and digest.
+      OASIS_SOURCE: baae98f8d83ee6804d9ccad62e2ab16943b86013
+      WEB4_DIGEST: sha256:7286c455d740f4274c25c76859b7fad8161e0daa0140ef7edd23cff9148fde38
+      WEB5_OASIS_SOURCE: baae98f8d83ee6804d9ccad62e2ab16943b86013
       STAR_SOURCE: 0b841f4f2af64cff94e7aa98a7f963fe980a8fc4
       ONODE_CORE_SOURCE: a65effa73369ed6c555a31e45b1107b17974a21e
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
@@ -221,6 +221,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      - name: Require identical WEB4 and STAR dependency revisions
+        run: |
+          python3 -B - <<'PY'
+          import os, re
+          from pathlib import Path
+          for checkout in ('web4-source', 'OASIS'):
+              manifest = Path(checkout, 'Docker/oasis-dependency-versions.env').read_text()
+              for key, expected in [('OASIS_API_CORE_COMMIT', 'OASIS_API_CORE_SOURCE'),
+                                    ('OASIS_ONODE_CORE_COMMIT', 'ONODE_CORE_SOURCE'),
+                                    ('STAR_ODK_COMMIT', 'STAR_SOURCE')]:
+                  pins = re.findall(rf'^{key}=([a-f0-9]{{40}})$', manifest, re.M)
+                  if pins != [os.environ[expected]]:
+                      raise SystemExit(f'{checkout} {key} differs from the browser test dependency.')
+          PY
       - name: Verify the shipping WEB4 package
         working-directory: web4-source
         run: |
@@ -519,7 +533,7 @@ jobs:
           if contract_report.is_file():
               contract_results = ET.parse(contract_report).findall('.//{*}UnitTestResult')
               passed = sum(result.get('outcome') == 'Passed' for result in contract_results)
-              print(f'- STAR write contracts — {passed}/{len(contract_results)} passed.')
+              print(f'- STAR write contracts â€” {passed}/{len(contract_results)} passed.')
               for result in contract_results:
                   if result.get('outcome') != 'Passed':
                       # Include only the method name. Parameter values and raw errors stay out of the summary.
@@ -532,7 +546,7 @@ jobs:
           browser = results / 'report.json'
           if browser.is_file():
               stats = json.loads(browser.read_text())['stats']
-              print(f"- Playwright — {int(stats['expected'])} passed, {int(stats['unexpected'])} failed, "
+              print(f"- Playwright â€” {int(stats['expected'])} passed, {int(stats['unexpected'])} failed, "
                     f"{int(stats['skipped'])} skipped, {int(stats['flaky'])} flaky.")
               if os.environ['DESKTOP_FUNCTIONAL'] == 'true':
                   tool = Path('starnet-source/tests/e2e/functional-progress.cjs')
@@ -540,7 +554,7 @@ jobs:
                       result = subprocess.run(['node', str(tool), str(browser)], capture_output=True, text=True, timeout=30)
                       if result.returncode == 0:
                           progress = json.loads(result.stdout)
-                          print(f"- Desktop action-screen evidence — {int(progress['passed'])}/{int(progress['total'])} mapped groups passed all prerequisites in this report. Separate provider receipts and gallery approval remain required.")
+                          print(f"- Desktop action-screen evidence â€” {int(progress['passed'])}/{int(progress['total'])} mapped groups passed all prerequisites in this report. Separate provider receipts and gallery approval remain required.")
                       else:
                           raise SystemExit('Desktop action-screen evidence mapping failed. Inspect the current functional progress tool.')
                   else:
@@ -551,10 +565,10 @@ jobs:
               report = json.loads(smoke.read_text())
               failed = collections.Counter(row['status'] for row in report['rows']
                                            if not row['ok'] and type(row['status']) is int)
-              print(f"- API smoke — {int(report['passed'])}/{int(report['total'])} passed.")
+              print(f"- API smoke â€” {int(report['passed'])}/{int(report['total'])} passed.")
               if failed:
                   codes = ', '.join(f'HTTP {code}: {count}' for code, count in sorted(failed.items()))
-                  print(f'  Failed checks by recorded HTTP status — {codes}.')
+                  print(f'  Failed checks by recorded HTTP status â€” {codes}.')
           print('\n[STARNET screenshot review gallery](https://github.com/NextGenSoftwareUK/STARNET/blob/work/lumen-track11/tests/e2e/gallery/index.html) (available after approval)')
           PY
       - uses: actions/upload-artifact@v7
@@ -572,6 +586,7 @@ jobs:
             OASIS/TestResults/Web4CombinedStartup/starnet-stripe-webhook.json
             OASIS/TestResults/Web4CombinedStartup/starnet-pinata-cleanup.json
             OASIS/TestResults/Web4CombinedStartup/starnet-pinata-relay.json
+            OASIS/TestResults/Web4CombinedStartup/starnet-pinata-preflight.json
             OASIS/TestResults/Web4CombinedStartup/acknowledged.json
             OASIS/TestResults/Web4CombinedStartup/cleanup.json
             OASIS/TestResults/Web4CombinedStartup/web4-startup-failure.json
