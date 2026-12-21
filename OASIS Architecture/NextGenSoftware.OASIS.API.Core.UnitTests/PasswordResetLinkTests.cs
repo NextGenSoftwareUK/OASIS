@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -32,7 +34,11 @@ public class PasswordResetLinkTests
         { "//attacker.example/reset-password.html", false },
         { "/reset-password.html", false },
         { "javascript:alert(1)", false },
-        { "https://oportal.oasisomniverse.one\\@attacker.example/", false }
+        { "https://oportal.oasisomniverse.one\\@attacker.example/", false },
+        { "https://oportal.oasisomniverse.one/reset-password.html?next=https://attacker.example/", false },
+        { "https://oportal.oasisomniverse.one/#/reset-password", true },
+        { "https://piper.oasisomniverse.one/reset-password", true },          // PIPER keeps its own reset page
+        { "https://piper.oasisomniverse.one.attacker.example/reset-password", false }
     };
 
     [Theory, MemberData(nameof(Addresses))]
@@ -49,6 +55,24 @@ public class PasswordResetLinkTests
         Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, returnUrl), saved(), allowed);
     }
 
+    [Fact]
+    public void ResetReturnHostsComeFromTheDNA()
+    {
+        void Partner(EmailSettings email) => email.PasswordResetReturnHosts = new() { " reset.partner.example " };
+
+        var (manager, saved) = Create(Partner);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://reset.partner.example/reset"), saved(), true);
+
+        (manager, saved) = Create(Partner);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://oportal.oasisomniverse.one/reset-password.html"), saved(), false);
+
+        (manager, saved) = Create(email => email.PasswordResetReturnHosts = null);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://portal.example.org/reset-password.html"), saved(), true);
+
+        (manager, saved) = Create(email => email.PasswordResetReturnHosts = null);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://piper.oasisomniverse.one/reset-password"), saved(), false);
+    }
+
     [Theory, InlineData(true), InlineData(false)]
     public async Task PasswordResetEndsEarlierSessions(bool useAsync)
     {
@@ -61,6 +85,35 @@ public class PasswordResetLinkTests
         Assert.True(saved().MetaData.ContainsKey("oasis_session_revoked_before_utc"));
     }
 
+    [Theory]
+    [InlineData("https://oportal.oasisomniverse.one/reset'><a href='https://attacker.example/steal")]
+    [InlineData("https://oportal.oasisomniverse.one/reset\"><a href=\"https://attacker.example/steal")]
+    [InlineData("https://oportal.oasisomniverse.one/reset<a href=https://attacker.example/steal>")]
+    public void ResetEmailLinksStayOnTheApprovedPageWhateverTheReturnAddressContains(string returnUrl)
+    {
+        var (manager, _) = Create();
+        Assert.True(manager.TryGetPermittedResetReturnUri(returnUrl, out var returnUri));
+
+        string html = manager.BuildPasswordResetEmailHtml(
+            new Avatar { Id = Guid.NewGuid(), Email = "victim@example.org", ResetToken = "tok'en<>&" }, returnUri);
+
+        // The email has exactly its two reset links, and both stay on the approved page.
+        Assert.Equal(2, Regex.Matches(html, @"<a\s", RegexOptions.IgnoreCase).Count);
+        var hrefs = Regex.Matches(html, "href='([^']*)'").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(2, hrefs.Count);
+        Assert.All(hrefs, href => Assert.StartsWith("https://oportal.oasisomniverse.one/", href));
+        Assert.All(hrefs, href => Assert.EndsWith("?token=tok%27en%3C%3E%26", href));
+    }
+
+    [Fact]
+    public void ResetLinkKeepsTheApprovedPageOrFallsBackToTheOASISResetPage()
+    {
+        Assert.Equal("https://portal.example.org/reset-password.html?token=abc",
+            AvatarManager.BuildPasswordResetLink(null, "https://portal.example.org", "abc"));
+        Assert.Equal("https://oportal.oasisomniverse.one/#/reset-password?token=abc",
+            AvatarManager.BuildPasswordResetLink(new Uri("https://oportal.oasisomniverse.one/#/reset-password"), "https://portal.example.org", "abc"));
+    }
+
     private static void Check(OASISResult<string> result, IAvatar saved, bool allowed)
     {
         Assert.True(allowed != result.IsError, result.Message);
@@ -68,7 +121,7 @@ public class PasswordResetLinkTests
         else Assert.Null(saved);
     }
 
-    private static (AvatarManager, Func<IAvatar>) Create()
+    private static (AvatarManager, Func<IAvatar>) Create(Action<EmailSettings> configureEmail = null)
     {
         IAvatar saved = null;
         var id = Guid.NewGuid();
@@ -97,6 +150,7 @@ public class PasswordResetLinkTests
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         dna.OASIS.Security ??= new SecuritySettings();
         dna.OASIS.Email = new EmailSettings { DisableAllEmails = true, OASISWebSiteURL = "https://portal.example.org/#" };
+        configureEmail?.Invoke(dna.OASIS.Email);
         var routing = new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
         Assert.True(routing.RegisterProvider(provider.Object));

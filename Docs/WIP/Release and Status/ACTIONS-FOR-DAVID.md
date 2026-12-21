@@ -1834,6 +1834,16 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Reason** The private key signs every push, so only you should hold it. Changing it later invalidates existing browser subscriptions (people re-subscribe the next time they open OChat).
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
+### G7. GitHub Actions billing (all CI is blocked)
+- Status 13 Dec 2026: every OChat, STARNET and other private-repo job fails before its first step with "recent account payments have failed or your spending limit needs to be increased".
+- Steps: GitHub, Settings, Billing and plans: fix the failed payment or raise the Actions spending limit.
+- Why: no CI result (including the OChat Android, iOS and desktop builds and the BLE compile job) can be trusted until jobs run.
+
+### G8. Dev test avatar for the STARNET /messaging browser check
+- Status 13 Dec 2026: no seed or fixture file in STARNET or OASIS holds a dev WEB4 test login, and creating an account needs your yes.
+- Steps: either say "yes, create a test avatar on dev WEB4" in the OChat/STARNET session, or put a test username and password in a place the session can read (not in Git).
+- Why: STARNET PR 1 (head 5669b155) is verified by build and 8 Jest tests only; the real-browser check of the page, safety numbers and push needs a signed-in avatar.
+
 ## Google Maps and HERE API keys for the map providers
 
 - Open 2026-11-22. GoogleMapsOASIS and HEREMapsOASIS now call the real vendor APIs. They are verified against recorded vendor responses in `map-platforms-unit-tests.yml`, but not yet live.

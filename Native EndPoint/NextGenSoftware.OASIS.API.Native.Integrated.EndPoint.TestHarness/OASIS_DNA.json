@@ -56,10 +56,10 @@
       "WarningHandlingBehaviour": 1
     },
     "Security": {
-      "HideVerificationToken": "true",
+      "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
       "UniqueAvatarNames": false,
-      "HideRefreshTokens": "true",
+      "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,
@@ -156,6 +156,7 @@
       "DisableAllEmails": "false",
       "SendVerificationEmail": "true",
       "OASISWebSiteURL": "https://staging.oasisweb4.one",
+      "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
       "ResendKey": ""
     },
     "ONODE": {
