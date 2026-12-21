@@ -8615,6 +8615,8 @@ const limits = () => ({
                     ['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
                 'starSource': subprocess.check_output(
                     ['git', '-C', str(root / 'STAR ODK'), 'rev-parse', 'HEAD'], text=True).strip(),
+                'apiCoreSource': subprocess.check_output(
+                    ['git', '-C', str(root / 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'onodeCoreSource': subprocess.check_output(
                     ['git', '-C', str(root / 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'), 'rev-parse', 'HEAD'], text=True).strip(),
                 'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
@@ -8966,7 +8968,7 @@ print(JSON.stringify(facts));
                 if hedera_qualification:
                     evidence['hederaCleanup'] = cleanup.get('hederaLocalNodeAbsent', False)
                     browser_receipt.write_text(json.dumps(evidence, indent=2))
-                public_fields = ('starnet', 'web4Image', 'web5Source', 'starSource', 'onodeCoreSource', 'isolated',
+                public_fields = ('starnet', 'web4Image', 'web5Source', 'starSource', 'onodeCoreSource', 'apiCoreSource', 'isolated',
                                  'browserPassed', 'testProject', 'hederaMint', 'hederaCleanup', 'pinataMint', 'pinataCleanup')
                 public = {key: evidence[key] for key in public_fields if key in evidence}
                 for key, relay in (('chromiumPush', starnet_push_proxy), ('resendTest', starnet_email_proxy)):
