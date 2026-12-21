@@ -86,7 +86,7 @@ jobs:
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
       WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
       STAR_SOURCE: dbdad7d35119df7772401ce9dc145748f6cfddf3
-      ONODE_CORE_SOURCE: de9b7f57b9551b01883d162f8560f6272230f45e
+      ONODE_CORE_SOURCE: 0d57f4619eae70bada7d74135abb38d6f9e3104f
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - name: Require the dedicated protected Pinata account before starting its fixture

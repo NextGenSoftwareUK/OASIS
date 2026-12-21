@@ -13,6 +13,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         private static readonly Guid Owner = Guid.NewGuid();
         private static readonly Guid Other = Guid.NewGuid();
 
+        [Theory]
+        [InlineData(false, false, false, true)]
+        [InlineData(true, false, false, false)]
+        [InlineData(false, true, false, false)]
+        [InlineData(false, false, true, false)]
+        public void Server_without_a_store_root_cannot_rely_on_a_temporary_zip(
+            bool local, bool cloud, bool provider, bool missing)
+        {
+            RuntimeManager.MissingGeneratedPackage(true, null, local, cloud, true, provider).Should().Be(missing);
+            RuntimeManager.MissingGeneratedPackage(false, null, local, cloud, true, provider).Should().BeFalse();
+        }
+
         [Fact]
         public void Packages_survive_title_edits_and_read_exact_legacy_files()
         {
