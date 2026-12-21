@@ -4,6 +4,7 @@
 
 # Archived code kept for reference, not built.
 Archived/
+Docs/WIP/Archive/
 
 # Vendored third-party build variants targeting .NET Framework 2.0-4.5. A modern
 # SDK-only machine has no reference assemblies for these, so they cannot build.
