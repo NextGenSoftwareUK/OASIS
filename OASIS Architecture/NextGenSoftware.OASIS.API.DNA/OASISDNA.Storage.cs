@@ -121,6 +121,16 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool DisableAllEmails { get; set; } //This overrides the SendVerificationEmail setting below. MAKE SURE THIS IS FALSE FOR LIVE!
         public bool SendVerificationEmail { get; set; }
         public string OASISWebSiteURL { get; set; }
+
+        /// <summary>Hosts a password-reset link may point at, besides the host of OASISWebSiteURL: the OASIS portals and approved
+        /// partner apps that keep their own reset page (for example PIPER). A caller-supplied return address must also be https on
+        /// the default port with no query; anything else gets no reset token.</summary>
+        // Replaced, not appended: a configured list is the whole list.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> PasswordResetReturnHosts { get; set; } = new List<string>
+        {
+            "oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"
+        };
     }
 
     public class ProviderSettingsBase : IHostedProviderSettings
