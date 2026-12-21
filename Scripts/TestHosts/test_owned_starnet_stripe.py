@@ -8,12 +8,20 @@ from uuid import uuid4
 from unittest.mock import patch
 
 from qualify_web4_combined_startup import configuration, prepare_starnet_billing, starnet_stripe_sandbox
-from owned_starnet_stripe import owned_event
+from owned_starnet_stripe import owned_event, rejection_category
 
 
 class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
     test_key = 'sk_test_fixtureNotARealCredential'
     test_prices = {'bronze': 'price_testBronze', 'silver': 'price_testSilver', 'gold': 'price_testGold'}
+
+    def test_only_fixed_categories_leave_the_webhook_bridge(self):
+        for message, reason in [('API version mismatch', 'api-version'), ('Invalid signature', 'signature'),
+                                ('private details', 'invalid-event')]:
+            self.assertEqual(reason, rejection_category(400, {
+                'code': 'INVALID_STRIPE_WEBHOOK', 'message': message + ' sensitive data'}))
+        self.assertEqual('http-500', rejection_category(500, {'code': 'private details'}))
+        self.assertEqual('http-403', rejection_category(403, None))
 
     def environment(self, key='', prices='', ci='true'):
         return {

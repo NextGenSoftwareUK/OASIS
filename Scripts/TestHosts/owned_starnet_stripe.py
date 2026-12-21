@@ -24,6 +24,18 @@ EVENT_TYPES = (
 )
 
 
+def rejection_category(status, receipt):
+    # Never emit WEB4 messages, provider payloads, signing headers or event IDs.
+    if isinstance(receipt, dict) and receipt.get('code', receipt.get('Code')) == 'INVALID_STRIPE_WEBHOOK':
+        message = str(receipt.get('message', receipt.get('Message', ''))).lower()
+        if 'api version' in message or 'api_version' in message:
+            return 'api-version'
+        if 'signature' in message:
+            return 'signature'
+        return 'invalid-event'
+    return 'http-' + str(status)
+
+
 def owned_event(body, owners_path, database_name):
     try:
         event = json.loads(body)
@@ -56,6 +68,7 @@ class OwnedStripeWebhook:
         self.accepted = {}
         self.ignored = 0
         self.rejected = 0
+        self.rejections = {}
         self.stopped = False
         self._env = {name: os.environ[name] for name in ('PATH', 'HOME', 'LANG', 'SSL_CERT_FILE', 'SSL_CERT_DIR')
                      if name in os.environ}
@@ -138,11 +151,14 @@ class OwnedStripeWebhook:
                             owner.accepted[event_type] = owner.accepted.get(event_type, 0) + 1
                         else:
                             owner.rejected += 1
+                            reason = rejection_category(response.status, receipt)
+                            owner.rejections[reason] = owner.rejections.get(reason, 0) + 1
                     self.send_response(200 if accepted else 502)
                     self.end_headers()
                 except (OSError, ValueError, http.client.HTTPException):
                     with owner.lock:
                         owner.rejected += 1
+                        owner.rejections['transport-or-json'] = owner.rejections.get('transport-or-json', 0) + 1
                     self.send_error(502)
                 finally:
                     connection.close()
@@ -172,7 +188,8 @@ class OwnedStripeWebhook:
     def proof(self):
         with self.lock:
             return {'ready': self.ready.is_set(), 'stopped': self.stopped, 'acceptedEvents': dict(self.accepted),
-                    'ignoredEvents': self.ignored, 'rejectedEvents': self.rejected}
+                    'ignoredEvents': self.ignored, 'rejectedEvents': self.rejected,
+                    'rejectionCategories': dict(self.rejections)}
 
     def close(self):
         if self.stopped:
