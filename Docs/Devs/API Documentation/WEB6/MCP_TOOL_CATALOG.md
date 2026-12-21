@@ -95,7 +95,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_chat_end_session` | WEB4: ends and closes a chat session. |
 | `web4_chat_get_active_sessions` | WEB4: lists all active chat sessions for an avatar. |
 | `web4_chat_get_history` | WEB4: retrieves paginated message history for a chat session. |
-| `web4_chat_send_message` | WEB4: sends a message into an existing chat session. sessionId is the string returned by web4_chat_start_session. |
+| `web4_chat_send_message` | WEB4: sends a message as the calling avatar into an existing chat session. sessionId is the string returned by web4_chat_start_session. |
 | `web4_chat_start_session` | WEB4: creates a new chat session. participantIdsJson is a JSON array of GUID strings. Returns the new session id. |
 | `web4_clan_create` | WEB4: creates a new clan. The ownerAvatarId becomes the owner and first member. Provide name and optional description. |
 | `web4_clan_delete` | WEB4: deletes (soft-deletes by default) a clan by its GUID id. Only the clan's owner (or a Wizard) can delete it. |
@@ -248,7 +248,7 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web4_message_get` | WEB4: retrieves messages for an avatar, newest first (paginated). |
 | `web4_message_get_conversation` | WEB4: retrieves the conversation thread between two avatars, newest first (paginated). |
 | `web4_message_mark_read` | WEB4: marks a set of messages as read. messageIdsJson is a JSON array of GUID strings. |
-| `web4_message_send` | WEB4: sends a direct message from one avatar to another. messageType is a MessagingType value (e.g. 'Direct', 'Broadcast'). |
+| `web4_message_send` | WEB4: sends a direct message from the calling avatar to another. messageType is a MessagingType value (e.g. 'Direct', 'Broadcast'). |
 | `web4_nft_collect` | WEB4 NFT: marks an NFT as collected by an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, and optional collection metadata. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
 | `web4_nft_collection_create` | WEB4 NFT: creates a new Web4 NFT collection. collectionJson fields: Name, Description, OnChainProvider, OffChainProvider, and optional metadata. |

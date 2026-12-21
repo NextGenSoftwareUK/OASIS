@@ -29,7 +29,9 @@ message GetDeviceKeysRequest { string avatar_id = 1; }
 message RevokeDeviceKeyRequest { string avatar_id = 1; string device_id = 2; }
 message GetNotificationsRequest { string avatar_id = 1; int32 limit = 2; int32 offset = 3; }
 message SendMessageRequest {
-  string from_avatar_id = 1;
+  // The sender is the authenticated caller; a sender field is not accepted.
+  reserved 1;
+  reserved "from_avatar_id";
   string to_avatar_id = 2;
   string content = 3;
 }

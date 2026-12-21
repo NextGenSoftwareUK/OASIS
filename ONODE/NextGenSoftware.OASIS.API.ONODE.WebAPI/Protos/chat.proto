@@ -23,7 +23,9 @@ message StartChatSessionRequest {
 }
 message SendChatMessageRequest {
   string session_id = 1;
-  string sender_id = 2;
+  // The sender is the authenticated caller; a sender field is not accepted.
+  reserved 2;
+  reserved "sender_id";
   string message = 3;
 }
 message EndChatSessionRequest {

@@ -27,9 +27,13 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
     private SQLLiteDBOASIS _provider = null!;
     public string DatabaseConnection { get; private set; } = null!;
     public MessagingManager Messaging { get; private set; } = null!;
+    public SQLLiteDBOASIS Provider => _provider;
+    public ProviderManager Providers { get; private set; } = null!;
     public HolonManager Holons { get; private set; } = null!;
     /// <summary>Legacy (non-V2) manager: SQLite is the write authority, a local file store is its failover.</summary>
     public HolonManager LegacyHolons { get; private set; } = null!;
+    /// <summary>The provider manager behind <see cref="LegacyHolons"/>.</summary>
+    public ProviderManager LegacyProviders { get; private set; } = null!;
     public NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS Failover { get; private set; } = null!;
 
     public async Task InitializeAsync()
@@ -44,6 +48,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
         var providers = new ProviderManager(_provider, dna)
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(_provider);
+        Providers = providers;
         Messaging = new MessagingManager(_provider, dna, providers);
         Holons = new HolonManager(_provider, dna, providers);
 
@@ -60,6 +65,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
         var listed = legacy.SetAndReplaceAutoFailOverListForProviders("SQLLiteDBOASIS,LocalFileOASIS");
         Assert.False(listed.IsError, listed.Message);
         LegacyHolons = new HolonManager(_provider, legacyDna, legacy);
+        LegacyProviders = legacy;
     }
 
     public Task DisposeAsync()
@@ -78,12 +84,27 @@ public sealed partial class MessagingSqliteTests
     private readonly string _database;
     private readonly HolonManager _legacy;
     private readonly NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.LocalFileOASIS _failover;
+    private readonly SQLLiteDBOASIS _provider;
+    private readonly ProviderManager _providers;
+    private readonly ProviderManager _legacyProviders;
     private readonly Guid _alice = Guid.NewGuid();
     private readonly Guid _bob = Guid.NewGuid();
     private readonly Guid _carol = Guid.NewGuid();
 
-    public MessagingSqliteTests(MessagingStoreFixture fixture) => (_messaging, _holons, _database, _legacy, _failover) =
-        (fixture.Messaging, fixture.Holons, fixture.DatabaseConnection, fixture.LegacyHolons, fixture.Failover);
+    public MessagingSqliteTests(MessagingStoreFixture fixture)
+    {
+        (_messaging, _holons, _database, _legacy, _failover) =
+            (fixture.Messaging, fixture.Holons, fixture.DatabaseConnection, fixture.LegacyHolons, fixture.Failover);
+        (_provider, _providers, _legacyProviders) = (fixture.Provider, fixture.Providers, fixture.LegacyProviders);
+    }
+
+    /// <summary>A second messaging manager over the same real store, with its own limits and clock.</summary>
+    private MessagingManager NewMessaging(MessagingSettings settings, Func<DateTime>? clock = null)
+    {
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Messaging = settings } };
+        return new MessagingManager(_provider, dna, _providers, clock);
+    }
 
     private static string NewPublicKey()
     {
@@ -214,6 +235,7 @@ public sealed partial class MessagingSqliteTests
         var created = await _messaging.CreateGroupAsync(_alice, "Team", new[] { _bob });
         Assert.False(created.IsError, created.Message);
         var group = created.Result.Id;
+        Assert.False((await _messaging.AcceptGroupInvitationAsync(_bob, group)).IsError);
 
         var outsider = await _messaging.SendMessageAsync(_carol, new MessageSendRequest { Id = Guid.NewGuid(), ConversationId = group, Content = "let me in" });
         Assert.True(outsider.IsError);
@@ -241,10 +263,12 @@ public sealed partial class MessagingSqliteTests
     public async Task Groups_CreatorManagesMembership_AndLeavingRemovesAccess()
     {
         var group = (await _messaging.CreateGroupAsync(_alice, "Crew", new[] { _bob })).Result.Id;
+        Assert.False((await _messaging.AcceptGroupInvitationAsync(_bob, group)).IsError);
 
         Assert.True((await _messaging.AddGroupMembersAsync(_bob, group, new[] { _carol })).IsError);
         var added = await _messaging.AddGroupMembersAsync(_alice, group, new[] { _carol });
         Assert.False(added.IsError, added.Message);
+        Assert.False((await _messaging.AcceptGroupInvitationAsync(_carol, group)).IsError);
         var carolView = await _messaging.GetGroupAsync(_carol, group);
         Assert.False(carolView.IsError, carolView.Message);
 

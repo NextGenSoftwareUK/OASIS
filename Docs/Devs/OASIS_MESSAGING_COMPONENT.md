@@ -18,11 +18,15 @@ One messaging component for every OASIS app (HerzApp, Our World, any WEB4 client
 |---|---|
 | `POST send` | Send with a client-generated id. Replaying the same id from the same sender returns the stored message; the same id from another sender is rejected. `toAvatarId` for direct, `conversationId` for a group |
 | `GET sync?since=&limit=` | Messages after a cursor, oldest first, with `nextCursor` and `hasMore` |
-| `GET conversations` | Direct and group conversations with unread counts |
+| `GET conversations?limit=&offset=` | Direct and group conversations, most recently active first (default 100, at most 200 per page), with unread counts. Read from the conversation records; the unread count looks at the newest 1000 messages of each conversation at most |
 | `POST mark-messages-delivered`, `POST mark-messages-read` | Receipts (per member for groups) |
 | `POST realtime-ticket` | Single-use 30-second ticket for `wss://host/ws/messaging?ticket=...` (no token in the URL) |
 | `GET presence?avatarIds=` | Which avatars are connected to this server instance |
-| `POST groups`, `GET groups`, `POST groups/{id}/members`, `POST groups/{id}/leave`, `GET groups/{id}/messages` | Group conversations (creator manages members) |
+| `POST groups`, `GET groups`, `POST groups/{id}/members`, `POST groups/{id}/leave`, `GET groups/{id}/messages` | Group conversations (creator manages members). Create and add only invite: invited avatars are listed in `pendingParticipantIds` (visible to the creator only) and see nothing of the group until they accept |
+| `GET groups/invitations` | Groups the caller is invited to and has not answered: group id, title and inviter only |
+| `POST groups/{id}/accept`, `POST groups/{id}/decline` | The invited avatar answers. Only the invitee can; anyone else gets `GROUP_INVITATION_NOT_FOUND`. After accepting the group is listed, readable and delivered to the member |
+
+Sending is limited per avatar (`OASIS.Messaging` in the DNA: 60 a minute, 5000 a day, 200 group invitations a day by default). A refused send, group create or member add returns HTTP 429, error code `MESSAGE_RATE_LIMITED` and a `Retry-After` header. Chat sends (`api/chat/send-message/{sessionId}`) use the same count.
 
 Real-time events on the socket: `message`, `receipt`, `typing` (client sends `{"type":"typing", ...}`).
 

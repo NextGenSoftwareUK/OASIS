@@ -73,8 +73,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
-                if (!Guid.TryParse(request.SenderId, out var senderId))
-                    return new OASISGrpcResponse { IsError = true, Message = "Invalid sender ID." };
+                // The sender is always the authenticated caller; the request has no sender field.
+                var senderId = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext());
                 var result = await ChatManager.Instance.SendMessageAsync(request.SessionId, senderId, request.Message);
                 return result.IsError ? new OASISGrpcResponse { IsError = true, Message = result.Message } : new OASISGrpcResponse();
             }

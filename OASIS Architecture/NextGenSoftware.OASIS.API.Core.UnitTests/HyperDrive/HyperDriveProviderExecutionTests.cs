@@ -1479,9 +1479,10 @@ public sealed partial class HyperDriveProviderExecutionTests
         };
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var runtimeDefault = CreateActiveProvider(ProviderType.MongoDBOASIS, "children-default");
-        var explicitlySelected = CreateActiveProvider(ProviderType.IPFSOASIS, "children-explicit");
+        var runtimeDefault = CreateQueryableProvider(ProviderType.MongoDBOASIS, "children-default");
+        var explicitlySelected = CreateQueryableProvider(ProviderType.IPFSOASIS, "children-explicit");
         runtimeDefault.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        MessagingQueryProviderDouble.Attach(explicitlySelected, () => Array.Empty<IHolon>());
         explicitlySelected.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         explicitlySelected.Setup(x => x.LoadAvatarAsync(avatarId, 0))
             .ReturnsAsync(new OASISResult<IAvatar>(avatar));
@@ -1508,9 +1509,10 @@ public sealed partial class HyperDriveProviderExecutionTests
         messages.IsError.Should().BeFalse(messages.Message);
         messages.Result.Should().BeEmpty();
         explicitlySelected.Verify(x => x.LoadAvatarAsync(avatarId, 0), Times.Once);
-        explicitlySelected.Verify(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), avatarId.ToString(),
-            It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
-            It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()), Times.Exactly(2));
+        // Listing messages reads the avatar's sent, received and group records as typed queries on the explicit provider.
+        explicitlySelected.As<NextGenSoftware.OASIS.API.Core.Queries.ICosmicQueryScalarStorageProvider>().Verify(
+            x => x.ExecuteCosmicQueryAsync(It.IsAny<NextGenSoftware.OASIS.API.Core.Queries.CosmicQueryPlan<Holon>>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.AtLeast(2));
         runtimeDefault.Verify(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()), Times.Never);
         runtimeDefault.Verify(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(),
             It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
@@ -1985,8 +1987,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var avatarId = Guid.NewGuid();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-messaging-read-failure");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-messaging-read-failure");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        MessagingQueryProviderDouble.Attach(provider, () => Array.Empty<IHolon>(), "provider unavailable");
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), true, true, 0, true, false, 0))
             .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "provider unavailable" });
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), true, true, 0, true, false))
@@ -2000,7 +2003,7 @@ public sealed partial class HyperDriveProviderExecutionTests
 
         result.IsError.Should().BeTrue();
         result.Result.Should().BeNull();
-        result.Message.Should().Contain("Could not load messages");
+        result.Message.Should().Contain("provider unavailable");
         ProviderManager.Instance.CurrentStorageProvider.Should().BeSameAs(singletonBefore);
     }
 
@@ -2010,13 +2013,20 @@ public sealed partial class HyperDriveProviderExecutionTests
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var sender = Guid.NewGuid(); var recipient = Guid.NewGuid();
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-messaging-write-failure");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-messaging-write-failure");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        MessagingQueryProviderDouble.Attach(provider, () => Array.Empty<IHolon>());
         DeclareLeafChildReadContract(provider);
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = id == SettingsRecordId(recipient, "messaging") ? recipient : sender, MetaData = new Dictionary<string, object>() }));
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false))
-            .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "write rejected" });
+        // The store refuses every messaging record write: the message must not be reported as sent. The recipient's
+        // notification settings are created on first use through the ordinary save, as on a real store.
+        var stored = new Dictionary<Guid, IHolon>();
+        var writes = MessagingQueryProviderDouble.AttachConditionalStore(provider, stored, _ => "write rejected");
+        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), true, true, 0, true, false))
+            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
+            {
+                stored[holon.Id] = holon;
+                return new OASISResult<IHolon>(holon) { IsSaved = true };
+            });
         providerManager.RegisterProvider(provider.Object);
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         var manager = new MessagingManager(null, dna, providerManager);
@@ -2026,7 +2036,11 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsError.Should().BeTrue();
         result.Result.Should().BeFalse();
         result.Message.Should().Contain("could not be persisted");
-        provider.Verify(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false), Times.Once);
+        result.Message.Should().Contain("write rejected");
+        writes.Verify(x => x.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+        provider.Verify(x => x.SaveHolonAsync(It.Is<IHolon>(h => h.MetaData != null && h.MetaData.ContainsKey("messagePayload")),
+            It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+        stored.Values.Should().NotContain(h => h.MetaData != null && h.MetaData.ContainsKey("messagePayload"));
     }
 
     [Fact]
@@ -2037,18 +2051,10 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-message-durable");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-message-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(),
-                It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
-            .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
-                new OASISResult<IHolon> { Result = stored.TryGetValue(id, out var holon) ? holon : null! });
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false))
-            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
-            {
-                stored[holon.Id] = holon;
-                return new OASISResult<IHolon>(holon) { IsSaved = true };
-            });
+        MessagingQueryProviderDouble.Attach(provider, () => stored.Values);
+        MessagingQueryProviderDouble.AttachConditionalStore(provider, stored);
         provider.Setup(x => x.SaveHolonAsync(It.Is<IHolon>(h => h.Name == $"settings_avatar_{recipientId}_messaging"), true, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2088,18 +2094,11 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-message-alias");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-message-alias");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(),
-                It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
-            .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
-                new OASISResult<IHolon> { Result = stored.TryGetValue(id, out var holon) ? holon : null! });
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false))
-            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
-            {
-                stored[holon.Id] = holon;
-                return new OASISResult<IHolon>(holon) { IsSaved = true };
-            });
+        MessagingQueryProviderDouble.Attach(provider, () => stored.Values);
+        string? rejection = null;
+        MessagingQueryProviderDouble.AttachConditionalStore(provider, stored, _ => rejection);
         provider.Setup(x => x.SaveHolonAsync(It.Is<IHolon>(h => h.Name == $"settings_avatar_{recipientId}_messaging"), true, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2118,8 +2117,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             .SendMessageToAvatarAsync(senderId, recipientId, "reject read");
         send.IsError.Should().BeFalse(send.Message);
         var message = (await new MessagingManager(null, dna, providerManager).GetMessagesAsync(recipientId)).Result.Single();
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false))
-            .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "read write rejected" });
+        rejection = "read write rejected";
 
         var mark = await new MessagingManager(null, dna, providerManager)
             .MarkMessagesAsReadAsync(recipientId, new List<Guid> { message.Id });
@@ -3331,8 +3329,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "chat-size-limit");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "chat-size-limit");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        MessagingQueryProviderDouble.Attach(provider, () => stored.Values);
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -3370,8 +3369,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         var stored = new Dictionary<Guid, IHolon>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
-        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "durable-chat-runtime");
+        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "durable-chat-runtime");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        MessagingQueryProviderDouble.Attach(provider, () => stored.Values);
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -6827,6 +6827,23 @@ public sealed partial class HyperDriveProviderExecutionTests
         string providerName = "test-mongo")
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.SetupAllProperties();
+        provider.Object.ProviderType = new EnumValue<ProviderType>(providerType);
+        provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
+        provider.Object.ProviderName = providerName;
+        provider.Object.IsProviderActivated = true;
+        return provider;
+    }
+
+    /// <summary>
+    /// An active mocked provider that also declares the typed-query contract messaging reads through and the conditional
+    /// write contract every messaging record write uses (answered by <see cref="MessagingQueryProviderDouble.AttachConditionalStore"/>).
+    /// </summary>
+    private static Mock<IOASISStorageProvider> CreateQueryableProvider(ProviderType providerType, string providerName)
+    {
+        var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Queries.ICosmicQueryScalarStorageProvider>();
+        provider.As<IConditionalHolonStorageProvider>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(providerType);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

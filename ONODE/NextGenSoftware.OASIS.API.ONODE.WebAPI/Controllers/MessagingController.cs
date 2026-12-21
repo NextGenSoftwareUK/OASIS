@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (content == null)
                 return new OASISResult<bool> { IsError = true, Message = "The request body is required. Please provide the message content." };
             // Use MessagingManager for business logic
-            return await MessagingManager.Instance.SendMessageToAvatarAsync(Avatar.Id, toAvatarId, content, messageType);
+            return MessagingRateLimit.Apply(Response, await MessagingManager.Instance.SendMessageToAvatarAsync(Avatar.Id, toAvatarId, content, messageType));
         }
 
         /// <summary>Get total messages and unread received messages for the authenticated avatar.</summary>
@@ -126,7 +126,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request == null)
                 return new OASISResult<Message> { IsError = true, Message = "The request body is required." };
-            return await MessagingManager.Instance.SendMessageAsync(Avatar.Id, request);
+            return MessagingRateLimit.Apply(Response, await MessagingManager.Instance.SendMessageAsync(Avatar.Id, request));
         }
 
         /// <summary>
@@ -209,9 +209,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         [Authorize]
         [HttpGet("conversations")]
-        public async Task<OASISResult<List<ConversationSummary>>> Conversations()
+        public async Task<OASISResult<List<ConversationSummary>>> Conversations([FromQuery] int limit = 100, [FromQuery] int offset = 0)
         {
-            return await MessagingManager.Instance.GetConversationsAsync(Avatar.Id);
+            return await MessagingManager.Instance.GetConversationsAsync(Avatar.Id, limit, offset);
         }
         /// <summary>
         /// Issues a single-use, 30-second ticket for connecting to <c>/ws/messaging?ticket=...</c>.
@@ -236,15 +236,37 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return new OASISResult<Dictionary<Guid, bool>> { Result = avatarIds.Distinct().ToDictionary(id => id, MessagingRealtimeHub.IsOnline) };
         }
 
-        /// <summary>Creates a group conversation. The caller becomes its creator and a member.</summary>
+        /// <summary>
+        /// Creates a group conversation. The caller becomes its creator and its only member; everyone else is invited
+        /// and the response lists them in <c>pendingParticipantIds</c> until each accepts. Returns 429 when the daily
+        /// invitation limit is reached.
+        /// </summary>
         [Authorize]
         [HttpPost("groups")]
         public async Task<OASISResult<ConversationInfo>> CreateGroup([FromBody] Models.Messaging.CreateGroupRequest request)
         {
             if (request == null)
                 return new OASISResult<ConversationInfo> { IsError = true, Message = "The request body is required." };
-            return await MessagingManager.Instance.CreateGroupAsync(Avatar.Id, request.Title, request.ParticipantIds);
+            return MessagingRateLimit.Apply(Response, await MessagingManager.Instance.CreateGroupAsync(Avatar.Id, request.Title, request.ParticipantIds));
         }
+
+        /// <summary>Groups the caller has been invited to and has not answered: title and inviter only.</summary>
+        [Authorize]
+        [HttpGet("groups/invitations")]
+        public async Task<OASISResult<List<GroupInvitation>>> GroupInvitations() =>
+            await MessagingManager.Instance.GetGroupInvitationsAsync(Avatar.Id);
+
+        /// <summary>Accepts an invitation: the caller becomes a member and the group is delivered to them from now on.</summary>
+        [Authorize]
+        [HttpPost("groups/{conversationId}/accept")]
+        public async Task<OASISResult<ConversationInfo>> AcceptGroupInvitation(Guid conversationId) =>
+            await MessagingManager.Instance.AcceptGroupInvitationAsync(Avatar.Id, conversationId);
+
+        /// <summary>Declines an invitation. The caller never becomes a member and sees nothing of the group.</summary>
+        [Authorize]
+        [HttpPost("groups/{conversationId}/decline")]
+        public async Task<OASISResult<bool>> DeclineGroupInvitation(Guid conversationId) =>
+            await MessagingManager.Instance.DeclineGroupInvitationAsync(Avatar.Id, conversationId);
 
         [Authorize]
         [HttpGet("groups")]
@@ -257,7 +279,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (avatarIds == null)
                 return new OASISResult<ConversationInfo> { IsError = true, Message = "The request body is required. Please provide a JSON array of avatar IDs." };
-            return await MessagingManager.Instance.AddGroupMembersAsync(Avatar.Id, conversationId, avatarIds);
+            return MessagingRateLimit.Apply(Response, await MessagingManager.Instance.AddGroupMembersAsync(Avatar.Id, conversationId, avatarIds));
         }
 
         [Authorize]
