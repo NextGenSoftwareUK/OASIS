@@ -59,6 +59,9 @@ def native_failure_code(error, fixture):
 
 
 def _startup_reason(message):
+    arweave = re.search(r'starnet_arweave_stage=(environment|dependencies|listener|network|wallet|funding|bridge|handoff)\s*$', message)
+    if arweave:
+        return 'arweave-' + arweave.group(1)
     stage = re.search(r'starnet_tron_stage=(genesis|accounts|funding(?:-receipt)?|compile|(?:nft|storage)-(?:deploy|receipt|authority)|save)\s*$', message)
     if stage:
         return 'tron-' + stage.group(1)

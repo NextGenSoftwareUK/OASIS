@@ -11,7 +11,7 @@ import time
 from urllib.parse import quote
 from urllib.request import ProxyHandler, build_opener
 
-from owned_starnet_mint import NODE_IMAGE, RPC_PORT
+from owned_starnet_mint import NODE_IMAGE, RPC_PORT, NativeStartupError
 from owned_web5_startup import OwnedApiBridge
 
 
@@ -55,7 +55,8 @@ def provision_arweave(docker, network, marker, created, directory, root, process
     deadline = time.monotonic() + 120
     while not ready.exists():
         if time.monotonic() >= deadline or docker('inspect', '--format', '{{.State.Running}}', node).stdout.strip() != 'true':
-            raise RuntimeError('The native Arweave fixture did not establish its private network.')
+            logs = docker('logs', '--tail', '10', node, check=False)
+            raise NativeStartupError(logs.stdout + '\n' + logs.stderr)
         time.sleep(0.25)
     settings = json.loads(ready.read_text())
     ready.unlink()

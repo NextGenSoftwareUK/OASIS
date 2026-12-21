@@ -21,6 +21,9 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
 
     def test_startup_categories_do_not_expose_provider_output(self):
         for output, category in [('STARNET_TRON_STAGE=nft-authority', 'tron-nft-authority'),
+                                 ('STARNET_ARWEAVE_STAGE=bridge', 'arweave-bridge'),
+                                 ('STARNET_ARWEAVE_STAGE=wallet private', 'startup'),
+                                 ('STARNET_ARWEAVE_STAGE=private', 'startup'),
                                  ('STARNET_TRON_STAGE=private', 'startup'),
                                  ('STARNET_TRON_STAGE=storage-deploy private', 'startup'),
                                  ('too many open files', 'file-descriptors'),
