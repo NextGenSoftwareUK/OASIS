@@ -330,8 +330,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Chat ──────────────────────────────────────────────────────────────────
 
-        public async Task<string?> StartChatSession(List<Guid> participantIds, string? sessionName = null)
+        /// <summary>Starts a session the authenticated caller takes part in (as its first participant).</summary>
+        public async Task<string?> StartChatSession(List<Guid> participantIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, string? sessionName = null)
         {
+            if (!Helpers.ChatParticipants.TryPutCallerFirst(participantIds, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext)))
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(Helpers.ChatParticipants.NotAParticipantMessage).SetCode("CHAT_SESSION_FORBIDDEN").Build());
             var result = await ChatManager.Instance.StartNewChatSessionAsync(participantIds, sessionName);
             return result.IsError ? null : result.Result;
         }
@@ -343,9 +346,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<bool> EndChatSession(string sessionId, Guid endedById)
+        /// <summary>Ends a session as the authenticated caller.</summary>
+        public async Task<bool> EndChatSession(string sessionId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await ChatManager.Instance.EndChatSessionAsync(sessionId, endedById);
+            var result = await ChatManager.Instance.EndChatSessionAsync(sessionId, Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             return !result.IsError;
         }
 
@@ -359,28 +363,32 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<bool> MarkMessagesAsRead(Guid avatarId, List<Guid> messageIds)
+        /// <summary>Marks messages read as the authenticated caller: there is no avatar argument to name anyone else.</summary>
+        public async Task<bool> MarkMessagesAsRead(List<Guid> messageIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.MarkMessagesAsReadAsync(avatarId, messageIds);
+            var result = await MessagingManager.Instance.MarkMessagesAsReadAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), messageIds);
             return !result.IsError;
         }
 
-        public async Task<bool> PublishDeviceKey(Guid avatarId, Guid deviceId, string publicKey)
+        /// <summary>Publishes a device key for the authenticated caller: there is no avatar argument to name anyone else.</summary>
+        public async Task<bool> PublishDeviceKey(Guid deviceId, string publicKey, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.PublishDeviceKeyAsync(avatarId,
+            var result = await MessagingManager.Instance.PublishDeviceKeyAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext),
                 new PublishDeviceKeyRequest { DeviceId = deviceId, PublicKey = publicKey });
             return !result.IsError;
         }
 
-        public async Task<bool> RevokeDeviceKey(Guid avatarId, Guid deviceId)
+        /// <summary>Revokes one of the authenticated caller's devices.</summary>
+        public async Task<bool> RevokeDeviceKey(Guid deviceId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.RevokeDeviceKeyAsync(avatarId, deviceId);
+            var result = await MessagingManager.Instance.RevokeDeviceKeyAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), deviceId);
             return !result.IsError;
         }
 
-        public async Task<bool> MarkNotificationsAsRead(Guid avatarId, List<Guid> notificationIds)
+        /// <summary>Marks notifications read as the authenticated caller.</summary>
+        public async Task<bool> MarkNotificationsAsRead(List<Guid> notificationIds, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var result = await MessagingManager.Instance.MarkNotificationsAsReadAsync(avatarId, notificationIds);
+            var result = await MessagingManager.Instance.MarkNotificationsAsReadAsync(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext), notificationIds);
             return !result.IsError;
         }
 

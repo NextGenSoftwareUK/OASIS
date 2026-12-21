@@ -993,7 +993,7 @@ Uploads or replaces an avatar portrait. Provide at least one of `avatarId`, `use
 ## WEB4 — Chat tools
 
 #### `web4_chat_start_session`
-Creates a new chat session. `participantIdsJson` is a JSON array of GUID strings.
+Creates a new chat session with the calling avatar as its first participant. `participantIdsJson` is a JSON array of GUID strings for the other participants.
 **Parameters:** `participantIdsJson` (string), `sessionName` (string, optional)
 **Returns:** Session id.
 
@@ -1012,14 +1012,14 @@ Retrieves paginated message history for a chat session.
 ---
 
 #### `web4_chat_get_active_sessions`
-Lists all active chat sessions for an avatar.
-**Parameters:** `avatarId` (string, GUID)
+Lists the calling avatar's active chat sessions. There is no avatar argument.
+**Parameters:** none
 
 ---
 
 #### `web4_chat_end_session`
-Ends and closes a chat session.
-**Parameters:** `sessionId` (string), `endedByAvatarId` (string, GUID)
+Ends and closes a chat session as the calling avatar, who must be a participant.
+**Parameters:** `sessionId` (string)
 
 ---
 
@@ -1032,32 +1032,32 @@ Sends a direct message from the calling avatar to another. The sender is always 
 ---
 
 #### `web4_message_get`
-Retrieves messages for an avatar, newest first (paginated).
-**Parameters:** `avatarId` (string, GUID), `limit` (int, default 50), `offset` (int, default 0)
+Retrieves the calling avatar's messages, newest first (paginated). There is no avatar argument.
+**Parameters:** `limit` (int, default 50), `offset` (int, default 0)
 
 ---
 
 #### `web4_message_get_conversation`
-Retrieves the conversation thread between two avatars, newest first (paginated).
-**Parameters:** `avatarId`, `otherAvatarId` (GUIDs), `limit` (int, default 50), `offset` (int, default 0)
+Retrieves the conversation thread between the calling avatar and another avatar, newest first (paginated).
+**Parameters:** `otherAvatarId` (GUID), `limit` (int, default 50), `offset` (int, default 0)
 
 ---
 
 #### `web4_message_mark_read`
-Marks a set of messages as read. `messageIdsJson` is a JSON array of GUID strings.
-**Parameters:** `avatarId` (string, GUID), `messageIdsJson` (string)
+Marks a set of messages as read by the calling avatar. `messageIdsJson` is a JSON array of GUID strings.
+**Parameters:** `messageIdsJson` (string)
 
 ---
 
 #### `web4_notification_get`
-Retrieves notifications for an avatar, newest first (paginated).
-**Parameters:** `avatarId` (string, GUID), `limit` (int, default 20), `offset` (int, default 0)
+Retrieves the calling avatar's notifications, newest first (paginated).
+**Parameters:** `limit` (int, default 20), `offset` (int, default 0)
 
 ---
 
 #### `web4_notification_mark_read`
-Marks a set of notifications as read. `notificationIdsJson` is a JSON array of GUID strings.
-**Parameters:** `avatarId` (string, GUID), `notificationIdsJson` (string)
+Marks a set of the calling avatar's notifications as read. `notificationIdsJson` is a JSON array of GUID strings.
+**Parameters:** `notificationIdsJson` (string)
 
 ---
 

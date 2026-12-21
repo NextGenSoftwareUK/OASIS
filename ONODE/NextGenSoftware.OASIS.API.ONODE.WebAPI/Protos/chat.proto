@@ -14,9 +14,17 @@ service ChatService {
   rpc EndChatSession (EndChatSessionRequest) returns (OASISGrpcResponse);
 }
 
-message GetActiveChatSessionsRequest { string avatar_id = 1; }
+message GetActiveChatSessionsRequest {
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
+}
 message GetChatHistoryRequest { string session_id = 1; int32 limit = 2; int32 offset = 3; }
-message GetChatStatsRequest { string avatar_id = 1; }
+message GetChatStatsRequest {
+  // The acting avatar is the authenticated caller; an avatar field is not accepted.
+  reserved 1;
+  reserved "avatar_id";
+}
 message StartChatSessionRequest {
   repeated string participant_ids = 1;
   string session_name = 2;
@@ -30,5 +38,7 @@ message SendChatMessageRequest {
 }
 message EndChatSessionRequest {
   string session_id = 1;
-  string ended_by_id = 2;
+  // The session is ended by the authenticated caller; an ended-by field is not accepted.
+  reserved 2;
+  reserved "ended_by_id";
 }
