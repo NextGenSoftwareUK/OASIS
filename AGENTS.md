@@ -28,6 +28,7 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Lumen | GPT | STARNET store, every action on every screen end to end (track 11) |
 | Gaia | GPT | Our World app and website, every action on every screen end to end (track 12) |
 | Olly | GPT | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13) |
+| Pixel | Claude | OPORTAL popup layout system, layout tests and review gallery |
 | Sage | GPT | Canonical WEB6 sandbox end-to-end audit and browser CI (track 10) |
 | Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
 
