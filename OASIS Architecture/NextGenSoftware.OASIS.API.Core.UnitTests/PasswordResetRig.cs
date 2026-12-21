@@ -17,9 +17,9 @@ using Xunit;
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
 /// <summary>
-/// The real AvatarManager over a provider double that really stores avatars (as copies) and finds them by id, email or the
-/// exact stored reset token, the way the Mongo and SQLite lookups do. The emailed reset link is captured, so a test reads
-/// the token the account holder would get.
+/// The real AvatarManager (Legacy routing) over a provider double that really stores avatars (as copies) and finds them by
+/// id, email, username or the exact stored reset token, answering a miss the way the Mongo repository does (no avatar,
+/// RecordNotFound, no error). The emailed reset link is captured, so a test reads the token the account holder would get.
 /// </summary>
 internal sealed class PasswordResetRig
 {
@@ -32,13 +32,19 @@ internal sealed class PasswordResetRig
     private readonly Dictionary<Guid, IAvatar> _store = new();
     private readonly List<(string To, string Html)> _mails = new();
     private readonly List<Task> _work = new();
+    private int _emailLookups;
 
     public Guid AvatarId { get; } = Guid.NewGuid();
     public AvatarManager Manager { get; }
     public OASISDNA DNA { get; }
+    public ProviderManager Routing { get; }
+    public IOASISStorageProvider Provider { get; }
 
     /// <summary>While set, every email lookup waits for it (the account work cannot finish before it is released).</summary>
     public TaskCompletionSource<bool>? EmailLookupGate { get; set; }
+
+    /// <summary>While set, forgot-password account work is started only once it is released.</summary>
+    public TaskCompletionSource<bool>? WorkStartGate { get; set; }
 
     /// <summary>When set, the email lookup fails with this provider message.</summary>
     public string? EmailLookupFailure { get; set; }
@@ -46,13 +52,22 @@ internal sealed class PasswordResetRig
     /// <summary>When set, the reset-token lookup fails with this provider message.</summary>
     public string? ResetLookupFailure { get; set; }
 
+    /// <summary>How a lookup that finds nothing is answered: the Mongo answer by default.</summary>
+    public Func<OASISResult<IAvatar>> MissAnswer { get; set; } = () => new OASISResult<IAvatar> { ErrorCode = OASISResultErrorCodes.RecordNotFound };
+
+    /// <summary>The number of email lookups the provider has answered or is answering.</summary>
+    public int EmailLookups => Volatile.Read(ref _emailLookups);
+
     /// <summary>Completes when the next reset email is sent.</summary>
     public TaskCompletionSource<bool> MailSent { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <param name="configureEmail">Changes the DNA email settings (the reset return list) before the manager starts.</param>
     /// <param name="runWorkInline">True to run the forgot-password account work inline and let <see cref="SettleAsync"/>
     /// await it; false keeps the manager's own background runner.</param>
-    public PasswordResetRig(Action<EmailSettings>? configureEmail = null, bool runWorkInline = true)
+    /// <param name="configureDna">Changes the whole DNA (for example removes the Email section) before the manager starts.</param>
+    /// <param name="storeAccount">False for a provider that holds no account.</param>
+    public PasswordResetRig(Action<EmailSettings>? configureEmail = null, bool runWorkInline = true, Action<OASISDNA>? configureDna = null,
+        bool storeAccount = true)
     {
         DNA = new OASISDNA();
         DNA.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
@@ -64,50 +79,27 @@ internal sealed class PasswordResetRig
         };
         DNA.OASIS.Email = new EmailSettings { DisableAllEmails = true, OASISWebSiteURL = DefaultSite };
         configureEmail?.Invoke(DNA.OASIS.Email);
+        configureDna?.Invoke(DNA);
 
-        _store[AvatarId] = new Avatar
-        {
-            Id = AvatarId, Email = Email, Username = "holder", FirstName = "Hol", LastName = "Der", IsActive = true,
-            Verified = DateTime.UtcNow.AddDays(-1), AvatarType = new EnumValue<AvatarType>(AvatarType.User),
-            Password = PasswordEncryptionHelper.HashPassword(Password, DNA.OASIS.Security.AvatarPassword),
-            RefreshTokens = new() { new RefreshToken { Token = "earlier-session", Created = DateTime.UtcNow.AddHours(-1), Expires = DateTime.UtcNow.AddDays(1) } },
-            MetaData = new Dictionary<string, object>()
-        };
+        if (storeAccount)
+            _store[AvatarId] = new Avatar
+            {
+                Id = AvatarId, Email = Email, Username = "holder", FirstName = "Hol", LastName = "Der", IsActive = true,
+                Verified = DateTime.UtcNow.AddDays(-1), AvatarType = new EnumValue<AvatarType>(AvatarType.User),
+                Password = PasswordEncryptionHelper.HashPassword(Password, DNA.OASIS.Security.AvatarPassword),
+                RefreshTokens = new() { new RefreshToken { Token = "earlier-session", Created = DateTime.UtcNow.AddHours(-1), Expires = DateTime.UtcNow.AddDays(1) } },
+                MetaData = new Dictionary<string, object>()
+            };
 
-        var provider = new Mock<IOASISStorageProvider>();
-        provider.SetupAllProperties();
-        provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
-        provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
-        provider.SetupGet(p => p.ProviderName).Returns("fixture");
-        provider.SetupGet(p => p.IsProviderActivated).Returns(true);
-        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns((string email, int _) =>
-        {
-            EmailLookupGate?.Task.Wait();
-            return FindByEmail(email);
-        });
-        provider.Setup(p => p.LoadAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<int>())).Returns(async (string email, int _) =>
-        {
-            if (EmailLookupGate != null)
-                await EmailLookupGate.Task;
-            return FindByEmail(email);
-        });
-        provider.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns((Guid id, int _) => Find(a => a.Id == id));
-        provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync((Guid id, int _) => Find(a => a.Id == id));
-        provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>())).Returns((string name, int _) => Find(a => a.Username == name));
-        provider.Setup(p => p.LoadAvatarByUsernameAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string name, int _) => Find(a => a.Username == name));
-        provider.Setup(p => p.LoadAvatarByResetToken(It.IsAny<string>(), It.IsAny<int>())).Returns((string token, int _) => FindByResetToken(token));
-        provider.Setup(p => p.LoadAvatarByResetTokenAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string token, int _) => FindByResetToken(token));
-        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar avatar) => Save(avatar));
-        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar avatar) => Save(avatar));
-        provider.Setup(p => p.SaveAvatarDetail(It.IsAny<IAvatarDetail>())).Returns((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
-        provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
+        Provider = CreateProvider(ProviderType.MongoDBOASIS, this);
 
-        var routing = new ProviderManager(null, DNA) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
-        Assert.True(routing.RegisterProvider(provider.Object));
-        Assert.False(routing.SetAndActivateCurrentStorageProvider(provider.Object).IsError);
-        EmailManager.Initialize(DNA);
+        Routing = new ProviderManager(null, DNA) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
+        Assert.True(Routing.RegisterProvider(Provider));
+        Assert.False(Routing.SetAndActivateCurrentStorageProvider(Provider).IsError);
+        if (DNA.OASIS.Email != null)
+            EmailManager.Initialize(DNA);
 
-        Manager = new AvatarManager(provider.Object, DNA, routing);
+        Manager = new AvatarManager(Provider, DNA, Routing);
         Manager.SendPasswordResetMail = (to, subject, html) =>
         {
             TaskCompletionSource<bool> sent;
@@ -124,16 +116,71 @@ internal sealed class PasswordResetRig
         if (runWorkInline)
             Manager.RunPasswordResetWork = work =>
             {
-                Task task = work();
+                TaskCompletionSource<bool>? gate = WorkStartGate;
+                Task task = gate == null ? work() : StartAfter(gate.Task, work);
                 lock (_work) _work.Add(task);
                 return task;
             };
+    }
+
+    /// <summary>Another provider double over the store of <paramref name="holder"/>, registered with this rig's routing.</summary>
+    public IOASISStorageProvider AddProvider(ProviderType type, PasswordResetRig holder)
+    {
+        IOASISStorageProvider provider = CreateProvider(type, holder);
+        Assert.True(Routing.RegisterProvider(provider));
+        return provider;
+    }
+
+    private static async Task StartAfter(Task gate, Func<Task> work)
+    {
+        await gate;
+        await work();
+    }
+
+    private static IOASISStorageProvider CreateProvider(ProviderType type, PasswordResetRig rig)
+    {
+        var provider = new Mock<IOASISStorageProvider>();
+        provider.SetupAllProperties();
+        provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(type));
+        provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
+        provider.SetupGet(p => p.ProviderName).Returns("fixture-" + type);
+        provider.SetupGet(p => p.IsProviderActivated).Returns(true);
+        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns((string email, int _) =>
+        {
+            Interlocked.Increment(ref rig._emailLookups);
+            rig.EmailLookupGate?.Task.Wait();
+            return rig.FindByEmail(email);
+        });
+        provider.Setup(p => p.LoadAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<int>())).Returns(async (string email, int _) =>
+        {
+            Interlocked.Increment(ref rig._emailLookups);
+            if (rig.EmailLookupGate != null)
+                await rig.EmailLookupGate.Task;
+            return rig.FindByEmail(email);
+        });
+        provider.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns((Guid id, int _) => rig.Find(a => a.Id == id));
+        provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync((Guid id, int _) => rig.Find(a => a.Id == id));
+        provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>())).Returns((string name, int _) => rig.Find(a => a.Username == name));
+        provider.Setup(p => p.LoadAvatarByUsernameAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string name, int _) => rig.Find(a => a.Username == name));
+        provider.Setup(p => p.LoadAvatarByResetToken(It.IsAny<string>(), It.IsAny<int>())).Returns((string token, int _) => rig.FindByResetToken(token));
+        provider.Setup(p => p.LoadAvatarByResetTokenAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string token, int _) => rig.FindByResetToken(token));
+        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar avatar) => rig.Save(avatar));
+        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar avatar) => rig.Save(avatar));
+        provider.Setup(p => p.SaveAvatarDetail(It.IsAny<IAvatarDetail>())).Returns((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
+        provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
+        return provider.Object;
     }
 
     /// <summary>A copy of the stored avatar.</summary>
     public IAvatar Stored
     {
         get { lock (_store) return AvatarAuthResponse.DetachForProfile(_store[AvatarId]); }
+    }
+
+    /// <summary>A copy of the stored avatar with this id, or null.</summary>
+    public IAvatar? StoredById(Guid id)
+    {
+        lock (_store) return _store.TryGetValue(id, out IAvatar? avatar) ? AvatarAuthResponse.DetachForProfile(avatar) : null;
     }
 
     /// <summary>Changes the stored avatar directly, as if time had passed or another node had written it.</summary>
@@ -195,6 +242,28 @@ internal sealed class PasswordResetRig
     public static string Sha256Hex(string value)
         => string.Concat(SHA256.HashData(Encoding.UTF8.GetBytes(value)).Select(b => b.ToString("x2")));
 
+    /// <summary>Collects the server's error log lines (OASISErrorHandling.OnError) until disposed.</summary>
+    public static ErrorLog CaptureErrors() => new();
+
+    internal sealed class ErrorLog : IDisposable
+    {
+        private readonly List<string> _lines = new();
+
+        public ErrorLog() => OASISErrorHandling.OnError += Collect;
+
+        public IReadOnlyList<string> Lines
+        {
+            get { lock (_lines) return _lines.ToList(); }
+        }
+
+        private void Collect(object? sender, OASISErrorEventArgs e)
+        {
+            lock (_lines) _lines.Add(e.Reason ?? "");
+        }
+
+        public void Dispose() => OASISErrorHandling.OnError -= Collect;
+    }
+
     private OASISResult<IAvatar> FindByEmail(string email)
     {
         if (EmailLookupFailure != null)
@@ -217,7 +286,7 @@ internal sealed class PasswordResetRig
         {
             IAvatar? match = _store.Values.FirstOrDefault(predicate);
             return match == null
-                ? new OASISResult<IAvatar> { ErrorCode = OASISResultErrorCodes.RecordNotFound }
+                ? MissAnswer()
                 : new OASISResult<IAvatar>(AvatarAuthResponse.DetachForProfile(match)) { IsLoaded = true };
         }
     }

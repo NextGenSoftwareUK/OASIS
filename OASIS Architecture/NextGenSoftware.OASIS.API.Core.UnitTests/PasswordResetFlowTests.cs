@@ -1,4 +1,3 @@
-using System.Globalization;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
@@ -13,6 +12,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// </summary>
 public class PasswordResetFlowTests
 {
+    // The key an earlier version kept the issue time under; the cooldown no longer reads or writes any MetaData.
     private const string IssuedKey = "oasis_password_reset_issued_utc";
 
     [Theory, InlineData(true), InlineData(false)]
@@ -96,8 +96,9 @@ public class PasswordResetFlowTests
         }
         Assert.False(rig.Manager.ValidateResetToken(first).IsError);
 
-        // Once the cooldown has passed, a request replaces the token and the earlier one stops working.
-        rig.Edit(avatar => avatar.MetaData[IssuedKey] = DateTime.UtcNow.AddMinutes(-3).ToString("O", CultureInfo.InvariantCulture));
+        // Once the cooldown has passed (the token was issued three minutes ago), a request replaces the token and the earlier
+        // one stops working.
+        rig.Edit(avatar => avatar.ResetTokenExpires = DateTime.UtcNow.AddMinutes(60 - 3));
         string second = await rig.RequestTokenAsync();
 
         Assert.Equal(2, rig.Mails.Count);

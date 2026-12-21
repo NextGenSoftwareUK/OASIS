@@ -923,8 +923,8 @@ Validates a password-reset token from the reset email (checks it has not expired
 ---
 
 #### `web4_avatar_reset_password`
-Resets an avatar's password using a valid token from the `web4_avatar_forgot_password` email. The token is the proof: `oldPassword` is not checked and may be empty. `newPassword` must be at least 6 characters.
-**Parameters:** `token` (string), `oldPassword` (string), `newPassword` (string)
+Resets an avatar's password using a valid token from the `web4_avatar_forgot_password` email (the token works once, for 1 hour). The token is the proof: `oldPassword` is optional and ignored. `newPassword` must be at least 6 characters. A successful reset signs out every earlier session.
+**Parameters:** `token` (string), `newPassword` (string), `oldPassword` (string, optional, ignored)
 
 ---
 

@@ -116,13 +116,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<string?> ForgotPassword(string email)
+        // The same reply for every email; returnUrl, when given, must be an approved reset page (see the REST route).
+        public async Task<string?> ForgotPassword(string email, string? returnUrl = null)
         {
-            var result = await AvatarManager.ForgotPasswordAsync(email);
+            var result = await AvatarManager.ForgotPasswordAsync(email, returnUrl: returnUrl);
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<string?> ResetPassword(string token, string oldPassword, string newPassword)
+        // The emailed token is the proof of ownership: oldPassword is optional and ignored.
+        public async Task<string?> ResetPassword(string token, string newPassword, string? oldPassword = null)
         {
             var result = await AvatarManager.ResetPasswordAsync(token, oldPassword, newPassword);
             return result.IsError ? null : result.Result;

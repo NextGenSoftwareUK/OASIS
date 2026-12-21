@@ -54,7 +54,21 @@ public class PasswordResetLinkTests
         { "//oportal.oasisomniverse.one/reset-password.html", null },
         { "/reset-password.html", null },
         { "javascript:alert(1)", null },
-        { "https://piper.oasisomniverse.one.elsewhere.example/reset-password", null }
+        { "https://piper.oasisomniverse.one.elsewhere.example/reset-password", null },
+        // The path must be written in its canonical form: dot segments, escapes and doubled slashes are refused, so the
+        // emailed page is always exactly the approved one.
+        { "https://oportal.oasisomniverse.one/x/../reset-password.html", null },
+        { "https://oportal.oasisomniverse.one/reset-password.html/..", null },
+        { "https://oportal.oasisomniverse.one/./reset-password.html", null },
+        { "https://oportal.oasisomniverse.one/reset%2Dpassword.html", null },
+        { "https://oportal.oasisomniverse.one//reset-password.html", null },
+        { "//reset-password.html", null },
+        { "https://piper.oasisomniverse.one/x/../reset-password", null },
+        { "https://piper.oasisomniverse.one/reset%2Dpassword", null },
+        // No host as written, whatever the parser makes of the rest.
+        { "https:///host", null },
+        { "https:///oportal.oasisomniverse.one/reset-password.html", null },
+        { "https:///piper.oasisomniverse.one/reset-password", null }
     };
 
     [Theory, MemberData(nameof(Addresses))]
@@ -105,9 +119,12 @@ public class PasswordResetLinkTests
     public void ResetEmailLinksStayOnTheApprovedPageWhateverTheReturnAddressContains(string returnUrl)
     {
         var rig = new PasswordResetRig(email => email.PasswordResetReturnHosts = new() { "reset.partner.example" });
-        Assert.True(rig.Manager.TryGetPermittedResetReturnUri(returnUrl, out var returnUri));
 
-        string html = rig.Manager.BuildPasswordResetEmailHtml("tok'en<>&", returnUri);
+        // A return address whose path is not written in its canonical form is refused outright ...
+        Assert.False(rig.Manager.TryGetPermittedResetReturnUri(returnUrl, out _));
+
+        // ... and the email for any page still keeps every character of the link inside its attribute.
+        string html = rig.Manager.BuildPasswordResetEmailHtml("tok'en<>&", new Uri(returnUrl));
 
         // The email has exactly its two reset links, and both stay on the approved page.
         Assert.Equal(2, Regex.Matches(html, @"<a\s", RegexOptions.IgnoreCase).Count);
@@ -120,11 +137,10 @@ public class PasswordResetLinkTests
     [Fact]
     public void TheLinkIsThePagePlusTheTokenAndNothingElse()
     {
-        Assert.Equal(DefaultPage + "?token=abc", AvatarManager.BuildPasswordResetLink(null, PasswordResetRig.DefaultSite, "abc"));
-        Assert.Equal(Oportal + "?token=a%20b%26c%3D",
-            AvatarManager.BuildPasswordResetLink(new Uri(Oportal), PasswordResetRig.DefaultSite, "a b&c="));
+        Assert.Equal(DefaultPage + "?token=abc", AvatarManager.BuildPasswordResetLink(new Uri(DefaultPage), "abc"));
+        Assert.Equal(Oportal + "?token=a%20b%26c%3D", AvatarManager.BuildPasswordResetLink(new Uri(Oportal), "a b&c="));
         Assert.Equal("https://reset.partner.example/reset?token=abc",
-            AvatarManager.BuildPasswordResetLink(new Uri("https://reset.partner.example/reset?step=1#next"), PasswordResetRig.DefaultSite, "abc"));
+            AvatarManager.BuildPasswordResetLink(new Uri("https://reset.partner.example/reset?step=1#next"), "abc"));
     }
 
     private static async Task Check(PasswordResetRig rig, bool useAsync, string? returnUrl, string? page)

@@ -171,8 +171,9 @@ PASSWORD_RESET_DESCRIPTIONS = {
     "/api/avatar/forgot-password": (
         "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent "
         "to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list "
-        "Email.PasswordResetReturnHosts (https, no query or fragment). The emailed token works once, for 1 hour; a repeat "
-        "request within 2 minutes sends nothing new."),
+        "Email.PasswordResetReturnHosts (https, no port, query or fragment, path written as listed); without it the link "
+        "goes to /reset-password.html on the DNA Email.OASISWebSiteURL site. The emailed token works once, for 1 hour; a "
+        "repeat request within 2 minutes sends nothing new."),
     "/api/avatar/validate-reset-token": (
         "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error "
         "'The password reset token is invalid or has expired.'"),

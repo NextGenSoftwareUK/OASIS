@@ -1020,7 +1020,7 @@ The same second step applies to `authenticate-did`. gRPC `Authenticate` cannot c
 
 ## Password reset
 
-Three public routes (no session or API key needed), on `AvatarAuthController`. gRPC (`RestAvatarAuthService`), GraphQL (`forgotPassword`, `resetPassword`) and the MCP tools (`web4_avatar_forgot_password`, `web4_avatar_validate_reset_token`, `web4_avatar_reset_password`) behave the same way, because the rules live in `AvatarManager`.
+Three public routes (no session or API key needed), on `AvatarAuthController`. gRPC (`RestAvatarAuthService`), GraphQL (`forgotPassword(email, returnUrl)`, `resetPassword(token, newPassword, oldPassword)` with `returnUrl` and `oldPassword` optional) and the MCP tools (`web4_avatar_forgot_password`, `web4_avatar_validate_reset_token`, `web4_avatar_reset_password`) behave the same way, because the rules live in `AvatarManager`.
 
 | Route | Body | Reply |
 |---|---|---|
@@ -1029,8 +1029,10 @@ Three public routes (no session or API key needed), on `AvatarAuthController`. g
 | POST /api/avatar/reset-password | `{"token": "...", "newPassword": "...", "confirmNewPassword": "..."}` | `Password reset successful, you can now login`, or an error |
 
 - **Same reply for every email.** Forgot-password answers before it looks the account up, so the reply and its timing do not show whether the account exists. The lookup, token save and email run afterwards; their failures (and provider names) are logged on the server only.
-- **Return address.** `returnUrl` must be an exact page from the DNA setting `Email.PasswordResetReturnHosts` (https, host and path; no user info, port, query or fragment). Anything else is refused with an error. The emailed link is that page plus `?token=<token>`.
-- **Token.** Only the SHA-256 hash of the token is stored; the token itself is only in the email. It works once, for 1 hour. A new request within 2 minutes of the last one sends nothing new; a later request replaces the token. Any password or email change on the avatar cancels a pending token.
+- **Return address.** `returnUrl` must be an exact page from the DNA setting `Email.PasswordResetReturnHosts` (https, host and path; no user info, port, query or fragment; the path written exactly as listed, with no `.` or `..` segments, percent-escapes or empty segments). Anything else is refused with an error. The emailed link is that page plus `?token=<token>`.
+- **Default page.** Without `returnUrl` the link goes to `/reset-password.html` on the site in `Email.OASISWebSiteURL` (scheme and host only; the live portal when the setting or the whole Email section is missing). That site must be plain https with no port or user info; otherwise no email is sent, the server logs the configuration error, and the reply is unchanged.
+- **Load.** Each server works on at most 32 forgot-password requests at once. A request beyond that is dropped, logged without the email address, and gets the same reply. Work runs on the storage provider of the request (the current provider when the request names none).
+- **Token.** Only the SHA-256 hash of the token is stored; the token itself is only in the email. It works once, for 1 hour. A new request within 2 minutes of the last one sends nothing new (worked out from the token's own expiry, read as UTC); a later request replaces the token. Any password or email change on the avatar cancels a pending token. The token hash and its expiry are server-only: no update or save route (REST update, GraphQL `updateAvatar`, the MCP update and save tools) can set, replace or clear them directly, and replies and search results never carry them.
 - **Reset.** The token is the proof of ownership: `oldPassword` is not checked (it is ignored if sent). `newPassword` must be at least 6 characters on every surface. A successful reset ends every earlier session.
 
 ## Data history settings (sealed history and version purge)
