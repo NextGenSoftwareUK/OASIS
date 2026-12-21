@@ -148,7 +148,7 @@ public sealed class OLandCommerceContractTests
 
     internal sealed class Fixture
     {
-        public readonly Guid Actor = Guid.NewGuid(); public readonly DateTime Now = DateTime.UtcNow;
+        public readonly Guid Actor = Guid.NewGuid(); public DateTime Now = DateTime.UtcNow;
         public readonly FakeStore Store = new();
         public readonly Mock<IOLandPaymentGateway> Payments = new();
         public readonly Mock<IOLandNftIssuer> Issuer = new();
@@ -187,6 +187,6 @@ public sealed class OLandCommerceContractTests
         public Task<OLandOrder> GrantPaid(string id,string payment,DateTime utc,CancellationToken t) {lock(gate){var o=Orders[id];if(Receipts.TryGetValue(payment,out var other)&&other!=id)throw new OLandCommerceException("OLAND_CONFLICT","Reused payment");Receipts[payment]=id;o.State="paid";o.PaidUtc=utc;o.PaymentIdentity=payment;o.ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id))p.Owned=true;return Task.FromResult(o);} }
         public Task Expire(string id,string expected,CancellationToken t){lock(gate){if(Orders[id].State==expected){Orders[id].State="expired";Orders[id].ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);}return Task.CompletedTask;} }
         public Task<bool> BeginMint(string id,CancellationToken t){lock(gate){var o=Orders[id];if(o.MintState!="not_started")return Task.FromResult(false);o.MintState="submitting";return Task.FromResult(true);} }
-        public Task CompleteMint(string id,string tx,string message,CancellationToken t){lock(gate){Orders[id].MintState=tx==null?"needs_reconciliation":"minted";Orders[id].MintTransactionId=tx;return Task.CompletedTask;} }
+        public Task CompleteMint(string id,string tx,string message,CancellationToken t){t.ThrowIfCancellationRequested();lock(gate){Orders[id].MintState=tx==null?"needs_reconciliation":"minted";Orders[id].MintTransactionId=tx;return Task.CompletedTask;} }
     }
 }

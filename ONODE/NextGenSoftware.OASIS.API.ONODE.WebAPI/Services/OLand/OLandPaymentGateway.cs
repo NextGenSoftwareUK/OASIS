@@ -79,6 +79,12 @@ public sealed class OLandPaymentGateway : IOLandPaymentGateway
         if (session.PaymentStatus == "paid") return ("paid", "stripe:" + session.Id, DateTime.UtcNow);
         return (session.Status == "expired" ? "expired" : "pending", null, default);
     }
+    public async Task<string> OrderIdForPayment(string paymentIntentId, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(paymentIntentId)) return null;
+        var sessions = await new SessionService(Client()).ListAsync(new SessionListOptions { PaymentIntent = paymentIntentId, Limit = 2 }, cancellationToken: token);
+        return sessions.Data.Select(s => s.Metadata?.GetValueOrDefault("oland_order_id")).FirstOrDefault(id => !string.IsNullOrEmpty(id));
+    }
     internal static void ValidateStripe(OLandOrder order, Session session)
     {
         if (session == null || session.Mode != "payment" || session.AmountTotal != order.AmountMinorUsd || session.Currency != "usd" ||

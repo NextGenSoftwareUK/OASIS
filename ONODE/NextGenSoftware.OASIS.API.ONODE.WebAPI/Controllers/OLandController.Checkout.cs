@@ -72,6 +72,17 @@ public partial class OLandController
         try { stripeEvent = EventUtility.ConstructEvent(payload, Request.Headers["Stripe-Signature"].FirstOrDefault(), settings.StripeWebhookSecret, throwOnApiVersionMismatch: true); }
         catch (Exception ex) when (ex is StripeException or ArgumentException or Newtonsoft.Json.JsonException or System.Text.Json.JsonException)
         { return BadRequest(new OASISResult<bool> { IsError = true, ErrorCode = "OLAND_WEBHOOK_INVALID", Message = "Invalid Stripe webhook signature or payload." }); }
+        if (stripeEvent.Type is "charge.refunded" or "charge.dispute.created" or "charge.dispute.closed")
+        {
+            string intent = stripeEvent.Data.Object switch { Charge c when c.Refunded => c.PaymentIntentId, Dispute d => d.PaymentIntentId, _ => null };
+            string reason = stripeEvent.Type switch
+            {
+                "charge.refunded" => "refunded", "charge.dispute.created" => "disputed",
+                _ => (stripeEvent.Data.Object as Dispute)?.Status == "lost" ? "refunded" : null
+            };
+            if (intent == null || reason == null) return Ok(new { Received = true });
+            return await Commerce(async () => (object)await commerce.PaymentReversed(intent, reason, HttpContext.RequestAborted) ?? new { Received = true });
+        }
         if (stripeEvent.Type is not ("checkout.session.completed" or "checkout.session.async_payment_succeeded" or "checkout.session.expired")) return Ok(new { Received = true });
         if (stripeEvent.Data.Object is not Session session || !session.Metadata.TryGetValue("oland_order_id", out var order)) return Ok(new { Received = true });
         return await Commerce(() => commerce.StripeNotification(order, session.Id, HttpContext.RequestAborted));

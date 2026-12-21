@@ -93,6 +93,8 @@ public interface IOLandPaymentGateway
     bool StripeAvailable { get; }
     Task<(string SessionId, string Url)> CreateStripe(OLandOrder order, CancellationToken token);
     Task<(string Status, string PaymentIdentity, DateTime PaidUtc)> VerifyStripe(OLandOrder order, CancellationToken token);
+    /// <summary>The OLAND order a card payment (Stripe payment intent) was taken for, or null when it is not an OLAND payment.</summary>
+    Task<string> OrderIdForPayment(string paymentIntentId, CancellationToken token);
     Task PrepareNative(OLandOrder order, CancellationToken token);
     Task<(string PaymentIdentity, DateTime PaidUtc)> VerifyNative(OLandOrder order, string transaction, CancellationToken token);
 }

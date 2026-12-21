@@ -54,12 +54,8 @@ public sealed class OLandCommerceService
     {
         var cells = OLandParcelGrid.Around(latitude, longitude, width);
         var claims = settings.Enabled ? await store.Claims(cells.Select(c => c.Id).ToArray(), token) : new Dictionary<string, OLandParcelClaim>();
-        foreach (string orderId in claims.Values.Where(c => !c.Owned).Select(c => c.OrderId).Distinct())
-        {
-            var order = await store.Get(orderId, token);
-            if (order?.State == "quoted" && order.ExpiresUtc <= now()) await store.Expire(order.Id, "quoted", token);
-        }
-        if (claims.Count > 0) claims = await store.Claims(cells.Select(c => c.Id).ToArray(), token);
+        if (await ReleaseStaleHolds(claims.Values.Where(c => !c.Owned).Select(c => c.OrderId).Distinct().ToArray(), token))
+            claims = await store.Claims(cells.Select(c => c.Id).ToArray(), token);
         return new { ParcelWidthMetres = 1, ParcelHeightMetres = 1, Parcels = cells.Select(c => new
         {
             c.Id, c.Boundary, c.WidthMetres, c.HeightMetres, c.AreaSquareMetres,
@@ -117,6 +113,10 @@ public sealed class OLandCommerceService
             NftStandard = nftStandard.ToString(), CreatedUtc = now(), ExpiresUtc = now().AddMinutes(settings.QuoteMinutes), ChainId = settings.Chains[request.ProviderType].ChainId
         };
         if (request.PaymentMethod == "blockchain") await payments.PrepareNative(order, token);
+        // Unpaid holds that ran out of time must not block this quote: the buyer's own earlier order and the orders holding these parcels.
+        var held = await store.Claims(ids, token);
+        var candidates = held.Values.Where(c => !c.Owned).Select(c => c.OrderId).Concat((await store.List(order.AvatarId, null, 100, token)).Where(o => o.State is "quoted" or "checkout_starting" or "payment_pending").Select(o => o.Id)).Distinct().ToArray();
+        await ReleaseStaleHolds(candidates, token);
         return await store.Reserve(order, token);
     }
 
@@ -163,17 +163,7 @@ public sealed class OLandCommerceService
     public async Task<OLandOrder> Status(Guid actor, string orderId, CancellationToken token)
     {
         var order = await OwnedOrder(actor, orderId, token);
-        if (order.State == "quoted" && order.ExpiresUtc <= now())
-        {
-            await store.Expire(order.Id, "quoted", token);
-            return await store.Get(order.Id, token);
-        }
-        if (order.PaymentMethod == "stripe" && order.StripeSessionId != null && order.State == "checkout_starting")
-        {
-            var payment = await payments.VerifyStripe(order, token);
-            if (payment.Status == "paid") order = await store.GrantPaid(order.Id, payment.PaymentIdentity, payment.PaidUtc, token);
-            else if (payment.Status == "expired") await store.Expire(order.Id, "checkout_starting", token);
-        }
+        await ReleaseStaleHolds(new[] { order.Id }, token);
         return await store.Get(order.Id, token);
     }
     public async Task<OLandOrder> ConfirmNative(Guid actor, string orderId, string transaction, CancellationToken token)
@@ -196,6 +186,22 @@ public sealed class OLandCommerceService
         if (payment.Status == "expired") await store.Expire(order.Id, "checkout_starting", token);
         return await store.Get(order.Id, token);
     }
+    /// <summary>
+    /// A refunded or disputed card payment is recorded on its order. The order leaves "paid", so no further NFT is minted for it, and the
+    /// parcels stay held by the order until an administrator decides whether to revoke the NFT. Returns null when the payment is not an OLAND payment.
+    /// </summary>
+    public async Task<OLandOrder> PaymentReversed(string paymentIntentId, string reason, CancellationToken token)
+    {
+        if (reason is not ("refunded" or "disputed")) throw Error("OLAND_REQUEST_INVALID", "Unknown payment reversal.");
+        string orderId = await payments.OrderIdForPayment(paymentIntentId, token);
+        if (orderId == null) return null;
+        var order = await store.Get(orderId, token);
+        if (order == null) return null;
+        // refunded is final; disputed may become refunded (lost dispute) but never the other way round.
+        if (!await store.Transition(order.Id, "paid", reason, token) && reason == "refunded")
+            await store.Transition(order.Id, "disputed", "refunded", token);
+        return await store.Get(order.Id, token);
+    }
     public async Task<OLandOrder> Fulfil(Guid actor, string id, CancellationToken token)
     {
         var order = await OwnedOrder(actor, id, token);
@@ -206,7 +212,8 @@ public sealed class OLandCommerceService
             try
             {
                 var result = await issuer.Mint(order, token);
-                await store.CompleteMint(id, result.TransactionId, result.Message, token);
+                // The chain has accepted the mint: recording its transaction id must not depend on the caller still being connected.
+                await store.CompleteMint(id, result.TransactionId, result.Message, CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -221,6 +228,44 @@ public sealed class OLandCommerceService
         var order = await OwnedOrder(actor, id, token);
         if (order.State != "quoted") throw Error("OLAND_PAYMENT_RECONCILIATION_REQUIRED", "An initiated payment must be reconciled before its reservation can be released.");
         await store.Expire(id, "quoted", token);
+    }
+    /// <summary>How long after a quote's deadline a native payment may still be confirmed before the held parcels are released.</summary>
+    public static readonly TimeSpan NativeVerificationGrace = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// Every unpaid state has a deadline: a quote at its expiry, a card checkout with no session at the quote expiry, a native payment at
+    /// expiry plus the verification window. A card checkout that has a session is released only after Stripe confirms the session is
+    /// expired, and is granted instead when Stripe says it was paid. Returns true when any hold was released or settled.
+    /// </summary>
+    private async Task<bool> ReleaseStaleHolds(IReadOnlyCollection<string> orderIds, CancellationToken token)
+    {
+        bool changed = false;
+        foreach (string orderId in orderIds)
+        {
+            var order = await store.Get(orderId, token);
+            if (order == null) continue;
+            var at = now();
+            switch (order.State)
+            {
+                case "quoted" when order.ExpiresUtc <= at:
+                    await store.Expire(order.Id, "quoted", token); changed = true; break;
+                case "checkout_starting" when order.PaymentMethod == "stripe" && order.StripeSessionId == null && order.ExpiresUtc <= at:
+                    await store.Expire(order.Id, "checkout_starting", token); changed = true; break;
+                case "checkout_starting" when order.PaymentMethod == "stripe" && order.StripeSessionId != null:
+                    try
+                    {
+                        var payment = await payments.VerifyStripe(order, token);
+                        if (payment.Status == "paid") { await store.GrantPaid(order.Id, payment.PaymentIdentity, payment.PaidUtc, token); changed = true; }
+                        else if (payment.Status == "expired") { await store.Expire(order.Id, "checkout_starting", token); changed = true; }
+                    }
+                    // Without a verified answer from Stripe the hold stays: it is never released on a guess.
+                    catch (OLandCommerceException) { }
+                    break;
+                case "payment_pending" when order.ExpiresUtc + NativeVerificationGrace <= at:
+                    await store.Expire(order.Id, "payment_pending", token); changed = true; break;
+            }
+        }
+        return changed;
     }
     private async Task<OLandOrder> OwnedOrder(Guid actor, string id, CancellationToken token)
     {
