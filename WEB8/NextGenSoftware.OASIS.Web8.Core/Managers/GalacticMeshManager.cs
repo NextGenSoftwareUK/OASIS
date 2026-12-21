@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.Common;
@@ -26,7 +27,31 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
     /// </summary>
     public class GalacticMeshManager : OASISManager
     {
-        private static readonly HttpClient _httpClient = new HttpClient();
+        /// <summary>The most nodes one avatar may register.</summary>
+        public const int MaxNodesPerAvatar = 50;
+        /// <summary>The longest node name accepted.</summary>
+        public const int MaxNameLength = 100;
+        /// <summary>The longest endpoint URL accepted.</summary>
+        public const int MaxEndpointUrlLength = 2048;
+        /// <summary>The largest link latency a caller may declare, in milliseconds.</summary>
+        public const double MaxLinkLatencyMs = 60000;
+        /// <summary>The largest hop limit a message may ask for.</summary>
+        public const int MaxTtl = 32;
+        /// <summary>The longest message payload accepted, in characters.</summary>
+        public const int MaxPayloadLength = 65536;
+
+        public const string NodeNotFoundCode = "MESH_NODE_NOT_FOUND";
+        public const string NodeForbiddenCode = "MESH_NODE_FORBIDDEN";
+        public const string EndpointRefusedCode = "MESH_ENDPOINT_REFUSED";
+
+        /// <summary>How long one relay may take, connection included.</summary>
+        public static readonly TimeSpan RelayTimeout = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan RelayConnectTimeout = TimeSpan.FromSeconds(5);
+
+        // One client per policy. Each connection resolves the host and refuses non-public addresses (unless the DNA allows
+        // development endpoints), redirects are not followed, and the response body is never read.
+        private static readonly Lazy<HttpClient> PublicRelayClient = new Lazy<HttpClient>(() => CreateRelayClient(allowPrivate: false));
+        private static readonly Lazy<HttpClient> DevelopmentRelayClient = new Lazy<HttpClient>(() => CreateRelayClient(allowPrivate: true));
 
         /// <summary>A node not heard from within this window is treated as down for routing purposes.</summary>
         public TimeSpan LivenessWindow { get; set; } = TimeSpan.FromMinutes(5);
@@ -36,40 +61,103 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
         public GalacticMeshManager(IOASISStorageProvider OASISStorageProvider, Guid avatarId, OASISDNA OASISDNA = null)
             : base(OASISStorageProvider, avatarId, OASISDNA) { }
 
+        /// <summary>True when the DNA lets nodes use http and private addresses (development machines only).</summary>
+        public bool AllowDevelopmentEndpoints => OASISDNA?.OASIS?.Web8?.AllowDevelopmentMeshEndpoints == true;
+
+        private static HttpClient CreateRelayClient(bool allowPrivate) =>
+            new HttpClient(NativeConnectionGuard.CreateGuardedHttpHandler(allowPrivate, RelayConnectTimeout))
+            {
+                Timeout = RelayTimeout,
+                MaxResponseContentBufferSize = 64 * 1024
+            };
+
+        /// <summary>Returns a node. Another owner's node comes without its endpoint URL and owner id.</summary>
         public async Task<OASISResult<GalacticNode>> GetNodeAsync(Guid nodeId)
         {
             OASISResult<GalacticNode> result = new OASISResult<GalacticNode>();
-            OASISResult<IHolon> loadResult = await Data.LoadHolonAsync(nodeId, false);
-            if (loadResult.IsError || loadResult.Result == null)
+            var stored = await LoadNodeHolonAsync(nodeId);
+
+            if (stored.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, $"Node {nodeId} not found.");
+                CopyError(stored, result);
                 return result;
             }
-            result.Result = ReadNodeFromMetaData(loadResult.Result).node;
+
+            result.Result = ProjectForCaller(ReadNodeFromMetaData(stored.Result).node);
             return result;
         }
 
+        /// <summary>
+        /// Registers a node owned by this manager's avatar (the signed-in caller). The endpoint URL must be https and its host
+        /// must resolve only to public addresses, unless the DNA allows development endpoints.
+        /// </summary>
         public async Task<OASISResult<GalacticNode>> RegisterNodeAsync(GalacticNode node)
         {
             OASISResult<GalacticNode> result = new OASISResult<GalacticNode>();
 
-            node.OwnerAvatarId = AvatarId;
-            Holon holon = new Holon(HolonType.GalacticNode) { Name = node.Name, Description = $"WEB8 mesh node ({node.Type})." };
-            WriteNodeToMetaData(holon, node, new Dictionary<Guid, double>());
+            if (AvatarId == Guid.Empty)
+            {
+                OASISErrorHandling.HandleError(ref result, "A signed-in avatar is required to register a mesh node.");
+                return result;
+            }
+
+            if (node == null || string.IsNullOrWhiteSpace(node.Name) || node.Name.Trim().Length > MaxNameLength)
+            {
+                OASISErrorHandling.HandleError(ref result, $"A node name of 1 to {MaxNameLength} characters is required.");
+                return result;
+            }
+
+            string endpointRefusal = await ValidateEndpointAsync(node.EndpointUrl);
+            if (endpointRefusal != null)
+            {
+                OASISErrorHandling.HandleError(ref result, endpointRefusal);
+                result.ErrorCode = EndpointRefusedCode;
+                return result;
+            }
+
+            OASISResult<IEnumerable<IHolon>> existing = await Data.LoadAllHolonsAsync(HolonType.GalacticNode, systemRead: true);
+            if (existing.IsError)
+            {
+                OASISErrorHandling.HandleError($"WEB8 node count lookup failed: {existing.Message}");
+                OASISErrorHandling.HandleError(ref result, "The mesh node could not be registered.");
+                return result;
+            }
+
+            if ((existing.Result ?? Enumerable.Empty<IHolon>()).Count(h => ReadNodeFromMetaData(h).node.OwnerAvatarId == AvatarId) >= MaxNodesPerAvatar)
+            {
+                OASISErrorHandling.HandleError(ref result, $"An avatar may register at most {MaxNodesPerAvatar} mesh nodes.");
+                return result;
+            }
+
+            GalacticNode stored = new GalacticNode
+            {
+                Name = node.Name.Trim(),
+                Type = node.Type,
+                EndpointUrl = node.EndpointUrl.Trim(),
+                IsSovereign = node.IsSovereign,
+                OwnerAvatarId = AvatarId,
+                RegisteredUtc = DateTime.UtcNow,
+                LastSeenUtc = DateTime.UtcNow
+            };
+
+            Holon holon = new Holon(HolonType.GalacticNode) { Name = stored.Name, Description = $"WEB8 mesh node ({stored.Type})." };
+            WriteNodeToMetaData(holon, stored, new Dictionary<Guid, double>());
 
             OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(holon, AvatarId, false);
 
             if (saveResult.IsError || saveResult.Result == null)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error registering mesh node. Reason: {saveResult.Message}");
+                OASISErrorHandling.HandleError($"WEB8 node save failed: {saveResult.Message}");
+                OASISErrorHandling.HandleError(ref result, "The mesh node could not be registered.");
                 return result;
             }
 
-            node.Id = saveResult.Result.Id;
-            result.Result = node;
+            stored.Id = saveResult.Result.Id;
+            result.Result = stored;
             return result;
         }
 
+        /// <summary>Lists every node. The caller's own nodes come in full; other owners' nodes come without endpoint URL and owner id.</summary>
         public async Task<OASISResult<List<GalacticNode>>> GetNodesAsync()
         {
             OASISResult<List<GalacticNode>> result = new OASISResult<List<GalacticNode>>();
@@ -77,25 +165,61 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
 
             if (loadResult.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error loading mesh nodes. Reason: {loadResult.Message}");
+                OASISErrorHandling.HandleError($"WEB8 node listing failed: {loadResult.Message}");
+                OASISErrorHandling.HandleError(ref result, "The mesh nodes could not be loaded.");
                 return result;
             }
 
-            result.Result = (loadResult.Result ?? Enumerable.Empty<IHolon>()).Select(h => ReadNodeFromMetaData(h).node).ToList();
+            result.Result = (loadResult.Result ?? Enumerable.Empty<IHolon>()).Select(h => ProjectForCaller(ReadNodeFromMetaData(h).node)).ToList();
             return result;
         }
 
-        /// <summary>Declares a bidirectional weighted link between two nodes - an edge in the mesh graph.</summary>
+        /// <summary>
+        /// Declares a weighted link from the caller's node A to node B - an edge in the mesh graph. Each owner declares the links
+        /// of their own nodes: node B's record is changed (the reverse edge B to A) only when the caller owns B as well, so a
+        /// link to another owner's node is one-directional until that owner adds the reverse link. Latency must be finite,
+        /// greater than 0 and at most <see cref="MaxLinkLatencyMs"/>.
+        /// </summary>
         public async Task<OASISResult<bool>> AddLinkAsync(Guid nodeAId, Guid nodeBId, double latencyMs)
         {
             OASISResult<bool> result = new OASISResult<bool>();
 
-            bool okA = await AddAdjacencyAsync(nodeAId, nodeBId, latencyMs);
-            bool okB = await AddAdjacencyAsync(nodeBId, nodeAId, latencyMs);
-
-            if (!okA || !okB)
+            if (double.IsNaN(latencyMs) || double.IsInfinity(latencyMs) || latencyMs <= 0 || latencyMs > MaxLinkLatencyMs)
             {
-                OASISErrorHandling.HandleError(ref result, "One or both nodes for the link were not found.");
+                OASISErrorHandling.HandleError(ref result, $"latencyMs must be greater than 0 and at most {MaxLinkLatencyMs}.");
+                return result;
+            }
+
+            if (nodeAId == nodeBId)
+            {
+                OASISErrorHandling.HandleError(ref result, "A node cannot be linked to itself.");
+                return result;
+            }
+
+            var nodeA = await LoadOwnedNodeHolonAsync(nodeAId);
+            if (nodeA.IsError)
+            {
+                CopyError(nodeA, result);
+                return result;
+            }
+
+            var nodeB = await LoadNodeHolonAsync(nodeBId);
+            if (nodeB.IsError)
+            {
+                CopyError(nodeB, result);
+                return result;
+            }
+
+            if (!await SaveAdjacencyAsync(nodeA.Result, nodeBId, latencyMs))
+            {
+                OASISErrorHandling.HandleError(ref result, "The mesh link could not be saved.");
+                return result;
+            }
+
+            (GalacticNode b, _) = ReadNodeFromMetaData(nodeB.Result);
+            if (b.OwnerAvatarId == AvatarId && !await SaveAdjacencyAsync(nodeB.Result, nodeAId, latencyMs))
+            {
+                OASISErrorHandling.HandleError(ref result, "The mesh link could not be saved.");
                 return result;
             }
 
@@ -103,24 +227,32 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
             return result;
         }
 
-        /// <summary>Records a heartbeat for a node - keeps it inside the liveness window so routing continues to consider it healthy.</summary>
+        /// <summary>Records a heartbeat for one of the caller's nodes - keeps it inside the liveness window so routing continues to consider it healthy.</summary>
         public async Task<OASISResult<bool>> HeartbeatAsync(Guid nodeId)
         {
             OASISResult<bool> result = new OASISResult<bool>();
-            OASISResult<IHolon> loadResult = await Data.LoadHolonAsync(nodeId, false);
+            var owned = await LoadOwnedNodeHolonAsync(nodeId);
 
-            if (loadResult.IsError || loadResult.Result == null)
+            if (owned.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, $"Node {nodeId} not found.");
+                CopyError(owned, result);
                 return result;
             }
 
-            (GalacticNode node, Dictionary<Guid, double> adjacency) = ReadNodeFromMetaData(loadResult.Result);
+            (GalacticNode node, Dictionary<Guid, double> adjacency) = ReadNodeFromMetaData(owned.Result);
             node.LastSeenUtc = DateTime.UtcNow;
-            WriteNodeToMetaData(loadResult.Result, node, adjacency);
+            WriteNodeToMetaData(owned.Result, node, adjacency);
 
-            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(loadResult.Result, AvatarId, false);
-            result.Result = !saveResult.IsError;
+            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(owned.Result, AvatarId, false);
+
+            if (saveResult.IsError)
+            {
+                OASISErrorHandling.HandleError($"WEB8 heartbeat save failed: {saveResult.Message}");
+                OASISErrorHandling.HandleError(ref result, "The heartbeat could not be saved.");
+                return result;
+            }
+
+            result.Result = true;
             return result;
         }
 
@@ -130,9 +262,14 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
         /// </summary>
         public async Task<OASISResult<List<Guid>>> ComputeRouteAsync(Guid sourceNodeId, Guid destinationNodeId, IEnumerable<Guid> excludeNodeIds = null)
         {
-            OASISResult<List<Guid>> result = new OASISResult<List<Guid>>();
             (Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph) = await BuildGraphAsync();
+            return ComputeRoute(nodes, graph, sourceNodeId, destinationNodeId, excludeNodeIds);
+        }
 
+        private OASISResult<List<Guid>> ComputeRoute(Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph,
+            Guid sourceNodeId, Guid destinationNodeId, IEnumerable<Guid> excludeNodeIds)
+        {
+            OASISResult<List<Guid>> result = new OASISResult<List<Guid>>();
             HashSet<Guid> excluded = new HashSet<Guid>(excludeNodeIds ?? Enumerable.Empty<Guid>());
             DateTime livenessCutoff = DateTime.UtcNow - LivenessWindow;
 
@@ -160,24 +297,49 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
         }
 
         /// <summary>
-        /// Routes and relays a message hop-by-hop to its destination via real HTTP forwarding. If a hop fails to
-        /// accept the relay, that node is excluded and the route is recomputed from the last successful hop -
-        /// self-healing failover in action, not merely described.
+        /// Routes and relays a message from one of the caller's nodes hop-by-hop to its destination via real HTTP forwarding.
+        /// If a hop fails to accept the relay, that node is excluded and the route is recomputed from the last successful hop -
+        /// self-healing failover in action, not merely described. The relay log never carries a target's status code or error text.
         /// </summary>
         public async Task<OASISResult<MeshRouteResult>> SendMessageAsync(MeshMessage message)
         {
             OASISResult<MeshRouteResult> result = new OASISResult<MeshRouteResult>();
-            MeshRouteResult routeResult = new MeshRouteResult { MessageId = message.Id };
 
+            if (message == null)
+            {
+                OASISErrorHandling.HandleError(ref result, "A message is required.");
+                return result;
+            }
+
+            if (message.Ttl < 1 || message.Ttl > MaxTtl)
+            {
+                OASISErrorHandling.HandleError(ref result, $"ttl must be between 1 and {MaxTtl}.");
+                return result;
+            }
+
+            if (message.Payload != null && message.Payload.Length > MaxPayloadLength)
+            {
+                OASISErrorHandling.HandleError(ref result, $"The payload may be at most {MaxPayloadLength} characters.");
+                return result;
+            }
+
+            var source = await LoadOwnedNodeHolonAsync(message.SourceNodeId);
+            if (source.IsError)
+            {
+                CopyError(source, result);
+                return result;
+            }
+
+            MeshRouteResult routeResult = new MeshRouteResult { MessageId = message.Id };
             HashSet<Guid> excluded = new HashSet<Guid>();
             Guid currentHop = message.SourceNodeId;
             int hopsTaken = 0;
 
-            (Dictionary<Guid, GalacticNode> nodes, _) = await BuildGraphAsync();
+            (Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph) = await BuildGraphAsync();
 
             while (currentHop != message.DestinationNodeId && hopsTaken < message.Ttl)
             {
-                OASISResult<List<Guid>> routeFromHere = await ComputeRouteAsync(currentHop, message.DestinationNodeId, excluded);
+                OASISResult<List<Guid>> routeFromHere = ComputeRoute(nodes, graph, currentHop, message.DestinationNodeId, excluded);
 
                 if (routeFromHere.IsError || routeFromHere.Result == null || routeFromHere.Result.Count < 2)
                 {
@@ -194,12 +356,12 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
                     continue;
                 }
 
-                (bool relayed, double latencyMs, string error) = await TryRelayAsync(nextNode, message);
+                (bool relayed, double latencyMs) = await TryRelayAsync(nextNode, message);
 
                 if (!relayed)
                 {
                     excluded.Add(nextHop);
-                    routeResult.RelayLog.Add($"Relay to node '{nextNode.Name}' ({nextHop}) failed: {error}. Excluding and recomputing route (self-healing).");
+                    routeResult.RelayLog.Add($"Relay to node '{nextNode.Name}' ({nextHop}) was not accepted. Excluding and recomputing route (self-healing).");
                     continue;
                 }
 
@@ -215,43 +377,148 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
             return result;
         }
 
-        private async Task<(bool relayed, double latencyMs, string error)> TryRelayAsync(GalacticNode node, MeshMessage message)
+        /// <summary>
+        /// Checks an endpoint URL before it is stored: absolute, https (http only when development endpoints are allowed), no
+        /// user information, and a host whose every address is public. Returns null when it is acceptable, otherwise why not.
+        /// </summary>
+        public async Task<string> ValidateEndpointAsync(string endpointUrl)
         {
-            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+            string refusal = CheckEndpointShape(endpointUrl, out Uri uri);
+            if (refusal != null)
+                return refusal;
 
             try
             {
-                using HttpRequestMessage httpRequest = new HttpRequestMessage(HttpMethod.Post, node.EndpointUrl);
+                await NativeConnectionGuard.ResolvePublicAsync(uri.IdnHost, AllowDevelopmentEndpoints);
+                return null;
+            }
+            catch (NativeConnectionRefusedException ex)
+            {
+                OASISErrorHandling.HandleError($"WEB8 endpoint refused at registration: {ex.Message}");
+                return "The endpoint URL must use a host that resolves only to public addresses.";
+            }
+        }
+
+        private string CheckEndpointShape(string endpointUrl, out Uri uri)
+        {
+            uri = null;
+
+            if (string.IsNullOrWhiteSpace(endpointUrl) || endpointUrl.Trim().Length > MaxEndpointUrlLength
+                || !Uri.TryCreate(endpointUrl.Trim(), UriKind.Absolute, out uri))
+                return $"An absolute endpoint URL of at most {MaxEndpointUrlLength} characters is required.";
+
+            bool https = uri.Scheme == Uri.UriSchemeHttps;
+            bool http = uri.Scheme == Uri.UriSchemeHttp;
+
+            if (!https && !(http && AllowDevelopmentEndpoints))
+                return "The endpoint URL must use https.";
+
+            if (!string.IsNullOrEmpty(uri.UserInfo))
+                return "The endpoint URL must not contain user information.";
+
+            return null;
+        }
+
+        private async Task<(bool relayed, double latencyMs)> TryRelayAsync(GalacticNode node, MeshMessage message)
+        {
+            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+
+            // Stored URLs are checked again: nodes registered before the check existed may hold anything.
+            if (CheckEndpointShape(node.EndpointUrl, out Uri uri) != null)
+            {
+                OASISErrorHandling.HandleError($"WEB8 relay to node {node.Id} skipped: the stored endpoint URL is not acceptable.");
+                return (false, 0);
+            }
+
+            try
+            {
+                HttpClient client = AllowDevelopmentEndpoints ? DevelopmentRelayClient.Value : PublicRelayClient.Value;
+                using HttpRequestMessage httpRequest = new HttpRequestMessage(HttpMethod.Post, uri);
                 httpRequest.Content = new StringContent(JsonSerializer.Serialize(message), Encoding.UTF8, "application/json");
 
-                using HttpResponseMessage httpResponse = await _httpClient.SendAsync(httpRequest);
+                using HttpResponseMessage httpResponse = await client.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead);
                 sw.Stop();
 
                 if (!httpResponse.IsSuccessStatusCode)
-                    return (false, sw.Elapsed.TotalMilliseconds, $"HTTP {(int)httpResponse.StatusCode}");
+                    OASISErrorHandling.HandleError($"WEB8 relay to node {node.Id} returned HTTP {(int)httpResponse.StatusCode}.");
 
-                return (true, sw.Elapsed.TotalMilliseconds, null);
+                return (httpResponse.IsSuccessStatusCode, sw.Elapsed.TotalMilliseconds);
             }
             catch (Exception ex)
             {
                 sw.Stop();
-                return (false, sw.Elapsed.TotalMilliseconds, ex.Message);
+                OASISErrorHandling.HandleError($"WEB8 relay to node {node.Id} failed: {NativeConnectionGuard.Explain(ex)}");
+                return (false, sw.Elapsed.TotalMilliseconds);
             }
         }
 
-        private async Task<bool> AddAdjacencyAsync(Guid nodeId, Guid neighbourId, double latencyMs)
+        private async Task<bool> SaveAdjacencyAsync(IHolon holon, Guid neighbourId, double latencyMs)
         {
-            OASISResult<IHolon> loadResult = await Data.LoadHolonAsync(nodeId, false);
-
-            if (loadResult.IsError || loadResult.Result == null)
-                return false;
-
-            (GalacticNode node, Dictionary<Guid, double> adjacency) = ReadNodeFromMetaData(loadResult.Result);
+            (GalacticNode node, Dictionary<Guid, double> adjacency) = ReadNodeFromMetaData(holon);
             adjacency[neighbourId] = latencyMs;
-            WriteNodeToMetaData(loadResult.Result, node, adjacency);
+            WriteNodeToMetaData(holon, node, adjacency);
 
-            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(loadResult.Result, AvatarId, false);
+            OASISResult<IHolon> saveResult = await Data.SaveHolonAsync(holon, AvatarId, false);
+
+            if (saveResult.IsError)
+                OASISErrorHandling.HandleError($"WEB8 link save failed: {saveResult.Message}");
+
             return !saveResult.IsError;
+        }
+
+        /// <summary>A stored node of this manager's avatar. A node with no owner (stored before owners were checked) is nobody's.</summary>
+        private async Task<OASISResult<IHolon>> LoadOwnedNodeHolonAsync(Guid nodeId)
+        {
+            var stored = await LoadNodeHolonAsync(nodeId);
+
+            if (stored.IsError)
+                return stored;
+
+            Guid owner = ReadNodeFromMetaData(stored.Result).node.OwnerAvatarId;
+
+            if (AvatarId == Guid.Empty || owner == Guid.Empty || owner != AvatarId)
+            {
+                var forbidden = new OASISResult<IHolon>();
+                OASISErrorHandling.HandleError(ref forbidden, "Only the node's owner may change it or send from it.");
+                forbidden.ErrorCode = NodeForbiddenCode;
+                return forbidden;
+            }
+
+            return stored;
+        }
+
+        private async Task<OASISResult<IHolon>> LoadNodeHolonAsync(Guid nodeId)
+        {
+            var result = new OASISResult<IHolon>();
+            OASISResult<IHolon> loadResult = nodeId == Guid.Empty ? null : await Data.LoadHolonAsync(nodeId, false);
+
+            if (loadResult == null || loadResult.IsError || loadResult.Result == null
+                || loadResult.Result.Id != nodeId || loadResult.Result.HolonType != HolonType.GalacticNode)
+            {
+                OASISErrorHandling.HandleError(ref result, "Node not found.");
+                result.ErrorCode = NodeNotFoundCode;
+                return result;
+            }
+
+            result.Result = loadResult.Result;
+            return result;
+        }
+
+        private GalacticNode ProjectForCaller(GalacticNode node)
+        {
+            if (AvatarId == Guid.Empty || node.OwnerAvatarId != AvatarId)
+            {
+                node.EndpointUrl = null;
+                node.OwnerAvatarId = Guid.Empty;
+            }
+
+            return node;
+        }
+
+        private static void CopyError<TFrom, TTo>(OASISResult<TFrom> from, OASISResult<TTo> to)
+        {
+            OASISErrorHandling.HandleError(ref to, from.Message);
+            to.ErrorCode = from.ErrorCode;
         }
 
         private async Task<(Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph)> BuildGraphAsync()
@@ -270,49 +537,48 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
             return (nodes, graph);
         }
 
-        /// <summary>Standard Dijkstra shortest-path over the supplied weighted adjacency graph, restricted to the given set of healthy node ids.</summary>
+        /// <summary>
+        /// Standard Dijkstra shortest-path over the supplied weighted adjacency graph, restricted to the given set of healthy
+        /// node ids. Edges are directed (each node's own adjacency); an edge whose stored weight is not a positive finite number
+        /// is ignored.
+        /// </summary>
         private static List<Guid> Dijkstra(Dictionary<Guid, Dictionary<Guid, double>> graph, HashSet<Guid> healthyNodeIds, Guid source, Guid destination)
         {
-            Dictionary<Guid, double> distances = healthyNodeIds.ToDictionary(id => id, _ => double.PositiveInfinity);
+            Dictionary<Guid, double> distances = new Dictionary<Guid, double> { [source] = 0 };
             Dictionary<Guid, Guid> previous = new Dictionary<Guid, Guid>();
             HashSet<Guid> visited = new HashSet<Guid>();
-            distances[source] = 0;
+            PriorityQueue<Guid, double> queue = new PriorityQueue<Guid, double>();
+            queue.Enqueue(source, 0);
 
-            while (visited.Count < healthyNodeIds.Count)
+            while (queue.TryDequeue(out Guid current, out double distance))
             {
-                Guid current = distances
-                    .Where(kv => !visited.Contains(kv.Key))
-                    .OrderBy(kv => kv.Value)
-                    .Select(kv => kv.Key)
-                    .FirstOrDefault();
-
-                if (current == default || double.IsPositiveInfinity(distances[current]))
-                    break;
+                if (!visited.Add(current))
+                    continue;
 
                 if (current == destination)
                     break;
-
-                visited.Add(current);
 
                 if (!graph.TryGetValue(current, out Dictionary<Guid, double> neighbours))
                     continue;
 
                 foreach (KeyValuePair<Guid, double> edge in neighbours)
                 {
-                    if (!healthyNodeIds.Contains(edge.Key) || visited.Contains(edge.Key))
+                    if (!healthyNodeIds.Contains(edge.Key) || visited.Contains(edge.Key)
+                        || double.IsNaN(edge.Value) || double.IsInfinity(edge.Value) || edge.Value <= 0)
                         continue;
 
-                    double candidateDistance = distances[current] + edge.Value;
+                    double candidateDistance = distance + edge.Value;
 
                     if (candidateDistance < distances.GetValueOrDefault(edge.Key, double.PositiveInfinity))
                     {
                         distances[edge.Key] = candidateDistance;
                         previous[edge.Key] = current;
+                        queue.Enqueue(edge.Key, candidateDistance);
                     }
                 }
             }
 
-            if (!distances.ContainsKey(destination) || double.IsPositiveInfinity(distances[destination]))
+            if (!visited.Contains(destination))
                 return null;
 
             List<Guid> path = new List<Guid> { destination };
