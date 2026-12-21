@@ -32,6 +32,10 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
 
     public const string PublicGenesis = "00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc";
     public const string PublicEndpoint = "https://api.trongrid.io/walletsolidity/getblock";
+    /// <summary>PublicNode's SolidityNode: anonymous only, so a TronGrid reader key is never sent to it.</summary>
+    public const string PublicNodeEndpoint = "https://tron-rpc.publicnode.com/walletsolidity/getblock";
+    private const string OwnedEndpoint = "https://tron-owned:8443/walletsolidity/getblock";
+    private const string OwnedGenesis = "0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f";
 
     public TronPublicHeaderMetadataSource(HttpClient client, Uri endpoint,
         IEnumerable<string> blockHeights, Guid sourceOwner, bool ownsClient = false)
@@ -66,7 +70,10 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
     private static TronPublicHeaderMetadataSource CreateFromJson(string json, string readerKey)
         => new(CreateHeaders(json, readerKey));
 
-    private static HeadersBackend CreateHeaders(string json, string readerKey)
+    public static TronPublicHeaderMetadataSource FromOwnedSandboxJson(string json) =>
+        new(CreateHeaders(json, null, owned: true));
+
+    private static HeadersBackend CreateHeaders(string json, string readerKey, bool owned = false)
     {
         if (json == null || Encoding.UTF8.GetByteCount(json) > 8192)
             throw new ArgumentException("Bounded explicit Tron public source required.");
@@ -76,22 +83,28 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
         var fields = new[] { "schema", "rpcUrl", "genesisHash", "consistency", "blockHeights", "sourceOwner" };
         if (root.ValueKind != JsonValueKind.Object || root.EnumerateObject().Count() != fields.Length ||
             root.EnumerateObject().Any(property => !fields.Contains(property.Name, StringComparer.Ordinal)) ||
-            root.GetProperty("schema").GetInt32() != 1 || root.GetProperty("genesisHash").GetString() != PublicGenesis ||
+            root.GetProperty("schema").GetInt32() != 1 || root.GetProperty("genesisHash").GetString() != (owned ? OwnedGenesis : PublicGenesis) ||
             root.GetProperty("consistency").GetString() != "SolidityNodeSolidified" ||
             root.GetProperty("blockHeights").ValueKind != JsonValueKind.Array ||
             root.GetProperty("blockHeights").GetArrayLength() is < 1 or > 8)
             throw new ArgumentException("Exact solidified TRON header configuration required; credential fields are forbidden.");
         var blockHeights = root.GetProperty("blockHeights").EnumerateArray().Select(row => row.GetString()).ToArray();
-        var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+        var transport = owned ? new SocketsHttpHandler { AllowAutoRedirect = false } :
+            (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         transport.UseProxy = false;
         transport.UseCookies = false;
         var client = new HttpClient(transport);
         try
         {
-            if (readerKey != null) client.DefaultRequestHeaders.Add("TRON-PRO-API-KEY", readerKey);
+            if (readerKey != null)
+            {
+                if (root.GetProperty("rpcUrl").GetString() != PublicEndpoint)
+                    throw new ArgumentException("A TronGrid reader key is only sent to TronGrid.");
+                client.DefaultRequestHeaders.Add("TRON-PRO-API-KEY", readerKey);
+            }
             return new HeadersBackend(client,
                 new Uri(root.GetProperty("rpcUrl").GetString(), UriKind.Absolute),
-                blockHeights, root.GetProperty("sourceOwner").GetGuid(), true);
+                blockHeights, root.GetProperty("sourceOwner").GetGuid(), true, owned);
         }
         catch { client.Dispose(); throw; }
     }
@@ -211,25 +224,29 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
         private readonly Guid owner;
         private readonly bool ownsClient;
         private readonly Dictionary<string, string> records;
-        private const string SourceName = "tron-public-solidified:" + PublicGenesis;
+        private readonly string genesisHash;
+        private readonly string sourceName;
         public IReadOnlyList<string> Addresses { get; }
         public string Prefix => "tron-public-metadata/";
 
-        public HeadersBackend(HttpClient client, Uri endpoint, IEnumerable<string> blockHeights, Guid owner, bool ownsClient)
+        public HeadersBackend(HttpClient client, Uri endpoint, IEnumerable<string> blockHeights, Guid owner, bool ownsClient, bool owned = false)
         {
             ArgumentNullException.ThrowIfNull(client);
             // This explicit public read profile stays outside the wallet registry.
-            if (endpoint == null || !endpoint.IsAbsoluteUri || endpoint.AbsoluteUri != PublicEndpoint)
-                throw new ArgumentException("Explicit official TRON Mainnet SolidityNode endpoint required.");
+            if (endpoint == null || !endpoint.IsAbsoluteUri || (owned ? endpoint.AbsoluteUri != OwnedEndpoint
+                : endpoint.AbsoluteUri != PublicEndpoint && endpoint.AbsoluteUri != PublicNodeEndpoint))
+                throw new ArgumentException("Explicit reviewed TRON SolidityNode endpoint required.");
             if (client.DefaultRequestHeaders.Authorization != null || owner == Guid.Empty)
                 throw new ArgumentException("A nonempty projection owner and a source without bearer credentials are required.");
             var catalogue = blockHeights?.Take(9).Select(ValidateAddress).ToArray() ?? throw new ArgumentNullException(nameof(blockHeights));
             if (catalogue.Length is < 1 or > 8 || catalogue.Distinct(StringComparer.Ordinal).Count() != catalogue.Length)
                 throw new ArgumentException("One to eight unique native block heights required.");
+            genesisHash = owned ? OwnedGenesis : PublicGenesis;
+            sourceName = "tron-public-solidified:" + genesisHash;
             this.client = client; this.endpoint = endpoint; this.owner = owner; this.ownsClient = ownsClient;
             Addresses = Array.AsReadOnly(catalogue);
             records = catalogue.ToDictionary(key => Prefix + "holon/" +
-                NativeRecordHolonMapper.StableHolonId(owner, PType.TRONOASIS, SourceName, key).ToString("N"), key => key);
+                NativeRecordHolonMapper.StableHolonId(owner, PType.TRONOASIS, sourceName, key).ToString("N"), key => key);
         }
 
         private Task<JsonElement> GetNativeAsync(string height, CancellationToken token)
@@ -269,7 +286,7 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
             }
             long first = long.Parse(keys[0], CultureInfo.InvariantCulture);
             long end = checked(long.Parse(keys[keys.Length - 1], CultureInfo.InvariantCulture) + 1);
-            var page = await SendNativeAsync(new Uri("https://api.trongrid.io/walletsolidity/getblockbylimitnext"),
+            var page = await SendNativeAsync(new Uri(endpoint, "getblockbylimitnext"),
                 new { startNum = first, endNum = end }, token);
             if (!page.TryGetProperty("block", out var blocks) || blocks.ValueKind != JsonValueKind.Array || blocks.GetArrayLength() != keys.Length)
                 throw new InvalidDataException("Complete exact native range required.");
@@ -283,8 +300,8 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
         public async Task<IReadOnlyList<IHolon>> ReadAsync(IReadOnlyList<string> keys, CancellationToken token)
         {
             var genesis = await GetNativeAsync("0", token);
-            if (Hash32(genesis.GetProperty("blockID").GetString()) != PublicGenesis)
-                throw new InvalidDataException("Configured API-reported TRON Mainnet genesis differs.");
+            if (Hash32(genesis.GetProperty("blockID").GetString()) != genesisHash)
+                throw new InvalidDataException("Configured API-reported TRON genesis differs.");
             var genesisRaw = genesis.GetProperty("block_header").GetProperty("raw_data");
             if (genesisRaw.ValueKind != JsonValueKind.Object ||
                 genesisRaw.TryGetProperty("number", out var genesisNumber) && NonnegativeInt64(genesisNumber) != "0")
@@ -332,11 +349,11 @@ public sealed class TronPublicHeaderMetadataSource : KeyValueStorageProviderBase
                     ["TronParentHash"] = Hash32(raw.GetProperty("parentHash").GetString()),
                     ["TronTransactionRoot"] = Hash32(raw.GetProperty("txTrieRoot").GetString()),
                     ["TronTimestampMilliseconds"] = NonnegativeInt64(raw.GetProperty("timestamp")),
-                    ["TronWitnessAddress"] = witness, ["TronGenesisHash"] = PublicGenesis,
+                    ["TronWitnessAddress"] = witness, ["TronGenesisHash"] = genesisHash,
                     ["TronConsistency"] = "SolidityNodeSolidified"
                 };
                 var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.TRONOASIS,
-                    new NativeRecord(SourceName, key, fields), NativeDataMapping.ForSource(SourceName));
+                    new NativeRecord(sourceName, key, fields), NativeDataMapping.ForSource(sourceName));
                 if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
                 var row = mapped.Result;
                 row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();

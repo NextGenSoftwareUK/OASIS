@@ -129,12 +129,12 @@ public sealed class StarknetPublicHeaderMetadataTests
         Assert.ThrowsException<ArgumentException>(() => new StarknetPublicHeaderMetadataSource(client,
             new Uri("https://example.invalid/"), StarknetPublicHeaderMetadataSource.Genesis, Keys, Guid.NewGuid()));
     }
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeStarknetPublic")]
     public async Task RetainedNativeCatalogueReturnsThreeAndFilteredTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_STARKNET_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained public source required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained public source required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("blockHashes").EnumerateArray().Select(row => row.GetString()!).ToArray();

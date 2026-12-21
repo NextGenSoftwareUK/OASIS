@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
     /// Stores OASIS avatars and holons in a Fastly KV Store through the Fastly API
     /// (https://api.fastly.com/resources/stores/kv/{store_id}/keys/{key}), so Compute@Edge services can read them at the edge.
     /// </summary>
-    public class FastlyOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class FastlyOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         public FastlyOASIS(string apiToken, string storeId) : this(new FastlyKvBackend(apiToken, storeId, null))
         {
@@ -49,12 +49,12 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
     /// API. Contract: bearer token on every request; GET health → {"kvStore":"oasis_kv"}; GET kv?key=K → 200 value / 404;
     /// PUT kv?key=K → 204; DELETE kv?key=K → 204, or 404 when the key is absent (success); GET keys?prefix=P[&amp;cursor=C] → {"keys":[...],"cursor":C|null}.
     /// </summary>
-    internal sealed class FastlyComputeKvBackend : IKeyValueBackend
+    internal sealed class FastlyComputeKvBackend : IKeyValueBackend, IDisposable
     {
         private const string KvStoreName = "oasis_kv";
         private readonly HttpClient _http;
 
-        public FastlyComputeKvBackend(Uri computeServiceUrl, string serviceToken, HttpMessageHandler handler)
+        public FastlyComputeKvBackend(Uri computeServiceUrl, string serviceToken, HttpMessageHandler handler, int? maximumResponseBytes = null)
         {
             ArgumentNullException.ThrowIfNull(computeServiceUrl);
             if (!computeServiceUrl.IsAbsoluteUri || !(computeServiceUrl.Scheme == Uri.UriSchemeHttps || (computeServiceUrl.Scheme == Uri.UriSchemeHttp && computeServiceUrl.IsLoopback)))
@@ -62,10 +62,14 @@ namespace NextGenSoftware.OASIS.API.Providers.FastlyOASIS
             if (string.IsNullOrWhiteSpace(serviceToken) || serviceToken.Length < 32)
                 throw new ArgumentException("The Fastly Compute service token (32+ characters) is required.", nameof(serviceToken));
             _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            if (maximumResponseBytes.HasValue)
+                _http.MaxResponseContentBufferSize = maximumResponseBytes.Value;
             _http.BaseAddress = new Uri(computeServiceUrl.AbsoluteUri.TrimEnd('/') + "/");
             _http.Timeout = TimeSpan.FromSeconds(60);
             _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", serviceToken);
         }
+
+        public void Dispose() => _http.Dispose();
 
         private static string KeyPath(string key) => "kv?key=" + Uri.EscapeDataString(key ?? throw new ArgumentNullException(nameof(key)));
 

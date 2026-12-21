@@ -11,5 +11,9 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.BlockStackOASIS\NextGenSoftware.OASIS.API.Providers.BlockStackOASIS.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\LocalChainRoundTrip.cs" Link="LocalChainRoundTrip.cs" />
+  </ItemGroup>
+
 </Project>
 

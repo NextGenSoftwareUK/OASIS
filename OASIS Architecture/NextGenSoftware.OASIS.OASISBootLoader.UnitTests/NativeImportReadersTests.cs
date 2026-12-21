@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -14,13 +15,110 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void EverySupportedTypeCreatesAReaderOfThatType()
         {
-            Assert.Equal(63, NativeImportReaders.SupportedTypes.Count);
-            foreach (var type in NativeImportReaders.SupportedTypes)
+            var supported = NativeImportReaders.SupportedTypes;
+            Assert.Equal(214, supported.Count);
+            Assert.Equal(supported.Count, supported.Distinct().Count());
+            foreach (var type in Enum.GetValues<ProviderType>().Distinct())
             {
                 var reader = NativeImportReaders.Create(type);
-                Assert.NotNull(reader);
+                if (!supported.Contains(type))
+                {
+                    Assert.Null(reader);
+                    continue;
+                }
+                Assert.True(reader is not null, $"No native reader is registered for {type}.");
                 Assert.Equal(type, reader.NativeDataProviderType);
             }
+        }
+
+        [Fact]
+        public async Task ActivityPubReaderValidatesThePublicOriginAndExactStatusSelection()
+        {
+            var reader = Assert.IsAssignableFrom<INativeDataQueryProvider>(
+                NativeImportReaders.Create(ProviderType.ActivityPubOASIS));
+            using var lifetime = Assert.IsAssignableFrom<IDisposable>(reader);
+            var connection = new NativeConnection
+            {
+                ["instanceUrl"] = "https://mastodon.example/",
+                ["publicStatusIds"] = "200,100"
+            };
+
+            Assert.Equal("https://mastodon.example/", reader.DescribeNativeConnection(connection));
+            Assert.Equal("https://mastodon.example/", reader.DescribeVirtualQueryConnection(connection));
+
+            var wrongSource = await reader.ReadNativeRecordsAsync("unrelated", null!, 1, connection);
+            Assert.Equal("NATIVE_IMPORT_READ_FAILED", wrongSource.ErrorCode);
+            var foreignCursor = await reader.ReadNativeRecordsAsync("mastodon-public-statuses", "foreign", 1, connection);
+            Assert.Equal("NATIVE_IMPORT_READ_FAILED", foreignCursor.ErrorCode);
+
+            connection["publicStatusIds"] = "100,100";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+            connection["publicStatusIds"] = "100";
+            connection["instanceUrl"] = "https://mastodon.example/api/";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
+        public async Task MongoReaderDescribesTheApplicationDatabaseAndRejectsSystemSources()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.MongoDBOASIS)!;
+            var fakeUserInfo = new UriBuilder { UserName = "reader", Password = "fixture-password" }.Uri.UserInfo;
+            var connection = new NativeConnection
+            {
+                ["uri"] = $"mongodb://{fakeUserInfo}@beta.example:27018,alpha.example:27017/source"
+            };
+
+            Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/source",
+                reader.DescribeNativeConnection(connection));
+            connection["database"] = "other";
+            Assert.Equal("mongodb://alpha.example:27017,beta.example:27018/other",
+                reader.DescribeNativeConnection(connection));
+
+            var systemCollection = await reader.ReadNativeRecordsAsync("system.profile", null!, 1, connection);
+            Assert.Equal("NATIVE_IMPORT_UNAVAILABLE", systemCollection.ErrorCode);
+            var invalidPage = await reader.ReadNativeRecordsAsync("records", null!, 0, connection);
+            Assert.Equal("NATIVE_IMPORT_UNAVAILABLE", invalidPage.ErrorCode);
+
+            connection["database"] = "admin";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
+        public async Task PublicAzureBlobReaderValidatesTheAccountAndContainerBeforeReading()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.AzureStorageOASIS)!;
+            var connection = new NativeConnection
+            {
+                ["publicAccount"] = "azureopendatastorage",
+                ["publicContainer"] = "nyctlc",
+                ["publicBlobNames"] = """["yellow/part.parquet"]"""
+            };
+
+            Assert.Equal("azureblob://azureopendatastorage.blob.core.windows.net/nyctlc",
+                reader.DescribeNativeConnection(connection));
+            var wrongSource = await reader.ReadNativeRecordsAsync("another-container", null!, 1, connection);
+            Assert.True(wrongSource.IsError);
+
+            connection["publicBlobNames"] = """["yellow/part.parquet","yellow/part.parquet"]""";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
+        }
+
+        [Fact]
+        public async Task PublicTigrisReaderValidatesTheBucketBeforeReading()
+        {
+            var reader = NativeImportReaders.Create(ProviderType.TigrisOASIS)!;
+            var connection = new NativeConnection
+            {
+                ["publicBucket"] = "helios",
+                ["publicObjectKeys"] = """["helios.zarr/.zgroup"]"""
+            };
+
+            Assert.Equal("s3://helios.t3.tigrisfiles.io", reader.DescribeNativeConnection(connection));
+            var wrongSource = await reader.ReadNativeRecordsAsync("another-bucket", null!, 1, connection);
+            Assert.True(wrongSource.IsError);
+
+            connection["publicBucket"] = "helios.example";
+            Assert.Throws<NativeConnectionRefusedException>(() => reader.DescribeNativeConnection(connection));
         }
 
         [Fact]
@@ -28,6 +126,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         {
             Assert.IsAssignableFrom<INativeDataProjectionQueryProvider>(
                 NativeImportReaders.Create(ProviderType.AzureCosmosDBOASIS));
+            foreach (var type in new[] { ProviderType.CloudflareOASIS, ProviderType.DaprOASIS, ProviderType.EthereumOASIS, ProviderType.MemcachedOASIS, ProviderType.AppwriteOASIS, ProviderType.NetlifyBlobsOASIS, ProviderType.BlueSkyOASIS, ProviderType.BaseOASIS, ProviderType.DruidOASIS, ProviderType.WakuOASIS, ProviderType.TablelandOASIS, ProviderType.BitcoinOASIS, ProviderType.StellarOASIS, ProviderType.NEAROASIS, ProviderType.AptosOASIS, ProviderType.UrbitOASIS, ProviderType.PinotOASIS, ProviderType.XRPLOASIS, ProviderType.TemporalOASIS, ProviderType.TRONOASIS, ProviderType.FaunaOASIS, ProviderType.OptimismOASIS, ProviderType.ScrollOASIS, ProviderType.LineaOASIS, ProviderType.PolygonOASIS, ProviderType.SuiOASIS, ProviderType.HashgraphOASIS, ProviderType.StarknetOASIS, ProviderType.PolkadotOASIS, ProviderType.BittensorOASIS, ProviderType.CardanoOASIS, ProviderType.StoryProtocolOASIS, ProviderType.RootstockOASIS, ProviderType.ElrondOASIS, ProviderType.ZcashOASIS, ProviderType.AbstractOASIS, ProviderType.BerachainOASIS, ProviderType.SeiOASIS, ProviderType.ZkSyncOASIS, ProviderType.ImmutableZkEVMOASIS, ProviderType.TONOASIS, ProviderType.RadixOASIS, ProviderType.AlgorandOASIS, ProviderType.CosmosBlockChainOASIS, ProviderType.CelestiaOASIS, ProviderType.XataOASIS, ProviderType.BNBChainOASIS, ProviderType.BasechainOASIS, ProviderType.FantomOASIS, ProviderType.MarqoOASIS, ProviderType.ConvexOASIS, ProviderType.ArbitrumOASIS, ProviderType.AvalancheOASIS, ProviderType.MonadOASIS, ProviderType.RoninOASIS })
+                Assert.IsAssignableFrom<INativeDataQueryProvider>(NativeImportReaders.Create(type));
             foreach (var type in new[] { ProviderType.PostgreSQLOASIS, ProviderType.TimescaleDBOASIS, ProviderType.DuckDBOASIS })
             {
                 var reader = NativeImportReaders.Create(type);
@@ -40,7 +140,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
         [Fact]
         public void UnsupportedTypesGetNoReader()
         {
-            Assert.Null(NativeImportReaders.Create(ProviderType.EthereumOASIS));
+            Assert.Null(NativeImportReaders.Create((ProviderType)int.MaxValue));
             Assert.Null(NativeImportReaders.Create(ProviderType.None));
         }
 

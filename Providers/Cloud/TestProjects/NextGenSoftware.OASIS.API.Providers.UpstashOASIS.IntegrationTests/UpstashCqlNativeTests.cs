@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.Common;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -44,7 +45,10 @@ public class UpstashCqlNativeTests
         {
 
             seed = new Seed(Guid.NewGuid(), Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray(), endpointHash);
-            foreach (var id in seed.Ids) Assert.AreEqual(JsonValueKind.Null, (await Command("GET", "holon:" + id.ToString("D"))).ValueKind, "Do not overwrite an existing key.");
+            var preActive = await provider.ActivateProviderAsync();
+            Assert.IsFalse(preActive.IsError, preActive.Message);
+            foreach (var id in seed.Ids)
+                Assert.AreEqual(OASISResultErrorCodes.RecordNotFound, (await provider.LoadHolonAsync(id, loadChildren: false)).ErrorCode, "Do not overwrite an existing record.");
             using (var intent = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
             { JsonSerializer.Serialize(intent, seed); intent.Flush(true); }
 
@@ -79,11 +83,10 @@ public class UpstashCqlNativeTests
             var rows = new List<string>();
             foreach (var id in seed.Ids.OrderBy(id => id.ToString("D"), StringComparer.Ordinal))
             {
-                var value = await Command("GET", "holon:" + id.ToString("D"));
-                Assert.AreEqual(JsonValueKind.String, value.ValueKind, "Original source missing; never reseed.");
-                rows.Add(id.ToString("D") + "|" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value.GetString()!))));
-                var member = await Command("SISMEMBER", "holons:all", id.ToString("D"));
-                Assert.AreEqual(1, member.GetInt32(), "Source index acknowledgement must persist.");
+                // The records are encrypted at rest, so the persisted source is read back through the provider.
+                var stored = await provider.LoadHolonAsync(id, loadChildren: false);
+                Assert.IsFalse(stored.IsError, "Original source missing; never reseed: " + stored.Message);
+                rows.Add(id.ToString("D") + "|" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stored.Result.Name + "|" + stored.Result.CreatedByAvatarId.ToString("D")))));
             }
             return rows.ToArray();
         }

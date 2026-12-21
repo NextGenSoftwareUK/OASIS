@@ -137,6 +137,10 @@ def pm_url(path: str):
 
 # Example bodies for routes whose request is not obvious; every other body is left as {}.
 EXAMPLE_BODIES = {
+    "/api/settings/holon-storage-policy": {
+        "schemaVersion": 1, "mode": "Hybrid", "readCache": "Memory",
+        "maximumCacheBytes": 16777216, "maximumCacheAgeSeconds": 120, "materializeOnExplicitSave": False,
+    },
     "/api/places/observe": {"id":"{{$guid}}","placeId":"{{placeId}}","latitude":0,"longitude":0,"observedUtc":"{{$isoTimestamp}}","sourceApp":"Our World"},
     "/api/Search": {"searchOnlyForCurrentAvatar": True,"recursive": False,"searchGroups":[{"kind":"text","searchQuery":"walk","holonType":"All","searchHolons": True,"searchAvatars": False,"holonSearchParams":{"searchAllFields": False,"name": True,"description": True,"metaData": False}}]},
     "/api/map/search": {"query": "cafe", "type": "Custom", "latitude": 46.98, "longitude": 8.25, "radiusKm": 5},
@@ -146,9 +150,18 @@ EXAMPLE_BODIES = {
     "/api/data/query-cql/sql": {"query": "SELECT * FROM MongoDBOASIS WHERE Name LIKE @pattern ESCAPE '!' LIMIT 5",
                                 "parameters": {"pattern": "Book_%!%"}, "execute": False},
     "/api/data/query-cql/ask": {"question": "Show five records from MongoDB", "execute": False},
+    "/api/avatar/register": {"title": "Mx", "firstName": "Test", "lastName": "Buyer", "email": "buyer01@yourapp.invalid",
+                             "username": "test_buyer_01", "password": "a-long-test-password",
+                             "confirmPassword": "a-long-test-password", "acceptTerms": True,
+                             "suppressVerificationEmail": True},
 }
 
 
+REGISTER_DESCRIPTION = (
+    "Returns the new avatar at result.result. result.result.verificationToken is included only for a Wizard caller, "
+    "or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a "
+    "development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no "
+    "token and verifies through the emailed link.")
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
 CHECKOUT_PROVIDER_ROUTES = {
     ("GET", "/api/subscription/checkout/session/{sessionid}"),
@@ -180,6 +193,16 @@ def build():
                 request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
             if key == ("GET", "/v1/admin/config/catalogue"):
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
+            if key == ("POST", "/api/data/query-cql/ask"):
+                request["description"] = (
+                    "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders "
+                    "with two to eight distinct ready providers and one record GUID in question. On releases "
+                    "with row-search Ask, rowSearchProviders accepts one to eight distinct ready providers "
+                    "with shared searchable fields. Choose only one drafting scope. Public examples use "
+                    "provider and publicExample; saved virtual mappings use provider and virtualMappingId. "
+                    "See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.")
+            if path.lower().startswith("/api/avatar/register"):
+                request["description"] = REGISTER_DESCRIPTION
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

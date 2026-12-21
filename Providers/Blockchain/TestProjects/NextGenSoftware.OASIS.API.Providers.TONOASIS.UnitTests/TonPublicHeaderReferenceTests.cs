@@ -121,12 +121,12 @@ public sealed class TonPublicHeaderReferenceTests
         Assert.ThrowsException<InvalidDataException>(() => new TonPublicHeaderReference(1, new string('B', 43) + "=", FileHash));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("CapturedTonHeaderContract")]
     public void QualifiedNativeResponsesPassTheSameDecoder()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_TON_HEADER_FIXTURES");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained public wire fixtures required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained public wire fixtures required. Set the opt-in and run the NativeEngineFixture category.");
         using var identity = JsonDocument.Parse(System.IO.File.ReadAllBytes(Path.Combine(path!, "masterchain-info.response.json")));
         TonPublicHeaderReference.ValidateMainnetIdentity(identity.RootElement);
 

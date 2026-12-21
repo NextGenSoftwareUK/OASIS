@@ -31,6 +31,18 @@ public sealed class SubscriptionPlanCatalogueTests
     }
 
     [Fact]
+    public async Task AdvertisedAiAllowanceMatchesTheEnforcedPolicy()
+    {
+        var prices = new Mock<ISubscriptionPlanPriceReader>();
+        prices.Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SubscriptionPlanPrice(9, "USD", "month"));
+        var plans = await new SubscriptionPlanCatalogue(prices.Object).GetAllAsync();
+        foreach (var (id, allowance) in new[] { ("free", "$1"), ("bronze", "$4"), ("silver", "$14"), ("gold", "$50") })
+            plans.Single(x => x.Id == id).Features.Should().ContainSingle(x => x == allowance + " AI usage/month included");
+        plans.Single(x => x.Id == "enterprise").Features.Should().NotContain(x => x.Contains("AI usage/month"));
+    }
+
+    [Fact]
     public async Task UnavailableStripePricesDoNotProduceInventedPurchasablePlans()
     {
         var prices = new Mock<ISubscriptionPlanPriceReader>();

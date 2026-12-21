@@ -18,6 +18,7 @@ public sealed class WeaviateQuerySource : WeaviateOASIS, ICosmicReadOnlyQueryAct
 {
     private readonly string origin, readerApiKey;
     private readonly Guid probeId;
+    private readonly bool ownedLocal;
     private readonly SemaphoreSlim activation = new(1, 1);
 
     public WeaviateQuerySource(HttpClient client, string origin, string readerApiKey, Guid probeId)
@@ -26,6 +27,15 @@ public sealed class WeaviateQuerySource : WeaviateOASIS, ICosmicReadOnlyQueryAct
         if (string.IsNullOrWhiteSpace(readerApiKey)) throw new ArgumentException("A reader API key is required.", nameof(readerApiKey));
         if (probeId == Guid.Empty) throw new ArgumentException("An existing public teaching probe is required.", nameof(probeId));
         this.origin = origin.TrimEnd('/'); this.readerApiKey = readerApiKey; this.probeId = probeId;
+    }
+
+    public static WeaviateQuerySource ForOwnedSandboxQueries(HttpClient client, string readerApiKey, Guid probeId)
+        => new(client, "http://weaviate:8080", readerApiKey, probeId, ownedLocal: true);
+
+    private WeaviateQuerySource(HttpClient client, string origin, string readerApiKey, Guid probeId, bool ownedLocal)
+        : this(client, origin, readerApiKey, probeId)
+    {
+        this.ownedLocal = ownedLocal;
     }
 
     public override Task<OASISResult<bool>> ActivateProviderAsync() => ActivateQuerySourceAsync(default);
@@ -38,7 +48,11 @@ public sealed class WeaviateQuerySource : WeaviateOASIS, ICosmicReadOnlyQueryAct
             IsProviderActivated = false;
             if (!queryClientBound)
             {
-                var built = await WeaviateClientBuilder.Cloud(origin, readerApiKey).WithoutRetries()
+                var builder = ownedLocal
+                    ? WeaviateClientBuilder.Local(credentials: Auth.ApiKey(readerApiKey), hostname: "weaviate",
+                        restPort: 8080, grpcPort: 50051, useSsl: false)
+                    : WeaviateClientBuilder.Cloud(origin, readerApiKey);
+                var built = await builder.WithoutRetries()
                     .WithQueryTimeout(TimeSpan.FromSeconds(15)).BuildAsync().ConfigureAwait(false);
                 BindQueryClient(built); queryClientBound = true;
             }

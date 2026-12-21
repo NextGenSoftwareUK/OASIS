@@ -10,10 +10,13 @@ namespace NextGenSoftware.OASIS.API.Providers.PinotOASIS
     /// table (default "oasis_kv", created on activation) where the newest row per key wins and deletes append a tombstone
     /// row (<see cref="PinotKeyValueBackend"/>). Storage semantics come from the shared <see cref="KeyValueStorageProviderBase"/>.
     /// </summary>
-    public class PinotOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class PinotOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         public PinotOASIS(string brokerUrl = "http://localhost:8000", string controllerUrl = "http://localhost:9000", string table = "oasis_kv")
-            : base(new PinotKeyValueBackend(brokerUrl, controllerUrl, table))
+            : this(new PinotKeyValueBackend(brokerUrl, controllerUrl, table)) { }
+
+        private PinotOASIS(PinotKeyValueBackend backend)
+            : base(backend)
         {
             ProviderName = "PinotOASIS";
             ProviderDescription = "Apache Pinot real-time analytics storage provider";

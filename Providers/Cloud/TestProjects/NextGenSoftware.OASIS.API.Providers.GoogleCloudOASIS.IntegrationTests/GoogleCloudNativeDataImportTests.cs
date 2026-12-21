@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.IntegrationTests;
 
@@ -52,6 +54,17 @@ public class GoogleCloudNativeDataImportTests
             Assert.AreEqual(36L, records[0].Fields["age"]);
             Assert.AreEqual(5L, records[1].Fields["size"]);
             Assert.IsFalse(records[2].Fields.ContainsKey("title"));
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync(_bucket,
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "title" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "a.json" }, await Found("title", CosmicQueryComparisonOperator.Equal, "Ada"));
+            CollectionAssert.AreEqual(new[] { "b.txt", "d.json" }, await Found("title", CosmicQueryComparisonOperator.NotEqual, "Ada"));
+            CollectionAssert.AreEqual(new[] { "b.txt" }, await Found("size", CosmicQueryComparisonOperator.Equal, 5));
 
             var redirected = new NativeConnection { ["serviceAccountJson"] = "{\"type\":\"service_account\",\"token_uri\":\"https://internal.invalid/token\"}", ["buckets"] = _bucket };
             Assert.AreEqual("NATIVE_IMPORT_CONNECTION_REFUSED", (await reader.ReadNativeRecordsAsync(_bucket, null!, 5, redirected)).ErrorCode);

@@ -37,6 +37,7 @@
   </PropertyGroup>
 <ItemGroup>
     <PackageReference Include="MongoDB.Bson" Version="3.12.0" />
+    <PackageReference Include="Nethereum.Web3" Version="7.0.0" />
     <PackageReference Include="MongoDB.Driver" Version="3.12.0" />
   
     <None Include="..\..\..\Logos\OASIS.jpg" Pack="true" PackagePath="\"/>

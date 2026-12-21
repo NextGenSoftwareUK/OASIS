@@ -17,6 +17,31 @@ class OwnedCatalogueBoundaryTest(unittest.TestCase):
             self.assertEqual(0, proxy.proof()['connections'])
             self.assertEqual(4, proxy.proof()['deniedConnections'])
         self.assertTrue(proxy.proof()['proxyStopped'])
+
         self.assertEqual(0, proxy.proof()['activeTunnels'])
+
+    def test_public_boundary_admits_only_the_selected_owned_client_and_catalogues(self):
+        with OwnedOverpassProxy('127.0.0.1', public_providers=('TelosOASIS', 'StellarOASIS', 'XRPLOASIS')) as proxy:
+            def refuse(host):
+                with socket.create_connection(proxy.server.server_address, timeout=2) as stream:
+                    stream.sendall(f'CONNECT {host} HTTP/1.1\r\nHost: {host}\r\n\r\n'.encode())
+                    self.assertIn(b' 403 ', stream.recv(4096).split(b'\r\n')[0])
+            refuse('rpc.telos.net:443')
+            refuse('horizon.stellar.org:443')
+            refuse('s2.ripple.com:51234')
+            proxy.admit('127.0.0.1')
+            for host in ('vaulta.greymass.com:443', 'toncenter.com:443', 'rpc.telos.net:80',
+                         'overpass-api.de:443', '127.0.0.1:443', 's2.ripple.com:443'):
+                refuse(host)
+            self.assertEqual(['rpc.telos.net:443', 'horizon.stellar.org:443', 's2.ripple.com:51234'],
+                             proxy.proof()['allowedHosts'])
+            self.assertEqual(0, proxy.proof()['connections'])
+            self.assertEqual(9, proxy.proof()['deniedConnections'])
+        self.assertTrue(proxy.proof()['proxyStopped'])
+
+        with OwnedOverpassProxy('127.0.0.1', public_providers=('AlgorandOASIS',)) as algorand:
+            self.assertEqual(['mainnet-api.algonode.cloud:443', 'mainnet-idx.algonode.cloud:443'],
+                             algorand.proof()['allowedHosts'])
+            self.assertEqual(0, algorand.proof()['connections'])
 
 if __name__ == '__main__': unittest.main()

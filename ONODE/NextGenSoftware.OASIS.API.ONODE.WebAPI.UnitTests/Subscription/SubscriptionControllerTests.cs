@@ -229,6 +229,79 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription
             json.Should().Contain("active");
         }
 
+        // ── POST /api/subscription/usage/allowance-delegated ─────────────────
+
+        private const string Web6Key = "web6-service-key-for-allowance-tests-0123456789";
+
+        private async Task<IActionResult> Allowance(bool serviceHeaders, bool userToken, Action<NextGenSoftware.OASIS.API.Core.Services.Subscriptions.DelegatedUsageGrant> change = null,
+            bool grantExists = true)
+        {
+            var owner = Guid.NewGuid().ToString("D");
+            var grant = new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.DelegatedUsageGrant
+            {
+                GrantId = Guid.NewGuid().ToString("D"), UserId = owner, ConsumingService = "WEB6", MonthlyBudgetUsd = 3m,
+                MaxOperationCostUsd = 2m, MonthSettledCostUsd = 0.5m, ExpiresAtUtc = DateTime.UtcNow.AddDays(1)
+            };
+            change?.Invoke(grant);
+            var grants = new Mock<IDelegatedUsageGrantRepository>();
+            if (grantExists) grants.Setup(g => g.GetGrantAsync(grant.GrantId, It.IsAny<CancellationToken>())).ReturnsAsync(grant);
+            else grants.Setup(g => g.GetGrantAsync(grant.GrantId, It.IsAny<CancellationToken>())).ThrowsAsync(new KeyNotFoundException("none"));
+            _svc.Setup(s => s.GetUsageSummaryAsync(owner, 0, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new SubscriptionUsageSummary { PlanId = "bronze", MonthlyBudgetUsd = 4m, MonthlyBudgetRemainingUsd = 0.75m });
+            var configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new[] { new KeyValuePair<string, string>("SUBSCRIPTION_SERVICE_KEY_WEB6", Web6Key) }).Build();
+            var controller = new SubscriptionController(configuration, _svc.Object, _usage.Object);
+            var context = new DefaultHttpContext();
+            if (serviceHeaders)
+            {
+                context.Request.Headers["X-OASIS-Service"] = "WEB6";
+                context.Request.Headers["X-OASIS-Service-Key"] = Web6Key;
+            }
+            if (userToken)
+            {
+                context.Request.Headers["Authorization"] = "Bearer user-token";
+                context.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                    new[] { new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, owner) }, "jwt"));
+            }
+            controller.ControllerContext = new ControllerContext { HttpContext = context };
+            return await controller.GetDelegatedAllowance(
+                new SubscriptionController.DelegatedAllowanceRequest { GrantId = grant.GrantId, ConsumingService = "WEB6" }, grants.Object);
+        }
+
+        [Fact]
+        public async Task DelegatedAllowance_ReturnsOnlyPlanAndTheSmallestRemainingBudget()
+        {
+            var ok = (await Allowance(true, false)).Should().BeOfType<OkObjectResult>().Subject;
+            ok.Value.Should().BeOfType<SubscriptionController.DelegatedAllowanceResult>()
+                .Which.Should().BeEquivalentTo(new { PlanId = "bronze", RemainingBudgetUsd = (decimal?)0.75m });
+        }
+
+        [Theory]
+        [InlineData(false, true)]   // a user token is not a service identity, even the owner's
+        [InlineData(false, false)]  // no identity at all
+        public async Task DelegatedAllowance_RefusesWithoutServiceIdentity(bool serviceHeaders, bool userToken)
+        {
+            (await Allowance(serviceHeaders, userToken)).Should().BeOfType<UnauthorizedObjectResult>();
+            _svc.Verify(s => s.GetUsageSummaryAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Theory]
+        [InlineData("missing")]
+        [InlineData("revoked")]
+        [InlineData("expired")]
+        [InlineData("other-service")]
+        public async Task DelegatedAllowance_RefusesAnOwnerWithoutAnActiveGrantForTheService(string state)
+        {
+            var result = await Allowance(true, false, grant =>
+            {
+                if (state == "revoked") grant.RevokedAtUtc = DateTime.UtcNow;
+                if (state == "expired") grant.ExpiresAtUtc = DateTime.UtcNow.AddSeconds(-1);
+                if (state == "other-service") grant.ConsumingService = "WEB7";
+            }, grantExists: state != "missing");
+            result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+            _svc.Verify(s => s.GetUsageSummaryAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
         // ── GET /api/subscription/orders/me ─────────────────────────────────
 
         [Fact]

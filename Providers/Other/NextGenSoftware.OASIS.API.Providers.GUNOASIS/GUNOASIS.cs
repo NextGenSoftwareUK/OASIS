@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GUNOASIS
     /// Setup: <c>npm install gun</c> and run a relay with radisk persistence, e.g.
     /// <c>Gun({ web: http.createServer(Gun.serve(__dirname)).listen(8765), file: "radata" })</c>.
     /// </summary>
-    public class GUNOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public partial class GUNOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
     {
         /// <param name="relayUrl">GUN relay base URL, e.g. <c>http://127.0.0.1:8765</c> or <c>wss://relay.example</c>.</param>
         /// <param name="encryptionKey">32-byte record encryption key.</param>

@@ -74,4 +74,7 @@
       </None>
     </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

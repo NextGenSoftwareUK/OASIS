@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TenderlyOASIS
         public override async Task<OASISResult<bool>> ActivateProviderAsync()
         {
             var r = new OASISResult<bool>();
-            try { var res = await GetAsync("user"); r.Result = res["user"] != null; r.Message = "TenderlyOASIS activated"; }
+            try { var res = await GetAsync("user"); if (res["user"] != null && res["user"].Type == JTokenType.Object) { r.Result = true; IsProviderActivated = true; r.Message = "TenderlyOASIS activated"; } else OASISErrorHandling.HandleError(ref r, "TenderlyOASIS: the user endpoint did not return the authenticated user."); }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Tenderly activation failed: {ex.Message}", ex); }
             return r;
         }
@@ -217,7 +217,15 @@ namespace NextGenSoftware.OASIS.API.Providers.TenderlyOASIS
         public override async Task<OASISResult<bool>> ImportAsync(IEnumerable<IHolon> holons)
         {
             var r = new OASISResult<bool>();
-            try { foreach (var h in holons) await SaveHolonAsync(h); r.Result = true; }
+            try
+            {
+                foreach (var h in holons)
+                {
+                    var saved = await SaveHolonAsync(h);
+                    if (saved.IsError) { OASISErrorHandling.HandleError(ref r, $"Tenderly ImportAsync failed for holon {h.Id}: {saved.Message}"); return r; }
+                }
+                r.Result = true;
+            }
             catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Tenderly ImportAsync failed: {ex.Message}", ex); }
             return r;
         }

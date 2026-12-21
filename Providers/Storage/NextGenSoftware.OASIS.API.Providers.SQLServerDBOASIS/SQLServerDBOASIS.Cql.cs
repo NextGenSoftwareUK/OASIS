@@ -16,6 +16,49 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS;
 
 public partial class SQLServerDBOASIS : ICosmicQueryStorageProvider
 {
+    public static SQLServerDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) : SQLServerDBOASIS(
+        new Microsoft.Data.SqlClient.SqlConnectionStringBuilder
+        {
+            DataSource = "sqlserver,1433", InitialCatalog = "oasis_sandbox", UserID = "oasis_reader",
+            Password = password, TrustServerCertificate = true, Pooling = false, ConnectTimeout = 6
+        }.ConnectionString), ICosmicReadOnlyQueryActivation
+    {
+        public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+        {
+            IsProviderActivated = false;
+            try
+            {
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                deadline.CancelAfter(TimeSpan.FromSeconds(12));
+                await using var connection = new Microsoft.Data.SqlClient.SqlConnection(_connectionString);
+                await connection.OpenAsync(deadline.Token);
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT DataJson FROM dbo.OASISHolons WHERE Id = @id AND IsDeleted = 0";
+                command.Parameters.Add("@id", System.Data.SqlDbType.UniqueIdentifier).Value = probeId;
+                var json = await command.ExecuteScalarAsync(deadline.Token) as string;
+                var row = json == null ? null : Deserialize<Holon>(json);
+                if (row == null || row.Id != probeId || !row.IsPublic || row.IsDeleted)
+                    throw new InvalidDataException("The native SQL Server teaching record did not match its public identity.");
+                IsProviderActivated = true;
+                return new(true);
+            }
+            catch (Exception error)
+            {
+                return new(false)
+                {
+                    IsError = true,
+                    ErrorCount = 1,
+                    Exception = error,
+                    ErrorCode = cancellationToken.IsCancellationRequested ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE",
+                    Message = "The owned SQL Server query source could not be activated."
+                };
+            }
+        }
+    }
+
     public ProviderType QueryProviderType => ProviderType.Value;
     private static readonly CosmicQueryCapabilities UnsupportedAliasCapabilities = new(CosmicQueryFeatures.None,
         Array.Empty<CosmicQueryFieldCapability>());

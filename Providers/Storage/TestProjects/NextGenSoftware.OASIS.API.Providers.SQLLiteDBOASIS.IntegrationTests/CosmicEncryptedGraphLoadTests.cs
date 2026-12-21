@@ -41,15 +41,15 @@ public partial class SQLLiteDBOASISIntegrationTests
         IHolon loaded = null!;
         if (point)
         {
-            var result = synchronous ? manager.LoadHolon(root.Id,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS)
-                : await manager.LoadHolonAsync(root.Id,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
+            var result = synchronous ? manager.LoadHolon(root.Id,loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS)
+                : await manager.LoadHolonAsync(root.Id,loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
             if (invalidChild) AssertFailure(result);
             else { result.IsError.Should().BeFalse(result.Message + result.Exception); loaded = result.Result; }
         }
         else
         {
-            var result = synchronous ? manager.LoadAllHolons(maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-                : await manager.LoadAllHolonsAsync(maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
+            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
+                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
             if (invalidChild) AssertFailure(result);
             else { result.IsError.Should().BeFalse(result.Message + result.Exception); loaded = result.Result.Single(row => row.Id == root.Id); }
         }

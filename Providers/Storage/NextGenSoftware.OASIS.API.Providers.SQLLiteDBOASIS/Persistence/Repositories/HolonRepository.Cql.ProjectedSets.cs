@@ -175,6 +175,7 @@ public partial class HolonRepository
         catch(SqliteCqlDeadlineException cause){return Error("CQL_QUERY_TIMEOUT",cause.Message,cause);}
         catch(SqliteCqlResourceException cause){return Error("CQL_QUERY_LIMIT",cause.Message,cause);}
         catch(CqlTranslationLimitException cause){return Error("CQL_QUERY_LIMIT",cause.Message,cause);}
+        catch (SqliteCqlConsistencyException cause) { return Error("CQL_CONSISTENCY_UNSUPPORTED",cause.Message,cause);}
         catch(NotSupportedException cause){return Error("CQL_CAPABILITY_UNSUPPORTED",cause.Message,cause);}
         catch(OperationCanceledException cause){return Error("CQL_QUERY_CANCELLED",cause.Message,cause);}
         catch(Exception cause){return Error("CQL_QUERY_FAILED","SQLite native selected-set snapshot did not complete.",cause);}

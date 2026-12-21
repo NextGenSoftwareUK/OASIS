@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading.Tasks;
+using NextGenSoftware.Holochain.HoloNET.Client;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.Core.Network;
@@ -11,6 +12,19 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.TestHarness
     {
         static async Task Main(string[] args)
         {
+            var adminUri = Environment.GetEnvironmentVariable("OASIS_HOLO_ADMIN_URI");
+
+            if (!string.IsNullOrWhiteSpace(adminUri))
+            {
+                // A local Holochain 0.7.1 conductor (Scripts/CI/chains/holo.sh): the provider installs the shipped OASIS hApp through
+                // the admin interface on activation, then one real save and load round trip runs. The conductor is already running, so
+                // HoloNET must neither download nor start (or shut down) its own.
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new HoloOASIS(
+                    new HoloNETClientAdmin(new HoloNETDNA { HolochainConductorAdminURI = adminUri, AutoStartHolochainConductor = false, AutoShutdownHolochainConductor = false }),
+                    null, useHoloNetwork: false));
+                return;
+            }
+
             Console.WriteLine("🚀 Holo OASIS Provider Test Harness");
             Console.WriteLine("====================================");
             Console.WriteLine();

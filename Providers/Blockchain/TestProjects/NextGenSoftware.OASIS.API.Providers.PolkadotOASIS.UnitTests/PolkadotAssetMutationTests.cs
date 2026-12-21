@@ -136,7 +136,7 @@ public class PolkadotAssetMutationTests
     }
 
     internal static void Activate(PolkadotOASIS provider) {
-        typeof(PolkadotOASIS).GetField("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
+        typeof(PolkadotOASIS).GetProperty("_isActivated",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,true);
         typeof(PolkadotOASIS).GetProperty("ReportedGenesisHash")!.SetValue(provider,"0x"+new string('a',64));
     }
 

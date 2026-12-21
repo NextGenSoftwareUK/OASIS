@@ -93,6 +93,7 @@ public class QdrantCqlNativeTests
             response.EnsureSuccessStatusCode();
             using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var records = payload.RootElement.GetProperty("result");
+            Assert.AreEqual(JsonValueKind.Array, records.ValueKind, "Native retrieve result: " + records.GetRawText());
             Assert.AreEqual(3, records.GetArrayLength());
             var rows = new List<string>();
             foreach (var record in records.EnumerateArray())
@@ -101,8 +102,9 @@ public class QdrantCqlNativeTests
                 Assert.IsTrue(seed.Ids.Contains(id));
                 var json = record.GetProperty("payload").GetRawText();
                 var vector = record.GetProperty("vector");
-                Assert.AreEqual(128, vector.GetArrayLength());
-                Assert.IsTrue(vector.EnumerateArray().All(v => v.GetDouble() == 0));
+                // Holon saves without an embedding store no vector at all (QdrantOASIS.ReadPointVectorAsync), never a zero placeholder.
+                Assert.AreEqual(JsonValueKind.Object, vector.ValueKind, "Native vector: " + vector.GetRawText());
+                Assert.IsFalse(vector.EnumerateObject().Any(), "A holon saved without an embedding must store no vector: " + vector.GetRawText());
                 rows.Add(id.ToString("D")+"|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)))+
                     "|"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(vector.GetRawText()))));
             }

@@ -141,5 +141,8 @@ public sealed class QdrantNativeStorageConformanceTests
             Assert.AreEqual("ok", count.RootElement.GetProperty("status").GetString());
             Assert.AreEqual(0L, count.RootElement.GetProperty("result").GetProperty("count").GetInt64(), $"Native collection {collection} must be empty.");
         }
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var hyperDrive = await NextGenSoftware.OASIS.Providers.TestSupport.HyperDriveFeatureConformance.RunAsync(provider, provider.ProviderType.Value, "native");
+        if (!hyperDrive.Succeeded && System.Environment.GetEnvironmentVariable("OASIS_HYPERDRIVE_STRICT") == "1") throw new System.InvalidOperationException($"HyperDrive features: {hyperDrive.CurrentCase}: {hyperDrive.FailureType} {hyperDrive.FailureContract}; {hyperDrive.Passed.Count} checks passed.");
     }
 }

@@ -11,6 +11,58 @@ public class CqlTextCompilerTests
 {
     private readonly CqlTextCompiler compiler = new();
 
+    [Theory]
+    [InlineData("PolygonOASIS", "PolygonAccountAddress", "218da804-89fd-863e-9df4-cb8ff525994d")]
+    [InlineData("ArbitrumOASIS", "ArbitrumAccountAddress", "5b2c001e-bf19-8ef7-8988-2b12937ac5a5")]
+    public void ReviewedHeaderProfilesRetainTheirGuidSqlAndTheDefaultAccountContract(string provider, string field, string id)
+    {
+        var catalogue = System.Text.Json.JsonSerializer.Serialize(new[] { new
+        {
+            provider, available = true, queryOnly = true, examples = new[] { new
+            {
+                id = "public-records", operation = "Rows", request = new
+                {
+                    provider, orderBy = "None", includeMetadata = true,
+                    filters = new[] { new { field = "Id", scalar = "Guid", @operator = "Equal", value = id } }
+                }
+            } }
+        } });
+        var header = compiler.Compile($"SELECT * FROM {provider} WHERE Id = '{id}' LIMIT 1", sourcesJson: catalogue);
+        header.Body.GetProperty("filters")[0].GetProperty("value").GetString().Should().Be(id);
+        compiler.SystemPrompt(catalogue, provider).Should().Contain(provider + ":Id").And.NotContain(field);
+        var account = compiler.Compile(
+            $"SELECT * FROM {provider} WHERE metadata.{field} = '0x000000000000000000000000000000000000dEaD' LIMIT 1");
+        account.Body.GetProperty("filters")[0].GetProperty("metadataPath")[0].GetString().Should().Be(field);
+        var invalid = () => compiler.Compile(
+            $"SELECT * FROM {provider} WHERE metadata.{field} = '0x000000000000000000000000000000000000dEaD' LIMIT 1",
+            sourcesJson: catalogue);
+        invalid.Should().Throw<CqlTextException>();
+    }
+
+    [Fact]
+    public void FocusedAskUsesOnlyReadyGuidSourcesAndRetainsTheExactLookup()
+    {
+        var providers = new[] { "MongoDBOASIS", "Neo4jOASIS" };
+        const string sources = """
+            [{"provider":"MongoDBOASIS","available":true},
+             {"provider":"Neo4jOASIS","available":true},
+             {"provider":"SQLLiteDBOASIS","available":false}]
+            """;
+        var prompt = compiler.PointLookupPrompt(sources, providers);
+        prompt.Should().Contain("MongoDBOASIS, Neo4jOASIS").And.NotContain("UNION").And.NotContain("SQLLiteDBOASIS");
+        compiler.PointLookupPrompt(sources, ["MongoDBOASIS", "SQLLiteDBOASIS"]).Should().BeNull();
+        compiler.PointLookupPrompt(sources, ["MongoDBOASIS", "UnknownOASIS"]).Should().BeNull();
+
+        var expectedId = Guid.Parse("1b216cb4-9d2a-4594-b08d-a12de58db311");
+        var otherId = Guid.Parse("26ec08ed-fb88-4fa5-8040-e80be5682723");
+        var exact = compiler.Compile($"SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Id = '{expectedId:D}' LIMIT 2");
+        CqlTextCompiler.MatchesPointLookup(exact, providers, expectedId).Should().BeTrue();
+        CqlTextCompiler.MatchesPointLookup(exact, providers, otherId).Should().BeFalse();
+        CqlTextCompiler.MatchesPointLookup(exact, ["MongoDBOASIS", "SQLLiteDBOASIS"], expectedId).Should().BeFalse();
+        var broader = compiler.Compile($"SELECT * FROM MongoDBOASIS, Neo4jOASIS WHERE Id IN ('{expectedId:D}', '{otherId:D}') LIMIT 2");
+        CqlTextCompiler.MatchesPointLookup(broader, providers, expectedId).Should().BeFalse();
+    }
+
     [Fact]
     public void NamedLikeCollationsMatchNativeWireOperations()
     {
@@ -126,6 +178,37 @@ public class CqlTextCompilerTests
         compiler.SystemPrompt("[{\"provider\":\"MongoDBOASIS\",\"available\":true},{\"provider\":\"Neo4jOASIS\",\"available\":false}]")
             .Should().Contain("Use only these currently available WEB4 providers: MongoDBOASIS.");
         compiler.SystemPrompt("[]").Should().BeNull();
+    }
+
+    [Fact]
+    public void LiveBoundedIdentityCatalogueSuppliesSqlAndAskWithoutExpandingItsQueryShape()
+    {
+        const string sources = """
+            [{ "provider":"XataOASIS", "available":true, "queryOnly":true, "examples":[
+                { "id":"public-records", "operation":"Rows", "request":{ "provider":"XataOASIS",
+                    "orderBy":"None", "includeMetadata":true, "take":25,
+                    "filters":[{ "field":"Id", "scalar":"Guid", "operator":"In", "value":[
+                        "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"] }] } } ] }]
+            """;
+        var text = compiler.ExampleTexts(sources)["XataOASIS/public-records"];
+        text.Should().StartWith("SELECT * FROM XataOASIS WHERE Id IN (");
+        var compiled = compiler.Compile(text, sourcesJson: sources);
+        compiled.Path.Should().Be("data/query-cql");
+        compiled.Body.GetProperty("orderBy").GetString().Should().Be("None");
+        var filter = compiled.Body.GetProperty("filters")[0];
+        filter.GetProperty("scalar").GetString().Should().Be("Guid");
+        filter.GetProperty("value").GetArrayLength().Should().Be(2);
+        compiler.MatchesPublicExample(compiled, sources, "XataOASIS").Should().BeTrue();
+        compiler.SystemPrompt(sources, "XataOASIS", publicExample: true).Should()
+            .Contain("XataOASIS:Id(40)").And.NotContain("XataOASIS:metadata.Id");
+
+        Action unbounded = () => compiler.Compile("SELECT * FROM XataOASIS LIMIT 2", sourcesJson: sources);
+        unbounded.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+        Action sorted = () => compiler.Compile(text.Replace(" LIMIT", " ORDER BY Id LIMIT"), sourcesJson: sources);
+        sorted.Should().Throw<CqlTextException>().WithMessage("*bounded Id*");
+        var offline = sources.Replace("\"available\":true", "\"available\":false");
+        compiler.ExampleTexts(offline).Should().BeEmpty();
+        compiler.SystemPrompt(offline, "XataOASIS").Should().BeNull();
     }
 
     [Fact]

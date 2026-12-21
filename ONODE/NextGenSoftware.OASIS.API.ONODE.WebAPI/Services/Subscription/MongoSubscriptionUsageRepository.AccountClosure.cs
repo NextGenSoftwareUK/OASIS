@@ -30,7 +30,8 @@ public sealed partial class MongoSubscriptionUsageRepository
     {
         var subscription = await Subscriptions.Find(session, row => row.UserId == actor).SingleOrDefaultAsync(token);
         var ownedApps = await AppAccounts.Find(session, row => row.OwnerAvatarIds.Contains(actor)).AnyAsync(token);
-        var unsettled = await _events.Find(session, row => row.UserId == actor && row.Status != "settled" && row.Status != "expired").AnyAsync(token);
+        var unsettled = await _events.Find(session, row => row.UserId == actor && row.Status != "settled" && row.Status != "expired" &&
+            row.Status != PlatformExposed && row.Status != PlatformSettled).AnyAsync(token);
         var unbilled = await _events.Find(session, row => row.UserId == actor && row.Status == "settled" &&
             row.PaidOveragePricingVersion != null && row.BillingStatementId == null &&
             (row.SettledRequestOverageUsd > 0 || row.SettledAiOverageUsd > 0 || row.PersonalAiCorrectionUsd > 0)).AnyAsync(token);

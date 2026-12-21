@@ -12,7 +12,7 @@ using NextGenSoftware.Utilities;
 namespace NextGenSoftware.OASIS.API.Providers.CloudflareOASIS;
 
 /// <summary>Cloudflare Workers KV REST with shared encrypted records; native eventual consistency is preserved.</summary>
-public class CloudflareOASIS : KeyValueStorageProviderBase, IDisposable
+public partial class CloudflareOASIS : KeyValueStorageProviderBase, IDisposable
 {
     public const string StorageKeyEnvironmentVariable = "OASIS_CLOUDFLARE_STORAGE_KEY";
     private readonly PersistedPrivateKeyValueBackend _private;

@@ -59,14 +59,15 @@ public partial class Web3NativeStorageTests
             // Bounded high-entropy payload exceeds the existing native gas allowance without relying on compression luck.
             phase="capacity-rejection";
             source.Description=Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24576));
+            var intentsBeforeRejection=intents.Count;
             var rejected=await healthy.WithNativePreparationAsync(()=>provider.SaveAvatarDetailAsync(source),Persist);
             Assert.IsTrue(rejected.IsError);Assert.IsFalse(rejected.IsSaved);Assert.IsNull(rejected.Result);
             Assert.IsInstanceOfType(rejected.Exception,typeof(Web3MutationReconciliationException));
-            var capacityHash=intents.Last().GetProperty("transactionHash").GetString()!;
-            Assert.AreEqual(capacityHash,((Web3MutationReconciliationException)rejected.Exception).OriginalTransactionId);
-            var capacityReceipt=await healthy.ReadOriginalReceiptAsync(capacityHash);
-            Assert.IsNotNull(capacityReceipt);Assert.AreEqual(System.Numerics.BigInteger.Zero,capacityReceipt.Status.Value);
-            Assert.AreEqual(capacityHash,capacityReceipt.TransactionHash);
+            // The node refuses to estimate a payload the contract would reject: nothing is submitted, no gas is spent, and the revert is the error.
+            var rejection=(Web3MutationReconciliationException)rejected.Exception;
+            Assert.AreEqual(string.Empty,rejection.OriginalTransactionId);Assert.IsNull(rejection.ObservedReceipt);
+            Assert.IsTrue(rejection.Message.Contains("would revert; nothing was submitted"),rejection.Message);
+            Assert.AreEqual(intentsBeforeRejection,intents.Count,"A rejected estimate must not reach submission.");
             CollectionAssert.AreEqual(native.Info,(await healthy.GetAvatarDetailByIdAsync(numeric)).Info);
             Assert.AreEqual(1,source.Version);Assert.AreEqual(versionId,source.VersionId);
             var missing=await provider.LoadAvatarDetailAsync(id,version:3);Assert.IsTrue(missing.IsError);
@@ -74,10 +75,7 @@ public partial class Web3NativeStorageTests
             phase="cleanup";Assert.IsTrue(await healthy.WithNativePreparationAsync(()=>healthy.DeleteAvatarDetailAsync(numeric),Persist));
             Assert.IsTrue(Web3CoreOASISBaseProvider.IsPrivateRecordAbsent(await healthy.GetAvatarDetailByIdAsync(numeric)));
             File.Delete(journal); // Only after original receipt/history and exact fixture absence are verified.
-            Console.WriteLine(JsonSerializer.Serialize(new{proof="WEB3_HISTORY_LOSS_AND_CAPACITY_VERIFIED",record=id,accepted,capacityHash,
-                capacityGasUsed=capacityReceipt.GasUsed.Value.ToString(),capacityGasPrice=capacityReceipt.EffectiveGasPrice?.Value.ToString(),
-                capacityFeeWei=capacityReceipt.EffectiveGasPrice==null?null:(capacityReceipt.GasUsed.Value*capacityReceipt.EffectiveGasPrice.Value).ToString(),
-                originalArchiveUnchanged=true,fixtureAbsent=true}));
+            Console.WriteLine(JsonSerializer.Serialize(new{proof="WEB3_HISTORY_LOSS_AND_CAPACITY_VERIFIED",record=id,accepted,capacityRejectedBeforeSubmission=true,originalArchiveUnchanged=true,fixtureAbsent=true}));
         }finally{field.SetValue(provider,healthy);provider.IsVersionControlEnabled=originalOption;}
     }
 }

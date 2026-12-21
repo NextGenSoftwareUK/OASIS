@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -15,6 +17,18 @@ public partial class GarnetOASIS
 
     protected override OASISResult<IReadOnlyList<Guid>> CompileCqlSelection<T>(CosmicQuery<T> query)
         => GarnetCqlCompiler.Compile(query, QueryProviderType);
+
+    public static GarnetOASIS ForOwnedSandboxQueries(string password, Guid probeId)
+        => new OwnedSandboxReadSource(password, probeId);
+
+    private sealed class OwnedSandboxReadSource(string password, Guid probeId) :
+        GarnetOASIS($"garnet:6379,user=oasisreader,password={password},connectTimeout=3500,asyncTimeout=3500",
+            () => PersistedPrivateKeyValueBackend.ResolveEnvironmentKey("CQL_GARNET_LOCAL_STORAGE_KEY")),
+        ICosmicReadOnlyQueryActivation
+    {
+        public Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
+            => ActivateOwnedSandboxQueryAsync(probeId, cancellationToken);
+    }
 }
 
 /// <summary>Bounded identity selection for Garnet; native admission is a separate gate.</summary>

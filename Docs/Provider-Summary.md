@@ -1,8 +1,8 @@
 # OASIS Provider Summary
 
-The OASIS inventory lists **238 tracked provider projects** as of 28 November 2026. That includes 163 storage and specialized-storage projects and 75 non-storage projects. Alternate and legacy implementations count separately; this inventory is not a count of active or fully verified backends. Consult the [provider matrix](WIP/HyperDrive-Providers/PROVIDER_MATRIX.md) for backend verification by project and capability.
+The OASIS inventory lists **236 tracked provider projects** as of 6 December 2026. That includes 163 storage and specialized-storage projects and 73 non-storage projects. Alternate and legacy implementations count separately; this inventory is not a count of active or fully verified backends. Consult the [provider matrix](WIP/HyperDrive-Providers/PROVIDER_MATRIX.md) for backend verification by project and capability.
 
-The public registries list the same 238 projects. [Web4Site registry](https://web4.oasisomniverse.one/providers.html) · [OASIS Web4 registry](https://www.oasisweb4.com/providers)
+The public registries list the same 236 projects. [Web4Site registry](https://web4.oasisomniverse.one/providers.html) · [OASIS Web4 registry](https://www.oasisweb4.com/providers)
 
 The project inventory includes the obsolete HoloOASIS.Desktop compatibility wrapper. Ongoing Holochain provider acceptance is tracked under canonical HoloOASIS.
 
@@ -38,14 +38,13 @@ Each provider also has a `ProviderCapabilities` list (secondary capabilities —
 
 ## Full Provider List
 
-### AI / Decentralised AI (3) — `AI` / `EVMBlockchain`
+### AI / Decentralised AI (2) — `AI`
 
 These are AI-network blockchain adapters that expose network data as holons. They are distinct from WEB6 AI inference providers (OpenAI, Anthropic, etc.).
 
 | Provider | Package | Category | Description |
 |---|---|---|---|
 | Bittensor | `NextGenSoftware.OASIS.API.Providers.BittensorOASIS` | `AI` | Bittensor decentralised AI network — reads account/subnet data as holons |
-| Galadriel | `NextGenSoftware.OASIS.API.Providers.GaladrielOASIS` | `EVMBlockchain` | Galadriel EVM chain where smart contracts can call AI models on-chain |
 | Ritual | `NextGenSoftware.OASIS.API.Providers.RitualOASIS` | `AI` | Ritual Infernet — submits decentralised AI compute jobs, reads results as holons |
 
 ---
@@ -225,7 +224,6 @@ Broadly scoped: P2P protocols, Web3 RPC/indexing infrastructure, identity scorin
 | Tenderly | `NextGenSoftware.OASIS.API.Providers.TenderlyOASIS` | Tenderly smart contract dev & simulation |
 | ThreeFold | `NextGenSoftware.OASIS.API.Providers.ThreeFoldOASIS` | ThreeFold decentralised cloud grid |
 | Waku | `NextGenSoftware.OASIS.API.Providers.WakuOASIS` | Waku decentralised P2P messaging |
-| Zapper | `NextGenSoftware.OASIS.API.Providers.ZapperOASIS` | Zapper DeFi portfolio tracker |
 | ZkSync SSO | `NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS` | ZkSync SSO smart account single sign-on |
 
 ---
@@ -348,6 +346,8 @@ These folders live under `Providers/` but are not counted as providers.
 | `Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` | Provider class is commented out; Neo4j is served by `Neo4jOASIS` and `Neo4jOASIS.Aura` |
 | `Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS` | Edge offline-sync state store library, not a provider |
 | `Other/NextGenSoftware.OASIS.API.Providers.CargoOASIS` | Cargo SDK only; Cargo is no longer used |
+| `ZapperOASIS` (removed 2026-12-06) | Retired: Zapper wound down its services. The `ProviderType` value is kept and selecting it returns an error. |
+| `GaladrielOASIS` (removed 2026-12-06) | Retired: the Galadriel network no longer resolves. The `ProviderType` value is kept and selecting it returns an error. |
 
 ---
 

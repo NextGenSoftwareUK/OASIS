@@ -1,4 +1,4 @@
-# Default gitleaks rules, plus one allowance.
+# Default gitleaks rules, plus narrow allowances.
 [extend]
 useDefault = true
 
@@ -13,6 +13,41 @@ condition = "AND"
 paths = ['''^Docker/oasis-dependency-versions\.env$''']
 regexTarget = "line"
 regexes = ['''(^|\n)[ \t]*[A-Z0-9_]+_COMMIT=[0-9a-f]{40}[ \t\r]*($|\n)''']
+# A public EVM contract or account address (0x and 40 hex) beside a word like "Token" also trips it.
+# Addresses are public. Private keys are 64 hex and still match.
+[[rules.allowlists]]
+description = "Public EVM addresses"
+regexTarget = "secret"
+regexes = ['''^0x[0-9a-fA-F]{40}$''']
+
+# Public values that trip generic-api-key. Each entry is limited to one path and one exact value shape.
+[[rules.allowlists]]
+description = "Evidence files record 40-hex git commit SHAs under commit-named keys"
+condition = "AND"
+paths = ['''^Docs[/\\]WIP[/\\](OPORTAL[/\\]Evidence[/\\]oportal-[a-z-]+-2026-11-[0-9]+|HyperDrive-Providers[/\\]LATEST_FULL_STATUS_2026-11-[0-9]+)\.json$''']
+regexTarget = "line"
+regexes = ['''"(?:control|portal|portalQualified|portalIntegrated|apiSource|source|qualifiedCore|qualifiedMapApi|apiCandidate)"\s*:\s*"[0-9a-f]{40}"''']
+
+[[rules.allowlists]]
+description = "Stargate TokenMessaging public contract address"
+condition = "AND"
+paths = ['''^Providers[/\\]Blockchain[/\\]NextGenSoftware\.OASIS\.API\.Providers\.LayerZeroV2OASIS[/\\]LayerZeroNativeMessageReader\.cs$''']
+regexTarget = "line"
+regexes = ['''StargateTokenMessaging\s*=\s*"0x[0-9a-f]{40}"''']
+
+[[rules.allowlists]]
+description = "Hardhat/Anvil accounts 1 and 2 keys (public, documented by Hardhat) used as the local dev key"
+condition = "AND"
+paths = ['''^Providers[/\\]Network[/\\]TestProjects[/\\]NextGenSoftware\.OASIS\.API\.Providers\.TablelandOASIS\.(?:IntegrationTests|UnitTests)[/\\]Tableland[A-Za-z]+Tests\.cs$''']
+regexTarget = "match"
+regexes = ['''0x(?:59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d|5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a)''']
+
+[[rules.allowlists]]
+description = "rippled standalone genesis master seed (public, documented by XRPL)"
+condition = "AND"
+paths = ['''^Providers[/\\]Blockchain[/\\]TestProjects[/\\]NextGenSoftware\.OASIS\.API\.Providers\.XRPLOASIS\.IntegrationTests[/\\]XrplNativeDataTests\.cs$''']
+regexTarget = "match"
+regexes = ['''snoPBrXtMeMyMHUVTgbuqAfg1SUTb''']
 
 # The STAR-integrated games write the signed-in session (jwt_token or saved_jwt, and refresh_token) back
 # into their oasisstar.json on beam-in and exit. Several of those files are tracked as packaged defaults,

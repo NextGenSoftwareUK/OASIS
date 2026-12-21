@@ -131,7 +131,7 @@ public partial class NostrOASIS : ICosmicQueryStorageProvider, ICosmicReadOnlyQu
         IsProviderActivated = false;
     }
 
-    private static OASISResult<IReadOnlyList<IHolon>> Failure(string code, string message, Exception error = null)
+    private static OASISResult<IReadOnlyList<IHolon>> Failure(string? code, string message, Exception error = null)
         => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = error };
 
     private static void Unique(JsonElement value)

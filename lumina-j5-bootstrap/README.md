@@ -65,12 +65,17 @@ A sophisticated AI governance system built for the OASIS ecosystem, implementing
    cd lumina-j5-bootstrap
    ```
 
-2. **Start the Stack**
+2. **Set the local passwords**
+   ```bash
+   cp .env.example .env   # then fill in the values; .env is git-ignored
+   ```
+
+3. **Start the Stack**
    ```bash
    docker-compose up -d
    ```
 
-3. **Verify Services**
+4. **Verify Services**
    ```bash
    # Check service health
    curl http://localhost:8080/healthz
@@ -79,11 +84,11 @@ A sophisticated AI governance system built for the OASIS ecosystem, implementing
    curl http://localhost:8080/readyz
    ```
 
-4. **Access Services**
+5. **Access Services**
    - **Lumina J5 API**: http://localhost:8080
-   - **Grafana**: http://localhost:3000 (admin/admin123)
+   - **Grafana**: http://localhost:3000 (user admin, password LUMINA_GRAFANA_ADMIN_PASSWORD from .env)
    - **Prometheus**: http://localhost:9090
-   - **MinIO**: http://localhost:9001 (minioadmin/minioadmin123)
+   - **MinIO**: http://localhost:9001 (user minioadmin, password LUMINA_MINIO_ROOT_PASSWORD from .env)
    - **Vault**: http://localhost:8200 (root token: root)
 
 ### Local Development

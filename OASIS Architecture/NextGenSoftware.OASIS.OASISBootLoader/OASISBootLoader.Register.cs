@@ -69,6 +69,12 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                 if (forceRegister && ProviderManager.Instance.IsProviderRegistered(providerType))
                     ProviderManager.Instance.UnRegisterProvider(providerType);
 
+                if (RetiredProviders.IsRetired(providerType, out string retired))
+                {
+                    OASISErrorHandling.HandleError(ref result, retired);
+                    return result;
+                }
+
                 if (!ProviderManager.Instance.IsProviderRegistered(providerType))
                 {
                     if (!ProviderHosting.CanHost(OASISDNA, providerType.ToString(), out string unavailable))
@@ -359,6 +365,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                             }
                             break;
 
+                        case ProviderType.DynamoDBOASIS:
+                            result.Result = CloudProviderFactory.CreateDynamo(OASISDNA.OASIS.StorageProviders.DynamoDBOASIS, overrideConnectionString);
+                            break;
                         case ProviderType.AWSOASIS:
                             result.Result = CloudProviderFactory.CreateAws(OASISDNA.OASIS.StorageProviders.AWSOASIS,overrideConnectionString);
                             break;

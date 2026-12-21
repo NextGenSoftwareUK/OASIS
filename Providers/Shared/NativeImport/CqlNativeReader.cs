@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Cassandra;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.Providers.Shared.NativeImport;
 
@@ -109,6 +110,111 @@ internal sealed class CqlNativeReader
         }
         return result;
     }
+
+    /// <summary>
+    /// Virtual mapping query: the declared column types decide what can be compared, CQL filters in the cluster before the
+    /// limit, and rows come back in the same token order import pages them. CQL has no not-equal, so it is refused.
+    /// </summary>
+    public async Task<OASISResult<IReadOnlyList<NativeRecord>>> QueryAsync(string sourceName, IReadOnlyList<NativeRecordFilter> filters,
+        IReadOnlyList<string> fields, int limit, NativeConnection? connection, CancellationToken cancellationToken)
+    {
+        string[] requested;
+        try
+        {
+            filters = NativeRecordFilter.Capture(filters);
+            if (limit < 1 || limit > 100 || fields == null || fields.Count < 1 || fields.Count > 32) throw new ArgumentException();
+            requested = fields.ToArray();
+            if (requested.Any(string.IsNullOrWhiteSpace) || requested.Distinct(StringComparer.Ordinal).Count() != requested.Length)
+                throw new ArgumentException();
+        }
+        catch (ArgumentException)
+        {
+            return QueryError("NATIVE_QUERY_INVALID", "Use one to eight typed predicates, one to 32 columns and a limit up to 100.");
+        }
+
+        try
+        {
+            var target = Parse(connection);
+            if (sourceName == null || !target.Allows(sourceName))
+                return QueryError("NATIVE_QUERY_INVALID", "The connection does not admit a table with that name.");
+            using var cluster = await ConnectAsync(target, connection!, cancellationToken).ConfigureAwait(false);
+            using var session = await cluster.ConnectAsync().ConfigureAwait(false);
+            var columns = (await session.ExecuteAsync(new SimpleStatement(
+                    "SELECT column_name, kind, position, type FROM system_schema.columns WHERE keyspace_name = ? AND table_name = ?",
+                    target.Keyspace, sourceName)).ConfigureAwait(false))
+                .Select(row => (Name: row.GetValue<string>("column_name"), Kind: row.GetValue<string>("kind"),
+                    Position: row.GetValue<int>("position"), Type: row.GetValue<string>("type"))).ToList();
+            var keys = columns.Where(column => column.Kind is "partition_key" or "clustering")
+                .OrderBy(column => column.Kind == "partition_key" ? 0 : 1).ThenBy(column => column.Position)
+                .Select(column => column.Name).ToList();
+            if (keys.Count == 0 || requested.Any(field => columns.All(column => column.Name != field)))
+                return QueryError("NATIVE_QUERY_INVALID", "The table and the selected columns must exist in the keyspace.");
+
+            var predicates = new List<string>(filters.Count);
+            var values = new List<object>(filters.Count);
+            foreach (var filter in filters)
+            {
+                var column = columns.FirstOrDefault(candidate => candidate.Name == filter.Field);
+                var symbol = filter.Operator switch
+                {
+                    CosmicQueryComparisonOperator.Equal => "=",
+                    CosmicQueryComparisonOperator.GreaterThan => ">",
+                    CosmicQueryComparisonOperator.GreaterThanOrEqual => ">=",
+                    CosmicQueryComparisonOperator.LessThan => "<",
+                    CosmicQueryComparisonOperator.LessThanOrEqual => "<=",
+                    _ => null
+                };
+                var operand = column.Name == null || filter.Function != NativeRecordFunction.None ? null : Operand(column.Type, filter.Value, symbol);
+                if (symbol == null || operand == null || symbol != "=" && column.Kind == "partition_key")
+                    return QueryError("NATIVE_QUERY_INVALID", "CQL compares text, booleans and UUIDs by equality and numbers by " +
+                        "equality or order (not partition keys); not-equal and string functions are refused.");
+                predicates.Add(Quote(column.Name!) + " " + symbol + " ?");
+                values.Add(operand);
+            }
+
+            var cql = $"SELECT * FROM {Quote(target.Keyspace)}.{Quote(sourceName)} WHERE {string.Join(" AND ", predicates)} " +
+                $"LIMIT {limit} ALLOW FILTERING";
+            var prepared = await session.PrepareAsync(cql).ConfigureAwait(false);
+            var rows = await session.ExecuteAsync(prepared.Bind(values.ToArray())).ConfigureAwait(false);
+            var names = rows.Columns.Select(column => column.Name).ToArray();
+            var records = new List<NativeRecord>(limit);
+            foreach (var row in rows)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var all = names.ToDictionary(name => name, name => Value(row.GetValue<object>(name)), StringComparer.Ordinal);
+                var key = JsonSerializer.Serialize(keys.Select(name => Convert.ToString(all[name], CultureInfo.InvariantCulture)));
+                records.Add(new NativeRecord(sourceName, key, requested.ToDictionary(name => name, name => all[name], StringComparer.Ordinal)));
+            }
+            return new OASISResult<IReadOnlyList<NativeRecord>>(records.AsReadOnly()) { IsLoaded = true };
+        }
+        catch (NativeConnectionRefusedException)
+        {
+            return QueryError("NATIVE_IMPORT_CONNECTION_REFUSED", $"The named {_product} connection cannot be used.");
+        }
+        catch (Exception cause) when (IsFailure(cause))
+        {
+            return QueryError("NATIVE_QUERY_FAILED", $"The native {_product} query failed.");
+        }
+    }
+
+    /// <summary>The value as the driver binds it to a column of this type, or null when the two cannot be compared exactly.</summary>
+    private static object? Operand(string type, object value, string? symbol) => (type, value) switch
+    {
+        ("text" or "varchar" or "ascii", string { Length: <= 4096 } text) when symbol == "=" => text,
+        ("boolean", bool flag) when symbol == "=" => flag,
+        ("uuid", Guid id) when symbol == "=" => id,
+        ("int", int number) => number,
+        ("int", long number) when number is >= int.MinValue and <= int.MaxValue => (int)number,
+        ("bigint", int number) => (long)number,
+        ("bigint", long number) => number,
+        ("smallint", int number) when number is >= short.MinValue and <= short.MaxValue => (short)number,
+        ("tinyint", int number) when number is >= sbyte.MinValue and <= sbyte.MaxValue => (sbyte)number,
+        ("double", double number) when double.IsFinite(number) => number,
+        _ => null
+    };
+
+    private static OASISResult<IReadOnlyList<NativeRecord>> QueryError(string code, string message) =>
+        new OASISResult<IReadOnlyList<NativeRecord>> { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
 
     private static async Task<ICluster> ConnectAsync(Target target, NativeConnection connection, CancellationToken cancellationToken)
     {

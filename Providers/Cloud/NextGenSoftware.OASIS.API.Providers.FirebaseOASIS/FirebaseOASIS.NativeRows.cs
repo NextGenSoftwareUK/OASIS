@@ -57,8 +57,12 @@ public partial class FirebaseOASIS
     {
         if (node is JsonObject obj)
         {
-            foreach (var key in obj.Select(pair => pair.Key).ToArray())
+            foreach (var original in obj.Select(pair => pair.Key).ToArray())
             {
+                // RTDB keys cannot contain . $ # [ ] or /, which ordinary metadata keys such as
+                // "COSMIC.SaveOperationId" do; store them percent-encoded and decode on read.
+                var key = EncodeFirebaseKey(original);
+                if (key != original) { var moved = obj[original]; obj.Remove(original); obj[key] = moved; }
                 var child = obj[key];
                 if (child is JsonObject or JsonArray) NativeProjection(child);
                 else ValidateNumber(child);
@@ -132,8 +136,52 @@ public partial class FirebaseOASIS
         return new UTF8Encoding(false, true).GetString(buffer.ToArray());
     }
 
+    private static readonly (string Raw, string Encoded)[] FirebaseKeyEscapes =
+        { ("%", "%25"), (".", "%2E"), ("$", "%24"), ("#", "%23"), ("[", "%5B"), ("]", "%5D"), ("/", "%2F") };
+
+    internal static string EncodeFirebaseKey(string key)
+    {
+        if (key.IndexOfAny(new[] { '%', '.', '$', '#', '[', ']', '/' }) < 0) return key;
+        var encoded = new System.Text.StringBuilder(key.Length + 8);
+        foreach (var c in key)
+        {
+            var escape = Array.Find(FirebaseKeyEscapes, pair => pair.Raw[0] == c);
+            encoded.Append(escape.Encoded ?? c.ToString());
+        }
+        return encoded.ToString();
+    }
+
+    internal static string DecodeFirebaseKey(string key)
+    {
+        if (!key.Contains('%')) return key;
+        var decoded = new System.Text.StringBuilder(key.Length);
+        for (var i = 0; i < key.Length; i++)
+        {
+            var escape = i + 3 <= key.Length ? Array.Find(FirebaseKeyEscapes, pair => string.CompareOrdinal(key, i, pair.Encoded, 0, 3) == 0) : default;
+            if (escape.Encoded != null) { decoded.Append(escape.Raw); i += 2; }
+            else decoded.Append(key[i]);
+        }
+        return decoded.ToString();
+    }
+
+    private static JsonNode? DecodeFirebaseKeys(JsonNode? node)
+    {
+        if (node is JsonObject obj)
+            foreach (var key in obj.Select(pair => pair.Key).ToArray())
+            {
+                var child = obj[key];
+                DecodeFirebaseKeys(child);
+                var decoded = DecodeFirebaseKey(key);
+                if (decoded != key) { obj.Remove(key); obj[decoded] = child; }
+            }
+        else if (node is JsonArray items)
+            foreach (var item in items) DecodeFirebaseKeys(item);
+        return node;
+    }
+
     private static Holon? ParseFirebaseHolon(Guid expected, string json)
     {
+        json = DecodeFirebaseKeys(JsonNode.Parse(json))?.ToJsonString() ?? "null";
         using var document = JsonDocument.Parse(json);
         if (document.RootElement.ValueKind == JsonValueKind.Null) return null;
         if (document.RootElement.ValueKind != JsonValueKind.Object)

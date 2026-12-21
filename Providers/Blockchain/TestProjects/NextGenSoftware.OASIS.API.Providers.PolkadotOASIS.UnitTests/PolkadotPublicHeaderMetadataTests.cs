@@ -100,12 +100,12 @@ public sealed class PolkadotPublicHeaderMetadataTests
             new Uri("https://example.invalid/"),PolkadotPublicHeaderMetadataSource.Genesis,new[] { "0xAB" },Guid.NewGuid()));
     }
 
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativePolkadotPublic")]
     public async Task ExistingConfiguredSourceReturnsThreeAndFilteredTwo()
     {
         var path = Environment.GetEnvironmentVariable("COSMIC_POLKADOT_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained native catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained native catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         using var output = new StringWriter();
         var result = await CosmicCqlDemo.PolkadotPublicWalkthrough.RunAsync(path!, output);
         Assert.AreEqual((3,2),result);

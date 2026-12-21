@@ -42,7 +42,7 @@ def exact_key_catalogue(provider):
             "SelfProtocolOASIS": ('afc6163f-f72e-8c3c-a270-33c1cb3a4d69', 'b69b4b29-3147-8a0e-8042-45e96f96d883', '7995517f-88ba-8834-8c5d-1063dba989f0'),
             "SubqueryOASIS": ("03d65d4b-1b61-8192-b4e0-3b74a698eb8d", "ea697e06-ad86-80f4-a0cc-3ba141d9c458",
                               "1b6bec6e-d75a-8f47-8815-3c00fbb271c9"),
-            "TheGraphOASIS": ("d34efac2-6513-855c-ac40-35bb83ea952e", "d76a1024-c71f-8527-96e5-4def4df3633b",
+            "TheGraphOASIS": ("d34efac2-6513-855c-ac40-35bb83ea952e", "d3756360-f159-83ea-9936-dcfcf73a999a",
                               "f3d72db4-5b1f-8daf-a8bb-e9658a8b6b8b"),
             "DiscordOASIS": ("ca36c2c9-350d-8603-ab00-1c8e1f2a9d4f", "d5c8ecfd-cc3e-8ec7-9697-0e2ea2c96ab2",
                              "9b9fe5bf-0664-8175-a1d7-4da37799db4f"),
@@ -435,6 +435,9 @@ class ExactKeyConfigurationTests(unittest.TestCase):
             with self.subTest(provider=provider):
                 self.check_candidate(provider)
 
+    def test_zilliz_candidate_binds_the_cluster_and_validates_its_reader_token(self):
+        self.check_candidate("ZillizOASIS")
+
     def test_milvus_candidate_binds_the_https_origin_and_probe(self):
         self.check_candidate("MilvusOASIS")
         with tempfile.TemporaryDirectory() as directory:
@@ -628,7 +631,7 @@ class ExactKeyConfigurationTests(unittest.TestCase):
                         configuration.verifier.reviewed_exact_key_source(provider, descriptor)
             descriptor.write_text(json.dumps(catalogue))
             review = configuration.verifier.reviewed_exact_key_source(provider, descriptor)
-            if provider in ("TigrisOASIS", "WeaviateOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS", "CockroachDBOASIS", "TimescaleDBOASIS", "CassandraOASIS", "RavenDBOASIS", "ScyllaDBOASIS", "LitestreamOASIS", "PineconeOASIS", "LanceDBOASIS", "NeonOASIS", "AlgoliaOASIS", "NileOASIS", "NetlifyBlobsOASIS", "FastlyOASIS", "DaprOASIS", "CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "ENSOffchainOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "CloudinaryOASIS", "PgVectorOASIS", "ProofOfHumanityOASIS", "OracleObjectStorageOASIS", "SafeOASIS", "DruidOASIS", "PinotOASIS", "TemporalOASIS", "DiscordOASIS", "LivepeerOASIS", "PinataOASIS", "PushProtocolOASIS", "LayerZeroOASIS", "WorldIDOASIS", "ReclaimProtocolOASIS", "DecentralandOASIS", "TheGraphOASIS", "SubqueryOASIS", "SelfProtocolOASIS", "HolonymOASIS", "CivicOASIS", "MapLibreOASIS", "TheSandboxOASIS", "PolygonIDOASIS", "SEEDSOASIS", "IntelOpenVINOOASIS"):
+            if provider in ("TigrisOASIS", "WeaviateOASIS", "GarnetOASIS", "KeyDBOASIS", "DragonflyOASIS", "UpstashOASIS", "InfluxDBOASIS", "CouchbaseOASIS", "ArangoDBOASIS", "CockroachDBOASIS", "TimescaleDBOASIS", "CassandraOASIS", "RavenDBOASIS", "ScyllaDBOASIS", "LitestreamOASIS", "PineconeOASIS", "LanceDBOASIS", "NeonOASIS", "AlgoliaOASIS", "NileOASIS", "NetlifyBlobsOASIS", "FastlyOASIS", "DaprOASIS", "CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "ENSOffchainOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "ZillizOASIS", "CloudinaryOASIS", "PgVectorOASIS", "ProofOfHumanityOASIS", "OracleObjectStorageOASIS", "SafeOASIS", "DruidOASIS", "PinotOASIS", "TemporalOASIS", "DiscordOASIS", "LivepeerOASIS", "PinataOASIS", "PushProtocolOASIS", "LayerZeroOASIS", "WorldIDOASIS", "ReclaimProtocolOASIS", "DecentralandOASIS", "TheGraphOASIS", "SubqueryOASIS", "SelfProtocolOASIS", "HolonymOASIS", "CivicOASIS", "MapLibreOASIS", "TheSandboxOASIS", "PolygonIDOASIS", "SEEDSOASIS", "IntelOpenVINOOASIS"):
                 with self.assertRaisesRegex(ValueError, "do not match"):
                     configuration.candidate(baseline, provider, review)
                 if provider == "TigrisOASIS":
@@ -684,6 +687,13 @@ class ExactKeyConfigurationTests(unittest.TestCase):
                 elif provider == "NileOASIS":
                     baseline.update(CQL_NILE_QUERY_HOST=catalogue["Host"], CQL_NILE_QUERY_DATABASE=catalogue["Database"],
                                     CQL_NILE_QUERY_PROBE_ID=first)
+                    for missing in (None, "", " \t", "a" * 8193):
+                        with self.assertRaisesRegex(ValueError, "protected Nile reader"):
+                            configuration.candidate(baseline | {"CQL_NILE_QUERY_CONNECTION_STRING": missing},
+                                                    provider, review)
+                    baseline["CQL_NILE_QUERY_CONNECTION_STRING"] = (
+                        f"Host={catalogue['Host']};Database={catalogue['Database']};"
+                        "Username=readonly_fixture;Password=synthetic;SSL Mode=VerifyFull")
                     with self.assertRaisesRegex(ValueError, "do not match"):
                         configuration.candidate(baseline | {"CQL_NILE_QUERY_DATABASE": "foreign"}, provider, review)
                 elif provider == "NetlifyBlobsOASIS":
@@ -780,6 +790,18 @@ class ExactKeyConfigurationTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "do not match"):
                         configuration.candidate(baseline | {key: "{}"}, provider, review)
                     baseline[key] = value
+                elif provider == "ZillizOASIS":
+                    origin = "CQL_ZILLIZ_QUERY_ORIGIN"
+                    secret = "CQL_ZILLIZ_QUERY_READER_TOKEN"
+                    self.assertEqual(review["sourceBinding"], {origin: catalogue["Origin"],
+                                                               "CQL_ZILLIZ_QUERY_PROBE_ID": first})
+                    baseline.update(review["sourceBinding"])
+                    for invalid in (None, "", "invalid key", "invalid/key", "invalid:key", "x" * 4097):
+                        with self.assertRaisesRegex(ValueError, "source token"):
+                            configuration.candidate(baseline | {secret: invalid}, provider, review)
+                    baseline[secret] = "x" * 4096
+                    with self.assertRaisesRegex(ValueError, "do not match"):
+                        configuration.candidate(baseline | {origin: "https://wrong.example"}, provider, review)
                 elif provider in ("CloudflareOASIS", "VercelKVOASIS", "DenoDeployOASIS", "AppwriteOASIS", "ConvexOASIS", "TursoOASIS", "OrbitDBOASIS", "GUNOASIS", "MilvusOASIS", "PgVectorOASIS", "DruidOASIS", "PinotOASIS"):
                     baseline.update(review["sourceBinding"])
                     token_key = configuration.REQUIRED_SOURCE_TOKENS[provider]

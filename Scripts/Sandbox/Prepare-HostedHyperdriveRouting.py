@@ -104,12 +104,15 @@ def prepare(state, peer=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cohort", choices=["routing-v1", "routing-v2", "mongo-neo4j"], default="routing-v1")
+    parser.add_argument("--cohort", choices=["routing-v1", "routing-v2", "routing-v3", "mongo-neo4j"], default="routing-v1")
     options = parser.parse_args()
     # V2 is a separately planned post-correction cohort. V1 is never overwritten.
     directory, peer = {
         "routing-v1": ("HostedHyperdriveRoutingCurrent", None),
         "routing-v2": ("HostedHyperdriveRoutingV2Current", None),
+        "routing-v3": ("HostedHyperdriveRoutingV3Current", None),
         "mongo-neo4j": ("HostedHyperdriveMongoNeo4j", "Neo4jOASIS"),
     }[options.cohort]
+    if options.cohort == "routing-v3":
+        flow.LIMITS = gate.RunLimits(ROOT / "LocalState/COSMIC" / directory)
     print(json.dumps(prepare(ROOT / "LocalState/COSMIC" / directory, peer)))

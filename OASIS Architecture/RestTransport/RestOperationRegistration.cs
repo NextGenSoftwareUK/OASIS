@@ -14,6 +14,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport
         public static IServiceCollection AddRestOperationDispatcher(this IServiceCollection services)
         {
             services.AddHttpContextAccessor();
+            OperationSwitch.FromEnvironment().AddTo(services);
             return services.AddSingleton<RestOperationDispatcher>();
         }
 
@@ -21,11 +22,14 @@ namespace NextGenSoftware.OASIS.API.RestTransport
         public static IApplicationBuilder UseRestOperationDispatcher(this IApplicationBuilder app)
         {
             var dispatcher = app.ApplicationServices.GetRequiredService<RestOperationDispatcher>();
-            return app.Use(next =>
+            app.Use(next =>
             {
                 dispatcher.Attach(next);
                 return next;
             });
+            // Inside the captured pipeline, so a generated operation is switched off together with its REST route.
+            OperationSwitch.FromEnvironment().AddTo(app);
+            return app;
         }
     }
 }

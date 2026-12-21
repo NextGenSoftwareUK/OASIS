@@ -57,3 +57,7 @@ Required supplier evidence: request/receipt ID, terminal outcome, actual prompt 
 - [Usage operations runbook](WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md): recovery and immutable accounting procedures.
 
 Direct WEB4 business routes remain outside the WEB5–WEB10 consumer metering adapters; WEB4 is their subscription and accounting authority. Unsupported provider measurement paths reject execution before supplier work. These are the documented coverage boundaries, not evidence that every provider and every WEB4 endpoint was exercised.
+
+## 2026-12-06: lower karma multipliers and AI budgets
+
+Karma now multiplies daily calls by 1.1x, 1.25x, 1.5x, 2x and 3x. Monthly AI budgets are Bronze $4, Silver $14 and Gold $50. The plan list shows the allowance from the enforced policy, and CI runs `Scripts/check_plan_limits_sync.py` against the docs. Open: CI result on pull request 547, WEB6 reservation sizing, and the production checks in ACTIONS-FOR-DAVID (PLAN-LIMITS-2026-12-06).

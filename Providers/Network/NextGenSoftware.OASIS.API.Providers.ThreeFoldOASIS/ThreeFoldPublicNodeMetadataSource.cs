@@ -201,7 +201,7 @@ public sealed class ThreeFoldPublicNodeMetadataSource : KeyValueStorageProviderB
         public void Exit() => mutex.Release();
     }
 
-    private sealed class NodesBackend : IKeyValueBackend, IDisposable
+    internal sealed class NodesBackend : IKeyValueBackend, IDisposable
     {
         private readonly HttpClient client;
         private readonly Guid owner;
@@ -209,7 +209,7 @@ public sealed class ThreeFoldPublicNodeMetadataSource : KeyValueStorageProviderB
         private readonly RpcRateGate rate;
         private static readonly RpcRateGate PublicRate = new(TimeProvider.System);
         private readonly Dictionary<string, string> records;
-        private const string SourceName = "threefold-mainnet-grid-proxy:https://gridproxy.grid.tf/";
+        internal const string SourceName = "threefold-mainnet-grid-proxy:https://gridproxy.grid.tf/";
         public IReadOnlyList<string> Keys { get; }
         public string Prefix => "threefold-public-nodes/";
 
@@ -231,11 +231,25 @@ public sealed class ThreeFoldPublicNodeMetadataSource : KeyValueStorageProviderB
                 NativeRecordHolonMapper.StableHolonId(owner, PType.ThreeFoldOASIS, SourceName, key).ToString("N"), key => key);
         }
 
-        private static bool IsNodeId(string key) => key != null && key.Length <= 10 &&
+        internal static bool IsNodeId(string key) => key != null && key.Length <= 10 &&
             uint.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out uint value) && value != 0 &&
             value.ToString(CultureInfo.InvariantCulture) == key;
 
         private async Task<IHolon> ReadNodeAsync(string key, CancellationToken token)
+        {
+            var record = await ReadNativeNodeAsync(client, key, rate, token);
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.ThreeFoldOASIS, record, NativeDataMapping.ForSource(SourceName));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var row = mapped.Result; row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true;
+            row.Children = Array.Empty<IHolon>(); row.ProviderUniqueStorageKey[PType.ThreeFoldOASIS] = key;
+            token.ThrowIfCancellationRequested(); return row;
+        }
+
+        internal static Task<NativeRecord> ReadNativeNodeAsync(HttpClient client, string key, CancellationToken token) =>
+            ReadNativeNodeAsync(client, key, PublicRate, token);
+
+        private static async Task<NativeRecord> ReadNativeNodeAsync(HttpClient client, string key, RpcRateGate rate,
+            CancellationToken token)
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(15));
@@ -272,12 +286,8 @@ public sealed class ThreeFoldPublicNodeMetadataSource : KeyValueStorageProviderB
                     ["ThreeFoldObservationPolicy"] = "operator-reported-public-grid-node",
                     ["ThreeFoldChainStateVerified"] = "false"
                 };
-                var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.ThreeFoldOASIS,
-                    new NativeRecord(SourceName, key, fields), NativeDataMapping.ForSource(SourceName));
-                if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-                var row = mapped.Result; row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true;
-                row.Children = Array.Empty<IHolon>(); row.ProviderUniqueStorageKey[PType.ThreeFoldOASIS] = key;
-                token.ThrowIfCancellationRequested(); return row;
+                token.ThrowIfCancellationRequested();
+                return new NativeRecord(SourceName, key, fields);
             }
             finally { rate.Exit(); }
         }

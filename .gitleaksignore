@@ -36,3 +36,7 @@ c57de7488ac07243b4884cede3da09ed71c106b0:Providers/Blockchain/TestProjects/NextG
 e5719c14379355164c3704fb44b0e978bb036679:Scripts/CI/chains/hedera.sh:generic-api-key:14
 # Algolia's public search-only key from its InstantSearch demo source (read-only demo index).
 2679371c44fda02a55640716b3bfd81d81017398:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/PublicIndexSandboxQuerySource.cs:algolia-api-key:31
+
+# Exact Git commit pins for the owned WEB4 test images. Sandy (GPT)
+7f8e0800b96ee06dbd5f6cc1dbadc775d4167848:.github/workflows/qualify-urbit-http-host.yml:generic-api-key:165
+8e561378d2863a784d4846a58d6a8f3a0d0d33b1:.github/workflows/qualify-web4-sandbox-browser.yml:generic-api-key:17

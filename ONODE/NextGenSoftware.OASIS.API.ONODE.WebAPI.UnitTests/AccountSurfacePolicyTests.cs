@@ -31,7 +31,7 @@ using Microsoft.AspNetCore.Mvc.Routing;
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 /// <summary>Runs the shipping gRPC service, interceptor and MVC filter over real HTTP.</summary>
-[Collection("GraphQL boot configuration")]
+[Collection("COSMIC hosted global state")]
 public class AccountSurfacePolicyTests
 {
     [Theory]
@@ -286,7 +286,7 @@ public class AccountSurfacePolicyTests
     private static string Address(WebApplication app)
         => app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
-    private static async Task<(string Status, byte[] Body)> CallGrpc(string method, IMessage message, AvatarType? caller)
+    internal static async Task<(string Status, byte[] Body)> CallGrpc(string method, IMessage message, AvatarType? caller)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();

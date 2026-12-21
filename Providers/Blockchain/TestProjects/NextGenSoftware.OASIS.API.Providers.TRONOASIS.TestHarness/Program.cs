@@ -11,6 +11,30 @@ namespace NextGenSoftware.OASIS.API.Providers.TRONOASIS.TestHarness
 	{
 		static async Task Main(string[] args)
 		{
+			var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_TRON_RPC");
+			if (!string.IsNullOrWhiteSpace(localRpc))
+			{
+				// A throwaway private network: deploy the storage contract with its well-known funded key, then round trip.
+				var fullNode = new Uri(Environment.GetEnvironmentVariable("OASIS_LOCAL_TRON_FULL_GRPC"));
+				var solidityNode = new Uri(Environment.GetEnvironmentVariable("OASIS_LOCAL_TRON_SOLIDITY_GRPC"));
+				var genesis = Environment.GetEnvironmentVariable("OASIS_LOCAL_TRON_GENESIS");
+				var signer = Environment.GetEnvironmentVariable("OASIS_TRON_STORAGE_PRIVATE_KEY");
+				var owner = new TronNet.TronECKey(signer, TronNet.TronNetwork.MainNet).GetPublicAddress();
+				using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromMinutes(2));
+				await using var runtime = new global::NextGenSoftware.OASIS.API.Providers.TRONOASIS.TronSdkRuntime(fullNode, solidityNode, genesis,
+					contractFeeLimitSun: 1000000000);
+				await runtime.NativeTransfers.VerifyNetworkAsync(timeout.Token);
+				var bytecode = Convert.FromHexString((await System.IO.File.ReadAllTextAsync(
+					Environment.GetEnvironmentVariable("OASIS_LOCAL_TRON_BYTECODE"), timeout.Token)).Trim());
+				var deployment = await runtime.NativeTransfers.DeployBytecodeAsync(owner, bytecode, signer, timeout.Token);
+				var provider = new TRONOASIS(localRpc, "local", Environment.GetEnvironmentVariable("OASIS_LOCAL_TRON_CHAIN_ID"),
+					fullNodeGrpcEndpoint: fullNode.AbsoluteUri, solidityNodeGrpcEndpoint: solidityNode.AbsoluteUri,
+					genesisBlockId: genesis, storageContractAddress: deployment.ContractAddress, storageOwnerAddress: owner,
+					contractFeeLimitSun: 1000000000);
+				await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(provider);
+				return;
+			}
+
 			Console.WriteLine("NEXTGEN SOFTWARE TRONOASIS TEST HARNESS");
 			Console.WriteLine("");
 

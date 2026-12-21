@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TablelandOASIS
     /// key is an HMAC index and every value is compressed and encrypted with the configured 32-byte record key.
     /// Writes are signed registry transactions and complete once the validator has materialised them.
     /// </summary>
-    public class TablelandOASIS : KeyValueStorageProviderBase, IOASISStorageProvider
+    public partial class TablelandOASIS : KeyValueStorageProviderBase, IOASISStorageProvider
     {
         private readonly TablelandKeyValueBackend _table;
 

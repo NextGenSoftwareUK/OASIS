@@ -59,9 +59,13 @@ About 290 variables. Grouped:
 | `OASIS_INCLUDE_TEACHING_SIDECARS` | true | true | Build-time: puts the teaching sidecars into the image (`Dockerfile.web4`). |
 | `OASIS_SANDBOX` | set at the shell | set at the shell | Only set by hand when running the repair commands `--cosmic-repair-baseline`, `--cosmic-rearm-held-head`, `--cosmic-inspect-held` (read only) and `--cosmic-retire-held` (completes one reviewed held Neo4j to SQLite lineage conflict whose SQLite head the owner chose to keep; it rechecks both versions first and a rerun changes nothing). Never set it on the service. |
 
-**Sandbox sidecars** (`Docker/entrypoint.onode.sh` starts them inside the container):
-`OASIS_SANDBOX_DAPR`, `_DUCKDB`, `_GUN`, `_IPFS`, `_NATS`, `_OPENVINO`, `_ORBITDB`, `_POUCHDB`, `_SOLID`, `_WAKU`
-(each `true`/`false`), plus their bootstrap settings `OASIS_SANDBOX_*_BOOTSTRAP_JSON` and `OASIS_SANDBOX_ORBITDB_ADDRESS`.
+**Sandbox sidecars** (`Docker/entrypoint.onode.sh` starts them inside the container): each is switched on in the DNA,
+`OASIS.Sandbox.Sidecars.IPFS`, `Solid`, `PouchDB`, `OrbitDB`, `Gun`, `Waku`, `DuckDB`, `NATS`, `Dapr`, `OpenVINO` and `HoloNET`
+(all `false` by default). The variable `OASIS_SANDBOX_<NAME>` (`OASIS_SANDBOX_IPFS`, `_SOLID`, `_POUCHDB`, `_ORBITDB`, `_GUN`,
+`_WAKU`, `_DUCKDB`, `_NATS`, `_DAPR`, `_OPENVINO`, `_HOLONET`), set to `true` or `false`, overrides the DNA for that one sidecar;
+any other value stops the container. `Docker/sandbox-sidecar-switches.cjs` decides once at start and exports the result, so the
+node hosts and WEB4 keep reading the `OASIS_SANDBOX_*` variables. Their bootstrap settings `OASIS_SANDBOX_*_BOOTSTRAP_JSON` and
+`OASIS_SANDBOX_ORBITDB_ADDRESS` stay variables.
 
 **Secrets held outside DNA:**
 `OASIS_OFFLINE_GRANT_SIGNING_PRIVATE_KEY` and `_PUBLIC_KEY`, `OASIS_IPFS_STORAGE_ENCRYPTION_KEY` (`IPFSOASIS.PrivateStorage.cs`),
@@ -75,6 +79,9 @@ About 290 variables. Grouped:
 - `CQL_PUBLIC_READ_CATALOGUES_JSON` (`CqlPublicReadCatalogue.cs`), `CQL_LOCALFILE_PUBLIC_BOOTSTRAP_JSON`, `CQL_DUCKDB_QUERY_CONNECTION_STRING`,
   the `CQL_*_PROBE_ID` and `CQL_*_SIDECAR` values, and `CQL_POUCHDB_QUERY_SOURCE_DIGEST`.
 - `CQL_HOLOOASIS_LOCAL_DEMO__Enabled` and `__UseBootLoader`: run the HoloOASIS conductor inside WEB4 (`HoloOasisDevelopmentConductor.cs`).
+  `__MemoryLimitMb` (default 1500): WEB4 stops the conductor when it uses more than this, and the next use starts a fresh one.
+- `OASIS.Sandbox.Sidecars.HoloNET` (or `OASIS_SANDBOX_HOLONET=true`): run the HoloNET sandbox service beside WEB4 (`Docker/host-sandbox-holonet.cjs`). It needs that conductor,
+  an image built with `OASIS_SANDBOX_RUNTIMES=true` and the on-demand sidecars (`OASIS.Sandbox.Sidecars.OnDemand`).
 - `PREPARED_STORAGE_ADMISSION_JSON`: storage admission rules for prepared requests (`Startup.cs`).
 - `HOLONET_CONDUCTOR_FOLDER`: used only by the CI signing workflow. Not needed on the service.
 

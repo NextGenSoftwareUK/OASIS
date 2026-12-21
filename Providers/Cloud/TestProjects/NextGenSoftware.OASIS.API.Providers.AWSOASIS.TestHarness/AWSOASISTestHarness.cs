@@ -17,7 +17,14 @@ namespace NextGenSoftware.OASIS.API.Providers.AWSOASIS.TestHarness
             Console.WriteLine("=== AWSOASIS Test Harness ===");
             Console.WriteLine("Testing AWSOASIS integration with OASIS...\n");
 
-            _provider = new AWSOASIS();
+            // AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION and DYNAMODB_SERVICE_URL (a DynamoDB Local endpoint) configure the
+            // provider; with none set it uses the default AWS credentials chain.
+            var accessKey = Environment.GetEnvironmentVariable("AWS_ACCESS_KEY_ID") ?? "";
+            var secretKey = Environment.GetEnvironmentVariable("AWS_SECRET_ACCESS_KEY") ?? "";
+            _provider = string.IsNullOrEmpty(accessKey)
+                ? new AWSOASIS()
+                : new AWSOASIS(Environment.GetEnvironmentVariable("AWS_REGION") ?? "us-east-1", accessKey, secretKey,
+                    Environment.GetEnvironmentVariable("DYNAMODB_SERVICE_URL"));
 
             try
             {

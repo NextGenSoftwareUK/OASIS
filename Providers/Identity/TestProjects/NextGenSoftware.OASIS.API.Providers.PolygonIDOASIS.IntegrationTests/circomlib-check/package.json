@@ -1,0 +1,1 @@
+{ "name": "polygonid-circomlib-check", "private": true, "type": "module", "dependencies": { "circomlibjs": "0.1.7" } }

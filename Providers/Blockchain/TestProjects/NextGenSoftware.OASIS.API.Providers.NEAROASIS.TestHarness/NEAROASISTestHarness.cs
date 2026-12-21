@@ -20,6 +20,17 @@ namespace NextGenSoftware.OASIS.API.Providers.NEAROASIS.TestHarness
             Console.WriteLine("=== NEAROASIS Test Harness ===");
             Console.WriteLine("Testing NEAROASIS integration with OASIS...\n");
 
+            // A local NEAR sandbox with the storage contract deployed (see Scripts/CI/chains/near.sh).
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("NEAROASIS_RPCENDPOINT")))
+            {
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(
+                    new NEAROASIS(Environment.GetEnvironmentVariable("NEAROASIS_RPCENDPOINT"),
+                        Environment.GetEnvironmentVariable("NEAROASIS_NETWORKID"), Environment.GetEnvironmentVariable("NEAROASIS_CHAINID"),
+                        Environment.GetEnvironmentVariable("NEAROASIS_CONTRACTADDRESS"), Environment.GetEnvironmentVariable("NEAROASIS_ACCOUNTID"),
+                        Environment.GetEnvironmentVariable("NEAROASIS_PRIVATEKEY")));
+                return;
+            }
+
             _provider = new NEAROASIS();
 
             try

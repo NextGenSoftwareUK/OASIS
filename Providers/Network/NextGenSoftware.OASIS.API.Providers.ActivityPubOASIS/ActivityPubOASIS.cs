@@ -28,7 +28,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS
         private readonly HttpClient _httpClient;
         private readonly string _instanceUrl;
         private readonly string _accessToken;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
         private bool _disposed;
 
         /// <summary>

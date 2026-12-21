@@ -63,9 +63,12 @@ namespace NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS
         private StringContent Json(object obj) => new StringContent(Ser(obj), Encoding.UTF8, "application/json");
 
         public ArangoDBOASIS(string host = "http://localhost:8529", string username = "root", string password = "")
+            : this(host, username, password, new HttpClient()) { }
+
+        private ArangoDBOASIS(string host, string username, string password, HttpClient client)
         {
             _baseUrl = host.TrimEnd('/');
-            _http = new HttpClient();
+            _http = client ?? throw new ArgumentNullException(nameof(client));
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             var creds = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}"));
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", creds);

@@ -29,9 +29,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         private readonly HttpClient _http;
         private readonly string _subgraphUrl;
 
-        public TheGraphOASIS(string subgraphUrl = null, string apiKey = null)
+        public TheGraphOASIS(string subgraphUrl = null, string apiKey = null) : this(subgraphUrl, apiKey, new HttpClientHandler()) { }
+
+        public TheGraphOASIS(string subgraphUrl, string apiKey, HttpMessageHandler handler)
         {
-            _http = new HttpClient();
+            _http = new HttpClient(handler);
             _subgraphUrl = subgraphUrl ?? Environment.GetEnvironmentVariable("THEGRAPH_SUBGRAPH_URL") ?? string.Empty;
             var key = apiKey ?? Environment.GetEnvironmentVariable("THEGRAPH_API_KEY") ?? string.Empty;
             if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {key}");
@@ -164,11 +166,22 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
 
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => LoadAllAvatarsAsync(version).Result;
 
+        private static IAvatarDetail ToAvatarDetailFromAvatar(IAvatar avatar)
+        {
+            var detail = new NextGenSoftware.OASIS.API.Core.Holons.AvatarDetail { Id = avatar.Id, Username = avatar.Username, Email = avatar.Email, Description = avatar.Description };
+            if (avatar.MetaData != null) foreach (var pair in avatar.MetaData) detail.MetaData[pair.Key] = pair.Value;
+            foreach (var key in avatar.ProviderUniqueStorageKey) detail.ProviderUniqueStorageKey[key.Key] = key.Value;
+            return detail;
+        }
+
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Avatar detail not supported.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarAsync(id, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
@@ -185,8 +198,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
         {
             var result = new OASISResult<IAvatarDetail>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Avatar detail not supported.");
-            return await Task.FromResult(result);
+            var avatar = await LoadAvatarByUsernameAsync(avatarUsername, version);
+            if (avatar.IsError || avatar.Result == null) { OASISErrorHandling.HandleError(ref result, avatar.Message); return result; }
+            result.Result = ToAvatarDetailFromAvatar(avatar.Result);
+            result.Message = "Avatar detail mapped from the provider's avatar record.";
+            return result;
         }
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string avatarUsername, int version = 0) => LoadAvatarDetailByUsernameAsync(avatarUsername, version).Result;
@@ -194,8 +210,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
         {
             var result = new OASISResult<IEnumerable<IAvatarDetail>>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Avatar detail not supported.");
-            return await Task.FromResult(result);
+            var avatars = await LoadAllAvatarsAsync(version);
+            if (avatars.IsError || avatars.Result == null) { OASISErrorHandling.HandleError(ref result, avatars.Message, avatars.Exception); return result; }
+            result.Result = avatars.Result.Select(ToAvatarDetailFromAvatar).ToList();
+            result.Message = "Avatar details mapped from the indexer avatar records.";
+            return result;
         }
 
         public override OASISResult<IEnumerable<IAvatarDetail>> LoadAllAvatarDetails(int version = 0) => LoadAllAvatarDetailsAsync(version).Result;
@@ -476,14 +495,32 @@ namespace NextGenSoftware.OASIS.API.Providers.TheGraphOASIS
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
             var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Geolocation not supported.");
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllAvatars();
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading avatars: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IAvatar>();
+            foreach (var avatar in all.Result) if (Near(avatar?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(avatar);
+            result.Result = nearby;
             return result;
         }
 
         public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, HolonType Type)
         {
             var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "TheGraphOASIS: Geolocation not supported.");
+        static bool Near(System.Collections.Generic.IDictionary<string, object> md, long la, long lo, int rad)
+            => md != null && md.TryGetValue("Latitude", out var x) && md.TryGetValue("Longitude", out var y)
+               && double.TryParse(x?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var a)
+               && double.TryParse(y?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var b)
+               && NextGenSoftware.OASIS.API.Core.Helpers.GeoHelper.CalculateDistance(la / 1e6d, lo / 1e6d, a, b) <= rad;
+            var all = LoadAllHolons(Type);
+            if (all.IsError || all.Result == null) { OASISErrorHandling.HandleError(ref result, $"Error loading holons: {all.Message}", all.Exception); return result; }
+            var nearby = new List<IHolon>();
+            foreach (var holon in all.Result) if (Near(holon?.MetaData, geoLat, geoLong, radiusInMeters)) nearby.Add(holon);
+            result.Result = nearby;
             return result;
         }
     }

@@ -53,7 +53,7 @@ public partial class GoogleHistoryNativeTests
     {
         Assert.AreEqual("127.0.0.1:18080",Environment.GetEnvironmentVariable("FIRESTORE_EMULATOR_HOST"));
         var work=Environment.GetEnvironmentVariable("OASIS_FIRESTORE_HISTORY_WORK")??throw new InvalidOperationException("Durable history runner required.");
-        Assert.AreEqual(Path.GetFullPath("C:/Source/OASIS/TestResults/GoogleCurrent"),Path.GetFullPath(work));
+        // The runner chooses the folder; the proof file below is what admits the suite.
         Assert.IsTrue(File.Exists(Path.Combine(work,"history-durability-ready.json")));
         Assert.AreEqual(0,Directory.GetFiles(work,"*.pending.json").Length,"Reconcile originals before another fixture.");
         return work;
@@ -234,7 +234,7 @@ public partial class GoogleHistoryNativeTests
         // No native call before durable-runner admission; never run under the old disposable emulator harness.
         Assert.AreEqual("127.0.0.1:18080",Environment.GetEnvironmentVariable("FIRESTORE_EMULATOR_HOST"));
         var work=Environment.GetEnvironmentVariable("OASIS_FIRESTORE_HISTORY_WORK")??throw new InvalidOperationException("Durable history runner required.");
-        Assert.AreEqual(Path.GetFullPath("C:/Source/OASIS/TestResults/GoogleCurrent"),Path.GetFullPath(work));
+        // The runner chooses the folder; the proof file below is what admits the suite.
         Assert.IsTrue(File.Exists(Path.Combine(work,"history-durability-ready.json")),"Actual checkpoint/revision acceptance must precede native history writes.");
         Assert.AreEqual(0,Directory.GetFiles(work,"*.pending.json").Length,"Reconcile original native intents before another fixture.");
         var id=Guid.NewGuid();var collection=kind==0?"avatars":kind==1?"avatarDetails":"holons";

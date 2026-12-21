@@ -31,7 +31,7 @@ public sealed class SelfProtocolRegistryQuerySource : KeyValueStorageProviderBas
     public const string BlockNumber = "0x4e66733";
     public const string BlockHash = "0xe8e3a373b127a614a3df09c20e23085c2881804d05aea7f3122039f08f7586ec";
     public const string Hub = "0xe57f4773bd9c9d8b6cd70431117d353298b9f5bf";
-    private const string Source = "self-protocol/celo/registry-root/" + BlockHash;
+    internal const string Source = "self-protocol/celo/registry-root/" + BlockHash;
     private readonly RegistryBackend backend;
     private readonly BoundedPublicKeyValueQuery query;
 
@@ -82,10 +82,48 @@ public sealed class SelfProtocolRegistryQuerySource : KeyValueStorageProviderBas
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
+    internal static readonly Uri Endpoint = new("https://forno.celo.org");
+    private static readonly ReviewedEvmReadClient.Block At = new(BlockNumber, BlockHash);
+
+    internal static async Task<NativeRecord> ReadNativeRegistryAsync(ReviewedEvmReadClient client, int attestation, CancellationToken token)
+    {
+        await client.VerifyChainAsync(Endpoint, "0xa4ec", GenesisHash, token);
+        await client.VerifyCanonicalBlockAsync(Endpoint, At, token);
+        var hubCode = await client.ReadDeployedCodeAsync(Endpoint, Hub, At, token);
+        var key = attestation.ToString(CultureInfo.InvariantCulture);
+        // ABI bytes32 is the right-aligned attestation integer, matching
+        // the existing proof verifier and the documented hub contract.
+        var addressWord = await client.ReadAbiWordAsync(Endpoint, Hub,
+            "0x7ef50298" + attestation.ToString("x64", CultureInfo.InvariantCulture), At, token);
+        if (addressWord.AsSpan(2, 24).ContainsAnyExcept('0') || !addressWord.AsSpan(26).ContainsAnyExcept('0'))
+            throw new InvalidDataException("The hub must resolve a nonzero canonical registry address.");
+        var registry = "0x" + addressWord[26..];
+        var registryCode = await client.ReadDeployedCodeAsync(Endpoint, registry, At, token);
+        var root = await client.ReadAbiWordAsync(Endpoint, registry, "0x4bf4dc7a", At, token);
+        var rootValue = new BigInteger(Convert.FromHexString(root[2..]), isUnsigned: true, isBigEndian: true);
+        var fields = new Dictionary<string, object>
+        {
+            ["name"] = "Self registry " + key + " at " + BlockNumber,
+            ["SelfProtocolAttestationId"] = key,
+            ["SelfProtocolChainId"] = "42220",
+            ["SelfProtocolGenesisHash"] = GenesisHash,
+            ["SelfProtocolBlockNumber"] = BlockNumber,
+            ["SelfProtocolBlockHash"] = BlockHash,
+            ["SelfProtocolHub"] = Hub,
+            ["SelfProtocolRegistry"] = registry,
+            ["SelfProtocolRootHex"] = root,
+            ["SelfProtocolRootDecimal"] = rootValue.ToString(CultureInfo.InvariantCulture),
+            ["SelfProtocolHubCodeSha256"] = CodeHash(hubCode),
+            ["SelfProtocolRegistryCodeSha256"] = CodeHash(registryCode)
+        };
+        return new NativeRecord(Source, key, fields);
+    }
+
+    private static string CodeHash(string code) =>
+        Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(code[2..])));
+
     private sealed class RegistryBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://forno.celo.org");
-        private static readonly ReviewedEvmReadClient.Block At = new(BlockNumber, BlockHash);
         private readonly Guid owner;
         private readonly Dictionary<Guid, int> attestations;
         private readonly ReviewedEvmReadClient client;
@@ -108,46 +146,16 @@ public sealed class SelfProtocolRegistryQuerySource : KeyValueStorageProviderBas
         {
             if (!attestations.TryGetValue(id, out var attestation))
                 throw new InvalidDataException("The ID is outside the configured Self registry catalogue.");
-            await client.VerifyChainAsync(Endpoint, "0xa4ec", GenesisHash, token);
-            await client.VerifyCanonicalBlockAsync(Endpoint, At, token);
-            var hubCode = await client.ReadDeployedCodeAsync(Endpoint, Hub, At, token);
-            var key = attestation.ToString(CultureInfo.InvariantCulture);
-            // ABI bytes32 is the right-aligned attestation integer, matching
-            // the existing proof verifier and the documented hub contract.
-            var addressWord = await client.ReadAbiWordAsync(Endpoint, Hub,
-                "0x7ef50298" + attestation.ToString("x64", CultureInfo.InvariantCulture), At, token);
-            if (addressWord.AsSpan(2, 24).ContainsAnyExcept('0') || !addressWord.AsSpan(26).ContainsAnyExcept('0'))
-                throw new InvalidDataException("The hub must resolve a nonzero canonical registry address.");
-            var registry = "0x" + addressWord[26..];
-            var registryCode = await client.ReadDeployedCodeAsync(Endpoint, registry, At, token);
-            var root = await client.ReadAbiWordAsync(Endpoint, registry, "0x4bf4dc7a", At, token);
-            var rootValue = new BigInteger(Convert.FromHexString(root[2..]), isUnsigned: true, isBigEndian: true);
-            var fields = new Dictionary<string, object>
-            {
-                ["name"] = "Self registry " + key + " at " + BlockNumber,
-                ["SelfProtocolAttestationId"] = key,
-                ["SelfProtocolChainId"] = "42220",
-                ["SelfProtocolGenesisHash"] = GenesisHash,
-                ["SelfProtocolBlockNumber"] = BlockNumber,
-                ["SelfProtocolBlockHash"] = BlockHash,
-                ["SelfProtocolHub"] = Hub,
-                ["SelfProtocolRegistry"] = registry,
-                ["SelfProtocolRootHex"] = root,
-                ["SelfProtocolRootDecimal"] = rootValue.ToString(CultureInfo.InvariantCulture),
-                ["SelfProtocolHubCodeSha256"] = CodeHash(hubCode),
-                ["SelfProtocolRegistryCodeSha256"] = CodeHash(registryCode)
-            };
+            var record = await ReadNativeRegistryAsync(client, attestation, token);
+            var key = record.NativeKey;
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.SelfProtocolOASIS,
-                new NativeRecord(Source, key, fields), NativeDataMapping.ForSource(Source));
+                record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var row = mapped.Result;
             row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[PType.SelfProtocolOASIS] = key;
             return StoredRecordJson.Serialize<IHolon>(row);
         }
-
-        private static string CodeHash(string code) =>
-            Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(code[2..])));
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();
         public Task<string> GetAsync(string key, CancellationToken cancellationToken = default) =>

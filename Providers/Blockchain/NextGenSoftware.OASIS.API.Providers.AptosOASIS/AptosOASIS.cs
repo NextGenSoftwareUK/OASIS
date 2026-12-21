@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
         private readonly string _contractAddress;
         private readonly AptosClient _aptosClient;
         private readonly Ed25519Account _account;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         private WalletManager _walletManager;
 

@@ -54,20 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SignProtocolOASIS
         public override OASISResult<bool> ActivateProvider() => ActivateProviderAsync().GetAwaiter().GetResult();
 
         // ── IOASISNETProvider ─────────────────────────────────────────────────
-        // Attestations carry no location, so proximity queries have no data source.
+        // GetAvatarsNearMe / GetHolonsNearMe come from KeyValueStorageProviderBase (Latitude/Longitude metadata on stored records).
 
-        public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long lat, long lon, int radius)
-        {
-            var result = new OASISResult<IEnumerable<IAvatar>>();
-            OASISErrorHandling.HandleError(ref result, "SignProtocolOASIS does not support proximity queries: attestations carry no location.");
-            return result;
-        }
-
-        public OASISResult<IEnumerable<IHolon>> GetHolonsNearMe(long lat, long lon, int radius, HolonType holonType = HolonType.All)
-        {
-            var result = new OASISResult<IEnumerable<IHolon>>();
-            OASISErrorHandling.HandleError(ref result, "SignProtocolOASIS does not support proximity queries: attestations carry no location.");
-            return result;
-        }
     }
 }

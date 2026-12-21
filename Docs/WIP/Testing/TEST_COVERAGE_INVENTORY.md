@@ -8,7 +8,7 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 207/309 |
+| Unit test project | 216/309 |
 | Integration test project | 188/309 |
 | Test harness project | 194/309 |
 | All three | 174/309 |
@@ -27,13 +27,13 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Providers/Blockchain | 64 | 45/64 | 46/64 | 49/64 |
 | Providers/Network | 49 | 31/49 | 27/49 | 27/49 |
 | Providers/Cloud | 18 | 17/18 | 16/18 | 17/18 |
-| OASIS Architecture | 14 | 9/14 | 5/14 | 6/14 |
+| OASIS Architecture | 14 | 11/14 | 5/14 | 6/14 |
 | Providers/Other | 13 | 9/13 | 9/13 | 11/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 5/10 | 5/10 | 3/10 |
 | STAR ODK | 8 | 4/8 | 2/8 | 2/8 |
 | External Libs | 7 | 1/7 | 0/7 | 0/7 |
-| Providers/Identity | 7 | 4/7 | 0/7 | 0/7 |
+| Providers/Identity | 7 | 7/7 | 0/7 | 0/7 |
 | OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 1/4 | 0/4 | 0/4 |
@@ -42,10 +42,10 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
 | Tools | 3 | 1/3 | 0/3 | 0/3 |
 | Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
-| WEB10 | 2 | 0/2 | 0/2 | 0/2 |
-| WEB7 | 2 | 0/2 | 0/2 | 0/2 |
-| WEB8 | 2 | 0/2 | 0/2 | 0/2 |
-| WEB9 | 2 | 0/2 | 0/2 | 0/2 |
+| WEB10 | 2 | 1/2 | 0/2 | 0/2 |
+| WEB7 | 2 | 1/2 | 0/2 | 0/2 |
+| WEB8 | 2 | 1/2 | 0/2 | 0/2 |
+| WEB9 | 2 | 1/2 | 0/2 | 0/2 |
 | Docs | 1 | 0/1 | 0/1 | 0/1 |
 | HoloNET-ORM | 1 | 0/1 | 0/1 | 0/1 |
 | UnityPackages | 1 | 0/1 | 0/1 | 0/1 |
@@ -78,9 +78,9 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.Edge.NearbySync | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync` | 17 | - | - |
 | NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | - | - | - |
 | NextGenSoftware.OASIS.Edge.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime` | 66 | - | - |
-| NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | - | - | - |
+| NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | yes | - | - |
 | NextGenSoftware.OASIS.OASISBootLoader | `OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader` | 14 | 10 | yes |
-| NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | - | - | - |
+| NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | yes | - | - |
 | OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | - | - | - |
 | OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | - | - | - |
 | NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | - | - | - |
@@ -176,13 +176,13 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.API.Providers.SupabaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS` | 19 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.TursoOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS` | 5 | 24 | yes |
 | NextGenSoftware.OASIS.API.Providers.UpstashOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS` | 29 | 7 | yes |
-| NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS` | - | - | - |
+| NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS` | yes | - | - |
 | NextGenSoftware.OASIS.API.Providers.HolonymOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.HolonymOASIS` | 10 | - | - |
 | NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS` | 6 | - | - |
-| NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS` | - | - | - |
+| NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS` | yes | - | - |
 | NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.ProofOfHumanityOASIS` | 3 | - | - |
 | NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.SelfProtocolOASIS` | 12 | - | - |
-| NextGenSoftware.OASIS.API.Providers.zkPassOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS` | - | - | - |
+| NextGenSoftware.OASIS.API.Providers.zkPassOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS` | yes | - | - |
 | NextGenSoftware.OASIS.API.Providers.DecentralandOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.DecentralandOASIS` | - | - | - |
 | NextGenSoftware.OASIS.API.Providers.GOMapOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.GOMapOASIS` | 79 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS | `Providers/Maps/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS` | - | 1 | - |
@@ -345,7 +345,6 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
 | NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | - |
-| NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 0 | - |
 | NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
@@ -353,15 +352,15 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.HyperDrive.Migration | `Tools/NextGenSoftware.OASIS.HyperDrive.Migration` | 5 | - | - |
 | OasisDnaTrim | `Tools/OasisDnaTrim` | - | - | - |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
-| NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | - | - | - |
+| NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | yes | - | - |
 | NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | - | - |
 | NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | - | - | - |
 | NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 20 | - | - |
 | NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 151 | - | - |
 | NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | - | 35 | - |
-| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | - | - | - |
+| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | yes | - | - |
 | NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | - | - | - |
-| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | - | - | - |
+| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | yes | - | - |
 | NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | - | - |
-| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | - | - | - |
+| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | yes | - | - |
 | NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | - | - |

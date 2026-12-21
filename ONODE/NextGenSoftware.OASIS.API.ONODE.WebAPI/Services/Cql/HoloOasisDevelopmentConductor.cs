@@ -11,6 +11,7 @@ using NextGenSoftware.Holochain.HoloNET.Client;
 using NextGenSoftware.Holochain.HoloNET.Client.Data.Admin.Requests.Objects;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using CanonicalHoloOasis = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
@@ -35,10 +36,18 @@ internal sealed class HoloOasisDevelopmentConductor
     private static readonly TimeSpan PersistedCellReadinessBudget = TimeSpan.FromSeconds(480);
 
     private const string StateDirectory = "/data/COSMIC/HoloOasisCql";
+    /// <summary>
+    /// The conductor's data root. It is thrown away and created empty at every start: re-opening a kept one made Holochain's
+    /// SQLite workers re-read the saved, encrypted databases for about three minutes (dev, 13 December 2026), while an empty
+    /// one is ready in about 20 seconds. ProvisionAsync re-creates the three teaching records, so nothing of value is lost.
+    /// </summary>
+    internal const string ConductorDataDirectory = StateDirectory + "/state";
+    // The data root used before ConductorDataDirectory; removed once when found.
+    private static readonly string[] RetiredDataDirectories = [StateDirectory + "/databases", StateDirectory + "/ks"];
     private const string AdminEndpoint = "ws://127.0.0.1:65464";
     private const string ConductorConfiguration = """
         tracing_override: "warn,holochain::conductor::conductor=info"
-        data_root_path: /data/COSMIC/HoloOasisCql
+        data_root_path: /data/COSMIC/HoloOasisCql/state
         keystore:
           type: lair_server_in_proc
         admin_interfaces:
@@ -56,7 +65,16 @@ internal sealed class HoloOasisDevelopmentConductor
     private FileStream _stateLease;
     private readonly bool _useBootLoader;
 
-    private HoloOasisDevelopmentConductor(bool useBootLoader) => _useBootLoader = useBootLoader;
+    private readonly int _memoryLimitMb;
+
+    /// <summary>CQL_HOLOOASIS_LOCAL_DEMO__MemoryLimitMb. WEB4 and everything beside it share one container's memory, so the conductor may not use all of it.</summary>
+    internal const int DefaultMemoryLimitMb = 1500;     // CI image test 47965512469: 1,200 was too low once a visitor had used every feature (the conductor was stopped mid-run)
+
+    private HoloOasisDevelopmentConductor(bool useBootLoader, int memoryLimitMb)
+    {
+        _useBootLoader = useBootLoader;
+        _memoryLimitMb = memoryLimitMb;
+    }
 
     public static HoloOasisDevelopmentConductor CreateIfEnabled(IConfiguration configuration)
     {
@@ -73,10 +91,55 @@ internal sealed class HoloOasisDevelopmentConductor
         var useBootLoader = configuration.GetValue<bool>("CQL_HOLOOASIS_LOCAL_DEMO:UseBootLoader");
         if (useBootLoader)
             ValidateBootLoaderConfiguration(configuration);
-        return new HoloOasisDevelopmentConductor(useBootLoader);
+        return new HoloOasisDevelopmentConductor(useBootLoader, configuration.GetValue("CQL_HOLOOASIS_LOCAL_DEMO:MemoryLimitMb", DefaultMemoryLimitMb));
     }
 
     public bool UsesBootLoader => _useBootLoader;
+
+    /// <summary>The conductor of this process, once it has been started.</summary>
+    public static HoloOasisDevelopmentConductor Current { get; private set; }
+
+    private readonly SemaphoreSlim _sandboxReading = new(1, 1);
+    private (string Instance, CanonicalHoloOasis Provider, HoloNETClientAppAgent App) _sandboxReader;
+
+    /// <summary>Reads a holon the HoloNET sandbox saved, with the same HoloOASIS provider WEB4 uses for its own data, on the sandbox's app.
+    /// One connection is kept for each time the sandbox installs its app, because each new one leaves the conductor listening on one more port.</summary>
+    public async Task<OASISResult<IHolon>> ReadSandboxHolonAsync(string appId, string instance, Guid id)
+    {
+        if (!appId.StartsWith("sbx-", StringComparison.Ordinal))
+            throw new ArgumentException("Only the HoloNET sandbox's own apps can be read here.", nameof(appId));
+        await _sandboxReading.WaitAsync();
+        try
+        {
+            if (_sandboxReader.Instance != instance || _sandboxReader.App?.State != System.Net.WebSockets.WebSocketState.Open)
+            {
+                await CloseSandboxReaderAsync();
+                var connected = await _admin.InstallEnableSignAttachAndConnectToHappAsync(appId,
+                    Path.Combine(AppContext.BaseDirectory, "OASIS_hAPP", "oasis.happ"), "oasis", CapGrantAccessType.Assigned,
+                    uninstallhAppIfAlreadyInstalled: false, log: false);
+                if (connected is not { IsError: false, IsAppConnected: true } || connected.HoloNETClientAppAgent is not HoloNETClientAppAgent app)
+                    throw new InvalidOperationException("WEB4 could not connect to the sandbox's app: " + connected?.Message);
+                var provider = new CanonicalHoloOasis(null, app, useHoloNetwork: false);
+                _sandboxReader = (instance, provider, app);
+                var activated = await provider.ActivateProviderAsync();
+                if (activated.IsError || !activated.Result)
+                    throw new InvalidOperationException("WEB4's HoloOASIS provider did not start on the sandbox's app: " + activated.Message);
+            }
+            return await _sandboxReader.Provider.LoadHolonAsync(id, loadChildren: false, recursive: false);
+        }
+        finally { _sandboxReading.Release(); }
+    }
+
+    private async Task CloseSandboxReaderAsync()
+    {
+        var app = _sandboxReader.App;
+        _sandboxReader = default;
+        if (app != null)
+            await app.DisconnectAsync();
+    }
+
+    /// <summary>The admin connection closes when the conductor's process ends.</summary>
+    public bool IsAlive => _admin?.State == System.Net.WebSockets.WebSocketState.Open;
 
     public async Task StartAndProvisionAsync(IConfiguration configuration, CancellationToken cancellationToken)
     {
@@ -106,6 +169,11 @@ internal sealed class HoloOasisDevelopmentConductor
             FileAccess.ReadWrite, FileShare.None);
         try
         {
+            // Under the lease, before the conductor runs: nothing else can have these folders open.
+            foreach (var retired in RetiredDataDirectories)
+                RemoveTeachingDirectory(retired);
+            RemoveTeachingDirectory(ConductorDataDirectory);
+            Directory.CreateDirectory(ConductorDataDirectory);
             var configPath = Path.Combine(StateDirectory, "conductor-config.yaml");
             await IoFile.WriteAllTextAsync(configPath, ConductorConfiguration, cancellationToken);
             _admin = new TeachingAdmin(new HoloNETDNA
@@ -127,11 +195,64 @@ internal sealed class HoloOasisDevelopmentConductor
             cancellationToken.ThrowIfCancellationRequested();
             if (connection == null || connection.IsError || !connection.IsConnected)
                 throw new InvalidOperationException("The local HoloOASIS teaching conductor did not accept its admin connection.");
+            StopConductorBeforeWeb4WhenMemoryRunsOut();
+            _ = LimitMemoryAsync(_admin);
+            await RemoveSandboxAppsAsync();
+            Current = this;
         }
         catch
         {
             await StopAsync();
             throw;
+        }
+    }
+
+    // If the container runs out of memory, Linux kills the process with the highest score. A process may always raise its child's.
+    private static void StopConductorBeforeWeb4WhenMemoryRunsOut()
+    {
+        foreach (var process in System.Diagnostics.Process.GetProcessesByName("holochain"))
+            using (process)
+                try { IoFile.WriteAllText($"/proc/{process.Id}/oom_score_adj", "1000"); }
+                catch (IOException error) { Console.WriteLine($"[HoloOASIS startup] could not set the conductor's memory priority: {error.Message}"); }
+    }
+
+    // A container gives its processes no limit of their own. A conductor over the limit is stopped here, and the next use starts a fresh one.
+    private async Task LimitMemoryAsync(TeachingAdmin admin)
+    {
+        while (ReferenceEquals(_admin, admin) && admin.State == System.Net.WebSockets.WebSocketState.Open)
+        {
+            foreach (var process in System.Diagnostics.Process.GetProcessesByName("holochain"))
+                using (process)
+                    try
+                    {
+                        var used = AnonymousMemoryMb(await IoFile.ReadAllTextAsync($"/proc/{process.Id}/status"));
+                        if (used <= _memoryLimitMb) continue;
+                        Console.WriteLine($"[HoloOASIS] the conductor uses {used} MB, over its limit of {_memoryLimitMb} MB, so it is stopped.");
+                        process.Kill();
+                    }
+                    catch (Exception error) when (error is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { /* It has already exited. */ }
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+    }
+
+    /// <summary>The memory Linux cannot take back, from /proc/[pid]/status. Not the file cache.</summary>
+    internal static long AnonymousMemoryMb(string status)
+    {
+        var line = status.Split('\n').FirstOrDefault(value => value.StartsWith("RssAnon:", StringComparison.Ordinal));
+        return line == null ? 0 : long.Parse(new string(line.Where(char.IsAsciiDigit).ToArray())) / 1024;
+    }
+
+    // The HoloNET sandbox removes its own apps when it stops. This removes what a crash left, also when the sandbox has since been turned off.
+    private async Task RemoveSandboxAppsAsync()
+    {
+        var apps = await _admin.ListAppsAsync(AppStatusFilter.All);
+        if (apps.IsError)
+            throw new InvalidOperationException($"The conductor could not list installed apps. {apps.Message}");
+        foreach (var id in apps.Apps.Select(app => app.installed_app_id).Where(id => id.StartsWith("sbx-", StringComparison.Ordinal)).ToArray())
+        {
+            var removed = await _admin.UninstallAppAsync(id);
+            if (removed.IsError)
+                Console.WriteLine($"[HoloOASIS startup] could not remove the sandbox app {id}: {removed.Message}");
         }
     }
 
@@ -248,11 +369,29 @@ internal sealed class HoloOasisDevelopmentConductor
         }
     }
 
+    /// <summary>
+    /// Deletes one of the teaching conductor's own folders. Only the exact folders named in this class are accepted, and never
+    /// through a link, so no other /data path (the user conductor, avatars' data) can be removed by a wrong value.
+    /// </summary>
+    internal static void RemoveTeachingDirectory(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (full != ConductorDataDirectory && !RetiredDataDirectories.Contains(full))
+            throw new InvalidOperationException($"Refusing to delete {full}: it is not a HoloOASIS teaching conductor folder.");
+        var folder = new DirectoryInfo(full);
+        if (!folder.Exists)
+            return;
+        if (folder.LinkTarget != null || new DirectoryInfo(StateDirectory).LinkTarget != null)
+            throw new InvalidOperationException($"Refusing to delete {full}: it is reached through a link.");
+        folder.Delete(recursive: true);
+    }
+
     public async Task StopAsync()
     {
         var admin = Interlocked.Exchange(ref _admin, null);
         try
         {
+            await CloseSandboxReaderAsync();
             if (admin != null)
                 await admin.DisconnectAsync();
         }

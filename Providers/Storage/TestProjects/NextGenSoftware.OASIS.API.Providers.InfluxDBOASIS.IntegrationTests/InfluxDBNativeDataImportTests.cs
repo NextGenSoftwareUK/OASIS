@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.IntegrationTests;
 
@@ -58,6 +59,26 @@ public class InfluxDBNativeDataImportTests
                 Assert.AreEqual("hi, \"there\"", records[0].Fields["note"]);
                 Assert.AreEqual("a", records[0].Fields["device"]);
             }
+
+            // Virtual mappings: Flux filters in place and points keep their import identity.
+            var all = (await reader.ReadNativeRecordsAsync("readings", null!, 10, Connection())).Result.Records;
+            async Task<string[]> Keys(string column, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await reader.QueryNativePredicateRecordsAsync("readings", new[] { new NativeRecordFilter(column, comparison, value) },
+                    new[] { "value" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            string[] At(params int[] positions) => positions.Select(position => all[position].NativeKey).ToArray();
+            CollectionAssert.AreEqual(At(1), await Keys("device", CosmicQueryComparisonOperator.Equal, "b"));
+            CollectionAssert.AreEqual(At(0, 2, 3), await Keys("device", CosmicQueryComparisonOperator.NotEqual, "b"));
+            CollectionAssert.AreEqual(At(2, 3), await Keys("value", CosmicQueryComparisonOperator.GreaterThan, 3));
+            CollectionAssert.AreEqual(At(0), await Keys("count", CosmicQueryComparisonOperator.Equal, 3));
+            CollectionAssert.AreEqual(At(0), await Keys("ok", CosmicQueryComparisonOperator.Equal, true));
+            CollectionAssert.AreEqual(At(1, 2, 3), await Keys("ok", CosmicQueryComparisonOperator.NotEqual, true));
+            CollectionAssert.AreEqual(At(0), await Keys("note", CosmicQueryComparisonOperator.Equal, "hi, \"there\""));
+            Assert.AreEqual(0, (await Keys("value", CosmicQueryComparisonOperator.Equal, "1.5")).Length);
+            Assert.AreEqual(1, (await Keys("value", CosmicQueryComparisonOperator.GreaterThan, 0, 1)).Length);
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).ErrorCode);
             var wrong = await reader.ListNativeDataSourcesAsync(Connection("not-the-token-123"));

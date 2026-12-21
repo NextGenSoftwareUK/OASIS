@@ -45,12 +45,12 @@ def stop_owned(owned,state):
     if ready.is_file() and port_open(json.loads(ready.read_text())['port']):raise RuntimeError('Owned listener remains.')
     return True
 
-def run(lifecycle_only=False,core_only=False,deletion_only=False):
+def run(lifecycle_only=False,core_only=False,deletion_only=False,native_data_only=False):
     global PHASE
     if sum((lifecycle_only,core_only,deletion_only))>1:raise ValueError('Select one explicit native scope.')
     owned,output,owner=scope()
     if owned.exists() or owned.is_symlink() or output.exists():raise ValueError('Fresh owned fixture required.')
-    owned.mkdir();(owned/'sdk-temp').mkdir();state={'owner':owner};(owned/'owner.json').write_text(json.dumps(state))
+    owned.mkdir();(owned/'sdk-temp').mkdir();state={'owner':owner,'nativeDataOnly':native_data_only};(owned/'owner.json').write_text(json.dumps(state))
     env=dict(os.environ,TMPDIR=str(owned/'sdk-temp'),TMP=str(owned/'sdk-temp'),TEMP=str(owned/'sdk-temp'),OASIS_D1_OWNED=str(owned),OASIS_D1_CI_FIXTURE=str(owned),npm_config_cache=str(owned/'npm-cache'),DOTNET_CLI_HOME=str(owned/'dotnet-home'),NUGET_PACKAGES=str(owned/'nuget'),NUGET_HTTP_CACHE_PATH=str(owned/'nuget-http'),DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_SKIP_FIRST_TIME_EXPERIENCE='1',DOTNET_GENERATE_ASPNET_CERTIFICATE='false')
     PHASE='official-package'
     (owned/'package.json').write_text(json.dumps({'private':True,'type':'module','dependencies':{'miniflare':VERSION}}))
@@ -96,13 +96,24 @@ def run(lifecycle_only=False,core_only=False,deletion_only=False):
             return 0
         PHASE='native-tests'
         project=ROOT/'Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS.IntegrationTests.csproj'
-        result=cmd(['dotnet','test',str(project),'-c','Release','--filter',('FullyQualifiedName~D1DeletionCompatibilityTests' if deletion_only else ('FullyQualifiedName~OfficialCloudflareD1Storage' if core_only else 'FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests')),'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
+        native_filter = ('FullyQualifiedName~NativeImportAndVirtualMappingReadApplicationTable' if native_data_only else
+                         'FullyQualifiedName~D1DeletionCompatibilityTests' if deletion_only else
+                         'FullyQualifiedName~OfficialCloudflareD1Storage' if core_only else
+                         'FullyQualifiedName~CloudflareD1NativeCoreStorageConformanceTests')
+        result=cmd(['dotnet','test',str(project),'--logger','console;verbosity=detailed','-c','Release','--filter',native_filter,'-m:2','-nr:false','-p:UseSharedCompilation=false','--results-directory',str(owned/'test-results'),'--logger','console;verbosity=normal'],env=env,timeout=600)
         for line in (result.stdout+'\n'+result.stderr).splitlines():
-            if re.search(r'D1_NATIVE_OUTCOME:|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line[:1200],flush=True)
+            if re.search(r'D1_NATIVE_OUTCOME:|HYPERDRIVE_|error [A-Z]+[0-9]+|Test Run |Total tests:|Passed:|Failed:|Skipped:',line) and not re.search(r'password|credential|authorization|refresh.?token',line,re.I):print(line[:1200],flush=True)
         if result.returncode:
             details=[line for line in (result.stdout+'\n'+result.stderr).splitlines() if re.search(r'Error Message|Assert|Exception|D1|JSON|Error:',line)]
             (owned/'test-failure.json').write_text(json.dumps({'isolatedFixture':True,'details':details[-45:]},indent=2))
             return result.returncode
+        if native_data_only:
+            acceptance = json.loads((owned/'native-data.json').read_text())
+            if acceptance != {'passed': 1, 'sourceTableRemoved': True}:
+                raise RuntimeError('The native import and virtual mapping acceptance receipt was incomplete.')
+            (owned/'independent.json').write_text(json.dumps({**acceptance, 'source': check(['git','-C',str(ROOT),'rev-parse','HEAD']),
+                'transport': 'official-local-explorer-raw', 'officialPackage': 'miniflare', 'version': VERSION, 'hosted': False}, indent=2))
+            return 0
         if deletion_only:
             for mode in ('async','sync'):
                 report=json.loads((owned/('deletion-'+mode+'.json')).read_text())
@@ -117,6 +128,11 @@ def run(lifecycle_only=False,core_only=False,deletion_only=False):
         if not core_only and not json.loads((owned/'legacy-preservation.json').read_text()).get('preservedAndRejected'):raise RuntimeError('Legacy data-preservation check failed.')
         if not any(p.suffix=='.sqlite' for p in (owned/'native-d1').rglob('*')):raise RuntimeError('Official persistent D1 database is absent.')
         (owned/'independent.json').write_text(json.dumps({'source':check(['git','-C',str(ROOT),'rev-parse','HEAD']),'officialPackage':'miniflare','version':VERSION,'npmIntegrity':locked['integrity'],'packageLockSha256':hashlib.sha256(lock).hexdigest(),'done':52,'total':52,'providerKeyModes':2,'retainedLegacyGuard':{'run':46240324621,'source':'c71d6ed0b81e249e792e2182e6e0e39c76f0b171','casePassed':True} if core_only else None,'hosted':False,'transport':'official-local-explorer-raw','scope':'Official Miniflare/workerd local D1, not hosted API/IAM/replication/durability or legacy migration acceptance.'},indent=2))
+        PHASE='native-cql'
+        result=cmd(['dotnet','test',str(project),'-c','Release','--filter','FullyQualifiedName~CloudflareD1NativeCqlTests','-m:2','-nr:false','-p:UseSharedCompilation=false','--logger','console;verbosity=normal'],env=env,timeout=600)
+        if result.returncode or not re.search(r'Total tests:\s+1\b',result.stdout) or not re.search(r'Passed:\s+1\b',result.stdout):
+            print(result.stdout[-3000:]);raise RuntimeError('Native CQL did not pass.')
+        print('NATIVE_CQL_PASSED')
         return 0
     finally:
         stop_owned(owned,state)
@@ -156,7 +172,7 @@ def cleanup():
     (output/'cleanup.json').write_text(json.dumps({'ownedOfficialServerStopped':stopped,'ownedFixtureAndCachesAbsent':True,'ownedIgnoredBuildOutputsCleaned':True,'localLaptopRuntimeCreated':False},indent=2))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--lifecycle-only',action='store_true');parser.add_argument('--core-only',action='store_true');parser.add_argument('--deletion-only',action='store_true');args=parser.parse_args()
-    try:sys.exit(cleanup() if args.cleanup else run(args.lifecycle_only,args.core_only,args.deletion_only))
+    parser=argparse.ArgumentParser();parser.add_argument('--cleanup',action='store_true');parser.add_argument('--lifecycle-only',action='store_true');parser.add_argument('--core-only',action='store_true');parser.add_argument('--deletion-only',action='store_true');parser.add_argument('--native-data-only',action='store_true');args=parser.parse_args()
+    try:sys.exit(cleanup() if args.cleanup else run(args.lifecycle_only,args.core_only,args.deletion_only,args.native_data_only))
     except Exception as error:
         print('D1_NATIVE_RUNNER_FAILURE:'+json.dumps({'phase':PHASE,'type':type(error).__name__,'message':str(error)[:400]}),file=sys.stderr);sys.exit(1)

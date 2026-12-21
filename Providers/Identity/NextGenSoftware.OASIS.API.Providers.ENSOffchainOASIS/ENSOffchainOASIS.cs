@@ -21,11 +21,14 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
     public class ENSOffchainOASIS : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly HttpClient _http;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
-        public ENSOffchainOASIS()
+        public ENSOffchainOASIS() : this(new Uri("https://api.web3.bio/")) { }
+
+        /// <summary>Resolves names against the given web3.bio-compatible API base address.</summary>
+        public ENSOffchainOASIS(Uri baseAddress)
         {
-            _http = new HttpClient { BaseAddress = new Uri("https://api.web3.bio/") };
+            _http = new HttpClient { BaseAddress = baseAddress ?? throw new ArgumentNullException(nameof(baseAddress)) };
             _http.DefaultRequestHeaders.Add("User-Agent", "OASISAPI/1.0");
             ProviderName = "ENSOffchainOASIS";
             ProviderDescription = "ENS offchain name resolution and Web3 identity profile provider via web3.bio.";
@@ -79,7 +82,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
             try
             {
                 await GetAsync("ns/ens/vitalik.eth");
-                _isActivated = true;
+                _isActivated = true; IsProviderActivated = true;
                 r.Result = true;
                 r.Message = "ENSOffchainOASIS activated";
             }
@@ -89,7 +92,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS
 
         public override async Task<OASISResult<bool>> DeActivateProviderAsync()
         {
-            _isActivated = false;
+            _isActivated = false; IsProviderActivated = false;
             _http.Dispose();
             return new OASISResult<bool> { Result = true };
         }

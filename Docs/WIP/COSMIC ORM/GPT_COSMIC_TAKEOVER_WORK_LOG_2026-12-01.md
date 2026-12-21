@@ -113,6 +113,8 @@ Checklist parity is 168/168 (was 158/168 at the start of the takeover).
 - 2026-12-06 (Cosmo (Claude)): Alchemy, Cloudinary, Discord, Pinata, Self Protocol (identity workflow, now 13 jobs) and Tenderly (public-chain) written and passing locally; all keyless. Account-blocked providers grouped in ACTIONS-FOR-DAVID (COSMIC-NATIVE-CQL-ACCOUNTS-2026-12-06). Runs 47728665750, identity and Solana still queued/in progress at last check; count stays 128/240.
 - 2026-12-06 (Cosmo (Claude)): STOPPED for the PC restart (memory test). Everything is committed and pushed; no local build or temp worktree is running. State: native CQL CI-verified 128/240; 25 written and awaiting CI (identity-public-native-cql.yml 13 jobs, public-chain-native-cql.yml, qualify-cql-public-catalogues.yml run 47728810062 for Solana; public-chain run 47728665750 plus the newer one for e2880d50f9). Resume: check those runs once, fix reds, count greens in MASTER_ROADMAP row 3 and summary, PHASE2_PROVIDER_MATRIX header and this log; then Zcash, Synapse, Proof of Humanity, OpenVINO, Cloudflare D1, Arweave. No local builds until the Tech Lead says.
 - 2026-12-06 (Cosmo (Claude)): resumed after the PC restart. Identity run 47729714990 green on all 13 (Chainlink Functions, Sui zkLogin, zkPass, Livepeer, Reclaim, Safe, World ID, Push, Alchemy, Cloudinary, Discord, Pinata, Self Protocol); public-chain run 47728665750 green for LayerZero V2, Lens V2, zkSync SSO, ENS Offchain, ThreeFold, Stacks, Stargate, SignProtocol and Lit: native CQL CI-verified 150/240. Gitcoin hit a 429 from mainnet.base.org (failed jobs rerun). Solana workflow was blocked by two stale Moralis burn tests (burn became real on 5 December): updated, dispatched again.
+- 2026-12-06 (Cosmo (Claude)): Proof of Humanity native CQL written and passing locally (identity workflow, 14th job; not counted until CI). Pending CI: Proof of Humanity, Solana (run 47734875737), Gitcoin rerun (47728665750), Tenderly (public-chain). Remaining with a query source: Zcash (no indexer host recorded), Synapse (explorer down), OpenVINO and Cloudflare D1 (need an owned sandbox job in CI), Arweave and TRON, and the account-only group. The other uncounted providers need a query source written first; new provider code ships with unit tests.
+- 2026-12-06 (Cosmo (Claude)): OpenVINO already has qualify-openvino-query.yml (real owned model server + CQL case) whose last runs were cancelled: dispatched. Not counted until green.
 - 2026-12-06 (Cosmo (Claude)): Solana (run 47734875737) and Tenderly (47729845222) green: native CQL CI-verified 152/240. Gitcoin failed again on the official Base RPC's rate limit; its source now also accepts base.gateway.tenderly.co (chain and bytecode are still verified), with host unit tests; CI pins that host.
 
 
@@ -168,6 +170,7 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
   emulator rejects the provider's MERGE save. Remaining 89: A 41, B 12, C 26, D 10.
 
 - Neon (against PostgreSQL) and Druid added to `storage-native-cql.yml` (22 providers); not counted until green.
+
 - Decentraland native CQL passes locally against the live public catalyst and joins `identity-public-native-cql.yml`; not counted until CI is green. Local Docker was not running, so the 22 storage jobs rest on CI, whose queue is backed up.
 ## 2026-12-06 (later): correction and next group A batch - Cosmo (Claude)
 
@@ -186,6 +189,14 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Zcash: live three-then-two public block test through api.zecblock.com passes locally; added to `public-chain-native-cql.yml`. Synapse's API answers again but no recent RFQ transaction ids were found to pin.
 - Removed the keyed live test from the Pimlico unit project (the integration test covers it): 11/11 unit tests pass. Handover refreshed; Fhenix `endpoints` key documented.
 - Social run 47738772846 is green, so ActivityPub is verified: **152/240**.
+
+## 2026-12-06: group B result, duplicate runs, local engine runs and the master deletion - Cosmo (Claude)
+
+- Group B sources with unit and live tests: Pimlico, Biconomy, Farcaster, Zcash, Goldsky (public Delphi subgraph), Decentraland; ActivityPub is verified.
+- Group B blocked, by name: **GelatoNetwork** needs a reachable host (api.gelato.digital and relay.gelato.cloud do not resolve); **ReadyPlayerMe** needs a host (readyplayer.me does not resolve); **OrionProtocol** needs a host (trade.orionprotocol.io returns 521); **Synapse** needs three real RFQ transaction ids; **Arweave** needs a gateway that answers GitHub runners.
+- Cancelled 11 of my duplicate or superseded CI runs; while CI is backed up I push to Development only. Re-dispatching or merging my matrices would not reduce the job count and would lose their place in the queue.
+- My master commit 4d2178fba4 deleted 2,739 Docs files (`git add Docs` in a worktree holding only the edited files); the Tech Lead restored them in 52756e7083. Docs pushes now go through `Scripts/push_checked.py`, which refuses unnamed files and deletions (3 tests).
+- Local engine runs (throwaway labelled containers): Tigris passes; MinIO and AWSS3 failed because their tests left the SDK retry on (`MaxErrorRetry=0` required), fixed.
 
 ### 2026-12-06: Cloudflare D1 and Workers KV native CQL, S3 test fix (Cosmo (Claude))
 
@@ -258,15 +269,6 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
 - Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
   locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
   listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
-
-## 7 December 2026 - native CQL runs counted and repaired - Cosmo (Claude)
-
-- 177/240. Added Farcaster, Pimlico, Biconomy, Goldsky and Decentraland (run 47751001451) and Cloudflare Workers KV (run 47752244127).
-- Fixed, awaiting CI: AWSS3 on MinIO never set COSMIC_AWSS3_NATIVE_URL or made its bucket; D1 soft-deleted its fixtures so the
-  independent observation found records; the MinIO storage workflow passed without running MinIONativeCqlTests.
-- Nostr had CQL code but no test any workflow ran. Added NostrNativeCqlTests (three signed public notes, then two); passes
-  locally against wss://nos.lol/, not counted until the popular-providers job is green. Checked that the other providers
-  listed as waiting have a workflow that runs their CQL. Cancelled my superseded queued X10 run 47763136671.
 - Run 47744963427 failures: Arweave's public gateway returns HTTP 500 to runners; TRON and ENS off-chain got HTTP 429
   (ENS was already verified). Arweave now has ArweaveNativeCqlTests against the disposable arlocal gateway; builds,
   not yet run in CI.
@@ -276,6 +278,15 @@ Pinecone, MinIO, AWSS3, Dapr, Scuttlebutt, Marqo and Pinot. All nine build local
   unreachable without a recorded official source, 2 not storage providers. Basechain was wrongly listed as unreachable:
   it uses the Web3Core store, so the EVM job now runs its CQL (builds, not yet run). TRON's public source also admits the
   PublicNode SolidityNode (never sent a TronGrid key); 35/35 unit tests including the live one pass locally.
+
+## 7 December 2026 - stopped for the PC reboot - Cosmo (Claude)
+
+Resume here (start nothing until the Tech Lead messages):
+- 177/240. Nothing uncommitted; Development 7ecdc8d72c, master d57ebc03c2. No local processes or containers of mine.
+- Check one run each, then add green providers to NATIVE_CQL_VERIFIED.txt and the two headlines: awss3-minio, d1-native-storage,
+  minio-native-storage, popular-providers (Nostr, Arweave and others), evm (47776035597, Basechain), public-chain
+  (47776035538, TRON), storage-native-cql, Holo, Temporal, Zcash, x10 isolated (47766462613), sandbox tooling (47766462701).
+- Then Synapse (needs real RFQ transaction ids); XMTP storage overlaps Atlas.
 
 ## 7 December 2026 (evening) - queued runs counted - Cosmo (Claude)
 

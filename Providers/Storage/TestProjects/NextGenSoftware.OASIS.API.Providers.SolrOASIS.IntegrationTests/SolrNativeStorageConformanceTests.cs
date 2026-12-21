@@ -89,5 +89,10 @@ public sealed class SolrNativeStorageConformanceTests
         Assert.IsTrue(report.FixtureCleanupComplete);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode, report.Passed.Count);
         await AssertEmptyCores();
+
+        // HyperDrive end to end on this provider: replication, load balancing and failover against a SQLite peer.
+        var features = await HyperDriveFeatureConformance.RunAsync(provider, Core.Enums.ProviderType.SolrOASIS);
+        await File.WriteAllTextAsync(Path.Combine(directory, $"hyperdrive-features-{mode}.json"), JsonSerializer.Serialize(features));
+        Assert.IsTrue(features.Succeeded, $"{features.CurrentCase}: {features.FailureType} {features.FailureContract}; {features.Passed.Count} checks passed.");
     }
 }

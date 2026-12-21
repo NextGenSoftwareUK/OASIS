@@ -21,6 +21,16 @@ public partial class HolonRepository
     private ConcreteReadScope OpenConcreteReadScope(bool pointOnly=false,CancellationToken token=default,
         bool querySource=false,bool deferSourceProof=false)
         =>new ConcreteReadScope(this,pointOnly,token,querySource,deferSourceProof);
+    // A database that was never created holds no rows, so there is no concrete locator to prove
+    // and a window that selects nothing must not create the file.
+    private bool IsStoreUncreated()
+    {
+        var connection=(SqliteConnection)_dbContext.Database.GetDbConnection();
+        if(connection.State==ConnectionState.Open)return false;
+        var options=new SqliteConnectionStringBuilder(connection.ConnectionString);
+        return options.Mode!=SqliteOpenMode.Memory&&options.DataSource.Length>0&&options.DataSource!=":memory:"
+            &&!options.DataSource.StartsWith("file:",StringComparison.Ordinal)&&!File.Exists(options.DataSource);
+    }
     private string ConcreteSql(string sql)
         =>(concreteQuerySource??throw new InvalidOperationException("Native selected SQL requires its concrete source owner.")).WrapSelect(sql);
     private sealed class ConcreteReadScope:IDisposable
@@ -54,9 +64,9 @@ public partial class HolonRepository
                     enlisted=owner._dbContext.Database.UseTransaction(ownedTransaction);transaction=ownedTransaction;
                 }
                 else transaction=existing.GetDbTransaction() as SqliteTransaction
-                    ??throw new InvalidOperationException("Concrete reads require the actual SQLite enlisted owner.");
+                    ??throw new SqliteCqlConsistencyException("Concrete reads require the actual SQLite enlisted owner.");
                 if(!ReferenceEquals(transaction.Connection,connection)||transaction.IsolationLevel!=IsolationLevel.Serializable)
-                    throw new InvalidOperationException("Concrete proof and selected rows require one serializable native snapshot.");
+                    throw new SqliteCqlConsistencyException("Concrete proof and selected rows require one serializable native snapshot.");
                 if(!pointOnly&&!deferSourceProof)EnsureSource();
                 if(querySource){previousSource=owner.concreteQuerySource;owner.concreteQuerySource=this;installed=true;}
             }
@@ -74,7 +84,7 @@ public partial class HolonRepository
             // Authoritative metadata is read on this operation's same native
             // snapshot, so another process cannot create an invisible partition.
             using var schema=connection.CreateCommand();schema.Transaction=transaction;
-            schema.CommandText="SELECT count(*) FROM sqlite_master WHERE type='table' AND name='CosmicConcreteTypeCatalog'";
+            schema.CommandText="SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='CosmicConcreteTypeCatalog')";
             if(Convert.ToInt64(schema.ExecuteScalar())==0)
             {
                 // No catalogue cannot silently turn a protected locator into a

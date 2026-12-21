@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
         {
             _endpoint = endpoint;
             _raw = raw;
-            _http = new HttpClient();
+            _http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
             if (token != null) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudflareD1OASIS
             if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("A nonempty D1 value is required.", name);
         }
 
-        private async Task<List<Dictionary<string, JsonElement>>> QueryAsync(string sql, string[] parameters, CancellationToken ct)
+        internal async Task<List<Dictionary<string, JsonElement>>> QueryAsync(string sql, string[] parameters, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
             using var content = new StringContent(JsonSerializer.Serialize(new { sql, @params = parameters }), Encoding.UTF8, "application/json");

@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS;
 public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "res.cloudinary.com/demo/image/upload";
+    internal const string Source = "res.cloudinary.com/demo/image/upload";
     private static readonly Regex AssetPattern = new(@"\A[a-z0-9][a-z0-9_-]{0,79}\.jpg\z",
         RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private readonly ImageMetadataBackend backend;
@@ -52,7 +52,7 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
         return NativeRecordHolonMapper.StableHolonId(owner, PType.CloudinaryOASIS, Source, asset);
     }
 
-    private static bool IsCanonicalAsset(string asset) => asset is { Length: >= 5 and <= 84 } && AssetPattern.IsMatch(asset);
+    internal static bool IsCanonicalAsset(string asset) => asset is { Length: >= 5 and <= 84 } && AssetPattern.IsMatch(asset);
 
     private static ImageMetadataBackend CreateBackend(Guid owner, IEnumerable<string> assets, string probe, HttpMessageHandler? handler)
     {
@@ -61,14 +61,7 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
             catalogue.Distinct(StringComparer.Ordinal).Count() != catalogue.Length ||
             !catalogue.Contains(probe, StringComparer.Ordinal))
             throw new ArgumentException("A source owner, bounded Cloudinary asset catalogue and a catalogue probe are required.");
-        if (handler == null)
-        {
-            var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-            transport.UseCookies = false;
-            transport.UseProxy = false;
-            handler = transport;
-        }
-        return new ImageMetadataBackend(owner, catalogue, new HttpClient(handler));
+        return new ImageMetadataBackend(owner, catalogue, CreateClient(handler));
     }
 
     public PType QueryProviderType => PType.CloudinaryOASIS;
@@ -93,6 +86,65 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
         backend.Dispose();
     }
 
+    internal static HttpClient CreateClient(HttpMessageHandler? handler = null)
+    {
+        if (handler == null)
+        {
+            var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+            transport.UseCookies = false;
+            transport.UseProxy = NativeConnectionGuard.AllowPrivate;
+            handler = transport;
+        }
+        return new HttpClient(handler);
+    }
+
+    internal static async Task<NativeRecord?> ReadNativeImageAsync(HttpClient client, string asset, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://{Source}/fl_getinfo/{asset}");
+        request.Headers.Accept.ParseAdd("application/json");
+        request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        if (response.StatusCode != System.Net.HttpStatusCode.OK ||
+            response.Content.Headers.ContentType?.MediaType != "application/json")
+            throw new InvalidDataException("Unexpected Cloudinary metadata response.");
+        await response.Content.LoadIntoBufferAsync(8192, token);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token),
+            new JsonDocumentOptions { MaxDepth = 4 });
+        var record = document.RootElement;
+        RequireUniqueObject(record);
+        var input = record.GetProperty("input");
+        var output = record.GetProperty("output");
+        RequireUniqueObject(input);
+        RequireUniqueObject(output);
+        var width = input.GetProperty("width").GetInt32();
+        var height = input.GetProperty("height").GetInt32();
+        var bytes = input.GetProperty("bytes").GetInt64();
+        if (width <= 0 || height <= 0 || bytes <= 0 || output.GetProperty("format").GetString() != "jpg" ||
+            output.GetProperty("width").GetInt32() != width || output.GetProperty("height").GetInt32() != height ||
+            output.GetProperty("bytes").GetInt64() <= 0)
+            throw new InvalidDataException("Cloudinary metadata differs from the reviewed JPEG delivery shape.");
+        var observation = new NativeRecord(Source, asset, new Dictionary<string, object>
+        {
+            ["name"] = asset,
+            ["description"] = $"Cloudinary public image, {width} × {height} pixels",
+            ["CloudinaryAsset"] = asset,
+            ["CloudinaryOriginalWidth"] = width,
+            ["CloudinaryOriginalHeight"] = height,
+            ["CloudinaryOriginalBytes"] = bytes,
+            ["CloudinaryDeliveryFormat"] = "jpg"
+        });
+        return observation;
+    }
+
+    private static void RequireUniqueObject(JsonElement value)
+    {
+        var fields = new HashSet<string>(StringComparer.Ordinal);
+        if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(field => !fields.Add(field.Name)))
+            throw new InvalidDataException("Unexpected Cloudinary metadata object.");
+    }
+
     private sealed class ImageMetadataBackend(Guid owner, IEnumerable<string> catalogue, HttpClient client) : IKeyValueBackend, IDisposable
     {
         private readonly Dictionary<Guid, string> assets = catalogue.ToDictionary(asset => LogicalId(owner, asset));
@@ -101,41 +153,8 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
         {
             if (!assets.TryGetValue(id, out var asset))
                 throw new InvalidDataException("The selected ID is outside the Cloudinary demo catalogue.");
-            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://{Source}/fl_getinfo/{asset}");
-            request.Headers.Accept.ParseAdd("application/json");
-            request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
-            response.EnsureSuccessStatusCode();
-            if (response.StatusCode != System.Net.HttpStatusCode.OK ||
-                response.Content.Headers.ContentType?.MediaType != "application/json")
-                throw new InvalidDataException("Unexpected Cloudinary metadata response.");
-            await response.Content.LoadIntoBufferAsync(8192, token);
-            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token),
-                new JsonDocumentOptions { MaxDepth = 4 });
-            var record = document.RootElement;
-            RequireUniqueObject(record);
-            var input = record.GetProperty("input");
-            var output = record.GetProperty("output");
-            RequireUniqueObject(input);
-            RequireUniqueObject(output);
-            var width = input.GetProperty("width").GetInt32();
-            var height = input.GetProperty("height").GetInt32();
-            var bytes = input.GetProperty("bytes").GetInt64();
-            if (width <= 0 || height <= 0 || bytes <= 0 || output.GetProperty("format").GetString() != "jpg" ||
-                output.GetProperty("width").GetInt32() != width || output.GetProperty("height").GetInt32() != height ||
-                output.GetProperty("bytes").GetInt64() <= 0)
-                throw new InvalidDataException("Cloudinary metadata differs from the reviewed JPEG delivery shape.");
-            var observation = new NativeRecord(Source, asset, new Dictionary<string, object>
-            {
-                ["name"] = asset,
-                ["description"] = $"Cloudinary public image, {width} × {height} pixels",
-                ["CloudinaryAsset"] = asset,
-                ["CloudinaryOriginalWidth"] = width,
-                ["CloudinaryOriginalHeight"] = height,
-                ["CloudinaryOriginalBytes"] = bytes,
-                ["CloudinaryDeliveryFormat"] = "jpg"
-            });
+            var observation = await ReadNativeImageAsync(client, asset, token);
+            if (observation is null) return null;
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.CloudinaryOASIS, observation, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var holon = mapped.Result;
@@ -145,13 +164,6 @@ public sealed class CloudinaryPublicImageQuerySource : KeyValueStorageProviderBa
             holon.Children = Array.Empty<IHolon>();
             holon.ProviderUniqueStorageKey[PType.CloudinaryOASIS] = asset;
             return StoredRecordJson.Serialize<IHolon>(holon);
-        }
-
-        private static void RequireUniqueObject(JsonElement value)
-        {
-            var fields = new HashSet<string>(StringComparer.Ordinal);
-            if (value.ValueKind != JsonValueKind.Object || value.EnumerateObject().Any(field => !fields.Add(field.Name)))
-                throw new InvalidDataException("Unexpected Cloudinary metadata object.");
         }
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();

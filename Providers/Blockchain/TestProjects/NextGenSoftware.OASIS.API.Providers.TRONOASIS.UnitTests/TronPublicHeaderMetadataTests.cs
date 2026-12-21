@@ -212,13 +212,20 @@ public class TronPublicHeaderMetadataTests
         Assert.Throws<ArgumentException>(() => new TronPublicHeaderMetadataSource(client, new Uri("https://api.shasta.trongrid.io/walletsolidity/getblock"), Keys, Guid.NewGuid()));
         Assert.Throws<ArgumentException>(() => new TronPublicHeaderMetadataSource(client, new Uri(TronPublicHeaderMetadataSource.PublicEndpoint), new[] { "1", "1" }, Guid.NewGuid()));
         Assert.Throws<ArgumentException>(() => TronPublicHeaderMetadataSource.FromJson("{\"signer\":123}"));
+        using var publicNode = new TronPublicHeaderMetadataSource(client, new Uri(TronPublicHeaderMetadataSource.PublicNodeEndpoint), Keys, Guid.NewGuid());
+        var keyed = JsonSerializer.Serialize(new { schema = 1, rpcUrl = TronPublicHeaderMetadataSource.PublicNodeEndpoint,
+            genesisHash = "00000000000000001ebf88508a03865c71d452e25f4d51194196a1d22b6653dc", consistency = "SolidityNodeSolidified",
+            blockHeights = new[] { "1" }, sourceOwner = Guid.NewGuid() });
+        Assert.Throws<ArgumentException>(() => TronPublicHeaderMetadataSource.FromAuthenticatedJson(keyed, "reader-key"));
     }
 
     [TronPublicFact]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string json = await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("COSMIC_TRON_PUBLIC_SOURCE")!);
-        using var source = TronPublicHeaderMetadataSource.FromJson(json);
+        // Anonymous TronGrid answers 429 from shared CI runner IPs; a dedicated reader key selects the authenticated mode.
+        var readerKey = Environment.GetEnvironmentVariable("COSMIC_TRON_READER_KEY");
+        using var source = string.IsNullOrEmpty(readerKey) ? TronPublicHeaderMetadataSource.FromJson(json) : TronPublicHeaderMetadataSource.FromAuthenticatedJson(json, readerKey);
         using var config = JsonDocument.Parse(json);
         var keys = config.RootElement.GetProperty("blockHeights").EnumerateArray().Select(row => row.GetString()!).ToArray();
         var activated = await source.ActivateQuerySourceAsync(default);

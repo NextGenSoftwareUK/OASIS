@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReadyPlayerMeOASIS
     {
         private readonly HttpClient _http;
         private readonly string _appId;
-        private bool _isActivated;
+        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
 
         public ReadyPlayerMeOASIS(string apiKey = "", string appId = "demo")
         {

@@ -110,6 +110,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     // This requires the contract account to have proper permissions
                     var issueResult = await _transferRepository.TransferEosToken(
                         tokenContract, // From contract
+                        null, // minting needs the issuer (server) authority, which OASIS never signs with: refused
                         mintToAddress, // To recipient
                         mintAmount);
 
@@ -168,47 +169,35 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                // Get token contract address (default to eosio.token if not specified)
-                var tokenContract = request.TokenAddress ?? "eosio.token";
-                // Get from address from avatar ID
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager, Core.Enums.ProviderType.EOSIOOASIS, request.BurntByAvatarId);
-                if (fromWalletResult.IsError || string.IsNullOrWhiteSpace(fromWalletResult.Result))
+                // WalletManager resolves the burner's proven wallet (OASIS holds its key; a watch-only wallet is never a
+                // burn identity) and passes its account and key. The burn signs with that key and sends the requested
+                // amount to eosio.null. The server account never signs.
+                if (string.IsNullOrWhiteSpace(request.FromWalletAddress) || string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
                 {
-                    OASISErrorHandling.HandleError(ref result, "Could not retrieve wallet address for avatar");
+                    OASISErrorHandling.HandleError(ref result, "A burn needs the burner's proven wallet account and its private key. Burn through WalletManager, which takes them from the avatar's wallet store.");
                     return result;
                 }
-                var fromAddress = fromWalletResult.Result;
-                // For burning, we need to get the amount from the token
-                // Since we don't have direct access to token data, we'll use a default or get from metadata if available
-                // In production, you would look up the token by Web3TokenId to get the amount
-                var burnAmount = 1m; // Default - in production, retrieve from token data
-                var symbol = "EOS"; // Default symbol
-
-                // For EOS, burning uses the 'retire' action
-                // We need to transfer tokens to the contract itself with a special memo indicating retirement
-                try
+                if (!string.Equals(request.TokenAddress, "eosio.token", StringComparison.Ordinal))
                 {
-                    // Transfer tokens to the contract with memo "retire" to burn them
-                    // In production, this would use ChainAPI.PushTransaction with the retire action
-                    var retireResult = await _transferRepository.TransferEosToken(
-                        fromAddress,
-                        tokenContract, // Transfer to contract to burn
-                        burnAmount);
-
-                    if (retireResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Token burning failed: {retireResult.Message}", retireResult.Exception);
-                        return result;
-                    }
-
-                    result.Result = retireResult.Result;
-                    result.IsError = false;
-                    result.Message = $"Token burned successfully: {burnAmount} {symbol} from {fromAddress}";
+                    OASISErrorHandling.HandleError(ref result, "Only the eosio.token contract can be burnt through this provider.");
+                    return result;
                 }
-                catch (Exception ex)
+                if (request.Amount <= 0)
                 {
-                    OASISErrorHandling.HandleError(ref result, $"Token burning error: {ex.Message}", ex);
+                    OASISErrorHandling.HandleError(ref result, "An explicit positive burn amount is required.");
+                    return result;
                 }
+
+                var burnResult = await _transferRepository.TransferEosToken(request.FromWalletAddress, request.OwnerPrivateKey, "eosio.null", request.Amount);
+                if (burnResult.IsError)
+                {
+                    OASISErrorHandling.HandleError(ref result, $"Token burning failed: {burnResult.Message}", burnResult.Exception);
+                    return result;
+                }
+
+                result.Result = burnResult.Result;
+                result.IsError = false;
+                result.Message = $"Burnt {request.Amount} from {request.FromWalletAddress} (sent to eosio.null).";
             }
             catch (Exception ex)
             {
@@ -264,6 +253,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
                 var transferResult = await _transferRepository.TransferEosToken(
                     fromWalletResult.Result,
+                    request.FromWalletPrivateKey, // the locker signs with their own key
                     bridgePoolAddress,
                     lockAmount);
 
@@ -332,6 +322,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 
                 var transferResult = await _transferRepository.TransferEosToken(
                     bridgePoolAddress,
+                    null, // a payout from the pool/server account is never signed by OASIS: refused
                     toWalletResult.Result,
                     unlockAmount);
 
@@ -435,45 +426,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                // Get transaction history from EOS blockchain
-                // EOS uses history API to retrieve account actions
-                var transactions = new List<IWalletTransaction>();
-
-                try
-                {
-                    // Query account actions using EOS client
-                    // Note: This requires the EOS client to support history queries
-                    if (_eosClient != null)
-                    {
-                        // Try to get account actions/transactions
-                        // EOS history API endpoint: /v1/history/get_actions
-                        // For now, we'll construct a basic implementation
-
-                        // In a full implementation, you would:
-                        // 1. Call the history API endpoint: GET /v1/history/get_actions?account={account}&limit={limit}
-                        // 2. Parse the response to extract transaction data
-                        // 3. Convert to IWalletTransaction format
-
-                        // Since we don't have direct history API access in the current client,
-                        // we'll return an empty list with a message indicating history API integration is needed
-                        // In production, you would implement the full history API call here
-
-                        result.Result = transactions;
-                        result.IsError = false;
-                        result.Message = $"Transaction history for {request.WalletAddress} retrieved (history API integration may be required for full functionality).";
-                    }
-                    else
-                    {
-                        OASISErrorHandling.HandleError(ref result, "EOS client is not available");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // If history API is not available, return empty list but don't error
-                    result.Result = transactions;
-                    result.IsError = false;
-                    result.Message = $"Transaction history query completed (limited functionality: {ex.Message})";
-                }
+                // nodeos (Leap/Spring) has no per-account history API since history_plugin was removed;
+                // account history needs a Hyperion indexer. Report that instead of an empty "success".
+                OASISErrorHandling.HandleError(ref result, "EOSIO account history needs a Hyperion indexer (/v2/history/get_actions); nodeos does not serve per-account history.");
+                return result;
             }
             catch (Exception ex)
             {

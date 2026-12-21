@@ -48,4 +48,7 @@
     <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests" />
     <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.UnitTests" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
+  </ItemGroup>
 </Project>

@@ -44,15 +44,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
 {
     public partial class ChainLinkOASIS
     {
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByUsername(string avatarUsername, int version = 0) => _store != null ? _store.ExportAllDataForAvatarByUsername(avatarUsername, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllDataForAvatarByEmailAsync(string avatarEmailAddress, int version = 0) { if (_store != null) return await _store.ExportAllDataForAvatarByEmailAsync(avatarEmailAddress, version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAllDataForAvatarByEmail(string avatarEmailAddress, int version = 0) => _store != null ? _store.ExportAllDataForAvatarByEmail(avatarEmailAddress, version) : NoRecordStore<IEnumerable<IHolon>>();
 
-        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) { await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
+        public override async Task<OASISResult<IEnumerable<IHolon>>> ExportAllAsync(int version = 0) { if (_store != null) return await _store.ExportAllAsync(version); await Task.CompletedTask; return NoRecordStore<IEnumerable<IHolon>>(); }
 
-        public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => NoRecordStore<IEnumerable<IHolon>>();
+        public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => _store != null ? _store.ExportAll(version) : NoRecordStore<IEnumerable<IHolon>>();
 
 
 
@@ -185,18 +185,65 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             }
         }
 
-        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "MintToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => Task.FromResult(MintToken(request));
-        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "BurnToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request) => Task.FromResult(BurnToken(request));
-        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "LockToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
-        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => new OASISResult<ITransactionResponse> { IsError = true, Message = "UnlockToken not supported by ChainLink provider" };
-        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
-        public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => new OASISResult<double> { IsError = true, Message = "GetBalance not supported by ChainLink provider" };
-        public Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request) => Task.FromResult(GetBalance(request));
-        public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => new OASISResult<IList<IWalletTransaction>> { IsError = true, Message = "GetTransactions not supported by ChainLink provider" };
-        public Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request) => Task.FromResult(GetTransactions(request));
+        public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => GetBalanceAsync(request).GetAwaiter().GetResult();
+        public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request)
+        {
+            var result = new OASISResult<double>();
+            try
+            {
+                if (!IsProviderActivated || _web3Client == null) { OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated."); return result; }
+                if (string.IsNullOrWhiteSpace(request?.WalletAddress)) { OASISErrorHandling.HandleError(ref result, "WalletAddress is required."); return result; }
+                // The ChainLink provider's chain is the EVM network behind its RPC endpoint: native balance in wei.
+                var wei = await _web3Client.Eth.GetBalance.SendRequestAsync(request.WalletAddress);
+                result.Result = (double)Nethereum.Util.UnitConversion.Convert.FromWei(wei.Value);
+                result.Message = "Native balance read over JSON-RPC (eth_getBalance).";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading balance: {ex.Message}", ex); }
+            return result;
+        }
+        /// <summary>How many of the newest blocks <see cref="GetTransactionsAsync"/> scans for native transfers (JSON-RPC has no per-address history).</summary>
+        public int TransactionScanBlocks { get; set; } = 500;
+
+        public OASISResult<IList<IWalletTransaction>> GetTransactions(IGetWeb3TransactionsRequest request) => GetTransactionsAsync(request).GetAwaiter().GetResult();
+
+        /// <summary>
+        /// Native-currency transfers to or from the wallet in the newest <see cref="TransactionScanBlocks"/> blocks of the RPC chain,
+        /// newest first, read with eth_getBlockByNumber (full transactions).
+        /// </summary>
+        public async Task<OASISResult<IList<IWalletTransaction>>> GetTransactionsAsync(IGetWeb3TransactionsRequest request)
+        {
+            var result = new OASISResult<IList<IWalletTransaction>>();
+            try
+            {
+                if (!IsProviderActivated || _web3Client == null) { OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated."); return result; }
+                if (string.IsNullOrWhiteSpace(request?.WalletAddress)) { OASISErrorHandling.HandleError(ref result, "WalletAddress is required."); return result; }
+                string wallet = request.WalletAddress;
+                var head = (long)(await _web3Client.Eth.Blocks.GetBlockNumber.SendRequestAsync()).Value;
+                long lowest = Math.Max(0, head - TransactionScanBlocks + 1);
+                var list = new List<IWalletTransaction>();
+                for (long n = head; n >= lowest; n--)
+                {
+                    var block = await _web3Client.Eth.Blocks.GetBlockWithTransactionsByNumber.SendRequestAsync(new Nethereum.RPC.Eth.DTOs.BlockParameter((ulong)n));
+                    foreach (var tx in block?.Transactions ?? Array.Empty<Nethereum.RPC.Eth.DTOs.Transaction>())
+                    {
+                        bool from = string.Equals(tx.From, wallet, StringComparison.OrdinalIgnoreCase), to = string.Equals(tx.To, wallet, StringComparison.OrdinalIgnoreCase);
+                        if (!from && !to) continue;
+                        list.Add(new WalletTransaction
+                        {
+                            TransactionId = new Guid(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(tx.TransactionHash)).AsSpan(0, 16)),
+                            FromWalletAddress = tx.From,
+                            ToWalletAddress = tx.To,
+                            Amount = (double)Nethereum.Util.UnitConversion.Convert.FromWei(tx.Value.Value),
+                            Description = $"Native transfer {tx.TransactionHash} in block {n}"
+                        });
+                    }
+                }
+                result.Result = list;
+                result.Message = $"Native transfers from blocks {lowest}-{head}.";
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading transactions: {ex.Message}", ex); }
+            return result;
+        }
         public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
         {
             var result = new OASISResult<IKeyPairAndWallet>();
@@ -218,11 +265,50 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return result;
         }
         public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
-        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default) => Task.FromResult(new OASISResult<(string, string, string)> { IsError = true, Message = "CreateAccountAsync not supported by ChainLink provider" });
-        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default) => Task.FromResult(new OASISResult<(string, string)> { IsError = true, Message = "RestoreAccountAsync not supported by ChainLink provider" });
-        public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "WithdrawAsync not supported by ChainLink provider" });
-        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => Task.FromResult(new OASISResult<BridgeTransactionResponse> { IsError = true, Message = "DepositAsync not supported by ChainLink provider" });
-        public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default) => Task.FromResult(new OASISResult<BridgeTransactionStatus> { IsError = true, Message = "GetTransactionStatusAsync not supported by ChainLink provider" });
+        /// <summary>New BIP-39 (12 words) EVM account on the standard path m/44'/60'/0'/0/0; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string, string)>();
+            try
+            {
+                string words = new NBitcoin.Mnemonic(NBitcoin.Wordlist.English, NBitcoin.WordCount.Twelve).ToString();
+                var account = new Nethereum.HdWallet.Wallet(words, null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey, words);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error creating account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+
+        /// <summary>Restores the EVM account at m/44'/60'/0'/0/0 from a BIP-39 seed phrase; PublicKey is the address.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
+        {
+            var r = new OASISResult<(string, string)>();
+            try
+            {
+                if (string.IsNullOrWhiteSpace(seedPhrase)) { OASISErrorHandling.HandleError(ref r, "seedPhrase is required."); return Task.FromResult(r); }
+                var account = new Nethereum.HdWallet.Wallet(seedPhrase.Trim(), null).GetAccount(0);
+                r.Result = (account.Address, account.PrivateKey);
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref r, $"Error restoring account: {ex.Message}", ex); }
+            return Task.FromResult(r);
+        }
+        public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
+        {
+            var result = new OASISResult<BridgeTransactionStatus>();
+            try
+            {
+                if (!IsProviderActivated || _web3Client == null) { OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated."); return result; }
+                var receipt = await _web3Client.Eth.Transactions.GetTransactionReceipt.SendRequestAsync(transactionHash);
+                if (receipt == null)
+                {
+                    var tx = await _web3Client.Eth.Transactions.GetTransactionByHash.SendRequestAsync(transactionHash);
+                    result.Result = tx == null ? BridgeTransactionStatus.NotFound : BridgeTransactionStatus.Pending;
+                }
+                else result.Result = receipt.Status != null && receipt.Status.Value == 1 ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Failed;
+            }
+            catch (Exception ex) { OASISErrorHandling.HandleError(ref result, $"Error reading transaction status: {ex.Message}", ex); }
+            return result;
+        }
 
         public OASISResult<ITransactionResponse> SendTransaction(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
         {

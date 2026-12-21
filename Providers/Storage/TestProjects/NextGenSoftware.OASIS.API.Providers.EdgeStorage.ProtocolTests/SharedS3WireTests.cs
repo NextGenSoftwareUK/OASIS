@@ -112,10 +112,12 @@ public class SharedS3WireTests
                 puts++;
                 if (puts == 1) Assert.AreEqual("*", request.Headers.GetValues("If-None-Match").Single());
                 else Assert.AreEqual(revision, request.Headers.GetValues("If-Match").Single());
-                Assert.AreEqual(checksum, request.Headers.GetValues("x-amz-checksum-sha256").Single());
+                var sent = request.Headers.GetValues("x-amz-checksum-sha256").Single();
+                if (puts < 3) Assert.AreEqual(checksum, sent);
+                else { Assert.IsTrue(body.Contains("oasis-tombstone/v1:", StringComparison.Ordinal), body); deletes++; }
                 var response = FakeService.Status(HttpStatusCode.OK);
                 response.Headers.TryAddWithoutValidation("ETag", revision);
-                response.Headers.TryAddWithoutValidation("x-amz-checksum-sha256", checksum);
+                response.Headers.TryAddWithoutValidation("x-amz-checksum-sha256", sent);
                 return response;
             }
             if (request.Method == HttpMethod.Get)
@@ -125,9 +127,7 @@ public class SharedS3WireTests
                 response.Content.Headers.ContentLength = 5;
                 return response;
             }
-            Assert.AreEqual(HttpMethod.Delete, request.Method);
-            deletes++; Assert.AreEqual(revision, request.Headers.GetValues("If-Match").Single());
-            return FakeService.Status(HttpStatusCode.NoContent);
+            throw new InvalidOperationException("A conditional delete must not send DELETE: " + request.Method);
         });
         using var client = new AmazonS3Client(new BasicAWSCredentials("synthetic-key", "synthetic-secret"), new AmazonS3Config
         {
@@ -141,6 +141,6 @@ public class SharedS3WireTests
         Assert.AreEqual("value", observation.Value); Assert.AreEqual(revision, observation.Revision);
         await backend.ReplaceUnchangedAsync("key", "value", observation.Revision);
         await backend.DeleteUnchangedAsync("key", observation.Revision);
-        Assert.AreEqual(1, heads); Assert.AreEqual(2, puts); Assert.AreEqual(1, gets); Assert.AreEqual(1, deletes);
+        Assert.AreEqual(1, heads); Assert.AreEqual(3, puts); Assert.AreEqual(1, gets); Assert.AreEqual(1, deletes);
     }
 }

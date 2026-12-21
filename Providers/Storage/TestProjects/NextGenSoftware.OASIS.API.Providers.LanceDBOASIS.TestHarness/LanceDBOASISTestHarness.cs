@@ -11,6 +11,15 @@ namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.TestHarness
 
         public static async Task Main(string[] args)
         {
+            // A local database through the official LanceDB SDK: one real save, load and compare round trip.
+            var databaseDirectory = Environment.GetEnvironmentVariable("LANCEDBOASIS_DATABASEDIRECTORY");
+            if (!string.IsNullOrWhiteSpace(databaseDirectory))
+            {
+                Console.WriteLine("LanceDBOASIS Test Harness - local SDK database");
+                await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new LanceDBOASIS(databaseDirectory));
+                return;
+            }
+
             var connStr = Environment.GetEnvironmentVariable("LANCEDB_URL") ?? "https://db.lancedb.com";
             Console.WriteLine($"LanceDBOASIS Test Harness - {connStr}");
             _provider = new LanceDBOASIS(connStr, Environment.GetEnvironmentVariable("LANCEDB_API_KEY") ?? "APIKEY", Environment.GetEnvironmentVariable("LANCEDB_PROJECT") ?? "oasis");

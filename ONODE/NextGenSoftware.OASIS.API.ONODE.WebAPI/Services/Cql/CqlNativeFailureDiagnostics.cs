@@ -42,6 +42,9 @@ internal static class CqlNativeFailureDiagnostics
             startup ??= error.Data[typeof(HoloOasisStartupCounts)] as HoloOasisStartupCounts;
             if (!categories.Contains(category)) categories.Add(category);
             if (error.Data["COSMIC.NativeStage"] is string declared && declared is "connect" or "subscription" or "event_verification" or "response_headers" or "response_body"
+                or "lance_worker_start" or "lance_worker_init" or "lance_worker_verify" or "lance_worker_request"
+                or "lance_sdk_module" or "lance_native_schema" or "lance_native_version" or "lance_native_path"
+                or "lance_readonly_filesystem" or "lance_native_permission"
                 or "apps enabled" or "network space observed" or "network join started" or "cell creation started" or "app interfaces restored" or "admin bound" or "ribosomes loaded" or "no startup marker retained")
                 stage = declared;
             if (error is HttpRequestException request && request.StatusCode.HasValue && (int)request.StatusCode.Value is >= 100 and <= 599)

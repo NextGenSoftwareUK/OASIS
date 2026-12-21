@@ -13,4 +13,6 @@ public sealed class CqlAskRequest
     public string? VirtualMappingId { get; set; }
     /// <summary>The question asks for a reviewed public example of Provider.</summary>
     public bool PublicExample { get; set; }
+    /// <summary>Two to eight ready providers for an exact record GUID lookup across sources.</summary>
+    public string[]? PointLookupProviders { get; set; }
 }

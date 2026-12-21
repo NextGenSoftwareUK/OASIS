@@ -1,0 +1,1 @@
+{ "private": true, "type": "module", "dependencies": { "@polkadot/api": "14.3.1" } }

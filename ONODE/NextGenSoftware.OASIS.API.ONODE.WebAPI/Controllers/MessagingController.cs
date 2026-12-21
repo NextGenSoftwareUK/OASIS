@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Hubs;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Messaging;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
@@ -26,7 +27,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         public MessagingController() 
         {
-
+            // Every messaging request makes sure stored messages trigger push (idempotent).
+            MessagingPushService.EnsureSubscribed(MessagingManager.Instance);
         }
 
         /// <summary>
@@ -151,6 +153,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPost("device-keys/{deviceId}/revoke")]
         public Task<OASISResult<bool>> RevokeDeviceKey(Guid deviceId) =>
             MessagingManager.Instance.RevokeDeviceKeyAsync(Avatar.Id, deviceId);
+
+        private static MessagingPushService Push => MessagingPushService.Current
+            ?? throw new InvalidOperationException("Push notifications are not configured.");
+
+        /// <summary>The VAPID public key a browser needs to subscribe, and whether push is enabled on this server.</summary>
+        [Authorize]
+        [HttpGet("push-subscriptions/vapid-public-key")]
+        public OASISResult<MessagingVapidKey> GetPushVapidPublicKey() => Push.GetVapidKey();
+
+        /// <summary>
+        /// Registers this browser or device for a "new message" push while the app is closed. Registering the same
+        /// endpoint again replaces it. The push never contains message text.
+        /// </summary>
+        [Authorize]
+        [HttpPost("push-subscriptions")]
+        public Task<OASISResult<MessagingPushSubscription>> RegisterPushSubscription([FromBody] RegisterPushSubscriptionRequest request) =>
+            Push.RegisterAsync(Avatar.Id, request);
+
+        /// <summary>The current avatar's push subscriptions.</summary>
+        [Authorize]
+        [HttpGet("push-subscriptions")]
+        public Task<OASISResult<List<MessagingPushSubscription>>> GetPushSubscriptions() => Push.ListAsync(Avatar.Id);
+
+        /// <summary>Removes one of the current avatar's push subscriptions (for example on sign-out).</summary>
+        [Authorize]
+        [HttpDelete("push-subscriptions/{subscriptionId}")]
+        public Task<OASISResult<bool>> DeletePushSubscription(Guid subscriptionId) => Push.DeleteAsync(Avatar.Id, subscriptionId);
 
         /// <summary>
         /// Marks messages addressed to the current avatar as delivered.

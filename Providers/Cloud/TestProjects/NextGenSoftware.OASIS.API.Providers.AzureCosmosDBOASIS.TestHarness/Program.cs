@@ -6,6 +6,17 @@ using NextGenSoftware.OASIS.API.Providers.AzureCosmosDBOASIS;
 
 Console.WriteLine("NextGen Software Ltd AzureCosmosDBOASIS Provider Test Harness");
 
+var localEndpoint = Environment.GetEnvironmentVariable("OASIS_COSMOSDB_ENDPOINT");
+
+if (!string.IsNullOrWhiteSpace(localEndpoint))
+{
+    // The Cosmos DB Linux emulator (Scripts/CI/chains/cosmosdb.sh): one real save and load round trip.
+    await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(
+        new AzureCosmosDBOASIS(new Uri(localEndpoint), Environment.GetEnvironmentVariable("OASIS_COSMOSDB_KEY")!, "nextgen",
+            new List<string> { "avatarItems", "holonItems", "avatarDetailItems" }));
+    return;
+}
+
 string url = "https://localhost:8081";
 string authKey = "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==";
 

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.IntegrationTests;
 
@@ -62,6 +63,23 @@ public class ArcadeDbNativeDataImportTests
             Assert.AreEqual(3, records.Select(record => record.NativeKey).Distinct().Count());
             Assert.AreEqual(36L, records[0].Fields["age"]);
             Assert.AreEqual("[1]", records[0].Fields["tags"]);
+
+            // Virtual mappings: ArcadeDB filters in place before the RID-ordered limit, without converting types.
+            await Sql("INSERT INTO Person SET name = 'text-age', age = '36'");
+            async Task<string[]> Names(CosmicQueryComparisonOperator comparison, string field, object value, int limit = 10)
+            {
+                var found = await reader.QueryNativePredicateRecordsAsync("Person", new[] { new NativeRecordFilter(field, comparison, value) },
+                    new[] { "name" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => (string)record.Fields["name"]).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "bo" }, await Names(CosmicQueryComparisonOperator.Equal, "name", "bo"));
+            CollectionAssert.AreEqual(new[] { "ada", "cy", "text-age" }, await Names(CosmicQueryComparisonOperator.NotEqual, "name", "bo"));
+            CollectionAssert.AreEqual(new[] { "ada", "bo", "cy" }, await Names(CosmicQueryComparisonOperator.GreaterThan, "age", 30));
+            CollectionAssert.AreEqual(new[] { "text-age" }, await Names(CosmicQueryComparisonOperator.Equal, "age", "36"));
+            CollectionAssert.AreEqual(new[] { "text-age" }, await Names(CosmicQueryComparisonOperator.NotEqual, "age", 36));
+            Assert.AreEqual(0, (await Names(CosmicQueryComparisonOperator.Equal, "name", "bo' OR true OR name = '")).Length);
+            Assert.AreEqual(1, (await Names(CosmicQueryComparisonOperator.GreaterThan, "age", 30, 1)).Length);
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("Person", "1 OR true", 5, Connection())).ErrorCode);
             var wrong = await reader.ListNativeDataSourcesAsync(Connection("not-the-password-123"));

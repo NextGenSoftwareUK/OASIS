@@ -1,7 +1,9 @@
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
+using NextGenSoftware.OASIS.API.Core.Queries;
 
 namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS.IntegrationTests;
 
@@ -55,6 +57,18 @@ public class FirebaseNativeDataImportTests
             Assert.AreEqual(36L, records[2].Fields["age"]);
             Assert.AreEqual("[\"x\"]", records[2].Fields["tags"]);
             Assert.AreEqual("just text", records[3].Fields["value"]);
+            // Virtual mappings: the same source is read in import order and filtered exactly.
+            async Task<string[]> Found(string name, CosmicQueryComparisonOperator comparison, object value, int limit = 10)
+            {
+                var found = await ((INativeDataQueryProvider)reader).QueryNativePredicateRecordsAsync("customers",
+                    new[] { new NativeRecordFilter(name, comparison, value) }, new[] { "name" }, limit, Connection());
+                Assert.IsFalse(found.IsError, found.Message);
+                return found.Result.Select(record => record.NativeKey).ToArray();
+            }
+            CollectionAssert.AreEqual(new[] { "ada" }, await Found("name", CosmicQueryComparisonOperator.Equal, "Ada"));
+            CollectionAssert.AreEqual(new[] { "2", "10", "bo" }, await Found("name", CosmicQueryComparisonOperator.NotEqual, "Ada"));
+            CollectionAssert.AreEqual(new[] { "ada" }, await Found("age", CosmicQueryComparisonOperator.GreaterThan, 30));
+            CollectionAssert.AreEqual(new[] { "bo" }, await Found("value", CosmicQueryComparisonOperator.Equal, "just text"));
             Assert.AreEqual(before, await admin.GetStringAsync($".json?ns={Space}"));
 
             Assert.AreEqual("NATIVE_IMPORT_READ_FAILED", (await reader.ReadNativeRecordsAsync("oasis_holons", null!, 5, Connection())).ErrorCode);

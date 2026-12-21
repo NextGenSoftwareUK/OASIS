@@ -33,13 +33,16 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS
         public string DescribeNativeConnection(NativeConnection connection)
         {
             if (connection == null) return null!;
-            var url = NativeTarget.Parse(connection).Url;
+            var url = UsesPublicBlobs(connection) ? PublicBlobSelection.Parse(connection).Origin : NativeTarget.Parse(connection).Url;
             return "azureblob://" + url.Authority.ToLowerInvariant() + url.AbsolutePath.TrimEnd('/');
         }
 
         public async Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(NativeConnection connection = null!,
             CancellationToken cancellationToken = default)
         {
+            if (UsesPublicBlobs(connection))
+                return await ListPublicBlobsAsync(connection, cancellationToken).ConfigureAwait(false);
+
             var result = new OASISResult<IReadOnlyList<NativeDataSource>>();
             try
             {
@@ -63,6 +66,9 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS
         public async Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string continuationToken, int pageSize,
             NativeConnection connection = null!, CancellationToken cancellationToken = default)
         {
+            if (UsesPublicBlobs(connection))
+                return await ReadPublicBlobsAsync(sourceName, continuationToken, pageSize, connection, cancellationToken).ConfigureAwait(false);
+
             var result = new OASISResult<NativeRecordPage>();
             try
             {
@@ -146,7 +152,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS
 
         private static bool IsNativeFailure(Exception cause, CancellationToken cancellationToken) =>
             cause is RequestFailedException or InvalidOperationException or ArgumentException or IOException or FormatException
-                or AggregateException || cause is OperationCanceledException && !cancellationToken.IsCancellationRequested;
+                or AggregateException or System.Net.Http.HttpRequestException || cause is OperationCanceledException && !cancellationToken.IsCancellationRequested;
 
         private static void NativeFailure<T>(OASISResult<T> result, NativeConnection? connection, Exception cause, string action, string code)
         {

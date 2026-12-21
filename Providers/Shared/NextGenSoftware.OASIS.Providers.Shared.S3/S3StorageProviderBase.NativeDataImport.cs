@@ -30,12 +30,21 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
 
         public NextGenSoftware.OASIS.API.Core.Enums.ProviderType NativeDataProviderType => ProviderType.Value;
 
-        public string DescribeNativeConnection(NativeConnection connection) =>
-            connection == null ? null! : "s3://" + NativeTarget.Parse(connection).Endpoint.Authority.ToLowerInvariant();
+        public string DescribeNativeConnection(NativeConnection connection)
+        {
+            if (connection == null)
+                return null!;
+            if (UsesPublicS3Objects(connection))
+                return "s3://" + PublicS3Selection.Parse(connection, NativeDataProviderType).Origin.Host;
+            return "s3://" + NativeTarget.Parse(connection).Endpoint.Authority.ToLowerInvariant();
+        }
 
         public async Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(NativeConnection connection = null!,
             CancellationToken cancellationToken = default)
         {
+            if (UsesPublicS3Objects(connection))
+                return await ListPublicS3ObjectsAsync(connection, cancellationToken).ConfigureAwait(false);
+
             var result = new OASISResult<IReadOnlyList<NativeDataSource>>();
             try
             {
@@ -59,6 +68,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
         public async Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string continuationToken, int pageSize,
             NativeConnection connection = null!, CancellationToken cancellationToken = default)
         {
+            if (UsesPublicS3Objects(connection))
+                return await ReadPublicS3ObjectsAsync(sourceName, continuationToken, pageSize, connection, cancellationToken).ConfigureAwait(false);
+
             var result = new OASISResult<NativeRecordPage>();
             try
             {
@@ -76,6 +88,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
                 var records = new List<NativeRecord>();
                 foreach (var item in listed.S3Objects ?? new List<S3Object>())
                 {
+                    if (item.Size == S3ObjectBackend.TombstoneLength && await IsDeletedAsync(client, sourceName, item.Key, cancellationToken).ConfigureAwait(false))
+                        continue;
                     var fields = new Dictionary<string, object>(StringComparer.Ordinal)
                     {
                         ["key"] = item.Key, ["size"] = (long)item.Size, ["etag"] = item.ETag?.Trim('"')!,
@@ -85,14 +99,22 @@ namespace NextGenSoftware.OASIS.Providers.Shared.S3
                         await AddJsonFieldsAsync(client, sourceName, item.Key, fields, cancellationToken).ConfigureAwait(false);
                     records.Add(new NativeRecord(sourceName, item.Key, fields));
                 }
-                var more = listed.IsTruncated == true && records.Count > 0;
-                result.Result = new NativeRecordPage(records, more ? records[^1].NativeKey : null!);
+                // Continue from the last key S3 returned, which may be a skipped tombstone.
+                var more = listed.IsTruncated == true && listed.S3Objects is { Count: > 0 };
+                result.Result = new NativeRecordPage(records, more ? listed.S3Objects![^1].Key : null!);
             }
             catch (Exception cause) when (IsNativeFailure(cause, cancellationToken))
             {
                 NativeFailure(result, connection, cause, $"Reading bucket '{sourceName}' failed", "NATIVE_IMPORT_READ_FAILED");
             }
             return result;
+        }
+
+        private static async Task<bool> IsDeletedAsync(AmazonS3Client client, string bucket, string key, CancellationToken cancellationToken)
+        {
+            using var found = await client.GetObjectAsync(bucket, key, cancellationToken).ConfigureAwait(false);
+            using var reader = new System.IO.StreamReader(found.ResponseStream);
+            return S3ObjectBackend.IsTombstone(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
         }
 
         /// <summary>Adds the top-level properties of a JSON object; anything else keeps only the object's metadata.</summary>

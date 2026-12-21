@@ -48,14 +48,14 @@ public class IPFSLifecycleTests
         if(scenario=="missing-key") row.ProviderUniqueStorageKey.Clear();
         if(scenario=="mismatched-key") row.ProviderUniqueStorageKey[NextGenSoftware.OASIS.API.Core.Enums.ProviderType.IPFSOASIS]="different-key";
         var json=Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<string,HolonResume?> {{"index-key",scenario=="null-entry" ? null:row}});
-        var parse=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic)!;
+        var parse=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic,new[] {typeof(string)})!;
         Assert.IsType<System.IO.InvalidDataException>(Assert.Throws<TargetInvocationException>(()=>parse.Invoke(null,new object[] {json})).InnerException);
     }
 
     [Fact]
     public void RepeatedJsonCidPropertyIsRejectedInsteadOfOverwriting()
     {
-        var parse=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic)!;
+        var parse=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic,new[] {typeof(string)})!;
         Assert.IsType<Newtonsoft.Json.JsonReaderException>(Assert.Throws<TargetInvocationException>(()=>parse.Invoke(null,new object[] {"{\"same-cid\":null,\"same-cid\":null}"})).InnerException);
     }
 
@@ -66,7 +66,7 @@ public class IPFSLifecycleTests
         var records=new Dictionary<string,HolonResume>();
         foreach(var key in new[] {"first-cid","second-cid"}) records.Add(key,new HolonResume {Id=id,RecordKind="holon",
             ProviderUniqueStorageKey=new() {[NextGenSoftware.OASIS.API.Core.Enums.ProviderType.IPFSOASIS]=key}});
-        var parse=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic)!;
+        var parse=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic,new[] {typeof(string)})!;
         var json=Newtonsoft.Json.JsonConvert.SerializeObject(records);
         Assert.IsType<NextGenSoftware.OASIS.Common.StorageIdentityAmbiguousException>(
             Assert.Throws<TargetInvocationException>(()=>parse.Invoke(null,new object[] {json})).InnerException);
@@ -92,9 +92,12 @@ public class IPFSLifecycleTests
         typeof(IPFSOASIS).GetField("_storageKeyResolver",BindingFlags.Instance|BindingFlags.NonPublic)!
             .SetValue(provider,new Func<byte[]>(()=>throw cause));
         var method=typeof(IPFSOASIS).GetMethod("PublishAcknowledgedRecordAsync",BindingFlags.Instance|BindingFlags.NonPublic)!;
-        var task=(Task)method.Invoke(provider,new object[] {"acknowledged-record-cid",new HolonResume {Id=Guid.NewGuid(),RecordKind="holon"}})!;
+        var task=(Task)method.Invoke(provider,new object[] {"Qmc1XJWAyg3FyUwbzG9SpL1sQiwxnyUHPyxbt5vYL5Rzdk",new HolonResume {Id=Guid.NewGuid(),RecordKind="holon",
+            // The index refuses an entry that does not name its own CID.
+            ProviderUniqueStorageKey=new() {{NextGenSoftware.OASIS.API.Core.Enums.ProviderType.IPFSOASIS,"Qmc1XJWAyg3FyUwbzG9SpL1sQiwxnyUHPyxbt5vYL5Rzdk"}}},
+            Settings("http://127.0.0.1:1")})!;
         var error=await Assert.ThrowsAsync<IPFSRecordPublicationException>(()=>task);
-        Assert.Equal("acknowledged-record-cid",error.OriginalTransactionId); Assert.Same(cause,error.InnerException);
+        Assert.Equal("Qmc1XJWAyg3FyUwbzG9SpL1sQiwxnyUHPyxbt5vYL5Rzdk",error.OriginalTransactionId); Assert.Same(cause,error.GetBaseException());
         var router=typeof(NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.OASISHyperDrive);
         var shouldFailOver=router.GetMethod("ShouldFailOver",BindingFlags.Static|BindingFlags.NonPublic)!.MakeGenericMethod(typeof(bool));
         var result=new NextGenSoftware.OASIS.Common.OASISResult<bool> {IsError=true,Exception=error};
@@ -114,13 +117,13 @@ public class IPFSLifecycleTests
         var unprotect=typeof(IPFSOASIS).GetMethod("UnprotectRecord",BindingFlags.Instance|BindingFlags.NonPublic)!;
         var envelope=(string)protect.Invoke(provider,new object[] {kind,id,json})!;
         Assert.DoesNotContain("owned@example.invalid",envelope); Assert.DoesNotContain(id.ToString(),envelope);
-        Assert.Equal(json,unprotect.Invoke(provider,new object[] {kind,id,envelope}));
-        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {kind,Guid.NewGuid(),envelope}));
+        Assert.Equal(json,unprotect.Invoke(provider,new object[] {kind,id,envelope,CancellationToken.None}));
+        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {kind,Guid.NewGuid(),envelope,CancellationToken.None}));
         var other=kind=="avatar" ? "holon":"avatar";
-        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {other,id,envelope}));
-        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {kind,id,json}));
+        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {other,id,envelope,CancellationToken.None}));
+        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {kind,id,json,CancellationToken.None}));
         StorageKey(provider,()=>System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
-        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {kind,id,envelope}));
+        AssertStoredCryptoFailure(()=>unprotect.Invoke(provider,new object[] {kind,id,envelope,CancellationToken.None}));
     }
 
     private static void AssertStoredCryptoFailure(Action operation)
@@ -158,8 +161,8 @@ public class IPFSLifecycleTests
         var find=typeof(IPFSOASIS).GetMethod("FindIndexEntry",BindingFlags.Instance|BindingFlags.NonPublic)!;
         var selected=(KeyValuePair<string,HolonResume>)find.Invoke(provider,new object[] {kind,(Func<HolonResume,bool>)(row=>row.Id==id),false})!;
         Assert.Equal(kind+"-cid",selected.Key);
-        var replace=typeof(IPFSOASIS).GetMethod("ReplaceIndexEntry",BindingFlags.Instance|BindingFlags.NonPublic)!;
-        replace.Invoke(provider,new object[] {"replacement-cid",new HolonResume {Id=id,RecordKind=kind}});
+        var replace=typeof(IPFSOASIS).GetMethod("ReplaceIndexEntry",BindingFlags.Static|BindingFlags.NonPublic)!;
+        replace.Invoke(null,new object[] {entries,"replacement-cid",new HolonResume {Id=id,RecordKind=kind}});
         Assert.Equal(3,entries.Count); Assert.False(entries.ContainsKey(kind+"-cid")); Assert.Equal(kind,entries["replacement-cid"].RecordKind);
         foreach(var other in new[] {"avatar","avatar-detail","holon"}) if(other!=kind) Assert.True(entries.ContainsKey(other+"-cid"));
     }
@@ -173,15 +176,20 @@ public class IPFSLifecycleTests
         var find=typeof(IPFSOASIS).GetMethod("FindIndexEntry",BindingFlags.Instance|BindingFlags.NonPublic)!;
         Assert.IsType<NextGenSoftware.OASIS.Common.StorageIdentityAmbiguousException>(Assert.Throws<TargetInvocationException>(()=>find.Invoke(provider,new object[] {"avatar",(Func<HolonResume,bool>)(row=>row.Id==id),false})).InnerException);
         entries["second"]=new HolonResume {Id=id,RecordKind="avatar-detail"};
-        var replace=typeof(IPFSOASIS).GetMethod("ReplaceIndexEntry",BindingFlags.Instance|BindingFlags.NonPublic)!;
-        Assert.IsType<InvalidOperationException>(Assert.Throws<TargetInvocationException>(()=>replace.Invoke(provider,new object[] {"second",new HolonResume {Id=id,RecordKind="avatar"}})).InnerException);
+        var replace=typeof(IPFSOASIS).GetMethod("ReplaceIndexEntry",BindingFlags.Static|BindingFlags.NonPublic)!;
+        Assert.IsType<InvalidOperationException>(Assert.Throws<TargetInvocationException>(()=>replace.Invoke(null,new object[] {entries,"second",new HolonResume {Id=id,RecordKind="avatar"}})).InnerException);
         Assert.Equal(2,entries.Count); Assert.Equal("avatar",entries["first"].RecordKind); Assert.Equal("avatar-detail",entries["second"].RecordKind);
     }
 
     private static void StorageKey(IPFSOASIS provider,Func<byte[]> resolver)
         => typeof(IPFSOASIS).GetField("_storageKeyResolver",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(provider,resolver);
     private static string TransformIndex(IPFSOASIS provider,string method,string value)
-        => (string)typeof(IPFSOASIS).GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(provider,new object[] {value})!;
+        {
+        // UnprotectIndex takes a cancellation token as well; ProtectIndex does not.
+        var target=typeof(IPFSOASIS).GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic)!;
+        var arguments=target.GetParameters().Length==2 ? new object[] {value,CancellationToken.None} : new object[] {value};
+        return (string)target.Invoke(provider,arguments)!;
+    }
 
     [Fact]
     public void PrivateIndexRoundTripDoesNotPublishSearchValuesInPlaintext()
@@ -282,7 +290,7 @@ public class IPFSLifecycleTests
     [InlineData("[]")]
     public void InvalidLookupContentIsNeverAnEmptyIndex(string content)
     {
-        var method=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic)!;
+        var method=typeof(IPFSOASIS).GetMethod("DeserializeLookup",BindingFlags.Static|BindingFlags.NonPublic,new[] {typeof(string)})!;
         var error=Assert.Throws<TargetInvocationException>(()=>method.Invoke(null,new object[] {content}));
         if(content=="null") Assert.IsType<System.IO.InvalidDataException>(error.InnerException);
         else Assert.IsType<Newtonsoft.Json.JsonSerializationException>(error.InnerException);
