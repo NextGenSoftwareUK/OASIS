@@ -1211,6 +1211,9 @@
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
     },
-    "IsProduction": false
+    "IsProduction": false,
+    "Web8": {
+      "AllowDevelopmentMeshEndpoints": false
+    }
     }
 }

@@ -1237,6 +1237,9 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
+    },
+    "Web8": {
+      "AllowDevelopmentMeshEndpoints": false
     }
   }
 }
