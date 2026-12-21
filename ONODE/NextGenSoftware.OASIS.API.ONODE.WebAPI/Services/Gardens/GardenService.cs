@@ -132,7 +132,7 @@ public sealed class GardenService
             {
                 if(await unit.Find(request.OperationId,PlantKind,token)!=null)return true;
                 var gardener=await Gardener(unit,actor,token);
-                if(gardener.Int(Seed(species.Id))<1)throw new InvalidOperationException("You have no seeds of this species. Mature plants give their helpers another seed.");
+                if(gardener.Int(Seed(species.Id))<1){if(await unit.Find(request.OperationId,PlantKind,token)!=null)return true;throw new InvalidOperationException("You have no seeds of this species. Mature plants give their helpers another seed.");}
                 Spend(gardener,Seed(species.Id),-1);if(!gardener.IsNewHolon)MarkChanged(unit,gardener);
                 var plant=unit.New(PlantKind,request.OperationId);
                 plant.Set("owner",Actor(actor));plant.Set("species",species.Id);plant.Set("speciesName",species.Name);plant.Set("growthDays",species.GrowthDays);
