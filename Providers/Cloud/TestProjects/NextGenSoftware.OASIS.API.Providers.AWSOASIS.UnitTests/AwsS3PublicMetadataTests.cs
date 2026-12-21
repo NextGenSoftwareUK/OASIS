@@ -176,7 +176,7 @@ public class AwsS3PublicMetadataTests
         Assert.AreEqual(1, ((Native)(object)client).Reads.Count);
     }
 
-    [TestMethod, TestCategory("AwsS3PublicNative")]
+    [TestMethod, TestCategory("AwsS3PublicNative"), TestCategory("RequiresSetting")]
     public async Task ActualAnonymousS3SdkReturnsThreeMetadataRecordsAndTwoRecordSubset()
     {
         var path = Environment.GetEnvironmentVariable("OASIS_AWS_S3_PUBLIC_SOURCE")

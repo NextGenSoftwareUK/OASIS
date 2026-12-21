@@ -9,7 +9,7 @@ Run after fetch_download_stats.py (reads DOWNLOAD_STATS_HISTORY.csv). Standard l
 """
 import csv, re
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 from html import escape
 
 from fetch_download_stats import CSV_PATH, ROOT, STALE
@@ -97,15 +97,23 @@ def downloads_page():
 
 def team_page():
     md = (ROOT / "Docs/WIP/Team/TEAM_SCORECARD.md").read_text(encoding="utf-8").replace("\r\n", "\n")
-    m = re.search(r"^## (Week ending [^\n]+)\n(.*?)(?=^## )", md, re.S | re.M)
-    week, block = m.group(1), m.group(2)
-    rows = [[c.strip().strip("*") for c in ln.strip().strip("|").split("|")] for ln in block.splitlines() if ln.startswith("|")]
-    head, data = rows[0], [r for r in rows[1:] if not set(r[0]) <= set("-: ")]
-    th = "".join(f"<th>{escape(h)}</th>" for h in head)
-    td = "".join("<tr>" + "".join(f"<td>{escape(re.sub(r'[*`]', '', c))}</td>" for c in r) + "</tr>" for r in data)
-    body = (f'<h1>OASIS team dashboard (internal only)</h1><p class="sub">Agent ratings from TEAM_SCORECARD.md, {escape(week.lower())}. '
-            f'Only CI-verified results count. Do not publish this page.</p><div class="wrap"><table><thead><tr>{th}</tr></thead><tbody>{td}</tbody></table></div>'
-            f'<p class="note">Built by Scripts/Stats/build_stats_pages.py from the newest week in the scorecard.</p>')
+    weeks = []
+    for m in re.finditer(r"^## (Week ending (\d+) (\w+) (\d{4})[^\n]*)\n(.*?)(?=^## )", md, re.S | re.M):
+        when = datetime.strptime(f"{m.group(2)} {m.group(3)} {m.group(4)}", "%d %B %Y")
+        weeks.append((when, m.group(1), m.group(5)))
+    weeks.sort(key=lambda w: w[0], reverse=True)  # newest first
+    parts = []
+    for _, title, block in weeks:
+        rows = [[c.strip().strip("*") for c in ln.strip().strip("|").split("|")] for ln in block.splitlines() if ln.startswith("|")]
+        head, data = rows[0], [r for r in rows[1:] if not set(r[0]) <= set("-: ")]
+        th = "".join(f"<th>{escape(h)}</th>" for h in head)
+        td = "".join("<tr>" + "".join(f"<td>{escape(re.sub(r'[*`]', '', c))}</td>" for c in r) + "</tr>" for r in data)
+        notes = "".join(f"<p>{escape(re.sub(r'[*`]', '', ln))}</p>" for ln in block.splitlines()
+                        if ln.startswith(("**Top 3", "**Falling behind", "**Change at the end", "**Team issues")))
+        parts.append(f'<h2>{escape(title)}</h2><div class="wrap"><table><thead><tr>{th}</tr></thead><tbody>{td}</tbody></table></div>{notes}')
+    body = ('<h1>OASIS team dashboard (internal only)</h1><p class="sub">Agent ratings from TEAM_SCORECARD.md, newest week first. '
+            'Only CI-verified results count. Do not publish this page.</p>' + "".join(parts) +
+            '<p class="note">Built by Scripts/Stats/build_stats_pages.py from every "Week ending" section in the scorecard.</p>')
     (ROOT / "Docs/WIP/Team/TEAM_DASHBOARD.html").write_text(page("OASIS team dashboard (internal)", body), encoding="utf-8", newline="\n")
 
 
