@@ -6,7 +6,7 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@openzeppelin/contracts": "5.0.1",
+    "@openzeppelin/contracts": "5.0.2",
     "@openzeppelin/contracts-upgradeable": "5.0.1",
     "ethers": "6.15.0",
     "hardhat": "2.26.3",
