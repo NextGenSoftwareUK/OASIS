@@ -37,6 +37,28 @@ PUT /api/holons/{holonId}
 Authorization: Bearer YOUR_TOKEN
 ```
 
+`POST` and `PUT` on a STARNET holon (holons, and every other STARNET type: OAPPs, templates, quests and the rest) never
+store the body as sent. `PUT` loads the stored record, checks you own it, and copies only the editable fields (name,
+description and the like) onto it; the body's children, STARNET DNA (author, publish state, downloads, hashes),
+`HolonType` and protected MetaData keys are ignored, and a holon named as a child is not written. `POST` ignores the
+body's children, protected MetaData keys and DNA author, publish, download and hash fields, sets you as the author, and
+refuses an existing id. Protected MetaData keys include any key that names a field you cannot change, such as `Id` or
+`ParentHolonId`.
+
+### Edit Holon
+```http
+POST /api/holons/{holonId}/edit
+Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+
+{ "newDNA": { "name": "New name", "description": "New description" } }
+```
+
+`/edit` (on holons and every other STARNET type) changes the latest version of your item, its other versions and your
+installs of it. Only the editable DNA fields are taken from `newDNA` (name, description, launch target, dependencies,
+tags and non-system MetaData); each version keeps its own id, author, version, publish, download, install and hash
+fields. Editing another avatar's item is refused.
+
 ### Delete Holon
 ```http
 DELETE /api/holons/{holonId}

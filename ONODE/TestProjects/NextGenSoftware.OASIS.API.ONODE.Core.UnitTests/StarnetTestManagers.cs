@@ -54,7 +54,11 @@ internal static class StarnetTestManagers
             .ReturnsAsync((Guid parent, HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(h => h.ParentHolonId == parent, type));
         provider.Setup(p => p.LoadHolonsForParent(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .Returns((Guid parent, HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(h => h.ParentHolonId == parent, type));
-        provider.Setup(p => p.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+        provider.Setup(p => p.LoadAllHolonsAsync(It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync((HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(_ => true, type));
+        provider.Setup(p => p.LoadAllHolons(It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .Returns((HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(_ => true, type));
+        provider.Setup(p => p.LoadHolonsByMetaDataAsync(It.IsAny<string>(),It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync((string key, string value, HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(h => Has(h, key, value), type));
         provider.Setup(p => p.LoadHolonsByMetaData(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .Returns((string key, string value, HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(h => Has(h, key, value), type));
