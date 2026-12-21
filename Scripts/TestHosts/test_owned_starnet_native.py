@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from owned_starnet_arweave import provision_arweave
+from owned_starnet_arweave import provision_arweave, arweave_provider_config, RPC_PORT
 from owned_starnet_mint import NativeStartupError, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui, ready_chain
@@ -24,6 +24,19 @@ def pinata_reply(payload, status=200, **headers):
 
 
 class OwnedStarnetNativeGuardTests(unittest.TestCase):
+    def test_arweave_keeps_wallet_and_inspected_gateway_together(self):
+        endpoint = f'http://172.18.0.5:{RPC_PORT}'
+        connection = 'walletjson=e30%3D&gateway=' + endpoint
+        self.assertEqual(arweave_provider_config(dict(endpoint=endpoint, connection=connection)),
+                         dict(ConnectionMode='External', LocalAddress='', ConnectionString=connection))
+        for host in ('8.8.8.8', '127.0.0.1', '169.254.169.254'):
+            other = f'http://{host}:{RPC_PORT}'
+            with self.assertRaises(RuntimeError):
+                arweave_provider_config(dict(endpoint=other, connection=connection.replace(endpoint, other)))
+        for invalid in (endpoint, connection + '&gateway=https://arweave.net'):
+            with self.assertRaises(RuntimeError):
+                arweave_provider_config(dict(endpoint=endpoint, connection=invalid))
+
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
 
     def test_startup_categories_do_not_expose_provider_output(self):

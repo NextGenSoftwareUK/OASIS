@@ -86,3 +86,17 @@ def provision_arweave(docker, network, marker, created, directory, root, process
         'endpoint': endpoint, 'bridge': bridge.url, 'owner': owner,
         'sdk_bridge_path': bridge_path,
     }
+
+
+def arweave_provider_config(fixture):
+    # Local mode substitutes the bare LocalAddress for the complete wallet
+    # connection at registration. This fixture manages its own isolated node.
+    endpoint = fixture['endpoint']
+    match = re.fullmatch(r'http://([0-9.]+):' + str(RPC_PORT), endpoint)
+    if not match or not any(ipaddress.IPv4Address(match[1]) in ipaddress.ip_network(net)
+                            for net in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')):
+        raise RuntimeError('Expected a private Arweave fixture endpoint.')
+    connection = fixture['connection']
+    if not re.fullmatch(r'walletjson=[A-Za-z0-9%]+&gateway=' + re.escape(endpoint), connection):
+        raise RuntimeError('Expected one wallet and the inspected Arweave endpoint.')
+    return dict(ConnectionMode='External', LocalAddress='', ConnectionString=connection)

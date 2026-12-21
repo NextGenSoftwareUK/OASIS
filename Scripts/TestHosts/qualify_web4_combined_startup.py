@@ -8097,7 +8097,7 @@ console.log(JSON.stringify({
                     stage = re.search(r'not become ready at: (validate-owned-container|start-private-chain|compile-owned-contracts|deploy-erc721|deploy-erc1155|verify-contract-abi-and-publish-receipt|unconfirmed startup)$', str(error))
                     print('STARNET fixture failed: EVM mint chain (' + (stage.group(1) if stage else 'unconfirmed stage') + '); associated browser tests will fail.')
                 if not pinata_qualification:
-                    from owned_starnet_arweave import provision_arweave
+                    from owned_starnet_arweave import provision_arweave, arweave_provider_config
                     try:
                         arweave = provision_arweave(docker, network, marker, created, tmp, root, processes)
                     except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
@@ -8108,8 +8108,7 @@ console.log(JSON.stringify({
                         mint_oasis = mint_dna['OASIS']
                         for key in ('EnabledProviders', 'LoadBalancingProviders'):
                             mint_oasis['OASISHyperDriveConfig'][key].append('ArweaveOASIS')
-                        mint_oasis['StorageProviders']['ArweaveOASIS'].update(ConnectionMode='Local',
-                            LocalAddress=arweave['endpoint'], ConnectionString=arweave['connection'])
+                        mint_oasis['StorageProviders']['ArweaveOASIS'].update(arweave_provider_config(arweave))
                         web4_fixture_env.update(OASIS_DNA_JSON=json.dumps(mint_dna, separators=(',', ':')),
                             OASIS_ARWEAVE_MINE_AFTER_POST='true', OASIS_ARWEAVE_SDK_BRIDGE='/app/StarnetArweaveSdkBridge/bridge.mjs')
                         starnet_arweave_sdk = arweave['sdk_bridge_path']
