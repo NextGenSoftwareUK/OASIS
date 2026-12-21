@@ -68,3 +68,6 @@ Scripts/TestHosts/AwsSdkAbiProbe/
 
 # Android and iOS Bluetooth ports: need the .NET android and ios workloads, which solution builds do not assume.
 NextGenSoftware.OASIS.Edge.NearbySync.Ble.csproj
+
+# Archived work-in-progress documents hold example projects that are not part of any solution (Development has the same entry).
+Docs/WIP/Archive/
