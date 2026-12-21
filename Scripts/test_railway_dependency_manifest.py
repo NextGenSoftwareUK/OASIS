@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from validate_railway_dependency_manifest import checkout_failures, restored_project_failures
+from sync_railway_dependency_manifest import copy_sibling_pins
 
 
 class RestoreProvenanceTests(unittest.TestCase):
@@ -89,6 +90,45 @@ class CheckoutPreflightTests(unittest.TestCase):
             return_value=self.result(f"{self.path.parent}\n{self.pin}\n"),
         ):
             self.assertIn("own Git", checkout_failures(self.path, self.pin, "fixture")[0])
+
+
+
+class SiblingPinCopyTests(unittest.TestCase):
+    """The promotion starts from master's manifest and takes the sibling pins (repositories with no parent
+    gitlink) from Development's, including keys master does not have yet."""
+
+    CORE = "a" * 40
+    PRODUCTION = (
+        "LIBRARIES_REPO=https://example.invalid/libraries.git\n"
+        f"LIBRARIES_COMMIT={'1' * 40}\n"
+        f"OASIS_API_CORE_COMMIT={CORE}\n"
+    )
+    DEVELOPMENT = (
+        "# comment lines are ignored\n"
+        "LIBRARIES_REPO=https://example.invalid/libraries.git\n"
+        f"LIBRARIES_COMMIT={'2' * 40}\n"
+        f"HOLONET_SANDBOX_COMMIT={'3' * 40}\n"
+        f"OASIS_API_CORE_COMMIT={'b' * 40}\n"
+    )
+
+    def test_changed_and_missing_sibling_pins_are_copied(self):
+        updated, changes = copy_sibling_pins(self.PRODUCTION, self.DEVELOPMENT)
+        self.assertIn(f"LIBRARIES_COMMIT={'2' * 40}\n", updated)
+        self.assertIn(f"HOLONET_SANDBOX_COMMIT={'3' * 40}\n", updated)
+        self.assertEqual(2, len(changes))
+
+    def test_gitlink_pins_are_left_for_the_gitlink_sync(self):
+        updated, _ = copy_sibling_pins(self.PRODUCTION, self.DEVELOPMENT)
+        self.assertIn(f"OASIS_API_CORE_COMMIT={self.CORE}\n", updated)
+        self.assertNotIn("b" * 40, updated)
+
+    def test_an_empty_sibling_pin_is_refused(self):
+        with self.assertRaises(RuntimeError):
+            copy_sibling_pins(self.PRODUCTION, "HOLONET_SANDBOX_COMMIT=\n")
+
+    def test_a_source_without_sibling_pins_is_refused(self):
+        with self.assertRaises(RuntimeError):
+            copy_sibling_pins(self.PRODUCTION, f"OASIS_API_CORE_COMMIT={'b' * 40}\n")
 
 
 if __name__ == "__main__":
