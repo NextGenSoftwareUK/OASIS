@@ -457,8 +457,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                     var walletResult = await WalletHelper.GetWalletAddressForAvatarAsync(
                         WalletManager.Instance, 
                         Core.Enums.ProviderType.ElrondOASIS, 
-                        avatarId.Value, 
-                        _httpClient);
+                        avatarId.Value);
                     
                     if (!walletResult.IsError && !string.IsNullOrWhiteSpace(walletResult.Result))
                     {
