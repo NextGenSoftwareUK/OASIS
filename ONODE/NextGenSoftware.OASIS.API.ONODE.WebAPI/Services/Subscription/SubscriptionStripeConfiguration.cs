@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Configuration;
 using NextGenSoftware.OASIS.API.DNA;
 
@@ -12,6 +14,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         public static string WebhookSecret(IConfiguration configuration) =>
             Value(configuration, "STRIPE_WEBHOOK_SECRET", stripe => stripe.WebhookSecret);
+
+        /// <summary>The origins a Stripe return URL may point to: the STRIPE_RETURN_ORIGINS override, else the DNA list, else the typed default.</summary>
+        public static IReadOnlyList<string> AllowedReturnOrigins(IConfiguration configuration)
+        {
+            ArgumentNullException.ThrowIfNull(configuration);
+            string overrideValue = configuration["STRIPE_RETURN_ORIGINS"];
+            if (!string.IsNullOrWhiteSpace(overrideValue))
+                return overrideValue.Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var subscription = OASISDNAManager.OASISDNA?.OASIS?.SubscriptionConfig;
+            return (subscription?.AllowedReturnOrigins ?? new SubscriptionConfig().AllowedReturnOrigins).ToArray();
+        }
+
+        /// <summary>True when the URL is absolute http(s), carries no credentials and sits on an allowed origin. Relative paths pass only when allowed.</summary>
+        public static bool IsAllowedReturnUrl(IConfiguration configuration, string url, bool allowRelativePath = false)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return false;
+            if (allowRelativePath && url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal) && !url.Contains('\\')) return true;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var target) || (target.Scheme != Uri.UriSchemeHttps && target.Scheme != Uri.UriSchemeHttp) ||
+                !string.IsNullOrEmpty(target.UserInfo)) return false;
+            string origin = target.GetLeftPart(UriPartial.Authority);
+            return AllowedReturnOrigins(configuration).Any(allowed => string.Equals(allowed.TrimEnd('/'), origin, StringComparison.OrdinalIgnoreCase));
+        }
 
         public static string PriceId(IConfiguration configuration, string planId)
         {

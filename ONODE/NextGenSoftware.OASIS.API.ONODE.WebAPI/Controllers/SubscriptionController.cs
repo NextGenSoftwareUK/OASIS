@@ -12,6 +12,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 using NextGenSoftware.OASIS.Common;
+using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Stripe;
 using OASISSub = NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
@@ -33,10 +34,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private readonly OASISSub.IPaidOverageStatementStore _overages;
         private readonly OASISSub.IPaidOverageGateway _overageGateway;
         private readonly OASISSub.PaidOverageBillingService _overageBilling;
+        private readonly ILogger<SubscriptionController> _logger;
         private static System.Collections.Generic.IReadOnlyList<OASISSub.SubscriptionPlanDefinition> Plans => OASISSub.SubscriptionPlanCatalogue.Definitions;
 
-        public SubscriptionController(IConfiguration configuration, OASISSub.ISubscriptionService subscriptionService, OASISSub.ISubscriptionUsageRepository usageRepository = null, OASISSub.ISubscriptionBillingRepository billingRepository = null, OASISSub.SubscriptionPlanCatalogue planCatalogue = null, OASISSub.ISubscriptionBillingPortal billingPortal = null, OASISSub.IPaidOverageStatementStore overages=null,OASISSub.IPaidOverageGateway overageGateway=null,OASISSub.PaidOverageBillingService overageBilling=null)
+        public SubscriptionController(IConfiguration configuration, OASISSub.ISubscriptionService subscriptionService, OASISSub.ISubscriptionUsageRepository usageRepository = null, OASISSub.ISubscriptionBillingRepository billingRepository = null, OASISSub.SubscriptionPlanCatalogue planCatalogue = null, OASISSub.ISubscriptionBillingPortal billingPortal = null, OASISSub.IPaidOverageStatementStore overages=null,OASISSub.IPaidOverageGateway overageGateway=null,OASISSub.PaidOverageBillingService overageBilling=null, ILogger<SubscriptionController> logger = null)
         {
+            _logger = logger;
             _configuration = configuration;
             _subscriptionService = subscriptionService;
             _usageRepository = usageRepository;
@@ -59,7 +62,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             catch (Exception ex) when (ex is StripeException || ex is InvalidOperationException)
             {
-                return StatusCode(503, new { IsError = true, Message = "Subscription prices are unavailable: " + ex.Message });
+                // The provider's own text can name internal price ids and account state; it goes to the log, never the reply.
+                _logger?.LogWarning(ex, "Subscription prices could not be read from the payment provider.");
+                return StatusCode(503, new { IsError = true, ErrorCode = "SUBSCRIPTION_PRICES_UNAVAILABLE", Message = "Subscription prices are temporarily unavailable." });
             }
         }
 
@@ -335,6 +340,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return Conflict(new { IsError = true, ErrorCode = "CHECKOUT_ALREADY_PENDING",
                     Message = "Review your unfinished checkout before starting another payment or changing plan." });
 
+            // Checked before anything is reserved: a malformed address or an unlisted return site must not leave a stuck checkout.
+            if (!string.IsNullOrEmpty(request.CustomerEmail) &&
+                (request.CustomerEmail.Length > 254 || !System.Net.Mail.MailAddress.TryCreate(request.CustomerEmail, out var customerEmail) || customerEmail.Address != request.CustomerEmail))
+                return BadRequest(new { IsError = true, ErrorCode = "INVALID_CUSTOMER_EMAIL", Message = "Enter a valid email address." });
+            foreach (string returnUrl in new[] { request.SuccessUrl, request.CancelUrl })
+                if (returnUrl != null && !OASISSub.SubscriptionStripeConfiguration.IsAllowedReturnUrl(_configuration, returnUrl, allowRelativePath: plan.Id == "free"))
+                    return BadRequest(new { IsError = true, ErrorCode = "RETURN_URL_NOT_ALLOWED", Message = "The return URL is not on an allowed site." });
+
             // Free/trial plan: provision immediately without Stripe
             if (plan.Id == "free")
             {
@@ -355,6 +368,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return Ok(new { IsError = false, Message = plan.Name + " plan activated.", SessionUrl = successUrl });
             }
 
+            string operation = null;
+            string journalAvatar = null;
             try
             {
                 var secretKey = OASISSub.SubscriptionStripeConfiguration.SecretKey(_configuration);
@@ -391,7 +406,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
                 if (_checkoutJournal == null)
                     return StatusCode(503, new { IsError = true, Message = "Durable checkout accounting is unavailable. No checkout was created." });
-                var operation = await _checkoutJournal.BeginCheckoutAsync(avatarId, plan.Id, HttpContext.RequestAborted);
+                operation = await _checkoutJournal.BeginCheckoutAsync(avatarId, plan.Id, HttpContext.RequestAborted);
+                journalAvatar = avatarId;
                 metadata["oasis_checkout_operation"] = operation;
                 var service = new Stripe.Checkout.SessionService(StripeClient());
                 var session = await service.CreateAsync(options,
@@ -410,11 +426,24 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 return Conflict(new { IsError = true, ErrorCode = conflict.Code, Message = conflict.Message });
             }
+            catch (StripeException rejected) when (operation != null && IsDefiniteRejection(rejected))
+            {
+                // Stripe refused the request outright, so no session exists. Keep the reservation and the subscriber could never
+                // check out, switch to the free plan or close the account.
+                _logger?.LogWarning(rejected, "Stripe rejected the checkout request.");
+                await _checkoutJournal.ReleaseCheckoutAsync(journalAvatar, operation, System.Threading.CancellationToken.None);
+                return StatusCode(502, new { IsError = true, ErrorCode = "CHECKOUT_REJECTED", Message = "The payment provider could not start this checkout. Nothing was charged; you can try again." });
+            }
             catch (Exception ex)
             {
+                _logger?.LogError(ex, "Checkout could not be confirmed.");
                 return StatusCode(500, new { IsError = true, Message = "Checkout could not be confirmed. Check My subscriptions before starting another checkout." });
             }
         }
+
+        /// <summary>A 4xx answer from Stripe (other than a busy idempotency key or a rate limit) means the request was refused and nothing was created.</summary>
+        private static bool IsDefiniteRejection(StripeException ex) =>
+            (int)ex.HttpStatusCode is >= 400 and < 500 and not 409 and not 429;
 
         [Authorize]
         [HttpPost("billing/portal")]
@@ -428,15 +457,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
         private async Task<ActionResult> BillingPortalResult(OASISSub.SubscriptionRecord record,string returnUrl)
         {
-            if(!Uri.TryCreate(returnUrl,UriKind.Absolute,out var target) || (target.Scheme != Uri.UriSchemeHttps && target.Scheme != Uri.UriSchemeHttp))
-                return BadRequest(new {IsError=true,Message="An absolute HTTP or HTTPS return URL is required for Stripe billing management."});
+            if(!OASISSub.SubscriptionStripeConfiguration.IsAllowedReturnUrl(_configuration,returnUrl))
+                return BadRequest(new {IsError=true,ErrorCode="RETURN_URL_NOT_ALLOWED",Message="An absolute return URL on an allowed site is required for Stripe billing management."});
             try
             {
                 var session=await _billingPortal.CreateAsync(record,returnUrl,HttpContext.RequestAborted);
                 return Ok(new {IsError=false,IsBillingPortal=true,SessionId=session.Id,SessionUrl=session.Url,Message="Manage the existing subscription in Stripe billing."});
             }
             catch(Exception ex) when(ex is StripeException || ex is InvalidOperationException)
-            {return StatusCode(503,new {IsError=true,Message=ex.Message});}
+            {
+                _logger?.LogWarning(ex,"The Stripe billing portal could not be opened.");
+                return StatusCode(503,new {IsError=true,ErrorCode="BILLING_PORTAL_UNAVAILABLE",Message="The billing portal is temporarily unavailable."});
+            }
         }
 
         internal static string CheckoutSuccessUrl(string url)
@@ -608,7 +640,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             Event stripeEvent;
             try { stripeEvent = EventUtility.ConstructEvent(body, signature, webhookSecret, throwOnApiVersionMismatch: true); }
             catch (Exception ex) when (ex is StripeException || ex is JsonException || ex is ArgumentException)
-            { return BadRequest(new { IsError = true, Code = "INVALID_STRIPE_WEBHOOK", ex.Message }); }
+            { return BadRequest(new { IsError = true, Code = "INVALID_STRIPE_WEBHOOK", Message = "The webhook signature or payload is invalid." }); }
             try
             {
                 var diag = await HandleStripeEventAsync(stripeEvent, body);
@@ -616,7 +648,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Internal error: {ex.Message}");
+                _logger?.LogError(ex, "A signed Stripe event could not be processed.");
+                return StatusCode(500, new { IsError = true, ErrorCode = "STRIPE_WEBHOOK_FAILED", Message = "The webhook event could not be processed." });
             }
         }
 
@@ -741,7 +774,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private static T RequireStripeObject<T>(Event stripeEvent) where T : class =>
             stripeEvent.Data?.Object as T ?? throw new InvalidOperationException("Signed Stripe event contains an unexpected or incomplete object schema.");
 
-        private IStripeClient StripeClient()
+        protected virtual IStripeClient StripeClient()
         {
             string secret = OASISSub.SubscriptionStripeConfiguration.SecretKey(_configuration);
             if (string.IsNullOrWhiteSpace(secret)) throw new InvalidOperationException("STRIPE_SECRET_KEY is required to read canonical subscription state.");
@@ -825,12 +858,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     if(request.PricingVersion!=prices.Version || request.PricingSha256!=prices.PricingSha256)return Conflict(new {IsError=true,Code="OVERAGE_TERMS_CHANGED",Message="Review the current overage prices."});
                     var record=await _subscriptionService.GetSubscriptionAsync(userId);
                     if(string.IsNullOrWhiteSpace(record?.StripeSubscriptionId))return BadRequest(new {IsError=true,Message="An active paid Stripe subscription is required."});
+                    OASISSub.PaidOverageConsentRules.RequireNoFailedPayment(record);
                     prices.Rate(record.PlanId);
                     await _overageGateway.VerifyPaymentReadyAsync(record,HttpContext.RequestAborted);
                     await _billingRepository.SetPaidOverageConsentAsync(userId,OASISSub.PersonalBillingPayerSnapshot.AfterVerification(record,DateTime.UtcNow),prices.Version,request.PricingSha256,request.MonthlyLimitUsd,HttpContext.RequestAborted);
                 }
                 catch(OASISSub.SubscriptionUsageConflictException ex){return Conflict(new {IsError=true,ex.Message});}
-                catch(Exception ex) when(ex is InvalidOperationException || ex is StripeException || ex is ArgumentException)
+                catch(StripeException ex)
+                {
+                    _logger?.LogWarning(ex,"The payment method could not be verified with Stripe.");
+                    return BadRequest(new {IsError=true,ErrorCode="PAYMENT_METHOD_UNVERIFIED",Message="The payment method could not be verified with the payment provider."});
+                }
+                catch(Exception ex) when(ex is InvalidOperationException || ex is ArgumentException)
                 {return BadRequest(new {IsError=true,ex.Message});}
             }
             else await _subscriptionService.SetPayAsYouGoAsync(userId,false);
