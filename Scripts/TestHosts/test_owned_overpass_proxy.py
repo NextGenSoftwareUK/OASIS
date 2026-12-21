@@ -3,6 +3,22 @@ import unittest
 from owned_overpass_proxy import OwnedOverpassProxy
 
 class OwnedCatalogueBoundaryTest(unittest.TestCase):
+    def test_pinata_gateway_is_exact_and_isolated(self):
+        url = 'https://fixture.mypinata.cloud'
+        with self.assertRaises(ValueError):
+            OwnedOverpassProxy('127.0.0.1', pinata_gateway=url)
+        for bad in (url + '.example.org', url + ':443', url + '/path', 'https://user@fixture.mypinata.cloud'):
+            with self.assertRaises(RuntimeError):
+                OwnedOverpassProxy('127.0.0.1', pinata_test=True, pinata_gateway=bad)
+        with OwnedOverpassProxy('127.0.0.1', pinata_test=True, pinata_gateway=url) as proxy:
+            self.assertEqual(['api.pinata.cloud:443', 'fixture.mypinata.cloud:443'], proxy.proof()['allowedHosts'])
+            proxy.admit('127.0.0.1')
+            for host in ('other.mypinata.cloud', 'gateway.pinata.cloud'):
+                with socket.create_connection(proxy.server.server_address, timeout=2) as stream:
+                    stream.sendall(f'CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n\r\n'.encode())
+                    self.assertIn(b' 403 ', stream.recv(4096).split(b'\r\n')[0])
+            self.assertEqual(0, proxy.proof()['connections'])
+
     def test_unadmitted_client_and_other_targets_never_open_upstream(self):
         proxy = OwnedOverpassProxy('127.0.0.1')
         def refused(target):

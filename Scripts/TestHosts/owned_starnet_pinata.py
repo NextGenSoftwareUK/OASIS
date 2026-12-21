@@ -16,6 +16,12 @@ GATEWAY = 'https://gateway.pinata.cloud'
 CID = re.compile(r'[A-Za-z0-9]{40,128}')
 
 
+def gateway_target(origin):
+    if not re.fullmatch(r'https://(?:gateway\.pinata\.cloud|[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.mypinata\.cloud)', origin):
+        raise RuntimeError('Expected a credential-free Pinata test gateway origin.')
+    return origin.removeprefix('https://') + ':443'
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *_):
         raise RuntimeError('Pinata fixture may not follow redirects.')
@@ -28,8 +34,7 @@ class OwnedStarnetPinata:
                 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
             raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
         self.gateway = os.environ.get('OASIS_STARNET_PINATA_TEST_GATEWAY') or GATEWAY
-        if not re.fullmatch(r'https://(?:gateway\.pinata\.cloud|[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.mypinata\.cloud)', self.gateway):
-            raise RuntimeError('Expected a credential-free Pinata test gateway origin.')
+        gateway_target(self.gateway)
         self.marker = 'starnet-' + run_marker + '-' + secrets.token_hex(12)
         self.title_ids = {kind: str(uuid4()) for kind in ('NFT', 'GeoNFT')}
         self.opener = build_opener(ProxyHandler({}), NoRedirect())

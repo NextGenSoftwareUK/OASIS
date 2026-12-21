@@ -8183,7 +8183,8 @@ console.log(JSON.stringify({
                 if not pinata_network['Internal'] or pinata_network['Labels'].get('oasis.startup.owner') != marker:
                     raise RuntimeError('The Pinata relay requires an owned private network.')
                 starnet_pinata_session = processes.enter_context(OwnedStarnetPinata(marker))
-                starnet_pinata_proxy = processes.enter_context(OwnedOverpassProxy(pinata_network['IPAM']['Config'][0]['Gateway'], pinata_test=True))
+                starnet_pinata_proxy = processes.enter_context(OwnedOverpassProxy(pinata_network['IPAM']['Config'][0]['Gateway'], pinata_test=True,
+                    pinata_gateway=starnet_pinata_session.gateway))
                 mint_dna = json.loads(web4_fixture_env['OASIS_DNA_JSON'])
                 mint_oasis = mint_dna['OASIS']
                 for key in ('EnabledProviders', 'LoadBalancingProviders'):
