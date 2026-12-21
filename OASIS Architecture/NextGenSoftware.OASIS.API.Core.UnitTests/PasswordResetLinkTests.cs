@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -32,7 +34,9 @@ public class PasswordResetLinkTests
         { "//attacker.example/reset-password.html", false },
         { "/reset-password.html", false },
         { "javascript:alert(1)", false },
-        { "https://oportal.oasisomniverse.one\\@attacker.example/", false }
+        { "https://oportal.oasisomniverse.one\\@attacker.example/", false },
+        { "https://oportal.oasisomniverse.one/reset-password.html?next=https://attacker.example/", false },
+        { "https://oportal.oasisomniverse.one/#/reset-password", true }
     };
 
     [Theory, MemberData(nameof(Addresses))]
@@ -59,6 +63,35 @@ public class PasswordResetLinkTests
         Assert.Null(saved().ResetToken);
         Assert.All(saved().RefreshTokens, token => Assert.False(token.IsActive));
         Assert.True(saved().MetaData.ContainsKey("oasis_session_revoked_before_utc"));
+    }
+
+    [Theory]
+    [InlineData("https://oportal.oasisomniverse.one/reset'><a href='https://attacker.example/steal")]
+    [InlineData("https://oportal.oasisomniverse.one/reset\"><a href=\"https://attacker.example/steal")]
+    [InlineData("https://oportal.oasisomniverse.one/reset<a href=https://attacker.example/steal>")]
+    public void ResetEmailLinksStayOnTheApprovedPageWhateverTheReturnAddressContains(string returnUrl)
+    {
+        var (manager, _) = Create();
+        Assert.True(manager.TryGetPermittedResetReturnUri(returnUrl, out var returnUri));
+
+        string html = manager.BuildPasswordResetEmailHtml(
+            new Avatar { Id = Guid.NewGuid(), Email = "victim@example.org", ResetToken = "tok'en<>&" }, returnUri);
+
+        // The email has exactly its two reset links, and both stay on the approved page.
+        Assert.Equal(2, Regex.Matches(html, @"<a\s", RegexOptions.IgnoreCase).Count);
+        var hrefs = Regex.Matches(html, "href='([^']*)'").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(2, hrefs.Count);
+        Assert.All(hrefs, href => Assert.StartsWith("https://oportal.oasisomniverse.one/", href));
+        Assert.All(hrefs, href => Assert.EndsWith("?token=tok%27en%3C%3E%26", href));
+    }
+
+    [Fact]
+    public void ResetLinkKeepsTheApprovedPageOrFallsBackToTheOASISResetPage()
+    {
+        Assert.Equal("https://portal.example.org/reset-password.html?token=abc",
+            AvatarManager.BuildPasswordResetLink(null, "https://portal.example.org", "abc"));
+        Assert.Equal("https://oportal.oasisomniverse.one/#/reset-password?token=abc",
+            AvatarManager.BuildPasswordResetLink(new Uri("https://oportal.oasisomniverse.one/#/reset-password"), "https://portal.example.org", "abc"));
     }
 
     private static void Check(OASISResult<string> result, IAvatar saved, bool allowed)
