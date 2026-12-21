@@ -115,6 +115,42 @@ public sealed class STARNETManagerOwnershipTests
         world.Load(record.Id).Name.Should().Be("Renamed by A");
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public async Task DeactivateOnlyUpdatesTheStoredActivityOfTheOwnedRecord(bool useAsync, bool useDna, bool published)
+    {
+        using var world = new World();
+        var record = world.SeedStarHolon(AvatarA, "Persisted title", published: published);
+        record.Version.Should().Be(0);
+        var detached = new STARHolon { Id = record.Id, Name = "Detached title", CreatedByAvatarId = AvatarB };
+        var dna = new STARNETDNA { Id = record.Id, VersionSequence = 1, CreatedByAvatarId = AvatarB };
+        var attacker = world.ManagerFor(AvatarB);
+        var denied = useDna
+            ? (useAsync ? await attacker.DeactivateAsync(AvatarB, dna) : attacker.Deactivate(AvatarB, dna))
+            : (useAsync ? await attacker.DeactivateAsync(AvatarB, detached) : attacker.Deactivate(AvatarB, detached));
+        denied.ErrorCode.Should().Be(STARHolonManager.PermissionDeniedErrorCode);
+        world.Load(record.Id).MetaData.Should().NotContainKey("Active");
+
+        var manager = world.ManagerFor(AvatarA);
+        var saved = useDna
+            ? (useAsync ? await manager.DeactivateAsync(AvatarA, dna) : manager.Deactivate(AvatarA, dna))
+            : (useAsync ? await manager.DeactivateAsync(AvatarA, detached) : manager.Deactivate(AvatarA, detached));
+        var stored = world.Load(record.Id);
+        stored.IsActive.Should().BeFalse(saved.Message);
+        saved.IsError.Should().BeFalse(saved.Message);
+        stored.MetaData["Active"].Should().Be("0");
+        stored.Name.Should().Be("Persisted title");
+        stored.CreatedByAvatarId.Should().Be(AvatarA);
+        detached.MetaData.Should().NotContainKey("Active");
+    }
+
     // ---- delete ----------------------------------------------------------------------------------------------
 
     [Fact]
