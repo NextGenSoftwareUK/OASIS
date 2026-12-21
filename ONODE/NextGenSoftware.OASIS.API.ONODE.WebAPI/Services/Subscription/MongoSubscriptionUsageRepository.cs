@@ -66,7 +66,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         public MongoSubscriptionUsageRepository(IMongoClient client, string databaseName, TimeProvider time,
             ISubscriptionUsagePolicyProvider policyProvider = null, bool initializeEmptyLedger = false, PaidOveragePricing overagePricing = null, Func<bool> appPayAsYouGoEnabled = null, Func<HolonManager> sandboxHolonManager = null, string stripeLedgerScope = null)
-            Func<bool> appPayAsYouGoEnabled = null, string stripeLedgerScope = null)
         {
             _sandboxHolonManager = sandboxHolonManager;
             _client = client ?? throw new ArgumentNullException(nameof(client));
