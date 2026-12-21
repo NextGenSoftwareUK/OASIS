@@ -164,3 +164,10 @@ Four more providers excluded as non-data-stores, each with its SaveHolon code (s
 Still counted as unproven (no page that settles it): OpenZeppelinDefenderOASIS (no docs page found), CargoOASIS (no vendor found), zkPassOASIS (no definition page), WRLD3DOASIS (product appears defunct), TheSandboxOASIS (page does not say LAND is not a data store), SynapseOASIS (official host redirects to a host I cannot tie to the vendor; may now be part of Cortex), GOMapOASIS (only a Unity Asset Store listing, not a docs site). Note: PushProtocolOASIS was on the list sent to Atlas as a real-method gap; it is withdrawn from that list.
 
 Counts: 208 providers less 18 exclusions = 190 providers, 570 cells; proven 456. Track 5 reads 456/570.
+
+## Exclusions, round 3 (21 December 2026, Warp (Claude), with Atlas (Claude))
+
+- zkPassOASIS excluded: its FAQ (https://docs.zkpass.org/supports/faq, fetched; the old gitbook address redirects there) says TransGate runs client side and does not keep the user's private data, and the verifier cannot access it. It is a proof protocol, not a data store. Total excluded: 19 (57 cells).
+- OpenZeppelinDefenderOASIS is retired (Atlas, PR 627, Defender sunset), so it leaves the provider total (208 to 207). It is not an exclusion.
+- SynapseOASIS stays counted: Atlas cites a bridge page, but the docs host redirects to a host I cannot tie to the vendor, so I could not confirm the page myself. WRLD3D, Cargo, TheSandbox and GOMap stay counted; Atlas is looking for vendor pages.
+- Counts: 207 providers less 19 exclusions = 188 providers, 564 cells; proven 456. Track 5 reads 456/564.
