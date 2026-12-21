@@ -87,6 +87,27 @@ public class AvatarAuthHidingDefaultsTests
     }
 
     [Fact]
+    public void OnlyACopyTheCallerKeptTheVerificationTokenOnWritesItToJson()
+    {
+        var options = NextGenSoftware.OASIS.API.Core.Helpers.AvatarJsonContracts.CreateOptions();
+        var source = CreateAvatar();
+
+        // Kept by name (the register route for a permitted caller): the copy writes it.
+        var kept = CreateManager(new SecuritySettings { HideVerificationToken = true }).HideAuthDetails(source, hideVerificationToken: false);
+        Assert.Contains("stored-verification", System.Text.Json.JsonSerializer.Serialize(kept, options));
+        Assert.Equal("stored-verification", NextGenSoftware.OASIS.API.Core.Helpers.AvatarJsonContracts.IssuedVerificationToken(kept));
+
+        // Kept only because the DNA turns hiding off: in-process callers see it, a JSON reply does not.
+        var viaDna = CreateManager(new SecuritySettings { HideVerificationToken = false }).HideAuthDetails(source);
+        Assert.Equal("stored-verification", viaDna.VerificationToken);
+        Assert.DoesNotContain("stored-verification", System.Text.Json.JsonSerializer.Serialize(viaDna, options));
+        Assert.Null(NextGenSoftware.OASIS.API.Core.Helpers.AvatarJsonContracts.IssuedVerificationToken(viaDna));
+
+        // The stored avatar never writes it.
+        Assert.DoesNotContain("stored-verification", System.Text.Json.JsonSerializer.Serialize<IAvatar>(source, options));
+    }
+
+    [Fact]
     public void ExplicitFalseShowsRefreshTokensEvenWhenTheDnaHidesThem()
     {
         var response = CreateManager(new SecuritySettings { HideRefreshTokens = true }).HideAuthDetails(CreateAvatar(), hideRefreshTokens: false);

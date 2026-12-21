@@ -154,23 +154,32 @@ public sealed class RegisterVerificationTokenTests
 
     /// <summary>
     /// The JSON contract keeps the password hash and reset token out of every avatar response. The verification token is
-    /// not in that list because AvatarManager hides it from every avatar it returns (see AvatarAuthDetailsReplyTests); the
-    /// register route is the one caller that asks for it, so it travels in the avatar's own property.
+    /// written only on the copy a caller kept it on by name (<c>HideAuthDetails(avatar, hideVerificationToken: false)</c>):
+    /// the register route is the one caller that asks for it, so it travels in that copy's own property. Any other avatar,
+    /// the stored one included, writes no verification token.
     /// </summary>
     [Fact]
-    public void TheJsonContractStripsThePasswordAndResetTokenButNotTheVerificationToken()
+    public async Task TheJsonContractStripsThePasswordAndResetTokenAndWritesTheVerificationTokenOnlyWhereACallerKeptIt()
     {
-        var avatar = new CoreAvatar
+        var stored = new CoreAvatar
         {
             Id = Guid.NewGuid(), Username = "holder", Email = "holder@example.org",
             VerificationToken = "stored-verification-token", ResetToken = "stored-reset-token", Password = "stored-password-hash",
             AvatarType = new EnumValue<AvatarType>(AvatarType.User)
         };
+        var kept = (CoreAvatar)await WithRegistrationFixture(true, false, null, _ => { }, () =>
+        {
+            var manager = (AvatarManager)typeof(Program).GetField("_avatarManager", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            return Task.FromResult(manager.HideAuthDetails(stored, hidePassword: false, hideVerificationToken: false));
+        });
+        // The contract itself strips these, whatever the copy carries.
+        kept.Password = "stored-password-hash";
+        kept.ResetToken = "stored-reset-token";
         var options = ApiJson();
 
-        string single = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>(avatar)), options);
-        string list = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(new OASISResult<IEnumerable<IAvatar>>(new[] { avatar })), options);
-        string concrete = JsonSerializer.Serialize(new OASISResult<CoreAvatar>(avatar), options);
+        string single = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>(kept)), options);
+        string list = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(new OASISResult<IEnumerable<IAvatar>>(new[] { kept })), options);
+        string concrete = JsonSerializer.Serialize(new OASISResult<CoreAvatar>(kept), options);
 
         foreach (var json in new[] { single, list, concrete })
         {
@@ -179,6 +188,11 @@ public sealed class RegisterVerificationTokenTests
             Assert.DoesNotContain("stored-password-hash", json);
             Assert.Contains("stored-verification-token", json);
         }
+
+        string storedJson = JsonSerializer.Serialize(HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>(stored)), options);
+        Assert.Contains("holder@example.org", storedJson);
+        Assert.DoesNotContain("stored-verification-token", storedJson);
+        Assert.DoesNotContain("verificationToken", storedJson, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

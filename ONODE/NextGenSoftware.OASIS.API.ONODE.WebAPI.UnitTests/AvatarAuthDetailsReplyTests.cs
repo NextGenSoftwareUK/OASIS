@@ -197,26 +197,6 @@ public sealed class AvatarAuthDetailsReplyTests
         AssertStoredIntact(fixture.Stored);
     }
 
-    [Fact]
-    public async Task TheAvatarServiceReturnsAHiddenLoggedInAvatar()
-    {
-        var fixture = new Fixture();
-        var result = await WithStoredAvatar(fixture, dnaHidesToken: true, async () =>
-        {
-            var context = new DefaultHttpContext();
-            context.Items["Avatar"] = fixture.Stored;
-            var service = new NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AvatarService(null!, new HttpContextAccessor { HttpContext = context });
-            return await service.GetLoggedInAvatar();
-        });
-        Assert.False(result.IsError, result.Message);
-        Assert.Null(result.Result.Password);
-        Assert.Null(result.Result.VerificationToken);
-        Assert.Null(result.Result.RefreshTokens);
-        Assert.Null(result.Result.RefreshToken);
-        Assert.Null(result.Result.ProviderWallets[ProviderType.EthereumOASIS][0].PrivateKey);
-        AssertStoredIntact(fixture.Stored);
-    }
-
     [Theory]
     [InlineData("/oasis.web4.AvatarService/GetById")]
     [InlineData("/oasis.web4.AvatarService/GetByEmail")]

@@ -167,21 +167,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<IEnumerable<IHolon>> GetAllHolons(string holonType = "All")
+        // Wizard-only (ApiSurfaceAuthorization). The lists are read as the signed-in caller, like the REST data routes.
+        public async Task<IEnumerable<IHolon>> GetAllHolons([Service] IHttpContextAccessor http, string holonType = "All")
         {
             var manager = CreateHolonManager();
             var ht = Enum.TryParse<HolonType>(holonType, true, out var parsed) ? parsed : HolonType.All;
-            var result = await manager.LoadAllHolonsAsync(ht);
+            var result = await manager.LoadAllHolonsAsync(ht, avatarId: Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext), includePublic: true);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<IHolon>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<IHolon>> GetHolonsForParent(Guid parentId, string holonType = "All")
+        public async Task<IEnumerable<IHolon>> GetHolonsForParent([Service] IHttpContextAccessor http, Guid parentId, string holonType = "All")
         {
             var manager = CreateHolonManager();
             var ht = Enum.TryParse<HolonType>(holonType, true, out var parsed) ? parsed : HolonType.All;
-            var result = await manager.LoadHolonsForParentAsync(parentId, ht);
+            var result = await manager.LoadHolonsForParentAsync(parentId, ht, avatarId: Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext), includePublic: true);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<IHolon>()
                 : result.Result;
@@ -585,26 +586,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // ── Wallet ────────────────────────────────────────────────────────────────
+        // Wizard-only (ApiSurfaceAuthorization). Lists never carry private keys or recovery phrases, ciphertext included.
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarById(Guid avatarId, bool showOnlyDefault = false)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByIdAsync(avatarId, showOnlyDefault);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarByUsername(string username, bool showOnlyDefault = false)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByUsernameAsync(username, showOnlyDefault);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarByEmail(string email)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByEmailAsync(email);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         // ── Seeds ─────────────────────────────────────────────────────────────────

@@ -75,7 +75,7 @@ public sealed partial class MessagingSqliteTests
         var saved = await _legacy.SaveSystemRecordAsync(Record(id, ("oasisEntityType", "a2aAgentCard"), ("a2aRecordId", "a2aAgentCard:x")), _alice);
         Assert.False(saved.IsError, saved.Message);
 
-        var found = await _legacy.LoadHolonsByMetaDataAsync("a2aRecordId", "a2aAgentCard:x");
+        var found = await _legacy.LoadHolonsByMetaDataAsync("a2aRecordId", "a2aAgentCard:x", systemRead: true);
         Assert.Equal(id, Assert.Single(found.Result).Id);
     }
 

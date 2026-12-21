@@ -73,7 +73,7 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
         public async Task<OASISResult<List<GalacticNode>>> GetNodesAsync()
         {
             OASISResult<List<GalacticNode>> result = new OASISResult<List<GalacticNode>>();
-            OASISResult<IEnumerable<IHolon>> loadResult = await Data.LoadAllHolonsAsync(HolonType.GalacticNode);
+            OASISResult<IEnumerable<IHolon>> loadResult = await Data.LoadAllHolonsAsync(HolonType.GalacticNode, systemRead: true);
 
             if (loadResult.IsError)
             {
@@ -256,7 +256,7 @@ namespace NextGenSoftware.OASIS.Web8.Core.Managers
 
         private async Task<(Dictionary<Guid, GalacticNode> nodes, Dictionary<Guid, Dictionary<Guid, double>> graph)> BuildGraphAsync()
         {
-            OASISResult<IEnumerable<IHolon>> loadResult = await Data.LoadAllHolonsAsync(HolonType.GalacticNode);
+            OASISResult<IEnumerable<IHolon>> loadResult = await Data.LoadAllHolonsAsync(HolonType.GalacticNode, systemRead: true);
             Dictionary<Guid, GalacticNode> nodes = new Dictionary<Guid, GalacticNode>();
             Dictionary<Guid, Dictionary<Guid, double>> graph = new Dictionary<Guid, Dictionary<Guid, double>>();
 

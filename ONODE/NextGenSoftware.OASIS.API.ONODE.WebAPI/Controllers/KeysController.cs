@@ -483,7 +483,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             try
             {
-                var holonsResult = await HolonManager.Instance.LoadHolonsForParentAsync(AvatarId);
+                var holonsResult = await HolonManager.Instance.LoadHolonsForParentAsync(AvatarId, avatarId: AvatarId);
                 if (holonsResult.IsError)
                     return new OASISResult<List<KeyInfo>> { IsError = true, Message = holonsResult.Message };
                 var keys = (holonsResult.Result ?? Enumerable.Empty<IHolon>())
@@ -588,7 +588,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             try
             {
-                var holonsResult = await HolonManager.Instance.LoadHolonsForParentAsync(AvatarId);
+                var holonsResult = await HolonManager.Instance.LoadHolonsForParentAsync(AvatarId, avatarId: AvatarId);
                 if (holonsResult.IsError)
                     return new OASISResult<Dictionary<string, object>> { IsError = true, Message = holonsResult.Message };
                 var keyHolons = (holonsResult.Result ?? Enumerable.Empty<IHolon>()).Where(h => h.MetaData != null && h.MetaData.ContainsKey("oasisKeyRecord")).ToList();
