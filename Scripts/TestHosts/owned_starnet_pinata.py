@@ -27,6 +27,10 @@ class NoRedirect(HTTPRedirectHandler):
         raise RuntimeError('Pinata fixture may not follow redirects.')
 
 
+class AmbiguousMetadata(RuntimeError):
+    """Conflicting fields cannot prove ownership, even if a retry looks valid."""
+
+
 class OwnedStarnetPinata:
     def __init__(self, run_marker):
         self.credential = os.environ.get('OASIS_STARNET_PINATA_TEST_JWT', '')
@@ -81,7 +85,7 @@ class OwnedStarnetPinata:
         def unique_fields(pairs):
             fields = dict(pairs)
             if len(fields) != len(pairs):
-                raise RuntimeError('Pinata gateway returned ambiguous metadata.')
+                raise AmbiguousMetadata('Pinata gateway returned ambiguous metadata.')
             return fields
 
         try:
@@ -122,11 +126,17 @@ class OwnedStarnetPinata:
         checked, pending, owned = set(), set(), {}
         inventory_ok = False
         failures = {}
+        ambiguous = set()
 
         def classify(candidates):
             for cid in candidates.copy():
                 try:
                     kind = self.contains_marker(cid)
+                except AmbiguousMetadata:
+                    candidates.remove(cid)
+                    checked.add(cid)
+                    ambiguous.add(cid)
+                    continue
                 except (HTTPException, HTTPError, URLError, OSError, RuntimeError) as error:
                     reason = f'HTTP {error.code}' if isinstance(error, HTTPError) else type(error).__name__
                     failures[reason] = failures.get(reason, 0) + 1
@@ -160,7 +170,7 @@ class OwnedStarnetPinata:
         # A 202 only accepts the removal. A duplicate upload may first appear
         # during readback. Require the same title and marker for late arrivals,
         # never retry a DELETE, and always re-read after another removal.
-        late = set()
+        # Keep retrying earlier unreadable pins while they are still in inventory.
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
@@ -169,15 +179,15 @@ class OwnedStarnetPinata:
             except (HTTPException, HTTPError, URLError, OSError, RuntimeError, ValueError):
                 self.remaining = None
                 continue
-            late.update(snapshot - self.baseline - checked - pending)
+            pending.update(snapshot - self.baseline - checked)
             previous = set(owned)
-            classify(late & snapshot)
-            late.difference_update(checked)
+            classify(pending & snapshot)
+            pending.difference_update(checked)
             remove(owned.keys() - previous)
             self.remaining = len(owned.keys() & snapshot)
-            if not self.remaining and not late:
+            if not self.remaining and not pending:
                 break
-        self.unverified = len(pending | late)
+        self.unverified = len(pending | ambiguous)
         if not inventory_ok or self.remaining != 0 or self.unverified or self.unpinned != len(owned):
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal. '
                                f'Inventory={inventory_ok}, pending={self.unverified}, matched={len(owned)}, '
