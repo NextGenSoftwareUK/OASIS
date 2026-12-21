@@ -17,6 +17,9 @@ on:
       - Scripts/TestHosts/owned_starnet_sui.py
       - Scripts/TestHosts/owned_starnet_tron.py
       - Scripts/TestHosts/owned_starnet_hedera.py
+      - Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataOASIS.ActivateSave.cs
+      - Providers/Network/NextGenSoftware.OASIS.API.Providers.PinataOASIS/PinataOASIS.LoadOps.cs
+      - Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/PinataGatewayTests.cs
       - Scripts/TestHosts/owned_starnet_pinata.py
       - Scripts/TestHosts/test_owned_starnet_native.py
       - Scripts/TestHosts/owned_starnet_stripe.py
@@ -425,6 +428,13 @@ jobs:
             -c Release --filter 'FullyQualifiedName~SmartBrickCreateContractTests|FullyQualifiedName~StarHolonWriteContractTests|FullyQualifiedName~QuestCreatorContractTests|FullyQualifiedName~ParkTransportContractTests' \
             --logger 'trx;LogFileName=star-write-contracts.trx' \
             --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
+            -m:2 -nr:false -p:UseSharedCompilation=false
+      - name: Check Pinata gateway credential isolation
+        if: matrix.native_profile == 'pinata'
+        working-directory: OASIS
+        run: |
+          dotnet test 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests.csproj' \
+            -c Release --filter 'FullyQualifiedName~PinataGatewayTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Test STARNET with owned shipping services
         working-directory: OASIS

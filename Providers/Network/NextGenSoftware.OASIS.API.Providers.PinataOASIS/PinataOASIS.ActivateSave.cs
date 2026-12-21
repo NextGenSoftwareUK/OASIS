@@ -295,7 +295,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
                 }
 
                 var url = $"{_gatewayUrl}/ipfs/{ipfsHash}";
-                var response = await _httpClient.GetAsync(url);
+                using var response = await PinataService.ReadGatewayAsync(url);
 
                 if (response.IsSuccessStatusCode)
                 {

@@ -714,6 +714,15 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
         private readonly string _apiUrl;
         private readonly string _gatewayUrl;
 
+        // API credentials belong only on the pinning API, never on the metadata gateway.
+        private static readonly HttpClient Gateway = new HttpClient(new HttpClientHandler
+        {
+            UseCookies = false,
+            AllowAutoRedirect = false
+        });
+
+        internal static Task<HttpResponseMessage> ReadGatewayAsync(string url) => Gateway.GetAsync(url);
+
         public PinataService(string apiKey, string secretKey, string jwt = null,
             string apiUrl = "https://api.pinata.cloud", string gatewayUrl = "https://gateway.pinata.cloud")
         {
@@ -751,7 +760,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
         {
             try
             {
-                var response = await _httpClient.GetAsync($"{_gatewayUrl}/ipfs/{hash}");
+                using var response = await ReadGatewayAsync($"{_gatewayUrl}/ipfs/{hash}");
+                if (!response.IsSuccessStatusCode) return string.Empty;
                 return await response.Content.ReadAsStringAsync();
             }
             catch
