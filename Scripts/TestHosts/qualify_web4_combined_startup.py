@@ -8778,7 +8778,9 @@ print(JSON.stringify(facts));
             logs=docker('logs','--tail','250',api,check=False)
             log=logs.stdout+'\n'+logs.stderr
             # Never retain configuration or generated signing material in diagnostic output.
-            safe = [line for line in log.splitlines() if not re.search(r'(?i)secret|password|token|key|connectionstring|[{}]',line)]
+            redact = r'(?i)secret|password|connectionstring|eyJ[A-Za-z0-9_-]{10,}|[{}]'; strict = r'(?i)secret|password|token|key|connectionstring|[{}]'
+            # Exception lines name the failing operation; keep them with only credential shapes removed.
+            safe = [line for line in log.splitlines() if not re.search(strict,line) or (re.search(r'(?i)^\s*(fail|crit|warn):|Exception|error',line) and not re.search(redact,line))]
             (out/'process.log').write_text('\n'.join(safe)[-32768:])
         for kind,name in reversed(created):
             state=json.loads(docker(kind,'inspect',name).stdout)[0]
