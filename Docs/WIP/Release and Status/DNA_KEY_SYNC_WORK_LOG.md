@@ -150,3 +150,6 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   verified unchanged; a second dry run shows 7/7 already complete. Not printed. Scratch DNA backups deleted.
   Production NOT written (needs David's yes and the Tech Lead's hold lifted; prod DNA is single-part today, adding
   this one key keeps it single-part).
+- 21 Dec (Tech Lead, audit D-18/FB-RST-2): production and staging PasswordResetReturnHosts = 3 bare hosts
+  (oportal, portal, piper; no dev.oportal). Dev keeps 4. Local BACKUP LIVE set to the 3-host value. Prod/staging
+  write still waits for David's yes and the prod hold: use railway-dna-sync --add with the 3-host value.
