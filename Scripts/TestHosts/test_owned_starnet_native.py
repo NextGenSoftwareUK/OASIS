@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from owned_starnet_arweave import provision_arweave, arweave_provider_config, RPC_PORT
-from owned_starnet_mint import NativeStartupError, native_failure_code, public_relay_receipt
+from owned_starnet_mint import NativeStartupError, validator_failure, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui, ready_chain
 from owned_starnet_tron import confirmed_height, provision_tron
@@ -38,6 +38,19 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 arweave_provider_config(dict(endpoint=endpoint, connection=invalid))
 
     fixtures = (provision_arweave, provision_solana, provision_sui, provision_tron)
+
+    def test_validator_readiness_evidence_is_bounded(self):
+        for running, oom, stage, expected in [
+                (False, True, 'rpc', 'memory'), (False, False, 'genesis', 'validator-exited'),
+                (True, False, 'finality', 'validator-finality'), (True, False, 'stalled', 'validator-stalled'),
+                (True, False, 'private', 'startup')]:
+            docker = Mock(side_effect=[
+                SimpleNamespace(stdout=json.dumps(dict(Running=running, OOMKilled=oom))),
+                SimpleNamespace(stderr='private', stdout='private')])
+            failure = validator_failure(docker, 'owned', stage)
+            self.assertEqual(expected, failure.reason)
+            self.assertNotIn('private', str(failure))
+            self.assertEqual(1 if oom else 2, docker.call_count)
 
     def test_startup_categories_do_not_expose_provider_output(self):
         for output, category in [('STARNET_TRON_STAGE=nft-authority', 'tron-nft-authority'),

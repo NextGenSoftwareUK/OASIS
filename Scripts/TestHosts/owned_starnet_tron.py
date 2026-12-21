@@ -10,7 +10,7 @@ import time
 from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
-from owned_starnet_mint import NODE_IMAGE, RPC_PORT
+from owned_starnet_mint import NODE_IMAGE, RPC_PORT, validator_failure
 from owned_web5_startup import OwnedApiBridge
 
 TRE_IMAGE = 'tronbox/tre@sha256:cbf2973095933e3ae3237767082e29add2f9b647d7a4aebdfb7a953c6e5656ba'
@@ -71,20 +71,24 @@ remote.on('error',()=>local.destroy()); local.on('error',()=>remote.destroy()); 
         with opener.open(request, timeout=3) as response:
             return json.load(response).get('blockID')
 
+    stage = 'genesis'
     first_height = None
     deadline = time.monotonic() + 120
     while True:
         if time.monotonic() >= deadline or docker('inspect', '--format', '{{.State.Running}}', node).stdout.strip() != 'true':
-            raise RuntimeError('The private TRON full and solidity nodes did not become ready.')
+            raise validator_failure(docker, node, stage)
         try:
             full, solid = actual_genesis('/wallet'), actual_genesis('/walletsolidity')
             if full and solid:
                 if full != GENESIS or solid != GENESIS:
                     raise RuntimeError('The TRON genesis differs from the pinned private network.')
+                if first_height is None:
+                    stage = 'confirmed-block'
                 height = confirmed_height(opener, bridge.url)
                 if height is not None:
                     if first_height is not None and height > first_height:
                         break
+                    stage = 'stalled'
                     first_height = height
         except (URLError, OSError, ValueError):
             pass

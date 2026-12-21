@@ -58,7 +58,24 @@ def native_failure_code(error, fixture):
     return f'line {line}, {reason}'
 
 
+def validator_failure(docker, name, stage):
+    # Inspect only the owned validator. Never emit raw provider logs or environment.
+    state = json.loads(docker('inspect', '--format', '{{json .State}}', name).stdout)
+    if state.get('OOMKilled'):
+        return NativeStartupError('out of memory')
+    logs = docker('logs', '--tail', '200', name, check=False)
+    failure = NativeStartupError(logs.stderr + logs.stdout)
+    if failure.reason != 'startup':
+        return failure
+    if not state.get('Running'):
+        stage = 'exited'
+    return NativeStartupError('starnet_validator_stage=' + stage)
+
+
 def _startup_reason(message):
+    stage = re.fullmatch(r'starnet_validator_stage=(exited|rpc|finality|genesis|confirmed-block|stalled)', message)
+    if stage:
+        return 'validator-' + stage.group(1)
     arweave = re.search(r'starnet_arweave_stage=(environment|dependencies|listener|network|wallet|funding|bridge|handoff)\s*$', message)
     if arweave:
         return 'arweave-' + arweave.group(1)

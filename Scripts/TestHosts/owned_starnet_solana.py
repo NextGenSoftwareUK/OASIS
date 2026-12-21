@@ -12,7 +12,7 @@ import time
 from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
-from owned_starnet_mint import NODE_IMAGE, RPC_PORT, NativeStartupError
+from owned_starnet_mint import NODE_IMAGE, RPC_PORT, validator_failure
 from owned_web5_startup import OwnedApiBridge
 
 METAPLEX = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'
@@ -86,15 +86,15 @@ def provision_solana(docker, network, marker, created, directory, root, processe
             raise RuntimeError('The owned native Solana RPC failed: ' + method)
         return reply['result']
 
+    stage = 'rpc'
     deadline = time.monotonic() + 180
     while True:
         if time.monotonic() >= deadline or docker('inspect', '--format', '{{.State.Running}}', validator).stdout.strip() != 'true':
-            # Classify locally. Only the allowlisted cause reaches the report.
-            logs = docker('logs', '--tail', '30', validator, check=False)
-            raise NativeStartupError(logs.stderr + logs.stdout)
+            raise validator_failure(docker, validator, stage)
         try:
             if rpc('getSlot', [{'commitment': 'finalized'}]) > 0:
                 break
+            stage = 'finality'
         except (URLError, OSError, RuntimeError):
             pass
         time.sleep(0.5)
