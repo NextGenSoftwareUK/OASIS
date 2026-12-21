@@ -606,7 +606,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return BadRequest("Missing Stripe-Signature header.");
 
             Event stripeEvent;
-            try { stripeEvent = EventUtility.ConstructEvent(body, signature, webhookSecret, throwOnApiVersionMismatch: true); }
+            try
+            {
+                var key = OASISSub.SubscriptionStripeConfiguration.SecretKey(_configuration);
+                stripeEvent = key?.StartsWith("sk_test_", StringComparison.Ordinal) == true
+                    ? await SandboxStripeEvent.ReadAsync(body, signature, webhookSecret, StripeClient(), HttpContext.RequestAborted)
+                    : EventUtility.ConstructEvent(body, signature, webhookSecret, throwOnApiVersionMismatch: true);
+            }
             catch (Exception ex) when (ex is StripeException || ex is JsonException || ex is ArgumentException)
             { return BadRequest(new { IsError = true, Code = "INVALID_STRIPE_WEBHOOK", ex.Message }); }
             try
