@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
 
         private static EOSIOOASIS CreateEOSIOOASIS()
         {
-            var result = Task.Run(async () => await OASISBootLoader.OASISBootLoader.GetAndActivateStorageProviderAsync(ProviderType.EOSIOOASIS)).Result;
+            var result = Task.Run(() => DirectProviderUse.GetActivatedAsync(ProviderType.EOSIOOASIS)).Result;
             if (result.IsError) throw new Exception(result.Message);
             return (EOSIOOASIS)result.Result;
         }
