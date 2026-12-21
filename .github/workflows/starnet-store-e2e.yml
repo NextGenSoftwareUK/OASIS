@@ -83,7 +83,8 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '99ddbf9a7df8343552fe5e45380fb322ddd047be' }}
+      STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
+      STARNET_REVISION: ${{ inputs.starnet_revision || 'a0a94995f6652e81d1e9f0af51adad6fb51f1899' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
@@ -265,7 +266,7 @@ jobs:
         if: inputs.resend_email
         with:
           repository: NextGenSoftwareUK/OPORTAL-JS
-          ref: b81e5165051b5760683259df61cec3f97377a392
+          ref: ${{ env.STARNET_PORTAL_SOURCE }}
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: starnet-verification-portal
           sparse-checkout: |

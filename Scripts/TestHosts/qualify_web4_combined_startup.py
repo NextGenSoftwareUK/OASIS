@@ -8583,6 +8583,13 @@ const limits = () => ({
                                OASIS_STARTUP_WEB5_URL=web5_process.url,
                                OASIS_STARNET_OWNED_MONGO_HOST=selected_ip,
                                OASIS_STARTUP_STARNET_LOCAL_PACKAGES='true')
+            portal_source = None
+            if starnet_email_proxy:
+                portal_source = subprocess.check_output([
+                    'git', '-C', os.environ['OASIS_STARNET_PORTAL_ROOT'], 'rev-parse', 'HEAD'
+                ], text=True).strip()
+                if portal_source != os.environ.get('STARNET_PORTAL_SOURCE'):
+                    raise RuntimeError('The signup verification page does not match the selected OPORTAL revision.')
             browser_env.update(starnet_mint_env)
             browser_env.pop('OASIS_STARNET_PINATA_TEST_JWT', None)
             if starnet_stripe_webhook:
@@ -8623,7 +8630,7 @@ const limits = () => ({
                 'isolated': True, 'billingEnabled': bool(starnet_stripe_proxy), 'mintSandbox': bool(starnet_mint_env),
                 'nativeFixtureFailures': starnet_fixture_failures,
                 'hederaMint': bool(hedera_qualification and browser_passed), 'pinataMint': bool(pinata_qualification and browser_passed), 'testProject': browser_env.get('OASIS_STARTUP_STARNET_PROJECT'),
-                'chromiumPush': push_proof, 'resendTest': email_proof,
+                'chromiumPush': push_proof, 'resendTest': email_proof, 'portalSource': portal_source,
                 'stripeWebhookSetup': stripe_webhook_setup, 'stripeWebhook': stripe_webhook_proof,
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
@@ -8970,7 +8977,7 @@ print(JSON.stringify(facts));
                     evidence['hederaCleanup'] = cleanup.get('hederaLocalNodeAbsent', False)
                     browser_receipt.write_text(json.dumps(evidence, indent=2))
                 public_fields = ('starnet', 'web4Image', 'web5Source', 'starSource', 'onodeCoreSource', 'apiCoreSource', 'isolated',
-                                 'browserPassed', 'testProject', 'hederaMint', 'hederaCleanup', 'pinataMint', 'pinataCleanup')
+                                 'browserPassed', 'testProject', 'portalSource', 'hederaMint', 'hederaCleanup', 'pinataMint', 'pinataCleanup')
                 public = {key: evidence[key] for key in public_fields if key in evidence}
                 for key, relay in (('chromiumPush', starnet_push_proxy), ('resendTest', starnet_email_proxy)):
                     if relay:
