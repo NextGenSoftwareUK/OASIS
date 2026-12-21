@@ -149,3 +149,18 @@ Not excluded yet, kept counted as unproven (no confirming vendor page, or the pa
 The EVM-delegating providers are in the `evm-native-storage` workflow (list in `Scripts/TestHosts/run-local-evm-storage-conformance.cjs`), which runs HyperDrive feature conformance against an in-process Hardhat chain and prints one HYPERDRIVE_MATRIX line each. Run 49349569759 (Development, commit f4d236bf06, 14 Dec 2026, success) shows replication, load balancing and failover all pass for: Biconomy, ChainLink, ChainlinkFunctions, EAS, EigenLayer, GelatoNetwork, Infura, LitProtocol, OrionProtocol, Pimlico, PolygonID, QuickNode, StoryProtocol, XMTP, ZeroDev and ZkSyncSSO. They were only missing from the generated matrix, which is now merged (456 of 459 cells, 153 providers). The "peer test over the EVM providers" next step above is therefore already done; strike those 16 rows from the unproven list. Counts: 71 no-row providers, less these 16 and the 14 exclusions, leaves 41 unproven. Total base is 153 reporting plus 41 = 194 providers, 582 cells, so track 5 reads 456/582 (the earlier 408/447 in this file's Exclusions section and in the 20 Dec roadmap note used the old 163-provider base and is superseded). Covalent and OpenZeppelinDefender are not in that runner and stay unproven.
 
 Second correction (20 December 2026, Warp (Claude)): the first Network table above said CovalentOASIS delegates SaveHolon to an inner EVM provider. That was wrong. `CovalentOASIS.cs` (SaveHolonAsync, SaveHolonsAsync) returns an error saying it is a read-only analytics API; it has no ConfigureEvm and is not in the EVM runner. OpenZeppelinDefenderOASIS returns NoRecordStore from SaveHolonAsync (an automation and admin service). Both are write-refusers: candidates for exclusion once a fetched vendor page shows the service is not a data store; until then they stay counted as unproven.
+
+## Exclusions, round 2 (20 December 2026, Warp (Claude))
+
+Four more providers excluded as non-data-stores, each with its SaveHolon code (see the passes above) and a fetched vendor page. Total excluded: 18 (54 cells).
+
+| Provider | Vendor page | What it shows |
+|---|---|---|
+| CovalentOASIS | https://goldrush.dev/docs/ | read-only API of indexed onchain balances, transactions and prices (GoldRush is Covalent's current product name; the page does not say "Covalent"); our code says read-only analytics API |
+| ProofOfHumanityOASIS | https://docs.kleros.io/products/proof-of-humanity | registry that verifies each person is a unique human |
+| PushProtocolOASIS | https://comms.push.org/docs/notifications | decentralized network that sends notifications to wallet addresses |
+| NianticLightshipOASIS | https://nianticspatial.com/docs/nsdk/features/lightship_vps/ | Lightship VPS is a positioning service against Niantic's map |
+
+Still counted as unproven (no page that settles it): OpenZeppelinDefenderOASIS (no docs page found), CargoOASIS (no vendor found), zkPassOASIS (no definition page), WRLD3DOASIS (product appears defunct), TheSandboxOASIS (page does not say LAND is not a data store), SynapseOASIS (official host redirects to a host I cannot tie to the vendor; may now be part of Cortex), GOMapOASIS (only a Unity Asset Store listing, not a docs site). Note: PushProtocolOASIS was on the list sent to Atlas as a real-method gap; it is withdrawn from that list.
+
+Counts: 208 providers less 18 exclusions = 190 providers, 570 cells; proven 456. Track 5 reads 456/570.
