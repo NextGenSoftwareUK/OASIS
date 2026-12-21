@@ -215,8 +215,11 @@ public sealed class WalletLinkAddressTests
         Assert.False(WalletManager.CheckSenderCanSign(wallets, ProviderType.SolanaOASIS, SolA, null, "explicit words").IsError);
     }
 
-    private static WalletManager NewWalletManager(Guid avatarId, Dictionary<ProviderType, List<IProviderWallet>> stored)
+    private static WalletManager NewWalletManager(Guid avatarId, Dictionary<ProviderType, List<IProviderWallet>>? stored, string? loadError = null)
     {
+        var loaded = loadError == null
+            ? new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(stored)
+            : new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> { IsError = true, Message = loadError };
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
         var local = provider.As<IOASISLocalStorageProvider>();
@@ -225,8 +228,8 @@ public sealed class WalletLinkAddressTests
         provider.Object.ProviderName = "address-only-send-test";
         provider.Object.IsProviderActivated = true;
         provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        local.Setup(p => p.LoadProviderWalletsForAvatarById(avatarId)).Returns(new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(stored));
-        local.Setup(p => p.LoadProviderWalletsForAvatarByIdAsync(avatarId)).ReturnsAsync(new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(stored));
+        local.Setup(p => p.LoadProviderWalletsForAvatarById(avatarId)).Returns(loaded);
+        local.Setup(p => p.LoadProviderWalletsForAvatarByIdAsync(avatarId)).ReturnsAsync(loaded);
         var dna = new OASISDNA();
         dna.OASIS.StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false };
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false };
@@ -250,6 +253,22 @@ public sealed class WalletLinkAddressTests
 
         Assert.True(asyncResult.IsError); Assert.Equal(WalletManager.AddressOnlyWalletErrorCode, asyncResult.ErrorCode);
         Assert.True(syncResult.IsError); Assert.Equal(WalletManager.AddressOnlyWalletErrorCode, syncResult.ErrorCode);
+    }
+
+    [Fact]
+    public async Task SenderGuardRefusesTheSendWhenTheAvatarsWalletsCannotBeLoaded()
+    {
+        var avatarId = Guid.NewGuid();
+        var manager = NewWalletManager(avatarId, null, "wallet store unavailable");
+
+        var asyncResult = await manager.RequireSenderCanSignAsync(avatarId, ProviderType.SolanaOASIS, SolA, null, null);
+        var syncResult = manager.RequireSenderCanSign(avatarId, ProviderType.SolanaOASIS, SolA, null, null);
+
+        // Without the stored wallets the guard cannot tell whether the sender is a watch-only wallet, so it must not allow the send.
+        Assert.True(asyncResult.IsError);
+        Assert.False(asyncResult.Result);
+        Assert.True(syncResult.IsError);
+        Assert.False(syncResult.Result);
     }
 
     [Fact]
