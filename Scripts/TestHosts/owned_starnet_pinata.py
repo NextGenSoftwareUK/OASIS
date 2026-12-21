@@ -115,10 +115,14 @@ class OwnedStarnetPinata:
         return False
 
     def __enter__(self):
+        # Only fixed stage names and HTTP status codes may enter CI diagnostics.
+        self.preflight = {'stage': 'authentication', 'gateway': 'public' if self.gateway == GATEWAY else 'dedicated'}
         authentication = self.api('/data/testAuthentication')
         if not isinstance(authentication.get('message'), str):
             raise RuntimeError('The protected Pinata test account did not authenticate.')
+        self.preflight['stage'] = 'inventory'
         self.baseline = self.pinned()
+        self.preflight['stage'] = 'gateway' if self.baseline else 'empty-inventory'
         # Confirm that the runner can read this test account before creating additional pins.
         if self.baseline:
             # Some gateways allow HEAD but reject the GET used for verification and cleanup.
@@ -130,6 +134,7 @@ class OwnedStarnetPinata:
                 try:
                     with self.opener.open(request, timeout=15) as response:
                         if response.status == 200 and response.read(1):
+                            self.preflight['stage'] = 'readable'
                             return self
                         reason = 'incomplete response'
                         break
@@ -140,7 +145,8 @@ class OwnedStarnetPinata:
                         break
                 except (URLError, HTTPException, OSError):
                     reason = 'connection failed'
-            mode = 'public' if self.gateway == GATEWAY else 'dedicated'
+            self.preflight['failure'] = reason if re.fullmatch(r'HTTP [1-5][0-9]{2}|connection failed|incomplete response', reason) else 'invalid response'
+            mode = self.preflight['gateway']
             raise RuntimeError(f'Pinata test gateway cannot read account pins ({mode}, {reason}). No new pins created.')
         return self
 

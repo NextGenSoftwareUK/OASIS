@@ -11,7 +11,7 @@ from owned_starnet_arweave import provision_arweave
 from owned_starnet_mint import NativeStartupError, native_failure_code, public_relay_receipt
 from owned_starnet_solana import provision_solana, base58_encode
 from owned_starnet_sui import provision_sui, ready_chain
-from owned_starnet_tron import provision_tron
+from owned_starnet_tron import confirmed_height, provision_tron
 from owned_starnet_hedera import OwnedStarnetHedera
 from owned_starnet_pinata import OwnedStarnetPinata
 
@@ -39,6 +39,15 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             failure = NativeStartupError('private\n' + output)
             self.assertNotIn('private', str(failure))
             self.assertEqual('line 0, ' + category, native_failure_code(failure, provision_solana))
+
+    def test_tron_readiness_rejects_genesis_and_inconsistent_block_headers(self):
+        opener = Mock()
+        url = 'http://127.0.0.1:9090'
+        for number, identity, expected in [(0, 0, None), (True, 1, None), (2, 3, None), (17, 17, 17)]:
+            block = {'blockID': f'{identity:016x}' + 'a' * 48, 'block_header': {'raw_data': {'number': number}}}
+            opener.open.return_value = BytesIO(json.dumps(block).encode())
+            self.assertEqual(expected, confirmed_height(opener, url))
+            self.assertEqual(url + '/walletsolidity/getnowblock', opener.open.call_args.args[0].full_url)
 
     def test_sui_requires_both_rpc_and_faucet_without_requesting_funds(self):
         opener = Mock()
@@ -210,6 +219,7 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             fixture.opener.open.side_effect = [HTTPError('private', code, 'private', {}, None) for code in (503, 403)]
             with self.assertRaisesRegex(RuntimeError, 'dedicated, HTTP 403') as exc:
                 fixture.__enter__()
+            self.assertEqual(fixture.preflight, {'stage': 'gateway', 'gateway': 'dedicated', 'failure': 'HTTP 403'})
             self.assertNotIn('private', str(exc.exception))
             self.assertEqual(fixture.opener.open.call_count, 2)
             sleep.assert_called_once_with(1)

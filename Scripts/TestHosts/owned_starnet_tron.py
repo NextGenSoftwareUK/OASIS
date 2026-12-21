@@ -17,6 +17,21 @@ TRE_IMAGE = 'tronbox/tre@sha256:cbf2973095933e3ae3237767082e29add2f9b647d7a4aebd
 GENESIS = '0000000000000000c93baa76a4a508f798a96f59156d9eb17ecede8ec845df2f'
 
 
+def confirmed_height(opener, url):
+    # Both RPCs can serve genesis before the private producer starts.
+    request = Request(url + '/walletsolidity/getnowblock', data=b'{}', headers={'Content-Type': 'application/json'})
+    with opener.open(request, timeout=3) as response:
+        block = json.load(response)
+    header = block.get('block_header') if isinstance(block, dict) else None
+    raw = header.get('raw_data') if isinstance(header, dict) else None
+    height = raw.get('number') if isinstance(raw, dict) else None
+    identity = block.get('blockID') if isinstance(block, dict) else None
+    if (type(height) is int and height > 0 and isinstance(identity, str)
+            and re.fullmatch(r'[a-fA-F0-9]{64}', identity) and int(identity[:16], 16) == height):
+        return height
+    return None
+
+
 def provision_tron(docker, network, marker, created, directory, root, processes):
     if os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', marker):
         raise RuntimeError('The TRON fixture requires its CI-owned environment.')
@@ -56,6 +71,7 @@ remote.on('error',()=>local.destroy()); local.on('error',()=>remote.destroy()); 
         with opener.open(request, timeout=3) as response:
             return json.load(response).get('blockID')
 
+    first_height = None
     deadline = time.monotonic() + 120
     while True:
         if time.monotonic() >= deadline or docker('inspect', '--format', '{{.State.Running}}', node).stdout.strip() != 'true':
@@ -65,8 +81,12 @@ remote.on('error',()=>local.destroy()); local.on('error',()=>remote.destroy()); 
             if full and solid:
                 if full != GENESIS or solid != GENESIS:
                     raise RuntimeError('The TRON genesis differs from the pinned private network.')
-                break
-        except (URLError, OSError):
+                height = confirmed_height(opener, bridge.url)
+                if height is not None:
+                    if first_height is not None and height > first_height:
+                        break
+                    first_height = height
+        except (URLError, OSError, ValueError):
             pass
         time.sleep(0.5)
     work = Path(directory) / 'starnet-tron'
