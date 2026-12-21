@@ -107,8 +107,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Verify public manager provider-I/O manifest
-        run: python3 Scripts/verify_hyperdrive_provider_io_manifest.py
+        run: python Scripts/verify_hyperdrive_provider_io_manifest.py
 
       - name: Verify WEB4 route-to-boundary manifest
         shell: pwsh
