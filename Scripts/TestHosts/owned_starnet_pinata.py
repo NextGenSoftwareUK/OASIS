@@ -122,6 +122,29 @@ class OwnedStarnetPinata:
         checked, pending, owned = set(), set(), {}
         inventory_ok = False
         failures = {}
+
+        def classify(candidates):
+            for cid in candidates.copy():
+                try:
+                    kind = self.contains_marker(cid)
+                except (HTTPException, HTTPError, URLError, OSError, RuntimeError) as error:
+                    reason = f'HTTP {error.code}' if isinstance(error, HTTPError) else type(error).__name__
+                    failures[reason] = failures.get(reason, 0) + 1
+                    continue
+                candidates.remove(cid)
+                checked.add(cid)
+                if kind:
+                    owned[cid] = kind
+
+        def remove(cids):
+            for cid in cids:
+                try:
+                    if self.api('/pinning/unpin/' + cid, method='DELETE') in (200, 202, 204):
+                        self.unpinned += 1
+                        self.removed_types.add(owned[cid])
+                except (HTTPException, HTTPError, URLError, OSError, RuntimeError):
+                    continue
+
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
@@ -130,39 +153,31 @@ class OwnedStarnetPinata:
                 inventory_ok = True
             except (HTTPException, HTTPError, URLError, OSError, RuntimeError, ValueError):
                 inventory_ok = False
-            for cid in pending.copy():
-                try:
-                    kind = self.contains_marker(cid)
-                except (HTTPException, HTTPError, URLError, OSError, RuntimeError) as error:
-                    reason = f'HTTP {error.code}' if isinstance(error, HTTPError) else type(error).__name__
-                    failures[reason] = failures.get(reason, 0) + 1
-                    continue
-                pending.remove(cid)
-                checked.add(cid)
-                if kind:
-                    owned[cid] = kind
+            classify(pending)
             if inventory_ok and not pending and {'NFT', 'GeoNFT'} <= set(owned.values()):
                 break
-        self.unverified = len(pending)
-        for cid in owned:
-            try:
-                if self.api('/pinning/unpin/' + cid, method='DELETE') in (200, 202, 204):
-                    self.unpinned += 1
-                    self.removed_types.add(owned[cid])
-            except (HTTPException, HTTPError, URLError, OSError, RuntimeError):
-                continue
-        # A 202 only accepts the removal. Re-read the account without repeating
-        # any deletion or expanding the set of pins owned by this run.
+        remove(owned)
+        # A 202 only accepts the removal. A duplicate upload may first appear
+        # during readback. Require the same title and marker for late arrivals,
+        # never retry a DELETE, and always re-read after another removal.
+        late = set()
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
             try:
-                self.remaining = len(owned.keys() & self.pinned())
+                snapshot = self.pinned()
             except (HTTPException, HTTPError, URLError, OSError, RuntimeError, ValueError):
                 self.remaining = None
                 continue
-            if not self.remaining:
+            late.update(snapshot - self.baseline - checked - pending)
+            previous = set(owned)
+            classify(late & snapshot)
+            late.difference_update(checked)
+            remove(owned.keys() - previous)
+            self.remaining = len(owned.keys() & snapshot)
+            if not self.remaining and not late:
                 break
+        self.unverified = len(pending | late)
         if not inventory_ok or self.remaining != 0 or self.unverified or self.unpinned != len(owned):
             raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal. '
                                f'Inventory={inventory_ok}, pending={self.unverified}, matched={len(owned)}, '

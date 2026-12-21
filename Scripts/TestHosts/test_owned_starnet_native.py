@@ -322,6 +322,36 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         self.assertEqual(0, fixture.remaining)
 
     @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_late_duplicate_cannot_pass_cleanup(self, sleep):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        first, second, late, foreign = ('Qm' + letter * 44 for letter in 'abcd')
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200, 200, 202])
+        fixture.pinned = Mock(side_effect=[set(), {first, second}, {late, foreign}, {late, foreign}, {foreign}])
+        fixture.contains_marker = Mock(side_effect={first: 'NFT', second: 'GeoNFT', late: 'NFT', foreign: False}.get)
+        with self.assertRaisesRegex(RuntimeError, 'multiple owned pins'), fixture:
+            pass
+        self.assertEqual(4, fixture.contains_marker.call_count)
+        self.assertEqual(4, fixture.api.call_count)
+        for cid in (first, second, late):
+            fixture.api.assert_any_call('/pinning/unpin/' + cid, method='DELETE')
+        self.assertEqual(0, fixture.remaining)
+
+    @patch('owned_starnet_pinata.time.sleep')
+    def test_pinata_unverified_late_pin_is_not_deleted_or_counted_as_clean(self, sleep):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+        first, second, unknown = ('Qm' + letter * 44 for letter in 'abc')
+        fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200, 202])
+        fixture.pinned = Mock(side_effect=[set(), {first, second}, {unknown}] + [set()] * 4)
+        fixture.contains_marker = Mock(side_effect=['NFT', 'GeoNFT', OSError()])
+        with self.assertRaisesRegex(RuntimeError, 'pending=1, matched=2'), fixture:
+            pass
+        self.assertEqual(3, fixture.contains_marker.call_count)
+        self.assertEqual(3, fixture.api.call_count)
+        self.assertEqual(1, fixture.proof()['unverifiedCandidates'])
+
+    @patch('owned_starnet_pinata.time.sleep')
     def test_pinata_unavailable_final_inventory_cannot_confirm_cleanup(self, sleep):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
