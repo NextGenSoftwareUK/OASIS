@@ -80,7 +80,7 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '1004f8d95b5068826bf8189e3e9ca3d2f6752fcd' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '8bf8eade75fe61bb1a959145ea2c1d2adf96d0cb' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
@@ -434,6 +434,7 @@ jobs:
           OASIS_STARTUP_STARNET_PLANS: ${{ inputs.plans_checkout && 'true' || 'false' }}
           OASIS_STARTUP_STARNET_HEDERA: ${{ matrix.native_profile == 'hedera' && 'true' || 'false' }}
           OASIS_STARTUP_STARNET_PINATA: ${{ matrix.native_profile == 'pinata' && 'true' || 'false' }}
+          OASIS_STARNET_PINATA_TEST_GATEWAY: ${{ vars.STARNET_PINATA_TEST_GATEWAY }}
           OASIS_STARNET_PINATA_TEST_JWT: ${{ matrix.native_profile == 'pinata' && secrets.STARNET_PINATA_TEST_JWT || '' }}
           OASIS_STARTUP_STARNET_MAIN_NATIVE: ${{ matrix.native_profile == 'main' && !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && 'true' || 'false' }}
           OASIS_STARNET_RESEND_TEST_KEY: ${{ inputs.resend_email && secrets.STARNET_RESEND_TEST_KEY || '' }}

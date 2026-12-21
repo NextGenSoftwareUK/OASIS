@@ -108,6 +108,22 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             fixture.run(['node', 'cli', 'start'], 900, public_config=True)
         self.assertEqual('Owned Hedera node startup failed (exit 1, permissions).', str(failure.exception))
 
+    def test_pinata_gateway_preflight_stops_before_writes(self):
+        with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token',
+                                     'OASIS_STARNET_PINATA_TEST_GATEWAY': 'https://fixture.mypinata.cloud'}):
+            fixture = OwnedStarnetPinata('oasis_startup_123_1')
+            fixture.api = Mock(return_value={'message': 'ok'})
+            fixture.pinned = Mock(return_value={'a' * 46})
+            fixture.opener = Mock()
+            fixture.opener.open.side_effect = OSError()
+            with self.assertRaisesRegex(RuntimeError, 'No new pins'):
+                fixture.__enter__()
+            request = fixture.opener.open.call_args.args[0]
+            self.assertEqual(request.get_method(), 'HEAD')
+            self.assertEqual(request.host, 'fixture.mypinata.cloud')
+            self.assertFalse(request.has_header('Authorization'))
+            fixture.api.assert_called_once_with('/data/testAuthentication')
+
     def test_hedera_compose_requires_exact_package_and_owned_id(self):
         import json
         docker = Mock()
@@ -142,6 +158,9 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
         with patch.dict(os.environ, {'GITHUB_ACTIONS': 'true', 'OASIS_STARNET_PINATA_TEST_JWT': 'fake.test.token'}):
             fixture = OwnedStarnetPinata('oasis_startup_123_1')
         existing, owned, foreign = 'Qm' + 'a' * 44, 'Qm' + 'b' * 44, 'Qm' + 'c' * 44
+        from contextlib import nullcontext
+        fixture.opener = Mock()
+        fixture.opener.open.return_value = nullcontext(SimpleNamespace(status=200))
         fixture.api = Mock(side_effect=[{'message': 'authenticated'}, 200])
         fixture.pinned = Mock(side_effect=[{existing}] + [{existing, owned, foreign}] * 5 + [{existing, foreign}])
         fixture.contains_marker = Mock(side_effect=lambda cid: 'NFT' if cid == owned else False)

@@ -27,6 +27,9 @@ class OwnedStarnetPinata:
         if (os.environ.get('GITHUB_ACTIONS') != 'true' or not re.fullmatch(r'oasis_startup_\d+_\d+', run_marker)
                 or not re.fullmatch(r'[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+', self.credential)):
             raise RuntimeError('A protected dedicated Pinata test-account JWT is required.')
+        self.gateway = os.environ.get('OASIS_STARNET_PINATA_TEST_GATEWAY') or GATEWAY
+        if not re.fullmatch(r'https://(?:gateway\.pinata\.cloud|[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.mypinata\.cloud)', self.gateway):
+            raise RuntimeError('Expected a credential-free Pinata test gateway origin.')
         self.marker = 'starnet-' + run_marker + '-' + secrets.token_hex(12)
         self.title_ids = {kind: str(uuid4()) for kind in ('NFT', 'GeoNFT')}
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
@@ -38,7 +41,7 @@ class OwnedStarnetPinata:
 
     @property
     def connection(self):
-        return API + '?jwt=' + quote(self.credential, safe='') + '&gateway=' + quote(GATEWAY, safe='')
+        return API + '?jwt=' + quote(self.credential, safe='') + '&gateway=' + quote(self.gateway, safe='')
 
     def api(self, path, method='GET'):
         request = Request(API + path, method=method, headers={'Authorization': 'Bearer ' + self.credential, 'Accept': 'application/json'})
@@ -66,7 +69,7 @@ class OwnedStarnetPinata:
     def contains_marker(self, cid):
         if not CID.fullmatch(cid):
             raise RuntimeError('Invalid native Pinata content identifier.')
-        with self.opener.open(Request(GATEWAY + '/ipfs/' + cid, headers={'Accept': 'application/json'}), timeout=15) as response:
+        with self.opener.open(Request(self.gateway + '/ipfs/' + cid, headers={'Accept': 'application/json'}), timeout=15) as response:
             payload = response.read(2 * 1024 * 1024 + 1)
         if len(payload) > 2 * 1024 * 1024:
             raise RuntimeError('Pinata gateway content exceeded the bounded verification read.')
@@ -87,6 +90,15 @@ class OwnedStarnetPinata:
         if not isinstance(authentication.get('message'), str):
             raise RuntimeError('The protected Pinata test account did not authenticate.')
         self.baseline = self.pinned()
+        # Confirm that the runner can read this test account before creating additional pins.
+        if self.baseline:
+            request = Request(self.gateway + '/ipfs/' + min(self.baseline), method='HEAD')
+            try:
+                with self.opener.open(request, timeout=15) as response:
+                    if response.status != 200:
+                        raise RuntimeError('Pinata test gateway unavailable before mint.')
+            except (HTTPError, URLError, HTTPException, OSError):
+                raise RuntimeError('Pinata test gateway cannot read account pins. No new pins created.') from None
         return self
 
     def __exit__(self, *_):
