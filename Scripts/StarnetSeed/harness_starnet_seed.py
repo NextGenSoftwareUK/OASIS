@@ -66,6 +66,8 @@ def main(web4_dir, web5_dir, work):
     dna = json.loads(env['OASIS_DNA_JSON'])
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
     env['OASIS_DNA_JSON'] = json.dumps(dna)
+    # WEB5 meters every call through WEB4's usage ledger; both sides share this throwaway service key.
+    env['SUBSCRIPTION_SERVICE_KEY_WEB5'] = secrets.token_hex(32)
     for directory in (web4_dir, web5_dir):
         (directory / 'OASIS_DNA.json').write_text(env['OASIS_DNA_JSON'], encoding='utf-8')
     processes = []
