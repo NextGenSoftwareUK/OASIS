@@ -147,13 +147,24 @@ static async System.Threading.Tasks.Task SeedOwnedNativeWalletAsync(Guid avatarI
     wallet.PrivateKey = PasswordEncryptionHelper.WrapQuantumLayer(Rijndael.Encrypt(privateKey, security.Rijndael256Key, KeySize.Aes256), security);
     wallet.PublicKey = publicKey;
     wallet.WalletAddress = owner;
-    var wallets = await walletManager.LoadProviderWalletsForAvatarByIdAsync(avatarId, providerTypeToLoadFrom: ProviderType.MongoDBOASIS);
-    if (wallets.IsError || wallets.Result == null || (wallets.Result.TryGetValue(provider, out var existing) && existing?.Count > 0))
+    // Registration may already have provisioned a default wallet. Preserve its
+    // encrypted fields, which are stripped from the public wallet-list view.
+    var snapshot = await WebApi.AvatarManager.LoadAvatarAsync(avatarId, false, false, ProviderType.MongoDBOASIS);
+    if (snapshot.IsError || snapshot.Result == null || snapshot.Result.Id != avatarId)
         throw new InvalidOperationException();
-    wallets.Result[provider] = new List<IProviderWallet> { wallet };
-    var saved = await walletManager.SaveProviderWalletsForAvatarByIdAsync(avatarId, wallets.Result, ProviderType.MongoDBOASIS);
+    var wallets = snapshot.Result.ProviderWallets ?? new Dictionary<ProviderType, List<IProviderWallet>>();
+    if (!wallets.TryGetValue(provider, out var existing) || existing == null)
+        wallets[provider] = existing = new List<IProviderWallet>();
+    if (wallet.WalletId == Guid.Empty || wallet.AvatarId != avatarId ||
+        existing.Exists(entry => entry == null || entry.AvatarId != avatarId ||
+            entry.WalletAddress == owner || entry.WalletId == wallet.WalletId))
+        throw new InvalidOperationException();
+    foreach (var entry in existing) entry.IsDefaultWallet = false;
+    existing.Add(wallet);
+    var saved = await walletManager.SaveProviderWalletsForAvatarByIdAsync(avatarId, wallets, ProviderType.MongoDBOASIS);
     if (saved.IsError || !saved.Result) throw new InvalidOperationException();
     var selected = await walletManager.GetAvatarDefaultWalletByIdAsync(avatarId, provider);
-    if (selected.IsError || selected.Result == null || !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner)
+    if (selected.IsError || selected.Result == null || selected.Result.WalletId != wallet.WalletId ||
+        !selected.Result.IsDefaultWallet || selected.Result.WalletAddress != owner)
         throw new InvalidOperationException();
 }
