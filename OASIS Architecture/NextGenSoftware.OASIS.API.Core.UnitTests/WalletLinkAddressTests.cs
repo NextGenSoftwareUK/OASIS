@@ -95,7 +95,7 @@ public sealed class WalletLinkAddressTests
     }
 
     [Fact]
-    public void FirstLinkedWalletBecomesDefaultButLaterOnesNeverReplaceIt()
+    public void AddressOnlyLinksNeverBecomeTheDefaultWallet()
     {
         var rig = NewRig();
         var avatar = NewAvatar(rig);
@@ -105,8 +105,9 @@ public sealed class WalletLinkAddressTests
 
         var wallets = avatar.ProviderWallets[ProviderType.SolanaOASIS];
         Assert.Equal(2, wallets.Count);
-        Assert.Equal(SolA, Assert.Single(wallets, w => w.IsDefaultWallet).WalletAddress);
-        Assert.False(wallets.Single(w => w.WalletAddress == SolB).IsDefaultWallet);
+        // An address-only wallet cannot sign, so it never becomes the default, first link or not. Only a wallet
+        // holding a key that the avatar linked or generated itself becomes the default.
+        Assert.DoesNotContain(wallets, w => w.IsDefaultWallet);
     }
 
     [Fact]
