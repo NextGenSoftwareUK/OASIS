@@ -86,6 +86,17 @@ Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on W
 
 Any exception needs David's explicit approval with a very good reason, recorded here.
 
+## Keep the holon count lean (design principle, David, 21 December 2026)
+
+Every holon costs storage, replication and money on every provider it is copied to, so OASIS uses as few holons as the design allows.
+
+- **Data about one thing lives on that thing.** Store a value as a property or metadata on the holon it describes (for example linked sign-in accounts in the avatar's metadata) rather than in a separate holon, unless it truly needs its own lifecycle, permissions or independent queries.
+- **Uniqueness and locking use short-lived holons.** To guarantee a key belongs to only one owner, take a temporary claim holon before the save, then remove it as soon as the save succeeds or fails, with an expiry so a crash never leaves it held. Never keep a permanent holon only to hold a lock.
+- **No duplicate, cache, index or log holons** when the data can be derived, queried from existing holons, or kept in metadata. Prune or expire anything transient.
+- **New holon types need a reason.** A design that adds a holon type says why metadata on an existing holon will not do. Reviewers check this.
+
+This sits alongside the holons-only RED LINE above: all data is holons, and as few of them as possible.
+
 ## All scripts live in the OASIS repo's Scripts folder (GOLDEN RULE, David, 14 December 2026)
 
 Every script for OASIS (build, deploy, release, DNA and secret rotation, Railway, test hosts, migrations, maintenance) lives in the OASIS repo under `Scripts/`, in the subfolder for its area (for example `Scripts/DnaSync`, `Scripts/Sandbox`, `Scripts/TestHosts`). Never put scripts in OASISDocs or other docs repos, scratch or temp folders, work logs, or one-off locations. Before writing a script, look in `Scripts/` for an existing one to extend. Scripts never contain secrets: they read them from the environment, the DNA or hidden input.
