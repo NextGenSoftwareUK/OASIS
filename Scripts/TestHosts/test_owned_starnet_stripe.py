@@ -7,7 +7,7 @@ import tempfile
 from uuid import uuid4
 from unittest.mock import patch
 
-from qualify_web4_combined_startup import configuration, starnet_stripe_sandbox
+from qualify_web4_combined_startup import configuration, prepare_starnet_billing, starnet_stripe_sandbox
 from owned_starnet_stripe import owned_event
 
 
@@ -61,6 +61,25 @@ class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
         with patch.dict(os.environ, self.environment(self.test_key, prices)):
             with self.assertRaisesRegex(RuntimeError, '^Stripe Sandbox plan keys must be unique.$'):
                 starnet_stripe_sandbox()
+
+    def test_main_run_records_bad_billing_and_removes_both_inputs_before_continuing(self):
+        for prices in ('{}', 'not-json', ''):
+            env = self.environment(self.test_key, prices)
+            env['OASIS_STARTUP_STARNET_MAIN_NATIVE'] = 'true'
+            with patch.dict(os.environ, env, clear=True), patch('builtins.print') as log:
+                self.assertEqual({'Stripe': 'sandbox-configuration-rejected'}, prepare_starnet_billing())
+                self.assertIsNone(starnet_stripe_sandbox())
+                log.assert_called_once_with('STARNET fixture failed: Stripe Sandbox configuration rejected.')
+
+    def test_plans_only_fails_immediately_and_valid_main_keeps_sandbox_enabled(self):
+        with patch.dict(os.environ, {'OASIS_STARTUP_STARNET_PLANS': 'true'}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, 'Missing protected'):
+                prepare_starnet_billing()
+        env = self.environment(self.test_key, json.dumps(self.test_prices))
+        env['OASIS_STARTUP_STARNET_MAIN_NATIVE'] = 'true'
+        with patch.dict(os.environ, env, clear=True):
+            self.assertEqual({}, prepare_starnet_billing())
+            self.assertEqual((self.test_key, self.test_prices), starnet_stripe_sandbox())
 
     def test_starnet_billing_keeps_both_stores_on_the_existing_dna_database(self):
         root = Path(os.environ.get('OASIS_TEST_DNA_ROOT', Path(__file__).resolve().parents[2]))

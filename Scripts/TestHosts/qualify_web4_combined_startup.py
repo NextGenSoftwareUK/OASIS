@@ -47,6 +47,26 @@ def starnet_stripe_sandbox():
     return key, {plan: normalized[plan] for plan in paid}
 
 
+def prepare_starnet_billing():
+    """Keep unrelated browser diagnostics available when the Sandbox cannot start."""
+    plans_only = os.environ.get('OASIS_STARTUP_STARNET_PLANS') == 'true'
+    if not plans_only and os.environ.get('OASIS_STARTUP_STARNET_MAIN_NATIVE') != 'true':
+        return {}
+    try:
+        if not starnet_stripe_sandbox():
+            raise RuntimeError('Missing protected Stripe Sandbox configuration.')
+    except RuntimeError:
+        if plans_only:
+            raise
+        # Do not pass an invalid key or map to any child. The full run must
+        # still fail after the independent smoke and browser reports are saved.
+        os.environ.pop('OASIS_STARNET_STRIPE_TEST_SECRET', None)
+        os.environ.pop('OASIS_STARNET_STRIPE_PRICE_IDS', None)
+        print('STARNET fixture failed: Stripe Sandbox configuration rejected.')
+        return {'Stripe': 'sandbox-configuration-rejected'}
+    return {}
+
+
 def configuration(root, mongo, marker, profile='full', *, starnet=False):
     if profile not in ('full', 'tron-api', 'maplibre', 'cql-api'):
         raise ValueError('Explicit known startup profile required.')
@@ -7827,6 +7847,7 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
+            starnet_fixture_failures = prepare_starnet_billing() if starnet_root else {}
             fixture_env=configuration(root,mongo_uri,marker,o.profile,starnet=bool(starnet_root))
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
@@ -7995,7 +8016,6 @@ def main():
                 del generated,wallet_dna
             web4_fixture_env = dict(fixture_env)
             starnet_mint_env = {}
-            starnet_fixture_failures = {}
             starnet_arweave_sdk = None
             starnet_sui_sdk = None
             starnet_hedera_sdk = None
@@ -8642,7 +8662,7 @@ const limits = () => ({
                 'web5RequestsPerWindow': web5_dna['OASIS']['Security']['RateLimiting']['RequestsPerWindow'],
                 'browserPassed': browser_passed, 'smokePassed': smoke_passed, 'phases': results
             }, indent=2))
-            if not browser_passed or smoke_passed is False:
+            if not browser_passed or smoke_passed is False or starnet_fixture_failures:
                 raise RuntimeError('STARNET qualification failed. See the dated smoke and browser reports.')
         elif portal_root:
             assert auth_checked, 'Portal Startup browser requires explicit auth qualification.'
