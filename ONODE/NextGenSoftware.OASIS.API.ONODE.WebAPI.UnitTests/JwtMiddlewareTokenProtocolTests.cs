@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -137,6 +138,39 @@ public class JwtMiddlewareTokenProtocolTests
         Assert.Contains(rig.Avatar.Id.ToString(), entry.Message);
         Assert.Contains("/api/avatar/probe", entry.Message);
         Assert.DoesNotContain(log.Entries, e => e.Message.Contains(token));
+    }
+
+    // A password reset writes the avatar's revocation cutoff. A Legacy token has no session to revoke, so the
+    // cutoff is what ends it: a token issued before the reset is refused, one issued after it is accepted.
+    private const string RevocationCutoffKey = "oasis_session_revoked_before_utc";
+
+    [Fact]
+    public async Task LegacyModeRefusesATokenIssuedBeforeAPasswordResetAndLogsWhy()
+    {
+        using var rig = new Rig(HyperDriveModes.Legacy);
+        var token = rig.UnboundToken();
+        // The reset is in a later whole second than the token's issue time.
+        rig.Avatar.MetaData = new Dictionary<string, object>
+            { [RevocationCutoffKey] = DateTime.UtcNow.AddSeconds(2).ToString("O", CultureInfo.InvariantCulture) };
+        var (context, log, called) = await Run(token);
+        Assert.True(called);
+        Assert.False(context.Items.ContainsKey("Avatar"));
+        Assert.True(context.Items.ContainsKey(JwtMiddleware.AuthenticationErrorItemKey));
+        var entry = Assert.Single(log.Entries, e => e.Message.Contains("TOKEN_REVOKED"));
+        Assert.Equal(LogLevel.Information, entry.Level);
+        Assert.Contains(rig.Avatar.Id.ToString(), entry.Message);
+        Assert.DoesNotContain(log.Entries, e => e.Message.Contains(token));
+    }
+
+    [Fact]
+    public async Task LegacyModeAcceptsATokenIssuedAfterAPasswordReset()
+    {
+        using var rig = new Rig(HyperDriveModes.Legacy, a => a.MetaData = new Dictionary<string, object>
+            { [RevocationCutoffKey] = DateTime.UtcNow.AddMinutes(-5).ToString("O", CultureInfo.InvariantCulture) });
+        var (context, _, called) = await Run(rig.UnboundToken());
+        Assert.True(called);
+        Assert.Equal(rig.Avatar.Id, Assert.IsAssignableFrom<IAvatar>(context.Items["Avatar"]).Id);
+        Assert.False(context.Items.ContainsKey(JwtMiddleware.AuthenticationErrorItemKey));
     }
 
     [Fact]

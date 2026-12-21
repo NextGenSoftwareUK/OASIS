@@ -1,4 +1,7 @@
 using System;
+using System.Globalization;
+using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -123,6 +126,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
                     await _next(context);
                     return;
                 }
+                // A Legacy token has no session to revoke, so a password reset or global sign-out ends it through the
+                // avatar's revocation cutoff: a token issued before the cutoff is refused like an unbound V2 token.
+                if (NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.AccessTokenIssuedBeforeRevocation(loaded, ReadIssuedAt(principal)))
+                {
+                    const string revoked = "The access token was issued before the avatar's sessions were ended.";
+                    context.Items[AuthenticationErrorItemKey] = revoked;
+                    LogRefused(context, "TOKEN_REVOKED", revoked, id);
+                    await _next(context);
+                    return;
+                }
                 // Same request identity as the session-bound path: no credentials, no issued token.
                 avatar.Result = Program.AvatarManager.HideAuthDetails(loaded, true, true, true, true);
                 avatar.Result.JwtToken = null;
@@ -139,6 +152,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             OASISRequestContext.AvatarRoutingOverrides = routing.Result;
             RequestTimingMiddleware.Mark(context, RequestTimingMiddleware.Phase.Endpoint);
             await _next(context);
+        }
+
+        // The token's single issue time (`iat`, whole seconds since the Unix epoch), or null when it is missing or invalid.
+        private static DateTime? ReadIssuedAt(ClaimsPrincipal principal)
+        {
+            var claims = principal.FindAll(JwtRegisteredClaimNames.Iat).ToArray();
+            if (claims.Length != 1 || !long.TryParse(claims[0].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
+                seconds > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+                return null;
+            return DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime;
         }
 
         // One line per refusal: a stable reason code, the message, the path and the avatar id when known.
