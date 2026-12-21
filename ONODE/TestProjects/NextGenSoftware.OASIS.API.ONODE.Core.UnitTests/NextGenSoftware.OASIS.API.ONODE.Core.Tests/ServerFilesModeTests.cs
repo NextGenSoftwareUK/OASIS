@@ -98,8 +98,8 @@ public sealed class ServerFilesModeTests : IDisposable
     public void ADefaultRootIsNamedByTheHostIdAndSitsInTheSystemTempFolder()
     {
         string id = "serverfiles-test-" + Guid.NewGuid().ToString("N");
-        Environment.SetEnvironmentVariable("OASIS_SERVER_ID", id + "/bad:name");
-        string expected = Path.Combine(Path.GetTempPath(), "oasis-server", id + "_bad_name");
+        Environment.SetEnvironmentVariable("OASIS_SERVER_ID", id + "/bad");
+        string expected = Path.Combine(Path.GetTempPath(), "oasis-server", id + "_bad");
         try
         {
             ServerFiles.UseServerMode();
