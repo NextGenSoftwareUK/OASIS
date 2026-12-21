@@ -83,11 +83,11 @@ jobs:
         viewport: ${{ fromJSON(inputs.full_matrix && '["desktop","tablet","phone"]' || '["desktop"]') }}
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
-      STARNET_REVISION: ${{ inputs.starnet_revision || '6d19efa4d3b5600842d7a5bd99fba6828cc4fd17' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '99ddbf9a7df8343552fe5e45380fb322ddd047be' }}
       # Build WEB4 image run 50636373524 published this exact source and digest.
       OASIS_SOURCE: 7e83d312b789ef1978e897a9e54d658692fd0815
       WEB4_DIGEST: sha256:ab48b0324d086be070beabf4eab26c689a25a706d32223dd31c07bc7e6040724
-      WEB5_OASIS_SOURCE: 28bf57263ff8f7059c60b86e9707cef43630a40f
+      WEB5_OASIS_SOURCE: 8fd795a0a55ff81fdd29d513c662504731987976
       STAR_SOURCE: 9405551cda9b34618f1a2c148dd5ea69a076be95
       ONODE_CORE_SOURCE: 0d57f4619eae70bada7d74135abb38d6f9e3104f
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
@@ -435,7 +435,14 @@ jobs:
         run: |
           dotnet test 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.PinataOASIS.UnitTests.csproj' \
             -c Release --filter 'FullyQualifiedName~PinataGatewayTests' \
+            --logger 'trx;LogFileName=gateway.trx' --results-directory "$RUNNER_TEMP/starnet-pinata-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false
+          python3 - "$RUNNER_TEMP/starnet-pinata-contracts/gateway.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          cases = ET.parse(sys.argv[1]).findall('.//{*}UnitTestResult')
+          if len(cases) < 3 or any(case.get('outcome') != 'Passed' for case in cases):
+              raise SystemExit('All three Pinata gateway credential cases must pass.')
+          PY
       - name: Test STARNET with owned shipping services
         working-directory: OASIS
         env:
