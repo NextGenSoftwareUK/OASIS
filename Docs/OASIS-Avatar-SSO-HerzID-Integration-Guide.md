@@ -71,9 +71,11 @@ Store `token` as a Bearer token. Pass it in the `Authorization` header on every 
 Authorization: Bearer eyJ...
 ```
 
-### Option B — OIDC / "Login with OASIS" (recommended for web apps)
+### Option B — OAuth code flow ("Login with OASIS")
 
-Redirect the user to:
+The OASIS OAuth endpoints serve an avatar that is already signed in to OASIS; OASIS has no sign-in page of its own yet. Sign
+the user in with Option A (and the second step when MFA is on), then call the authorization endpoint with that OASIS token in
+the `Authorization: Bearer` header:
 
 ```
 GET /oauth/authorize
@@ -82,9 +84,24 @@ GET /oauth/authorize
   &response_type=code
   &scope=openid email profile herzid
   &state=RANDOM_CSRF_TOKEN
+  &code_challenge=BASE64URL_SHA256_OF_VERIFIER
+  &code_challenge_method=S256
 ```
 
-The user logs in on the OASIS side. OASIS redirects back to your `redirect_uri` with `?code=AUTH_CODE`.
+Your client must be registered in `OASIS.Security.Oidc.Clients` (a `ClientId`, its `RedirectUris`, and for a server-side app the
+SHA-256 of its `client_secret` as `ClientSecretSha256`). `redirect_uri` must equal one of the registered URIs exactly (scheme,
+host, port, path and query, case-sensitive): there is no prefix or wildcard matching, and a request that does not match gets a
+400 error and is never redirected. A public client (no secret, such as a mobile or single-page app) must use PKCE: send
+`code_challenge` with `code_challenge_method=S256`. PKCE is optional, and recommended, for a confidential client. A registered
+redirect URI is absolute with no fragment and uses https; http is allowed only for localhost, and a native app may use a
+private-use scheme in reverse-domain form (`com.example.app:/callback`, RFC 8252).
+
+Once the client and its redirect URI are known, any other problem goes back to that redirect URI as
+`?error=...&error_description=...&state=...` (RFC 6749 section 4.1.2.1): `unsupported_response_type`, `invalid_request` (for
+example a public client without PKCE), or `login_required` when the request carries no OASIS token.
+
+OASIS redirects to your `redirect_uri` with `?code=AUTH_CODE&state=...`; check that the state is the one you sent. The code
+works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client and redirect URI.
 
 Exchange the code:
 
@@ -97,9 +114,15 @@ grant_type=authorization_code
 &client_id=YOUR_CLIENT_ID
 &client_secret=YOUR_CLIENT_SECRET
 &redirect_uri=https://yourapp.com/auth/callback
+&code_verifier=PKCE_VERIFIER
 ```
 
-You receive an `access_token` and an `id_token` (a signed JWT). The `id_token` contains:
+A confidential client authenticates with `client_secret` (form field or HTTP Basic); a public client sends `code_verifier`
+instead (a public client always does). The `refresh_token` grant needs the same client authentication. The response
+(sent with `Cache-Control: no-store`) carries an `access_token`, which is the avatar's WEB4 session token (it works on every
+WEB4 endpoint and lasts `JwtTokenExpirationMinutes`), its `expires_in`, and a new `refresh_token` for that session; a stored
+credential is never returned. No `id_token` is issued yet. Call `GET /oauth/userinfo` with the access token for the identity
+claims:
 
 ```json
 {
@@ -113,7 +136,7 @@ You receive an `access_token` and an `id_token` (a signed JWT). The `id_token` c
 
 `herzid` and `herzid_clearance` are absent for users who haven't registered a HerzID — handle their absence gracefully.
 
-> **OIDC discovery doc:** `GET /.well-known/openid-configuration` — plug this URL into any OIDC library (NextAuth, Passport.js, Auth0 Actions, etc.) and it configures itself automatically.
+> **Discovery document:** `GET /.well-known/openid-configuration` lists the endpoints. OIDC libraries that need an OASIS sign-in page or an `id_token` (NextAuth, Passport.js and similar) do not work with OASIS yet; use the calls above.
 
 ---
 
@@ -159,9 +182,10 @@ Content-Type: application/json
 { "refreshToken": "..." }
 ```
 
-### 3.2 OIDC (recommended for web)
+### 3.2 OAuth code flow (Login with OASIS)
 
-OASIS is a fully standards-compliant OpenID Connect provider. Any OIDC library works.
+OASIS implements the OAuth 2.0 authorization-code flow with PKCE (RFC 6749, RFC 7636) for registered clients, plus the OIDC
+discovery and userinfo endpoints. It does not yet issue an `id_token` or host a sign-in page, so follow section 2, Option B.
 
 **Discovery endpoint:** `GET /.well-known/openid-configuration`
 
@@ -176,58 +200,29 @@ OASIS is a fully standards-compliant OpenID Connect provider. Any OIDC library w
 
 **Token endpoint:** `POST /oauth/token`  
 **UserInfo endpoint:** `GET /oauth/userinfo`  
-**JWKS (public keys):** `GET /oauth/jwks`
+**Key set:** `GET /oauth/jwks` returns an empty key set. Tokens are signed with a secret that never leaves the server, so a
+client does not verify them itself; it calls userinfo.
 
-**Example — NextAuth.js:**
-
-```js
-// pages/api/auth/[...nextauth].js
-import NextAuth from 'next-auth';
-
-export default NextAuth({
-  providers: [{
-    id: 'oasis',
-    name: 'OASIS',
-    type: 'oauth',
-    wellKnown: 'https://api.oasisomniverse.one/.well-known/openid-configuration',
-    clientId: process.env.OASIS_CLIENT_ID,
-    clientSecret: process.env.OASIS_CLIENT_SECRET,
-    authorization: { params: { scope: 'openid email profile herzid' } },
-    idToken: true,
-    profile(profile) {
-      return {
-        id: profile.sub,
-        name: profile.name,
-        email: profile.email,
-        herzId: profile.herzid,
-        herzClearance: profile.herzid_clearance,
-      };
-    },
-  }],
-});
-```
-
-**Example — Passport.js:**
+**Example — exchanging the code and reading the user (Node.js):**
 
 ```js
-const { Strategy } = require('openid-client');
-const { Issuer } = require('openid-client');
-
-const oasisIssuer = await Issuer.discover('https://api.oasisomniverse.one');
-const client = new oasisIssuer.Client({
-  client_id: process.env.OASIS_CLIENT_ID,
-  client_secret: process.env.OASIS_CLIENT_SECRET,
-  redirect_uris: ['https://yourapp.com/auth/callback'],
-  response_types: ['code'],
+// OASIS redirected to https://yourapp.com/auth/callback?code=...&state=... (check the state first).
+const tokenResponse = await fetch('https://api.oasisomniverse.one/oauth/token', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    client_id: process.env.OASIS_CLIENT_ID,
+    client_secret: process.env.OASIS_CLIENT_SECRET,
+    redirect_uri: 'https://yourapp.com/auth/callback',
+    code_verifier,
+  }),
 });
-
-passport.use('oasis', new Strategy({ client }, (tokenSet, userinfo, done) => {
-  return done(null, {
-    id: userinfo.sub,
-    email: userinfo.email,
-    herzId: userinfo.herzid,
-  });
-}));
+const { access_token, refresh_token, expires_in } = await tokenResponse.json();
+const user = await (await fetch('https://api.oasisomniverse.one/oauth/userinfo', {
+  headers: { Authorization: `Bearer ${access_token}` },
+})).json();
 ```
 
 ### 3.3 Registration
@@ -648,14 +643,23 @@ Set via environment variable: `OASIS_SECURITY_SECRETKEY=...`
         "Enabled": true,
         "Issuer": "https://api.oasisomniverse.one",
         "ProviderName": "OASIS",
-        "AccessTokenLifetimeSeconds": 900
+        "AuthorizationCodeLifetimeSeconds": 60,
+        "Clients": [
+          {
+            "ClientId": "your-app",
+            "Name": "Your app",
+            "ClientSecretSha256": "<lower-case hex SHA-256 of the client secret; empty for a public client>",
+            "RedirectUris": [ "https://yourapp.com/auth/callback" ]
+          }
+        ]
       }
     }
   }
 }
 ```
 
-Register your `client_id` / `client_secret` via the OASIS admin console or the operator contact.
+Each application is one entry in `Clients`; ask the operator to register yours. Only the SHA-256 of a client secret is stored,
+never the secret itself. A client with no `ClientSecretSha256` is a public client and must use PKCE.
 
 ### Add HerzID
 

@@ -213,9 +213,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Subscription
         }
 
         [Fact]
-        public async Task Web4NftFileImportRejectsAnotherAvatarBeforeFileAccess()
+        public async Task Web4NftFileImportRejectsAnotherAvatar()
         {
-            var response = await _authenticatedClient.PostAsync("/api/nft/import-web4-nft-from-file/22222222-2222-2222-2222-222222222222/nonexistent-owned-test-fixture.json", null);
+            // The route takes the file's content in the body; there is no server path to send.
+            var response = await _authenticatedClient.PostAsync("/api/nft/import-web4-nft-from-file/22222222-2222-2222-2222-222222222222",
+                new StringContent("{\"id\":\"33333333-3333-3333-3333-333333333333\",\"title\":\"Import fixture\"}", Encoding.UTF8, "application/json"));
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
             (await response.Content.ReadAsStringAsync()).Should().Contain("AVATAR_OPERATION_FORBIDDEN");
         }

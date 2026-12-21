@@ -3035,3 +3035,25 @@ Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4
 David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
 
 Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+
+## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
+
+Status: waiting on David, 14 December 2026. Code is on branch `security/oidc-signin-checks` (not merged yet).
+
+`/oauth/authorize` and `/oauth/token` now serve only the clients listed in `OASIS.Security.Oidc.Clients`. Every DNA template ships with an empty list, so OAuth sign-in stays closed until a client is listed. No OASIS app, site, portal or SDK sample in our repositories uses these endpoints (checked 14 December 2026): they sign in with `/api/avatar/authenticate`, which this change does not touch. Only external apps (the HERZ apps) could be using OAuth.
+
+Do these in order on the WEB4 service in Railway, dev first and then production:
+
+1. Before deploying the branch, open `OASIS_DNA_JSON` and look at `OASIS.Security.Oidc.Enabled`.
+   - `false`, or no `Oidc` section: nothing to change. Deploy as normal and stop here.
+   - `true`: do step 2 before you deploy, or every app that signs in through OAuth stops working.
+2. Only when `Enabled` is `true`: ask the HERZ team which apps use "Login with OASIS". For each one add an entry to `OASIS.Security.Oidc.Clients`:
+   - `ClientId`: the client id the app sends.
+   - `Name`: the app's name.
+   - `RedirectUris`: every callback URL the app uses, one per environment, exactly as the app sends it (https; http only for localhost; no `#`).
+   - `ClientSecretSha256`: for an app with its own server (it keeps a client secret), the lower-case hex SHA-256 of that secret. Leave it empty for a browser or mobile app; that app must use PKCE (S256).
+   Also add `"AuthorizationCodeLifetimeSeconds": 60`. Leave `Issuer` as it is (WEB4 checks every access token against it). `AccessTokenLifetimeSeconds` is no longer read, so you may delete it. Never put a client secret itself in the DNA or send it to an agent; only its SHA-256.
+3. Deploy the branch.
+4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
+
+Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
