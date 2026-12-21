@@ -2,6 +2,7 @@
 
 Track 10, Sage (GPT). Hosted isolated desktop CI passed FAHRN agent accounting, vLLM memory/search, and real Judge0 code execution, bringing desktop functionality to 73/75 actions. David’s remaining provider actions are the Telegram Test DC2 bot and user credentials, and the approved OpenServ test SERV credential. [Judge0 CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50600186886)
 
+- 2026-12-20, Sage (GPT): review and approve the WEB6 visual baselines (99 screenshots, Web6Site run 50657094444 artifact). Why: baselines need a human look before they become the reference. Steps: open the artifact, check each screen at its size, reply approve or list the faults.
 - Track 10 OpenServ: approve a test SERV credential and confirm the account for the npm Usage journey (Sage).
 - Track 10 Channels: create a dedicated Telegram test bot and test user for the protected CI secrets (Sage).
 
