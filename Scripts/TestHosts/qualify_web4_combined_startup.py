@@ -26,13 +26,16 @@ def starnet_stripe_sandbox():
         raise RuntimeError('STARNET Stripe Sandbox requires the protected recurring price IDs.') from None
     if not isinstance(prices, dict):
         raise RuntimeError('STARNET Stripe Sandbox requires a plan map.')
-    normalized = {plan.lower(): price for plan, price in prices.items()}
+    normalized = {plan.strip().lower(): price.strip() if isinstance(price, str) else price
+                  for plan, price in prices.items()}
     paid = {'bronze', 'silver', 'gold'}
-    if (len(normalized) != len(prices) or set(normalized) not in (paid, paid | {'enterprise'}) or
-            len(set(price for price in prices.values() if isinstance(price, str))) != len(prices) or
-            any(not isinstance(price, str) or not re.fullmatch(r'price_[A-Za-z0-9]+', price)
-                for price in prices.values())):
-        raise RuntimeError('STARNET Stripe Sandbox price configuration is incomplete.')
+    if len(normalized) != len(prices) or set(normalized) not in (paid, paid | {'enterprise'}):
+        raise RuntimeError('Stripe Sandbox needs unique Bronze, Silver and Gold keys plus optional Enterprise.')
+    for plan, price in normalized.items():
+        if not isinstance(price, str) or not re.fullmatch(r'price_[A-Za-z0-9]+', price):
+            raise RuntimeError(f'Stripe Sandbox {plan} requires a price ID starting with price_.')
+    if len(set(normalized.values())) != len(normalized):
+        raise RuntimeError('Stripe Sandbox plans require distinct price IDs.')
     # Enterprise is contact sales only. Never expose its price to checkout.
     return key, {plan: normalized[plan] for plan in paid}
 

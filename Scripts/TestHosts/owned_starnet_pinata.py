@@ -96,6 +96,7 @@ class OwnedStarnetPinata:
         # Retry discovery as well as reads. Never repeat a successful classification.
         checked, pending, owned = set(), set(), {}
         inventory_ok = False
+        failures = {}
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
@@ -107,7 +108,9 @@ class OwnedStarnetPinata:
             for cid in pending.copy():
                 try:
                     kind = self.contains_marker(cid)
-                except (HTTPException, HTTPError, URLError, OSError, RuntimeError):
+                except (HTTPException, HTTPError, URLError, OSError, RuntimeError) as error:
+                    reason = f'HTTP {error.code}' if isinstance(error, HTTPError) else type(error).__name__
+                    failures[reason] = failures.get(reason, 0) + 1
                     continue
                 pending.remove(cid)
                 checked.add(cid)
@@ -136,7 +139,9 @@ class OwnedStarnetPinata:
             if not self.remaining:
                 break
         if not inventory_ok or self.remaining != 0 or self.unverified:
-            raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal.')
+            raise RuntimeError('The owned Pinata cleanup could not verify every candidate and removal. '
+                               f'Inventory={inventory_ok}, pending={self.unverified}, matched={len(owned)}, '
+                               f'unpinned={self.unpinned}, remaining={self.remaining}, gateway failures={failures}')
 
     def proof(self):
         return {'ownedUnpinned': self.unpinned, 'ownedRemaining': self.remaining, 'unverifiedCandidates': self.unverified,

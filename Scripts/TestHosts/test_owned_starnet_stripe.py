@@ -38,6 +38,7 @@ class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
     def test_four_plan_map_only_enables_self_service_prices(self):
         plans = {k.title(): v for k, v in self.test_prices.items()}
         plans['Enterprise'] = 'price_testEnterprise'
+        plans['Silver'] = ' price_testSilver '
         with patch.dict(os.environ, self.environment(self.test_key, json.dumps(plans))):
             self.assertEqual((self.test_key, self.test_prices), starnet_stripe_sandbox())
         for extra in ({'bronze': 'price_extra'}, {'Other': 'price_other'},
