@@ -341,3 +341,5 @@ Screens done 0/6. Each item requires real-backend action coverage, all nine brow
 - [ ] Ask Your Data
 
 [UI gallery index](WIP/Testing/UI_GALLERIES.md)
+
+- 20 Dec 2026 (Warp (Claude)): HyperDrive denominator note. 14 providers are excluded as non-data-stores, each with a code and vendor-page citation (see Docs/WIP/HyperDrive-Providers/HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md, section Exclusions). That removes 42 cells, so track 5 reads 408/447 cells (149 storage providers x 3 features) instead of 408/489. The remaining unproven providers stay counted.

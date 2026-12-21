@@ -120,3 +120,26 @@ Fifth pass, Blockchain rows (20 December 2026, Warp (Claude), source read, nothi
 - No SaveHolon override (inherit the base refusal): AxelarOASIS, ChainflipOASIS, HyperlaneOASIS, LayerZeroV2OASIS, StargateOASIS, SynapseOASIS, WormholeOASIS, deBridgeOASIS. These are bridge and messaging providers: exclude as non-storage, citing that source has no write path.
 
 Next step for the whole list: one CI peer test over the EVM-delegating providers (they share an inner EVM store, so a single parameterised test covers them), then the matrix exclusions for the write-refusers and no-override rows, each citing the source file and message above.
+
+## Exclusions (20 December 2026, Warp (Claude); decision by the Tech Lead the same day)
+
+A provider is excluded from the HyperDrive count only when its service is not a data store by nature. Each row cites the SaveHolon code (see the passes above) and a vendor page that was fetched and read. 14 providers, 42 cells.
+
+| Provider | Vendor page | What it shows |
+|---|---|---|
+| AxelarOASIS | https://docs.axelar.dev/learn | Cosmos-based chain linking other chains for cross-chain messages and tokens |
+| ChainflipOASIS | https://docs.chainflip.io/ | validator network for cross-chain swaps and liquidity |
+| HyperlaneOASIS | https://docs.hyperlane.xyz/docs/intro | interoperability protocol passing messages and assets between chains |
+| LayerZeroV2OASIS | https://docs.layerzero.network/v2 | omnichain messaging between chains |
+| StargateOASIS | https://docs.layerzero.network/v2/concepts/applications/stargate-finance/ | cross-chain liquidity pool and bridge on LayerZero V2 |
+| WormholeOASIS | https://wormhole.com/docs/ | cross-chain token and message transfer |
+| deBridgeOASIS | https://docs.debridge.com/ | non-custodial cross-chain swaps and contract calls |
+| GoogleMapsOASIS | https://developers.google.com/maps/documentation | mapping, routing and places APIs |
+| HEREMapsOASIS | https://docs.here.com/ | mapping, location data and navigation APIs |
+| MapboxOASIS | https://docs.mapbox.com/ | map, navigation and search SDKs |
+| ENSOffchainOASIS | https://docs.ens.domains/resolvers/ccip-read | name resolution that reads from an offchain gateway; our code says read-only resolver |
+| EspressoSystemsOASIS | https://docs.espressosys.com/network/ | settlement and finality network for other chains; our code says the data is immutable |
+| SelfProtocolOASIS | https://docs.self.xyz/ | identity proof service, returns proofs of attributes |
+| IntelOpenVINOOASIS | https://docs.openvino.ai/ | toolkit to run AI model inference |
+
+Not excluded yet, kept counted as unproven (no confirming vendor page, or the page does not settle it): SynapseOASIS (docs host ownership unclear), LayerZeroOASIS (v1; the page read was v2), NianticLightshipOASIS, WRLD3DOASIS (domain lost), GOMapOASIS, ProofOfHumanityOASIS, zkPassOASIS, CargoOASIS, TheSandboxOASIS, PushProtocolOASIS. Providers whose service could store but our write path is missing or refuses were sent to Atlas as real-method gaps.
