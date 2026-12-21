@@ -274,26 +274,30 @@ Content-Type: application/json
 **Request Body:**
 ```json
 {
-  "email": "john@example.com"
+  "email": "john@example.com",
+  "returnUrl": "https://oportal.oasisomniverse.one/reset-password.html"
 }
 ```
 
-**Response:**
+`returnUrl` is optional. When given it must be one of the reset pages listed in the OASIS DNA setting
+`Email.PasswordResetReturnHosts`: exact URL (https, host and path), with no query or fragment. Any other address is refused
+with an error. Without it the link goes to the OASIS portal reset page.
+
+**Response** (always the same, whether or not an avatar uses the email):
 ```json
 {
   "result": {
-    "success": true,
-    "data": {
-      "resetToken": "reset_token_here",
-      "expiresIn": 3600,
-      "message": "Password reset email sent"
-    },
-    "message": "Password reset initiated"
-  },
-  "isError": false,
-  "message": "Success"
+    "result": "If an avatar is registered with that email address, password reset instructions have been sent to it.",
+    "message": "If an avatar is registered with that email address, password reset instructions have been sent to it.",
+    "isError": false
+  }
 }
 ```
+
+The reply never carries the token, and never says whether the account exists or why sending failed (those details are logged
+on the server). The account lookup and email run after the reply. The email holds a link to the reset page plus
+`?token=<token>`; the token works once, for 1 hour. A request within 2 minutes of the last one for the same account sends
+nothing new. A new token replaces the previous one, and changing the avatar's password or email cancels it.
 
 #### **Validate Reset Token**
 ```http
@@ -308,6 +312,9 @@ Content-Type: application/json
 }
 ```
 
+A usable token returns `"result": "Valid token"`. An unknown, used, replaced or expired token returns `isError: true` with
+the fixed message `The password reset token is invalid or has expired.`
+
 #### **Reset Password**
 ```http
 POST /api/avatar/reset-password
@@ -318,9 +325,14 @@ Content-Type: application/json
 ```json
 {
   "token": "reset_token_here",
-  "newPassword": "new_secure_password"
+  "newPassword": "new_secure_password",
+  "confirmNewPassword": "new_secure_password"
 }
 ```
+
+The token from the email is the proof of ownership: `oldPassword` is not needed and is ignored if sent. `newPassword` must be at
+least 6 characters (enforced for REST, gRPC, GraphQL and MCP alike). A successful reset uses up the token and signs out every
+earlier session.
 
 ### **Avatar Management**
 

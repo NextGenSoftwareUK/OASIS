@@ -1,161 +1,148 @@
-using System;
-using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using Moq;
-using NextGenSoftware.OASIS.API.Core.Enums;
-using NextGenSoftware.OASIS.API.Core.Holons;
-using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
-using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.DNA;
-using NextGenSoftware.OASIS.Common;
-using NextGenSoftware.Utilities;
 using Xunit;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
-/// <summary>A reset email may only link to a page on one of our own origins.</summary>
+/// <summary>
+/// A reset email may only link to an approved reset page: the return address must equal an entry of
+/// Email.PasswordResetReturnHosts exactly (https, host case-insensitive, path exact, no user info, port, query or fragment),
+/// and the link is that page plus ?token= and nothing else.
+/// </summary>
 public class PasswordResetLinkTests
 {
-    public static TheoryData<string, bool> Addresses => new()
+    private const string Oportal = "https://oportal.oasisomniverse.one/reset-password.html";
+    private const string Portal = "https://portal.oasisomniverse.one/reset-password.html";
+    private const string DefaultPage = PasswordResetRig.DefaultSite + "/reset-password.html";
+
+    /// <summary>Return address and the page the emailed link must use (null: refused), with the DNA default list.</summary>
+    public static TheoryData<string?, string?> Addresses => new()
     {
-        { null, true },
-        { "", true },
-        { "https://oportal.oasisomniverse.one/reset-password.html", true },
-        { "https://dev.oportal.oasisomniverse.one/reset-password.html", true },
-        { "https://portal.example.org/reset-password.html", true },          // OASISWebSiteURL in this fixture
-        { "https://attacker.example/reset-password.html", false },
-        { "https://oportal.oasisomniverse.one.attacker.example/", false },
-        { "https://oportal.oasisomniverse.one@attacker.example/", false },
-        { "https://user@oportal.oasisomniverse.one/", false },
-        { "http://oportal.oasisomniverse.one/reset-password.html", false },
-        { "https://oportal.oasisomniverse.one:8443/reset-password.html", false },
-        { "//attacker.example/reset-password.html", false },
-        { "/reset-password.html", false },
-        { "javascript:alert(1)", false },
-        { "https://oportal.oasisomniverse.one\\@attacker.example/", false },
-        { "https://oportal.oasisomniverse.one/reset-password.html?next=https://attacker.example/", false },
-        { "https://oportal.oasisomniverse.one/#/reset-password", true },
-        { "https://piper.oasisomniverse.one/reset-password", true },          // PIPER keeps its own reset page
-        { "https://piper.oasisomniverse.one.attacker.example/reset-password", false }
+        { null, DefaultPage },
+        { "", DefaultPage },
+        { "   ", DefaultPage },
+        { Oportal, Oportal },
+        { Portal, Portal },
+        { "https://OPORTAL.OasisOmniverse.one/reset-password.html", Oportal },        // the host is case-insensitive
+        { "https://piper.oasisomniverse.one/reset-password", "https://piper.oasisomniverse.one/reset-password" }, // host-only entry
+        { "https://oportal.oasisomniverse.one/other-page.html", null },                // another path on an approved host
+        { "https://oportal.oasisomniverse.one/", null },
+        { "https://oportal.oasisomniverse.one", null },
+        { "https://oportal.oasisomniverse.one/reset-password.html/", null },
+        { "https://oportal.oasisomniverse.one/Reset-Password.html", null },            // the path is exact
+        { "https://oportal.oasisomniverse.one/reset-password.html#/next", null },      // fragment
+        { "https://oportal.oasisomniverse.one/reset-password.html#", null },
+        { "https://oportal.oasisomniverse.one/#/reset-password", null },
+        { "https://oportal.oasisomniverse.one/reset-password.html?next=https://elsewhere.example/", null }, // query
+        { "https://oportal.oasisomniverse.one/reset-password.html?", null },
+        { "http://oportal.oasisomniverse.one/reset-password.html", null },             // not https
+        { "https://oportal.oasisomniverse.one:8443/reset-password.html", null },       // port
+        { "https://oportal.oasisomniverse.one:443/reset-password.html", null },
+        { "https://user@oportal.oasisomniverse.one/reset-password.html", null },       // user info
+        { "https://oportal.oasisomniverse.one@elsewhere.example/reset-password.html", null },
+        { "https://oportal.oasisomniverse.one\\@elsewhere.example/reset-password.html", null },
+        { "https://oportal.oasisomniverse.one./reset-password.html", null },           // trailing dot
+        { "https://\u043Eportal.oasisomniverse.one/reset-password.html", null },        // IDN look-alike (Cyrillic o)
+        { "https://xn--portal-5we.oasisomniverse.one/reset-password.html", null },     // punycode
+        { "https://oportal%2Eoasisomniverse.one/reset-password.html", null },          // encoded host
+        { "https://%6Fportal.oasisomniverse.one/reset-password.html", null },
+        { "https://oportal.oasisomniverse.one.elsewhere.example/reset-password.html", null },
+        { "https://elsewhere.example/reset-password.html", null },
+        { "https://dev.oportal.oasisomniverse.one/reset-password.html", null },        // development only, not in the default
+        { "https://portal.example.org/reset-password.html", null },                    // OASISWebSiteURL is not an allowance
+        { "//oportal.oasisomniverse.one/reset-password.html", null },
+        { "/reset-password.html", null },
+        { "javascript:alert(1)", null },
+        { "https://piper.oasisomniverse.one.elsewhere.example/reset-password", null }
     };
 
     [Theory, MemberData(nameof(Addresses))]
-    public async Task ForgotPasswordAsyncCreatesATokenOnlyForOurOwnPages(string returnUrl, bool allowed)
-    {
-        var (manager, saved) = Create();
-        Check(await manager.ForgotPasswordAsync("victim@example.org", ProviderType.Default, returnUrl), saved(), allowed);
-    }
+    public async Task ForgotPasswordAsyncLinksOnlyToAnApprovedPage(string? returnUrl, string? page)
+        => await Check(new PasswordResetRig(), true, returnUrl, page);
 
     [Theory, MemberData(nameof(Addresses))]
-    public void ForgotPasswordCreatesATokenOnlyForOurOwnPages(string returnUrl, bool allowed)
-    {
-        var (manager, saved) = Create();
-        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, returnUrl), saved(), allowed);
-    }
+    public async Task ForgotPasswordLinksOnlyToAnApprovedPage(string? returnUrl, string? page)
+        => await Check(new PasswordResetRig(), false, returnUrl, page);
 
     [Fact]
-    public void ResetReturnHostsComeFromTheDNA()
+    public async Task ResetPagesComeFromTheDNAAsExactUrlsOrHosts()
     {
-        void Partner(EmailSettings email) => email.PasswordResetReturnHosts = new() { " reset.partner.example " };
+        void Partner(EmailSettings email) => email.PasswordResetReturnHosts = new() { " https://reset.partner.example/account/reset ", "hosts.partner.example" };
 
-        var (manager, saved) = Create(Partner);
-        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://reset.partner.example/reset"), saved(), true);
-
-        (manager, saved) = Create(Partner);
-        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://oportal.oasisomniverse.one/reset-password.html"), saved(), false);
-
-        (manager, saved) = Create(email => email.PasswordResetReturnHosts = null);
-        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://portal.example.org/reset-password.html"), saved(), true);
-
-        (manager, saved) = Create(email => email.PasswordResetReturnHosts = null);
-        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://piper.oasisomniverse.one/reset-password"), saved(), false);
-    }
-
-    [Theory, InlineData(true), InlineData(false)]
-    public async Task PasswordResetEndsEarlierSessions(bool useAsync)
-    {
-        var (manager, saved) = Create();
-        var result = useAsync ? await manager.ResetPasswordAsync("reset-token", null, "a-new-password")
-            : manager.ResetPassword("reset-token", null, "a-new-password");
-        Assert.False(result.IsError, result.Message);
-        Assert.Null(saved().ResetToken);
-        Assert.All(saved().RefreshTokens, token => Assert.False(token.IsActive));
-        Assert.True(saved().MetaData.ContainsKey("oasis_session_revoked_before_utc"));
+        await Check(new PasswordResetRig(Partner), true, "https://reset.partner.example/account/reset", "https://reset.partner.example/account/reset");
+        await Check(new PasswordResetRig(Partner), true, "https://reset.partner.example/account/reset2", null);
+        await Check(new PasswordResetRig(Partner), true, "https://reset.partner.example/account", null);
+        await Check(new PasswordResetRig(Partner), true, "https://hosts.partner.example/any/page", "https://hosts.partner.example/any/page");
+        await Check(new PasswordResetRig(Partner), true, Oportal, null);
+        await Check(new PasswordResetRig(Partner), true, null, DefaultPage);
     }
 
     [Theory]
-    [InlineData("https://oportal.oasisomniverse.one/reset'><a href='https://attacker.example/steal")]
-    [InlineData("https://oportal.oasisomniverse.one/reset\"><a href=\"https://attacker.example/steal")]
-    [InlineData("https://oportal.oasisomniverse.one/reset<a href=https://attacker.example/steal>")]
+    [InlineData("http://reset.partner.example/reset")]
+    [InlineData("https://reset.partner.example/reset?step=1")]
+    [InlineData("https://reset.partner.example/reset#step")]
+    [InlineData("https://reset.partner.example:8443/reset")]
+    [InlineData("https://someone@reset.partner.example/reset")]
+    public async Task AnEntryThatIsNotAPlainHttpsPageNeverMatches(string entry)
+        => await Check(new PasswordResetRig(email => email.PasswordResetReturnHosts = new() { entry }), true, "https://reset.partner.example/reset", null);
+
+    [Fact]
+    public async Task WithNoListOnlyTheDefaultPageIsUsed()
+    {
+        await Check(new PasswordResetRig(email => email.PasswordResetReturnHosts = null), true, Oportal, null);
+        await Check(new PasswordResetRig(email => email.PasswordResetReturnHosts = null), true, null, DefaultPage);
+    }
+
+    [Fact]
+    public void TheDefaultListIsTheTwoPortalPagesAndThePIPERHost()
+        => Assert.Equal(new[] { Oportal, Portal, "piper.oasisomniverse.one" }, new EmailSettings().PasswordResetReturnHosts);
+
+    [Theory]
+    [InlineData("https://reset.partner.example/reset'><a href='https://elsewhere.example/steal")]
+    [InlineData("https://reset.partner.example/reset\"><a href=\"https://elsewhere.example/steal")]
+    [InlineData("https://reset.partner.example/reset<a href=https://elsewhere.example/steal>")]
     public void ResetEmailLinksStayOnTheApprovedPageWhateverTheReturnAddressContains(string returnUrl)
     {
-        var (manager, _) = Create();
-        Assert.True(manager.TryGetPermittedResetReturnUri(returnUrl, out var returnUri));
+        var rig = new PasswordResetRig(email => email.PasswordResetReturnHosts = new() { "reset.partner.example" });
+        Assert.True(rig.Manager.TryGetPermittedResetReturnUri(returnUrl, out var returnUri));
 
-        string html = manager.BuildPasswordResetEmailHtml(
-            new Avatar { Id = Guid.NewGuid(), Email = "victim@example.org", ResetToken = "tok'en<>&" }, returnUri);
+        string html = rig.Manager.BuildPasswordResetEmailHtml("tok'en<>&", returnUri);
 
         // The email has exactly its two reset links, and both stay on the approved page.
         Assert.Equal(2, Regex.Matches(html, @"<a\s", RegexOptions.IgnoreCase).Count);
         var hrefs = Regex.Matches(html, "href='([^']*)'").Select(m => m.Groups[1].Value).ToList();
         Assert.Equal(2, hrefs.Count);
-        Assert.All(hrefs, href => Assert.StartsWith("https://oportal.oasisomniverse.one/", href));
+        Assert.All(hrefs, href => Assert.StartsWith("https://reset.partner.example/", href));
         Assert.All(hrefs, href => Assert.EndsWith("?token=tok%27en%3C%3E%26", href));
     }
 
     [Fact]
-    public void ResetLinkKeepsTheApprovedPageOrFallsBackToTheOASISResetPage()
+    public void TheLinkIsThePagePlusTheTokenAndNothingElse()
     {
-        Assert.Equal("https://portal.example.org/reset-password.html?token=abc",
-            AvatarManager.BuildPasswordResetLink(null, "https://portal.example.org", "abc"));
-        Assert.Equal("https://oportal.oasisomniverse.one/#/reset-password?token=abc",
-            AvatarManager.BuildPasswordResetLink(new Uri("https://oportal.oasisomniverse.one/#/reset-password"), "https://portal.example.org", "abc"));
+        Assert.Equal(DefaultPage + "?token=abc", AvatarManager.BuildPasswordResetLink(null, PasswordResetRig.DefaultSite, "abc"));
+        Assert.Equal(Oportal + "?token=a%20b%26c%3D",
+            AvatarManager.BuildPasswordResetLink(new Uri(Oportal), PasswordResetRig.DefaultSite, "a b&c="));
+        Assert.Equal("https://reset.partner.example/reset?token=abc",
+            AvatarManager.BuildPasswordResetLink(new Uri("https://reset.partner.example/reset?step=1#next"), PasswordResetRig.DefaultSite, "abc"));
     }
 
-    private static void Check(OASISResult<string> result, IAvatar saved, bool allowed)
+    private static async Task Check(PasswordResetRig rig, bool useAsync, string? returnUrl, string? page)
     {
-        Assert.True(allowed != result.IsError, result.Message);
-        if (allowed) Assert.False(string.IsNullOrEmpty(saved?.ResetToken));
-        else Assert.Null(saved);
-    }
+        var reply = await rig.ForgotAsync(useAsync, PasswordResetRig.Email, returnUrl);
 
-    private static (AvatarManager, Func<IAvatar>) Create(Action<EmailSettings> configureEmail = null)
-    {
-        IAvatar saved = null;
-        var id = Guid.NewGuid();
-        OASISResult<IAvatar> Load() => new(new Avatar
-            { Id = id, Email = "victim@example.org", Username = "victim", AvatarType = new EnumValue<AvatarType>(AvatarType.User),
-              ResetToken = null, ResetTokenExpires = DateTime.UtcNow.AddHours(1), RefreshTokens = new() { new RefreshToken
-                  { Token = "earlier-session", Created = DateTime.UtcNow.AddHours(-1), Expires = DateTime.UtcNow.AddDays(1) } } }) { IsLoaded = true };
-        OASISResult<IAvatar> Save(IAvatar avatar) { saved = avatar; return new(avatar) { IsSaved = true }; }
-        var provider = new Mock<IOASISStorageProvider>();
-        provider.SetupAllProperties();
-        provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
-        provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
-        provider.SetupGet(p => p.ProviderName).Returns("fixture");
-        provider.SetupGet(p => p.IsProviderActivated).Returns(true);
-        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns(Load);
-        provider.Setup(p => p.LoadAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(Load);
-        provider.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns(Load);
-        provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync(Load);
-        provider.Setup(p => p.LoadAvatarByResetToken(It.IsAny<string>(), It.IsAny<int>())).Returns(Load);
-        provider.Setup(p => p.LoadAvatarByResetTokenAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(Load);
-        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar a) => Save(a));
-        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar a) => Save(a));
+        if (page == null)
+        {
+            Assert.True(reply.IsError, $"{returnUrl} was accepted");
+            Assert.Equal(PasswordResetRig.UnapprovedReturnUrlMessage, reply.Message);
+            Assert.Empty(rig.Mails);
+            Assert.Null(rig.Stored.ResetToken);
+            return;
+        }
 
-        var dna = new OASISDNA();
-        dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
-        dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
-        dna.OASIS.Security ??= new SecuritySettings();
-        dna.OASIS.Email = new EmailSettings { DisableAllEmails = true, OASISWebSiteURL = "https://portal.example.org/#" };
-        configureEmail?.Invoke(dna.OASIS.Email);
-        var routing = new ProviderManager(null, dna)
-            { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
-        Assert.True(routing.RegisterProvider(provider.Object));
-        Assert.False(routing.SetAndActivateCurrentStorageProvider(provider.Object).IsError);
-        EmailManager.Initialize(dna);
-        return (new AvatarManager(provider.Object, dna, routing), () => saved);
+        Assert.False(reply.IsError, $"{returnUrl}: {reply.Message}");
+        Assert.Single(rig.Mails);
+        string token = PasswordResetRig.TokenFrom(rig.Mails[0].Html);
+        Assert.All(PasswordResetRig.LinksFrom(rig.Mails[0].Html), link => Assert.Equal(page + "?token=" + Uri.EscapeDataString(token), link));
     }
 }

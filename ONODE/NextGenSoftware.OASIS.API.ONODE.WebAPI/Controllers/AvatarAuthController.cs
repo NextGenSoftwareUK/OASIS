@@ -552,8 +552,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     This will send a password reset email allowing the user to reset their password. Call the
-        ///     avatar/validate-reset-token method passing in the reset token received in the email.
+        ///     Sends a password reset email to the avatar that uses this email address. The reply is always the same, whether or
+        ///     not such an avatar exists, and never carries the token: the lookup and email happen after the reply, and any
+        ///     failure is logged on the server only. ReturnUrl, when given, must be one of the reset pages in the OASIS DNA
+        ///     Email.PasswordResetReturnHosts list (exact URL, no query or fragment). The emailed link is that page plus
+        ///     ?token=; the token works once, for 1 hour, and a repeat request within 2 minutes sends nothing new. Call
+        ///     avatar/validate-reset-token and then avatar/reset-password with the token from the email.
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
@@ -564,8 +568,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     This will send a password reset email allowing the user to reset their password. Call the
-        ///     avatar/validate-reset-token method passing in the reset token received in the email. 
+        ///     Sends a password reset email to the avatar that uses this email address. The reply is always the same, whether or
+        ///     not such an avatar exists, and never carries the token: the lookup and email happen after the reply, and any
+        ///     failure is logged on the server only. ReturnUrl, when given, must be one of the reset pages in the OASIS DNA
+        ///     Email.PasswordResetReturnHosts list (exact URL, no query or fragment). The emailed link is that page plus
+        ///     ?token=; the token works once, for 1 hour, and a repeat request within 2 minutes sends nothing new. Call
+        ///     avatar/validate-reset-token and then avatar/reset-password with the token from the email.
         ///     Pass in the provider you wish to use. Set the setglobally flag to false for this provider to be used only for this request or true for it to be used for all future requests too.
         /// </summary>
         /// <param name="model"></param>
@@ -581,8 +589,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method.
+        ///     Checks the reset token from the forgotten password email (sent by avatar/forgot-password). An unknown, used,
+        ///     replaced or expired token gets one fixed error message.
         /// </summary>
         /// <param name="model"></param>
         /// < returns></returns>
@@ -593,8 +601,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method.
+        ///     Checks the reset token from the forgotten password email (sent by avatar/forgot-password). An unknown, used,
+        ///     replaced or expired token gets one fixed error message.
         ///     Pass in the provider you wish to use. Set the setglobally flag to false for this provider to be used only for this request or true for it to be used for all future requests too.
         /// </summary>
         /// <param name="model"></param>
@@ -609,8 +617,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method.
+        ///     Sets a new password with the reset token from the forgotten password email (sent by avatar/forgot-password). The
+        ///     token is the proof of ownership, so OldPassword is not needed and is ignored. NewPassword must be at least 6
+        ///     characters. A successful reset uses up the token and signs out every earlier session.
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
@@ -621,8 +630,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method. Pass in the provider you wish to use. Set the setglobally flag to false for this
+        ///     Sets a new password with the reset token from the forgotten password email (sent by avatar/forgot-password). The
+        ///     token is the proof of ownership, so OldPassword is not needed and is ignored. NewPassword must be at least 6
+        ///     characters. A successful reset uses up the token and signs out every earlier session.
+        ///     Pass in the provider you wish to use. Set the setglobally flag to false for this
         ///     provider to be used only for this request or true for it to be used for all future requests too.
         /// </summary>
         /// <param name="model"></param>

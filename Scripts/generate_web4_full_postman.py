@@ -154,6 +154,11 @@ EXAMPLE_BODIES = {
                              "username": "test_buyer_01", "password": "a-long-test-password",
                              "confirmPassword": "a-long-test-password", "acceptTerms": True,
                              "suppressVerificationEmail": True},
+    "/api/avatar/forgot-password": {"email": "you@yourapp.invalid",
+                                    "returnUrl": "https://oportal.oasisomniverse.one/reset-password.html"},
+    "/api/avatar/validate-reset-token": {"token": "{{resetToken}}"},
+    "/api/avatar/reset-password": {"token": "{{resetToken}}", "newPassword": "a-new-long-password",
+                                   "confirmNewPassword": "a-new-long-password"},
 }
 
 
@@ -162,6 +167,19 @@ REGISTER_DESCRIPTION = (
     "or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a "
     "development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no "
     "token and verifies through the emailed link.")
+PASSWORD_RESET_DESCRIPTIONS = {
+    "/api/avatar/forgot-password": (
+        "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent "
+        "to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list "
+        "Email.PasswordResetReturnHosts (https, no query or fragment). The emailed token works once, for 1 hour; a repeat "
+        "request within 2 minutes sends nothing new."),
+    "/api/avatar/validate-reset-token": (
+        "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error "
+        "'The password reset token is invalid or has expired.'"),
+    "/api/avatar/reset-password": (
+        "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). "
+        "newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions."),
+}
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
 CHECKOUT_PROVIDER_ROUTES = {
     ("GET", "/api/subscription/checkout/session/{sessionid}"),
@@ -203,6 +221,9 @@ def build():
                     "See the WEB4 Native Data, Sandbox and CQL collection for executable private examples.")
             if path.lower().startswith("/api/avatar/register"):
                 request["description"] = REGISTER_DESCRIPTION
+            for reset_path, reset_description in PASSWORD_RESET_DESCRIPTIONS.items():
+                if path.lower() == reset_path or path.lower().startswith(reset_path + "/"):
+                    request["description"] = reset_description
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

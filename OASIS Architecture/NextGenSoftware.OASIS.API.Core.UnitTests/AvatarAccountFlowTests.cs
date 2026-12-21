@@ -15,12 +15,13 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// <summary>
 /// The whole account lifecycle through the real AvatarManager against an in-memory store, with the DNA defaults (every auth
 /// detail hidden): register (the token is returned because no email can go out), verify the email, sign in, refresh the
-/// session, forget and reset the password, and sign in with the new password. Every reply to the caller is hidden, the stored
+/// session, forget and reset the password (with the token from the email), and sign in with the new password. Every reply to the caller is hidden, the stored
 /// avatar keeps its credentials, and each step still finds what it needs.
 /// </summary>
 public class AvatarAccountFlowTests
 {
     private IAvatar _stored;
+    private string _resetMail;
 
     private AvatarManager CreateManager()
     {
@@ -60,7 +61,12 @@ public class AvatarAccountFlowTests
         Assert.True(routing.RegisterProvider(provider.Object));
         Assert.False(routing.SetAndActivateCurrentStorageProvider(provider.Object).IsError);
         EmailManager.Initialize(dna);
-        return new AvatarManager(provider.Object, dna, routing);
+        // The forgot-password work runs inline here, and the reset email is captured: only the account holder gets the token.
+        return new AvatarManager(provider.Object, dna, routing)
+        {
+            RunPasswordResetWork = work => work(),
+            SendPasswordResetMail = (to, subject, html) => { _resetMail = html; return Task.CompletedTask; }
+        };
     }
 
     private static void AssertHidden(IAvatar reply, string step)
@@ -106,8 +112,10 @@ public class AvatarAccountFlowTests
         var forgot = await manager.ForgotPasswordAsync("flow@example.invalid");
         Assert.False(forgot.IsError, forgot.Message);
         Assert.False(string.IsNullOrEmpty(_stored.ResetToken));
+        string resetToken = PasswordResetRig.TokenFrom(_resetMail);
+        Assert.Equal(PasswordResetRig.Sha256Hex(resetToken), _stored.ResetToken);         // only the hash is stored
 
-        var reset = await manager.ResetPasswordAsync(_stored.ResetToken, null, "a-new-password-2");
+        var reset = await manager.ResetPasswordAsync(resetToken, null, "a-new-password-2");
         Assert.False(reset.IsError, reset.Message);
         Assert.Null(_stored.ResetToken);
 

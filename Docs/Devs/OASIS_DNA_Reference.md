@@ -103,7 +103,7 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | `DisableAllEmails` | `false` | ✅ | Master kill switch — disables all outbound email without removing config. Useful for testing. |
 | `SendVerificationEmail` | `true` | ✅ | Whether to send email address verification on registration. |
 | `OASISWebSiteURL` | `https://dev.oportal...` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** |
-| `PasswordResetReturnHosts` | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` | ✅ | Hosts a password-reset link may point at when the caller passes its own reset page, besides the host of `OASISWebSiteURL`. Lists the OASIS portals and partner apps that keep their own reset page (PIPER). The address must also be https on the default port with no query. A configured list replaces the default; to allow a new partner domain, add it here. |
+| `PasswordResetReturnHosts` | `["https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"]` (`OASIS_DNA.Development.json` also lists `https://dev.oportal.oasisomniverse.one/reset-password.html`) | ✅ | The reset pages a caller may name as the `returnUrl` of forgot-password. Each entry is an exact https URL: a return address is accepted only when its host (case-insensitive) and path (exact, case-sensitive) equal an entry's, and it has no user info, port, query (`?`) or fragment (`#`); a percent-encoded or non-ASCII host is refused. The emailed link is that page plus `?token=<token>` and nothing else. An entry without a scheme is host-only and accepts any path on that host: PIPER stays host-only until its reset page path is known. Entries that are not https, or carry a port, query or fragment, never match. There is no other allowance (the host of `OASISWebSiteURL` is not added); without a `returnUrl` the link goes to `OASISWebSiteURL/reset-password.html`. A configured list replaces the default; to allow a new partner page, add its exact URL here. |
 
 ---
 
@@ -754,7 +754,7 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.Email.DisableAllEmails` | bool | `true` |
 | `OASIS.Email.SendVerificationEmail` | bool | `true` |
 | `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
-| `OASIS.Email.PasswordResetReturnHosts` | list | `["oportal.oasisomniverse.one", "dev.oportal.oasisomnivers...` |
+| `OASIS.Email.PasswordResetReturnHosts` | list | `["https://oportal.oasisomniverse.one/reset-password.html"...` |
 | `OASIS.Email.ResendKey` | string | `""` |
 | `OASIS.ONODE` | section |  |
 | `OASIS.ONODE.HostProfile` | section |  |

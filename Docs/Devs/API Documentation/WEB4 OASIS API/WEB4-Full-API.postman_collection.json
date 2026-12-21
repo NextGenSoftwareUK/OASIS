@@ -226,9 +226,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/forgot-password",
+            "description": "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list Email.PasswordResetReturnHosts (https, no query or fragment). The emailed token works once, for 1 hour; a repeat request within 2 minutes sends nothing new.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"email\": \"you@yourapp.invalid\",\n  \"returnUrl\": \"https://oportal.oasisomniverse.one/reset-password.html\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -256,6 +257,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/forgot-password/{{providerType}}/{{setGlobally}}",
+            "description": "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list Email.PasswordResetReturnHosts (https, no query or fragment). The emailed token works once, for 1 hour; a repeat request within 2 minutes sends nothing new.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -408,9 +410,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/reset-password",
+            "description": "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"a-new-long-password\",\n  \"confirmNewPassword\": \"a-new-long-password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -438,6 +441,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/reset-password/{{providerType}}/{{setGlobally}}",
+            "description": "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -528,9 +532,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/validate-reset-token",
+            "description": "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error 'The password reset token is invalid or has expired.'",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"token\": \"{{resetToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -558,6 +563,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/validate-reset-token/{{providerType}}/{{setGlobally}}",
+            "description": "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error 'The password reset token is invalid or has expired.'",
             "body": {
               "mode": "raw",
               "raw": "{}",

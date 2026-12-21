@@ -911,19 +911,19 @@ Verifies an avatar's email address using the token sent after registration.
 ---
 
 #### `web4_avatar_forgot_password`
-Triggers the forgot-password email flow for the given avatar email address.
+Requests a password-reset email for the given avatar email address. The reply is the same whether or not an avatar uses that email, and repeat requests within 2 minutes send nothing new. `returnUrl`, when given, must be an approved reset page (exact URL, no query or fragment); the emailed link works for 1 hour.
 **Parameters:** `email` (string), `returnUrl` (string, optional)
 
 ---
 
 #### `web4_avatar_validate_reset_token`
-Validates a password-reset token (checks it has not expired or been used).
+Validates a password-reset token from the reset email (checks it has not expired, been used or been replaced). Any unusable token gets the same fixed message.
 **Parameters:** `token` (string)
 
 ---
 
 #### `web4_avatar_reset_password`
-Resets an avatar's password using a valid token issued by `web4_avatar_forgot_password`.
+Resets an avatar's password using a valid token from the `web4_avatar_forgot_password` email. The token is the proof: `oldPassword` is not checked and may be empty. `newPassword` must be at least 6 characters.
 **Parameters:** `token` (string), `oldPassword` (string), `newPassword` (string)
 
 ---

@@ -10,12 +10,13 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.Middleware
 
         private static readonly string[] PublicPaths =
         {
+            // The WEB4 account routes (AvatarAuthController, api/avatar) a caller uses before it has a key or a session.
             "/api/avatar/register",
             "/api/avatar/authenticate",
-            "/api/avatar/verifyemail",
-            "/api/avatar/verifyemail2factor",
-            "/api/avatar/forgotpassword",
-            "/api/avatar/resetpassword",
+            "/api/avatar/verify-email",
+            "/api/avatar/forgot-password",
+            "/api/avatar/validate-reset-token",
+            "/api/avatar/reset-password",
             "/health",
             "/swagger",
             "/ws/"
@@ -24,6 +25,16 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.Middleware
         private readonly RequestDelegate _next;
 
         public ApiKeyMiddleware(RequestDelegate next) => _next = next;
+
+        /// <summary>True for a path under one of <see cref="PublicPaths"/> (whole segments, any case), which never needs the key.</summary>
+        internal static bool IsPublicPath(PathString path)
+        {
+            foreach (var exempt in PublicPaths)
+                if (path.StartsWithSegments(exempt, StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+            return false;
+        }
 
         public async Task InvokeAsync(HttpContext context)
         {
@@ -45,13 +56,10 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.Middleware
                 return;
             }
 
-            foreach (var exempt in PublicPaths)
+            if (IsPublicPath(context.Request.Path))
             {
-                if (context.Request.Path.StartsWithSegments(exempt, StringComparison.OrdinalIgnoreCase))
-                {
-                    await _next(context);
-                    return;
-                }
+                await _next(context);
+                return;
             }
 
             if (!context.Request.Headers.TryGetValue(ApiKeyHeader, out var provided)
