@@ -86,7 +86,7 @@ Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on W
 
 Any exception needs David's explicit approval with a very good reason, recorded here.
 
-## Keep the holon count lean (design principle, David, 21 December 2026)
+## Lean and efficient by design: holons, code, data and cost (design principle, David, 21 December 2026)
 
 Every holon costs storage, replication and money on every provider it is copied to, so OASIS uses as few holons as the design allows.
 
@@ -94,6 +94,15 @@ Every holon costs storage, replication and money on every provider it is copied 
 - **Uniqueness and locking use short-lived holons.** To guarantee a key belongs to only one owner, take a temporary claim holon before the save, then remove it as soon as the save succeeds or fails, with an expiry so a crash never leaves it held. Never keep a permanent holon only to hold a lock.
 - **No duplicate, cache, index or log holons** when the data can be derived, queried from existing holons, or kept in metadata. Prune or expire anything transient.
 - **New holon types need a reason.** A design that adds a holon type says why metadata on an existing holon will not do. Reviewers check this.
+
+**Efficiency is a design principle across all of OASIS, not only holons (David, 21 December 2026).** Code smarter, never lazier:
+
+- **Do less work.** No repeated loads of the same holon in one request, no N+1 provider calls, no loading whole objects or collections to read one field, and no polling where an event or notification exists.
+- **Move less data.** Query and project only the fields needed, page large results, and filter in the provider (native query or CQL) rather than in memory.
+- **Store and replicate less.** No redundant copies, oversized metadata or unbounded logs. Everything transient expires.
+- **Spend less.** Fewer CI runs, Railway builds and API calls (batch pushes, no duplicate dry runs), and services that idle and sleep.
+- **Measure it.** Performance-sensitive changes carry a before/after number (a benchmark, query count or payload size), and a regression in one is a defect.
+- **Reviews check it.** An inefficient design is a defect to fix, the same as a bug.
 
 This sits alongside the holons-only RED LINE above: all data is holons, and as few of them as possible.
 
