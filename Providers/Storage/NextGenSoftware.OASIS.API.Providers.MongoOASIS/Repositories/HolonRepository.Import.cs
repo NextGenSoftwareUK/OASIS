@@ -18,13 +18,30 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
 public partial class HolonRepository
 {
-    internal async Task<OASISResult<bool>> ImportAtomicAsync(IEnumerable<Holon> holons,Action<Holon,Holon> preserveAudit,Action<IReadOnlyList<Holon>> prepareResponse=null,
+    internal Task<OASISResult<bool>> ImportAtomicAsync(IEnumerable<Holon> holons,Action<Holon,Holon> preserveAudit,Action<IReadOnlyList<Holon>> prepareResponse=null,
         Action<IReadOnlyDictionary<Guid,BsonDocument>,IReadOnlyDictionary<Guid,BsonDocument>> prepareBodies=null,
         MongoAtomicHolonWrite conditional=null,Action<Holon,Holon> prepareMembership=null,
         Action<IReadOnlyDictionary<Guid,BsonDocument>> finalizeResponse=null,IClientSessionHandle ambient=null,
         ConcreteWriteObservation concreteObservation=null,
         ConcreteReadOwner replicaConcreteOwner=null,CosmicConcreteTypeWriteCapture replicaConcreteCapture=null,
         Action markReplicaReceiptReplay=null)
+    {
+        // Mongo's documented client behaviour: a TransientTransactionError (write conflict, code 112) aborted
+        // before any commit attempt committed nothing, so the whole transaction is re-run from a fresh snapshot.
+        // Only a transaction this method owns is retried; an ambient one belongs to its caller.
+        var list=holons as IList<Holon> ?? holons?.ToList();
+        return MongoTransactionRetry.RunAsync(ambient==null,state=>ImportAtomicOnceAsync(list,preserveAudit,prepareResponse,prepareBodies,
+            conditional,prepareMembership,finalizeResponse,ambient,concreteObservation,replicaConcreteOwner,replicaConcreteCapture,
+            markReplicaReceiptReplay,state),conditional?.CancellationToken ?? CancellationToken.None);
+    }
+
+    private async Task<OASISResult<bool>> ImportAtomicOnceAsync(IEnumerable<Holon> holons,Action<Holon,Holon> preserveAudit,Action<IReadOnlyList<Holon>> prepareResponse,
+        Action<IReadOnlyDictionary<Guid,BsonDocument>,IReadOnlyDictionary<Guid,BsonDocument>> prepareBodies,
+        MongoAtomicHolonWrite conditional,Action<Holon,Holon> prepareMembership,
+        Action<IReadOnlyDictionary<Guid,BsonDocument>> finalizeResponse,IClientSessionHandle ambient,
+        ConcreteWriteObservation concreteObservation,
+        ConcreteReadOwner replicaConcreteOwner,CosmicConcreteTypeWriteCapture replicaConcreteCapture,
+        Action markReplicaReceiptReplay,MongoTransactionRetry.State retry)
     {
         // An ambient session belongs to a unit-of-work owner that starts, commits or aborts it.
         var owned=ambient==null;
@@ -263,6 +280,7 @@ public partial class HolonRepository
                 foreach(var entry in staged)
                 {
                     mutationsStarted=true;
+                    if(physicalConcreteCapture!=null)retry.ExternalEffects=true; // payload moves outside the transaction: never replay
                     if(conditional?.Plan.Operation==ConditionalHolonOperation.HardDelete)
                     {
                         var deleted=await raw.DeleteOneAsync(session,new BsonDocument("_id",entry.Body["_id"]),cancellationToken:cancellation).ConfigureAwait(false);
@@ -305,6 +323,7 @@ public partial class HolonRepository
             }
             catch(Exception cause)
             {
+                retry.TransientConflict=!commitAttempted && MongoTransactionFailure.IsWriteConflict(cause);
                 result.IsError=true;
                 result.Exception=commitAttempted ? new MongoTransactionReconciliationException(sessionId,transactionNumber,cause):cause;
                 result.Message="Mongo holon import transaction failed.";
@@ -341,6 +360,7 @@ public partial class HolonRepository
                     && !NativeMutationReconciliation.IsRequired(result.Exception))
                     result.Exception=new CosmicTransactionAbortedException(primary.OperationId,primary.ActorId,
                         conditional.ExpectedStorage,result.Exception);
+                if(result.Exception is AggregateException || NativeMutationReconciliation.IsRequired(result.Exception)) retry.TransientConflict=false; // abort failed: outcome needs reconciliation
             }
         }
         catch(Exception cause)

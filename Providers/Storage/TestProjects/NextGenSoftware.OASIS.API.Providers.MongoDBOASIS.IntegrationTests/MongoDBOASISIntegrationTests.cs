@@ -44,6 +44,22 @@ public class MongoDBOASISIntegrationTests
     }
 
     [TestMethod]
+    public async Task ConcurrentSavesOfOneHolon_BothSucceed()
+    {
+        var holon = new Holon { Id = Guid.NewGuid(), Name = $"OASIS Mongo concurrent {Guid.NewGuid():N}", Description = "first" };
+        var first = await _provider.SaveHolonAsync(holon);
+        Assert.IsFalse(first.IsError, first.Message);
+        for (var round = 0; round < 10; round++)
+        {
+            var one = new Holon { Id = holon.Id, Name = holon.Name, Description = $"a{round}" };
+            var two = new Holon { Id = holon.Id, Name = holon.Name, Description = $"b{round}" };
+            var results = await Task.WhenAll(_provider.SaveHolonAsync(one), _provider.SaveHolonAsync(two));
+            foreach (var r in results) Assert.IsFalse(r.IsError, r.Message);
+        }
+        await _provider.DeleteHolonAsync(holon.Id);
+    }
+
+    [TestMethod]
     public async Task SaveAndLoadHolon_RoundTrips()
     {
         var holon = new Holon { Id = Guid.NewGuid(), Name = $"OASIS Mongo IT {Guid.NewGuid():N}", Description = "Portable loopback MongoDB integration round trip" };
