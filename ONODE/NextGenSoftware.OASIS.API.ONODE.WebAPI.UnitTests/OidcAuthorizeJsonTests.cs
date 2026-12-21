@@ -1,143 +1,138 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 /// <summary>
-/// /oauth/authorize in JSON mode (Accept: application/json) is for the OASIS sign-in hub: the same checks as the 302 path, the
-/// reply is { redirect_url }, never cached, and only the hub origins may read it from a browser.
+/// /oauth/authorize in JSON mode is for the OASIS sign-in hub only: a request from a hub origin (OASIS.Security.Oidc.HubOrigins)
+/// whose parsed Accept header prefers application/json gets { redirect_url } after the same checks as the 302 path. Every other
+/// request, including one from a client's own origin or an SDK that always sends Accept: application/json, gets the 302, and no
+/// answer is ever cached.
 /// </summary>
 [Collection("COSMIC hosted global state")]
 public sealed class OidcAuthorizeJsonTests
 {
     private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     private static readonly string Challenge = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(Verifier))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-    private const string Hub = "https://oasisomniverse.one";
+    private const string Hub = "https://signin.oasis.test";
+    private const string AxiosAccept = "application/json, text/plain, */*";
 
-    private static OidcController Json(OidcTestHost host, bool signedIn = true)
+    private static OidcTestHost HubHost() => new(oidc => oidc.HubOrigins = new() { Hub });
+
+    private static OidcController Request(OidcTestHost host, string? origin, string? accept, bool signedIn = true)
     {
         var controller = host.Controller(signedIn ? host.Signer : null);
-        controller.HttpContext.Request.Headers.Accept = "application/json";
+        if (origin != null) controller.HttpContext.Request.Headers.Origin = origin;
+        if (accept != null) controller.HttpContext.Request.Headers.Accept = accept;
         return controller;
     }
 
-    [Fact]
-    public void A_signed_in_avatar_gets_the_redirect_url_with_the_code_and_state_as_JSON_that_is_never_cached()
+    private static IActionResult Authorize(OidcController controller, string client = OidcTestHost.PublicId, string redirect = OidcTestHost.PublicRegistered)
+        => controller.Authorize("code", client, redirect, "openid", "st-1", Challenge, "S256");
+
+    private static string RedirectUrl(IActionResult result) => OidcTestHost.Json(Assert.IsType<OkObjectResult>(result)).GetProperty("redirect_url").GetString()!;
+
+    [Theory]
+    [InlineData("application/json")]
+    [InlineData(AxiosAccept)]
+    [InlineData("text/plain;q=0.5, application/json")]
+    public void The_hub_asking_for_JSON_gets_the_redirect_url_with_the_code_and_state_never_cached(string accept)
     {
-        using var host = new OidcTestHost();
-        var controller = Json(host);
+        using var host = HubHost();
+        var controller = Request(host, Hub, accept);
 
-        var result = controller.Authorize("code", OidcTestHost.PublicId, OidcTestHost.PublicRegistered, "openid", "st-1", Challenge, "S256");
+        var result = Authorize(controller);
 
-        var ok = Assert.IsType<OkObjectResult>(result);
-        var url = OidcTestHost.Json(ok).GetProperty("redirect_url").GetString()!;
+        var body = OidcTestHost.Json(Assert.IsType<OkObjectResult>(result));
+        Assert.Equal(new[] { "redirect_url" }, body.EnumerateObject().Select(p => p.Name).ToArray());
+        var url = body.GetProperty("redirect_url").GetString()!;
         Assert.StartsWith(OidcTestHost.PublicRegistered + "?", url);
         var query = QueryHelpers.ParseQuery(new Uri(url).Query);
         Assert.False(string.IsNullOrEmpty(query["code"]));
         Assert.Equal("st-1", query["state"].ToString());
-        Assert.Equal(new[] { "redirect_url" }, OidcTestHost.Json(ok).EnumerateObject().Select(p => p.Name).ToArray());
         Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
-        Assert.Contains("Accept", controller.Response.Headers.Vary.ToString());
+        var vary = controller.Response.Headers.Vary.ToString();
+        Assert.Contains("Accept", vary);
+        Assert.Contains("Origin", vary);
+    }
+
+    [Theory]
+    [InlineData(null, "application/json")]                       // the WEB4 npm SDK from a server: no Origin, always application/json
+    [InlineData("https://app.example", AxiosAccept)]             // a client's own origin with axios's default Accept
+    [InlineData("https://app.example", "application/json")]
+    [InlineData("https://signin.oasis.test.evil.example", "application/json")]
+    [InlineData("http://signin.oasis.test", "application/json")] // not the configured scheme
+    [InlineData(Hub, "application/json;q=0")]                    // refused explicitly
+    [InlineData(Hub, "text/html, application/json;q=0.9")]       // prefers HTML
+    [InlineData(Hub, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")] // a browser navigation
+    [InlineData(Hub, "application/jsonx")]
+    [InlineData(Hub, null)]
+    public void Every_request_that_is_not_the_hub_asking_for_JSON_gets_the_normal_302(string? origin, string? accept)
+    {
+        using var host = HubHost();
+        var controller = Request(host, origin, accept);
+
+        var result = Authorize(controller);
+
+        Assert.StartsWith(OidcTestHost.PublicRegistered + "?code=", Assert.IsType<RedirectResult>(result).Url);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]
-    public void The_302_path_is_unchanged_without_the_JSON_accept_header()
+    public void With_no_hub_origins_configured_nobody_gets_JSON()
     {
         using var host = new OidcTestHost();
+        var controller = Request(host, Hub, "application/json");
 
-        var result = host.Controller(host.Signer).Authorize("code", OidcTestHost.PublicId, OidcTestHost.PublicRegistered, "openid", "st-2", Challenge, "S256");
-
-        Assert.IsType<RedirectResult>(result);
+        Assert.IsType<RedirectResult>(Authorize(controller));
     }
 
     [Fact]
-    public void An_unknown_client_or_unregistered_redirect_uri_gets_no_code_and_no_url()
+    public void An_unknown_client_or_unregistered_redirect_uri_gets_a_400_with_no_url_that_is_never_cached()
     {
-        using var host = new OidcTestHost();
+        using var host = HubHost();
+        var unknown = Request(host, Hub, "application/json");
+        var wrongUri = Request(host, Hub, "application/json");
 
-        var unknown = Json(host).Authorize("code", "nobody", OidcTestHost.PublicRegistered, "openid", "s", Challenge, "S256");
-        var wrongUri = Json(host).Authorize("code", OidcTestHost.PublicId, "https://evil.example/cb", "openid", "s", Challenge, "S256");
+        var unknownResult = Authorize(unknown, client: "nobody");
+        var wrongUriResult = Authorize(wrongUri, redirect: "https://evil.example/cb");
 
-        Assert.IsType<BadRequestObjectResult>(unknown);
-        Assert.IsType<BadRequestObjectResult>(wrongUri);
+        Assert.Equal(400, Assert.IsType<BadRequestObjectResult>(unknownResult).StatusCode);
+        Assert.Equal(400, Assert.IsType<BadRequestObjectResult>(wrongUriResult).StatusCode);
+        Assert.False(OidcTestHost.Json(unknownResult).TryGetProperty("redirect_url", out _));
+        Assert.Equal("no-store", unknown.Response.Headers.CacheControl.ToString());
+        Assert.Equal("no-store", wrongUri.Response.Headers.CacheControl.ToString());
     }
 
     [Theory]
     [InlineData(null, null)]
     [InlineData("short", "S256")]
     [InlineData(Verifier, "plain")]
-    public void A_missing_or_wrong_PKCE_challenge_gives_an_error_url_and_no_code(string? challenge, string? method)
+    public void A_missing_or_wrong_PKCE_challenge_gives_an_error_url_and_no_code_never_cached(string? challenge, string? method)
     {
-        using var host = new OidcTestHost();
+        using var host = HubHost();
+        var controller = Request(host, Hub, "application/json");
 
-        var result = Json(host).Authorize("code", OidcTestHost.PublicId, OidcTestHost.PublicRegistered, "openid", "s", challenge, method);
+        var result = controller.Authorize("code", OidcTestHost.PublicId, OidcTestHost.PublicRegistered, "openid", "s", challenge, method);
 
-        var url = OidcTestHost.Json(Assert.IsType<OkObjectResult>(result)).GetProperty("redirect_url").GetString()!;
-        var query = QueryHelpers.ParseQuery(new Uri(url).Query);
+        var query = QueryHelpers.ParseQuery(new Uri(RedirectUrl(result)).Query);
         Assert.Equal("invalid_request", query["error"].ToString());
         Assert.False(query.ContainsKey("code"));
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
     }
 
     [Fact]
-    public void Without_a_signed_in_avatar_the_answer_is_login_required_and_has_no_code()
+    public void Without_a_signed_in_avatar_the_hub_gets_login_required_and_no_code()
     {
-        using var host = new OidcTestHost();
+        using var host = HubHost();
 
-        var result = Json(host, signedIn: false).Authorize("code", OidcTestHost.PublicId, OidcTestHost.PublicRegistered, "openid", "s", Challenge, "S256");
+        var result = Authorize(Request(host, Hub, "application/json", signedIn: false));
 
-        var url = OidcTestHost.Json(Assert.IsType<OkObjectResult>(result)).GetProperty("redirect_url").GetString()!;
-        var query = QueryHelpers.ParseQuery(new Uri(url).Query);
+        var query = QueryHelpers.ParseQuery(new Uri(RedirectUrl(result)).Query);
         Assert.Equal("login_required", query["error"].ToString());
         Assert.False(query.ContainsKey("code"));
-    }
-
-    private static async Task<DefaultHttpContext> Browser(string origin, string method = "GET", params string[] hubs)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging(); services.AddCors();
-        await using var provider = services.BuildServiceProvider();
-        var app = new ApplicationBuilder(provider);
-        Startup.ConfigureBrowserCors(app, new NextGenSoftware.OASIS.API.DNA.SandboxSettings(), null, hubs);
-        app.Run(c => c.Response.StartAsync());
-        var context = new DefaultHttpContext { RequestServices = provider };
-        context.Request.Method = method;
-        context.Request.Path = "/oauth/authorize";
-        context.Request.Headers.Origin = origin;
-        if (method == "OPTIONS")
-        {
-            context.Request.Headers.AccessControlRequestMethod = "GET";
-            context.Request.Headers.AccessControlRequestHeaders = "authorization,accept";
-        }
-        await app.Build()(context);
-        return context;
-    }
-
-    [Fact]
-    public async Task Only_the_hub_origin_gets_CORS_headers_on_authorize()
-    {
-        var hub = await Browser(Hub, "OPTIONS", Hub);
-        var client = await Browser("https://app.example", "OPTIONS", Hub);
-        var preflightHub = await Browser(Hub, "OPTIONS", Hub);
-        var preflightClient = await Browser("https://app.example", "OPTIONS", Hub);
-
-        Assert.Equal(Hub, hub.Response.Headers.AccessControlAllowOrigin.ToString());
-        Assert.Equal("", client.Response.Headers.AccessControlAllowOrigin.ToString());
-        Assert.Equal(Hub, preflightHub.Response.Headers.AccessControlAllowOrigin.ToString());
-        Assert.Equal("", preflightHub.Response.Headers.AccessControlAllowCredentials.ToString());
-        Assert.Equal("", preflightClient.Response.Headers.AccessControlAllowOrigin.ToString());
-    }
-
-    [Fact]
-    public async Task With_no_hub_origins_nobody_gets_CORS_headers_on_authorize()
-    {
-        var context = await Browser(Hub, "OPTIONS");
-
-        Assert.Equal("", context.Response.Headers.AccessControlAllowOrigin.ToString());
     }
 }

@@ -19,8 +19,8 @@
 **How it works in five steps:**
 
 ```
-1. The user signs in to OASIS (POST /api/avatar/authenticate, plus the second step when MFA is on) and your app holds the OASIS access token
-2. Your app calls GET /oauth/authorize?response_type=code&client_id=...&redirect_uri=...&state=... with that token (a registered client and a registered redirect URI)
+1. The user signs in to OASIS (POST /api/avatar/authenticate, plus the second step when MFA is on); the OASIS access token stays with your backend or the OASIS sign-in hub, never with your browser code
+2. GET /oauth/authorize?response_type=code&client_id=...&redirect_uri=...&state=... is called with that token (a registered client and a registered redirect URI): by your own backend, server to server, or for a browser app by the OASIS sign-in hub after the avatar approves. A browser app never calls it from its own origin with the avatar's token
 3. OASIS issues a single-use code (60 seconds) for that client and redirect URI and redirects to the redirect URI with the code and the state
 4. Your app exchanges the code via POST /oauth/token → gets access_token + refresh_token (a new OASIS session)
 5. Your app calls GET /oauth/userinfo (or any WEB4 endpoint) with the access_token to get the user's identity

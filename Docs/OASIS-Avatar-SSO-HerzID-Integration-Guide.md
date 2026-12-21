@@ -73,9 +73,17 @@ Authorization: Bearer eyJ...
 
 ### Option B — OAuth code flow ("Login with OASIS")
 
-The OASIS OAuth endpoints serve an avatar that is already signed in to OASIS; OASIS has no sign-in page of its own yet. Sign
-the user in with Option A (and the second step when MFA is on), then call the authorization endpoint with that OASIS token in
-the `Authorization: Bearer` header:
+The OASIS OAuth endpoints serve an avatar that is already signed in to OASIS; OASIS has no sign-in page of its own yet. The
+authorization endpoint is called with the avatar's OASIS token in the `Authorization: Bearer` header, and only two callers
+may hold that token:
+
+- **The OASIS sign-in hub** (for browser applications, once it is live). The hub signs the avatar in, shows your client's
+  name, redirect host and scopes, waits for the avatar's click and then calls authorize (see "Sign-in hub" below).
+- **Your own backend** (server to server). It signs the avatar in with Option A (and the second step when MFA is on), calls
+  authorize from the server with the token, and sends the browser to the `Location` of the 302.
+
+A browser application must not call `/oauth/authorize` from its own origin with the avatar's token: that origin gets no CORS
+headers on this endpoint, and the avatar's OASIS token must never be handed to a third-party page. The request:
 
 ```
 GET /oauth/authorize
@@ -103,7 +111,7 @@ example a public client without PKCE), or `login_required` when the request carr
 OASIS redirects to your `redirect_uri` with `?code=AUTH_CODE&state=...`; check that the state is the one you sent. The code
 works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client and redirect URI.
 
-**Sign-in hub (browser, JSON mode).** A browser redirect cannot carry the avatar's bearer token, so the OASIS sign-in hub page calls `GET /oauth/authorize` with `fetch`, `Authorization: Bearer ...` and `Accept: application/json`. The checks are the same as above; the reply is `{ "redirect_url": "...?code=...&state=..." }` (or the same URL with `error=...`) with `Cache-Control: no-store` and `Vary: Accept`, and the hub navigates to that URL. Only the origins in `OASIS.Security.Oidc.HubOrigins` receive CORS headers on this endpoint (`GET`, `Authorization` and `Accept` only, no credentials); a client application's own origin never does. The hub must show the client name and scopes and wait for the avatar's click before calling it, must not be framed (`frame-ancestors 'none'`) and must never put the token in a URL.
+**Sign-in hub (browser, JSON mode).** A browser redirect cannot carry the avatar's bearer token, so the OASIS sign-in hub page calls `GET /oauth/authorize` with `fetch`, `Authorization: Bearer ...` and `Accept: application/json`. JSON mode answers only a request whose `Origin` is exactly one of `OASIS.Security.Oidc.HubOrigins` and whose `Accept` header, parsed, prefers `application/json` (with q above 0); every other request, including one from an SDK or axios that always sends `Accept: application/json`, gets the normal 302. The checks are the same as above; the reply is `{ "redirect_url": "...?code=...&state=..." }` (or the same URL with `error=...`) with `Cache-Control: no-store` and `Vary: Accept, Origin`, and the hub navigates to that URL. Only the hub origins receive CORS headers on this endpoint (`GET`, `Authorization` and `Accept` only, no credentials), whatever the case or trailing slash of the path; a client application's own origin never does. `HubOrigins` is empty by default; give the hub a dedicated origin (for example a sign-in subdomain with a strict Content-Security-Policy and no third-party scripts), because every script on a hub origin can read codes. The hub must show the client name and scopes and wait for the avatar's click before calling it, must not be framed (`frame-ancestors 'none'`) and must never put the token in a URL.
 
 Exchange the code:
 

@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -128,9 +130,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// state (RFC 6749 4.1.2.1). The caller is an avatar signed in to OASIS (its bearer token); without one the answer is
         /// login_required, because OASIS has no sign-in page of its own. A signed-in caller gets a single-use, short-lived
         /// code bound to the client and redirect URI. Public clients must use PKCE (S256).
+        /// The answer is a 302, except for the OASIS sign-in hub: a request whose Origin is one of OASIS.Security.Oidc.HubOrigins and
+        /// whose Accept header prefers application/json gets the same redirect URL as JSON ({ redirect_url }). Only the hub origins get
+        /// CORS headers here (the OidcHub policy, chosen by this endpoint whatever the case or trailing slash of the path).
         /// </summary>
         [HttpGet("oauth/authorize")]
         [AllowAnonymous]
+        [EnableCors(OidcHubOrigins.CorsPolicyName)]
         public IActionResult Authorize(
             [FromQuery] string response_type,
             [FromQuery] string client_id,
@@ -145,18 +151,37 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (request == null)
                 return result;
 
-            // The answer depends on the Accept header, so caches must key on it.
-            Response.Headers.Append("Vary", "Accept");
-            if (!(request.Headers.Accept.ToString().IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0))
+            // The answer depends on the Accept and Origin headers and can carry a code: caches must key on both and keep none of it.
+            AddVary(Response, "Accept", "Origin");
+            Response.Headers.CacheControl = "no-store";
+            if (!IsHubJsonRequest(request))
                 return result;
 
             // JSON mode is for the OASIS sign-in hub, which holds the avatar token and cannot make the browser send it on a redirect.
             // Same checks as the 302 path (it is the same method); only the reply shape differs: the redirect URL (the code and state, or the
-            // error and state) as JSON, never stored. A 400 for an unknown client or redirect_uri stays a 400 with no URL.
-            Response.Headers["Cache-Control"] = "no-store";
+            // error and state) as JSON. A 400 for an unknown client or redirect_uri stays a 400 with no URL.
             if (result is RedirectResult redirect)
                 return Ok(new { redirect_url = redirect.Url });
             return result;
+        }
+
+        /// <summary>True only for the OASIS sign-in hub asking for JSON: its Origin is exactly one of the hub origins and its parsed
+        /// Accept header prefers application/json. Any other request (a client's own origin, a server, a browser navigation, an SDK
+        /// that always sends application/json) gets the normal 302.</summary>
+        private static bool IsHubJsonRequest(HttpRequest request)
+            => OidcHubOrigins.IsHubOrigin(OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc, request.Headers.Origin) &&
+               OidcHubOrigins.PrefersJson(request.Headers.Accept);
+
+        /// <summary>Adds each header name to Vary unless it is already there.</summary>
+        private static void AddVary(HttpResponse response, params string[] names)
+        {
+            var present = response.Headers.Vary.ToString().Split(',').Select(name => name.Trim()).ToList();
+            foreach (var name in names)
+                if (!present.Contains(name, StringComparer.OrdinalIgnoreCase))
+                {
+                    response.Headers.AppendCommaSeparatedValues("Vary", name);
+                    present.Add(name);
+                }
         }
 
         /// <summary>The authorisation checks and the redirect they end in; <see cref="Authorize"/> only changes the reply shape.</summary>

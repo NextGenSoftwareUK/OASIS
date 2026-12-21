@@ -514,9 +514,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool Enabled { get; set; } = false;
         /// <summary>Seconds an authorisation code stays valid after /oauth/authorize issues it. A code works once, for the client and redirect URI it was issued to. Default 60.</summary>
         public int AuthorizationCodeLifetimeSeconds { get; set; } = 60;
-        /// <summary>The origins of the OASIS sign-in hub page(s) that may call /oauth/authorize from a browser with fetch (Accept: application/json) and read the answer. Only these origins get CORS headers on that endpoint; a client application's own origin never does, because the answer carries an authorisation code. Exact origins (scheme, host, port; no path). Default: the OPORTAL origin.</summary>
-        public System.Collections.Generic.List<string> HubOrigins { get; set; } = new System.Collections.Generic.List<string> { "https://oasisomniverse.one" };
+        /// <summary>The origins of the OASIS sign-in hub page(s) that may call /oauth/authorize from a browser with fetch and read the answer. Only these origins get CORS headers on that endpoint, and only a request from one of them that prefers application/json gets the JSON answer; every other request gets the normal 302. A client application's own origin never does, because the answer carries an authorisation code. Exact origins (scheme, host and port, https or http on a loopback host, no path or trailing slash). Default: none, so no browser origin can read the answer; the real hub origin goes in each deployment's DNA once the hub is live. Use a dedicated origin for the hub (for example a sign-in subdomain with a strict CSP and no third-party scripts): every script on a hub origin can read codes.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> HubOrigins { get; set; } = new System.Collections.Generic.List<string>();
         /// <summary>The OAuth clients allowed to use this OASIS instance as their sign-in. A client that is not listed here is refused, and a redirect URI is only used when it equals one of the client's RedirectUris exactly. Default: none, so nothing can sign in through /oauth/authorize until a client is registered.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public System.Collections.Generic.List<OidcClientSettings> Clients { get; set; } = new System.Collections.Generic.List<OidcClientSettings>();
     }
 
@@ -530,6 +534,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Lower-case hex SHA-256 of the client secret for a confidential client (a server-side application). Leave empty for a public client (a browser or mobile application), which must use PKCE with the S256 method. Store only the hash here; the secret itself stays with the application.</summary>
         public string ClientSecretSha256 { get; set; } = "";
         /// <summary>The redirect URIs this client may use, compared character for character (scheme, host, port, path and query). Absolute URIs without a fragment; http only for localhost.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public System.Collections.Generic.List<string> RedirectUris { get; set; } = new System.Collections.Generic.List<string>();
     }
 
