@@ -32,7 +32,8 @@ def starnet_stripe_sandbox():
         raise RuntimeError('STARNET Stripe Sandbox requires the protected recurring price IDs.') from None
     if not isinstance(prices, dict):
         raise RuntimeError('STARNET Stripe Sandbox requires a plan map.')
-    normalized = {plan.strip().lower().removeprefix("stripe_price_"): price.strip() if isinstance(price, str) else price
+    # The development DNA names these fields PriceBronze, PriceSilver, etc.
+    normalized = {re.sub(r'^(?:stripe_price_|price)', '', plan.strip().lower()): price.strip() if isinstance(price, str) else price
                   for plan, price in prices.items()}
     paid = {'bronze', 'silver', 'gold'}
     if len(normalized) != len(prices) or set(normalized) not in (paid, paid | {'enterprise'}):

@@ -44,6 +44,12 @@ class OwnedStarnetStripeConfigurationTests(unittest.TestCase):
         native = {'STRIPE_PRICE_' + key.upper(): value for key, value in plans.items()}
         with patch.dict(os.environ, self.environment(self.test_key, json.dumps(native))):
             self.assertEqual((self.test_key, self.test_prices), starnet_stripe_sandbox())
+        dna = {'Price' + key: value for key, value in plans.items()}
+        with patch.dict(os.environ, self.environment(self.test_key, json.dumps(dna))):
+            self.assertEqual((self.test_key, self.test_prices), starnet_stripe_sandbox())
+        with patch.dict(os.environ, self.environment(self.test_key, json.dumps(dna | {'gold': 'price_other'}))):
+            with self.assertRaises(RuntimeError):
+                starnet_stripe_sandbox()
         for extra in ({'bronze': 'price_extra'}, {'Other': 'price_other'},
                       {'Gold': plans['Silver']}, {'Enterprise': 'invalid'}):
             with patch.dict(os.environ, self.environment(self.test_key, json.dumps(plans | extra))):
