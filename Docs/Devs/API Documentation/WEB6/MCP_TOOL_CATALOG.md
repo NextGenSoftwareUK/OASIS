@@ -391,15 +391,15 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 |---|---|
 | `web5_api_call` | WEB5: calls one REST route listed by web5_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
 | `web5_api_routes` | WEB5: lists the REST routes that web5_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web5 tool fits. |
-| `web5_celestial_body_download` | WEB5 STARNET: downloads a celestial body package from STARNET to a local path. |
+| `web5_celestial_body_download` | WEB5 STARNET: downloads a celestial body package from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_celestial_body_load` | WEB5 STARNET: loads a single celestial body (planet, moon, star, galaxy, dimension, etc.) by its GUID id. |
 | `web5_celestial_body_load_all_for_avatar` | WEB5 STARNET: loads every celestial body published by or visible to an avatar. |
 | `web5_celestial_body_search` | WEB5 STARNET: searches celestial bodies by a free-text search term. |
-| `web5_celestial_space_download` | WEB5 STARNET: downloads a celestial space package from STARNET to a local path. |
+| `web5_celestial_space_download` | WEB5 STARNET: downloads a celestial space package from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_celestial_space_load` | WEB5 STARNET: loads a single celestial space (universe, multiverse, dimension, etc.) by its GUID id. |
 | `web5_celestial_space_load_all_for_avatar` | WEB5 STARNET: loads every celestial space published by or visible to an avatar. |
 | `web5_celestial_space_search` | WEB5 STARNET: searches celestial spaces by a free-text search term. |
-| `web5_chapter_download` | WEB5 STARNET: downloads a chapter from STARNET to a local path. |
+| `web5_chapter_download` | WEB5 STARNET: downloads a chapter from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_chapter_load` | WEB5 STARNET: loads a single quest chapter by its GUID id. |
 | `web5_chapter_load_all_for_avatar` | WEB5 STARNET: loads every chapter published by or accessible to an avatar. |
 | `web5_chapter_search` | WEB5 STARNET: searches chapters on STARNET by a free-text search term. |
@@ -409,21 +409,21 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_game_load` | WEB5 STARNET: loads a single game by its GUID id. |
 | `web5_game_load_all_for_avatar` | WEB5 STARNET: loads every game published by or accessible to an avatar. |
 | `web5_game_search` | WEB5 STARNET: searches games on STARNET by a free-text search term. |
-| `web5_geo_hotspot_download` | WEB5 STARNET: downloads a geo hotspot from STARNET to a local path. |
+| `web5_geo_hotspot_download` | WEB5 STARNET: downloads a geo hotspot from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_geo_hotspot_load` | WEB5 STARNET: loads a single geo hotspot by its GUID id. |
 | `web5_geo_hotspot_load_all_for_avatar` | WEB5 STARNET: loads every geo hotspot published by or accessible to an avatar. |
 | `web5_geo_hotspot_search` | WEB5 STARNET: searches geo hotspots on STARNET by a free-text search term. |
-| `web5_holon_download` | WEB5 STARNET: downloads a STARNET holon by id and version to a local path. |
-| `web5_holon_download_and_install` | WEB5 STARNET: downloads and installs a STARNET holon in one step. fullInstallPath is the local installation directory. |
+| `web5_holon_download` | WEB5 STARNET: downloads a STARNET holon by id and version to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_holon_download_and_install` | WEB5 STARNET: downloads and installs a STARNET holon in one step. fullInstallPath is the installation folder on that machine. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_holon_load` | WEB5 STARNET: loads a single STARNET holon by its GUID id. |
 | `web5_holon_load_all_for_avatar` | WEB5 STARNET: loads every STARNET holon published by or accessible to an avatar. |
 | `web5_holon_search` | WEB5 STARNET: searches STARNET holons by a free-text search term. |
-| `web5_inventory_item_download` | WEB5 STARNET: downloads an inventory item definition from STARNET to a local path. |
+| `web5_inventory_item_download` | WEB5 STARNET: downloads an inventory item definition from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_inventory_item_load` | WEB5 STARNET: loads a single inventory item by its GUID id. |
 | `web5_inventory_item_load_all_for_avatar` | WEB5 STARNET: loads every inventory item owned by or accessible to an avatar. |
 | `web5_inventory_item_search` | WEB5 STARNET: searches inventory items on STARNET by a free-text search term. |
-| `web5_library_download` | WEB5 STARNET: downloads a library from STARNET to a local path. |
-| `web5_library_download_and_install` | WEB5 STARNET: downloads and installs a library from STARNET in one step. |
+| `web5_library_download` | WEB5 STARNET: downloads a library from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_library_download_and_install` | WEB5 STARNET: downloads and installs a library from STARNET in one step. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_library_load` | WEB5 STARNET: loads a single OASIS library by its GUID id. |
 | `web5_library_load_all_for_avatar` | WEB5 STARNET: loads every library published by or accessible to an avatar. |
 | `web5_library_search` | WEB5 STARNET: searches libraries on STARNET by a free-text search term. |
@@ -436,20 +436,20 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_mission_search` | WEB5: searches missions on STARNET by a free-text search term. |
 | `web5_oapp_activate` | WEB5 STARNET: activates an installed OAPP for an avatar (makes it the live running version). |
 | `web5_oapp_deactivate` | WEB5 STARNET: deactivates a running OAPP for an avatar. |
-| `web5_oapp_download` | WEB5 STARNET: downloads an OAPP from STARNET to a local path. Leave fullDownloadPath empty for the default download directory. |
-| `web5_oapp_download_and_install` | WEB5 STARNET: downloads and installs an OAPP from STARNET in one step. fullInstallPath is the local installation directory. |
+| `web5_oapp_download` | WEB5 STARNET: downloads an OAPP from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_oapp_download_and_install` | WEB5 STARNET: downloads and installs an OAPP from STARNET in one step. fullInstallPath is the installation folder on that machine. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_oapp_is_installed` | WEB5 STARNET: checks whether a specific version of an OAPP is installed for an avatar. |
 | `web5_oapp_list_installed` | WEB5 STARNET: lists every OAPP currently installed for an avatar. |
 | `web5_oapp_load` | WEB5 STARNET: loads a single OAPP by its GUID id. |
 | `web5_oapp_load_all_for_avatar` | WEB5 STARNET: loads every OAPP published by or accessible to an avatar. |
 | `web5_oapp_search` | WEB5 STARNET: searches OAPPs on STARNET by a free-text search term. |
-| `web5_oapp_template_download` | WEB5 STARNET: downloads an OAPP template from STARNET to a local path. |
+| `web5_oapp_template_download` | WEB5 STARNET: downloads an OAPP template from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_oapp_template_load` | WEB5 STARNET: loads a single OAPP template by its GUID id. |
 | `web5_oapp_template_load_all_for_avatar` | WEB5 STARNET: loads every OAPP template published by or accessible to an avatar. |
 | `web5_oapp_template_search` | WEB5 STARNET: searches OAPP templates on STARNET by a free-text search term. |
 | `web5_plugin_activate` | WEB5 STARNET: activates an installed plugin for an avatar. |
 | `web5_plugin_deactivate` | WEB5 STARNET: deactivates a running plugin for an avatar. |
-| `web5_plugin_download_and_install` | WEB5 STARNET: downloads and installs a plugin from STARNET in one step. |
+| `web5_plugin_download_and_install` | WEB5 STARNET: downloads and installs a plugin from STARNET in one step. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_plugin_load` | WEB5 STARNET: loads a single OASIS plugin by its GUID id. |
 | `web5_plugin_load_all_for_avatar` | WEB5 STARNET: loads every plugin published by or accessible to an avatar. |
 | `web5_plugin_search` | WEB5 STARNET: searches plugins on STARNET by a free-text search term. |
@@ -459,30 +459,30 @@ All commands are exposed over MCP stdio. Most return a JSON-serialized `OASISRes
 | `web5_quest_load_all_for_avatar` | WEB5: loads every quest available to/started by an avatar. |
 | `web5_quest_search` | WEB5: searches quests on STARNET by a free-text search term. |
 | `web5_quest_start` | WEB5: starts a quest for an avatar. |
-| `web5_runtime_download` | WEB5 STARNET: downloads a runtime from STARNET to a local path. |
-| `web5_runtime_download_and_install` | WEB5 STARNET: downloads and installs a runtime from STARNET in one step. |
+| `web5_runtime_download` | WEB5 STARNET: downloads a runtime from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
+| `web5_runtime_download_and_install` | WEB5 STARNET: downloads and installs a runtime from STARNET in one step. Not available on the hosted OASIS MCP server, which never installs into a folder a caller names: there it always returns an error. Install it with the STAR CLI on your own machine. |
 | `web5_runtime_load` | WEB5 STARNET: loads a single OASIS runtime by its GUID id. |
 | `web5_runtime_load_all_for_avatar` | WEB5 STARNET: loads every runtime published by or accessible to an avatar. |
 | `web5_runtime_search` | WEB5 STARNET: searches runtimes on STARNET by a free-text search term. |
-| `web5_star_geo_nft_collection_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT collection from STARNET to a local path. |
+| `web5_star_geo_nft_collection_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT collection from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_geo_nft_collection_load` | WEB5 STARNET: loads a single STAR geo-spatial NFT collection by its GUID id. |
 | `web5_star_geo_nft_collection_load_all_for_avatar` | WEB5 STARNET: loads every STAR geo-spatial NFT collection owned by an avatar. |
 | `web5_star_geo_nft_collection_search` | WEB5 STARNET: searches STAR geo-spatial NFT collections on STARNET by a free-text search term. |
 | `web5_star_geo_nft_delete` | WEB5 STARNET: soft-deletes a STAR geo-spatial NFT by id (set softDelete=false to hard delete). |
-| `web5_star_geo_nft_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT from STARNET to a local path. |
+| `web5_star_geo_nft_download` | WEB5 STARNET: downloads a STAR geo-spatial NFT from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_geo_nft_load` | WEB5 STARNET: loads a single STAR geo-spatial NFT by its GUID id. |
 | `web5_star_geo_nft_load_all_for_avatar` | WEB5 STARNET: loads every STAR geo-spatial NFT published by or owned by an avatar. |
 | `web5_star_geo_nft_search` | WEB5 STARNET: searches STAR geo-spatial NFTs on STARNET by a free-text search term. |
-| `web5_star_nft_collection_download` | WEB5 STARNET: downloads a STAR NFT collection from STARNET to a local path. |
+| `web5_star_nft_collection_download` | WEB5 STARNET: downloads a STAR NFT collection from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_nft_collection_load` | WEB5 STARNET: loads a single STAR NFT collection by its GUID id. |
 | `web5_star_nft_collection_load_all_for_avatar` | WEB5 STARNET: loads every STAR NFT collection owned by an avatar. |
 | `web5_star_nft_collection_search` | WEB5 STARNET: searches STAR NFT collections on STARNET by a free-text search term. |
 | `web5_star_nft_delete` | WEB5 STARNET: soft-deletes a STAR NFT by id (set softDelete=false to hard delete). |
-| `web5_star_nft_download` | WEB5 STARNET: downloads a STAR NFT from STARNET to a local path. |
+| `web5_star_nft_download` | WEB5 STARNET: downloads a STAR NFT from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_nft_load` | WEB5 STARNET: loads a single STAR NFT by its GUID id. |
 | `web5_star_nft_load_all_for_avatar` | WEB5 STARNET: loads every STAR NFT published by or owned by an avatar. |
 | `web5_star_nft_search` | WEB5 STARNET: searches STAR NFTs on STARNET by a free-text search term. |
-| `web5_star_zome_download` | WEB5 STARNET: downloads a STAR Zome from STARNET to a local path. |
+| `web5_star_zome_download` | WEB5 STARNET: downloads a STAR Zome from STARNET to a folder on the machine that runs the MCP server. Not available on the hosted OASIS MCP server, which never writes to a folder a caller names: there it always returns an error. Get the package from the STAR API (GET /api/starnet/{type}/{id}/package) or download it with the STAR CLI. |
 | `web5_star_zome_load` | WEB5 STARNET: loads a single STAR Zome by its GUID id. Zomes are the callable module containers inside Holochain OAPPs. |
 | `web5_star_zome_load_all_for_avatar` | WEB5 STARNET: loads every STAR Zome published by or accessible to an avatar. |
 | `web5_star_zome_search` | WEB5 STARNET: searches STAR Zomes on STARNET by a free-text search term. |

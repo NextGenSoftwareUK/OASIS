@@ -137,6 +137,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 Environment.ExitCode = await Services.HyperDrive.HeldHeadRearmCommand.RunAsync(args);
                 return;
             }
+
+            // WEB4 is shared, so the managers keep every file inside this host's own folders and never at a path a
+            // caller names (ServerFiles is server mode unless a process opts out). Fail at startup if anything opted out.
+            NextGenSoftware.OASIS.API.ONODE.Core.Managers.ServerFiles.RequireServerMode();
+
             var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
             var conductor = Services.Cql.HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
             try
