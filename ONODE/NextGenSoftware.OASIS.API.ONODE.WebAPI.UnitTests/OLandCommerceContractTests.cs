@@ -146,12 +146,13 @@ public sealed class OLandCommerceContractTests
         Assert.DoesNotContain(order.Email,json);Assert.DoesNotContain(order.IntendedUse,json);Assert.DoesNotContain(order.AvatarId,json);
     }
 
-    private sealed class Fixture
+    internal sealed class Fixture
     {
         public readonly Guid Actor = Guid.NewGuid(); public readonly DateTime Now = DateTime.UtcNow;
         public readonly FakeStore Store = new();
         public readonly Mock<IOLandPaymentGateway> Payments = new();
         public readonly Mock<IOLandNftIssuer> Issuer = new();
+        public readonly OLandCommerceSettings Settings = new() { Enabled = true, PublicApiBaseUrl = "https://example.com/api", Chains = new() { ["SolanaOASIS"] = new() { ChainId = "test-genesis", NftStandard = "SPL" } } };
         public readonly OLandCommerceService Service;
         public Fixture()
         {
@@ -162,14 +163,14 @@ public sealed class OLandCommerceContractTests
             Payments.Setup(p => p.CreateStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("cs_test_order", "https://checkout.stripe.com/test"));
             Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("pending", (string)null, default(DateTime)));
             Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("native-mint-test", "Minted test fixture"));
-            Service = new(new OLandCommerceSettings { Enabled = true, PublicApiBaseUrl = "https://example.com/api", Chains = new() { ["SolanaOASIS"] = new() { ChainId = "test-genesis", NftStandard = "SPL" } } },
+            Service = new(Settings,
                 Store, Payments.Object, Issuer.Object, count => Task.FromResult(count * 17), () => new[] { provider.Object }, () => Now);
         }
         public OLandQuoteRequest Request() => new() { ParcelIds = new() { OLandParcelGrid.At(21.1619, -86.8515).Id },
             PaymentMethod = "stripe", ProviderType = "SolanaOASIS", ReceivingWallet = "test-wallet", Email = "buyer@example.com", IntendedUse = "Plant a virtual garden" };
     }
     // Isolated test double: production uses Mongo snapshot/majority transactions and unique indexes.
-    private sealed class FakeStore : IOLandOrderStore
+    internal sealed class FakeStore : IOLandOrderStore
     {
         public readonly Dictionary<string, OLandOrder> Orders = new(); public readonly Dictionary<string, OLandParcelClaim> Held = new();
         private readonly Dictionary<string, string> Receipts = new(); private readonly object gate = new();

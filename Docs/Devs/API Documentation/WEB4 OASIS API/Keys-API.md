@@ -42,11 +42,17 @@ All responses are wrapped in `OASISResult<T>`.
 - **Link provider public key to avatar (by email)**
   - `POST /api/keys/link-provider-public-key-to-avatar-by-email`
 
+> A wallet linked by public key alone holds no private key, so it is address-only (watch-only) and is never made the avatar's default wallet, even when the avatar has no default for that provider.
+
 - **Link provider private key to avatar (by ID)**
   - `POST /api/keys/link-provider-private-key-to-avatar-by-id`
 
 - **Link provider private key to avatar (by username)**
   - `POST /api/keys/link-provider-private-key-to-avatar-by-username`
+
+> The new wallet is proven (OASIS holds its key), so it becomes the avatar's default wallet for the provider when the avatar has no proven default for it, and then replaces a watch-only default. A key that a Wizard links for an avatar other than itself is never made that avatar's default (REST, GraphQL `linkProviderPrivateKey`, gRPC `LinkProviderPrivateKey` and the WEB6 MCP tools `web4_key_link_private_key_by_id` and `_by_username`; `KeyManager.LinkProviderPrivateKeyToAvatar*` take `linkedOnBehalfOfAnotherAvatar`). The same holds for a key a Wizard imports for another avatar (WEB6 MCP tool `web4_wallet_import_key`; `WalletManager.ImportWalletUsingPrivateKey*` take `linkedOnBehalfOfAnotherAvatar`).
+
+> Linking the private key for an address the avatar itself linked watch-only (by address or public key) upgrades that wallet in place: it keeps its `WalletId`, gets the derived public key and the encrypted key, and is then proven, so the default rule above applies to it (a Wizard linking it for another avatar still never makes it the default). Proof is per avatar: another avatar's watch-only link of the same address stays separate and unproven. A key whose public key or address is already on another wallet of the avatar for the provider is still refused, including a watch-only wallet with the same public key but a different address.
 
 > The email-based private key endpoint is intentionally commented out for security reasons in the controller.
 
@@ -62,14 +68,16 @@ error code `PRIVATE_KEY_IN_URL`.
   - Calls `KeyManager.LinkProviderWalletAddressToAvatar`
   - Only the avatar's owner or a Wizard may link.
   - **Idempotent for the same avatar:** linking an address that is already linked to that avatar succeeds and returns the existing wallet; nothing is saved.
-  - A wallet becomes the default only when it holds a key that the avatar linked or generated itself, and the avatar has no default wallet for that provider yet. A wallet linked by address only never becomes the default, even when it is the first wallet for that provider. A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
+  - **A linked address never becomes the default wallet**, even when the avatar has no wallet or no default for that provider, whether the owner or a Wizard links it. The link proves no control of the address, and a mint or send to the avatar with no explicit address goes to the default, so an address linked for an unverified email (as the Founders site does for a paid order) must not receive those. To send to a linked address, name it explicitly (for example as `SendToAddressAfterMinting`). A wallet becomes the default only when it holds a key that the avatar linked or generated itself, and the avatar has no default wallet for that provider yet. A link never replaces an existing default wallet, and a link naming the default wallet's `WalletId` is refused.
   - For `SolanaOASIS` the address must be a base58 encoded 32 byte public key, with no whitespace (it is stored and compared exactly as sent, case-sensitive, never trimmed).
   - Within one avatar an address can be on only one wallet per provider. It is not checked against other avatars: the same address can be linked to more than one avatar. This is deliberate. A link by address proves no ownership of the address, so a first-come rule across avatars would let anyone block another person's address by linking it first. The link gives no signing power (see below), and the NFT mint recipient rule only accepts an address linked to the recipient avatar itself.
-  - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign. Sends from it without explicit credentials are refused with an `OASISResult` error: error code `WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT sends, bound sends and token sends between providers. A token send on one provider without credentials signs only with the avatar's default wallet for that provider when that wallet holds a private key, and is refused otherwise (message "Could not resolve the authenticated avatar's token signing wallet.", no error code).
+  - A wallet linked by address holds no private key or recovery phrase. It can receive (for example as an NFT mint recipient) but cannot sign. Sends from it without explicit credentials are refused with an `OASISResult` error: error code `WALLET_ADDRESS_ONLY_CANNOT_SIGN` for NFT sends, bound sends and token sends between providers, and `WALLET_OWNERSHIP_NOT_PROVEN` for burns. A token send on one provider without credentials signs only with the avatar's default wallet for that provider when that wallet holds a private key, and is refused otherwise (message "Could not resolve the authenticated avatar's token signing wallet.", no error code).
 
 ---
 
 ## Keypair & Wallet Address Generation
+
+> A generated wallet is proven, so it becomes the avatar's default wallet for the provider when the avatar has no proven default for it, also when watch-only wallets are already linked. A key pair a Wizard generates for an avatar other than itself is linked but never made that avatar's default (REST `generate-keypair-and-link-provider-keys-to-avatar-by-id|username|email` and `generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id|username|email`, GraphQL `generateKeyPairAndLink`, gRPC `GenerateKeyPairAndLink` and the WEB6 MCP tools `web4_key_generate_and_link_by_id`, `_by_username` and `_by_email`; `KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatar*` take `linkedOnBehalfOfAnotherAvatar`).
 
 - **Generate keypair and link provider keys to avatar (by ID)**
   - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id`

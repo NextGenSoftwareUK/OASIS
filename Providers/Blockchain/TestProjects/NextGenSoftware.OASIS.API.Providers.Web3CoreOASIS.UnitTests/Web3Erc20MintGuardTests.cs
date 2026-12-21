@@ -19,7 +19,7 @@ public sealed class Web3Erc20MintGuardTests
             Amount=mode=="zero-amount" ? 0:1.25m};
         var result=await provider.LockTokenAsync(request);
         Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.IsFalse(result.IsSaved);
-        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);Assert.AreEqual(0,provider.KeyCalls);
+        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);
     }
 
     [DataTestMethod]
@@ -30,7 +30,8 @@ public sealed class Web3Erc20MintGuardTests
         if(mode=="aliases") provider.Keys=new(){provider.Key,provider.Key[2..]};
         provider.Default=mode=="denied" ? new(){IsError=true,Exception=provider.Cause,Message="owned default denial",ErrorCode="OWNED_DEFAULT_DENIED"}
             :new(){Result=mode=="unowned" ? new Nethereum.Web3.Accounts.Account("0x"+new string('3',64)).Address:null!};
-        var result=await provider.MintTokenAsync(Request());
+        var request=Request();request.SigningPrivateKeys=provider.Keys;
+        var result=await provider.MintTokenAsync(request);
         Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.IsFalse(result.IsSaved);
         Assert.AreEqual(mode=="aliases" ? 1:0,provider.Activations);Assert.AreEqual(mode=="aliases" ? 0:1,provider.DefaultReads);
         if(mode is "denied" or "aliases") Assert.AreSame(provider.Cause,result.Exception);
@@ -45,7 +46,6 @@ public sealed class Web3Erc20MintGuardTests
         public List<string> Keys=new(){"0x"+new string('1',64),"0x"+new string('2',64)};
         public OASISResult<string> Default=new();public int Activations,DefaultReads;
         public readonly IOException Cause=new("owned default/activation refusal");
-        protected override OASISResult<List<string>> ResolveErc20MintSigningKeys(Guid avatarId)=>new(){Result=Keys};
         protected override Task<OASISResult<string>> ResolveDefaultErc20MintWalletAsync(Guid avatarId){DefaultReads++;return Task.FromResult(Default);}
         public override Task<OASISResult<bool>> ActivateProviderAsync(){Activations++;return Task.FromResult(new OASISResult<bool>{IsError=true,Exception=Cause,Message="owned activation refusal"});}
     }
@@ -60,7 +60,7 @@ public sealed class Web3Erc20MintGuardTests
             FromWalletAddress=mode=="wrong-sender" ? "0x"+new string('5',40):owner,ToWalletAddress=mode=="zero-recipient" ? "0x"+new string('0',40):"0x"+new string('2',40),
             OwnerPrivateKey=mode=="missing-key" ? null!:key,FromWalletPrivateKey=mode=="conflicting-key" ? "0x"+new string('2',64):null!,Amount=mode=="zero-amount" ? 0:2});
         Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);
-        Assert.IsFalse(provider.IsProviderActivated);Assert.AreEqual(0,provider.KeyCalls);
+        Assert.IsFalse(provider.IsProviderActivated);
     }
 
     [DataTestMethod]
@@ -80,7 +80,7 @@ public sealed class Web3Erc20MintGuardTests
         var provider=new GuardProvider();var request=new BurnWeb3TokenRequest{TokenAddress=mode=="missing-token" ? null!:"0x"+new string('1',40),
             OwnerPrivateKey=mode=="missing-key" ? null!:"0x"+new string('1',64),OwnerPublicKey="",OwnerSeedPhrase="",Amount=mode=="zero" ? 0:mode=="negative" ? -1:2};
         var result=await provider.BurnTokenAsync(request);Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);
-        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);Assert.AreEqual(0,provider.KeyCalls);
+        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);
     }
 
     [DataTestMethod]
@@ -105,29 +105,27 @@ public sealed class Web3Erc20MintGuardTests
     [DataRow("missing-token")] [DataRow("missing-recipient")] [DataRow("zero-recipient")] [DataRow("zero-amount")] [DataRow("missing-avatar")]
     public async Task InvalidMintCannotUseConfiguredDefaultsOrReachSigner(string mode)
     {
-        var provider=new GuardProvider();var request=Request();
+        var provider=new GuardProvider();var request=Request();request.SigningPrivateKeys=new[]{"0x"+new string('1',64)};
         if(mode=="missing-token") request.TokenAddress=null!;
         if(mode=="missing-recipient") request.ToWalletAddress=null!;
         if(mode=="zero-recipient") request.ToWalletAddress="0x"+new string('0',40);
         if(mode=="zero-amount") request.Amount=0;
         if(mode=="missing-avatar") request.MintedByAvatarId=Guid.Empty;
         var result=await provider.MintTokenAsync(request);Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);
-        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);Assert.AreEqual(0,provider.KeyCalls);Assert.IsFalse(provider.IsProviderActivated);
+        Assert.AreEqual("HYPERDRIVE_PAYLOAD_INVALID",result.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);
     }
 
-    [TestMethod]
-    public async Task SigningAuthorizationFailurePreservesOriginalCauseBeforeActivation()
+    // The provider never resolves the minter's keys from MintedByAvatarId: with none in the request it refuses.
+    [DataTestMethod]
+    [DataRow(false)] [DataRow(true)]
+    public async Task MintWithoutTheMintersKeysIsRefusedBeforeActivation(bool emptyList)
     {
-        var provider=new GuardProvider();var result=await provider.MintTokenAsync(Request());
-        Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreSame(provider.Cause,result.Exception);
-        Assert.AreEqual("OWNED_KEY_DENIED",result.ErrorCode);Assert.IsFalse(provider.IsProviderActivated);
+        var provider=new GuardProvider();var request=Request();if(emptyList) request.SigningPrivateKeys=Array.Empty<string>();
+        var result=await provider.MintTokenAsync(request);
+        Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);
+        Assert.AreEqual("OWNER_KEY_REQUIRED",result.ErrorCode,result.Message);Assert.IsFalse(provider.IsProviderActivated);
     }
 
     private static MintWeb3TokenRequest Request()=>new(){MintedByAvatarId=Guid.NewGuid(),Amount=2,TokenAddress="0x"+new string('1',40),ToWalletAddress="0x"+new string('2',40)};
-    private sealed class GuardProvider():Web3CoreOASISBaseProvider("http://127.0.0.1:1","0x"+new string('1',64),"0x"+new string('3',40),31337)
-    {
-        public int KeyCalls;public readonly UnauthorizedAccessException Cause=new("owned key denial");
-        protected override OASISResult<List<string>> ResolveErc20MintSigningKeys(Guid avatarId)
-        {KeyCalls++;return new(){IsError=true,Message="owned denied",Exception=Cause,ErrorCode="OWNED_KEY_DENIED"};}
-    }
+    private sealed class GuardProvider():Web3CoreOASISBaseProvider("http://127.0.0.1:1","0x"+new string('1',64),"0x"+new string('3',40),31337);
 }

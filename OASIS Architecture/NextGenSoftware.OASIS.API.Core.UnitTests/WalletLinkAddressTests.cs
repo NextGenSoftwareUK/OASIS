@@ -21,8 +21,12 @@ public sealed class WalletLinkAddressTests
     {
         public Mock<IOASISStorageProvider> Provider = new();
         public KeyManager Keys = null!;
+        public WalletManager Wallets = null!;
         public int WalletSaves, AvatarSaves;
         public Dictionary<Guid, IAvatar> Avatars = new();
+        // Ids of the wallets that held a key in the last wallet save. Key generation clears the key on the wallet it
+        // returns (the same object the avatar holds) after saving, so a test checks the saved state.
+        public HashSet<Guid> KeyedWalletsAtLastSave = new();
     }
 
     private static Rig NewRig()
@@ -37,7 +41,16 @@ public sealed class WalletLinkAddressTests
         provider.Object.IsProviderActivated = true;
         provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
         local.Setup(p => p.SaveProviderWalletsForAvatarById(It.IsAny<Guid>(), It.IsAny<Dictionary<ProviderType, List<IProviderWallet>>>()))
-            .Returns(() => { rig.WalletSaves++; return new OASISResult<bool>(true); });
+            .Returns((Guid id, Dictionary<ProviderType, List<IProviderWallet>> wallets) =>
+            {
+                rig.WalletSaves++;
+                rig.KeyedWalletsAtLastSave = wallets.Values.SelectMany(l => l).Where(w => w != null && !WalletManager.IsAddressOnlyWallet(w)).Select(w => w.Id).ToHashSet();
+                return new OASISResult<bool>(true);
+            });
+        local.Setup(p => p.LoadProviderWalletsForAvatarById(It.IsAny<Guid>()))
+            .Returns((Guid id) => new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(rig.Avatars.TryGetValue(id, out var a) ? a.ProviderWallets : new()));
+        local.Setup(p => p.LoadProviderWalletsForAvatarByIdAsync(It.IsAny<Guid>()))
+            .ReturnsAsync((Guid id) => new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(rig.Avatars.TryGetValue(id, out var a) ? a.ProviderWallets : new()));
         provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>()))
             .Returns((IAvatar a) => { rig.AvatarSaves++; rig.Avatars[a.Id] = a; return new OASISResult<IAvatar>(a); });
         provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>()))
@@ -46,18 +59,23 @@ public sealed class WalletLinkAddressTests
             .Returns((Guid id, int v) => rig.Avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
             .ReturnsAsync((Guid id, int v) => rig.Avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
+        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>()))
+            .Returns((string email, int v) => rig.Avatars.Values.FirstOrDefault(a => a.Email == email) is IAvatar a ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         var dna = new OASISDNA();
         dna.OASIS.StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false };
+        dna.OASIS.Security ??= new SecuritySettings();
+        dna.OASIS.Security.OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = new string('k', 32) };
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(provider.Object);
         Assert.False(providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError);
         rig.Keys = new KeyManager(null, dna, providers);
+        rig.Wallets = new WalletManager(null, dna, providers);
         return rig;
     }
 
     private static Avatar NewAvatar(Rig rig, params ProviderWallet[] wallets)
     {
-        var avatar = new Avatar { Id = Guid.NewGuid(), Username = "buyer" };
+        var avatar = new Avatar { Id = Guid.NewGuid(), Username = "buyer-" + Guid.NewGuid().ToString("N"), Email = Guid.NewGuid().ToString("N") + "@example.test" };
         rig.Avatars[avatar.Id] = avatar;
         if (wallets.Length > 0)
             avatar.ProviderWallets[ProviderType.SolanaOASIS] = wallets.Cast<IProviderWallet>().ToList();
@@ -94,20 +112,116 @@ public sealed class WalletLinkAddressTests
         Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
     }
 
+    // A wallet linked by address alone proves nothing, so it never becomes the default, even when the avatar has
+    // no default for the provider (the Founders site links a payer's address to the avatar for an unverified email).
     [Fact]
-    public void AddressOnlyLinksNeverBecomeTheDefaultWallet()
+    public void AnAddressOnlyWalletLinkedByTheOwnerIsNeverTheDefaultEvenWithNoDefault()
     {
         var rig = NewRig();
         var avatar = NewAvatar(rig);
 
-        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolA).IsError);
-        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolB).IsError);
+        var first = rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolA);
+        var second = rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolB);
 
+        Assert.False(first.IsError, first.Message);
+        Assert.False(second.IsError, second.Message);
+        Assert.False(first.Result.IsDefaultWallet);
+        Assert.False(second.Result.IsDefaultWallet);
         var wallets = avatar.ProviderWallets[ProviderType.SolanaOASIS];
         Assert.Equal(2, wallets.Count);
-        // An address-only wallet cannot sign, so it never becomes the default, first link or not. Only a wallet
-        // holding a key that the avatar linked or generated itself becomes the default.
         Assert.DoesNotContain(wallets, w => w.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void ALinkedAddressNeverReplacesAnExistingDefault()
+    {
+        var rig = NewRig();
+        var keyed = new ProviderWallet { Id = Guid.NewGuid(), WalletAddress = SolA, PrivateKey = "enc", IsDefaultWallet = true };
+        var avatar = NewAvatar(rig, keyed);
+
+        var result = rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolB);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.False(result.Result.IsDefaultWallet);
+        Assert.Same(keyed, Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS], w => w.IsDefaultWallet));
+    }
+
+    // The normal way an avatar gets a keyed wallet: OASIS generates the key pair. It still becomes the default when
+    // the avatar has none for the provider, also when address-only wallets are already linked.
+    [Fact]
+    public void AKeyedWalletGeneratedTheNormalWayBecomesTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var generated = rig.Keys.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatar(avatar, ProviderType.SolanaOASIS);
+
+        Assert.False(generated.IsError, generated.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
+        Assert.True(wallet.IsDefaultWallet);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+    }
+
+    [Fact]
+    public void AKeyedWalletGeneratedAfterALinkedAddressBecomesTheOnlyDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolA).IsError);
+
+        var generated = rig.Keys.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatar(avatar, ProviderType.SolanaOASIS);
+
+        Assert.False(generated.IsError, generated.Message);
+        var wallets = avatar.ProviderWallets[ProviderType.SolanaOASIS];
+        Assert.Equal(2, wallets.Count);
+        var def = Assert.Single(wallets, w => w.IsDefaultWallet);
+        Assert.NotEqual(SolA, def.WalletAddress);
+        Assert.Contains(def.Id, rig.KeyedWalletsAtLastSave);
+    }
+
+    // A secp256k1 test key in compressed WIF (base58) form, which the private-key link reads.
+    private const string PrivateKeyWif = "KxGfQqFtnmVkPnoVtt28kYushSWNFjrPfgZbmdmuebiuy7WeCrH2";
+
+    // ImportWalletUsingPrivateKeyByEmail must look the avatar up by email (it used the username lookup).
+    [Fact]
+    public void ImportingAPrivateKeyByEmailLinksAKeyedWalletToTheAvatarWithThatEmail()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var result = rig.Wallets.ImportWalletUsingPrivateKeyByEmail(avatar.Email, PrivateKeyWif, ProviderType.SolanaOASIS);
+
+        Assert.False(result.IsError, result.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+    }
+
+    // A Wizard linking a key for another avatar never makes it that avatar's default, even when it has none.
+    [Fact]
+    public void AKeyLinkedByAWizardForAnotherAvatarIsNeverTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.SolanaOASIS, PrivateKeyWif, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(result.IsError, result.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.False(wallet.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void AKeyLinkedByTheOwnerWithNoDefaultBecomesTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.SolanaOASIS, PrivateKeyWif);
+
+        Assert.False(result.IsError, result.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
+        Assert.True(wallet.IsDefaultWallet);
     }
 
     [Fact]
@@ -289,5 +403,168 @@ public sealed class WalletLinkAddressTests
         Assert.Equal(WalletManager.AddressOnlyWalletErrorCode, result.ErrorCode);
         Assert.Null(result.Result);
         // SendBoundNFTAsync and SendBoundTokenAsync both resolve their signer through this single method.
+    }
+
+    // The address OASIS derives from PrivateKeyWif (the form a private-key link stores as the wallet address). A provider
+    // with no fixed address format is used, so the derived form can first be linked by address.
+    private static (string PublicKey, string Address) DerivedIdentity()
+    {
+        Assert.True(KeyManager.TryDeriveSecp256k1Identity(PrivateKeyWif, out string publicKey, out string address, out _));
+        return (publicKey, address);
+    }
+
+    // The owner links an address watch-only first and proves control later by linking the key for it: the watch-only
+    // wallet is upgraded to a proven one (the key stored encrypted), not refused as a duplicate.
+    [Fact]
+    public void LinkingTheKeyForAnAddressTheAvatarLinkedWatchOnlyUpgradesThatWalletToProven()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        var (publicKey, address) = DerivedIdentity();
+        var watchOnly = rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.EthereumOASIS, address);
+        Assert.False(watchOnly.IsError, watchOnly.Message);
+
+        var proven = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
+
+        Assert.False(proven.IsError, proven.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.Equal(watchOnly.Result.Id, wallet.Id);
+        Assert.Equal(address, wallet.WalletAddress);
+        Assert.Equal(publicKey, wallet.PublicKey);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.NotEqual(PrivateKeyWif, wallet.PrivateKey);
+        Assert.True(wallet.IsDefaultWallet);
+        Assert.Equal(wallet.Id, proven.Result.Id);
+        Assert.Null(proven.Result.PrivateKey);
+    }
+
+    [Fact]
+    public void AWizardProvingAWatchOnlyAddressForAnotherAvatarUpgradesItButNeverMakesItTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        var (_, address) = DerivedIdentity();
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.EthereumOASIS, address).IsError);
+
+        var proven = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(proven.IsError, proven.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.False(wallet.IsDefaultWallet);
+    }
+
+    // Proof is per avatar: another avatar that linked the same address watch-only keeps its own, unproven link.
+    [Fact]
+    public void ProvingAnAddressLeavesAnotherAvatarsWatchOnlyLinkOfItSeparateAndUnproven()
+    {
+        var rig = NewRig();
+        var owner = NewAvatar(rig);
+        var other = NewAvatar(rig);
+        var (_, address) = DerivedIdentity();
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, owner, ProviderType.EthereumOASIS, address).IsError);
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, other, ProviderType.EthereumOASIS, address).IsError);
+
+        Assert.False(rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, owner.Id, ProviderType.EthereumOASIS, PrivateKeyWif).IsError);
+
+        var othersWallet = Assert.Single(other.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.True(WalletManager.IsAddressOnlyWallet(othersWallet));
+        Assert.False(othersWallet.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void AKeyAlreadyProvenOnTheAvatarIsStillRefused()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        Assert.False(rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif).IsError);
+
+        var again = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
+
+        Assert.True(again.IsError);
+        Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+    }
+
+    // A watch-only wallet linked by the same public key but another address is not upgraded: OASIS would have to
+    // replace the address the avatar chose, so the link is refused and nothing is saved.
+    [Fact]
+    public void AWatchOnlyWalletWithTheSamePublicKeyButAnotherAddressIsNotRewritten()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        var (publicKey, _) = DerivedIdentity();
+        Assert.False(rig.Keys.LinkProviderPublicKeyToAvatar(Guid.Empty, avatar, ProviderType.EthereumOASIS, publicKey, "chosen-address").IsError);
+        int saves = rig.WalletSaves;
+
+        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
+
+        Assert.True(result.IsError);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        Assert.Equal("chosen-address", wallet.WalletAddress);
+        Assert.True(WalletManager.IsAddressOnlyWallet(wallet));
+        Assert.Equal(saves, rig.WalletSaves);
+    }
+
+    // Generating a key pair for another avatar (a Wizard acting on its behalf) links it the same way as linking a key
+    // on its behalf: the wallet is never made that avatar's default.
+    [Fact]
+    public void AKeyPairAWizardGeneratesForAnotherAvatarIsNeverTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var generated = rig.Keys.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatar.Id, ProviderType.SolanaOASIS, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(generated.IsError, generated.Message);
+        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
+        Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
+        Assert.False(wallet.IsDefaultWallet);
+    }
+
+    [Fact]
+    public void AKeyAWizardImportsForAnotherAvatarIsNeverTheDefault()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+
+        var imported = rig.Wallets.ImportWalletUsingPrivateKeyById(avatar.Id, PrivateKeyWif, ProviderType.SolanaOASIS, linkedOnBehalfOfAnotherAvatar: true);
+
+        Assert.False(imported.IsError, imported.Message);
+        Assert.False(Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]).IsDefaultWallet);
+    }
+
+    // A default-wallet lookup succeeds with no wallet (a warning) when the avatar has no default for the provider.
+    // RequireDefaultWallet turns that into an OASISResult error, so a caller never reads a missing wallet.
+    [Fact]
+    public async Task RequireDefaultWalletRefusesAnAvatarWithNoDefaultWithAnOASISResultError()
+    {
+        var rig = NewRig();
+        var avatar = NewAvatar(rig);
+        Assert.False(rig.Keys.LinkProviderWalletAddressToAvatar(Guid.Empty, avatar, ProviderType.SolanaOASIS, SolA).IsError);
+
+        var lookup = await rig.Wallets.GetAvatarDefaultWalletByIdAsync(avatar.Id, ProviderType.SolanaOASIS);
+        var required = WalletManager.RequireDefaultWallet(lookup, avatar.Id.ToString(), ProviderType.SolanaOASIS);
+
+        Assert.False(lookup.IsError);
+        Assert.Null(lookup.Result);
+        Assert.True(required.IsError);
+        Assert.Null(required.Result);
+        Assert.Contains("has no default wallet for provider SolanaOASIS", required.Message);
+    }
+
+    [Fact]
+    public void RequireDefaultWalletKeepsALookupErrorAndPassesAFoundWallet()
+    {
+        var failed = WalletManager.RequireDefaultWallet(new OASISResult<IProviderWallet> { IsError = true, Message = "store down", ErrorCode = "STORE" }, "a", ProviderType.SolanaOASIS);
+        Assert.True(failed.IsError);
+        Assert.Contains("store down", failed.Message);
+        Assert.Equal("STORE", failed.ErrorCode);
+
+        Assert.True(WalletManager.RequireDefaultWallet(null, "a", ProviderType.SolanaOASIS).IsError);
+
+        var wallet = new ProviderWallet { WalletAddress = SolA, IsDefaultWallet = true };
+        var found = WalletManager.RequireDefaultWallet(new OASISResult<IProviderWallet>(wallet), "a", ProviderType.SolanaOASIS);
+        Assert.False(found.IsError, found.Message);
+        Assert.Same(wallet, found.Result);
     }
 }

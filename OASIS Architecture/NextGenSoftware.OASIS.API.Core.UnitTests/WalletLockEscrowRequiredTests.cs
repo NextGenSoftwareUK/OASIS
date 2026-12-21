@@ -38,7 +38,7 @@ public sealed class WalletLockEscrowRequiredTests
             TokenAddress = "0xtoken", LockedByAvatarId = Guid.NewGuid()
         };
 
-        var result = asynchronous ? await manager.LockTokenAsync(request) : manager.LockToken(request);
+        var result = asynchronous ? await manager.LockTokenAsync(request.LockedByAvatarId, request) : manager.LockToken(request.LockedByAvatarId, request);
 
         Assert.True(result.IsError);
         Assert.Null(result.Result);

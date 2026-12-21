@@ -46,7 +46,7 @@ using System.Text;
 
 
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
-
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 namespace NextGenSoftware.OASIS.API.Providers.AvalancheOASIS;
 
 public sealed partial class AvalancheOASIS_Legacy
@@ -88,22 +88,23 @@ public sealed partial class AvalancheOASIS_Legacy
             int avatarEntityId = HashUtility.GetNumericHash(avatar.Id.ToString());
             string avatarId = avatar.Username;
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatar.Id, this.ProviderType.Value);
-
-            if (fromAccountWallet.IsError)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function createAvatarFunc = _contract.GetFunction(AvalancheContractHelper.CreateAvatarFuncName);
             TransactionReceipt txReceipt = await createAvatarFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, avatarEntityId, avatarId, avatarInfo);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, avatarEntityId, avatarId, avatarInfo);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 
@@ -160,22 +161,23 @@ public sealed partial class AvalancheOASIS_Legacy
             int avatarDetailEntityId = HashUtility.GetNumericHash(avatarDetail.Id.ToString());
             string avatarDetailId = avatarDetail.Id.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(avatarDetail.Id, this.ProviderType.Value);
-
-            if (fromAccountWallet.IsError)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function createAvatarDetailFunc = _contract.GetFunction(AvalancheContractHelper.CreateAvatarDetailFuncName);
             TransactionReceipt txReceipt = await createAvatarDetailFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, avatarDetailEntityId, avatarDetailId, avatarDetailInfo);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, avatarDetailEntityId, avatarDetailId, avatarDetailInfo);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, txReceipt.Logs));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 
@@ -213,21 +215,23 @@ public sealed partial class AvalancheOASIS_Legacy
             int holonEntityId = HashUtility.GetNumericHash(holon.Id.ToString());
             string holonId = holon.Id.ToString();
 
-            OASISResult<IProviderWallet> fromAccountWallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(holon.Id, this.ProviderType.Value);
-            if (fromAccountWallet.IsError)
+            // The provider pays for storage: the configured account sends the transaction and the record names the
+            // avatar in its data. An avatar's wallet never has to fund, or be able to sign, a storage write.
+            if (_contract == null || _oasisAccount == null)
             {
-                OASISErrorHandling.HandleError(
-                    ref result, string.Concat(errorMessage, fromAccountWallet.Message), fromAccountWallet.Exception);
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, "The provider is not activated."));
                 return result;
             }
 
             Function createHolonFunc = _contract.GetFunction(AvalancheContractHelper.CreateHolonFuncName);
             TransactionReceipt txReceipt = await createHolonFunc.SendTransactionAndWaitForReceiptAsync(
-                fromAccountWallet.Result.WalletAddress, receiptRequestCancellationToken: null, holonEntityId, holonId, holonInfo);
+                _oasisAccount.Address, receiptRequestCancellationToken: null, holonEntityId, holonId, holonInfo);
 
-            if (txReceipt.HasErrors() is true)
+            var outcome = EvmOwnerSignedOperations.ReceiptOutcome(txReceipt, string.Empty, errorMessage);
+            if (outcome.IsError)
             {
-                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, $"Creating of Holon (Id): {holon.Id}, failed! Transaction performing is failure!"));
+                OASISErrorHandling.HandleError(ref result, outcome.Message);
+                result.ErrorCode = outcome.ErrorCode;
                 return result;
             }
 
@@ -366,196 +370,92 @@ public sealed partial class AvalancheOASIS_Legacy
         return SendTransactionAsync(fromWalletAddress, toWalletAddress, amount, memoText).Result;
     }
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
+    // This overload carries no key for fromWalletAddress, and the configured key never signs on another wallet's behalf,
+    // so it cannot send. Use a send by avatar, which is signed by the sender's own wallet.
+    public Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
     {
         OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionAsync method in AvalancheOASIS sending transaction. Reason: ";
-
-        try
-        {
-            TransactionReceipt transactionResult = await _web3Client.Eth.GetEtherTransferService()
-                .TransferEtherAndWaitForReceiptAsync(toWalletAddress, amount);
-
-            if (transactionResult.HasErrors() is true)
-            {
-                result.Message = string.Concat(errorMessage, "Avalanche transaction performing failed! " +
-                                 $"From: {transactionResult.From}, To: {transactionResult.To}, Amount: {amount}." +
-                                 $"Reason: {transactionResult.Logs}");
-                OASISErrorHandling.HandleError(ref result, result.Message);
-                return result;
-            }
-
-            result.Result.TransactionResult = transactionResult.TransactionHash;
-            TransactionHelper.CheckForTransactionErrors(ref result, true, errorMessage);
-        }
-        catch (RpcResponseException ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.RpcError), ex);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-
-        return result;
+        OASISErrorHandling.HandleError(ref result, $"Error in SendTransactionAsync method in AvalancheOASIS. Reason: A send from {fromWalletAddress} needs that wallet's own key. Nothing was submitted.");
+        result.ErrorCode = OwnerKeyRequiredErrorCode;
+        return Task.FromResult(result);
     }
+
+    /// <summary>The operation must be signed by its owner and no owner key was supplied.</summary>
+    public const string OwnerKeyRequiredErrorCode = "OWNER_KEY_REQUIRED";
 
     public OASISResult<ITransactionResponse> SendTransactionByDefaultWallet(Guid fromAvatarId, Guid toAvatarId, decimal amount)
     {
         return SendTransactionByDefaultWalletAsync(fromAvatarId, toAvatarId, amount).Result;
     }
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        OASISResult<ITransactionResponse> result = new();
-        string errorMessage = "Error in SendTransactionByDefaultWalletAsync method in EthereumOASIS sending transaction. Reason: ";
-
-        // The sender's key signs the transaction, so it is loaded decrypted (the wallet holds only ciphertext).
-        OASISResult<IProviderWallet> senderAvatarPrivateKeysResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, Core.Enums.ProviderType.EthereumOASIS, showPrivateKeys: true);
-        OASISResult<IProviderWallet> receiverAvatarAddressesResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Core.Enums.ProviderType.EthereumOASIS);
-
-        if (senderAvatarPrivateKeysResult.IsError)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, senderAvatarPrivateKeysResult.Message),
-                senderAvatarPrivateKeysResult.Exception);
-            return result;
-        }
-
-        if (receiverAvatarAddressesResult.IsError)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, receiverAvatarAddressesResult.Message),
-                receiverAvatarAddressesResult.Exception);
-            return result;
-        }
-
-        string senderAvatarPrivateKey = senderAvatarPrivateKeysResult.Result.PrivateKey;
-        string receiverAvatarAddress = receiverAvatarAddressesResult.Result.WalletAddress;
-        result = await SendAvalancheTransaction(senderAvatarPrivateKey, receiverAvatarAddress, amount);
-
-        if (result.IsError)
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
-
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByDefaultWalletAsync", "AVAX", amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletAsync(fromAvatarId, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Chain), toAvatarId.ToString(), Chain));
 
     public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount)
-    {
-        return SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, "AVAX").Result;
-    }
+        => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, "AVAX").Result;
 
     public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-    {
-        return SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, token).Result;
-    }
+        => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, token).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
-    {
-        return await SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, "AVAX");
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
+        => SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, "AVAX");
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-    {
-        var result = new OASISResult<ITransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Avalanche provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-
-            // Get wallet addresses for both avatars
-            var fromAddress = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.AvalancheOASIS, fromAvatarEmail);
-            var toAddress = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.AvalancheOASIS, toAvatarEmail);
-
-            if (fromAddress.IsError || toAddress.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromAddress.Message} {toAddress.Message}");
-                return result;
-            }
-
-            // Send transaction using Avalanche client
-            var transactionResult = await _web3Client.Eth.GetEtherTransferService()
-                .TransferEtherAndWaitForReceiptAsync(toAddress.Result, amount);
-            if (transactionResult.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending transaction: {transactionResult.Logs}");
-                return result;
-            }
-
-            result.Result.TransactionResult = transactionResult.TransactionHash;
-            result.IsError = false;
-            result.Message = "Transaction sent successfully via Avalanche";
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error sending transaction via Avalanche: {ex.Message}", ex);
-        }
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByEmailAsync", token, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletByEmailAsync(fromAvatarEmail, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByEmailAsync(toAvatarEmail, Chain), toAvatarEmail, Chain));
 
     public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, "AVAX").Result;
-    }
+        => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, "AVAX").Result;
 
     public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
-    {
-        return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token).Result;
-    }
+        => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token).Result;
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-    {
-        return await SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, "AVAX");
-    }
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
+        => SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, "AVAX");
 
-    public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
+    public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
+        => SendFromCallerDefaultWalletAsync("SendTransactionByIdAsync", token, amount,
+            () => WalletManager.Instance.LoadCallerSigningDefaultWalletAsync(fromAvatarId, Chain),
+            async () => WalletManager.RequireDefaultWallet(await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, Chain), toAvatarId.ToString(), Chain));
+
+    private const Core.Enums.ProviderType Chain = Core.Enums.ProviderType.AvalancheOASIS;
+
+    // A send by avatar is signed with the sender's own decrypted default Avalanche wallet. The caller check runs before
+    // anything is loaded: no wallet is decrypted unless the sender is the authenticated caller. These sends move native
+    // AVAX; another token is refused rather than sent as AVAX.
+    private async Task<OASISResult<ITransactionResponse>> SendFromCallerDefaultWalletAsync(string operation, string token, decimal amount,
+        Func<Task<OASISResult<IProviderWallet>>> loadSender, Func<Task<OASISResult<IProviderWallet>>> loadReceiver)
     {
-        var result = new OASISResult<ITransactionResponse>();
-        try
+        string errorMessage = $"Error in {operation} method in AvalancheOASIS. Reason: ";
+        if (!string.IsNullOrWhiteSpace(token) && !string.Equals(token, "AVAX", StringComparison.OrdinalIgnoreCase))
         {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Avalanche provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-
-            // Get avatar wallets by ID
-            var fromWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(fromAvatarId, this.ProviderType.Value);
-            var toWalletResult = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(toAvatarId, this.ProviderType.Value);
-
-            if (fromWalletResult.IsError || toWalletResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting avatar wallets: {fromWalletResult.Message} {toWalletResult.Message}");
-                return result;
-            }
-
-            // Send transaction using Avalanche client
-            var transactionResult = await _web3Client.Eth.GetEtherTransferService()
-                .TransferEtherAndWaitForReceiptAsync(toWalletResult.Result.WalletAddress, amount);
-            if (transactionResult.HasErrors() == true)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending transaction: {transactionResult.Logs}");
-                return result;
-            }
-
-            result.Result.TransactionResult = transactionResult.TransactionHash;
-            result.IsError = false;
-            result.Message = "Transaction sent successfully by avatar ID from Avalanche";
+            var refused = new OASISResult<ITransactionResponse>();
+            OASISErrorHandling.HandleError(ref refused, string.Concat(errorMessage, $"Only native AVAX can be sent by avatar, not {token}. Nothing was submitted."));
+            refused.ErrorCode = "WALLET_SEND_REQUEST_INVALID";
+            return refused;
         }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error sending transaction by avatar ID from Avalanche: {ex.Message}", ex);
-        }
+
+        var senderWallet = await loadSender();
+        if (senderWallet.IsError)
+            return SendRefused(errorMessage, senderWallet);
+        var receiver = await loadReceiver();
+        if (receiver.IsError)
+            return SendRefused(errorMessage, receiver);
+
+        var result = await SendAvalancheTransaction(senderWallet.Result.PrivateKey, receiver.Result.WalletAddress, amount);
+        if (result.IsError)
+            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, result.Message), result.Exception);
         return result;
     }
 
+    private static OASISResult<ITransactionResponse> SendRefused(string errorMessage, OASISResult<IProviderWallet> lookup)
+    {
+        var refused = new OASISResult<ITransactionResponse>();
+        OASISErrorHandling.HandleError(ref refused, string.Concat(errorMessage, lookup.Message), lookup.Exception);
+        refused.ErrorCode = lookup.ErrorCode;
+        return refused;
+    }
 }
