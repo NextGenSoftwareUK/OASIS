@@ -198,7 +198,7 @@ public sealed class OurWorldHolonStore
             var written = await owner.Save(Session, creates, token);
             if (written.IsError)
             {
-                if (written.ErrorCode is CosmicConcurrencyException.Code or "COSMIC_UNIQUE_KEY_CONFLICT")
+                if (written.ErrorCode is CosmicConcurrencyException.Code or "COSMIC_UNIQUE_KEY_CONFLICT" or "COSMIC_CONCURRENT_WRITE")
                     throw new HolonConflictException(written.ErrorCode, written.Message);
                 throw new HolonStoreException(written.ErrorCode ?? "OURWORLD_COMMIT_FAILED", written.Message, written.Exception);
             }
