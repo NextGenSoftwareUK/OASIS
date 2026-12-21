@@ -119,3 +119,10 @@ Note: on 8 December the ledger on Development still showed the 29 November list.
   and manual runs, to save minutes. Real radio behaviour needs phones (G2).
 - Fixed along the way: the BLE compile job had been queued on a macOS runner since 8 Dec, so the Android compile and
   the portable tests now run on Linux (`67545cb263`).
+
+### 2026-12-13 (follow-ups after batch 3)
+- STARNET PR 1 (head 5669b155): web4-api pinned to main a1b80cd (2.4.0), notifications toggle, `public/sw.js`, Jest 8/8, production build compiled. Browser check of /messaging against dev WEB4 still open (needs a dev test avatar).
+- SDK PR 13 (endpoints-coverage test: `skip` not `todo`) and STAR-ODK PR 31 merged.
+- OASIS-WEB6 PR 62: push-subscription routes in the MCP route catalogue.
+- Docs: Development 70ed164bd3 (STAR Web UI note now "moved to the STARNET repo and upgraded there"); master 919b82a0d2 (OASIS.MessagingPush section in OASIS_DNA_Reference.md; master's copy has no generated key index, so only the section was added).
+- OChat CI red on every run: GitHub reports the jobs never start because account payments failed or the spending limit needs raising (ACTIONS G7).

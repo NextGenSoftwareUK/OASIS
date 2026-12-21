@@ -56,10 +56,10 @@
       "WarningHandlingBehaviour": 1
     },
     "Security": {
-      "HideVerificationToken": "true",
+      "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
       "UniqueAvatarNames": false,
-      "HideRefreshTokens": "true",
+      "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,

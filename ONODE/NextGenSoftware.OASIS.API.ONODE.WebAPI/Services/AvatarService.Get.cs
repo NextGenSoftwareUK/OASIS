@@ -147,7 +147,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
                         return response;
                     }
 
-                    response.Result = avatar;
+                    response.Result = RemoveAuthDetails(avatar);
                 }
                 catch (Exception e)
                 {
@@ -528,12 +528,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
         }
         */
 
-        //private IAvatar RemoveAuthDetails(IAvatar avatar)
-        //{
-        //    avatar.VerificationToken = null; //TODO: Put back in when LIVE!
-        //    avatar.Password = null;
-        //    return avatar;
-        //}
+        // Every avatar this service returns has its auth details removed (password, key material, verification token and
+        // refresh tokens) by the AvatarManager, the one place that decides what is hidden.
+        private IAvatar RemoveAuthDetails(IAvatar avatar)
+            => AvatarManager.HideAuthDetails(avatar);
 
         //private string RandomTokenString()
         //{
