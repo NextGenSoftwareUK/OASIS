@@ -1221,6 +1221,9 @@
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
     },
-    "IsProduction": false
+    "IsProduction": false,
+    "Competition": {
+      "MaxScoreGainPerDay": 500
+    }
     }
 }

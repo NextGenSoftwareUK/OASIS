@@ -13,10 +13,7 @@ public sealed class MapVisitStorageTests
     [Fact]
     public async Task NativeMapVisitSurvivesNewManagersAndKeepsAvatarHistoryPrivate()
     {
-        // VisitLocation also updates the existing competition service. Run only in the isolated CI worker.
-        if (Environment.GetEnvironmentVariable("OASIS_NATIVE_MAP_VISITS") != "owned-ci")
-            return;
-
+        // A private temporary SQLite store: the visit and its competition scores never leave it.
         var folder = Directory.CreateTempSubdirectory("oasis-map-visits-");
         try
         {
@@ -40,6 +37,8 @@ public sealed class MapVisitStorageTests
                     var activation = await writer.ActivateProviderAsync();
                     Assert.False(activation.IsError, activation.Message);
                     var manager = ForAvatar(writer, avatar, dna);
+                    var seeded = await manager.SaveLocationAsync(new MapLocation { Id = location, Name = "Harbour", Latitude = 50.1, Longitude = -5.5, Type = LocationType.Social, IsActive = true });
+                    Assert.False(seeded.IsError, seeded.Message);
                     var empty = await manager.GetMapStatsAsync(avatar);
                     Assert.False(empty.IsError, empty.Message);
                     Assert.Equal(0, Assert.IsType<int>(empty.Result["totalVisits"]));

@@ -352,6 +352,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns>Success status</returns>
         [Authorize]
         [HttpPost("visit/{locationId}")]
+        [RequestSizeLimit(4096)] // the purpose is at most MapManager.MaxPurposeLength (200) characters
         public async Task<OASISResult<bool>> VisitLocation(Guid locationId, [FromBody] string purpose = null)
         {
             return await MapManager.VisitLocationAsync(Avatar.Id, locationId, purpose);

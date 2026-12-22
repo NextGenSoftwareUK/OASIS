@@ -47,6 +47,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public OLandCommerceSettings OLand { get; set; } = new OLandCommerceSettings();
         public CqlSettings Cql { get; set; } = new CqlSettings();
         public Web6Settings Web6 { get; set; } = new Web6Settings();
+        /// <summary>Competition boards (leaderboards).</summary>
+        public CompetitionSettings Competition { get; set; } = new CompetitionSettings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
         public string HyperDriveMode { get; set; } = HyperDriveModes.Legacy;
@@ -245,6 +247,17 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// the multi-provider completion router (AIProviderManager), the FAHRN reasoning-network controller agent
     /// (FAHRNManager) and the Holonic BRAID shared reasoning-graph memory (HolonicBraidManager).
     /// </summary>
+    /// <summary>Competition boards (leaderboards).</summary>
+    public class CompetitionSettings
+    {
+        /// <summary>
+        /// Most points one avatar can gain on one competition board (one competition type and season) in one UTC day.
+        /// Further gains that day are not added and the caller gets a warning. Karma boards are exempt: they mirror
+        /// karma, which has its own rules. 0 turns the cap off.
+        /// </summary>
+        public long MaxScoreGainPerDay { get; set; } = 500;
+    }
+
     public class Web6Settings
     {
         /// <summary>Default AIProviderType (e.g. "Auto", "OpenAI", "Anthropic", "OpenServ") used by /v1/complete when CompletionRequest.Provider is "auto" or not set.</summary>

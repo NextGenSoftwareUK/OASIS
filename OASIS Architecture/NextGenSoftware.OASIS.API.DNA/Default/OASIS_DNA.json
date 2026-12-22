@@ -874,6 +874,9 @@
       "BatchSize": 500,
       "MaxHolonIdsPerEvent": 200
     },
+    "Competition": {
+      "MaxScoreGainPerDay": 500
+    },
     "Web6": {
       "OllamaBaseUrl": "",
       "OllamaFreeModel": "",

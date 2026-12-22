@@ -1245,6 +1245,9 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
+    },
+    "Competition": {
+      "MaxScoreGainPerDay": 500
     }
   }
 }
