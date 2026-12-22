@@ -1,6 +1,8 @@
 # WEB4 CQL sandbox track 9 ledger
 
-The current verified Track 9 roster is **195/226** as of 6 December 2026 UTC. Sandy (GPT)
+Current coverage is **196/226 historically qualified**, **176/226 for visible HyperDrive routing**, **190/226 for typed CQL**, **95/226 for browser SQL**, **17/226 for live WEB6 Ask**, and **3/226 for the complete private browser journey**. The [provider crosswalk](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md#exact-provider-crosswalk) links each provider’s accepted receipts. Sandy (GPT)
+
+The 6 December 2026 checkpoint was **195/226** historically qualified. Sandy (GPT)
 
 ## Provider count reconciliation
 
@@ -1099,3 +1101,9 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 2026-12-14 UTC — Web4Site `f4c36bd66` corrects the private-copy Ask handoff when row-search mode is selected. Vercel reports the [exact preview](https://vercel.com/oasis-team/web4-site/Gp2SZxzWkHrfQSvsf17deJEXJSfx) READY. [Normal site CI 49337410459](https://github.com/NextGenSoftwareUK/Web4Site/actions/runs/49337410459) is pending. PostgreSQL browser fixture `ceeb72d73` selects row search before using the actual handoff, checks the switch to GUID mode and runs against the separately pinned API. — Sandy (GPT)
 
 - 2026-12-14 UTC — [Connext owned browser CI 49338838223](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49338838223/job/151828113620) verified native full/subset 3/2 and original-owner pairing 5/4. The receipt recorded exact snapshot payloads in Neo4j and SQLite, failover from and balanced reads across all three sandbox stores, zero foreign private rows, and one exact SQL match on metadata.ConnextTransferId. Visible routing advances to 176/226 and browser SQL to 95/226. Connext was already historically qualified. Sandy (GPT)
+
+## Browser qualification after the database rule
+
+- The combined owned browser fixture on Development sets the environment DNA MongoDB name to the run marker plus `_avatars`, then supplies independent accounting and outbox database settings. Its optional WEB5 and WEB6 startup paths also supply separate outbox settings. The fixture uses direct MongoDB reads for pricing and GraphQL outbox assertions. The restart condition is a pinned WEB4 image and fixture using the approved environment DNA database, with accounting and outbox checks exercised through their migrated holon and manager paths. Sandbox sessions, visitor isolation, replica evidence, and actual WEB6 inference remain required. [Current fixture](https://github.com/NextGenSoftwareUK/OASIS/blob/6d61d4b6c8f8ff568a9a9c3aa224bd4a6f4406e4/Scripts/TestHosts/qualify_web4_combined_startup.py#L25). Sandy (GPT)
+- The last owned RavenDB replica run failed when the deserialized acknowledgement changed logical content, lineage, or audit data. It also failed the existing avatar-detail absence check. The unmerged RavenDB tests provision hardcoded fixture databases and require a compliant owned-engine setup before another native run. [Native CI 49364357471](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49364357471). Sandy (GPT)
+- The focused Ask candidate supplies compiler-verified public choices for the selected provider. Ten tests passed with the pinned .NET/Jint runtime and exact compiler sources. The commit-only image is [CI 49409772864](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49409772864). The image alone provides no browser qualification. Sandy (GPT)

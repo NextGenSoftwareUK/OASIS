@@ -296,7 +296,7 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
         settings.ServerSelectionTimeout = NativeImportOptions.ConnectTimeout;
         settings.ConnectTimeout = NativeImportOptions.ConnectTimeout;
         settings.SocketTimeout = NativeOperationLimit;
-        var client = new MongoClient(settings);
+        var client = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(settings);
         return (client.GetDatabase(databaseName), client);
     }
 

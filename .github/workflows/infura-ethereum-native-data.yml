@@ -1,6 +1,12 @@
 name: Infura finalized Ethereum block import and virtual mapping
 on:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: Infura native qualification scope
+        type: choice
+        default: import
+        options: [import, web4-cql]
   push:
     branches: [Development, work/mira-track4]
     paths:
@@ -54,6 +60,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Verify exact historical Ethereum blocks through Infura
+        env:
+          SCENARIO: ${{ inputs.scenario || 'import' }}
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/infura-ethereum-track4.XXXXXXXX")"
           cleanup() {
@@ -68,7 +76,16 @@ jobs:
           [[ "$key" =~ ^[[:xdigit:]]{32}$ ]]
           echo "::add-mask::$key"
           export OASIS_INFURA_COMMUNITY_PROJECT_ID="$key"
-          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests \
-            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~InfuraNativeBlockImportTests" --results-directory "$fixture/results" \
+          case "$SCENARIO" in
+            import)
+              project=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests
+              filter=InfuraNativeBlockImportTests ;;
+            web4-cql)
+              project=ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
+              filter=CqlInfuraNativeCatalogueTests ;;
+            *) exit 2 ;;
+          esac
+          dotnet test "$project" \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~$filter" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=infura-ethereum.trx"
           grep -q 'total="1"[^>]*passed="1"' "$fixture/results/infura-ethereum.trx"

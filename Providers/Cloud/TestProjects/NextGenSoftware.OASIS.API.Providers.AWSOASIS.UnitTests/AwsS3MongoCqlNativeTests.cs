@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AWSOASIS.UnitTests;
 [DoNotParallelize]
 public class AwsS3MongoCqlNativeTests
 {
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     public async Task NativeAwsS3MongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
         if (Environment.GetEnvironmentVariable("OASIS_S3_CQL_PAIRED") != "1")
