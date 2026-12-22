@@ -58,7 +58,6 @@
     "Security": {
       "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
-      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
@@ -156,6 +155,7 @@
       "DisableAllEmails": true,
       "SendVerificationEmail": true,
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
+      "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
       "ResendKey": ""
     },
     "ONODE": {

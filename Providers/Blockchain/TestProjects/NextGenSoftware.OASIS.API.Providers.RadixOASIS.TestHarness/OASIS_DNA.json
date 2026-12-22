@@ -33,7 +33,6 @@
         "Security": { "Mfa": {"Enabled": false, "Issuer": "OASIS", "AvatarTypesThatCannotDisable": [], "Apps": [], "CodeDigits": 6, "TimeStepSeconds": 30, "AllowedDriftSteps": 1, "ChallengeTtlSeconds": 300, "MaxChallengeAttempts": 5, "MaxFailedCodes": 5, "CooldownSeconds": 60, "MaxCooldownSeconds": 3600, "RecoveryCodeCount": 10, "EventRetentionDays": 730},
             "HideVerificationToken": true,
             "StrictAvatarAvailabilityCheck": false,
-            "UniqueAvatarNames": false,
             "HideRefreshTokens": true,
             "SecretKey": "",
             "RemoveOldRefreshTokensAfterXDays": 0,
@@ -115,6 +114,7 @@
             "DisableAllEmails": true,
             "SendVerificationEmail": true,
             "OASISWebSiteURL": "https://oasisweb4.one/#",
+            "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
             "ResendKey": ""
         },
         "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
