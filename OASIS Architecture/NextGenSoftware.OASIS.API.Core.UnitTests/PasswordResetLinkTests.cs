@@ -32,7 +32,11 @@ public class PasswordResetLinkTests
         { "//attacker.example/reset-password.html", false },
         { "/reset-password.html", false },
         { "javascript:alert(1)", false },
-        { "https://oportal.oasisomniverse.one\\@attacker.example/", false }
+        { "https://oportal.oasisomniverse.one\\@attacker.example/", false },
+        { "https://oportal.oasisomniverse.one/reset-password.html?next=https://attacker.example/", false },
+        { "https://oportal.oasisomniverse.one/#/reset-password", true },
+        { "https://piper.oasisomniverse.one/reset-password", true },          // PIPER keeps its own reset page
+        { "https://piper.oasisomniverse.one.attacker.example/reset-password", false }
     };
 
     [Theory, MemberData(nameof(Addresses))]
@@ -47,6 +51,24 @@ public class PasswordResetLinkTests
     {
         var (manager, saved) = Create();
         Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, returnUrl), saved(), allowed);
+    }
+
+    [Fact]
+    public void ResetReturnHostsComeFromTheDNA()
+    {
+        void Partner(EmailSettings email) => email.PasswordResetReturnHosts = new() { " reset.partner.example " };
+
+        var (manager, saved) = Create(Partner);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://reset.partner.example/reset"), saved(), true);
+
+        (manager, saved) = Create(Partner);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://oportal.oasisomniverse.one/reset-password.html"), saved(), false);
+
+        (manager, saved) = Create(email => email.PasswordResetReturnHosts = null);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://portal.example.org/reset-password.html"), saved(), true);
+
+        (manager, saved) = Create(email => email.PasswordResetReturnHosts = null);
+        Check(manager.ForgotPassword("victim@example.org", ProviderType.Default, "https://piper.oasisomniverse.one/reset-password"), saved(), false);
     }
 
     [Theory, InlineData(true), InlineData(false)]
@@ -68,7 +90,7 @@ public class PasswordResetLinkTests
         else Assert.Null(saved);
     }
 
-    private static (AvatarManager, Func<IAvatar>) Create()
+    private static (AvatarManager, Func<IAvatar>) Create(Action<EmailSettings> configureEmail = null)
     {
         IAvatar saved = null;
         var id = Guid.NewGuid();
@@ -97,6 +119,7 @@ public class PasswordResetLinkTests
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         dna.OASIS.Security ??= new SecuritySettings();
         dna.OASIS.Email = new EmailSettings { DisableAllEmails = true, OASISWebSiteURL = "https://portal.example.org/#" };
+        configureEmail?.Invoke(dna.OASIS.Email);
         var routing = new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
         Assert.True(routing.RegisterProvider(provider.Object));
