@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
                 var avatar = http.Items.TryGetValue("Avatar", out var av) ? av as IAvatar : null;
                 if (avatar == null) return;
                 var appId = http.Request.Headers.TryGetValue("X-OASIS-App-Id", out var h) ? h.ToString() : null;
-                _service.Record(avatar.Id, appId, action, holons, http.Connection.RemoteIpAddress?.ToString());
+                _service.Record(avatar.Id, appId, action, holons, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(http));
             }
             catch (Exception) { /* a read is never affected by logging */ }
         }

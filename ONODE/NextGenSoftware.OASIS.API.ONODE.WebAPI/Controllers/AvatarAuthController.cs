@@ -358,7 +358,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return configResult.Response;
 
             RequestTiming.Mark(HttpContext, RequestTiming.Phase.Authentication);
-            var result = await Program.AvatarManager.AuthenticateAsync(request.Username, request.Password, ipAddress(), configResult.AutoReplicationMode, configResult.AutoFailOverMode, configResult.AutoLoadBalanceMode, request.WaitForAutoReplicationResult);
+            var result = await Program.AvatarManager.AuthenticateAsync(request.Username, request.Password, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext), configResult.AutoReplicationMode, configResult.AutoFailOverMode, configResult.AutoLoadBalanceMode, request.WaitForAutoReplicationResult);
             ResetOASISSettings(request, configResult);
 
             if (!result.IsError && result.Result != null)
@@ -473,7 +473,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 string.IsNullOrWhiteSpace(request.Challenge) || string.IsNullOrWhiteSpace(request.Signature))
                 return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar> { IsError = true, Message = "DID, Challenge and Signature are required." }, HttpStatusCode.BadRequest);
 
-            var result = await Program.AvatarManager.AuthenticateWithDIDAsync(request.DID, request.Challenge, request.Signature, ipAddress());
+            var result = await Program.AvatarManager.AuthenticateWithDIDAsync(request.DID, request.Challenge, request.Signature, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
 
             if (!result.IsError && result.Result != null)
             {
@@ -496,7 +496,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (string.IsNullOrWhiteSpace(refreshToken))
                 refreshToken = body?.RefreshToken;
             RequestTiming.Mark(HttpContext, RequestTiming.Phase.RefreshSession);
-            var response = AvatarManager.RefreshToken(refreshToken, ipAddress());
+            var response = AvatarManager.RefreshToken(refreshToken, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
 
             if (!response.IsError && response.Result != null)
                 setTokenCookie(response.Result.RefreshToken);
@@ -537,7 +537,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             // The request avatar is intentionally redacted. Core resolves the exact
             // refresh credential and checks its authoritative owner before mutation.
-            var revoked = AvatarManager.RevokeToken(token, ipAddress(), Avatar);
+            var revoked = AvatarManager.RevokeToken(token, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext), Avatar);
             if (!revoked.IsError) AvatarSessionCookie.Clear(HttpContext);
             return HttpResponseHelper.FormatResponse(revoked);
         }
@@ -658,15 +658,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (!string.IsNullOrEmpty(signedIn?.RefreshToken))
                 AvatarSessionCookie.Append(context, signedIn.RefreshToken);
-        }
-
-        private string ipAddress()
-        {
-            if (Request.Headers.ContainsKey("X-Forwarded-For"))
-                return Request.Headers["X-Forwarded-For"];
-            return HttpContext.Connection.RemoteIpAddress != null
-                ? HttpContext.Connection.RemoteIpAddress.MapToIPv4().ToString()
-                : string.Empty;
         }
 
     }
