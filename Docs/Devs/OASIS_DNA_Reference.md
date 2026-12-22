@@ -68,17 +68,17 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | `StrictAvatarAvailabilityCheck` | `false` | ⚠️ | Off: sign-up and username/email changes ask the current provider only, and a failed lookup counts as free. On: the current provider and every provider in `AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` must answer; if one cannot, the request is refused with "please try again" and nothing is created. Turn on only when each of those providers reports a missing avatar as not found. |
 | `UniqueAvatarNames` | `false` | ⚠️ | On: MongoDB and SQLite let only one avatar hold a username or email (trimmed, Unicode form C, lower-cased), claimed in the same transaction as the write. New accounts and name changes do not fail over. MongoDB must be a replica set and have `{Username:1}` and `{Email:1}` indexes with collation `{locale:"en",strength:2}`, or new accounts and name changes fail with `AVATAR_NAME_STORE_MISCONFIGURED` (other saves work; the problem is logged at startup). No guarantee on other providers. See `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`. |
 | `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
-| `SecretKey` | `7B6A835F-...` | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
+| `SecretKey` | set only in the deployed DNA, never in a committed file | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |
 | `JwtTokenExpirationMinutes` | `15` | ✅ | Access token lifetime. 15 min is standard — short enough to limit blast radius if stolen. |
 | `RefreshTokenExpirationDays` | `7` | ✅ | Refresh token lifetime. User stays logged in for 7 days without re-authenticating. |
 | `AvatarPassword.BCryptEncryptionEnabled` | `true` | ✅ | BCrypt hash applied to avatar passwords. |
 | `AvatarPassword.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 layer on top of BCrypt. |
-| `AvatarPassword.Rijndael256Key` | `F4C1A9...` | ✅ | AES encryption key for passwords. **Must be kept secret and rotated if compromised.** |
+| `AvatarPassword.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES encryption key for passwords. **Must be kept secret and rotated if compromised.** |
 | `AvatarPassword.QuantumEncryptionEnabled` | `true` | 🔧 | Quantum-resistant layer — wired up but algorithm implementation is in progress. |
 | `OASISProviderPrivateKeys.BCryptEncryptionEnabled` | `true` | ✅ | BCrypt applied to stored provider private keys (Solana, Ethereum etc.). |
 | `OASISProviderPrivateKeys.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 applied to provider private keys. |
-| `OASISProviderPrivateKeys.Rijndael256Key` | `A7F3D9...` | ✅ | AES key for provider private key encryption. **Keep secret.** |
+| `OASISProviderPrivateKeys.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES key for provider private key encryption. **Keep secret.** |
 | `OASISProviderPrivateKeys.QuantumEncryptionEnabled` | `true` | 🔧 | As above — partially implemented. |
 | `RequireApiKey` | `false` | ⚠️ | When `true`, every request must include a valid API key header. Currently disabled — consider enabling per-route for WEB6 endpoints. |
 | `ApiKey` | `""` | ⚠️ | The API key value to validate against when `RequireApiKey` is true. Empty = not set. |
@@ -99,10 +99,11 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | `SmtpPort` | `25` | ✅ | SMTP port (25 = unauthenticated relay — check if TLS/587 is available on this host). |
 | `SmtpUser` | `anorak@oasisomniverse.one` | ✅ | SMTP login username. |
 | `SmtpPass` | `` `ipmq0...` `` | ✅ | SMTP password. Stored in plain text here — consider moving to env var. |
-| `ResendKey` | `re_5Urnt9...` | ✅ | Resend.com API key — used as the modern email path. Takes priority over SMTP when configured. |
+| `ResendKey` | set only in the deployed DNA, never in a committed file | ✅ | Resend.com API key — used as the modern email path. Takes priority over SMTP when configured. |
 | `DisableAllEmails` | `false` | ✅ | Master kill switch — disables all outbound email without removing config. Useful for testing. |
 | `SendVerificationEmail` | `true` | ✅ | Whether to send email address verification on registration. |
 | `OASISWebSiteURL` | `https://dev.oportal...` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** |
+| `PasswordResetReturnHosts` | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` | ✅ | Hosts a password-reset link may point at when the caller passes its own reset page, besides the host of `OASISWebSiteURL`. Lists the OASIS portals and partner apps that keep their own reset page (PIPER). The address must also be https on the default port with no query. A configured list replaces the default; to allow a new partner domain, add it here. |
 
 ---
 
@@ -753,6 +754,7 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.Email.DisableAllEmails` | bool | `true` |
 | `OASIS.Email.SendVerificationEmail` | bool | `true` |
 | `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
+| `OASIS.Email.PasswordResetReturnHosts` | string[] | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` |
 | `OASIS.Email.ResendKey` | string | `""` |
 | `OASIS.ONODE` | section |  |
 | `OASIS.ONODE.HostProfile` | section |  |
