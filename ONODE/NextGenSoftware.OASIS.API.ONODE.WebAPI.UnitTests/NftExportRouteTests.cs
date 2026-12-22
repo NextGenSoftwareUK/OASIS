@@ -12,7 +12,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 public sealed class NftExportRouteTests
 {
     [Theory]
-    [InlineData(nameof(NftController.ExportWeb4NFTToFileAsync))]
     [InlineData(nameof(NftController.ExportWeb4NFTAsync))]
     public void An_export_route_takes_no_server_path_from_the_caller(string action)
     {
@@ -70,16 +69,24 @@ public sealed class NftExportRouteTests
     }
 
     [Fact]
-    public void The_grpc_import_from_file_request_carries_the_content_and_no_path()
+    public void The_duplicate_file_import_and_export_routes_are_gone()
     {
-        var request = typeof(NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftFromFileRequest);
+        var templates = typeof(NftController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .SelectMany(method => method.GetCustomAttributes<HttpMethodAttribute>().Select(a => a.Template)
+                .Append(method.GetCustomAttribute<RouteAttribute>()?.Template))
+            .Where(template => template != null)
+            .ToList();
 
-        Assert.Null(request.GetProperty("FilePath"));
-        Assert.NotNull(request.GetProperty("Json"));
+        Assert.DoesNotContain(templates, template => template!.Contains("from-file", StringComparison.OrdinalIgnoreCase)
+            || template.Contains("to-file", StringComparison.OrdinalIgnoreCase));
+        Assert.Null(typeof(NftController).GetMethod("ImportWeb4NFTFromFileAsync"));
+        Assert.Null(typeof(NftController).GetMethod("ExportWeb4NFTToFileAsync"));
+        Assert.Null(typeof(NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices.NftGrpcService).GetMethod("ImportWeb4NFTFromFile"));
+        Assert.Null(typeof(NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices.NftGrpcService).GetMethod("ExportWeb4NFTToFile"));
     }
 
     [Fact]
-    public async Task Importing_from_a_file_takes_the_files_content_in_the_body_for_the_callers_own_avatar_only()
+    public async Task Importing_takes_the_nfts_content_in_the_body_for_the_callers_own_avatar_only()
     {
         var caller = Guid.NewGuid();
         var http = new Microsoft.AspNetCore.Http.DefaultHttpContext();
@@ -91,13 +98,13 @@ public sealed class NftExportRouteTests
         var controller = new NftController { ControllerContext = new ControllerContext { HttpContext = http } };
         var content = new NextGenSoftware.OASIS.API.Core.Objects.NFT.Web4NFT { Id = Guid.NewGuid(), Title = "Import fixture" };
 
-        var forOther = await controller.ImportWeb4NFTFromFileAsync(Guid.NewGuid(), content);
+        var forOther = await controller.ImportWeb4NFTAsync(Guid.NewGuid(), content);
 
         Assert.True(forOther.IsError);
         Assert.Equal("AVATAR_OPERATION_FORBIDDEN", forOther.ErrorCode);
         Assert.Equal(403, http.Response.StatusCode);
 
-        var noContent = await controller.ImportWeb4NFTFromFileAsync(caller, null!);
+        var noContent = await controller.ImportWeb4NFTAsync(caller, null!);
 
         Assert.True(noContent.IsError);
         Assert.Equal(400, http.Response.StatusCode);
@@ -108,10 +115,10 @@ public sealed class NftExportRouteTests
     {
         var service = new NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices.NftGrpcService();
 
-        var badId = await service.ImportWeb4NFTFromFile(
-            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftFromFileRequest { ImportedByAvatarId = "not-a-guid", Json = "{}" }, null!);
-        var noContent = await service.ImportWeb4NFTFromFile(
-            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftFromFileRequest { ImportedByAvatarId = Guid.NewGuid().ToString(), Json = "" }, null!);
+        var badId = await service.ImportWeb4NFT(
+            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftByAvatarRequest { ImportedByAvatarId = "not-a-guid", Json = "{}" }, null!);
+        var noContent = await service.ImportWeb4NFT(
+            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc.ImportNftByAvatarRequest { ImportedByAvatarId = Guid.NewGuid().ToString(), Json = "" }, null!);
 
         Assert.True(badId.IsError);
         Assert.Contains("GUID", badId.Message);
