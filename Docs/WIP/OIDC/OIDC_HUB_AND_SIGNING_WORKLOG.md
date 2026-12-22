@@ -11,13 +11,12 @@ WEB4 npm SDK and docs-site worktrees). Built by the OIDC builder (Claude). Local
 | 2 | Scopes per client, tokens marked with their client, first-party tokens only at authorize, refresh bound to client and scope, S256 PKCE for every client | done |
 | 3 | `GET /oauth/authorize/client` (what the hub shows before the avatar approves) | done |
 | 4 | RS256 signing keys, ID token, JWKS, discovery, issuer only from configuration | done |
-| 5 | API surfaces: SDK, Postman, MCP list, docs site, harness and end-to-end test | in progress |
+| 5 | API surfaces: SDK, Postman, MCP list, docs site, harness and end-to-end test | done |
 
-Done: 4/5.
+Done: 5/5.
 
 ## Open items
 
-- Piece 5: the docs-site OIDC page for the key set and ID token (not started; stopped on request).
 - SDK `endpoints.json` drift outside OIDC (Keys private WIF routes, messaging group invitations, NFT file import and export): 8 missing, 5 stale; owned by those areas.
 - Deployment settings for each environment with OIDC on: ACTIONS-FOR-DAVID `OIDC-SIGNING-KEYS-2026-12-21`.
 - Not OIDC: `AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, ...)` fails on the base too; handed to the coordinator.
@@ -182,3 +181,8 @@ same failure as on the base (piece 3 entry), handed to the coordinator. Script t
   The skipped coverage test, run with `OASIS_CONTROLLERS_DIR` set to this branch's controllers: the OIDC routes match;
   it fails on 8 missing and 5 stale routes in other areas (see open items).
 - SDK commit `147dd20c6b` on `work/oidc-hub-signing`.
+
+### 2026-12-22 - Piece 5 closed (Sonnet session)
+
+- Docs site: `reference/oidc.html` (OASISDocsWebsite worktree `oidc-signing`, commit `4d930fc`) already documents the discovery document, `GET /oauth/jwks` (key fields, one-hour cache, rotation with two keys listed) and the RS256 ID token (claims `iss`, `aud`, `exp`, `nonce`, `sub`, `azp`, `iat`, `auth_time`, verification steps). Checked against the controller: nothing missing.
+- `Scripts/check_api_surface_sync.py` run with the SDK worktree's `src/modules` as the WEB4 SDK root: every OIDC route has an SDK method, MCP tool, Postman request, gRPC rpc and GraphQL field. WEB4 SDK 869/877; the 8 routes without an SDK method are the Keys private WIF routes, the messaging group invitation routes and the NFT file import/export routes, owned by those areas (their SDK branches add them). Other SDKs were not checked out in this run (reported as skipped, not as passing).
