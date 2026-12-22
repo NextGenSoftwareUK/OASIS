@@ -866,6 +866,15 @@ POST /api/social/share-holon
 GET /api/social/registered-providers
 ```
 
+`POST /api/social/register-social-provider` takes a JSON body; the access token is never read from the URL:
+
+```json
+{ "providerName": "Mastodon", "accessToken": "<token>", "settings": {} }
+```
+
+Registering the same provider again replaces the earlier registration. `GET /api/social/registered-providers` lists the
+current avatar's providers without their tokens: `accessToken` is `"********"` when a token is stored.
+
 ### **Solana API**
 
 #### **Solana Operations**

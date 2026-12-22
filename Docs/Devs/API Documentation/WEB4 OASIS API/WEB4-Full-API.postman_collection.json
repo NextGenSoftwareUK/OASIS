@@ -17622,9 +17622,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/social/register-social-provider",
+            "description": "Send providerName, accessToken and optional settings in this JSON body. Values in the query string are not read, so a request without the body is refused (HTTP 400 or 415). Registering the same provider again replaces the earlier registration.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"providerName\": \"Mastodon\",\n  \"accessToken\": \"{{socialProviderAccessToken}}\",\n  \"settings\": {}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17647,7 +17648,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/social/registered-providers"
+            "url": "{{web4BaseUrl}}/api/social/registered-providers",
+            "description": "Lists the current avatar's social providers. Access tokens are never returned: accessToken is \"********\" when a token is stored."
           }
         },
         {
