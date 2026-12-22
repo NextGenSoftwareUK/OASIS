@@ -47,6 +47,12 @@ public sealed class MapVisitStorageTests
                     var visit = await manager.VisitLocationAsync(avatar, location, "Exploration");
                     Assert.False(visit.IsError, visit.Message);
                     Assert.True(visit.Result);
+                    // Repeat visits the same day raise the count on the one row; they add no rows.
+                    for (var repeat = 0; repeat < 2; repeat++)
+                    {
+                        var again = await manager.VisitLocationAsync(avatar, location);
+                        Assert.False(again.IsError, again.Message);
+                    }
                 }
                 finally
                 {
@@ -66,11 +72,12 @@ public sealed class MapVisitStorageTests
                 Assert.Equal(location, stored.LocationId);
                 Assert.Equal(avatar, stored.AvatarId);
                 Assert.Equal("Exploration", stored.Purpose);
+                Assert.Equal(3, stored.Count);
                 Assert.NotEqual(default(DateTime), stored.VisitedAt);
 
                 var stats = await reopened.GetMapStatsAsync(avatar);
                 Assert.False(stats.IsError, stats.Message);
-                Assert.Equal(1, Assert.IsType<int>(stats.Result["totalVisits"]));
+                Assert.Equal(3, Assert.IsType<int>(stats.Result["totalVisits"]));
                 var unrelated = await ForAvatar(reader, otherAvatar, dna).GetVisitHistoryAsync(otherAvatar);
                 Assert.False(unrelated.IsError, unrelated.Message);
                 Assert.Empty(unrelated.Result);
