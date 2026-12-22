@@ -34,13 +34,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private bool OidcEnabled =>
             OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc?.Enabled == true;
 
-        private string ResolveIssuer()
+        private static OidcSettings Oidc => OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc;
+
+        /// <summary>The issuer: OASIS.Security.Oidc.Issuer only, never the request's Host (the client or a proxy sets it, through
+        /// X-Forwarded-Host too). Endpoints check <see cref="ConfigurationProblem"/> first, so it is set when used.</summary>
+        private static string Issuer => OidcIssuer.Resolve(Oidc);
+
+        /// <summary>A configuration error (500, server_error) when OIDC is enabled but cannot serve: no usable issuer, or no RSA
+        /// key that can sign now. Nothing is guessed, generated or signed with the shared secret instead. Null when ready.</summary>
+        private IActionResult ConfigurationProblem()
         {
-            var configured = OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc?.Issuer;
-            if (!string.IsNullOrWhiteSpace(configured))
-                return configured.TrimEnd('/');
-            var req = HttpContext.Request;
-            return $"{req.Scheme}://{req.Host}";
+            var problem = OidcSigningKeys.ConfigurationError(Oidc, DateTime.UtcNow);
+            return problem == null ? null : StatusCode(StatusCodes.Status500InternalServerError,
+                new { error = "server_error", error_description = "OIDC is enabled on this OASIS instance but is not configured. " + problem });
         }
 
         // ── Discovery document ────────────────────────────────────────────────
@@ -51,8 +57,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
+            if (ConfigurationProblem() is { } problem)
+                return problem;
 
-            var issuer = ResolveIssuer();
+            var issuer = Issuer;
             var doc = new
             {
                 issuer,
@@ -62,11 +70,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 jwks_uri                       = $"{issuer}/oauth/jwks",
                 response_types_supported       = new[] { "code" },
                 subject_types_supported        = new[] { "public" },
-                id_token_signing_alg_values_supported = new[] { "HS256" },
+                id_token_signing_alg_values_supported = new[] { OidcSigningKeys.Algorithm },
                 scopes_supported               = OidcScopes.Supported,
                 token_endpoint_auth_methods_supported = new[] { "client_secret_post", "client_secret_basic", "none" },
                 code_challenge_methods_supported = new[] { "S256" },
-                claims_supported               = new[] { "sub", "iss", "name", "email", "id", "did", "herzid", "herzid_clearance" },
+                claims_supported               = new[] { "sub", "iss", "aud", "azp", "exp", "iat", "auth_time", "nonce", "id", "name", "did", "email",
+                                                         "herzid", "herzid_clearance", "herzid_country", "herzid_seq" },
                 grant_types_supported          = new[] { "authorization_code", "refresh_token" },
             };
 
@@ -82,10 +91,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
 
-            // Tokens are signed with the instance's HMAC secret (OASIS.Security.SecretKey). A symmetric key can only be checked by
-            // someone who holds it, and whoever holds it can sign tokens, so it never leaves the server: the key set is empty.
-            // A client reads the avatar's claims from /oauth/userinfo with its access token.
-            return Ok(new { keys = Array.Empty<object>() });
+            if (ConfigurationProblem() is { } problem)
+                return problem;
+
+            // The public parts of the RS256 signing keys (kty, use, alg, kid, n, e): every key not yet retired, so a client can
+            // verify ID tokens, including during a rotation. Clients may cache it for an hour.
+            Response.Headers.CacheControl = "public, max-age=3600";
+            return Ok(OidcSigningKeys.KeySet(Oidc, DateTime.UtcNow));
         }
 
         // ── UserInfo ──────────────────────────────────────────────────────────
@@ -103,6 +115,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             Response.Headers.CacheControl = "no-store";
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
+
+            if (ConfigurationProblem() is { } problem)
+                return problem;
 
             var (avatar, scope, status) = await UserInfoCallerAsync();
             if (status == StatusCodes.Status503ServiceUnavailable)
@@ -141,7 +156,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             System.Security.Claims.ClaimsIdentity token;
             try
             {
-                token = await OidcAccessTokens.ValidateAsync(authorization.Substring(7).Trim(), ResolveIssuer(), OASISDNAManager.OASISDNA?.OASIS?.Security?.SecretKey);
+                token = await OidcAccessTokens.ValidateAsync(authorization.Substring(7).Trim(), Issuer, OidcSigningKeys.Published(Oidc, DateTime.UtcNow));
             }
             catch (Exception ex) when (ex is Microsoft.IdentityModel.Tokens.SecurityTokenException or ArgumentException or InvalidOperationException)
             {
@@ -267,8 +282,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
+            if (ConfigurationProblem() is { } problem)
+                return problem;
 
-            var client = OidcClientRegistry.Find(OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc, client_id);
+            var client = OidcClientRegistry.Find(Oidc, client_id);
             if (client == null)
                 return BadRequest(new { error = "unauthorized_client", error_description = "The client is not registered." });
             if (!OidcClientRegistry.IsRegisteredRedirectUri(client, redirect_uri))
@@ -331,8 +348,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
+            if (ConfigurationProblem() is { } problem)
+                return problem;
 
-            var oidc = OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc;
+            var oidc = Oidc;
 
             // Only a registered client, and only a redirect URI registered for it (exact match), is ever answered by a redirect.
             // Anything else gets an error here, so this endpoint can never send a browser to an address the caller chose.
@@ -392,6 +411,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             if (!OidcEnabled)
                 return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
+            if (ConfigurationProblem() is { } problem)
+                return problem;
 
             var security = OASISDNAManager.OASISDNA?.OASIS?.Security;
 
@@ -427,7 +448,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (session.IsError || !IsSession(session.Result))
                     return BadRequest(new { error = "invalid_grant", error_description = "A session could not be started for the avatar." });
 
-                return Ok(TokenResponse(client, session.Result, scopeText, scopeText));
+                return Ok(TokenResponse(client, session.Result, scopeText, scopeText, grant));
             }
 
             if (form.grant_type == "refresh_token")
@@ -523,25 +544,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// it is a userinfo access token bound to the same session and expiring with it. The refresh token seals the session's
         /// refresh credential with the client and <paramref name="grantedScope"/>, so only this server can read it.
         /// </summary>
-        private object TokenResponse(OidcClientSettings client, IAvatar session, string scope, string grantedScope)
+        private object TokenResponse(OidcClientSettings client, IAvatar session, string scope, string grantedScope, OidcAuthorizationGrant code = null)
         {
             var secretKey = OASISDNAManager.OASISDNA?.OASIS?.Security?.SecretKey;
+            var signer = OidcSigningKeys.Signer(Oidc, DateTime.UtcNow);
             var web4Token = new JwtSecurityTokenHandler().ReadJwtToken(session.JwtToken);
             var expires = web4Token.ValidTo;
             var accessToken = OidcScopes.Has(scope, OidcScopes.FullAccess)
                 ? session.JwtToken
-                : OidcAccessTokens.Issue(ResolveIssuer(), session.Id, client.ClientId, scope,
+                : OidcAccessTokens.Issue(Issuer, session.Id, client.ClientId, scope,
                     web4Token.Claims.FirstOrDefault(c => c.Type == AvatarSessionIdentity.SessionClaim)?.Value,
                     web4Token.Claims.FirstOrDefault(c => c.Type == AvatarSessionIdentity.ProviderClaim)?.Value,
-                    expires, secretKey);
-            return new
+                    expires, signer);
+            var response = new Dictionary<string, object>
             {
-                access_token  = accessToken,
-                token_type    = "Bearer",
-                expires_in    = Math.Max(0, (int)(expires - DateTime.UtcNow).TotalSeconds),
-                refresh_token = OidcRefreshTokens.Protect(new OidcRefreshGrant(client.ClientId, grantedScope, session.RefreshToken), secretKey),
-                scope,
+                ["access_token"]  = accessToken,
+                ["token_type"]    = "Bearer",
+                ["expires_in"]    = Math.Max(0, (int)(expires - DateTime.UtcNow).TotalSeconds),
+                ["refresh_token"] = OidcRefreshTokens.Protect(new OidcRefreshGrant(client.ClientId, grantedScope, session.RefreshToken), secretKey),
+                ["scope"]         = scope,
             };
+            // An ID token for a code granted openid (OpenID Connect Core 3.1.3.3); the refresh grant returns none.
+            if (code != null && OidcScopes.Has(scope, OidcScopes.OpenId))
+                response["id_token"] = OidcIdTokens.Issue(Issuer, session.Id, client.ClientId, code.AuthTimeUtc, code.Nonce, expires, signer);
+            return response;
         }
     }
 

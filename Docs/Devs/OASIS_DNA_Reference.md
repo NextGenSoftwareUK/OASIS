@@ -630,10 +630,15 @@ The OAuth 2.0 / OpenID Connect endpoints of WEB4 (`/.well-known/openid-configura
 | Key | Meaning |
 |---|---|
 | `Enabled` | `false` by default. When off, every OAuth endpoint answers 404. |
-| `Issuer` | The public URL of this instance. Access tokens carry it as issuer and audience (`"OASIS"` when empty), and WEB4 checks every bearer token against it, so changing it ends the access tokens already issued. |
+| `Issuer` | The public URL of this instance, for example `https://api.web4.oasisomniverse.one`. Required when `Enabled` is true: an absolute https URL (http only on localhost) with no query or fragment, never taken from the request's `Host` or `X-Forwarded-Host`; until it is set every OAuth endpoint answers 500 with `server_error`. It is the `iss` of ID tokens and the userinfo access tokens. WEB4 session tokens carry it as issuer and audience (`"OASIS"` when empty), and WEB4 checks every bearer token against it, so changing it ends the access tokens already issued. |
 | `ProviderName` | Display name for the discovery document (default `"OASIS"`). |
 | `AuthorizationCodeLifetimeSeconds` | How long a code from `/oauth/authorize` stays valid (default 60). A code works once, for the client and redirect URI it was issued to. |
 | `HubOrigins` | The origins of the OASIS sign-in hub page(s) (default `[]`: no browser origin can read `/oauth/authorize`). Only these origins get CORS headers on `/oauth/authorize`, with `GET` and the `Authorization` and `Accept` headers and no credentials mode. The policy is chosen by the routed endpoint, so it also covers `/oauth/authorize/` and any letter case. JSON mode (`{ "redirect_url": ... }` with the code and state instead of a 302) answers only a request whose `Origin` is exactly one of these origins and whose `Accept` header, parsed, prefers `application/json`; every other request gets the 302, so existing integrations are unchanged. A client application's own origin never gets CORS headers here. Exact origins only: `https://host[:port]` (or http on localhost), no path or trailing slash; WEB4 logs an unusable entry at startup and ignores it. A configured list replaces the default. Leave it empty until the hub is live, then set the hub's origin in that deployment's DNA. Use a dedicated origin for the hub, for example a sign-in subdomain with a strict Content-Security-Policy and no third-party scripts: every script running on a hub origin can read authorisation codes. |
+| `SigningKeys` | The RSA keys that sign ID tokens and the userinfo access tokens (RS256; default `[]`). Required when `Enabled` is true: until a key can sign, every OAuth endpoint answers 500 with `server_error` and says why (nothing is generated, and the shared secret is never used instead). A configured list replaces the default. The newest key whose `NotBefore` has passed signs; every key not past `RetireAfter` is published at `/oauth/jwks` (public parts only) and accepted, so keys rotate without a gap. Make a key with `Scripts/Oidc/new_oidc_signing_key.py` and set its PEM with `Scripts/Security/rotate_dna_secret.py --value-file`; never commit one. |
+| `SigningKeys[].Kid` | The key id in the token header and the key set. Unique. |
+| `SigningKeys[].PrivateKeyPem` | The RSA private key in PEM form (PKCS#8 or PKCS#1), 2048 bits or more (3072 recommended). Secret: kept only in the live DNA (`OASIS_DNA_JSON` on Railway). |
+| `SigningKeys[].NotBefore` | UTC time from which the key may sign (empty: at once). Publish a new key a day or more before it signs, so clients that cache the key set have it. |
+| `SigningKeys[].RetireAfter` | UTC time after which the key is neither published nor accepted (empty: never). Set it past the lifetime of the tokens the key signed, then remove the entry. |
 | `Clients` | The applications allowed to use OAuth sign-in (default none: every request is refused until one is listed). WEB4 logs at startup when the list is empty or an entry is unusable. |
 | `Clients[].ClientId` | The `client_id` the application sends, compared exactly. Must be unique. |
 | `Clients[].Name` | Display name for administrators. |
@@ -642,7 +647,8 @@ The OAuth 2.0 / OpenID Connect endpoints of WEB4 (`/.well-known/openid-configura
 | `Clients[].RedirectUris` | The callback URLs of the application, compared character for character (scheme, host, port, path and query). Each is absolute, has no fragment and uses https; http only on localhost, and a native app may use a reverse-domain scheme such as `com.example.app:/callback`. Any other URI is never redirected to. |
 
 The access token from `/oauth/token` lasts `JwtTokenExpirationMinutes` and ends with the WEB4 session it belongs to. It is the
-avatar's WEB4 session token only for a grant that includes `oasis_api`; otherwise only `/oauth/userinfo` accepts it.
+avatar's WEB4 session token only for a grant that includes `oasis_api`; otherwise it is an RS256 token that only
+`/oauth/userinfo` accepts. A code granted `openid` also returns an RS256 `id_token` that clients verify with `/oauth/jwks`.
 
 ### `OASIS.Messaging`
 
@@ -666,7 +672,7 @@ id is not counted.
 
 <!-- dna-key-index:begin (generated by Scripts/check_dna_key_sync.py --write-doc; do not edit by hand) -->
 
-1160 keys. Type `section` is an object holding the keys below it.
+1161 keys. Type `section` is an object holding the keys below it.
 
 | Key | Type | Default |
 |---|---|---|
@@ -761,6 +767,7 @@ id is not counted.
 | `OASIS.Security.Oidc.AuthorizationCodeLifetimeSeconds` | number | `60` |
 | `OASIS.Security.Oidc.HubOrigins` | list | `[]` |
 | `OASIS.Security.Oidc.Clients` | list | `[]` |
+| `OASIS.Security.Oidc.SigningKeys` | list | `[]` |
 | `OASIS.Security.HerzId` | section |  |
 | `OASIS.Security.HerzId.Enabled` | bool | `false` |
 | `OASIS.Security.HerzId.QeaPrivateSeed` | string | (secret: set per environment) |

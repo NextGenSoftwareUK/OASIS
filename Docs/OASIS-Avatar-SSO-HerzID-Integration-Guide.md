@@ -154,8 +154,14 @@ A confidential client authenticates with `client_secret` (form field or HTTP Bas
 Either way it lasts `JwtTokenExpirationMinutes` and ends when the OASIS session it belongs to ends. The refresh token is sealed
 by OASIS for your client: only your client can use it at `/oauth/token`, it keeps the granted scope (a refresh may send `scope`
 to ask for fewer of the granted scopes, never more), and it is not a WEB4 refresh token (`/api/avatar/refresh` does not accept
-it). No `id_token` is issued yet. Call `GET /oauth/userinfo` with the access token for the claims of the granted scopes (it needs
-`openid`):
+it).
+
+When `openid` was granted, the code exchange also returns an `id_token` (the refresh grant does not). It is a JWT signed `RS256`
+with the `kid` of a key published at `GET /oauth/jwks`; it names the avatar (`sub`), your client (`aud` and `azp`), the issuer
+(`iss`), `iat`, `exp`, `auth_time` (when the avatar approved the sign-in) and the `nonce` you sent to authorize. Verify it with
+the key set: accept only `RS256`, take the key by `kid`, and check `iss` against the discovery issuer, `aud` against your client
+id, `exp` and your nonce. During a key rotation the key set holds the old and the new key, so refetch it when you meet an
+unknown `kid`. Call `GET /oauth/userinfo` with the access token for the claims of the granted scopes (it needs `openid`):
 
 ```json
 {
@@ -169,7 +175,7 @@ it). No `id_token` is issued yet. Call `GET /oauth/userinfo` with the access tok
 
 `herzid` and `herzid_clearance` are absent for users who haven't registered a HerzID — handle their absence gracefully.
 
-> **Discovery document:** `GET /.well-known/openid-configuration` lists the endpoints. OIDC libraries that need an OASIS sign-in page or an `id_token` (NextAuth, Passport.js and similar) do not work with OASIS yet; use the calls above.
+> **Discovery document:** `GET /.well-known/openid-configuration` lists the issuer, the endpoints, the key set and `RS256`. OIDC libraries that need an OASIS sign-in page (NextAuth, Passport.js and similar) do not work with OASIS until the sign-in hub is live; use the calls above.
 
 ---
 
@@ -218,7 +224,7 @@ Content-Type: application/json
 ### 3.2 OAuth code flow (Login with OASIS)
 
 OASIS implements the OAuth 2.0 authorization-code flow with PKCE (RFC 6749, RFC 7636) for registered clients, plus the OIDC
-discovery and userinfo endpoints. It does not yet issue an `id_token` or host a sign-in page, so follow section 2, Option B.
+discovery, key set, ID token and userinfo endpoints. It does not host a sign-in page yet, so follow section 2, Option B.
 
 **Discovery endpoint:** `GET /.well-known/openid-configuration`
 
@@ -236,14 +242,14 @@ A client is granted only the requested scopes in its `AllowedScopes`.
 
 **Token endpoint:** `POST /oauth/token`  
 **UserInfo endpoint:** `GET /oauth/userinfo`  
-**Key set:** `GET /oauth/jwks` returns an empty key set. Tokens are signed with a secret that never leaves the server, so a
-client does not verify them itself; it calls userinfo.
+**Key set:** `GET /oauth/jwks` returns the public RSA keys (`kty`, `use`, `alg`, `kid`, `n`, `e`) that sign ID tokens and the
+userinfo access tokens. It may be cached for an hour (`Cache-Control: public, max-age=3600`).
 
 **Example — exchanging the code and reading the user (Node.js):**
 
 ```js
 // OASIS redirected to https://yourapp.com/auth/callback?code=...&state=... (check the state first).
-const tokenResponse = await fetch('https://api.oasisomniverse.one/oauth/token', {
+const tokenResponse = await fetch('https://api.web4.oasisomniverse.one/oauth/token', {
   method: 'POST',
   headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   body: new URLSearchParams({
@@ -255,8 +261,9 @@ const tokenResponse = await fetch('https://api.oasisomniverse.one/oauth/token', 
     code_verifier,
   }),
 });
-const { access_token, refresh_token, expires_in } = await tokenResponse.json();
-const user = await (await fetch('https://api.oasisomniverse.one/oauth/userinfo', {
+const { access_token, refresh_token, expires_in, id_token } = await tokenResponse.json();
+// Verify id_token with the keys from /oauth/jwks (RS256 only; iss, aud = your client id, exp, nonce) before trusting it.
+const user = await (await fetch('https://api.web4.oasisomniverse.one/oauth/userinfo', {
   headers: { Authorization: `Bearer ${access_token}` },
 })).json();
 ```
@@ -677,9 +684,13 @@ Set via environment variable: `OASIS_SECURITY_SECRETKEY=...`
     "Security": {
       "Oidc": {
         "Enabled": true,
-        "Issuer": "https://api.oasisomniverse.one",
+        "Issuer": "https://api.web4.oasisomniverse.one",
         "ProviderName": "OASIS",
         "AuthorizationCodeLifetimeSeconds": 60,
+        "HubOrigins": [],
+        "SigningKeys": [
+          { "Kid": "oasis-20261221-abc123def456", "PrivateKeyPem": "<PKCS#8 PEM, kept only in the live DNA>", "NotBefore": "2026-12-21T00:00:00Z", "RetireAfter": null }
+        ],
         "Clients": [
           {
             "ClientId": "your-app",
@@ -699,6 +710,18 @@ Each application is one entry in `Clients`; ask the operator to register yours. 
 never the secret itself. A client with no `ClientSecretSha256` is a public client. Every client must use PKCE (S256).
 `AllowedScopes` lists the scopes the client may be granted (default `openid`, `profile`, `email`); add `herzid` for the HerzID
 claims, and `oasis_api` only for a first-party application that needs the avatar's full WEB4 session token.
+
+With `Enabled` true, two settings are required, and every OAuth endpoint answers `500` with `server_error` and a description of
+what is missing until both are set:
+
+- `Issuer`: the instance's public URL (https; http only on localhost), with no query or fragment. It is never taken from the
+  request's `Host` or `X-Forwarded-Host`.
+- `SigningKeys`: at least one RSA key (2048 bits or more, 3072 recommended) that can sign now. Make one with
+  `python Scripts/Oidc/new_oidc_signing_key.py --out <a file outside any repository>`, which prints the entry to add, then put the
+  PEM into the live DNA with `python Scripts/Security/rotate_dna_secret.py --path "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem"
+  --value-file <that file> --env <env>`. Never commit a key or paste it into chat. The newest key whose `NotBefore` has passed
+  signs; every key not past `RetireAfter` is published, so to rotate add the new key with a `NotBefore` a day or more ahead, wait
+  for it to sign, then set the old key's `RetireAfter` past the lifetime of the tokens it signed and remove it after that.
 
 ### Add HerzID
 
@@ -787,6 +810,7 @@ Always check `isSuccess` before reading `result`. `message` is safe to display t
 
 | Date | What changed |
 |------|-------------|
+| 2026-12-21 | RS256 signing keys (`SigningKeys`), `id_token` on the code exchange, public keys at `/oauth/jwks`, the issuer only from configuration |
 | 2026-12-21 | `GET /oauth/authorize/client`: what the sign-in hub shows before the avatar approves |
 | 2026-12-21 | Scopes per client (`AllowedScopes`, `oasis_api` for the full WEB4 token), PKCE for every client, client refresh tokens bound to the client and scope |
 | 2026-10-17 | This guide published |

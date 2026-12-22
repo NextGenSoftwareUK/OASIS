@@ -86,12 +86,10 @@ public sealed class OidcProtocolTests
 
     // ── with the full-access scope the access token is a WEB4 session token ──
 
-    [Theory]
-    [InlineData(OidcTestHost.Issuer)]
-    [InlineData("")]
-    public async Task The_full_access_token_from_a_code_is_accepted_by_WEB4_and_bound_to_the_new_session(string issuer)
+    [Fact]
+    public async Task The_full_access_token_from_a_code_is_accepted_by_WEB4_and_bound_to_the_new_session()
     {
-        using var host = new OidcTestHost(oidc => { oidc.Issuer = issuer; AllowFullAccess(oidc); }, HyperDriveModes.V2);
+        using var host = new OidcTestHost(AllowFullAccess, HyperDriveModes.V2);
 
         var access = OidcTestHost.Prop(await host.Controller().Token(CodeForm(SignIn(host, "openid oasis_api"))), "access_token");
 

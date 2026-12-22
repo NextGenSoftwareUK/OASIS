@@ -207,7 +207,8 @@ OIDC_REQUESTS = {
         "description": (
             "Form-encoded. Exchanges a code (with its PKCE verifier) or a refresh_token (grant_type=refresh_token, optional scope to "
             "narrow it). The access token is the avatar's WEB4 session token only when the client was granted oasis_api; otherwise "
-            "only /oauth/userinfo accepts it. The refresh token works only for the client it was issued to."),
+            "only /oauth/userinfo accepts it. With openid the code exchange also returns an RS256 id_token; verify it with the keys "
+            "from /oauth/jwks. The refresh token works only for the client it was issued to."),
     },
     ("GET", "/oauth/userinfo"): {
         "bearer": "{{oidcAccessToken}}",

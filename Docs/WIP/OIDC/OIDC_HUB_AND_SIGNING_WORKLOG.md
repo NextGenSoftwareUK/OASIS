@@ -10,10 +10,16 @@ WEB4 npm SDK and docs-site worktrees). Built by the OIDC builder (Claude). Local
 | 1 | Hub-only CORS chosen by endpoint, JSON mode only for the hub, DNA list handling, `HubOrigins` empty by default, docs | done |
 | 2 | Scopes per client, tokens marked with their client, first-party tokens only at authorize, refresh bound to client and scope, S256 PKCE for every client | done |
 | 3 | `GET /oauth/authorize/client` (what the hub shows before the avatar approves) | done |
-| 4 | RS256 signing keys, ID token, JWKS, discovery | open |
+| 4 | RS256 signing keys, ID token, JWKS, discovery, issuer only from configuration | done |
 | 5 | API surfaces: SDK, Postman, MCP list, docs site, harness and end-to-end test | in progress |
 
-Done: 3/5.
+Done: 4/5.
+
+## Open items
+
+- Piece 5: the SDK note for `id_token` and its full test run, the docs-site OIDC page for the key set and ID token.
+- Deployment settings for each environment with OIDC on: ACTIONS-FOR-DAVID `OIDC-SIGNING-KEYS-2026-12-21`.
+- Not OIDC: `AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, ...)` fails on the base too; handed to the coordinator.
 
 ## Entries
 
@@ -113,3 +119,52 @@ the coordinator for the owner of those checks.
 
 Green (OIDC filter): 197/197 passed. The WEB6 guard test run is recorded in the piece 4 entry.
 
+### 2026-12-21 - Piece 4: RS256 signing keys, ID tokens, the key set, the issuer only from configuration
+
+What changed:
+
+- `OASIS.Security.Oidc.SigningKeys` (`Kid`, `PrivateKeyPem`, `NotBefore`, `RetireAfter`; default `[]`, replaced not
+  appended) in the C# class and all 24 DNA copies (22 here, 2 STAR ODK templates on its `work/oidc-hub-signing`), with
+  DNA reference rows and the regenerated key index. DNA key sync: 24/24.
+- The userinfo access token (type `at+jwt`) and the new ID token are RS256 with the `kid` of the newest key that may
+  sign. `/oauth/jwks` publishes every key not yet retired, public parts only (`kty`, `use`, `alg`, `kid`, `n`, `e`),
+  with `Cache-Control: public, max-age=3600`. Userinfo accepts only RS256 tokens of type `at+jwt` whose `kid` names a
+  published key (RS256 pinned, no key search); `alg` none, HMAC with any key (the public key or the shared secret
+  included), unknown kids and retired keys are refused.
+- A code granted `openid` returns an `id_token` (`iss`, `sub`, `aud` and `azp`, `iat`, `exp`, `auth_time`, `nonce`);
+  the refresh grant returns none. Discovery names RS256 and the claims.
+- The issuer is `OASIS.Security.Oidc.Issuer` only (https, or http on a loopback host; no query or fragment), never the
+  request's `Host` or `X-Forwarded-Host`. With OIDC enabled and no issuer, or no key that can sign, every OAuth endpoint
+  answers 500 `server_error` naming the missing setting. Nothing is generated and the shared secret is never used
+  instead. Keys under 2048 bits and PEMs without a private key are refused.
+- `Scripts/Oidc/new_oidc_signing_key.py`: an RSA key (3072 bits by default) written to a new file outside every git
+  repository with owner-only permissions; it prints only the kid (`oasis-YYYYMMDD-<thumbprint>`) and the DNA entry with
+  `"PrivateKeyPem": "pending"`. Tests 5/5 (keys made in memory and in a temporary folder).
+- `Scripts/Security/rotate_dna_secret.py`: list paths (`SigningKeys[0].PrivateKeyPem`) and `--value-file` for a
+  multi-line value. Tests: 20 of 23 pass on the previous script (2 failures, 1 error), 23/23 after.
+- Integration test (`ONODE/...WebAPI.IntegrationTests/Oidc/OidcEndToEndFlowTests.cs`): discovery, authorize with the
+  avatar's own session, the code exchange, the ID token verified with the key set only, userinfo and refresh, over HTTP
+  on a TestServer with the bearer middleware and a HyperDrive V2 local file store; the key is made in memory.
+- Test harness (`ONODE/...WebAPI.TestHarness`): section 13 checks discovery and the key set, and with `OIDC_CLIENT_ID`
+  and `OIDC_REDIRECT_URI` runs the whole flow and verifies the ID token by hand. A 404 is a warning, or a failure with
+  `OIDC_REQUIRED=true`.
+- ACTIONS-FOR-DAVID entry `OIDC-SIGNING-KEYS-2026-12-21`: the settings each deployment with OIDC on needs.
+- Docs: SSO guide (ID token, key set, required settings, rotation), HerzID integration, DNA reference, WEB4 OIDC API
+  page, Postman description; docs site `reference/oidc` page (OASISDocsWebsite `work/oidc-hub-signing`).
+
+Tests against the previous code (piece 3 with the new settings class and the test hosts' key, and the new
+`OidcSigningKeyTests` without the 5 tests that call the new key and issuer classes directly): 214 tests, 201 passed, 13
+failed, all in `OidcSigningKeyTests`. The 5 of its 18 that already pass are refusals the old userinfo check made too
+(unsigned, HS256, unknown key), the refresh grant without an ID token, and the trailing slash on the issuer. The
+issuer test (`With_no_issuer_configured_discovery_never_names_the_host_the_request_claims`) fails on the previous code,
+which named `other.example`.
+
+WEB6 sign-in route guard (`McpSignInTests`, piece 3): 20/20.
+
+After the change: OIDC unit tests 229/229. Integration (`FullyQualifiedName~Oidc`) 1/1: the first run stopped at authorize
+because the test host had no CORS step for the hub policy that authorize names (piece 1); the host now runs routing, CORS
+and the bearer check in the production order and the test checks that the hub origin may read the authorize answer. The
+integration and harness projects build in Release. Full ONODE WebAPI unit test project: 2115 tests, 1949 passed, 165
+skipped, 1 failed: `AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, "Wizard", Wizard)`, the
+same failure as on the base (piece 3 entry), handed to the coordinator. Script tests: `test_rotate_dna_secret` 23/23,
+`test_new_oidc_signing_key` 5/5. DNA key sync 24/24; Postman regenerated (878 requests).

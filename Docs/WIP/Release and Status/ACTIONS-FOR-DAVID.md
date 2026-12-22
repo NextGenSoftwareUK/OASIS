@@ -29,6 +29,25 @@ Identify an existing approved nonproduction SQL Server database on which the Tra
 
 **Closed, 20 December 2026, Mike (GPT).** The Atlas-compatible WEB6 namespace repair is deployed; one hosted publication and independent active-version readback passed with all prior model entries and pricing preserved. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FUNCTIONAL_BREADTH_2026-12-20.md).
 
+## OIDC-SIGNING-KEYS-2026-12-21 - OIDC settings to set before OIDC is switched on in a deployment (OIDC builder (Claude))
+Status: waiting on David, 21 December 2026. Only needed where `OASIS.Security.Oidc.Enabled` is true (false by default). Never put a key in chat or in a file inside a repository.
+
+Context: with branch `work/oidc-hub-signing` (OASIS repo; local, not merged yet), WEB4's OAuth endpoints sign ID tokens and client access tokens with an RSA key from the DNA (RS256, published at `/oauth/jwks`) and take the issuer only from the DNA. If OIDC is enabled and either setting is missing, every OAuth endpoint answers a configuration error instead of guessing. Every client must also send PKCE (S256), and each client gets only the scopes listed for it. Full guide: `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` (section 10) and `Docs/Devs/OASIS_DNA_Reference.md` (`OASIS.Security.Oidc`).
+
+Steps, for each deployment that has OIDC on (Railway `OASIS_DNA_JSON`):
+
+1. `OASIS.Security.Oidc.Issuer`: set it to the public WEB4 URL clients call, for example `https://api.web4.oasisomniverse.one` in production (no trailing slash). Not a secret.
+2. Create a signing key on your PC, outside every repository: `python Scripts/Oidc/new_oidc_signing_key.py --out C:/Users/<you>/oidc-keys/oasis-prod.pem`. It prints the kid and the DNA entry (with `"PrivateKeyPem": "pending"`); the key is never printed.
+3. Add that entry to `OASIS.Security.Oidc.SigningKeys` in the deployment's `OASIS_DNA_JSON`.
+4. Set the key: `python Scripts/Security/rotate_dna_secret.py --path "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem" --value-file C:/Users/<you>/oidc-keys/oasis-prod.pem --env prod --dry-run`, then the same without `--dry-run`. Then delete the PEM file, or keep it in your password manager.
+5. `OASIS.Security.Oidc.HubOrigins`: `[]` until the sign-in hub is live (the old template value `["https://oasisomniverse.one"]` should not stay in a live DNA), then the hub's own origin only.
+6. `OASIS.Security.Oidc.Clients[].AllowedScopes`: default `["openid", "profile", "email"]`. For the HERZ app's client: add `"herzid"` for the HerzID claims, and `"oasis_api"` only if the app calls other WEB4 endpoints with the token (with it the client gets the avatar's full WEB4 session token).
+7. Tell the owners of existing clients (the HERZ app) before deploying: every client now sends `code_challenge` with `code_challenge_method=S256` and the `code_verifier` at `/oauth/token`, and the access token works only at `/oauth/userinfo` unless the client has `oasis_api`.
+
+Rotation later: create a new key with `--not-before` a few days ahead, add it as a second entry (it is published before it signs), and set `RetireAfter` on the old key to a time after its last token has expired.
+
+If OIDC is not enabled in any deployment, nothing is needed now. The new keys (`SigningKeys`, `Clients[].AllowedScopes`) have empty or safe defaults.
+
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
 

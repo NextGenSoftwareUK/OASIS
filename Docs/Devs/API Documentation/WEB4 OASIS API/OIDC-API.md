@@ -1,15 +1,17 @@
 # OIDC API
 
 "Login with OASIS": the WEB4 OAuth 2.0 authorization-code flow with PKCE (RFC 6749, RFC 7636) and the OpenID Connect
-discovery and userinfo endpoints. Every endpoint answers `404` until `OASIS.Security.Oidc.Enabled` is true and the
-client is registered in `OASIS.Security.Oidc.Clients`. The full guide, with the operator settings, is
+discovery, key set, ID token and userinfo endpoints. Every endpoint answers `404` until `OASIS.Security.Oidc.Enabled` is
+true and the client is registered in `OASIS.Security.Oidc.Clients`. When enabled without `Issuer` or without an RSA key in
+`SigningKeys` that can sign, every endpoint answers `500` with `{ "error": "server_error", "error_description": ... }`
+naming the missing setting; the issuer is never taken from the request. The full guide, with the operator settings, is
 [OASIS Avatar SSO & HerzID](../../../OASIS-Avatar-SSO-HerzID-Integration-Guide.md); the settings are in the
 [DNA reference](../../OASIS_DNA_Reference.md) under `OASIS.Security.Oidc`.
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /.well-known/openid-configuration` | Discovery document: issuer, endpoints, scopes, `S256`. |
-| `GET /oauth/jwks` | The key set. |
+| `GET /.well-known/openid-configuration` | Discovery document: issuer, endpoints, `jwks_uri`, scopes, `RS256`, `S256`. |
+| `GET /oauth/jwks` | The public RSA keys (`kty`, `use`, `alg`, `kid`, `n`, `e`) that sign ID tokens. `Cache-Control: public, max-age=3600`. |
 | `GET /oauth/authorize` | Issues a single-use code for a registered client and redirect URI. Needs the avatar's own WEB4 session token. |
 | `GET /oauth/authorize/client` | What the sign-in hub shows before the avatar approves. Same checks as authorize; issues no code. |
 | `POST /oauth/token` | Exchanges a code (with its PKCE verifier) or a refresh token for tokens. Form-encoded. |
@@ -46,11 +48,13 @@ checks as authorize, and no code is issued. Answer (`Cache-Control: no-store`, `
 Form fields: `grant_type` (`authorization_code` or `refresh_token`), `code`, `redirect_uri`, `code_verifier`,
 `refresh_token`, `scope` (refresh only: fewer of the granted scopes), `client_id`, and `client_secret` for a confidential
 client (or HTTP Basic). Answer (`Cache-Control: no-store`): `access_token`, `token_type`, `expires_in`, `scope`,
-`refresh_token`. Errors: `401` `invalid_client`; `400` `invalid_grant`, `invalid_request`, `invalid_scope`,
+`refresh_token`, and for a code granted `openid` an `id_token`: RS256 with the `kid` of a key in `/oauth/jwks`, carrying
+`iss`, `sub`, `aud` and `azp` (the client), `iat`, `exp`, `auth_time` and the `nonce` sent to authorize. Verify it with the
+key set (RS256 only; check `iss`, `aud`, `exp`, `nonce`). Errors: `401` `invalid_client`; `400` `invalid_grant`, `invalid_request`, `invalid_scope`,
 `unsupported_grant_type`.
 
 The access token is the avatar's WEB4 session token only when the client was granted `oasis_api`; otherwise only
-`/oauth/userinfo` accepts it. Either way it names the client (`azp`) and scope and ends with the WEB4 session. The refresh
+`/oauth/userinfo` accepts it (an RS256 token of type `at+jwt`). Either way it names the client (`azp`) and scope and ends with the WEB4 session. The refresh
 token works only for the client it was issued to and is not a WEB4 refresh token.
 
 ## GET /oauth/userinfo
