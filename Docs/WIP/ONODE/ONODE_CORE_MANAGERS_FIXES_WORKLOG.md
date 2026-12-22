@@ -111,3 +111,30 @@ Items done: 7/7
 - `ONETAPIGateway.CallUnifiedAPIAsync` returns `LOCAL_MODE_ONLY` on a shared host before any outbound call. No API
   surface calls it.
 - Tests: `InteropAndGatewayServerModeTests` (ONODE Core unit tests).
+
+## 2026-12-22
+
+### Verification
+
+- Green at the branch head: ONODE Core unit tests 556/556 passed; ONODE WebAPI unit tests for ONET, seeds, API surface,
+  GraphQL and gRPC 42/42 passed. ONODE Core, ONODE WebAPI and STAR WebAPI build with no errors.
+- Red on the base code (the same tests against the production code before these changes): every new test that checks a
+  refused or bounded case failed there, across all seven items. A few tests also pass on the base code because they check
+  the allowed path (a Wizard, the owner, local mode) or guard records the base code never wrote; they stay as regression
+  guards.
+- Clean-up: the bin, obj and TestResults output of these builds was removed from the worktree, along with the scratch
+  files.
+
+### Open items (owned elsewhere or waiting on a decision)
+
+- Mission rule: a mission with no linked quests cannot be completed (ACTIONS-FOR-DAVID
+  `MISSION-COMPLETION-RULE-2026-12-21`). Quest completion itself is still recorded on the caller's word.
+- The typed COSMIC getters return null for plain holons (see item 3); this needs a design choice.
+- STAR WebAPI: the COSMIC controller sets the shared logged-in avatar per request, the STAR GraphQL COSMIC mutations
+  take the avatar id as an argument, and the games CRUD routes still use the shared manager. These belong to the STAR
+  WebAPI work.
+- WEB6: the WEB5 game and mission MCP tools and the WEB4 seeds MCP tools build their managers from the avatar id
+  argument. These belong to the WEB6 work.
+- The STAR games session routes compile but have no unit test yet.
+- A peer proof of key possession at connect would need a wire-protocol change on both sides; frames stay signed and
+  encrypted per node key.
