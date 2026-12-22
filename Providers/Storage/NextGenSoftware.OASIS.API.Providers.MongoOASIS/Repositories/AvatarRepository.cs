@@ -421,8 +421,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         public OASISResult<AvatarDetail> Update(AvatarDetail avatar)
             => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
 
-        public Task<OASISResult<bool>> DeleteAsync(Guid id, bool softDelete = true) => DeleteGraphAsync(id, softDelete, false);
-        public Task<OASISResult<bool>> DeleteDetailAsync(Guid id, bool softDelete = true) => DeleteGraphAsync(id, softDelete, true);
+        public Task<OASISResult<bool>> DeleteAsync(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.RunAsync(() => DeleteGraphAsync(id, softDelete, false));
+        public Task<OASISResult<bool>> DeleteDetailAsync(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.RunAsync(() => DeleteGraphAsync(id, softDelete, true));
 
         private async Task<OASISResult<bool>> DeleteGraphAsync(Guid id, bool softDelete, bool detailOnly)
         {
@@ -516,8 +516,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             return result;
         }
 
-        public OASISResult<bool> Delete(Guid id, bool softDelete = true) => DeleteGraph(id, softDelete, false);
-        public OASISResult<bool> DeleteDetail(Guid id, bool softDelete = true) => DeleteGraph(id, softDelete, true);
+        public OASISResult<bool> Delete(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.Run(() => DeleteGraph(id, softDelete, false));
+        public OASISResult<bool> DeleteDetail(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.Run(() => DeleteGraph(id, softDelete, true));
 
         private OASISResult<bool> DeleteGraph(Guid id, bool softDelete, bool detailOnly)
         {

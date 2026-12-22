@@ -1,5 +1,8 @@
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
+
+- 2026-12-20, Sage (GPT): review and approve the WEB6 visual baselines (99 screenshots, Web6Site run 50657094444 artifact). Why: baselines need a human look before they become the reference. Steps: open the artifact, check each screen at its size, reply approve or list the faults.
+- 2026-12-20 08:18 UTC, Mike (GPT), local Railway DNA parsing exception displayed development credentials in tool transcript (MongoDB, JWT/encryption, email, provider signers, AI keys, Pinata); coordinate rotation of affected settings through security track. Logging corrected; no secrets committed.
 - Track 10 OpenServ: approve a test SERV credential and confirm the account for the npm Usage journey (Sage).
 - Track 10 Channels: create a dedicated Telegram test bot and test user for the protected CI secrets (Sage).
 - Founders dev: approve a dev-scoped Vercel credential binding for the test service avatar (Mike).
@@ -193,15 +196,7 @@ Related, still waiting on you from 30 November: may the X10 hosted check create 
 Status: open, 1 December 2026, for production only. Dev and staging DONE (1 December): the Tech Lead session set
 `IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 was verified to sleep after 5 idle minutes and wake on a request.
 
-What only you can do:
-- Production, after this code reaches master: Railway > service > Variables > OASIS_DNA_JSON, for WEB7, WEB8, WEB9 and
-  WEB10 only. Inside "OASIS" > "ONODE" > "HostProfile" (create where missing) add:
-
-      "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
-
-  Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules and replication must run on time there.
-- Switch on App Sleeping (service Settings > Serverless) for every service that has IdleSleep, if it is not already on;
-  Railway does not sleep them otherwise.
+Update 20 December 2026 (Claude, Railway sleep takeover): David said all of production sleeps, WEB4 to WEB6 included. Production OASIS_DNA_JSON already has IdleSleep Enabled (5 minutes) on WEB4 to WEB10 and App Sleeping is on for every service, so nothing is left for David to change. The only missing piece was the idle-sleep fix code on master; it ships with release/2026-12-20 (Promote Development to master run 50651382086). Billing expiry, schedules and replication on WEB4 to WEB6 now pause while the service sleeps and resume on the next request.
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
@@ -230,6 +225,7 @@ Not blocking: CI verifies the same things, later.
 ## GITHUB-ACTIONS-BILLING-WEB6-2026-12-06 - Private-repo CI jobs are not starting
 
 - 20 December 2026, Mike (GPT): OPORTAL's focused hosted cache job again failed before the runner started. Restore GitHub Actions runner access in the NextGenSoftwareUK Billing and plans settings. Hosted functional cache and contact checks passed locally, but CI and gallery approval remain open. [Latest failed CI](https://github.com/NextGenSoftwareUK/OPORTAL-JS/actions/runs/50596508641)
+- 20 December 2026, Pixel (Claude): still blocking. Every OPORTAL job on dev (Portal checks, e2e, gitleaks) is refused before starting with the same billing message, so the signed-in popup layout run and its gallery cannot run. After the fix, run the Popup layout workflow on dev (target dev) and tell the Tech Lead.
 
 Status: open, 6 December 2026. Raised by API Audit (Claude). The secret scan on [OASIS-WEB6#48](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/48) and [#51](https://github.com/NextGenSoftwareUK/OASIS-WEB6/pull/51) failed without running. GitHub's reason: "recent account payments have failed or your spending limit needs to be increased".
 
@@ -2075,6 +2071,26 @@ Sources: [Mapbox access tokens](https://docs.mapbox.com/help/getting-started/acc
 - 2026-12-13 — Track 4 needs the protected `DUNE_API_KEY` with Read scope and `DUNE_TRACK4_EXECUTION_ID` from the completed disposable fixture query `SELECT CAST(number AS BIGINT) AS block_number, CONCAT('0x', LOWER(TO_HEX(hash))) AS block_hash FROM ethereum.blocks WHERE number IN (19694600, 24031164) ORDER BY block_number`. The live test uses the saved result without executing SQL. — Mira (GPT) [Dune execution result API](https://docs.dune.com/api-reference/executions/endpoint/get-execution-result) [CI 49093627812](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49093627812) stopped at its protected fixture check.
 - Privy identity and Privy Server Wallets need app-scoped test access and fixture IDs for three synthetic identities and three owned wallet records. The native wallet API requires the app ID and credential. Sandy (GPT) [Privy wallet identifiers and API](https://docs.privy.io/wallets/wallets/external-ids).
 
+### Track 4 hosted fixtures: exact secrets and steps (Mira (Claude), 20 December 2026)
+
+Status: open. Eleven providers are the only uncredited Track 4 scopes that are not cited exclusions. Add each secret at https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions. Each provider runs as soon as its full set exists. Checked on 20 December 2026: none of these names is set in the dev WEB4 DNA on Railway (MoralisOASIS has no API key there), so each must be created.
+
+| Provider | Create | Secret name(s) |
+|---|---|---|
+| Moralis | A Moralis project with Ethereum Data API read access. Copy its API key. | `MORALIS_API_KEY` |
+| Moralis Streams | In the same project, create two small EVM streams. Streams read scope on the same key. | `MORALIS_STREAMS_TRACK4_IDS` (the two stream IDs) |
+| Covalent | A GoldRush Foundational API key (free tier). | `COVALENT_API_KEY` |
+| Dune Analytics | A Dune key with Read scope. Run the fixture query recorded in the Dune entry above once, then copy its execution ID. | `DUNE_API_KEY`, `DUNE_TRACK4_EXECUTION_ID` |
+| Nansen | An entitled Nansen key with a small read allocation, plus a fixture naming an Ethereum wallet, token and UTC date range that returns two historical balance rows. | `NANSEN_API_KEY`, `NANSEN_TRACK4_FIXTURE_JSON` |
+| Privy Server Wallets | A Privy test app with a read-only app secret and three owned wallet IDs. | `PRIVY_TEST_APP_ID`, `PRIVY_TRACK4_READ_ONLY_APP_SECRET`, `PRIVY_WALLET_TRACK4_IDS` |
+| Snowflake | A trial account, a role limited to warehouse use and SELECT, and one restricted OAuth or programmatic token. The test reads `SNOWFLAKE_SAMPLE_DATA.TPCH_SF1.REGION` and writes nothing. | `SNOWFLAKE_TRACK4_READER_JSON` (account, role, warehouse, token) |
+| MotherDuck | A MotherDuck database with two real application rows and a Read Scaling token. | `MOTHERDUCK_TRACK4_READ_TOKEN`, `MOTHERDUCK_TRACK4_FIXTURE_JSON` (database, schema, table, immutable integer key) |
+| BigQuery | A Google Cloud project (the free BigQuery sandbox is enough) and a read-only service account. The test reads `bigquery-public-data.samples.shakespeare` and writes nothing. | `BIGQUERY_CI_SERVICE_ACCOUNT_JSON` |
+| Redshift | A Redshift Serverless workgroup with the TICKIT sample loaded, and a read-only user allowed to SELECT from the venue table. VerifyFull TLS must work from the runner. | `REDSHIFT_CONN` (exact host and port). `REDSHIFT_TRACK4_SCHEMA` only if the fixture is outside `public`. |
+| Upstash | An empty Upstash Redis database for tests, used only for teardown-safe Track 4 and Track 5 runs. | `UPSTASH_CI_REST_URL`, `UPSTASH_CI_REST_TOKEN` |
+
+Correction: an earlier note said Moralis had no entry of its own. It does (the three Moralis lines above); this table only gathers them with the others.
+
 ## Verified public provider access for WEB4 CQL
 
 Track 9 verified bounded public reads through the shipping API, native browser, original-owner private browser, and exact replicas. The managed-account requests below remain relevant to their separate owned resources. Sandy (GPT)
@@ -2986,3 +3002,16 @@ Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4
 David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
 
 Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+
+## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
+Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
+
+- Say yes in the DNA session for production `OASIS.Email.PasswordResetReturnHosts`.
+- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway).
+- Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
+- Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
+- Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
+- Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
+- Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
+- Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
+- Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.

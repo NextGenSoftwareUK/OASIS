@@ -16,7 +16,7 @@ public sealed partial class MongoSubscriptionUsageRepository
 {
     private IMongoCollection<PaidOverageStatement> OverageStatements => _database.GetCollection<PaidOverageStatement>("subscription_overage_statements");
     private IMongoCollection<PaidOverageAdjustment> OverageAdjustments => _database.GetCollection<PaidOverageAdjustment>("subscription_overage_adjustments");
-    private string OverageScope => _database.DatabaseNamespace.DatabaseName;
+    private string OverageScope => _stripeLedgerScope;
     private static string StatementId(string user,string month,string key) => "ovg_"+Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(user+":"+month+":"+key)));
     private static DateTime MonthStart(string month) => DateTime.SpecifyKind(DateTime.ParseExact(month,"yyyy-MM",CultureInfo.InvariantCulture),DateTimeKind.Utc);
 
