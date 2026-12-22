@@ -1097,8 +1097,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var headers = Request.Headers;
             if (!headers.ContainsKey(OASISSub.AppAccountRules.AppIdHeader) && !headers.ContainsKey(OASISSub.AppAccountRules.AppKeyHeader))
                 return (null, null);
-            var app = appAccounts == null ? null : await appAccounts.VerifyAppCredentialAsync(
-                headers[OASISSub.AppAccountRules.AppIdHeader].ToString(), headers[OASISSub.AppAccountRules.AppKeyHeader].ToString(), HttpContext.RequestAborted);
+            var app = appAccounts == null ? null : await OASISSub.VerifiedAppIdentity.VerifyOncePerRequestAsync(HttpContext, appAccounts, HttpContext.RequestAborted);
             return app != null ? (app, null)
                 : (null, Unauthorized(new { IsError = true, Code = "APP_CREDENTIAL_INVALID", Message = "The app credential is invalid or the app account is disabled." }));
         }

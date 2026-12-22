@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
         public async Task InvokeAsync(HttpContext context)
         {
             OASISRequestContext.AppId = await VerifiedAppIdentity.ResolveAsync(
-                context.Request.Headers, context.RequestServices.GetService<IAppAccountRepository>(), context.RequestAborted);
+                context, context.RequestServices.GetService<IAppAccountRepository>(), context.RequestAborted);
             await _next(context);
         }
     }

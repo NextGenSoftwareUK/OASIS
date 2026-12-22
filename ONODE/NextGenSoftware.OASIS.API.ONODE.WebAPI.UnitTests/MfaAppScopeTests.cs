@@ -50,6 +50,26 @@ public sealed class MfaAppScopeTests
         => Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers(id, key), new Accounts(), default));
 
     [Fact]
+    public async Task A_request_reads_the_app_account_once_however_many_callers_ask()
+    {
+        var accounts = new Accounts();
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-OASIS-App-Id"] = "piper";
+        context.Request.Headers["X-OASIS-App-Key"] = Key;
+
+        var first = await VerifiedAppIdentity.VerifyOncePerRequestAsync(context, accounts, default);
+        var second = await VerifiedAppIdentity.VerifyOncePerRequestAsync(context, accounts, default);
+        Assert.Equal("piper", await VerifiedAppIdentity.ResolveAsync(context, accounts, default));
+
+        Assert.Same(first, second);
+        Assert.Equal(1, accounts.Lookups);
+
+        context.Request.Headers["X-OASIS-App-Key"] = "wrong-key"; // a changed credential is never answered from the cache
+        Assert.Null(await VerifiedAppIdentity.VerifyOncePerRequestAsync(context, accounts, default));
+        Assert.Equal(2, accounts.Lookups);
+    }
+
+    [Fact]
     public async Task Nothing_is_looked_up_without_both_the_app_id_and_the_key()
     {
         var accounts = new Accounts();
