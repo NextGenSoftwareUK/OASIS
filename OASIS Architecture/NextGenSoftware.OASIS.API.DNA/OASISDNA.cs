@@ -489,6 +489,12 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         public bool HideRefreshTokens { get; set; } = true;
         public string SecretKey { get; set; }
+        /// <summary>
+        /// The secret that fixes server-made record ids (for example an avatar's map visit score record). It is its own key, never the
+        /// JWT <see cref="SecretKey"/>: rotating the JWT key must not change record ids (that would orphan every record and reset the
+        /// daily and season caps). Rotate it only with a migration. Empty means features that need it refuse to record. Default empty.
+        /// </summary>
+        public string RecordIdKey { get; set; } = "";
         public int RemoveOldRefreshTokensAfterXDays { set; get; }
         /// <summary>JWT (access token) expiration in minutes. Industry standard 5–60; default 15. Used when issuing tokens on authenticate/refresh.</summary>
         public int JwtTokenExpirationMinutes { get; set; } = 15;

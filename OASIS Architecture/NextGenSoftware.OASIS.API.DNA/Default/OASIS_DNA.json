@@ -53,6 +53,7 @@
       "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
+      "RecordIdKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,
       "RefreshTokenExpirationDays": 7,

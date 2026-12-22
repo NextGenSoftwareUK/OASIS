@@ -20,7 +20,7 @@ public sealed class MapVisitRulesTests : IAsyncLifetime
     private ProviderManager _providers = null!;
     private readonly OASISDNA _dna = new()
     {
-        OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { SecretKey = "map-rules-test-secret-key-0123456789" } }
+        OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { SecretKey = "map-rules-test-secret-key-0123456789", RecordIdKey = "map-rules-record-id-key-0123456789" } }
     };
     private readonly Guid _avatar = Guid.NewGuid();
 

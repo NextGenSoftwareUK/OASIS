@@ -60,6 +60,7 @@
       "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
+      "RecordIdKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "AvatarPassword": {
         "BCryptEncryptionEnabled": true,

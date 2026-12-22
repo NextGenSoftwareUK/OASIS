@@ -7,7 +7,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 public class MessagingRealtimeHubTests
 {
     private static ClaimsPrincipal Session(Guid avatar) =>
-        new(new ClaimsIdentity(new[] { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", Guid.NewGuid().ToString("N")) }, "test"));
+        new(new ClaimsIdentity(new[] { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", Guid.NewGuid().ToString("N")), new Claim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds().ToString()) }, "test"));
+
+    [Fact]
+    public void ATokenWithoutAnExpiryGetsNoTicket()
+    {
+        var avatar = Guid.NewGuid();
+        var noExpiry = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", "s") }, "test"));
+
+        var refused = MessagingRealtimeHub.IssueTicket(avatar, noExpiry);
+
+        Assert.True(refused.IsError);
+        Assert.Equal(MessagingRealtimeHub.TokenWithoutExpiryErrorCode, refused.ErrorCode);
+        Assert.Null(refused.Result);
+    }
 
     [Fact]
     public void Ticket_RedeemsOnce_ForTheAvatarAndSessionItWasIssuedTo()

@@ -98,6 +98,9 @@ public static class MessagingRealtimeHub
     {
         if (avatarId == Guid.Empty || session == null)
             return new OASISResult<string> { IsError = true, Message = "A signed-in avatar and its session are required." };
+        // A token with no expiry would keep its socket open for ever, so no ticket is issued for it.
+        if (TokenExpiryOf(session) == null)
+            return new OASISResult<string> { IsError = true, ErrorCode = TokenWithoutExpiryErrorCode, Message = "The session token has no expiry, so it cannot open a realtime socket." };
         var now = DateTime.UtcNow;
         lock (TicketGate)
         {
@@ -239,6 +242,8 @@ public static class MessagingRealtimeHub
             }
         }
     }
+
+    public const string TokenWithoutExpiryErrorCode = "REALTIME_TOKEN_WITHOUT_EXPIRY";
 
     /// <summary>The moment the principal's access token expires (its <c>exp</c> claim), or null when it carries none.</summary>
     internal static DateTime? TokenExpiryOf(ClaimsPrincipal session)

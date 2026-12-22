@@ -46,7 +46,7 @@ public sealed class MessagingRealtimeAccessTests : IAsyncLifetime
     }
 
     private static ClaimsPrincipal Session(Guid avatar, string sessionId) =>
-        new(new ClaimsIdentity(new[] { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", sessionId) }, "test"));
+        new(new ClaimsIdentity(new[] { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", sessionId), new Claim("exp", DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds().ToString()) }, "test"));
 
     private async Task<ClientWebSocket> ConnectAsync(Guid avatar, string sessionId)
     {
@@ -148,7 +148,7 @@ public sealed class MessagingRealtimeAccessTests : IAsyncLifetime
     [Fact]
     public void A_token_without_an_expiry_claim_has_no_expiry()
     {
-        Assert.Null(MessagingRealtimeHub.TokenExpiryOf(Session(Guid.NewGuid(), "s")));
+        Assert.Null(MessagingRealtimeHub.TokenExpiryOf(new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("sub", Guid.NewGuid().ToString("D")) }, "test"))));
         Assert.Null(MessagingRealtimeHub.TokenExpiryOf(null));
     }
 

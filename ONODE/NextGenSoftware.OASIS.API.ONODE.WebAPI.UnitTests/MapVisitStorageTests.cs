@@ -27,7 +27,7 @@ public sealed class MapVisitStorageTests
                 {
                     HyperDriveMode = HyperDriveModes.V2,
                     StorageProviders = new StorageProviderSettings(),
-                    Security = new SecuritySettings { SecretKey = "map-storage-test-secret-key-0123456789" }
+                    Security = new SecuritySettings { SecretKey = "map-storage-test-secret-key-0123456789", RecordIdKey = "map-storage-record-id-key-0123456789" }
                 }
             };
 
