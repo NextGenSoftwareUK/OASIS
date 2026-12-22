@@ -86,7 +86,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             var flow = ExternalAuthController.Store.StartFlow("google", "https://app.example/after", Guid.Empty, null, Ch());
             var ticket = ExternalAuthController.Store.IssueFailure(ExternalOutcome.Fail("X", "x"), flow);
             (await Controller().Redeem(Redeem(ticket.Id, "another-browsers-verifier-0123456789abcdef"))).Should().BeOfType<BadRequestObjectResult>();
-            // spent by the failed attempt: even the right page cannot use it now
+            // a wrong verifier does not use the ticket up (someone holding a leaked ticket cannot burn it), and the right page still redeems it once
+            ExternalAuthController.Store.PeekTicket(ticket.Id).Should().NotBeNull();
+            (await Controller().Redeem(Redeem(ticket.Id, V()))).Should().NotBeOfType<BadRequestObjectResult>();
             (await Controller().Redeem(Redeem(ticket.Id, V()))).Should().BeOfType<BadRequestObjectResult>();
             var t2 = ExternalAuthController.Store.IssueFailure(ExternalOutcome.Fail("X", "x"), flow);
             (await Controller().Redeem(Redeem(t2.Id, null))).Should().BeOfType<BadRequestObjectResult>();

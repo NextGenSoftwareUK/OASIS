@@ -140,10 +140,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                         return StatusCode(403, new { error = "second_factor_invalid", message = "That code is not right." });
                 }
             }
-            var t = Store.TakeTicket(request?.Ticket);
+            // Only the page that started the flow holds the verifier (kept in sessionStorage), so a ticket that lands in any other browser, or is forwarded, cannot be redeemed.
+            // A wrong verifier is refused BEFORE the ticket is taken, so someone holding a leaked ticket cannot burn it; the take itself is atomic, so two right-verifier calls still redeem once.
+            var known = Store.PeekTicket(request?.Ticket);
+            if (known == null) return BadRequest(new { error = "invalid_or_expired_ticket" });
+            if (!ExternalAuthStore.HashMatches(known.ChallengeHash, request.Verifier)) return BadRequest(new { error = "verifier_mismatch" });
+            var t = Store.TakeTicket(request.Ticket);
             if (t == null) return BadRequest(new { error = "invalid_or_expired_ticket" });
-            // Only the page that started the flow holds the verifier (kept in sessionStorage), so a ticket that lands in any other browser, or is forwarded, cannot be redeemed. No cookies: this works with third-party cookies blocked.
-            if (!ExternalAuthStore.HashMatches(t.ChallengeHash, request.Verifier)) return BadRequest(new { error = "verifier_mismatch" });
             Response.Headers["Cache-Control"] = "no-store";
 
             ExternalOutcome o;
