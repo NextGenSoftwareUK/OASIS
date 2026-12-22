@@ -2,13 +2,13 @@
 
 Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
 
-Progress: 8/9 items committed (updated with each commit below).
+Progress: 9/9 items committed (updated with each commit below).
 
 | # | Item | State |
 |---|---|---|
 | 1 | Native-import readers connect to the address they checked (Core guard also treats NAT64 and 6to4 as non-public) | committed; red on old code, green; Oracle not done (see open items) |
 | 2 | Neo4j native import accepts only `bolt` and `bolt+s`; `bolt+ssc` only for private development hosts | committed with item 1 (same reader file); red on old code, green |
-| 3 | One avatar storage record for stores outside the OASIS databases; saving no longer changes the caller's avatar | red on old code, green; to commit |
+| 3 | One avatar storage record for stores outside the OASIS databases; saving no longer changes the caller's avatar | committed; red on old code, green (Core 750/750 in the changed test classes) |
 | 4 | SEEDS pay, donate, reward and invite sign with the sender's own key, and only for the authenticated sender | committed; red on old code (8/8 fail), green (9/9) |
 | 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | committed; red on old code (8 boot loader and 2 NEAR tests fail), green |
 | 6 | Databricks binds values as statement parameters | committed; red on old code (3/3 fail), green |
@@ -59,3 +59,4 @@ Progress: 8/9 items committed (updated with each commit below).
 - Item 7 committed: Mapbox builds every request through one helper that escapes each path segment and query value and takes routing profiles, geocoding endpoints and tile formats from fixed tables.
 - Item 8 committed: the Aztec CLI service starts the CLI with ProcessStartInfo.ArgumentList, so each value reaches it as one argument.
 - Item 9 committed: World ID avatar loaders return not found; VerifyProofAsync uses the configured action and the authenticated caller's avatar id as the signal, and sends nothing without them.
+- 2026-12-22 Item 3 committed: AvatarManager gives a local store the caller's avatar and any other store a detached copy without wallet keys; Arbitrum, Avalanche, Base, EOSIO, Moralis, Telegram and PLAN write AvatarStorageRecord; unused whole-avatar helpers removed. Core refresh-credential tests now compare with the stored form; the V2 save helper test checks the store gets a keyless copy.
