@@ -4,18 +4,18 @@ Branch `fix/pipeline-and-realtime` (parent repo and the Core, WEB6 and STAR ODK 
 
 ## Progress
 
-Items done: 1/8 (code committed; tests red on the old code, green run pending the combined build).
+Items done: 8/8 (code committed on the branch; every new test red on the old code and green on the branch; not pushed or merged).
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Forwarded headers trusted only from proxy networks in the DNA; one shared helper for WEB4-WEB10 and STAR; no X-Forwarded-Host; WEB6 URL for CQL ask from DNA/env | committed |
-| 2 | One client address helper; raw X-Forwarded-For readers removed | open |
-| 3 | Calling app resolved once from id and key; sealing, purge, access log and purge audit read only that | open |
-| 4 | Messaging realtime: presence and typing limited to shared conversations, sockets end with their session, ticket and socket caps | open |
-| 5 | Map visits score once per avatar, location and season; daily board cap; purpose limit; location by id | open |
-| 6 | Social provider token only in the body and never returned | open |
-| 7 | Map catalogue rows are system records; a bad row is skipped and reported | open |
-| 8 | Map history and stats only for the manager's own avatar | open |
+| 1 | Forwarded headers trusted only from proxy networks in the DNA; one shared helper for WEB4-WEB10 and STAR; no X-Forwarded-Host; WEB6 URL for CQL ask from DNA/env | done |
+| 2 | One client address helper; raw X-Forwarded-For readers removed | done |
+| 3 | Calling app resolved once from id and key; sealing, purge, access log and purge audit read only that | done |
+| 4 | Messaging realtime: presence and typing limited to shared conversations, sockets end with their session, ticket and socket caps, upgrade behind the rate limiter | done |
+| 5 | Map visits score once per avatar, location and season; daily board cap; purpose limit; location by id | done |
+| 6 | Social provider token only in the body and never returned | done |
+| 7 | Map catalogue rows are system records; a bad row is skipped and reported | done |
+| 8 | Map history and stats only for the manager's own avatar | done |
 
 ## Railway / DNA values for David
 
@@ -23,6 +23,7 @@ Items done: 1/8 (code committed; tests red on the old code, green run pending th
 |---|---|---|
 | `OASIS.Security.TrustedProxyNetworks` | default `["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16","100.64.0.0/10","fc00::/7","127.0.0.0/8","::1/128"]`; no change needed, narrow after confirming the edge range | every service (WEB4-WEB10, STAR) |
 | `OASIS.Web6.Web6BaseUrl` | dev: `https://dev.api.web6.oasisomniverse.one`; staging: the staging WEB6 URL; live: default `https://api.web6.oasisomniverse.one` (unless `OASIS_WEB6_BASE_URL` is set) | WEB4 |
+| `OASIS.Competition.MaxScoreGainPerDay` | `500` (default; `0` turns the cap off) | WEB4 (and any host running CompetitionManager) |
 
 ## Entries
 
@@ -34,3 +35,17 @@ Items done: 1/8 (code committed; tests red on the old code, green run pending th
 - DNA: two new keys in `OASISDNA.cs` with typed defaults, added to all 24 JSON copies (Default, Development, the native and ONODE harnesses, 18 provider harness copies and the two STAR ODK templates); key index regenerated; per-key docs in `Docs/Devs/OASIS_DNA_Reference.md`. `OASIS_DNA_SYSTEM.json` is encrypted and was not changed (needs its key).
 - ACTIONS-FOR-DAVID entry PIPELINE-TRUSTED-PROXIES-2026-12-21: confirm the Railway edge address range from a request log.
 - Tests (WAPI unit tests): `ForwardedHeadersTrustTests`, `ForwardedHeadersHostWiringTests` (7 hosts). Red on the old code: 12 of 12 failed (public caller took the forwarded address, X-Forwarded-Host changed the host, the WEB6 address followed the host, no host used the shared helper).
+
+### 21 December 2026 - items 2 to 8
+
+- Item 2: every client-address reader (sign-in, refresh, revoke, MFA second step, sandbox, HoloNET sandbox, access log, rate limiter) uses `ClientAddress.Of`; the two private `X-Forwarded-For` readers are deleted. Test `ClientAddressTests.No_WebAPI_code_reads_the_X_Forwarded_For_header_itself` (red: 3 raw readers found; green). The "6.6.6.6, 10.0.0.1 through a known proxy stores 10.0.0.1" case is `ForwardedHeadersTrustTests.Behind_a_trusted_proxy_the_real_client_and_scheme_are_used`.
+- Item 3: `VerifiedAppIdentityMiddleware` checks `X-OASIS-App-Id` with `X-OASIS-App-Key` and stores only the verified id in `OASISRequestContext.AppId`; `HolonSealing.CurrentAppId` is now that same value. Access log and purge audit read it. Tests: `VerifiedAppIdentityPipelineTests.A_read_with_an_unverified_app_header_is_logged_with_no_app`, `PurgeCallerAppTests.A_purge_request_with_only_the_app_id_header_is_audited_with_no_app` (both red, then green) and `VerifiedAppPurgeSchedulingTests` (header only: nothing scheduled under the app; wrong key: nothing; right key: scheduled).
+- Item 4: realtime hub rewritten (presence and typing need a shared conversation; ticket carries the session and the socket closes when it ends; 5 unused tickets and 10 sockets per avatar; expiry-ordered tickets; per-connection typing throttle); socket upgrade moved behind the rate limiter. Tests: `MessagingRealtimeAccessTests` (presence of a stranger, socket closed after the session ends, ticket cap: red, then green; socket cap and partner presence added), `MessagingRealtimeHubTests` updated.
+- Items 5, 7, 8 (MapManager): catalogue locations are written only through the system-record path (`SaveLocationAsync`; Core `SystemHolonWrites` owns `OASIS.MapLocation`, `OASIS.MapVisit`, `OASIS.MapVisitScore`), so an ordinary save cannot plant one; search skips a malformed row and lists it in a warning; a visit looks the location up by id; purpose is at most 200 characters (and `[RequestSizeLimit(4096)]` on the route); a location scores once per avatar per season period through one revision-checked claim record per avatar and location; `CompetitionManager` caps gains at `OASIS.Competition.MaxScoreGainPerDay` per avatar, board and UTC day (karma boards exempt); visit history and stats refuse another avatar's id. `MapVisitStorageTests` no longer skips silently behind an environment variable. Tests: `MapVisitRulesTests` (6 tests, all red then green).
+- Item 6: `POST api/social/register-social-provider` takes a JSON body (`RegisterSocialProviderRequest`); `SocialManager` hands out copies with the token replaced by `********` (REST, GraphQL, gRPC and MCP all go through it) and replaces an earlier registration of the same provider. The controller's silent test-data fallback is removed. Tests: `SocialProviderTokenTests` (query-string token refused and not stored; list never contains the token; both red, then green). Per-avatar encrypted token storage is out of scope: providers are only held in memory today, so there is nothing stored to encrypt yet.
+- Surfaces: Postman generator and collection, `Docs/Devs/API Documentation/WEB4_OASIS_API_Documentation.md`, WEB6 MCP tool descriptions and the three MCP catalogue copies, `WEB6_MCP_Tool_Reference.md`, the WEB4 npm SDK (`endpoints.json`, a wire test and a docs note, on its own `fix/pipeline-and-realtime` branch). Routes did not change, so the route catalogues stay as they are. The docs and learn websites have no page for these routes.
+- Green run: 177/177 related WebAPI unit tests passed (forwarded headers, client address, verified app, purge, access log, messaging realtime, map visits, social, MFA app scope, CQL text, sandbox renewal, JWT, competition, sealing).
+- Found while building every affected host: Core no longer built for netstandard2.1 (two files used `SHA256.HashData` and `Convert.ToHexString`, missing on that target, since 13 and 20 December). Fixed with `SHA256.Create().ComputeHash` and `BitConverter`, same values; Core now builds for both targets. WEB6, WEB7, WEB8, WEB9, WEB10, the STAR WebAPI and the WEB6 MCP tools all build with the shared forwarded-headers helper.
+- Found in the wider final run: `OidcSignInChecksTests.Exchanging_a_code_issues_a_new_hashed_refresh_token_and_never_the_stored_one` failed on the base too (Core started hiding auth details on load by default on 14 December, the same day the test was written, so the reload returned no refresh tokens). The test now loads with `hideAuthDetails: false` to read the stored credentials; 97/97 OIDC and holon-access tests pass.
+- Final run: 337 related WebAPI unit tests, 335 passed and 2 skipped (`CqlGOMapRouteHttpTests` and `CqlMapLibreStyleHttpTests`, gated on the reviewed public Mongo native CI environment), then the OIDC fix above; WEB4 SDK tests 14/15 passed, 1 skipped (`endpoints-coverage` needs `OASIS_CONTROLLERS_DIR`).
+- Open: GraphQL and gRPC take the avatar id for social providers and map history/stats as an argument instead of the signed-in caller (left to the RPC owner). `OASIS_DNA_SYSTEM.json` is encrypted and not updated. Nothing is pushed.
