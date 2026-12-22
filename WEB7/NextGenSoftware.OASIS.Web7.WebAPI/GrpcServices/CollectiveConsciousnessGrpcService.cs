@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             {
                 if (!Guid.TryParse(request.SpaceId,   out Guid spaceId)   ||
                     !Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new JoinSpaceResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                    return new JoinSpaceResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
                 var manager = new CollectiveConsciousnessManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.JoinSpaceAsync(spaceId, sessionId);
@@ -66,7 +66,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             try
             {
                 if (!Guid.TryParse(request.SpaceId,  out Guid spaceId))
-                    return new GetAggregateFieldResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                    return new GetAggregateFieldResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
                 var manager = new CollectiveConsciousnessManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.GetAggregateFieldAsync(spaceId);

@@ -10,6 +10,9 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
     {
         internal const string FailureMessage = "The request could not be processed.";
 
+        /// <summary>The fixed reply for a request whose ids or fields do not parse (the same text REST and the other layers use).</summary>
+        internal const string InvalidRequestMessage = "The request is not valid.";
+
         internal static Guid AvatarId(ServerCallContext context) => SignedInAvatarAccess.CallerAvatarId(context.GetHttpContext());
 
         /// <summary>Logs the exception and returns the fixed message sent to the caller.</summary>

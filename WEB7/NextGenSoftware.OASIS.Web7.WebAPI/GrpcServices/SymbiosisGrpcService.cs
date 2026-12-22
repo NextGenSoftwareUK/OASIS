@@ -44,7 +44,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             try
             {
                 if (!Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new GetSessionResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                    return new GetSessionResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
                 var manager = new SymbiosisSessionManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.GetSessionAsync(sessionId);
@@ -70,7 +70,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             try
             {
                 if (!Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new SubmitSignalsResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                    return new SubmitSignalsResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
                 var samples = request.Samples.Select(s =>
                 {
@@ -112,7 +112,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             try
             {
                 if (!Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new EndSessionResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                    return new EndSessionResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
                 var manager = new SymbiosisSessionManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.EndSessionAsync(sessionId);
