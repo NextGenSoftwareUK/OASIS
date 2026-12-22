@@ -121,6 +121,14 @@ works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client
 
 **Sign-in hub (browser, JSON mode).** A browser redirect cannot carry the avatar's bearer token, so the OASIS sign-in hub page calls `GET /oauth/authorize` with `fetch`, `Authorization: Bearer ...` and `Accept: application/json`. JSON mode answers only a request whose `Origin` is exactly one of `OASIS.Security.Oidc.HubOrigins` and whose `Accept` header, parsed, prefers `application/json` (with q above 0); every other request, including one from an SDK or axios that always sends `Accept: application/json`, gets the normal 302. The checks are the same as above; the reply is `{ "redirect_url": "...?code=...&state=..." }` (or the same URL with `error=...`) with `Cache-Control: no-store` and `Vary: Accept, Origin`, and the hub navigates to that URL. Only the hub origins receive CORS headers on this endpoint (`GET`, `Authorization` and `Accept` only, no credentials), whatever the case or trailing slash of the path; a client application's own origin never does. `HubOrigins` is empty by default; give the hub a dedicated origin (for example a sign-in subdomain with a strict Content-Security-Policy and no third-party scripts), because every script on a hub origin can read codes. The hub must show the client name and scopes and wait for the avatar's click before calling it, must not be framed (`frame-ancestors 'none'`) and must never put the token in a URL.
 
+**What the hub shows before the click.** The hub reads what it shows from `GET /oauth/authorize/client?client_id=...&redirect_uri=...&scope=...`, with the avatar's own OASIS token in `Authorization: Bearer` (a token issued to a client is refused). It makes the same checks as authorize and issues no code. The answer (`Cache-Control: no-store`, `Vary: Origin`, CORS for the hub origins only) is:
+
+```json
+{ "client_id": "your-app", "client_name": "Your app", "redirect_origin": "https://yourapp.com", "scopes": ["openid", "email"] }
+```
+
+`redirect_origin` is the scheme, host and port the code will be sent to (for a native app, its scheme, such as `com.example.app:`), and `scopes` is what the client will be granted, which can be fewer than it asked for. The hub shows the client name, that origin and the scopes, and calls `/oauth/authorize` with the same parameters only after the avatar clicks to approve. Errors are JSON with the authorize error codes: `400` with `unauthorized_client` (unknown client or redirect URI), `invalid_request` or `invalid_scope`, and `401` with `login_required`. With OIDC off it answers `404`.
+
 Exchange the code:
 
 ```http
@@ -779,6 +787,7 @@ Always check `isSuccess` before reading `result`. `message` is safe to display t
 
 | Date | What changed |
 |------|-------------|
+| 2026-12-21 | `GET /oauth/authorize/client`: what the sign-in hub shows before the avatar approves |
 | 2026-12-21 | Scopes per client (`AllowedScopes`, `oasis_api` for the full WEB4 token), PKCE for every client, client refresh tokens bound to the client and scope |
 | 2026-10-17 | This guide published |
 | 2026-09-20 | HerzID Phase 3 complete — OIDC, voice biometrics, distributed counter, ghost-check, vouch-chain endpoints |

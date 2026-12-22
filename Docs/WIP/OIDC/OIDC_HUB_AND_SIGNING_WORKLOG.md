@@ -9,11 +9,11 @@ WEB4 npm SDK and docs-site worktrees). Built by the OIDC builder (Claude). Local
 |---|---|---|
 | 1 | Hub-only CORS chosen by endpoint, JSON mode only for the hub, DNA list handling, `HubOrigins` empty by default, docs | done |
 | 2 | Scopes per client, tokens marked with their client, first-party tokens only at authorize, refresh bound to client and scope, S256 PKCE for every client | done |
-| 3 | `GET /oauth/authorize/client` (what the hub shows before the avatar approves) | open |
+| 3 | `GET /oauth/authorize/client` (what the hub shows before the avatar approves) | done |
 | 4 | RS256 signing keys, ID token, JWKS, discovery | open |
-| 5 | API surfaces: SDK, Postman, MCP list, docs site, harness and end-to-end test | open |
+| 5 | API surfaces: SDK, Postman, MCP list, docs site, harness and end-to-end test | in progress |
 
-Done: 2/5.
+Done: 3/5.
 
 ## Entries
 
@@ -81,3 +81,35 @@ scopes). Whole unit test project: 2069 tests, 1902 passed, 165 skipped, 2 failed
 complex to compile", the CQL compiler's budget while three builds shared the CPU) and
 `AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, "Wizard", Wizard)`. Both are re-run
 alone in the piece 3 entry.
+
+### 2026-12-21 - Piece 3: what the sign-in hub shows before the avatar approves
+
+What changed:
+
+- `GET /oauth/authorize/client?client_id=&redirect_uri=&scope=`: the checks of `/oauth/authorize` (registered client,
+  exact redirect URI, allowed scope, the avatar's own session token) without issuing a code. Answer:
+  `{ client_id, client_name, redirect_origin, scopes }` with `Cache-Control: no-store` and `Vary: Origin`; errors are JSON
+  with the authorize codes (400 `unauthorized_client`, `invalid_request`, `invalid_scope`; 401 `login_required`); 404 with
+  OIDC off. CORS for the hub origins only (the same named policy as authorize).
+- Postman: the generator gives the OAuth requests their query, bearer, form body and a description; the collection is
+  regenerated (878 requests).
+- MCP: `api_surface_allowlist.json` names the route (it stays out of MCP and the route gateway); the WEB6 sign-in route
+  guard test (`McpSignInTests`, WEB6 branch `work/oidc-hub-signing`) covers it.
+- SDK (`@oasisomniverse/web4-api`, branch `work/oidc-hub-signing`): `oidc.authorizeClient`, regenerated from the controller
+  with only the OIDC section of `endpoints.json` changed; the types generator keeps the read-header note. Smoke tests: 11/12
+  before the regeneration, 12/12 after.
+- Docs: SSO guide hub section; new `Docs/Devs/API Documentation/WEB4 OASIS API/OIDC-API.md`, linked from the WEB4 index.
+
+Tests against the previous code (piece 2 plus the new `OidcAuthorizeClientTests`): 275 tests (OIDC classes,
+`SandboxSessionRenewalTests`, `AccountSurfacePolicyTests`, `CqlVirtualProjectionTests`), 261 passed, 14 failed: 13 of the 14
+`OidcAuthorizeClientTests` (the one that passes is the OIDC-off case, already a 404) and
+`AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, "Wizard", Wizard)`.
+
+The two failures from the piece 2 full run, re-run alone: `CqlVirtualProjectionTests` passes 26/26, so its failure came
+from the CQL compiler's budget under a loaded CPU. The `AccountSurfacePolicyTests` Wizard case fails every time, on the
+Core commit this branch started from too: `AvatarManager.RefuseUnverifiedWizard` (Core `061daeb`, registration caller
+checks) loads the calling Wizard from the store, and the test's mocked store has no such avatar. Not OIDC code; handed to
+the coordinator for the owner of those checks.
+
+Green (OIDC filter): 197/197 passed. The WEB6 guard test run is recorded in the piece 4 entry.
+

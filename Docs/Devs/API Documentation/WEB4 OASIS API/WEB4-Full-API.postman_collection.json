@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WEB4 OASIS API (all routes)",
-    "description": "Every WEB4 OASIS API route (877 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
+    "description": "Every WEB4 OASIS API route (878 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,6 +11,34 @@
     },
     {
       "key": "bearerToken",
+      "value": ""
+    },
+    {
+      "key": "oidcClientId",
+      "value": ""
+    },
+    {
+      "key": "oidcClientSecret",
+      "value": ""
+    },
+    {
+      "key": "oidcRedirectUri",
+      "value": ""
+    },
+    {
+      "key": "pkceVerifier",
+      "value": ""
+    },
+    {
+      "key": "pkceChallenge",
+      "value": ""
+    },
+    {
+      "key": "oidcCode",
+      "value": ""
+    },
+    {
+      "key": "oidcAccessToken",
       "value": ""
     }
   ],
@@ -14819,6 +14847,24 @@
           }
         },
         {
+          "name": "Authorize Client  [GET /oauth/authorize/client]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/oauth/authorize/client?client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email",
+            "description": "What the sign-in hub shows before the avatar approves: { client_id, client_name, redirect_origin, scopes }. Same checks as /oauth/authorize and the avatar's own WEB4 session token; no code is issued. Errors are JSON with the authorize error codes (400 unauthorized_client, invalid_request, invalid_scope; 401 login_required). Hub origins only for CORS."
+          }
+        },
+        {
           "name": "Authorize  [GET /oauth/authorize]",
           "request": {
             "method": "GET",
@@ -14826,9 +14872,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/oauth/authorize"
+            "url": "{{web4BaseUrl}}/oauth/authorize?response_type=code&client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email&state={{$guid}}&nonce={{$guid}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+            "description": "Called with the avatar's own WEB4 session token (bearerToken), by the client's backend or by the OASIS sign-in hub. Every client sends PKCE (S256). Answers 302 to the registered redirect_uri with code and state (or error and state). Only an Origin listed in OASIS.Security.Oidc.HubOrigins with Accept preferring application/json gets { \"redirect_url\": ... } instead; only those origins get CORS headers here. Scopes are limited to the client's AllowedScopes."
           }
         },
         {
@@ -14851,7 +14902,7 @@
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/x-www-form-urlencoded"
               },
               {
                 "key": "Idempotency-Key",
@@ -14859,14 +14910,35 @@
               }
             ],
             "url": "{{web4BaseUrl}}/oauth/token",
+            "description": "Form-encoded. Exchanges a code (with its PKCE verifier) or a refresh_token (grant_type=refresh_token, optional scope to narrow it). The access token is the avatar's WEB4 session token only when the client was granted oasis_api; otherwise only /oauth/userinfo accepts it. The refresh token works only for the client it was issued to.",
             "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "authorization_code"
+                },
+                {
+                  "key": "code",
+                  "value": "{{oidcCode}}"
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "{{oidcRedirectUri}}"
+                },
+                {
+                  "key": "code_verifier",
+                  "value": "{{pkceVerifier}}"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{oidcClientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{oidcClientSecret}}"
                 }
-              }
+              ]
             }
           }
         },
@@ -14881,10 +14953,11 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
+                "value": "Bearer {{oidcAccessToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/oauth/userinfo"
+            "url": "{{web4BaseUrl}}/oauth/userinfo",
+            "description": "Send the access_token from /oauth/token (oidcAccessToken). Returns the claims of the granted scopes; needs openid."
           }
         }
       ]

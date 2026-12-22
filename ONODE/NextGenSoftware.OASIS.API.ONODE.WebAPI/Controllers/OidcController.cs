@@ -248,6 +248,56 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return result;
         }
 
+        /// <summary>
+        /// What the OASIS sign-in hub shows the avatar before it approves a sign-in: the client's name, the origin of the redirect
+        /// URI and the scopes the client would be granted. The checks are those of <see cref="Authorize"/> (a registered client, a
+        /// redirect URI registered for it exactly, a scope it may be granted, the avatar's own WEB4 session token), and no code is
+        /// issued. Every error is JSON with the authorize error code: 400 unauthorized_client, invalid_request or invalid_scope, and
+        /// 401 login_required. Only the hub origins get CORS headers here, as on /oauth/authorize.
+        /// </summary>
+        [HttpGet("oauth/authorize/client")]
+        [AllowAnonymous]
+        [EnableCors(OidcHubOrigins.CorsPolicyName)]
+        public IActionResult AuthorizeClient([FromQuery] string client_id, [FromQuery] string redirect_uri, [FromQuery] string scope)
+        {
+            if (HttpContext?.Request != null)
+            {
+                AddVary(Response, "Origin");
+                Response.Headers.CacheControl = "no-store";
+            }
+            if (!OidcEnabled)
+                return NotFound(new { error = "OIDC not enabled on this OASIS instance." });
+
+            var client = OidcClientRegistry.Find(OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc, client_id);
+            if (client == null)
+                return BadRequest(new { error = "unauthorized_client", error_description = "The client is not registered." });
+            if (!OidcClientRegistry.IsRegisteredRedirectUri(client, redirect_uri))
+                return BadRequest(new { error = "invalid_request", error_description = "redirect_uri is not registered for this client." });
+
+            var (granted, scopeError, scopeDescription) = OidcScopes.Grant(client, scope);
+            if (scopeError != null)
+                return BadRequest(new { error = scopeError, error_description = scopeDescription });
+
+            if (FirstPartyAvatar == null)
+                return Unauthorized(new { error = "login_required", error_description = "Sign the avatar in to OASIS and send its own access token (not one issued to a client) with this request." });
+
+            return Ok(new
+            {
+                client_id = client.ClientId,
+                client_name = string.IsNullOrWhiteSpace(client.Name) ? client.ClientId : client.Name,
+                redirect_origin = RedirectOrigin(redirect_uri),
+                scopes = granted,
+            });
+        }
+
+        /// <summary>Where a registered redirect URI sends the browser, as the hub shows it: scheme://host[:port] for a web address, or
+        /// the app's scheme (com.example.app:) for a native app.</summary>
+        private static string RedirectOrigin(string redirectUri)
+        {
+            var uri = new Uri(redirectUri, UriKind.Absolute);
+            return string.IsNullOrEmpty(uri.Authority) ? uri.Scheme + ":" : uri.GetLeftPart(UriPartial.Authority);
+        }
+
         /// <summary>True only for the OASIS sign-in hub asking for JSON: its Origin is exactly one of the hub origins and its parsed
         /// Accept header prefers application/json. Any other request (a client's own origin, a server, a browser navigation, an SDK
         /// that always sends application/json) gets the normal 302.</summary>
