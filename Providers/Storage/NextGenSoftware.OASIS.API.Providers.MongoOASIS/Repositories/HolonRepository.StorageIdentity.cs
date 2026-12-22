@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -22,11 +23,37 @@ public partial class HolonRepository
     // and rejects a raced drop/recreate. listCollections itself is not transactional.
     internal async Task<CosmicStorageIdentity> ReadHeldStorageIdentityAsync(IClientSessionHandle session,CancellationToken token)
     {
-        var identity=await CaptureStorageIdentityAsync(token).ConfigureAwait(false);
-        await ValidateReplicaStorageBindingAsync(NativeTransactionDatabase,session,identity,token,
-            "COSMIC_TRANSACTION_STORAGE_BINDING").ConfigureAwait(false);
+        // The holon collection's UUID is remembered per database handle. The collectionUUID assertion below runs on EVERY
+        // held owner, so a collection dropped or recreated by anyone (another node included) is refused, never trusted:
+        // the remembered UUID is forgotten on that refusal and the next owner lists it again. A held owner therefore pays
+        // for listCollections only when nothing is remembered or the namespace really changed.
+        var database=_dbContext.MongoDB ?? throw new InvalidOperationException("The repository native database is closed.");
+        var remembered=RememberedHolonCollection;
+        var reused=remembered!=null&&ReferenceEquals(remembered.Database,database);
+        var identity=reused?StorageIdentity(database,remembered.Uuid):await CaptureStorageIdentityAsync(token).ConfigureAwait(false);
+        if(!reused)RememberedHolonCollection=new RememberedCollection(database,Guid.ParseExact(identity.StoreId,"D"));
+        try
+        {
+            await ValidateReplicaStorageBindingAsync(NativeTransactionDatabase,session,identity,token,
+                "COSMIC_TRANSACTION_STORAGE_BINDING").ConfigureAwait(false);
+        }
+        catch(MongoReplicaStorageBindingException refused) when(refused.Code.EndsWith("_MISMATCH",StringComparison.Ordinal))
+        {
+            RememberedHolonCollection=null;
+            throw;
+        }
         return identity;
     }
+
+    private sealed class RememberedCollection(IMongoDatabase database,Guid uuid)
+    {
+        internal readonly IMongoDatabase Database=database;
+        internal readonly Guid Uuid=uuid;
+    }
+    private volatile RememberedCollection RememberedHolonCollection;
+    // An assertion made in a transaction holds for the whole transaction (DDL on the namespace cannot interleave with
+    // it), so the same assertion is made once per transaction however many owners ask for it.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IClientSessionHandle,HashSet<string>> AssertedInTransaction=new();
 
     internal async Task<CosmicStorageIdentity> CaptureStorageIdentityAsync(CancellationToken cancellationToken)
     {
@@ -95,6 +122,13 @@ public partial class HolonRepository
             // No documents or persistent cursor are requested by this admission. The filter must be answered
             // without reading the collection: { $expr: false } is evaluated per document and scanned every record
             // on every write, while an empty $in on the always-indexed _id matches nothing from the index alone.
+            string assertion = null; HashSet<string> asserted = null;
+            if (session != null && session.IsInTransaction)
+            {
+                assertion = session.WrappedCoreSession.CurrentTransaction.TransactionNumber + "|" + database.DatabaseNamespace.DatabaseName + "|" + uuid.ToString("D");
+                asserted = AssertedInTransaction.GetOrCreateValue(session);
+                lock (asserted) if (asserted.Contains(assertion)) return;
+            }
             var command = new BsonDocument {
                 { "find", MongoDbContext.HolonCollectionName },
                 { "collectionUUID", new BsonBinaryData(uuid, GuidRepresentation.Standard) },
@@ -107,6 +141,7 @@ public partial class HolonRepository
                 cursor["id"] != 0 || !cursor.AsBsonDocument.TryGetValue("firstBatch", out var batch) ||
                 !batch.IsBsonArray || batch.AsBsonArray.Count != 0)
                 throw new MongoReplicaStorageBindingException(codePrefix+"_INVALID", "Native UUID admission returned an unexpected cursor.");
+            if (asserted != null) lock (asserted) asserted.Add(assertion);
         }
         catch (MongoCommandException cause)
         {

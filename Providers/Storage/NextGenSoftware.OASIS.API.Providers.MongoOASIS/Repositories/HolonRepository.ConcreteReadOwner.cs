@@ -29,20 +29,42 @@ public partial class HolonRepository
             =>!HasManifests?pipeline.ToArray():Storage.WrapPipeline(pipeline,Catalog).ToArray();
     }
 
+    private static readonly IReadOnlyDictionary<string,Guid> NoNamespaces=new System.Collections.ObjectModel.ReadOnlyDictionary<string,Guid>(new Dictionary<string,Guid>());
+
     private async Task<ConcreteReadOwner> CaptureConcreteReadOwnerAsync(IClientSessionHandle session,
         Func<AggregateOptions> options,CancellationToken token,
         IReadOnlyList<CosmicConcreteTypeManifest> required=null,bool skipWhenUnenrolled=false)
     {
         // CQL reads only. With no enrolled concrete type there is no layout to
         // prove, and the identity, namespace and integrity commands of a capture
-        // must not become a condition of an ordinary read.
-        if(skipWhenUnenrolled&&session!=null&&!session.IsInTransaction&&(required==null||required.Count==0)
-            &&!await HasEnrolledConcreteTypesAsync(token).ConfigureAwait(false))
-            return ConcreteReadOwner.Unenrolled;
+        // must not become a condition of an ordinary read. The catalogue was read
+        // once for this read (when its session was opened) or once for this whole
+        // unit of work (CosmicUnitOfWorkSnapshot), never once per question.
+        if(skipWhenUnenrolled&&session!=null&&!session.IsInTransaction&&(required==null||required.Count==0))
+        {
+            var seen=SessionEnrolment.TryGetValue(session,out var opened)?opened:await ObserveEnrolmentAsync(token).ConfigureAwait(false);
+            if(!seen.HasEnrolled)return ConcreteReadOwner.Unenrolled;
+        }
         if(session==null||!session.IsInTransaction&&session.Options.Snapshot!=true)
             throw new InvalidOperationException("Concrete source admission requires the exact native snapshot owner.");
         var database=NativeTransactionDatabase;
         var identity=await ReadHeldStorageIdentityAsync(session,token).ConfigureAwait(false);
+        // The ONE catalogue read of this capture, inside the held owner. A write transaction proves it against the
+        // version its unit of work already saw: a concurrent enrolment is refused here, before any mutation.
+        var view=await ReadEnrolmentViewAsync(session,token).ConfigureAwait(false);
+        if(session.IsInTransaction)RequireUnitEnrolment(view);
+        if(!view.HasEnrolled)
+        {
+            // Nothing enrolled: no namespace to acquire, no manifest to validate and no layout to prove. The proof of a
+            // whole-store layout would read every holon (it counts rows carrying a locator marker) on every write and
+            // read, and a stray locator without an enrolled type is already refused where it is met
+            // (RefuseUnenrolledLocator on reads, the stored-route check on writes).
+            if(required!=null&&required.Count!=0)
+                throw new InvalidDataException("The captured concrete query manifest is not enrolled in this native source.");
+            token.ThrowIfCancellationRequested();
+            return new ConcreteReadOwner(new MongoConcreteTypeStorage(database,session,identity,NoNamespaces,options,token),
+                new CosmicConcreteTypeCatalog(identity,Array.Empty<CosmicConcreteTypeManifest>()));
+        }
         var namespaces=await MongoConcreteTypeStorage.CaptureNamespacesAsync(database,token).ConfigureAwait(false);
         var storage=new MongoConcreteTypeStorage(database,session,identity,namespaces,options,token);
         var catalog=await storage.ReadCatalogAsync().ConfigureAwait(false);
@@ -54,26 +76,26 @@ public partial class HolonRepository
         }
         // This is a whole native-layout proof, before ANY caller filter/window,
         // including empty windows. It is not replica collection completeness.
-        // With nothing enrolled there is no layout to prove: the proof would read every holon (it counts rows carrying a
-        // locator marker) on every write and read, and a stray locator without an enrolled type is already refused where
-        // it is met (RefuseUnenrolledLocator on reads, the stored-route check on writes).
         if(catalog.Manifests.Count!=0)await storage.ValidateIntegrityAsync(catalog).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();return new ConcreteReadOwner(storage,catalog);
     }
 
-    internal Task<bool> HasEnrolledConcreteTypesAsync(CancellationToken token)
-        =>NativeTransactionDatabase.GetCollection<BsonDocument>(MongoConcreteTypeStorage.CatalogCollection)
-            .Find(FilterDefinition<BsonDocument>.Empty,new FindOptions{MaxTime=TimeSpan.FromSeconds(30)}).Limit(1).AnyAsync(token);
+    internal async Task<bool> HasEnrolledConcreteTypesAsync(CancellationToken token)
+        =>(await ObserveEnrolmentAsync(token).ConfigureAwait(false)).HasEnrolled;
 
     // Snapshot ownership only when the command or an enrolled concrete source
     // needs it; an ordinary read uses an ordinary session.
     private async Task<IClientSessionHandle> OpenCqlReadSessionAsync(bool requiresSnapshot,
         IReadOnlyList<CosmicConcreteTypeManifest> required,CancellationToken token)
     {
+        ConcreteEnrolmentView view=null;
         var snapshot=requiresSnapshot||required!=null&&required.Count!=0
-            ||await HasEnrolledConcreteTypesAsync(token).ConfigureAwait(false);
-        return await _dbContext.MongoClient.StartSessionAsync(
+            ||(view=await ObserveEnrolmentAsync(token).ConfigureAwait(false)).HasEnrolled;
+        var session=await _dbContext.MongoClient.StartSessionAsync(
             snapshot?new ClientSessionOptions{Snapshot=true,CausalConsistency=false}:new ClientSessionOptions(),token).ConfigureAwait(false);
+        // The capture that follows on this session needs the same answer: it must not ask the catalogue a second time.
+        if(view!=null)SessionEnrolment.AddOrUpdate(session,view);
+        return session;
     }
 
     // Enrollment racing an ordinary read must refuse the locator stub, never return it.
