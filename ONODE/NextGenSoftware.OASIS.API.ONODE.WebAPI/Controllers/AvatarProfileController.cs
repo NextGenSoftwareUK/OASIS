@@ -762,8 +762,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Authorize]
-        private void ApplyProfileUpdate(IAvatar existingAvatar, UpdateRequest avatar)
+        /// <summary>The first metadata key a caller may not write: keys starting "oasis_" belong to the server (session cut-off, linked accounts, reset state).</summary>
+        public static string? ReservedMetaDataKey(IDictionary<string, object>? metaData)
+            => metaData?.Keys.FirstOrDefault(key => key != null && key.StartsWith("oasis_", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Applies the request to the avatar; returns the reason it was refused, or null when it was applied.</summary>
+        private string? ApplyProfileUpdate(IAvatar existingAvatar, UpdateRequest avatar)
         {
+            if (ReservedMetaDataKey(avatar.MetaData) is string reserved)
+                return $"The metadata key '{reserved}' is reserved.";
             if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
             if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
             if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
@@ -787,6 +794,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 foreach (var kvp in avatar.MetaData)
                     existingAvatar.MetaData[kvp.Key] = kvp.Value;
             }
+            return null;
         }
 
         [HttpPost("update-by-id/{id}")]
@@ -817,7 +825,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
             // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => { ApplyProfileUpdate(current, avatar); return null; }));
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => ApplyProfileUpdate(current, avatar)));
         }
 
         [Authorize]
@@ -857,7 +865,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
             // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => { ApplyProfileUpdate(current, avatar); return null; }));
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => ApplyProfileUpdate(current, avatar)));
         }
 
         [Authorize]
@@ -897,7 +905,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
             // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => { ApplyProfileUpdate(current, avatar); return null; }));
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => ApplyProfileUpdate(current, avatar)));
         }
 
         [Authorize]

@@ -1,3 +1,4 @@
+using NextGenSoftware.Utilities;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
@@ -92,7 +93,7 @@ public sealed class AvatarUpdateTests
         Assert.Null(result.Result.Password);
     }
 
-    [Theory, InlineData("password"), InlineData("Email"), InlineData("MetaData"), InlineData("refreshTokens")]
+    [Theory, InlineData("password"), InlineData("Email"), InlineData("MetaData"), InlineData("refreshTokens"), InlineData("AvatarType")]
     public async Task AFieldThatIsNotAProfileFieldIsRefused(string name)
     {
         var rig = new PasswordResetRig();
@@ -102,6 +103,26 @@ public sealed class AvatarUpdateTests
 
         Assert.True(result.IsError);
         Assert.Equal(saves, rig.StoredSaves);
+    }
+
+    [Fact]
+    public async Task OnlyAWizardChangesAnAvatarType()
+    {
+        var rig = new PasswordResetRig();
+        int saves = rig.StoredSaves;
+
+        var refused = await rig.Manager.SetAvatarTypeAsync(rig.AvatarId, rig.AvatarId, AvatarType.Wizard);
+
+        Assert.True(refused.IsError);
+        Assert.Equal("AVATAR_NOT_WIZARD", refused.ErrorCode);
+        Assert.Equal(saves, rig.StoredSaves);
+        Assert.NotEqual(AvatarType.Wizard, rig.Stored.AvatarType.Value);
+
+        rig.SaveFromAnotherRequest(stored => { stored.AvatarType = new EnumValue<AvatarType>(AvatarType.Wizard); stored.PreviousVersionId = stored.VersionId; stored.VersionId = Guid.NewGuid(); stored.Version++; });
+        var allowed = await rig.Manager.SetAvatarTypeAsync(rig.AvatarId, rig.AvatarId, AvatarType.User);
+
+        Assert.False(allowed.IsError, allowed.Message);
+        Assert.Equal(AvatarType.User, rig.Stored.AvatarType.Value);
     }
 
     [Fact]
