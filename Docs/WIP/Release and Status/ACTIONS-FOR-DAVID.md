@@ -1,3 +1,10 @@
+## WEB6-VAULT-ROTATE-2026-12-22 - Provider keys stored in the WEB6 vault must be rotated once the new vault is live (Sonnet session, round 3)
+
+- Context: until now WEB6 sealed stored avatar provider keys with `WEB6_VAULT_KEY` or, when that was missing, a fixed string that is in the public repository. `WEB6_VAULT_KEY` is not set on dev, staging or production, so every stored provider key counts as exposed.
+- What ships: the new vault seals them with AES-GCM under the real vault key and converts the old values on first read and by a sweep at WEB6 start. The conversion does not make the old values safe; the provider keys themselves must change.
+- Steps for David: (1) set `OASIS.Web6.VaultKey` (base64 of 32 random bytes) in the Railway `OASIS_DNA_JSON` of WEB6 dev, staging and production before deploying; the host refuses to start without it. (2) After the deploy, tell users who stored provider keys (OpenAI, Anthropic and others) to create new keys at the provider, revoke the old ones and save the new ones.
+- Status: open, 2026-12-22. Branch `fix/web6-agents-and-endpoints`.
+
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
 
