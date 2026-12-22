@@ -54,6 +54,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Query)]
+    public sealed class RestExternalAuthQuery
+    {
+        [GraphQLName("externalAuthProviders")]
+        public Task<RestOperationResult> ExternalAuthProviders([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/avatar/external/providers") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestAvatarProfileQuery
     {
         [GraphQLName("avatarProfileGetAllAvatarNamesGroupedByName")]
@@ -1830,6 +1840,26 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> AvatarProfileUpdateItemInAvatarInventory([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("PUT", "/api/avatar/inventory/{itemId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestExternalAuthMutation
+    {
+        [GraphQLName("externalAuthUnlink")]
+        public Task<RestOperationResult> ExternalAuthUnlink([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("DELETE", "/api/avatar/external/{provider}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("externalAuthRedeem")]
+        public Task<RestOperationResult> ExternalAuthRedeem([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/external/redeem") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("externalAuthStart")]
+        public Task<RestOperationResult> ExternalAuthStart([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/external/{provider}/start") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
     }
 
@@ -3678,6 +3708,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestOLandUnitQuery>()
                 .AddTypeExtension<RestAvatarAccountClosureQuery>()
                 .AddTypeExtension<RestAvatarAuthQuery>()
+                .AddTypeExtension<RestExternalAuthQuery>()
                 .AddTypeExtension<RestAvatarProfileQuery>()
                 .AddTypeExtension<RestAvatarSealQuery>()
                 .AddTypeExtension<RestAvatarMfaQuery>()
@@ -3730,6 +3761,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestWalletQuery>()
                 .AddTypeExtension<RestOLandUnitMutation>()
                 .AddTypeExtension<RestAvatarProfileMutation>()
+                .AddTypeExtension<RestExternalAuthMutation>()
                 .AddTypeExtension<RestBiometricMutation>()
                 .AddTypeExtension<RestDataMutation>()
                 .AddTypeExtension<RestHyperDriveMutation>()

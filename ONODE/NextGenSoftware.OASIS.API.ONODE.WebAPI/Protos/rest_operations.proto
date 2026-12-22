@@ -89,6 +89,13 @@ service RestAvatarProfileService {
   rpc UpdateItemInAvatarInventory (RestRequest) returns (RestResponse);
 }
 
+service RestExternalAuthService {
+  rpc Unlink (RestRequest) returns (RestResponse);
+  rpc Providers (RestRequest) returns (RestResponse);
+  rpc Redeem (RestRequest) returns (RestResponse);
+  rpc Start (RestRequest) returns (RestResponse);
+}
+
 service RestBiometricService {
   rpc VoiceDelete (RestRequest) returns (RestResponse);
   rpc Status (RestRequest) returns (RestResponse);

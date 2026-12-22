@@ -53,6 +53,7 @@ class Program
 
     static async Task<int> Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "external-auth") return await ExternalAuthHarness.RunAsync();
         Banner();
         CheckEnv();
 

@@ -479,10 +479,43 @@ namespace NextGenSoftware.OASIS.API.DNA
         public RateLimitingSettings RateLimiting { get; set; } = new RateLimitingSettings();
         /// <summary>OIDC / OAuth 2.0 provider settings for HerzID white-label SSO.</summary>
         public OidcSettings Oidc { get; set; } = new OidcSettings();
+        /// <summary>Sign up / sign in to OASIS with an external identity provider (Google, Apple, ...). Every provider is off until enabled with its own client id and secret.</summary>
+        public ExternalProvidersSettings ExternalProviders { get; set; } = new ExternalProvidersSettings();
         /// <summary>HerzID registration, vouching, QEA seal and voice biometric settings.</summary>
         public HerzIdSettings HerzId { get; set; } = new HerzIdSettings();
         /// <summary>General biometric authentication settings for all OASIS Avatars (independent of HerzID).</summary>
         public BiometricSettings Biometric { get; set; } = new BiometricSettings();
+    }
+
+
+    public class ExternalProvidersSettings
+    {
+        /// <summary>Public base URL of this API as the providers call back to it (e.g. "https://api.web4.oasisomniverse.one"). The callback is {PublicBaseUrl}/api/avatar/external/{provider}/callback. Auto-detected from the request when empty.</summary>
+        public string PublicBaseUrl { get; set; } = "";
+        /// <summary>Origins a browser may be sent back to after sign-in (exact match, e.g. "https://oasisomniverse.one"). Empty = no browser return allowed.</summary>
+        public string[] AllowedReturnOrigins { get; set; } = new string[0];
+        public ExternalProviderSettings Google { get; set; } = new ExternalProviderSettings();
+        public ExternalProviderSettings Apple { get; set; } = new ExternalProviderSettings();
+        public ExternalProviderSettings Microsoft { get; set; } = new ExternalProviderSettings { Tenant = "common" };
+        public ExternalProviderSettings Facebook { get; set; } = new ExternalProviderSettings();
+        public ExternalProviderSettings X { get; set; } = new ExternalProviderSettings();
+        public ExternalProviderSettings GitHub { get; set; } = new ExternalProviderSettings();
+    }
+
+    public class ExternalProviderSettings
+    {
+        /// <summary>When true the provider's start and callback endpoints are active.</summary>
+        public bool Enabled { get; set; } = false;
+        /// <summary>The OAuth client id (Apple: the Services ID).</summary>
+        public string ClientId { get; set; } = "";
+        /// <summary>The OAuth client secret. Secret: set only through the hidden-input DNA script, never in source.</summary>
+        public string ClientSecret { get; set; } = "";
+        /// <summary>Microsoft only: the tenant ("common", "organizations", "consumers" or a tenant id).</summary>
+        public string Tenant { get; set; } = "";
+        /// <summary>Apple only: team id, key id and the .p8 private key used to sign the client secret.</summary>
+        public string TeamId { get; set; } = "";
+        public string KeyId { get; set; } = "";
+        public string PrivateKey { get; set; } = "";
     }
 
     public class OidcSettings

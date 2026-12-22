@@ -90,6 +90,16 @@
         "QuantumEncryptionKey": "",
         "AdditionalQueryableKeys": []
       },
+      "ExternalProviders": {
+        "PublicBaseUrl": "",
+        "AllowedReturnOrigins": [],
+        "Google": { "Enabled": false, "ClientId": "", "ClientSecret": "" },
+        "Apple": { "Enabled": false, "ClientId": "", "ClientSecret": "", "TeamId": "", "KeyId": "", "PrivateKey": "" },
+        "Microsoft": { "Enabled": false, "ClientId": "", "ClientSecret": "", "Tenant": "common" },
+        "Facebook": { "Enabled": false, "ClientId": "", "ClientSecret": "" },
+        "X": { "Enabled": false, "ClientId": "", "ClientSecret": "" },
+        "GitHub": { "Enabled": false, "ClientId": "", "ClientSecret": "" }
+      },
       "Oidc": {
         "Enabled": false,
         "Issuer": "",
