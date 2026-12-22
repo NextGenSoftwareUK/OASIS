@@ -1092,7 +1092,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             app.UseMiddleware<ErrorHandlerMiddleware>();
             // API key gate, shared by every host: off unless OASISDNA.OASIS.Security.RequireApiKey is true and a key is set
             // (Security.ApiKey, or the OASIS_API_KEY environment variable, which wins).
-            NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app);
+            NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, Web4ApiKeyGatePaths.Paths);
             app.UseMiddleware<JwtMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();

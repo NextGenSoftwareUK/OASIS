@@ -5,7 +5,10 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
-/// <summary>The shared API key gate accepts exactly one header equal to the configured key, byte for byte.</summary>
+/// <summary>
+/// The shared API key gate accepts exactly one header equal to the configured key, byte for byte, comparing fixed-size
+/// digests. It reads a WebSocket upgrade from the request itself, and every host names its own rooted keyless paths.
+/// </summary>
 public class ApiKeyMiddlewareKeyTests
 {
     private const string Key = "unit-test-api-key-1";
@@ -43,5 +46,81 @@ public class ApiKeyMiddlewareKeyTests
         var headers = new HeaderDictionary { [ApiKeyMiddleware.HeaderName] = "clé-ключ-鍵" };
         Assert.True(ApiKeyMiddleware.ProvidedKeyMatches(headers, "clé-ключ-鍵"));
         Assert.False(ApiKeyMiddleware.ProvidedKeyMatches(headers, "cle-ключ-鍵"));
+    }
+
+    // The compare runs over digests of one fixed size, so the time it takes cannot show how long the key is.
+    [Theory]
+    [InlineData("")]
+    [InlineData("k")]
+    [InlineData("unit-test-api-key-1")]
+    [InlineData("a-much-longer-key-that-runs-well-past-thirty-two-bytes-of-text-0123456789")]
+    public void EveryKeyIsComparedAsADigestOfTheSameLength(string key)
+    {
+        Assert.Equal(32, ApiKeyMiddleware.KeyDigest(key).Length);
+        Assert.Equal(ApiKeyMiddleware.KeyDigest(key), ApiKeyMiddleware.KeyDigest(key));
+        Assert.NotEqual(ApiKeyMiddleware.KeyDigest(key), ApiKeyMiddleware.KeyDigest(key + "x"));
+    }
+
+    [Theory]
+    [InlineData("GET", "Upgrade", "websocket", true)]
+    [InlineData("GET", "keep-alive, Upgrade", "WebSocket", true)]
+    [InlineData("GET", "Upgrade", "h2c", false)]
+    [InlineData("GET", "keep-alive", "websocket", false)]
+    [InlineData("GET", null, null, false)]
+    [InlineData("POST", "Upgrade", "websocket", false)]
+    public void AWebSocketUpgradeIsReadFromTheRequestHeaders(string method, string? connection, string? upgrade, bool expected)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = method;
+        if (connection != null)
+            context.Request.Headers.Connection = connection;
+        if (upgrade != null)
+            context.Request.Headers.Upgrade = upgrade;
+
+        Assert.Equal(expected, ApiKeyMiddleware.IsWebSocketUpgrade(context.Request));
+    }
+
+    [Theory]
+    [InlineData("websocket", true)]
+    [InlineData("webtransport", false)]
+    public void AnHttp2WebSocketConnectIsAnUpgrade(string protocol, bool expected)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Method = HttpMethods.Connect;
+        context.Features.Set<Microsoft.AspNetCore.Http.Features.IHttpExtendedConnectFeature>(new ExtendedConnect(protocol));
+
+        Assert.Equal(expected, ApiKeyMiddleware.IsWebSocketUpgrade(context.Request));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("/")]
+    [InlineData("health")]
+    [InlineData("/health ")]
+    public void AHostsKeylessPathMustBeARootedPath(string path)
+    {
+        Assert.Throws<ArgumentException>(() => new ApiKeyGatePaths(path));
+        Assert.Throws<ArgumentException>(() => new ApiKeyGatePaths("/health", keylessPaths: new[] { path }));
+        Assert.Throws<ArgumentException>(() => new ApiKeyGatePaths("/health", webSocketPaths: new[] { path }));
+    }
+
+    [Fact]
+    public void EveryHostMustNameItsKeylessPaths()
+        => Assert.Throws<ArgumentNullException>(() => ApiKeyMiddleware.Use(new Microsoft.AspNetCore.Builder.ApplicationBuilder(new EmptyServices()), null!));
+
+    private sealed class ExtendedConnect(string protocol) : Microsoft.AspNetCore.Http.Features.IHttpExtendedConnectFeature
+    {
+        public bool IsExtendedConnect => true;
+
+        public string? Protocol => protocol;
+
+        public System.Threading.Tasks.ValueTask<System.IO.Stream> AcceptAsync()
+            => throw new InvalidOperationException("Only the request is read here.");
+    }
+
+    private sealed class EmptyServices : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
     }
 }

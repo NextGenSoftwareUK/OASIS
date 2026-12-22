@@ -123,7 +123,8 @@ app.UseRateLimiter();
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web10.WebAPI.Middleware.JwtMiddleware>();
 app.UseAuthorization();
-NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app);
+// The Docker HEALTHCHECK (Docker/Dockerfile.web10) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
@@ -135,7 +136,7 @@ app.MapGraphQL();
 app.MapControllers();
 app.MapGet("/", () => Results.Redirect("/swagger"));
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
+// "/health" is the health path named to the API key gate above; no billing policy applies.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow }));
 
 // Initialize the configured avatar-login authorities on ordinary hosts as WEB9 does.

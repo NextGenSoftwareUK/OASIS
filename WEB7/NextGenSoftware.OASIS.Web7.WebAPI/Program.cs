@@ -168,7 +168,8 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web7.WebAPI.Middleware.JwtMiddleware>();
 app.UseAuthorization();
-NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app);
+// The Docker HEALTHCHECK (Docker/Dockerfile.web7) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
@@ -181,7 +182,7 @@ app.MapGrpcService<CollectiveConsciousnessGrpcService>();
 app.MapGrpcService<SymbiosisGrpcService>();
 app.MapGet("/", () => Results.Redirect("/swagger"));
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
+// "/health" is the health path named to the API key gate above; no billing policy applies.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB7 OASIS Symbiotic Layer API", timestamp = DateTime.UtcNow }));
 
 var dnaPath = OASISBootLoader.OASISDNAPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");
