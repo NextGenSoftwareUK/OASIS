@@ -302,6 +302,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Base URL for Web5 API — used by avatar context injection and StarnetContextManager. Env var WEB5_API_BASE_URL takes priority.</summary>
         public string Web5BaseUrl { get; set; } = "https://api.star.oasisomniverse.one";
 
+        /// <summary>
+        /// Public base URL of this deployment's WEB6 API, used by WEB4's CQL ask route (POST api/data/query-cql/ask) to draft a
+        /// query; the caller's bearer token is sent there. Env var OASIS_WEB6_BASE_URL takes priority. Never derived from a
+        /// request's Host header. Set the dev and staging DNA to their own WEB6 URL.
+        /// </summary>
+        public string Web6BaseUrl { get; set; } = "https://api.web6.oasisomniverse.one";
+
         /// <summary>When true, inject avatar context (Web4 karma + Web5 quests) into every completion request that has an AvatarId set. Overridable per-request via CompletionRequest.InjectAvatarContext.</summary>
         public bool InjectAvatarContext { get; set; } = false;
 
@@ -496,6 +503,22 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string ApiKey { get; set; } = "";
         /// <summary>Per-IP rate limiting. Configurable per deployment; defaults provide sensible protection out of the box.</summary>
         public RateLimitingSettings RateLimiting { get; set; } = new RateLimitingSettings();
+        /// <summary>
+        /// Networks (CIDR) of the proxies in front of this host. Every OASIS web host (WEB4 to WEB10, STAR) takes the client
+        /// address and scheme from X-Forwarded-For and X-Forwarded-Proto only when the connection comes from one of these
+        /// networks, and never honours X-Forwarded-Host. Rate limits, session and sign-in records and audit entries use that
+        /// address. An empty list trusts no proxy (the connecting address is the client).
+        /// The default is the private and loopback ranges: on Railway a container is reachable only through Railway's edge,
+        /// which connects from a private address, and a public client can never arrive from a private source address, so the
+        /// defaults trust the edge without trusting any caller. Narrow it to the edge's actual range where that is known.
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> TrustedProxyNetworks { get; set; } = new List<string>(DefaultTrustedProxyNetworks);
+        /// <summary>The default of <see cref="TrustedProxyNetworks"/>: RFC 1918, carrier-grade NAT, unique local IPv6 and loopback.</summary>
+        public static readonly IReadOnlyList<string> DefaultTrustedProxyNetworks = new[]
+        {
+            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128"
+        };
         /// <summary>OIDC / OAuth 2.0 provider settings for HerzID white-label SSO.</summary>
         public OidcSettings Oidc { get; set; } = new OidcSettings();
         /// <summary>HerzID registration, vouching, QEA seal and voice biometric settings.</summary>

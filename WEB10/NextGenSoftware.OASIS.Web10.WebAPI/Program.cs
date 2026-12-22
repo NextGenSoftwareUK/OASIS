@@ -114,6 +114,8 @@ app.Use(async (context, next) =>
 });
 // First: a request wakes an idle host before anything else handles it.
 NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
+// Client address and scheme from X-Forwarded-For/Proto only via OASIS.Security.TrustedProxyNetworks.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB10 OASIS Source Layer API v", OASISBootLoader.WEB10APIVersion)));

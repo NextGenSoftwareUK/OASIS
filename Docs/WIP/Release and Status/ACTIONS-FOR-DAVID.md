@@ -3057,3 +3057,17 @@ Do these in order on the WEB4 service in Railway, dev first and then production:
 4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
 
 Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
+
+## PIPELINE-TRUSTED-PROXIES-2026-12-21 - Confirm the Railway edge address range for forwarded headers (B22b (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on branch `fix/pipeline-and-realtime` (not merged yet).
+
+WEB4 to WEB10 and the STAR WebAPI now take the client address and scheme from `X-Forwarded-For` and `X-Forwarded-Proto` only when the connection comes from a network in the new DNA key `OASIS.Security.TrustedProxyNetworks`. The default is the private ranges plus carrier-grade NAT and loopback (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `fc00::/7`, `127.0.0.0/8`, `::1/128`), which covers how Railway's edge proxy normally reaches a service. Nothing needs to change in Railway for the release to work, but the list can be narrowed once the real edge range is known.
+
+What I need from you (agents never read production logs):
+
+1. After the branch is deployed to dev, open the WEB4 dev service logs in Railway and find one request line that shows the connecting (remote) address of the Railway edge, or add a temporary log of `HttpContext.Connection.RemoteIpAddress` if none shows it.
+2. Tell me the address (or range) you see. If it is inside the default list, nothing more is needed. If it is outside it, sign-in records, rate limits and redirects would see the proxy instead of the client: tell me straight away and I will add the range.
+3. Optional: once confirmed, set `OASIS.Security.TrustedProxyNetworks` in `OASIS_DNA_JSON` to just that range on each service.
+
+Also new in the same branch (no action needed unless you want a different value): `OASIS.Web6.Web6BaseUrl` (where WEB4's CQL ask route sends drafts; default the live WEB6 URL, the dev DNA uses the dev URL) and `OASIS.Competition.MaxScoreGainPerDay` (default 500). Exact Railway values are in the [work log](../Pipeline/PIPELINE_AND_REALTIME_FIXES_WORKLOG.md).
