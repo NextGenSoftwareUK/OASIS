@@ -3010,3 +3010,19 @@ Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4
 David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
 
 Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+
+## SIGN-IN-WITH-OASIS-2026-12-22: turn on Sign In With OASIS Avatar (Avatar SSO button)
+
+Status 22 Dec 2026: button, hub page and site integrations are built and tested locally; nothing is live until you do these steps. Needs the audit's OIDC branch (`work/oidc-hub-signing`) merged and deployed first, and the OIDC signing keys from `OIDC-SIGNING-KEYS-2026-12-21`.
+
+1. OIDC clients (per environment). In the WEB4 DNA add to `OASIS.Security.Oidc.Clients` (public clients, empty `ClientSecretSha256`, `AllowedScopes` as shown) and set `OASIS.Security.Oidc.HubOrigins` to the hub origin:
+   - `sovereigntrust`: redirect `https://<trust host>/sso-callback.html`, scopes `openid profile email oasis_api`.
+   - `oportal`: redirect `https://oasisomniverse.one/sso-callback.html` (and the dev host), scopes `openid profile email`.
+   - `founders`: redirect `https://<founders host>/sso-callback.html`, scopes `openid profile email`.
+   - `HubOrigins`: `https://oasisomniverse.one` (a dedicated sign-in origin, for example `https://signin.oasisomniverse.one`, is better: then use that and serve `sso/` from it).
+   Update every DNA copy and Railway `OASIS_DNA_JSON` with the existing hidden-input script. No secrets are involved for these clients.
+2. Deploy OPORTAL-JS with the `sso/` folder (branch `work/avatar-sso-hub`) so `https://<hub origin>/sso/` serves the hub page.
+3. Say yes before production is switched on (`Oidc.Enabled` true).
+
+### Social sign-up / sign-in developer apps (tier 1), needed only when the external-provider layer ships
+Each needs your own account. Create the app, set the redirect URI `https://api.web4.oasisomniverse.one/oauth/external/<provider>/callback`, and put the client id and secret into the DNA with the hidden-input script (never in chat or source). Exact steps per provider will be added here when that layer is built: Google (Cloud console, OAuth consent screen and web client), Apple (Services ID, key), Microsoft (Entra app registration), Facebook (Meta app, Facebook Login), X (developer portal OAuth 2.0), GitHub (OAuth app).
