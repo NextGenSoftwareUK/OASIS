@@ -35,11 +35,9 @@ public sealed class MfaAppScopeTests
         return headers;
     }
 
-    private static MfaSettings Mfa(params string[] apps) => new() { Enabled = true, Apps = apps.ToList() };
-
     [Fact]
     public async Task An_app_with_the_right_id_and_key_is_identified()
-        => Assert.Equal("piper", await VerifiedAppIdentity.ResolveAsync(Headers("piper", Key), new Accounts(), Mfa("piper"), default));
+        => Assert.Equal("piper", await VerifiedAppIdentity.ResolveAsync(Headers("piper", Key), new Accounts(), default));
 
     [Theory]
     [InlineData("piper", null)]            // id only: a claim
@@ -49,16 +47,16 @@ public sealed class MfaAppScopeTests
     [InlineData(null, null)]
     [InlineData("", "")]
     public async Task A_header_claim_without_a_matching_key_is_no_app_at_all(string? id, string? key)
-        => Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers(id, key), new Accounts(), Mfa("piper"), default));
+        => Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers(id, key), new Accounts(), default));
 
     [Fact]
-    public async Task Nothing_is_looked_up_when_the_second_step_is_not_limited_to_listed_apps()
+    public async Task Nothing_is_looked_up_without_both_the_app_id_and_the_key()
     {
         var accounts = new Accounts();
 
-        Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers("piper", Key), accounts, Mfa(), default));
-        Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers("piper", Key), accounts, new MfaSettings { Enabled = false, Apps = new() { "piper" } }, default));
-        Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers("piper", Key), null, Mfa("piper"), default));
+        Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers("piper", null), accounts, default));
+        Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers(null, Key), accounts, default));
+        Assert.Null(await VerifiedAppIdentity.ResolveAsync(Headers("piper", Key), null, default));
         Assert.Equal(0, accounts.Lookups);
     }
 }

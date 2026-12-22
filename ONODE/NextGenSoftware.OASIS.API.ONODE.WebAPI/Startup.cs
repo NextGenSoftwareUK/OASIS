@@ -1072,17 +1072,10 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
-            // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
-            // The second sign-in step (OASIS.Security.Mfa.Apps), which Core applies inside AvatarManager, is scoped by the app's
-            // VERIFIED id (id and key checked against the app accounts), never by the bare header a client can set.
-            app.Use(async (context, next) =>
-            {
-                NextGenSoftware.OASIS.API.Core.OASISRequestContext.AppId = await Services.Subscription.VerifiedAppIdentity.ResolveAsync(
-                    context.Request.Headers, context.RequestServices.GetService<Services.Subscription.IAppAccountRepository>(),
-                    NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.Mfa, context.RequestAborted);
-                if (context.Request.Headers.TryGetValue("X-OASIS-App-Id", out var sealAppId)) NextGenSoftware.OASIS.API.Core.Holons.HolonSealing.CurrentAppId = sealAppId.ToString();
-                await next();
-            });
+            // The calling app is its VERIFIED id (id and key checked against the app accounts), never the bare header a client
+            // can set. Resolved once here; the second sign-in step, sealed history, purge scheduling, the access log and the
+            // purge audit all read it from OASISRequestContext.AppId.
+            app.UseMiddleware<VerifiedAppIdentityMiddleware>();
             app.UseMiddleware<OASISMiddleware>();
             app.UseMiddleware<ErrorHandlerMiddleware>();
             // API key gate: disabled by default (OASISDNA.OASIS.Security.RequireApiKey = false)
