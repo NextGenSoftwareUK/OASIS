@@ -57,6 +57,38 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
         private static FakeOnetManager Manager(string configuredApiKey) =>
             new FakeOnetManager(new OASISDNA { OASIS = { ONET = new ONETConfig { ONETApiKey = configuredApiKey, BootstrapServers = new() } } });
 
+        [Theory]
+        [InlineData("203.0.113.10:1")]
+        [InlineData("203.0.113.10:38470")]
+        [InlineData("203.0.113.10:65535")]
+        public async Task RegisterNode_AnonymousCallerNamingABootstrapHostOnAnyPort_RegistersNeitherKeyNorAddress(string address)
+        {
+            var (nodeId, publicKey) = NewIdentity();
+            var manager = new FakeOnetManager(new OASISDNA
+            {
+                OASIS = { ONET = new ONETConfig { ONETApiKey = "", AllowOpenNodeRegistration = false, BootstrapServers = new() { "https://203.0.113.10" } } }
+            });
+
+            var result = await BuildController(manager, suppliedApiKey: null).RegisterNode(
+                new RegisterNodeRequest { NodeId = nodeId, PublicKey = publicKey, NodeAddress = address });
+
+            result.Should().BeOfType<UnauthorizedObjectResult>();
+            manager.Keys.Should().BeEmpty("a bootstrap host name is not authority to register a node or its address");
+        }
+
+        [Fact]
+        public async Task RegisterNode_WhenTheAddressIsNotProven_TheKeyAndTheSourceAllowanceAreGivenBack()
+        {
+            var (nodeId, publicKey) = NewIdentity();
+            var manager = Manager(ApiKey);
+
+            var result = await BuildController(manager, ApiKey).RegisterNode(
+                new RegisterNodeRequest { NodeId = nodeId, PublicKey = publicKey, NodeAddress = "203.0.113.5:38470" });
+
+            result.Should().BeOfType<BadRequestObjectResult>();
+            manager.Keys.Should().BeEmpty("a node whose address was not proven leaves no key behind");
+        }
+
         private static string BodyOf(IActionResult result) =>
             JsonSerializer.Serialize(((ObjectResult)result).Value);
 
@@ -175,8 +207,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
             public override Task<OASISResult<OASISDNA>> GetOASISDNAAsync()
                 => Task.FromResult(new OASISResult<OASISDNA> { Result = _dna });
 
+            public System.Collections.Generic.HashSet<string> Keys { get; } = new();
+
+            public override bool HasNodePublicKey(string nodeId) => Keys.Contains(nodeId);
+
+            public override bool RemoveNodePublicKey(string nodeId) => Keys.Remove(nodeId);
+
             public override bool RegisterNodePublicKey(string nodeId, string publicKey)
-                => ONETSecurity.DeriveNodeId(publicKey) == nodeId;
+            {
+                if (ONETSecurity.DeriveNodeId(publicKey) != nodeId) return false;
+                Keys.Add(nodeId);
+                return true;
+            }
 
             public override Task<bool> VerifyFreshRequestSignatureAsync(string nodeId, string purpose, long unixSeconds, string base64Signature)
                 => Task.FromResult(true);

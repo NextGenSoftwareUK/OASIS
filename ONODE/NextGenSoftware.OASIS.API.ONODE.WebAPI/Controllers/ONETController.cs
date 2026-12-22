@@ -321,9 +321,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Register an ONODE's public key with this bootstrap server so it can verify the node's future ECDSA-signed
         /// requests (X-ONET-NodeId / X-ONET-Signature on GET peers). A key alone needs X-ONET-API-Key (ONETApiKey), a
         /// Wizard, or DNA ONET.AllowOpenNodeRegistration. A NodeAddress, which this server connects to and enrols as a
-        /// peer, needs X-ONET-API-Key, a Wizard, or an address whose host is one of this server's BootstrapServers; it
-        /// must be a public host, it is resolved once and the resolved address is used, and it needs a fresh signature
-        /// by the node key. Each caller address may register at most ONETManager.MaxNodeRegistrationsPerSource nodes.
+        /// peer, needs X-ONET-API-Key or a Wizard; it must be a public host, it is resolved once and the resolved address
+        /// is used, it needs a fresh signature by the node key, and the node must answer there with its key. Nothing is
+        /// kept when any of that fails. Each caller address may register at most ONETManager.MaxNodeRegistrationsPerSource nodes.
         /// </summary>
         [Microsoft.AspNetCore.Authorization.AllowAnonymous]
         [HttpPost("nodes/register")]
@@ -356,7 +356,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var hasAddress = !string.IsNullOrWhiteSpace(request.NodeAddress);
                 if (hasAddress)
                 {
-                    if (!hasValidApiKey && !isWizard && !ONETManager.IsBootstrapServerHost(onet?.BootstrapServers, request.NodeAddress!))
+                    if (!hasValidApiKey && !isWizard)
                         return Unauthorized(new { message = "Registering a NodeAddress requires X-ONET-API-Key or a Wizard." });
                 }
                 else if (!hasValidApiKey && !isWizard && onet?.AllowOpenNodeRegistration != true)
@@ -381,6 +381,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                         return StatusCode(429, new { message = admitted.Message });
                 }
 
+                // A key registered here is kept only if the whole registration succeeds when it comes with an address.
+                var keyWasKnown = manager.HasNodePublicKey(request.NodeId);
+                void Undo()
+                {
+                    if (!keyWasKnown) manager.RemoveNodePublicKey(request.NodeId);
+                    if (!isWizard) manager.ReleaseNodeRegistration(source, request.NodeId);
+                }
+
                 if (!manager.RegisterNodePublicKey(request.NodeId, request.PublicKey))
                 {
                     if (!isWizard) manager.ReleaseNodeRegistration(source, request.NodeId);
@@ -394,15 +402,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     if (!long.TryParse(Request.Headers[ONETNodeRegistrationHeaders.Timestamp].FirstOrDefault(), out var unixSeconds) ||
                         !await manager.VerifyFreshRequestSignatureAsync(request.NodeId, ONETSecurity.RegisterPurpose(request.NodeAddress!),
                             unixSeconds, Request.Headers[ONETNodeRegistrationHeaders.Signature].FirstOrDefault() ?? string.Empty))
+                    {
+                        Undo();
                         return Unauthorized(new { message = "Registering a NodeAddress requires X-ONET-Timestamp and X-ONET-Signature proving ownership of the node key." });
+                    }
 
                     // Why the connection failed is logged here and never returned: the caller chose the address.
                     var connect = await manager.ConnectToNodeAsync(request.NodeId, pinnedAddress!);
                     if (connect.IsError)
                     {
+                        Undo();
                         _logger.LogWarning("ONET node {NodeId} registered; its address {Address} did not verify: {Reason}",
                             request.NodeId, pinnedAddress, connect.Message);
-                        return BadRequest(new { message = "Node key registered; the node address could not be verified." });
+                        return BadRequest(new { message = "The node address could not be verified, so nothing was registered." });
                     }
                 }
 

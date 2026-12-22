@@ -147,3 +147,11 @@ Items done: 7/7
 - Verification: ONODE Core unit tests 558/558.
 - Railway pins moved with the gitlink (`sync_railway_dependency_manifest.py`, validated with `--require-gitlinks`); the WEB6 and other pins that lagged the gitlinks moved too.
 - Open: FB-OCR-2 to FB-OCR-13 and the builder's follow-ups (report section 2.5).
+
+## 22 December 2026 - ONET node registration and inbound frames (Sonnet 5.5 builder)
+
+- Node address registration now needs the ONET API key or a Wizard; the bootstrap-host exemption is removed. A node key registered during the call is removed again when the address signature or the dial fails, and the per-source slot is released.
+- `ConnectToNodeAsync` enrols a peer (connected set, routing, consensus) only after it answers at its address with the key whose SHA-256 is its node id, also when the key was already registered.
+- Unverified inbound frames: one source address may hold at most 8 MB of the shared 32 MB allowance.
+- Tests: `ONETPeerEnrolmentTests` (3), bootstrap-host-any-port and key-removal tests in `ONETControllerRegisterNodeAddressTests`, `ONETInboundFrameBudgetTests` (per-source). ONET Core tests 123/123, ONET controller tests 38/38.
+- Open: read the signed header before reserving the frame body and a minimum byte rate (rest of FB-OCR-3).

@@ -117,6 +117,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
             public override Task<OASISResult<OASISDNA>> GetOASISDNAAsync()
                 => Task.FromResult(new OASISResult<OASISDNA> { Result = _dna });
 
+            public override bool HasNodePublicKey(string nodeId) => false;
+
+            public override bool RemoveNodePublicKey(string nodeId) => true;
+
             public override bool RegisterNodePublicKey(string nodeId, string publicKey)
                 => ONETSecurity.DeriveNodeId(publicKey) == nodeId;
 
