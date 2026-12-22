@@ -211,15 +211,7 @@ Related, still waiting on you from 30 November: may the X10 hosted check create 
 Status: open, 1 December 2026, for production only. Dev and staging DONE (1 December): the Tech Lead session set
 `IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 was verified to sleep after 5 idle minutes and wake on a request.
 
-What only you can do:
-- Production, after this code reaches master: Railway > service > Variables > OASIS_DNA_JSON, for WEB7, WEB8, WEB9 and
-  WEB10 only. Inside "OASIS" > "ONODE" > "HostProfile" (create where missing) add:
-
-      "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
-
-  Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules and replication must run on time there.
-- Switch on App Sleeping (service Settings > Serverless) for every service that has IdleSleep, if it is not already on;
-  Railway does not sleep them otherwise.
+Update 20 December 2026 (Claude, Railway sleep takeover): David said all of production sleeps, WEB4 to WEB6 included. Production OASIS_DNA_JSON already has IdleSleep Enabled (5 minutes) on WEB4 to WEB10 and App Sleeping is on for every service, so nothing is left for David to change. The only missing piece was the idle-sleep fix code on master; it ships with release/2026-12-20 (Promote Development to master run 50651382086). Billing expiry, schedules and replication on WEB4 to WEB6 now pause while the service sleeps and resume on the next request.
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
@@ -3057,3 +3049,13 @@ Do these in order on the WEB4 service in Railway, dev first and then production:
 4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
 
 Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
+
+## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
+Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
+
+- Say yes in the DNA session for production `OASIS.Email.PasswordResetReturnHosts`.
+- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway).
+- Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
+- Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
+- Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
+- Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
