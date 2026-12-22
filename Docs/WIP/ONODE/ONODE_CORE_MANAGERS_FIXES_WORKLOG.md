@@ -5,13 +5,13 @@ WEB6 submodules). Builder: B25b fix builder (Claude). Local branch only; nothing
 
 ## Progress
 
-Items done: 1/7
+Items done: 2/7
 
 | # | Item | State |
 |---|------|-------|
 | 1 | ONET node registration: who may register, which addresses, how many | Done: code, tests, DNA, docs, MCP |
 | 2 | ONET connection buffers, the connect step and node log bounds | Open |
-| 3 | COSMIC system objects from system records only; COSMIC writes only the caller's own holons | Open |
+| 3 | COSMIC system objects from system records only; COSMIC writes only the caller's own holons | Done: code and tests |
 | 4 | Mission completion and leaderboard from server state | Open |
 | 5 | Game sessions owned and kept per avatar | Open |
 | 6 | Seeds and Game caller identity from the manager | Open |
@@ -39,3 +39,19 @@ Items done: 1/7
 - Tests: ONODE Core `ONETNodeAdmissionLimitTests`, `ONETNodeRegistrationLedgerTests`; WebAPI
   `ONETControllerRegisterNodeAddressTests` and the updated `ONETControllerRegisterNodeTests`. ONODE Core run: 20/20
   passed.
+
+### Item 3: COSMIC system objects and COSMIC writes
+
+- The Omniverse, MagicVerse and The Grand Simulation are found only among holons created by the OASIS system account
+  (`OASIS.OASISSystemAccountId`) or a Wizard (stored role); two such copies are an error and neither is chosen
+  (`SystemRecordLookup.SelectExactlyOne`). `IsSystemMultiverse` compares ids with those records, not names.
+  `IsUserOwnedAsync` reads ownership from the stored record.
+- COSMIC saves (`COSMICManagerBase.SaveHolonAsync`, the COSMIC update methods) go through
+  `HolonManager.SaveHolonForCallerAsync`: only new holons or the caller's own, and the creator is never taken from the
+  body. COSMIC deletes check the stored record's owner first (`AuthorizeHolonChangeAsync`).
+- The add methods that save through the STAR object's own save path (omniverse, multiverse, universe, galaxy cluster,
+  galaxy, solar system, star, planet, moon, asteroid, comet, meteroid) first run the same check through the new Core
+  method `HolonManager.PrepareHolonForCallerSaveAsync`, which `SaveHolonForCallerAsync` now also uses.
+- Tests: `COSMICSystemRecordAndOwnershipTests` (ONODE Core unit tests).
+- Open: the typed COSMIC getters cast search results (plain holons) to the STAR interfaces, so they return null even for
+  a real record; ONODE Core has no concrete COSMIC types. Needs a design decision; not changed here.
