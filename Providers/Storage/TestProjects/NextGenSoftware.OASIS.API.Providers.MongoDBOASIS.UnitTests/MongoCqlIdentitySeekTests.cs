@@ -61,4 +61,14 @@ public sealed class MongoCqlIdentitySeekTests
         Assert.IsFalse(RootMatch(query => query.Where(holon => holon.Id != id).Result).Contains("HolonId"));
         Assert.IsFalse(RootMatch(query => query.Where(holon => holon.Name == "a").Result).Contains("HolonId"));
     }
+
+    [TestMethod]
+    public void TheNamespaceAdmissionFilterMatchesNothingFromTheIdIndex()
+    {
+        // { $expr: false } is evaluated per document and scanned the whole collection on every write.
+        var filter = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories.HolonRepository.NoDocuments;
+        Assert.AreEqual(1, filter.ElementCount);
+        Assert.AreEqual("_id", filter.GetElement(0).Name);
+        Assert.AreEqual(0, filter["_id"]["$in"].AsBsonArray.Count);
+    }
 }
