@@ -36,6 +36,7 @@ public sealed partial class MessagingSqliteTests
     [InlineData("a2aAssignee")]
     [InlineData("HerzId")]
     [InlineData("HerzVoucherId")]
+    [InlineData("Web6JobOwner")]
     [InlineData("web6channelbindingkey")]
     [InlineData("HERZID")]
     public async Task OrdinarySave_RefusesEveryReservedMetaDataKey_WhateverItsCase(string key)
@@ -51,6 +52,8 @@ public sealed partial class MessagingSqliteTests
     [Theory]
     [InlineData(HolonType.OrchestratorAdapter)]
     [InlineData(HolonType.ReasoningAgent)]
+    [InlineData(HolonType.HolonicBraidLibrary)]
+    [InlineData(HolonType.HolonicBraidGraph)]
     public async Task OrdinarySave_RefusesTheReservedHolonTypes(HolonType type)
     {
         var holon = new Holon(type) { Id = Guid.NewGuid(), Name = "adapter" };
