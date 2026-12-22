@@ -98,3 +98,35 @@ CI run 51139300052 (at fe86115fb6): identity seek and the new indexes worked (`f
 Command count (63 authorize, 30 start, 51 settle per request) is NOT reduced by these two fixes. What is left per write: identity listCollections, the UUID admission, two catalogue finds, a receipt find, a per-holon migration-gate findAndModify, claim deletes (subscription records only), and per CQL read two catalogue finds (`OpenCqlReadSessionAsync` and `CaptureConcreteReadOwnerAsync` each ask `HasEnrolledConcreteTypesAsync`). Each is an indexed or EOF command, but together they are the remaining gap to the 5 ms budget. They cannot be cached safely: another node may enrol a concrete type at any time and the snapshot check is what makes a read refuse a stale layout. A real reduction is a Core change (one catalogue/enrolment read per unit of work shared by the read and the write capture); not done here.
 
 Unverified until CI: that no COLLSCAN remains in the profiler output and p95 stops growing; the p95 gap that the command count leaves. Test: `MongoCqlIdentitySeekTests` gained the `NoDocuments` shape test.
+
+## 2026-12-22 - Benchmark round 3: one enrolment read per unit of work, fewer round trips per write (Claude subagent, Sonnet 5.5)
+
+Tech Lead instruction: about 144 Mongo commands per billed request (authorize 63, start 30, settle 51) cannot meet the 5 ms budget whatever the indexes, so share what a unit of work already knows and batch what is per record. Core PR: NextGenSoftwareUK/OASIS-API-Core branch `perf/unit-of-work-snapshot` (depends on the parent changes; merge together with NextGenSoftwareUK/OASIS#651).
+
+What changed (no behaviour change; every refusal that existed still exists):
+
+1. Core `CosmicUnitOfWorkSnapshot` (`Queries/CosmicUnitOfWorkSnapshot.cs`): one per `CosmicSession`, entered (AsyncLocal) around every session read and around `SaveChangesAsync`, reset when `SaveChangesAsync` ends (acknowledged, refused or failed), never relied on past 30 s, keyed by the owning store object so no store reads another's facts. It only REMEMBERS what a provider read; it never grants anything.
+2. Mongo provider `HolonRepository.EnrolmentSnapshot.cs`: the concrete-type catalogue is read ONCE per unit of work as one bounded projection (`ConcreteEnrolmentView`: enrolled roots plus a VERSION, a digest of every root identity and manifest fingerprint, empty when nothing is enrolled). `HasEnrolledConcreteTypesAsync`, `OpenCqlReadSessionAsync` and `CaptureConcreteReadOwnerAsync` all use it, so a CQL read no longer asks twice and later reads of the same unit ask not at all. Outside a unit (no session) every call still reads.
+3. Commit-time proof: the write's capture reads the catalogue INSIDE its own transaction (`ReadEnrolmentViewAsync(session)`), and `ConcreteEnrolmentView.Require` compares that version with what the unit's reads saw. A type enrolled (or a manifest remapped) in between throws `MongoConcreteEnrolmentChangedException`, which `MongoTransactionFailure.IsWriteConflict` classifies, so it is reported as `COSMIC_CONCURRENT_WRITE` before any mutation and the ledger re-runs the whole unit with fresh reads (existing `HolonConflictException` path). Same guarantee as before for enrolment after the transaction snapshot (that window is the existing snapshot-isolation limit, unchanged), plus the previously missing check between the unit's reads and its write.
+4. Write capture with nothing enrolled (`CaptureConcreteReadOwnerAsync`): identity assertion plus the one catalogue read, then an empty-catalogue owner. No namespace discovery (listCollections), no second catalogue read, no second UUID assertion, no layout proof. With enrolled types the full path is unchanged.
+5. `ReadHeldStorageIdentityAsync` remembers the holon collection UUID per database handle instead of calling listCollections on every held owner. The `collectionUUID` assertion still runs on every owner, so a dropped or recreated collection is refused (and the remembered UUID is forgotten on that refusal), never trusted. `CaptureStorageIdentityAsync` (the public identity capture used for replication enrolment) still lists fresh. `ValidateReplicaStorageBindingAsync` makes the same assertion once per transaction (keyed by transaction number, database and UUID); a transaction's namespace assertion cannot be invalidated mid-transaction.
+6. `Import`: an observed write reuses the receipt its observation already read in the same transaction (was read twice).
+7. Per-record fences: `MongoHolonMigrationFence.AssertUnfencedAsync` touches three or more records with one ordered bulk upsert plus one read of the touched gates (two commands, was one findAndModify each; same validation of every gate); `FenceReplicaInitializationAsync` (non-baseline writes) touches all lineage fences in one ordered bulk command (was one findAndModify each, results unused); `ImportAtomicAsync` writes all inserts and replacements of a write in one ordered bulk command when no record has a concrete payload to move (same acknowledgement checks and messages; bulk duplicate-key and bulk write-conflict errors map to the same error codes as the single-document ones).
+
+Static command count per billed request (3 units: authorize, start, settle; profile shapes of run 51139300052, about 4 holons per write), before 144 (63/30/51) to about 75:
+
+| Command | Before | After |
+|---|---|---|
+| CosmicConcreteTypeCatalog finds | 36 (2 per CQL read, 2 per write) | 6 (1 per unit's first read, 1 per write) |
+| listCollections (identity, namespaces) | 6 | 0 |
+| collectionUUID assertion finds | 9 | 3 |
+| CosmicWriteReceipt finds | 7 | 4 |
+| CosmicMigrationRecordGate findAndModify | 12 | 6 (bulk + read per write) |
+| CosmicHolonLineageFence findAndModify | 12 | 3 |
+| holon insert/replace commands | about 12 | 3 |
+
+Not reduced, and why it stays above the 5 ms budget by this route alone: 15 CQL aggregates (the ledger's own reads), 12 Core authority reads (`ReadWriteAuthorityAsync` per saved holon, outside the transaction: batching needs a provider batch authority read, a separate change), the receipt/fence/claim/commit commands (about 14 per write: parent and part receipts, schema marker, operation fence, claims, commit). Reaching "well under 30" needs fewer ledger reads per request and a batched authority read, not more caching.
+
+Tests: Core `CosmicUnitOfWorkSnapshotTests` (scope, per-owner isolation, reset on SaveChanges even when refused, age bound), provider `MongoConcreteEnrolmentSnapshotTests` (version digest, first fact recorded, concurrent enrolment and remapped manifest refused as a write conflict, retry after reset accepted). The bulk write paths, the identity cache and the gate batching are covered only by the CI benchmark and the real-Mongo integration runs (no local Mongo).
+
+Unverified until CI: the new commands-per-request numbers in the profiler output (expect roughly 75), that no behaviour regressed in the real-Mongo integration tests (enrolled concrete types, replication, migration fence), bulk write error mapping against a real server (duplicate key, write conflict inside a transaction), the latency effect.
