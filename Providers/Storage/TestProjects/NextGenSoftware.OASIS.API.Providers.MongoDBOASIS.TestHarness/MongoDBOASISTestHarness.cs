@@ -1,3 +1,4 @@
+using System.Linq;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
@@ -127,6 +128,12 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.TestHarness
             Console.WriteLine($"Save Holon Result: {(saveResult.IsError ? "Failed" : "Success")}");
             if (saveResult.IsError)
                 Console.WriteLine($"Error: {saveResult.Message}");
+
+            Console.WriteLine("Saving the same Holon twice concurrently (must both succeed)");
+            var both = await Task.WhenAll(
+                _provider.SaveHolonAsync(new Holon { Id = testHolon.Id, Name = testHolon.Name, Description = "concurrent A" }),
+                _provider.SaveHolonAsync(new Holon { Id = testHolon.Id, Name = testHolon.Name, Description = "concurrent B" }));
+            Console.WriteLine($"Concurrent Save Result: {(both.Any(r => r.IsError) ? "Failed: " + string.Join("; ", both.Where(r => r.IsError).Select(r => r.Message)) : "Success")}");
 
             Console.WriteLine($"Loading Holon by ID: {testHolon.Id}");
             var loadResult = await _provider.LoadHolonAsync(testHolon.Id);
