@@ -13129,7 +13129,7 @@
             "url": "{{web4BaseUrl}}/api/Nft/collect-geo-nft",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"geoNFTId\": \"{{geoNftId}}\",\n  \"gameSource\": \"Our World\",\n  \"itemType\": 0,\n  \"quantity\": 1,\n  \"stack\": true,\n  \"latitude\": 51.5,\n  \"longitude\": -0.12\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -13159,7 +13159,7 @@
             "url": "{{web4BaseUrl}}/api/Nft/collect-geo-nft/{{providerType}}/{{setGlobally}}",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"geoNFTId\": \"{{geoNftId}}\",\n  \"gameSource\": \"Our World\",\n  \"itemType\": 0,\n  \"quantity\": 1,\n  \"stack\": true,\n  \"latitude\": 51.5,\n  \"longitude\": -0.12\n}",
               "options": {
                 "raw": {
                   "language": "json"

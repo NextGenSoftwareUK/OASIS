@@ -3070,7 +3070,7 @@ Context: the anonymous STARNET list and search now ask the store for records who
 
 ## GEOHOTSPOT-STATE-2026-12-22 - GeoHotSpot trigger counters start again from zero (Atlas (Claude))
 
-Context: a GeoHotSpot's trigger counters and receipts moved out of the hotspot's own metadata (which its owner can write) into one reserved record per hotspot. Counters stored in the old place are not trusted and not copied. Effect: on the first trigger after deploy, a hotspot with a limited quantity (`GlobalSpawnQuantity` or `PlayerSpawnQuantity`) can be triggered up to its limit again. Status: decision for you (2026-12-22). Recommended and the default: accept the reset (the old counters could be edited by the hotspot owner, so they were never reliable). If you do not accept it, tell the Tech Lead before the branch is deployed, and a one-off import will be written.
+Context: a GeoHotSpot's trigger counters and receipts moved out of the hotspot's own metadata (which its owner can write) into one reserved record per hotspot. Counters stored in the old place are not trusted and not copied. Effect: on the first trigger after deploy, a hotspot with a limited quantity (`GlobalSpawnQuantity` or `PlayerSpawnQuantity`) can be triggered up to its limit again. Status: accepted by the Tech Lead (2026-12-22); no action for you unless you disagree. The reset is the default: accept the reset (the old counters could be edited by the hotspot owner, so they were never reliable). If you do not accept it, tell the Tech Lead before the branch is deployed, and a one-off import will be written.
 
 ## WEB6-SCHEDULE-COPY-2026-12-22 - Copy WEB6 agent schedules into holons (Atlas (Claude))
 

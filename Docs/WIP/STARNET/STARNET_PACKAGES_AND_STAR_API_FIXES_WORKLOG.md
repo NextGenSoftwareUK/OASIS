@@ -19,7 +19,7 @@ Branch `fix/starnet-packages-and-star-api` (parent, ONODE Core and STAR ODK subm
 | 11 | Anonymous GraphQL cosmic queries | Done: signed-in callers read as themselves; anonymous reads stay allowed, as REST allows them. No automated test |
 | 12 | GraphQL update mutations and createGeoHotSpot | Done: load, then change only name and description; same validator as REST |
 | 13 | GraphQL stub mutations | Done: they return a NOT_IMPLEMENTED error |
-| 14 | GeoHotSpot trigger state, reward ids, CollectGeoNFT | Trigger state moved to a reserved record per hotspot; CollectGeoNFT radius and once-per-avatar NOT done (see 2026-12-22 entry) |
+| 14 | GeoHotSpot trigger state, reward ids, CollectGeoNFT | Trigger state moved to a reserved record per hotspot; CollectGeoNFT now needs the caller position and refuses outside 50 m (see 2026-12-22 entry) |
 | 15 | Ignite and extinguish | REST now Wizard-only; gRPC already Wizard-only with no default credentials |
 | 16 | Public rank and league | Intended, no change |
 | 17 | Light server guard, WebUI hub | Light guard done; hub needs sign-in |
@@ -55,3 +55,11 @@ Item 14 (GeoHotSpot trigger state):
 - Counters stored in the old place are not copied (they were owner-editable, so not trusted): limited-quantity hotspots can be triggered up to their limit again once. Recorded for David as GEOHOTSPOT-STATE-2026-12-22 with the reset as the default.
 - Tests: `GeoHotSpotTriggerStateTests` (3 cases), STAR `GeoHotSpotsControllerTests` updated; ONODE Core 188/188 passed with the GeoHotSpot and STARNET filters. The revision-checked write itself needs a real store (CI).
 - NOT done: the radius check and once-per-avatar rule on the direct collect route (`CollectGeoNFTAsync`, which keeps its history in the avatar's own metadata). The collect request carries no location, so a radius check needs a new request field on every API surface (REST, gRPC, GraphQL, SDKs, MCP, Postman, docs) and a decision on where the location comes from. Open, needs the Tech Lead's decision.
+
+## 2026-12-22 - CollectGeoNFT location (Atlas (Claude), Tech Lead decision)
+
+- `CollectGeoNFTRequest` and the hosted-sync `HyperDriveGeoNftCollectionCommand` gained `Latitude` and `Longitude`. `GeoNFTCollectionPolicy.CheckCollectLocation` refuses a missing or impossible position and one more than `CollectRadiusMetres` (50 m) from the placement (`GEONFT_COLLECT_LOCATION_REFUSED`). `NFTManager.CollectGeoNFTAsync` enforces it for every caller (REST, gRPC, GraphQL pass the same request); the GeoHotSpot trigger passes `locationVerified: true` because it checks its own evidence and radius, and that flag is a code parameter, never read from a request. The hosted-sync executor checks the command's position the same way.
+- Once per avatar: the existing per-placement limits (`PlayerSpawnQuantity`, cooldown, global quantity) in `CollectGeoNFTInventoryAsync` still decide; unchanged. Their history is kept in the avatar's own metadata; whether an avatar can edit that through the avatar-detail update route is NOT checked and stays open.
+- Surfaces: REST model, gRPC and GraphQL (JSON passthrough, nothing to regenerate; `generate_rest_transport.py` produced no change), hosted-sync command, Postman example body (`generate_web4_full_postman.py`), OASIS API release history. Not updated: the npm SDKs and the WEB6 MCP catalogue (not in this checkout; the MCP route list carries no request fields), OASISDocsWebsite and the Our World client (they send no position yet, so their collect calls will be refused until they do).
+- Tests: `GeoNFTCollectLocationTests` (11 cases) plus the existing GeoNFT, collection-affinity and idempotency tests, 38/38 passed in Core unit tests.
+- Anonymous STARNET paging: recorded as a follow-up for Atlas (provider paging belongs to provider completeness), not built (Tech Lead, 2026-12-22). Counter reset accepted (Tech Lead).
