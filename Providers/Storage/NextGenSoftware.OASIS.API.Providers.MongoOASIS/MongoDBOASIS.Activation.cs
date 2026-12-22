@@ -20,8 +20,7 @@ public partial class MongoDBOASIS
             SerializerRegister.GetInstance().RegisterMetaDataDictionarySerializer();
             SerializerRegister.GetInstance().RegisterSTARNETDNADiscriminator();
             var avatars=new AvatarRepository(database,()=>IsVersionControlEnabled,
-                ()=>TimeSpan.FromSeconds(Math.Max(1,OASISDNA?.OASIS?.StorageProviders?.ProviderMethodCallTimeOutSeconds ?? 10)),
-                ()=>OASISDNA?.OASIS?.Security?.UniqueAvatarNames == true);
+                ()=>TimeSpan.FromSeconds(Math.Max(1,OASISDNA?.OASIS?.StorageProviders?.ProviderMethodCallTimeOutSeconds ?? 10)));
             var holons=new HolonRepository(database);
             var search=new SearchRepository(database);
             if(synchronous)
@@ -37,7 +36,6 @@ public partial class MongoDBOASIS
                 await avatars.EnsurePublicIdentityIndexesAsync().ConfigureAwait(false);
             }
             await holons.UpgradeCqlMembershipAsync().ConfigureAwait(false);
-            await avatars.LogClaimStoreProblemAsync().ConfigureAwait(false);
             Database=database;
             _avatarRepository=avatars;
             _holonRepository=holons;
