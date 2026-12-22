@@ -1,4 +1,5 @@
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using System.Reflection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -51,7 +52,8 @@ builder.Services
     .AddGraphQLServer()
     .DisableIntrospection(false)
     .AddQueryType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Query>()
-    .AddMutationType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Mutation>();
+    .AddMutationType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Mutation>()
+    .AddType<NextGenSoftware.OASIS.Web10.WebAPI.GraphQL.Types.LayerStatusType>();
 
 builder.Services.AddCors(options =>
 {
@@ -92,6 +94,9 @@ var storageUsagePolicy=builder.Services.AddConfiguredStorageAdmission(builder.Co
     ()=>NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.GetAllRegisteredProviders());
 if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB10", storageUsagePolicy);
+
+// One sign-in rule for REST, GraphQL and gRPC: every endpoint needs the signed-in avatar unless it is mapped AllowAnonymous.
+builder.Services.AddSignedInAvatarAuthorization();
 
 var app = builder.Build();
 
@@ -134,13 +139,13 @@ if (subscriptionUsageEnabled)
     app.UseConfiguredStorageAdmission();
 }
 
-app.MapGrpcService<SourceGrpcService>();
-app.MapGraphQL();
-app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/swagger"));
+app.MapGrpcService<SourceGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGraphQL().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapControllers().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
 // "/health" is already exempt from the API key middleware; no billing policy applies.
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow }));
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB10 OASIS Source Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 // Initialize the configured avatar-login authorities on ordinary hosts as WEB9 does.
 var dnaPath = OASISBootLoader.OASISDNAPath ?? System.IO.Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");

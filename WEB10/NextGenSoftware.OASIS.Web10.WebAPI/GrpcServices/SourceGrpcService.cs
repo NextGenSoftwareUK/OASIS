@@ -42,10 +42,11 @@ namespace NextGenSoftware.OASIS.Web10.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
+                NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError($"WEB10 gRPC {context.Method} failed: {ex}", ex);
                 return new GetSourceResponse
                 {
                     IsError = true,
-                    Message = ex.Message
+                    Message = "The request could not be processed."
                 };
             }
         }
@@ -71,7 +72,6 @@ namespace NextGenSoftware.OASIS.Web10.WebAPI.GrpcServices
                     var grpcLayer = new Grpc.LayerStatus
                     {
                         LayerName = layer.LayerName ?? string.Empty,
-                        BaseUrl = layer.BaseUrl ?? string.Empty,
                         IsReachable = layer.IsReachable,
                         ResponseTimeMs = layer.ResponseTimeMs,
                         Error = layer.Error ?? string.Empty,

@@ -1,4 +1,5 @@
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using System.Reflection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -96,6 +97,9 @@ var storageUsagePolicy=builder.Services.AddConfiguredStorageAdmission(builder.Co
 if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB9", storageUsagePolicy);
 
+// One sign-in rule for REST, GraphQL and gRPC: every endpoint needs the signed-in avatar unless it is mapped AllowAnonymous.
+builder.Services.AddSignedInAvatarAuthorization();
+
 var app = builder.Build();
 
 // Baseline security headers (2026-12-04 security audit: the hosted APIs sent none). Same set as WEB4's SecurityHeadersMiddleware; HSTS always sent because TLS ends at Railway and browsers ignore it over plain HTTP.
@@ -137,13 +141,13 @@ if (subscriptionUsageEnabled)
     app.UseConfiguredStorageAdmission();
 }
 
-app.MapGrpcService<SingularityGrpcService>();
-app.MapGraphQL();
-app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/swagger"));
+app.MapGrpcService<SingularityGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGraphQL().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapControllers().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
 // "/health" is already exempt from the API key middleware; no billing policy applies.
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB9 OASIS Singularity Layer API", timestamp = DateTime.UtcNow }));
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB9 OASIS Singularity Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 // Boot OASIS on every host, as WEB6-WEB8 do. Without it the provider manager has no
 // avatar-login authorities, so every bearer is refused (ACCESS_SESSION_AUTHORITY_NOT_ADMITTED).
