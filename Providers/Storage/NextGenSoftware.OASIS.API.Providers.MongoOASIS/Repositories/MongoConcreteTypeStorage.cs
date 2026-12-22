@@ -110,7 +110,7 @@ internal sealed class MongoConcreteTypeStorage
             throw new InvalidDataException("An explicitly captured concrete collection UUID is absent.");
         var response=await database.RunCommandAsync<BsonDocument>(session,new BsonDocument{
             {"find",name},{"collectionUUID",new BsonBinaryData(uuid,GuidRepresentation.Standard)},
-            {"filter",new BsonDocument("$expr",false)},{"singleBatch",true},{"limit",1}},ReadPreference.Primary,token).ConfigureAwait(false);
+            {"filter",HolonRepository.NoDocuments},{"singleBatch",true},{"limit",1}},ReadPreference.Primary,token).ConfigureAwait(false);
         if(response["cursor"]["id"]!=0||response["cursor"]["firstBatch"].AsBsonArray.Count!=0)
             throw new InvalidDataException("Concrete namespace acquisition returned an invalid outcome.");
     }
