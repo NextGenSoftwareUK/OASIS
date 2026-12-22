@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using FluentAssertions;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -34,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             if (extraAzp != null) claims.Add(new Claim("azp", extraAzp));
             foreach (var a in moreAud) claims.Add(new Claim("aud", a));
             var creds = new SigningCredentials(new RsaSecurityKey(rsa) { KeyId = kid }, alg);
-            var tok = new JwtSecurityToken(iss, aud, claims, DateTime.UtcNow.AddMinutes(-1), exp ?? DateTime.UtcNow.AddMinutes(10), creds);
+            var tok = new JwtSecurityToken(iss, aud, claims, (exp ?? DateTime.UtcNow.AddMinutes(10)).AddMinutes(-11), exp ?? DateTime.UtcNow.AddMinutes(10), creds);
             return new JwtSecurityTokenHandler().WriteToken(tok);
         }
 
