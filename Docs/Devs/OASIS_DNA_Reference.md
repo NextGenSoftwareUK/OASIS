@@ -702,6 +702,37 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.Security.Oidc.Issuer` | string | `""` |
 | `OASIS.Security.Oidc.ProviderName` | string | `"OASIS"` |
 | `OASIS.Security.Oidc.AccessTokenLifetimeSeconds` | number | `0` |
+| `OASIS.Security.ExternalProviders` | section |  |
+| `OASIS.Security.ExternalProviders.PublicBaseUrl` | string | `""` |
+| `OASIS.Security.ExternalProviders.AllowedReturnOrigins` | string[] | `[]` |
+| `OASIS.Security.ExternalProviders.Google` | section |  |
+| `OASIS.Security.ExternalProviders.Google.Enabled` | bool | `false` |
+| `OASIS.Security.ExternalProviders.Google.ClientId` | string | `""` |
+| `OASIS.Security.ExternalProviders.Google.ClientSecret` | string (secret) | `""` |
+| `OASIS.Security.ExternalProviders.Apple` | section |  |
+| `OASIS.Security.ExternalProviders.Apple.Enabled` | bool | `false` |
+| `OASIS.Security.ExternalProviders.Apple.ClientId` | string | `""` |
+| `OASIS.Security.ExternalProviders.Apple.ClientSecret` | string (secret) | `""` |
+| `OASIS.Security.ExternalProviders.Microsoft` | section |  |
+| `OASIS.Security.ExternalProviders.Microsoft.Enabled` | bool | `false` |
+| `OASIS.Security.ExternalProviders.Microsoft.ClientId` | string | `""` |
+| `OASIS.Security.ExternalProviders.Microsoft.ClientSecret` | string (secret) | `""` |
+| `OASIS.Security.ExternalProviders.Facebook` | section |  |
+| `OASIS.Security.ExternalProviders.Facebook.Enabled` | bool | `false` |
+| `OASIS.Security.ExternalProviders.Facebook.ClientId` | string | `""` |
+| `OASIS.Security.ExternalProviders.Facebook.ClientSecret` | string (secret) | `""` |
+| `OASIS.Security.ExternalProviders.X` | section |  |
+| `OASIS.Security.ExternalProviders.X.Enabled` | bool | `false` |
+| `OASIS.Security.ExternalProviders.X.ClientId` | string | `""` |
+| `OASIS.Security.ExternalProviders.X.ClientSecret` | string (secret) | `""` |
+| `OASIS.Security.ExternalProviders.GitHub` | section |  |
+| `OASIS.Security.ExternalProviders.GitHub.Enabled` | bool | `false` |
+| `OASIS.Security.ExternalProviders.GitHub.ClientId` | string | `""` |
+| `OASIS.Security.ExternalProviders.GitHub.ClientSecret` | string (secret) | `""` |
+| `OASIS.Security.ExternalProviders.Microsoft.Tenant` | string | `"common"` |
+| `OASIS.Security.ExternalProviders.Apple.TeamId` | string | `""` |
+| `OASIS.Security.ExternalProviders.Apple.KeyId` | string | `""` |
+| `OASIS.Security.ExternalProviders.Apple.PrivateKey` | string (secret) | `""` |
 | `OASIS.Security.HerzId` | section |  |
 | `OASIS.Security.HerzId.Enabled` | bool | `false` |
 | `OASIS.Security.HerzId.QeaPrivateSeed` | string | (secret: set per environment) |
