@@ -40,17 +40,31 @@ function ticketParams(href) { return new URLSearchParams(new URL(href).hash.repl
 export function isExternalReturn(href = location.href) { return ticketParams(href).has('external_ticket'); }
 
 /** Redeems the ticket. Resolves { status, message, errorCode, provider, email, avatar }; throws when the ticket is bad or expired. */
-export async function completeExternalSignIn({ href = location.href, apiUrl = API, fetchImpl = fetch, token, history: hist = (typeof history !== 'undefined' ? history : null), storage = (typeof sessionStorage !== 'undefined' ? sessionStorage : null) } = {}) {
+export async function completeExternalSignIn({ href = location.href, apiUrl = API, fetchImpl = fetch, token, secondFactorCode, recoveryCode, history: hist = (typeof history !== 'undefined' ? history : null), storage = (typeof sessionStorage !== 'undefined' ? sessionStorage : null) } = {}) {
   const url = new URL(href);
   const params = ticketParams(href);
   const ticket = params.get('external_ticket'), flow = params.get('flow');
   if (!ticket) throw new Error('This is not a sign-in return.');
-  const verifier = storage && flow ? storage.getItem(STORE_PREFIX + flow) : null;
-  if (storage && flow) storage.removeItem(STORE_PREFIX + flow);
-  if (hist) hist.replaceState(null, '', url.pathname + url.search);   // drops the whole fragment
-  if (!verifier) throw new Error('This sign-in was not started in this browser tab. Start again.');
-  const r = await fetchImpl(`${apiUrl}/api/avatar/external/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ticket, verifier }) });;   // credentials: the browser-binding cookie set at start
-  if (r.status === 403) throw new Error('Sign in again, then link the account.');
+  const key = STORE_PREFIX + flow;
+  const verifier = storage && flow ? storage.getItem(key) : null;
+  if (!verifier) {
+    if (hist) hist.replaceState(null, '', url.pathname + url.search);   // drops the whole fragment
+    throw new Error('This sign-in was not started in this browser tab. Start again.');
+  }
+  const body = { ticket, verifier };
+  if (secondFactorCode) body.secondFactorCode = secondFactorCode;
+  if (recoveryCode) body.recoveryCode = recoveryCode;
+  const r = await fetchImpl(`${apiUrl}/api/avatar/external/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  if (r.status === 403) {
+    const e = await r.json().catch(() => ({}));
+    if (e.error === 'second_factor_required' || e.error === 'second_factor_invalid') {
+      // the ticket and the verifier are kept: ask for the code, then call again with secondFactorCode (or recoveryCode)
+      const err = new Error(e.message || 'Enter a code from your authenticator app to link this sign-in method.'); err.code = e.error; throw err;
+    }
+    storage.removeItem(key); if (hist) hist.replaceState(null, '', url.pathname + url.search);
+    throw new Error('Sign in again, then link the account.');
+  }
+  storage.removeItem(key); if (hist) hist.replaceState(null, '', url.pathname + url.search);
   if (!r.ok) throw new Error('This sign-in has expired. Start again.');
   return r.json();
 }

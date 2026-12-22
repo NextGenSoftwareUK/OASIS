@@ -42,3 +42,7 @@ if (isExternalReturn()) {
 ```
 
 To link a provider to the signed-in avatar: `startExternalSignIn('github', { returnUrl, link: true, token: avatarJwt })`. Unlink: `DELETE /api/avatar/external/{provider}` (SDK: `externalAuth.unlink`). No token is ever put in a URL.
+
+### Linking when the avatar has a second factor
+
+If the avatar has MFA on, `completeExternalSignIn({ token })` throws an error whose `code` is `second_factor_required` (or `second_factor_invalid` after a wrong code). The ticket and the page's verifier are kept, so ask for the authenticator code and call again with `{ token, secondFactorCode }` (or `recoveryCode`).

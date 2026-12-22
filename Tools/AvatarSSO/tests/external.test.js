@@ -46,3 +46,14 @@ test('a ticket that landed in another tab or browser has no verifier and is not 
   await assert.rejects(completeExternalSignIn({ href: 'https://s/after#external_ticket=t&flow=elsewhere', storage: mem(), fetchImpl, history: null }), /not started in this browser tab/);
   assert.equal(called, false);
 });
+
+test('a second-factor request keeps the ticket and verifier, and the retry carries the code', async () => {
+  const st = mem(); st.setItem('oasis_ext_verifier_f', 'v'.repeat(40));
+  const href = 'https://s/after#external_ticket=t&flow=f&provider=google';
+  const sent = [];
+  const fetchImpl = async (u, o) => { const b = JSON.parse(o.body); sent.push(b); return b.secondFactorCode === '123456' ? { ok: true, status: 200, json: async () => ({ ok: 1 }) } : { ok: false, status: 403, json: async () => ({ error: 'second_factor_required', message: 'Enter a code' }) }; };
+  await assert.rejects(completeExternalSignIn({ href, apiUrl: 'https://a', token: 'jwt', storage: st, fetchImpl, history: null }), (e) => e.code === 'second_factor_required');
+  assert.ok(st.getItem('oasis_ext_verifier_f'), 'the verifier is kept so the page can retry');
+  const r = await completeExternalSignIn({ href, apiUrl: 'https://a', token: 'jwt', secondFactorCode: '123456', storage: st, fetchImpl, history: null });
+  assert.deepEqual(r, { ok: 1 }); assert.equal(sent[1].secondFactorCode, '123456'); assert.equal(st.getItem('oasis_ext_verifier_f'), null);
+});
