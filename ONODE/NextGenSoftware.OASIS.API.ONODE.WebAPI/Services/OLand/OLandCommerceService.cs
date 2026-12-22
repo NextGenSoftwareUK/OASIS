@@ -129,7 +129,8 @@ public sealed class OLandCommerceService
             throw Error("OLAND_ORDER_NOT_FOUND", "Paid OLAND ownership metadata not found.");
         return new { name = "OLAND " + order.Id, symbol = "OLAND",
             description = order.ParcelIds.Count + " OLAND parcels, each 1 by 1 projected metre.",
-            attributes = new[] { new { trait_type = "Area (square metres)", value = order.AreaSquareMetres } },
+            attributes = new[] { new { trait_type = "Area (square metres)", value = (object)order.AreaSquareMetres },
+                new { trait_type = "Status", value = (object)(order.State is "refunded" or "disputed" ? order.State : "active") } },
             properties = new { grid = "WGS84 UTM v1", parcelIds = order.ParcelIds,
                 boundaries = order.ParcelIds.Select(p => OLandParcelGrid.Parse(p).Boundary).ToArray() } };
     }

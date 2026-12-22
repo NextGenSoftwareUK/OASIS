@@ -61,3 +61,9 @@ Known test failures on this branch that are not caused by it: `AccountSurfacePol
 - Periodic OLAND sweeper (needs a store method; conflicts with PR 651 holon store).
 - Mint versus reversal race in `CompleteMint`.
 - PR 651: `ReleaseCheckoutAsync` must also be implemented in its holon checkout journal.
+
+### 2026-12-22 (round 3, Sonnet session): Opus review H1, OLand refund after mint
+
+- Fixed: a refund of an order whose NFT was minted, is being minted or needs reconciliation no longer deletes its parcel claims (`OLandOrder.HoldsMintedToken`, applied in `MongoOLandOrderStore.Reverse` inside the transaction). The order moves to `refunded` but the parcels stay held, so the same parcel cannot be quoted and sold again while the token still exists. A refund before mint still releases the parcels. The public NFT metadata gains a `Status` attribute (`active`, `refunded` or `disputed`).
+- Tests: `RefundAfterMintKeepsTheParcelHeldAndFlagsTheMetadata`, `RefundBeforeMintReleasesTheParcel` (OLand filter 66/66).
+- Open: releasing the held parcels after an administrator revokes the token has no endpoint yet; it lands with H2 (OLand orders as holons), which replaces the raw Mongo store.

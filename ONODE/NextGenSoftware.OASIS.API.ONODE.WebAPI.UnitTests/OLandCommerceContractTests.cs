@@ -146,6 +146,34 @@ public sealed class OLandCommerceContractTests
         Assert.DoesNotContain(order.Email,json);Assert.DoesNotContain(order.IntendedUse,json);Assert.DoesNotContain(order.AvatarId,json);
     }
 
+    [Fact] public async Task RefundAfterMintKeepsTheParcelHeldAndFlagsTheMetadata()
+    {
+        var f = new Fixture(); var order = await f.Service.Quote(f.Actor, Guid.NewGuid().ToString("D"), f.Request(), default);
+        await f.Service.BeginCheckout(f.Actor, order.Id, default);
+        f.Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("paid", "stripe:cs_test_order", f.Now));
+        await f.Service.Status(f.Actor, order.Id, default);
+        await f.Service.Fulfil(f.Actor, order.Id, default);
+        Assert.Equal("minted", order.MintState);
+        f.Payments.Setup(p => p.OrderIdForPayment("pi_test", It.IsAny<CancellationToken>())).ReturnsAsync(order.Id);
+        var reversed = await f.Service.PaymentReversed("pi_test", "refunded", default);
+        Assert.Equal("refunded", reversed.State);
+        Assert.Single(f.Store.Held);
+        var again = f.Request();
+        var ex = await Assert.ThrowsAsync<OLandCommerceException>(() => f.Service.Quote(Guid.NewGuid(), Guid.NewGuid().ToString("D"), again, default));
+        Assert.Equal("OLAND_CONFLICT", ex.Code);
+        Assert.Contains("refunded", System.Text.Json.JsonSerializer.Serialize(await f.Service.PublicNftMetadata(order.Id, default)));
+    }
+    [Fact] public async Task RefundBeforeMintReleasesTheParcel()
+    {
+        var f = new Fixture(); var order = await f.Service.Quote(f.Actor, Guid.NewGuid().ToString("D"), f.Request(), default);
+        await f.Service.BeginCheckout(f.Actor, order.Id, default);
+        f.Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("paid", "stripe:cs_test_order", f.Now));
+        await f.Service.Status(f.Actor, order.Id, default);
+        f.Payments.Setup(p => p.OrderIdForPayment("pi_test", It.IsAny<CancellationToken>())).ReturnsAsync(order.Id);
+        await f.Service.PaymentReversed("pi_test", "refunded", default);
+        Assert.Empty(f.Store.Held);
+    }
+
     internal sealed class Fixture
     {
         public readonly Guid Actor = Guid.NewGuid(); public DateTime Now = DateTime.UtcNow;
@@ -187,7 +215,7 @@ public sealed class OLandCommerceContractTests
         public Task<OLandOrder> GrantPaid(string id,string payment,DateTime utc,CancellationToken t) {lock(gate){var o=Orders[id];if(o.State=="paid"){if(o.PaymentIdentity!=payment)throw new OLandCommerceException("OLAND_CONFLICT","Order already has another payment.");return Task.FromResult(o);}if(o.State is not("checkout_starting" or "payment_pending"))throw new OLandCommerceException("OLAND_CONFLICT","Order cannot receive this payment in its current state.");if(Receipts.TryGetValue(payment,out var other)&&other!=id)throw new OLandCommerceException("OLAND_CONFLICT","Reused payment");Receipts[payment]=id;o.State="paid";o.PaidUtc=utc;o.PaymentIdentity=payment;o.ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id))p.Owned=true;return Task.FromResult(o);} }
         public Task Expire(string id,string expected,CancellationToken t){lock(gate){if(Orders[id].State==expected){Orders[id].State="expired";Orders[id].ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);}return Task.CompletedTask;} }
         public Task<bool> ExpireUnstarted(string id,DateTime now,CancellationToken t){lock(gate){var o=Orders[id];if(o.State!="checkout_starting"||o.StripeSessionId!=null||o.ExpiresUtc>now)return Task.FromResult(false);o.State="expired";o.ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);return Task.FromResult(true);} }
-        public Task<bool> Reverse(string id,string from,string to,bool release,CancellationToken t){lock(gate){var o=Orders[id];if(o.State!=from)return Task.FromResult(false);o.State=to;if(release){o.ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);}return Task.FromResult(true);} }
+        public Task<bool> Reverse(string id,string from,string to,bool release,CancellationToken t){lock(gate){var o=Orders[id];if(o.State!=from)return Task.FromResult(false);o.State=to;if(release){o.ActiveAvatar=null;if(!OLandOrder.HoldsMintedToken(o.MintState))foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);}return Task.FromResult(true);} }
         public Task<bool> BeginMint(string id,CancellationToken t){lock(gate){var o=Orders[id];if(o.MintState!="not_started")return Task.FromResult(false);o.MintState="submitting";return Task.FromResult(true);} }
         public Task CompleteMint(string id,string tx,string message,CancellationToken t){t.ThrowIfCancellationRequested();lock(gate){if(Orders[id].MintState!="submitting")return Task.CompletedTask;Orders[id].MintState=tx==null?"needs_reconciliation":"minted";Orders[id].MintTransactionId=tx;return Task.CompletedTask;} }
     }

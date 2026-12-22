@@ -57,6 +57,8 @@ public sealed class OLandOrder
     public string PaymentMemo { get; set; }
     public DateTime? PaidUtc { get; set; }
     public string MintState { get; set; } = "not_started";
+    /// <summary>True when a token exists, or may exist, for the order: its parcels must stay held after a refund until the token is revoked.</summary>
+    public static bool HoldsMintedToken(string mintState) => mintState is "submitting" or "minted" or "needs_reconciliation";
     public string MintTransactionId { get; set; }
     public string MintMessage { get; set; }
 }

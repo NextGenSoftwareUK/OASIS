@@ -158,6 +158,13 @@ public sealed class MongoOLandOrderStore : IOLandOrderStore
         using var session = await client.StartSessionAsync(cancellationToken: token);
         return await session.WithTransactionAsync(async (s, ct) =>
         {
+            // A parcel whose NFT was minted (or is being minted) stays held after a refund: the token still exists on chain until an
+            // administrator revokes it, and releasing the parcel now would let someone else buy land that already has an owner.
+            if (releaseParcels)
+            {
+                var current = await orders.Find(s, x => x.Id == id && x.State == from).FirstOrDefaultAsync(ct);
+                if (current != null && OLandOrder.HoldsMintedToken(current.MintState)) releaseParcels = false;
+            }
             var update = Builders<OLandOrder>.Update.Set(x => x.State, to);
             if (releaseParcels) update = update.Unset(x => x.ActiveAvatar);
             var result = await orders.UpdateOneAsync(s, x => x.Id == id && x.State == from, update, cancellationToken: ct);
