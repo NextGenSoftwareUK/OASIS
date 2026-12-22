@@ -1,0 +1,55 @@
+# Provider connections and avatar storage: work log
+
+Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
+
+Progress: 2/9 items committed (updated with each commit below).
+
+| # | Item | State |
+|---|---|---|
+| 1 | Native-import readers connect to the address they checked (Core guard also treats NAT64 and 6to4 as non-public) | committed; red on old code, green; Oracle not done (see open items) |
+| 2 | Neo4j native import accepts only `bolt` and `bolt+s`; `bolt+ssc` only for private development hosts | committed with item 1 (same reader file); red on old code, green |
+| 3 | One avatar storage record for stores outside the OASIS databases; saving no longer changes the caller's avatar | red on old code, green; to commit |
+| 4 | SEEDS pay, donate, reward and invite sign with the sender's own key, and only for the authenticated sender | red on old code, green; to commit |
+| 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | red on old code, green; to commit |
+| 6 | Databricks binds values as statement parameters | red on old code, green; to commit |
+| 7 | Mapbox escapes caller text and takes routing profiles from a fixed table | red on old code, green; to commit |
+| 8 | Aztec CLI receives each value as one argument | red on old code, green; to commit |
+| 9 | World ID loaders report not found; proofs are bound to the configured action and the caller | red on old code, green; to commit |
+
+## Open items
+
+- Oracle native import (item 1): not changed. Oracle.ManagedDataAccess 23.6 has no certificate validation callback, so the
+  reader cannot connect to a pinned address and still check the certificate against the host name. Needs a decision:
+  a driver version that has the callback, a TLS wallet with the server name pinned, or no native import from Oracle.
+- WEB6 has its own outbound address checks (`McpHttpClient.IsPublic`, `Web6Schedules.IsPublic`) that do not yet treat
+  NAT64 (64:ff9b::/96) and 6to4 (2002::/16) addresses as non-public. Not changed here; for the WEB6 owner.
+- Web3Core EVM providers still write the whole avatar, but through `EncryptedRecordCodec`, so no field is readable on
+  chain. Left as is.
+- Aztec: the provider still falls back from the Node.js service to the CLI when the service call fails. Kept; whether the
+  fallback should stay is a product decision.
+- World ID: the v2 verify API may expect `signal_hash` rather than `signal`. Not checked against a live World ID app.
+  The action comes from the constructor or `WORLDID_ACTION`, like the existing `WORLDID_APP_ID` and `WORLDID_API_KEY`.
+- `OASIS_DNA_SYSTEM.json` is encrypted, so its chain settings could not be checked.
+- Pinned SQL Server connections use `HostNameInCertificate`; an Azure SQL gateway redirect to another host is not followed
+  when pinned by address. MySqlConnector sends no SNI when the server is an address.
+- Tests that need CI fixtures or tools fail locally by design and were not counted: native engine catalogue tests
+  (`NativeEngineFixture`), tests that require `GITHUB_ACTIONS`, pinned fixture files (Databricks notebook, Mapbox style),
+  the NEAR SDK bridge `node_modules`, and the Neon, Fly and Nile fixture databases.
+- Docs (this log, `ACTIONS-FOR-DAVID.md`, `OASIS_DNA_Reference.md`) are committed on the branch only; they still need
+  to reach `Development` and `master` when the branch is merged (no push from this batch).
+
+## 2026-12-21
+
+- Started the batch from `514c17b83d`. The earlier EOSIO/Telos signing commit was already in the base, so nothing was cherry-picked.
+- Built all nine items and their tests. Every new test was run against the old code (sources switched back, test seams
+  kept) through the shared build slot, and fails there; then against the fixed code, where it passes.
+- DNA: every committed copy already sets the five chain blocks explicitly, so no JSON changed; `check_dna_key_sync.py`
+  reports 22/22 copies match. Added an ACTIONS-FOR-DAVID entry (CHAIN-NETWORK-DNA-2026-12-21) with the Railway keys.
+
+## 2026-12-22
+
+- Items 1 and 2 committed: Core `876cdaa` (guard) and the parent commit with the readers, the vendored Neo4j driver hook
+  and the tests. Full unit test runs of the eight reader projects and of the providers built on the changed PostgreSQL,
+  S3 and Neo4j code (Neon, Fly, PgVector, Nile, Tigris, MinIO, Neo4j2, Aura) pass apart from the CI-fixture tests above.
+  The run also showed that a DynamoDB endpoint that drops the connection raised an `IOException` out of the reader; it
+  is now reported as a native import error like other transport failures.
