@@ -14,6 +14,7 @@ Branch `fix/billing-and-orders` (from integration/audit3-fixes). Local only; not
 | Return URL allow-list (new DNA key) | done (1/1) |
 | Overage consent blocked while a failed payment stands | done (1/1) |
 | Privacy flags enforced (showKarma, requireTwoFactor) | partial (2/9 flags; rest reported) |
+| OLAND manager: checked price, bad holons skipped, type check, body-trusted purchase overload removed | done (1/1); 3 of 4 new tests red on old code |
 | Karma text bounds and paged reads | partial (per-entry ledger needs Core) |
 | Settings profile save touches only changed fields | partial (field-level Core update needed) |
 
@@ -22,6 +23,8 @@ Branch `fix/billing-and-orders` (from integration/audit3-fixes). Local only; not
 - Implemented all in-scope fixes with tests in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests`.
 - New DNA key `SubscriptionConfig.AllowedReturnOrigins` added to all 24 copies and the DNA reference; `check_dna_key_sync.py --require-submodules` passes 24/24. Railway `OASIS_DNA_JSON` and the encrypted `OASIS_DNA_SYSTEM.json` are not updated.
 - SDK, docs, OASISDocsWebsite updated; Postman and MCP route catalogue need no change (routes unchanged, query args only).
+
+- OLAND manager (ONODE Core submodule, branch fix/billing-and-orders): price uses checked arithmetic with a cap of 1024; the list skips and reports malformed holons (warning); load checks the holon type; the `PurchaseOlandAsync(IOLandPurchase)` overload had no production caller and is gone.
 
 ## Open items
 
