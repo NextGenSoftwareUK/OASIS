@@ -78,6 +78,7 @@ public sealed class GameAndSeedsCallerTests
     {
         Guid a = Guid.NewGuid(), b = Guid.NewGuid(), game = Guid.NewGuid();
         using var world = new CallerWorld();
+        world.AddGame(game);
         var manager = world.Games(a);
 
         var level = await manager.LoadLevelAsync(game, "E1M1", b);
@@ -99,6 +100,7 @@ public sealed class GameAndSeedsCallerTests
     {
         Guid b = Guid.NewGuid(), wizard = Guid.NewGuid(), game = Guid.NewGuid();
         using var world = new CallerWorld(wizard);
+        world.AddGame(game);
 
         var level = await world.Games(wizard).LoadLevelAsync(game, "E1M1", b);
 
@@ -110,6 +112,7 @@ public sealed class GameAndSeedsCallerTests
     {
         Guid a = Guid.NewGuid(), b = Guid.NewGuid(), game = Guid.NewGuid();
         using var world = new CallerWorld();
+        world.AddGame(game);
 
         var loaded = await world.Games(a).LoadAreaAsync(game, 1, 2, 3, 10, a);
         loaded.IsError.Should().BeFalse(loaded.Message);
@@ -129,6 +132,7 @@ public sealed class GameAndSeedsCallerTests
     {
         Guid a = Guid.NewGuid(), b = Guid.NewGuid(), game = Guid.NewGuid();
         using var world = new CallerWorld();
+        world.AddGame(game);
         var mine = world.Games(a);
         for (int i = 0; i < GameManager.MaxLoadedLevelsPerGame; i++)
             (await mine.LoadLevelAsync(game, $"L{i}", a)).IsError.Should().BeFalse();
@@ -149,6 +153,7 @@ public sealed class GameAndSeedsCallerTests
     {
         Guid a = Guid.NewGuid(), b = Guid.NewGuid(), game = Guid.NewGuid();
         using var world = new CallerWorld();
+        world.AddGame(game);
         var mine = world.Games(a);
         for (int i = 0; i < GameManager.MaxLoadedAreasPerAvatar; i++)
             (await mine.LoadAreaAsync(game, i, 0, 0, 1, a)).IsError.Should().BeFalse();
@@ -159,6 +164,85 @@ public sealed class GameAndSeedsCallerTests
         overLimit.IsError.Should().BeTrue();
         overLimit.ErrorCode.Should().Be(GameManager.StateLimitErrorCode);
         otherAvatar.IsError.Should().BeFalse(otherAvatar.Message);
+    }
+
+    [Fact]
+    public async Task Game_AnUnpublishedGameOfAnotherAvatar_CannotHaveAreasOrLevelsLoaded()
+    {
+        Guid a = Guid.NewGuid(), author = Guid.NewGuid(), game = Guid.NewGuid();
+        using var world = new CallerWorld();
+        world.AddGame(game, createdBy: author, published: false);
+
+        (await world.Games(a).LoadAreaAsync(game, 1, 2, 3, 10, a)).IsError.Should().BeTrue();
+        (await world.Games(a).LoadLevelAsync(game, "E1M1", a)).IsError.Should().BeTrue();
+        (await world.Games(author).LoadLevelAsync(game, "E1M1", author)).IsError.Should().BeFalse("its author may use it");
+    }
+
+    [Fact]
+    public async Task Game_LoadingAndUnloadingAreasInALoop_DoesNotStoreAnAreaHolonForEachCall()
+    {
+        Guid a = Guid.NewGuid(), game = Guid.NewGuid();
+        using var world = new CallerWorld();
+        world.AddGame(game);
+        var mine = world.Games(a);
+
+        for (int i = 0; i < 300; i++)
+        {
+            var loaded = await mine.LoadAreaAsync(game, i, 0, 0, 1, a);
+            loaded.IsError.Should().BeFalse(loaded.Message);
+            (await mine.UnloadAreaAsync(game, loaded.Result)).IsError.Should().BeFalse();
+        }
+
+        world.CountOfType(HolonType.GameArea).Should().Be(0, "unloading an area removes its record");
+    }
+
+    [Fact]
+    public async Task Game_AreaAndLevelState_IsNotKeptForAGameThatDoesNotExist()
+    {
+        Guid a = Guid.NewGuid();
+        using var world = new CallerWorld();
+        var mine = world.Games(a);
+
+        var area = await mine.LoadAreaAsync(Guid.NewGuid(), 1, 2, 3, 10, a);
+        var level = await mine.LoadLevelAsync(Guid.NewGuid(), "E1M1", a);
+
+        area.IsError.Should().BeTrue();
+        level.IsError.Should().BeTrue();
+        world.CountOfType(HolonType.GameArea).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Game_LevelsAreBoundedAcrossAllOfAnAvatarsGames()
+    {
+        Guid a = Guid.NewGuid();
+        using var world = new CallerWorld();
+        var mine = world.Games(a);
+        for (int i = 0; i < GameManager.MaxLoadedLevelsPerAvatar; i++)
+        {
+            var game = Guid.NewGuid();
+            world.AddGame(game);
+            (await mine.LoadLevelAsync(game, "L", a)).IsError.Should().BeFalse();
+        }
+
+        var another = Guid.NewGuid();
+        world.AddGame(another);
+        var over = await mine.LoadLevelAsync(another, "L", a);
+
+        over.ErrorCode.Should().Be(GameManager.StateLimitErrorCode);
+    }
+
+    [Fact]
+    public async Task Game_ConcurrentAreaLoads_NeverPassTheCap()
+    {
+        Guid a = Guid.NewGuid(), game = Guid.NewGuid();
+        using var world = new CallerWorld();
+        world.AddGame(game);
+        var mine = world.Games(a);
+
+        var results = await Task.WhenAll(Enumerable.Range(0, GameManager.MaxLoadedAreasPerAvatar + 40)
+            .Select(i => mine.LoadAreaAsync(game, i, 0, 0, 1, a)));
+
+        results.Count(r => !r.IsError).Should().Be(GameManager.MaxLoadedAreasPerAvatar);
     }
 
     private sealed class CallerWorld : IDisposable
@@ -198,6 +282,16 @@ public sealed class GameAndSeedsCallerTests
             ProviderManager.Instance.SetAndActivateCurrentStorageProvider(_provider.Object);
             typeof(AvatarManager).GetField("_instance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, null);
 
+            _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .ReturnsAsync((string key, string value, HolonType type, bool a, bool b, int c, int d, bool e, bool f, int g) => ByMeta(key, value, type));
+            _provider.Setup(x => x.LoadHolonsByMetaData(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .Returns((string key, string value, HolonType type, bool a, bool b, int c, int d, bool e, bool f, int g) => ByMeta(key, value, type));
+            _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<Dictionary<string, string>>(), It.IsAny<MetaKeyValuePairMatchMode>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .ReturnsAsync((Dictionary<string, string> pairs, MetaKeyValuePairMatchMode m, HolonType type, bool a, bool b, int c, int d, bool e, bool f, int g) => ByMeta(pairs, type));
+            _provider.Setup(x => x.LoadHolonsByMetaData(It.IsAny<Dictionary<string, string>>(), It.IsAny<MetaKeyValuePairMatchMode>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .Returns((Dictionary<string, string> pairs, MetaKeyValuePairMatchMode m, HolonType type, bool a, bool b, int c, int d, bool e, bool f, int g) => ByMeta(pairs, type));
+            _provider.Setup(x => x.DeleteHolon(It.IsAny<Guid>())).Returns((Guid id) => Remove(id));
+            _provider.Setup(x => x.DeleteHolonAsync(It.IsAny<Guid>())).ReturnsAsync((Guid id) => Remove(id));
             _provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
                 .Returns((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
             _provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
@@ -213,6 +307,17 @@ public sealed class GameAndSeedsCallerTests
         }
 
         public OASISDNA Dna { get; }
+
+        /// <summary>Stores a game with this id, so game calls naming it find a game.</summary>
+        public void AddGame(Guid id, Guid? createdBy = null, bool published = true)
+        {
+            var dna = new STARNETDNA { Id = id, Name = "test game", Version = "1.0.0", CreatedByAvatarId = createdBy ?? Guid.NewGuid(), PublishedOnSTARNET = published, PublishedOn = published ? DateTime.UtcNow : DateTime.MinValue };
+            Put(new Game
+            {
+                Id = id, Name = "test game", HolonType = HolonType.Game, CreatedByAvatarId = dna.CreatedByAvatarId,
+                MetaData = new Dictionary<string, object> { ["STARNETHolonId"] = id.ToString(), ["GameDNAJSON"] = JsonConvert.SerializeObject(dna) }
+            });
+        }
 
         public SeedsManager Seeds(Guid avatarId) => new(_provider.Object, avatarId, Dna);
 
@@ -238,6 +343,21 @@ public sealed class GameAndSeedsCallerTests
             if (holon.Id == Guid.Empty) holon.Id = Guid.NewGuid();
             _store[holon.Id] = (holon.GetType(), JsonConvert.SerializeObject(holon, Json));
             return holon;
+        }
+
+        private OASISResult<IEnumerable<IHolon>> ByMeta(string key, string value, HolonType type) =>
+            new(All().Where(h => (type == HolonType.All || h.HolonType == type) && h.MetaData != null &&
+                                 h.MetaData.TryGetValue(key, out var v) && string.Equals(v?.ToString(), value, StringComparison.Ordinal)).ToList());
+
+        private OASISResult<IEnumerable<IHolon>> ByMeta(Dictionary<string, string> pairs, HolonType type) =>
+            new(All().Where(h => (type == HolonType.All || h.HolonType == type) && h.MetaData != null &&
+                                 pairs.All(p => h.MetaData.TryGetValue(p.Key, out var v) && string.Equals(v?.ToString(), p.Value, StringComparison.Ordinal))).ToList());
+
+        private OASISResult<IHolon> Remove(Guid id)
+        {
+            var found = LoadById(id);
+            _store.Remove(id);
+            return found;
         }
 
         private OASISResult<IHolon> LoadById(Guid id) =>
