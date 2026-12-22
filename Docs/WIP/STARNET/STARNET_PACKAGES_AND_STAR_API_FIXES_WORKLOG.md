@@ -36,3 +36,8 @@ Branch `fix/starnet-packages-and-star-api` (parent, ONODE Core and STAR ODK subm
 - Tests: ONODE Core STARNET and ServerFiles tests 183 (181 passed in the full filtered run; the other two, in StarnetServerFilesTests, passed after their fixture was corrected, 14/14). STAR WebAPI unit tests 149/149. STAR unit tests 18/18.
 - Not done: the new tests were not run against the old code, so no red run is recorded. GraphQL update, stub and createGeoHotSpot changes (items 12, 13) have no new tests.
 - Before pushing: move the pins in `Docker/oasis-dependency-versions.env` with the submodule gitlinks (`Scripts/sync_railway_dependency_manifest.py`).
+
+## 2026-12-22 - round 2 follow-up (Sonnet session)
+
+- Item 18 (STAR ODK `de693ff`, holon lists read as the caller): no test covered it. Added `StarHolonListsReadAsCallerTests` (STAR WebAPI unit tests): it reads every `HolonManager.Instance` list call (by type, parent or metadata) in the STAR controllers and gRPC services and fails when one leaves out `avatarId:` or `includePublic: true`. Run against the sources before `de693ff` it finds all three Holons controller calls without the avatar (red); on the branch 2/2 pass.
+- Item 9 (store-level filter and paging for anonymous STARNET list and search) and item 14 (GeoHotSpot trigger state, reward GeoNFT ids, `CollectGeoNFTAsync`) are not done: item 9 needs a paging method on the storage provider interface (every provider), a published metadata key and a backfill of existing records; item 14 needs a claim-holon design (one expiring claim per avatar and hot spot, written atomically) and a migration of stored trigger state. Each changes shared Core and provider contracts, so they are separate pieces of work, not part of this branch.
