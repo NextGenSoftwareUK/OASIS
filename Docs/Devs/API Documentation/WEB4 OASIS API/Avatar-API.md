@@ -1035,6 +1035,10 @@ Three public routes (no session or API key needed), on `AvatarAuthController`. g
 - **Token.** Only the SHA-256 hash of the token is stored; the token itself is only in the email. It works once, for 1 hour. A new request within 2 minutes of the last one sends nothing new (worked out from the token's own expiry, read as UTC); a later request replaces the token. Any password or email change on the avatar cancels a pending token. The token hash and its expiry are server-only: no update or save route (REST update, GraphQL `updateAvatar`, the MCP update and save tools, or an avatar rebuilt from a reply) can set, replace or clear them directly, and replies and search results never carry them. The session cutoff the server writes into the avatar's metadata (`oasis_session_revoked_before_utc`) is protected the same way.
 - **Reset.** The token is the proof of ownership: `oldPassword` is not checked (it is ignored if sent). `newPassword` must be at least 6 characters on every surface. A successful reset ends every earlier session.
 
+## Concurrent changes to an account
+
+A profile update (`update-by-id`, `update-by-email`, `update-by-username`, GraphQL `updateAvatar`, `update-settings`) is applied to a fresh copy of the account, so it cannot undo a newer password, session, key or setting change made by another request. On Mongo, SQLite and Neo4j a save made from an older revision is refused; the server then loads the account again and re-applies the change, up to 3 times. If the account keeps changing, the reply is an error with code `AVATAR_SAVE_CONFLICT` ("The account was changed by another request. Load it again and retry."); the caller retries. Other storage providers do not compare revisions, so there the last writer wins.
+
 ## Data history settings (sealed history and version purge)
 
 Both are opt-in, off by default, and apply to the signed-in avatar's own data.

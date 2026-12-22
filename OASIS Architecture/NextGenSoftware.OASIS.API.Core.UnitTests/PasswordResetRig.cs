@@ -85,6 +85,7 @@ internal sealed class PasswordResetRig
             _store[AvatarId] = new Avatar
             {
                 Id = AvatarId, Email = Email, Username = "holder", FirstName = "Hol", LastName = "Der", IsActive = true,
+                CreatedDate = DateTime.UtcNow.AddDays(-30), VersionId = Guid.NewGuid(), Version = 1,
                 Verified = DateTime.UtcNow.AddDays(-1), AvatarType = new EnumValue<AvatarType>(AvatarType.User),
                 Password = PasswordEncryptionHelper.HashPassword(Password, DNA.OASIS.Security.AvatarPassword),
                 RefreshTokens = new() { new RefreshToken { Token = "earlier-session", Created = DateTime.UtcNow.AddHours(-1), Expires = DateTime.UtcNow.AddDays(1) } },
@@ -187,6 +188,18 @@ internal sealed class PasswordResetRig
     public void Edit(Action<IAvatar> change)
     {
         lock (_store) change(_store[AvatarId]);
+    }
+
+    /// <summary>Replaces the stored avatar with a changed copy of itself, as another request saving the account would: a copy that
+    /// was loaded earlier no longer shares the stored object.</summary>
+    public void SaveFromAnotherRequest(Action<IAvatar> change)
+    {
+        lock (_store)
+        {
+            IAvatar copy = AvatarAuthResponse.DetachForProfile(_store[AvatarId]);
+            change(copy);
+            _store[AvatarId] = copy;
+        }
     }
 
     public IReadOnlyList<(string To, string Html)> Mails
@@ -304,9 +317,27 @@ internal sealed class PasswordResetRig
         }
     }
 
+    /// <summary>How many saves the provider has stored, and how many it refused as stale.</summary>
+    public int StoredSaves { get; private set; }
+    public int RefusedSaves { get; private set; }
+
+    /// <summary>Stores the avatar. Like Mongo, SQLite and Neo4j it refuses a save that declares a predecessor revision
+    /// (PreviousVersionId) the stored account has moved past (AccountSaveRevision.RequireDeclaredSuccessor).</summary>
     private OASISResult<IAvatar> Save(IAvatar avatar)
     {
-        lock (_store) _store[avatar.Id] = AvatarAuthResponse.DetachForProfile(avatar);
+        lock (_store)
+        {
+            if (_store.TryGetValue(avatar.Id, out IAvatar? current) && avatar.PreviousVersionId != Guid.Empty && avatar.VersionId != current.VersionId &&
+                (avatar.PreviousVersionId != current.VersionId || avatar.Version != current.Version + 1))
+            {
+                RefusedSaves++;
+                return new OASISResult<IAvatar> { IsError = true, ErrorCount = 1, ErrorCode = StorageLifecycleConflictException.ErrorCode,
+                    Message = "The account changed after it was opened. Reload it before saving." };
+            }
+
+            _store[avatar.Id] = AvatarAuthResponse.DetachForProfile(avatar);
+            StoredSaves++;
+        }
         return new OASISResult<IAvatar>(avatar) { IsSaved = true };
     }
 }

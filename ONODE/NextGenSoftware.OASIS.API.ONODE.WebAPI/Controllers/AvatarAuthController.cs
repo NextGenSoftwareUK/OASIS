@@ -187,24 +187,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var result = new OASISResult<bool>();
             try
             {
-                var loadResult = await AvatarManager.LoadAvatarAsync(avatarId, false, false);
-                if (loadResult.IsError || loadResult.Result == null)
+                var saveResult = await AvatarManager.UpdateAvatarAsync(avatarId, avatar =>
                 {
-                    result.IsError = true;
-                    result.Result = false;
-                    result.Message = $"Avatar {avatarId} not found. {loadResult.Message}";
-                }
-                else
-                {
-                    loadResult.Result.Verified = DateTime.UtcNow;
-                    loadResult.Result.VerificationToken = null;
-                    loadResult.Result.IsActive = true;
-                    var saveResult = await AvatarManager.SaveAvatarAsync(loadResult.Result);
-                    result.IsError = saveResult.IsError;
-                    result.IsSaved = saveResult.IsSaved;
-                    result.Result = !saveResult.IsError && saveResult.IsSaved;
-                    result.Message = result.Result ? $"Avatar {avatarId} verified successfully." : saveResult.Message;
-                }
+                    avatar.Verified = DateTime.UtcNow;
+                    avatar.VerificationToken = null;
+                    avatar.IsActive = true;
+                    return null;
+                });
+                result.IsError = saveResult.IsError;
+                result.IsSaved = saveResult.IsSaved;
+                result.Result = !saveResult.IsError && saveResult.IsSaved;
+                result.Message = result.Result ? $"Avatar {avatarId} verified successfully." : $"Avatar {avatarId} could not be verified. {saveResult.Message}";
             }
             catch (Exception ex)
             {

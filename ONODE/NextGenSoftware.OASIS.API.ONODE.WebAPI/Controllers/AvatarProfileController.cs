@@ -762,6 +762,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Authorize]
+        private void ApplyProfileUpdate(IAvatar existingAvatar, UpdateRequest avatar)
+        {
+            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
+            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
+            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
+            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
+            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
+            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
+            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
+            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
+            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
+            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
+            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
+            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
+            {
+                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
+                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
+            }
+            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
+            {
+                if (existingAvatar.MetaData == null)
+                    existingAvatar.MetaData = new Dictionary<string, object>();
+                foreach (var kvp in avatar.MetaData)
+                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
+            }
+        }
+
         [HttpPost("update-by-id/{id}")]
         public async Task<OASISHttpResponseMessage<IAvatar>> Update(UpdateRequest avatar, Guid id)
         {
@@ -788,30 +815,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
-            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
-            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
-            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
-            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
-            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
-            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
-            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
-            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
-            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
-            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
-            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
-            {
-                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
-                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
-            }
-            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
-            {
-                if (existingAvatar.MetaData == null)
-                    existingAvatar.MetaData = new Dictionary<string, object>();
-                foreach (var kvp in avatar.MetaData)
-                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
-            }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
+            // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => { ApplyProfileUpdate(current, avatar); return null; }));
         }
 
         [Authorize]
@@ -849,30 +855,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
-            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
-            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
-            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
-            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
-            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
-            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
-            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
-            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
-            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
-            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
-            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
-            {
-                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
-                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
-            }
-            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
-            {
-                if (existingAvatar.MetaData == null)
-                    existingAvatar.MetaData = new Dictionary<string, object>();
-                foreach (var kvp in avatar.MetaData)
-                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
-            }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
+            // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => { ApplyProfileUpdate(current, avatar); return null; }));
         }
 
         [Authorize]
@@ -910,30 +895,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
-            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
-            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
-            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
-            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
-            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
-            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
-            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
-            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
-            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
-            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
-            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
-            {
-                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
-                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
-            }
-            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
-            {
-                if (existingAvatar.MetaData == null)
-                    existingAvatar.MetaData = new Dictionary<string, object>();
-                foreach (var kvp in avatar.MetaData)
-                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
-            }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
+            // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => { ApplyProfileUpdate(current, avatar); return null; }));
         }
 
         [Authorize]
