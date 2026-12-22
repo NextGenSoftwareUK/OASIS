@@ -242,7 +242,7 @@ public class MessagingCallerOnlyTests
         }
     }
 
-    private sealed class TestCallContext : ServerCallContext
+    internal sealed class TestCallContext : ServerCallContext
     {
         private readonly string _method;
         private readonly Dictionary<object, object> _state = new();

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -10,9 +11,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 /// The client address and scheme come from X-Forwarded-For and X-Forwarded-Proto only when the connection is from a trusted
 /// proxy network, and X-Forwarded-Host never changes the request's host.
 /// </summary>
-public sealed class ForwardedHeadersTrustTests
+[CollectionDefinition("Forwarded headers DNA", DisableParallelization = true)]
+public sealed class ForwardedHeadersDnaCollection { }
+
+[Collection("Forwarded headers DNA")]
+public sealed class ForwardedHeadersTrustTests : IDisposable
 {
     private const string PublicHost = "api.web4.oasisomniverse.one";
+    private readonly NextGenSoftware.OASIS.API.DNA.OASISDNA _previousDna = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA;
+
+    // Hosts load their DNA before the pipeline is built; building it without one is an error (see the tests at the end).
+    public ForwardedHeadersTrustTests() => NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = new NextGenSoftware.OASIS.API.DNA.OASISDNA();
+    public void Dispose() { if (_previousDna != null) NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = _previousDna; }
 
     private static async Task<HttpContext> SendAsync(string remote, Action<HttpRequest> headers)
     {
@@ -113,6 +123,7 @@ public sealed class ForwardedHeadersTrustTests
 }
 
 /// <summary>Every hosted API sets up forwarded headers through the one shared helper and never on its own.</summary>
+[Collection("Forwarded headers DNA")]
 public sealed class ForwardedHeadersHostWiringTests
 {
     public static IEnumerable<object[]> Hosts() => new[]
@@ -134,6 +145,52 @@ public sealed class ForwardedHeadersHostWiringTests
         Assert.Contains("TrustedProxyForwarding.UseOASISForwardedHeaders(app)", source);
         Assert.DoesNotContain("UseForwardedHeaders(", source);
         Assert.DoesNotContain("ForwardedHeaders.XForwardedHost", source);
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public void The_forwarded_headers_run_before_everything_that_reads_the_client_address(string relativePath)
+    {
+        var code = string.Join('\n', System.IO.File.ReadAllLines(Path.Combine(RepositoryRoot(), relativePath))
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+        int forwarded = code.IndexOf("UseOASISForwardedHeaders(app)", StringComparison.Ordinal);
+        Assert.True(forwarded >= 0);
+        foreach (var reader in new[] { "UseRateLimiter()", "JwtMiddleware>", "ApiKeyMiddleware>" })
+        {
+            int at = code.IndexOf(reader, StringComparison.Ordinal);
+            if (at >= 0) Assert.True(forwarded < at, $"{reader} runs before the forwarded-headers middleware in {relativePath}.");
+        }
+    }
+
+    [Fact]
+    public void Building_the_pipeline_with_no_dna_loaded_is_an_error_not_the_default_networks()
+    {
+        NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = null;
+        var services = new ServiceCollection();
+        services.AddLogging();
+        using var provider = services.BuildServiceProvider();
+        var app = new ApplicationBuilder(provider);
+        NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
+
+        Assert.Throws<InvalidOperationException>(() => app.Build());
+    }
+
+    [Fact]
+    public void A_list_written_as_null_is_an_error_but_an_empty_list_trusts_nothing_and_a_missing_key_uses_the_defaults()
+    {
+        var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings() }
+        };
+        dna.OASIS.Security.TrustedProxyNetworks = null;
+        Assert.Throws<InvalidOperationException>(() => NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.TrustedNetworksOf(dna));
+
+        dna.OASIS.Security.TrustedProxyNetworks = new System.Collections.Generic.List<string>();
+        Assert.Empty(NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.TrustedNetworksOf(dna));
+
+        var fromJson = Newtonsoft.Json.JsonConvert.DeserializeObject<NextGenSoftware.OASIS.API.DNA.OASISDNA>("{\"OASIS\":{\"Security\":{}}}");
+        Assert.Equal(NextGenSoftware.OASIS.API.DNA.SecuritySettings.DefaultTrustedProxyNetworks,
+            NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.TrustedNetworksOf(fromJson));
     }
 
     private static string RepositoryRoot()

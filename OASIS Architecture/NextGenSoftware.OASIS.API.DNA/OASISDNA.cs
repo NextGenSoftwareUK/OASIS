@@ -242,11 +242,6 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<string> AllowedScopes { get; set; } = new List<string>();
     }
 
-    /// <summary>
-    /// Settings for WEB6 - the unified AI abstraction/aggregation layer (NextGenSoftware.OASIS.Web6.*), covering
-    /// the multi-provider completion router (AIProviderManager), the FAHRN reasoning-network controller agent
-    /// (FAHRNManager) and the Holonic BRAID shared reasoning-graph memory (HolonicBraidManager).
-    /// </summary>
     /// <summary>Competition boards (leaderboards).</summary>
     public class CompetitionSettings
     {
@@ -258,6 +253,11 @@ namespace NextGenSoftware.OASIS.API.DNA
         public long MaxScoreGainPerDay { get; set; } = 500;
     }
 
+    /// <summary>
+    /// Settings for WEB6 - the unified AI abstraction/aggregation layer (NextGenSoftware.OASIS.Web6.*), covering
+    /// the multi-provider completion router (AIProviderManager), the FAHRN reasoning-network controller agent
+    /// (FAHRNManager) and the Holonic BRAID shared reasoning-graph memory (HolonicBraidManager).
+    /// </summary>
     public class Web6Settings
     {
         /// <summary>Default AIProviderType (e.g. "Auto", "OpenAI", "Anthropic", "OpenServ") used by /v1/complete when CompletionRequest.Provider is "auto" or not set.</summary>

@@ -98,6 +98,6 @@ public sealed class MapVisitStorageTests
         var providers = new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(provider);
-        return new MapManager(provider, avatar, dna) { Data = new HolonManager(provider, dna, providers) };
+        return new MapManager(provider, avatar, dna) { Data = new HolonManager(provider, dna, providers), CatalogueWriterCheck = _ => Task.FromResult(true) };
     }
 }

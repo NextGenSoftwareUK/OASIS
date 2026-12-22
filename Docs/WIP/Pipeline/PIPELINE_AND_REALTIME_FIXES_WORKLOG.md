@@ -74,3 +74,15 @@ Items done: 8/8 (code committed on the branch; every new test red on the old cod
 - Tests: `MessagingPartnerRuleTests` against a real SQLite store (one unanswered message is not a partner; both sides sent is), and `The_partner_lookup_runs_the_same_whether_the_stranger_is_online_or_offline`. Messaging tests 81/81.
 - Note: Core unit tests on this branch alone show 2 failures in the avatar sign-in tests (AvatarAccountFlowTests, SignInAndRefreshStillSucceedWhileTheirRepliesStayHidden). They are not in the code changed here; integration/audit3-fixes already carries the test fixes (60e201fd0a, 44c6cf5916) for the combined branches, where Core passes 6122/0.
 - Open: FB-PIP-4 to FB-PIP-16 and the GraphQL/gRPC `avatarId` items.
+
+## 22 December 2026 - round 2, section 2.4 (Sonnet session)
+
+- PIP-8: `TrustedProxyForwarding.TrustedNetworksOf` throws when no DNA is loaded or `Security.TrustedProxyNetworks` is `null` (a host never starts trusting nothing or everything by mistake); a missing Security block uses the defaults, an empty list trusts no proxy.
+- PIP-9: tests check the host sources run forwarded headers before the rate limiter, JWT and API-key middleware, and cover the DNA cases above.
+- PIP-7: every direct read of `RemoteIpAddress` (OIDC controller, WEB6 to WEB10 and STAR rate-limit partitions, WEB6 MCP call authorisation, STAR controller and GraphQL mutations) now goes through `ClientAddress.Of`; `ClientAddressTests` scans all hosts so a new direct read fails the build.
+- PIP-10/13: the social feed and share use only the signed-in avatar's own providers (copy under lock); provider listings mask every settings value, not only the token.
+- PIP-6: `MapManager.SaveLocationAsync` is for Wizards only (`CatalogueWriterCheck`, default loads the stored avatar and requires the Wizard type), so an ordinary avatar can no longer replace the shared catalogue.
+- PIP-5: a realtime socket closes at the `exp` of the access token it was opened with (policy violation close), as well as when its session ends.
+- GraphQL and gRPC: the social provider, feed, share, nearby, visit, history and stats operations now require the avatar id to be the signed-in avatar (`AuthenticatedRequestAvatar.IsCaller`, `GraphQlCaller`); `RpcCallerOnlyTests`.
+- PIP-15: the duplicated summary on `CompetitionSettings`/`Web6Settings` in `OASISDNA.cs` is fixed. PIP-4: the Railway header check was added to ACTIONS entry PIPELINE-TRUSTED-PROXIES-2026-12-21.
+- Open: PIP-11 (bounded visit storage and paging), PIP-12 (pass the resolved app on instead of repeat lookups), PIP-14 (per-instance caps are per WEB4 instance; matters only when scaled out).

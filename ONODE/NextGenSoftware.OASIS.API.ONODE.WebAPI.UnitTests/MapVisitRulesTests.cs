@@ -44,7 +44,23 @@ public sealed class MapVisitRulesTests : IAsyncLifetime
     }
 
     private HolonManager Data() => new(_provider, _dna, _providers);
-    private MapManager For(Guid avatar) => new(_provider, avatar, _dna) { Data = Data() };
+    // The catalogue is seeded under the test's own authority; the default (Wizard only) is covered by its own test below.
+    private MapManager For(Guid avatar) => new(_provider, avatar, _dna) { Data = Data(), CatalogueWriterCheck = _ => Task.FromResult(true) };
+
+    [Fact]
+    public async Task OnlyAWizardMayChangeTheCatalogueAndAnotherAvatarsLocationIsKept()
+    {
+        var location = await SeedLocationAsync("Plaza");
+        // An avatar whose stored record is not a Wizard (here: no stored record at all) is refused by the default check.
+        var plain = new MapManager(_provider, Guid.NewGuid(), _dna) { Data = Data(), Avatars = new AvatarManager(_provider, _dna, _providers) };
+
+        var replaced = await plain.SaveLocationAsync(new MapLocation { Id = location, Name = "Taken over", Latitude = 51.5, Longitude = -0.12, Type = LocationType.Hub, IsActive = true });
+
+        Assert.True(replaced.IsError);
+        var found = await For(_avatar).SearchLocationsAsync("Plaza", null, 51.5, -0.12, 5);
+        Assert.Contains(found.Result, l => l.Id == location && l.Name == "Plaza");
+        Assert.DoesNotContain(found.Result, l => l.Name == "Taken over");
+    }
 
     private async Task<Guid> SeedLocationAsync(string name = "Plaza")
     {

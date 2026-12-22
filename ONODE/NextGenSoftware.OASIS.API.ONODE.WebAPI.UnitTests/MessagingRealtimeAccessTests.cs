@@ -125,6 +125,34 @@ public sealed class MessagingRealtimeAccessTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_socket_is_closed_when_the_access_token_it_was_opened_with_expires()
+    {
+        var avatar = Guid.NewGuid();
+        var expires = DateTimeOffset.UtcNow.AddSeconds(2).ToUnixTimeSeconds().ToString();
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+            { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", "s-expiring"), new Claim("exp", expires) }, "test"));
+        var ticket = MessagingRealtimeHub.IssueTicket(avatar, principal);
+        Assert.False(ticket.IsError, ticket.Message);
+        using var socket = new ClientWebSocket();
+        await socket.ConnectAsync(new Uri($"{_address}/ws/messaging?ticket={ticket.Result}"), CancellationToken.None);
+
+        // The session itself stays live (SessionCheck is true for it); only the token's own expiry ends the socket.
+        var buffer = new byte[256];
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        var received = await socket.ReceiveAsync(buffer, timeout.Token);
+
+        Assert.Equal(WebSocketMessageType.Close, received.MessageType);
+        Assert.Equal(WebSocketCloseStatus.PolicyViolation, socket.CloseStatus);
+    }
+
+    [Fact]
+    public void A_token_without_an_expiry_claim_has_no_expiry()
+    {
+        Assert.Null(MessagingRealtimeHub.TokenExpiryOf(Session(Guid.NewGuid(), "s")));
+        Assert.Null(MessagingRealtimeHub.TokenExpiryOf(null));
+    }
+
+    [Fact]
     public void Ticket_requests_beyond_the_cap_are_refused()
     {
         var avatar = Guid.NewGuid();

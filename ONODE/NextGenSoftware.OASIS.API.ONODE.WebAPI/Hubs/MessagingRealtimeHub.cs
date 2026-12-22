@@ -240,18 +240,48 @@ public static class MessagingRealtimeHub
         }
     }
 
-    /// <summary>Closes the socket as soon as its session is no longer live (or cannot be confirmed).</summary>
+    /// <summary>The moment the principal's access token expires (its <c>exp</c> claim), or null when it carries none.</summary>
+    internal static DateTime? TokenExpiryOf(ClaimsPrincipal session)
+    {
+        var claim = session?.FindFirst("exp")?.Value;
+        return long.TryParse(claim, out var seconds) ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime : null;
+    }
+
+    /// <summary>How long a socket we have closed may take to answer before it is dropped.</summary>
+    internal static TimeSpan CloseHandshakeWait = TimeSpan.FromSeconds(2);
+
+    /// <summary>Clock for the token expiry; replaceable in tests.</summary>
+    internal static Func<DateTime> UtcNow = () => DateTime.UtcNow;
+
+    /// <summary>
+    /// Closes the socket as soon as its session is no longer live (or cannot be confirmed), and when the access token it was opened with
+    /// expires: a socket never outlives its token, so the client must fetch a new ticket (and so a token that is still valid) to stay connected.
+    /// </summary>
     private static async Task WatchSessionAsync(WS socket, ClaimsPrincipal session, Guid avatarId, CancellationToken ended)
     {
+        var expiresAt = TokenExpiryOf(session);
         while (!ended.IsCancellationRequested && socket.State == WebSocketState.Open)
         {
-            await Task.Delay(SessionCheckInterval, ended);
+            var wait = SessionCheckInterval;
+            if (expiresAt.HasValue)
+            {
+                var left = expiresAt.Value - UtcNow();
+                if (left < wait) wait = left > TimeSpan.Zero ? left : TimeSpan.Zero;
+            }
+            await Task.Delay(wait, ended);
             bool live;
-            try { live = await SessionCheck(session, avatarId, ended); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { live = false; }
+            if (expiresAt.HasValue && UtcNow() >= expiresAt.Value) live = false;
+            else
+            {
+                try { live = await SessionCheck(session, avatarId, ended); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { live = false; }
+            }
             if (live) continue;
             try { await socket.CloseOutputAsync(WebSocketCloseStatus.PolicyViolation, "The sign-in session has ended.", CancellationToken.None); }
             catch (Exception ex) when (ex is WebSocketException or ObjectDisposedException or InvalidOperationException) { }
+            // The receive loop finishes the close handshake when the client answers; abort only a client that does not.
+            try { await Task.Delay(CloseHandshakeWait, ended); }
+            catch (OperationCanceledException) { return; }
             socket.Abort();
             return;
         }
