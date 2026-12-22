@@ -1,4 +1,4 @@
-# WEB7 to WEB10 signed-in caller work log
+﻿# WEB7 to WEB10 signed-in caller work log
 
 Owner: B23 (Claude). Branch `fix/web7-10-caller-auth` in the parent repository, the Core, STAR ODK and WEB6 submodules, the
 four WEB7 to WEB10 JavaScript SDK repositories and OASISDocsWebsite. Nothing is pushed yet. Work stopped on 22 December
@@ -96,3 +96,12 @@ Done: 9/12.
 
 - WEB6 `FAHRNManager` cross-layer calls now forward the signed-in caller's bearer token (decision from the Tech Lead: each layer authorises the real avatar; no WEB9 service identity). New `CallerCredentials` holds the validated token for the request; the host sets it after the JWT/API-key middleware. With no token or no layer address no call is made. The WEB9 reply is read in its real shape (`layers[].layerName/isReachable`; WEB4 unreachable means storage degraded); the never-returned degraded-provider list is removed. The WEB7 session is read from the `result` of its OASISResult reply. The WEB9 snapshot cache is per avatar. WEB6 commit `13ffb9d`, 4 new tests (`FahrnCrossLayerCallerTests`) pass.
 - Still open here: the red runs on the old sources; FB-RPC-5 (HyperDrive command signing, crypto design for the Opus review).
+
+
+## 22 December 2026 - Sonnet 5.5 (Claude): FB-RPC-5, client inventory grants take plain fields only
+
+- Enqueue was already bound to the signed-in avatar (request and operation avatar ids must equal the authenticated one). The real gap was self-grant: the hosted-sync InventoryItem command and POST avatar/inventory took NftId, GeoNftId, rarity and value from the caller's own payload.
+- Decision (Tech Lead): A2 plus D. New `InventoryClientGrantPolicy` refuses NftId, GeoNftId, Rarity, a non-zero Value (also the OurWorld.Value property) and a Quantity outside 0 to 1000, with error code INVENTORY_CLIENT_FIELD_REFUSED (HTTP 400 on the route, a rejected command outcome on the executor); nothing is stripped silently. The hosted command worker checks the policy at start and throws if it would accept a forged field (D). B (signed commands) dropped: it would sign what the owner's own client sent.
+- ODOOM and OQuake clients: `ogengine_add_item` posts only Name, Description, HolonType and MetaData (GameSource, ItemType, CrossGameItem) to /api/inventoryitems, a different route; nothing there sends NFT links, rarity or value, so no client change is needed. NFT-backed pickups go through the GeoNFT collection command.
+- Tests: `InventoryClientGrantPolicyTests`.
+- Follow-up A1: derive name, type, rarity and value from a catalogue item (InventoryItemManager.LoadAsync) and take only Quantity from the caller, once the offline games' items are confirmed to exist in the catalogue.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
@@ -170,6 +170,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             if (!Enum.IsDefined(typeof(InventoryItemType), payload.ItemType))
                 throw new HyperDriveCommandRejectedException("COMMAND_PAYLOAD_INVALID",
                     $"Inventory item type '{payload.ItemType}' is invalid.");
+            string refused = Helpers.InventoryClientGrantPolicy.Check(payload.NftId, payload.GeoNftId, payload.Rarity,
+                payload.Value, payload.Quantity, payload.Properties?.Keys);
+            if (refused != null)
+                throw new HyperDriveCommandRejectedException(Helpers.InventoryClientGrantPolicy.ErrorCode, refused);
             Uri image2DUri = ParseOptionalAbsoluteUri(payload.Image2DUri, "Image2DUri");
             Uri object3DUri = ParseOptionalAbsoluteUri(payload.Object3DUri, "Object3DUri");
             var item = new InventoryItem
