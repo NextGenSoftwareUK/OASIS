@@ -66,3 +66,11 @@ Items done: 8/8 (code committed on the branch; every new test red on the old cod
 - Fix (ONODE Core): the id is now an HMAC-SHA256 of avatar and location keyed with `OASIS.Security.SecretKey`, so it cannot be computed outside the server; the decide step accepts a stored record only if it is an `OASIS.MapVisitScore` created by this avatar for this location, and refuses anything else with `MAP_SCORE_RECORD_FOREIGN`. A missing secret fails the visit score (never a fixed key). Rotating the secret orphans old score records, so the next visit per location can score once more; accepted.
 - Not done: the general guard in `UpdateSystemRecordAsync` (fix 1 of the review) because older records (store upgrade) legitimately carry no reserved marker; `MessageSendQuota` keeps its own marker check.
 - Test: `A_record_planted_at_the_old_predictable_id_does_not_stop_the_victim_scoring` (red on the old derivation, green now); map tests 8/8 with the test DNAs given a secret.
+
+## 22 December 2026 - round 2, FB-PIP-3 (Sonnet session)
+
+- Problem: one unanswered message made the sender a conversation partner for good, so the sender saw the recipient's presence and typing; and the presence lookup ran only when a requested avatar was online, so its timing and errors showed who was online.
+- Fix (Core): the direct conversation record keeps which sides have sent a message (`SentByIds`, `conversationSender:` keys; the creator counts as having sent the first, so older records keep working). `GetConversationPartnersAmongAsync` counts a direct partner only when both have sent. Realtime hub: `PresenceAsync` runs the partner lookup once for every requested id before looking at who is online.
+- Tests: `MessagingPartnerRuleTests` against a real SQLite store (one unanswered message is not a partner; both sides sent is), and `The_partner_lookup_runs_the_same_whether_the_stranger_is_online_or_offline`. Messaging tests 81/81.
+- Note: Core unit tests on this branch alone show 2 failures in the avatar sign-in tests (AvatarAccountFlowTests, SignInAndRefreshStillSucceedWhileTheirRepliesStayHidden). They are not in the code changed here; integration/audit3-fixes already carries the test fixes (60e201fd0a, 44c6cf5916) for the combined branches, where Core passes 6122/0.
+- Open: FB-PIP-4 to FB-PIP-16 and the GraphQL/gRPC `avatarId` items.

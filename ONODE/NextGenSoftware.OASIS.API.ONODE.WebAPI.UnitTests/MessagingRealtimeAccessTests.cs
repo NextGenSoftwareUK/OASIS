@@ -75,6 +75,27 @@ public sealed class MessagingRealtimeAccessTests : IAsyncLifetime
         Assert.False(answer.Result[stranger]);
     }
 
+    // How long the partner lookup takes (and whether it can fail) must not depend on whether the avatar asked about is online.
+    [Fact]
+    public async Task The_partner_lookup_runs_the_same_whether_the_stranger_is_online_or_offline()
+    {
+        var caller = Guid.NewGuid();
+        var offline = Guid.NewGuid();
+        var online = Guid.NewGuid();
+        using var socket = await ConnectAsync(online, "s-online-stranger");
+        var lookups = new List<int>();
+        MessagingRealtimeHub.ConversationPartners counting = (avatar, candidates) =>
+        {
+            lookups.Add(candidates.Count());
+            return Task.FromResult(new OASISResult<HashSet<Guid>>(new HashSet<Guid>()));
+        };
+
+        await MessagingRealtimeHub.PresenceAsync(caller, new[] { offline }, counting);
+        await MessagingRealtimeHub.PresenceAsync(caller, new[] { online }, counting);
+
+        Assert.Equal(new[] { 1, 1 }, lookups);
+    }
+
     [Fact]
     public async Task Presence_is_reported_for_an_online_conversation_partner()
     {

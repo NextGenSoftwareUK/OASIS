@@ -167,13 +167,14 @@ public static class MessagingRealtimeHub
     {
         var ids = (avatarIds ?? Enumerable.Empty<Guid>()).Distinct().ToList();
         var answer = ids.ToDictionary(id => id, _ => false);
-        var online = ids.Where(IsOnline).ToList();
-        if (online.Count == 0) return new OASISResult<Dictionary<Guid, bool>>(answer);
-        var shared = await partners(callerId, online);
+        if (ids.Count == 0) return new OASISResult<Dictionary<Guid, bool>>(answer);
+        // The partner lookup runs for every requested id, whoever is online, so the time it takes and the errors it can
+        // return say nothing about whether an avatar is online.
+        var shared = await partners(callerId, ids);
         if (shared == null || shared.IsError)
             return new OASISResult<Dictionary<Guid, bool>> { IsError = true, Message = $"Presence could not be checked: {shared?.Message ?? "no answer"}", Exception = shared?.Exception };
-        foreach (var id in online)
-            answer[id] = shared.Result.Contains(id);
+        foreach (var id in ids)
+            answer[id] = shared.Result.Contains(id) && IsOnline(id);
         return new OASISResult<Dictionary<Guid, bool>>(answer);
     }
 
