@@ -358,8 +358,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (!string.IsNullOrEmpty(suppliedKey))
                 {
                     var apiKey = onet?.ONETApiKey;
-                    if (string.IsNullOrWhiteSpace(apiKey) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-                            System.Text.Encoding.UTF8.GetBytes(suppliedKey), System.Text.Encoding.UTF8.GetBytes(apiKey)))
+                    if (string.IsNullOrWhiteSpace(apiKey) || !KeysMatch(suppliedKey, apiKey))
                         return Unauthorized(new { message = "Invalid X-ONET-API-Key header." });
                     hasValidApiKey = true;
                 }
@@ -385,7 +384,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     pinnedAddress = pinned.Result;
                 }
 
-                var source = HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+                var source = SourceOf(HttpContext.Connection.RemoteIpAddress);
                 if (!isWizard)
                 {
                     var admitted = manager.AdmitNodeRegistration(source, request.NodeId);
@@ -462,6 +461,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return StatusCode(500, new { message = "Error broadcasting message" });
             }
         }
+
+        /// <summary>
+        /// True when the supplied key equals the configured one. Both are hashed first, so the compare always runs over 32 bytes and
+        /// neither where a guess differs nor the length of the real key shows in the time it takes.
+        /// </summary>
+        public static bool KeysMatch(string supplied, string expected)
+            => System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(supplied ?? string.Empty)),
+                System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(expected ?? string.Empty)));
+
+        /// <summary>The registration cap's source for a caller: an IPv4-mapped IPv6 address counts as the IPv4 address it carries.</summary>
+        public static string SourceOf(System.Net.IPAddress address)
+            => address == null ? string.Empty : (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
     }
 
     public class ConnectNodeRequest
