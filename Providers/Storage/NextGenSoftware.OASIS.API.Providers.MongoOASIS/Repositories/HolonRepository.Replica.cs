@@ -29,14 +29,23 @@ public partial class HolonRepository
     private async Task FenceReplicaInitializationAsync(IClientSessionHandle session, IEnumerable<Guid> ids, bool initialize, CancellationToken token)
     {
         var fences=_dbContext.MongoDB.GetCollection<BsonDocument>("CosmicHolonLineageFence");
-        foreach(var id in ids.OrderBy(value=>value))
+        ids=ids.OrderBy(value=>value).ToArray();
+        if(!initialize)
+        {
+            // Only the touch matters (the write conflict that a concurrent writer of the same record collides with);
+            // nothing is read back. All records in ONE ordered bulk command instead of one findAndModify each.
+            if(ids.Any())await fences.BulkWriteAsync(session,ids.Select(id=>new UpdateOneModel<BsonDocument>(
+                new BsonDocument("_id",id.ToString("D")),new BsonDocument("$inc",new BsonDocument("Generation",1L))){IsUpsert=true}),
+                new BulkWriteOptions{IsOrdered=true},token).ConfigureAwait(false);
+            return;
+        }
+        foreach(var id in ids)
         {
             var previous=await fences.FindOneAndUpdateAsync(session,new BsonDocument("_id",id.ToString("D")),
                 new BsonDocument("$inc",new BsonDocument("Generation",1L)),
                 new FindOneAndUpdateOptions<BsonDocument>{IsUpsert=true,ReturnDocument=ReturnDocument.Before},token).ConfigureAwait(false);
-            if(initialize && previous!=null)throw new MongoReplicaConflictException(new[]{id});
+            if(previous!=null)throw new MongoReplicaConflictException(new[]{id});
         }
-        if(!initialize)return;
         var receipts=_dbContext.MongoDB.GetCollection<BsonDocument>("CosmicWriteReceipt");
         // Historical receipts without explicit membership cannot establish absence.
         // An explicit audited migration is required; never guess or silently adopt them.
