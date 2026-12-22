@@ -63,6 +63,15 @@ class OwnedStarnetPinata:
         self.remaining = None
         self.unverified = 0
 
+    def browser_environment(self):
+        # Pass the validated origin even if the dashboard supplied only a domain.
+        return {
+            'OASIS_STARNET_PINATA_TEST_GATEWAY': self.gateway,
+            'OASIS_STARTUP_STARNET_PINATA_TITLE_MARKER': self.marker,
+            **{'OASIS_STARTUP_STARNET_PINATA_' + kind.upper() + '_ID': title_id
+               for kind, title_id in self.title_ids.items()},
+        }
+
     @property
     def connection(self):
         return API + '?jwt=' + quote(self.credential, safe='') + '&gateway=' + quote(self.gateway, safe='')

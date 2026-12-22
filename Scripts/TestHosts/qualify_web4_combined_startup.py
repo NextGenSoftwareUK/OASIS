@@ -8227,9 +8227,7 @@ console.log(JSON.stringify({
                     HTTPS_PROXY=starnet_pinata_proxy.url, https_proxy=starnet_pinata_proxy.url)
                 # Older browser suites generate their own title IDs. Withhold
                 # their legacy marker so they stop before creating any pin.
-                starnet_mint_env['OASIS_STARTUP_STARNET_PINATA_TITLE_MARKER'] = starnet_pinata_session.marker
-                for kind, title_id in starnet_pinata_session.title_ids.items():
-                    starnet_mint_env['OASIS_STARTUP_STARNET_PINATA_' + kind.upper() + '_ID'] = title_id
+                starnet_mint_env.update(starnet_pinata_session.browser_environment())
             envfile=Path(tmp)/'environment';envfile.write_text(''.join(k+'='+v+'\n' for k,v in web4_fixture_env.items()));envfile.chmod(0o600)
             portal_root = os.environ.get('OASIS_STARTUP_PORTAL_ROOT', '')
             if not data_mount and (ipfs_seed is not None or solid_seed is not None or duckdb_seed is not None or nats_seed is not None or dapr_plan is not None or waku_seed is not None

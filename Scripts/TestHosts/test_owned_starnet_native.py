@@ -219,6 +219,14 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
                 if value in ('fixture.mypinata.cloud', 'https://fixture.mypinata.cloud'):
                     fixture = OwnedStarnetPinata('oasis_startup_123_1')
                     self.assertEqual(fixture.gateway, 'https://fixture.mypinata.cloud')
+                    browser = fixture.browser_environment()
+                    self.assertEqual(browser, {
+                        'OASIS_STARNET_PINATA_TEST_GATEWAY': 'https://fixture.mypinata.cloud',
+                        'OASIS_STARTUP_STARNET_PINATA_TITLE_MARKER': fixture.marker,
+                        'OASIS_STARTUP_STARNET_PINATA_NFT_ID': fixture.title_ids['NFT'],
+                        'OASIS_STARTUP_STARNET_PINATA_GEONFT_ID': fixture.title_ids['GeoNFT'],
+                    })
+                    self.assertNotIn(fixture.credential, json.dumps(browser))
                     self.assertTrue(fixture.connection.endswith('&gateway=https%3A%2F%2Ffixture.mypinata.cloud'))
                 else:
                     with self.assertRaises(RuntimeError):
