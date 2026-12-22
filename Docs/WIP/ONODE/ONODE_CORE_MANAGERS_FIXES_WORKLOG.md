@@ -5,12 +5,12 @@ WEB6 submodules). Builder: B25b fix builder (Claude). Local branch only; nothing
 
 ## Progress
 
-Items done: 5/7
+Items done: 6/7
 
 | # | Item | State |
 |---|------|-------|
 | 1 | ONET node registration: who may register, which addresses, how many | Done: code, tests, DNA, docs, MCP |
-| 2 | ONET connection buffers, the connect step and node log bounds | Open |
+| 2 | ONET connection buffers, the connect step and node log bounds | Done: code, tests, docs, MCP |
 | 3 | COSMIC system objects from system records only; COSMIC writes only the caller's own holons | Done: code and tests |
 | 4 | Mission completion and leaderboard from server state | Done: code and tests; one rule for David to confirm |
 | 5 | Game sessions owned and kept per avatar | Done: code, tests, STAR routes |
@@ -88,3 +88,16 @@ Items done: 5/7
   stored role. The ONODE GraphQL and gRPC seed operations now build the manager for the authenticated caller instead of
   the avatar named in the request (the REST controller already did).
 - Tests: `GameAndSeedsCallerTests` (ONODE Core unit tests).
+
+### Item 2: ONET connection buffers, the connect step and node log bounds
+
+- The ONET listener holds frames whose senders are not yet verified within one shared allowance of 32 MB (eight
+  largest frames). A sender past it gets `ONET_BUSY` straight away; the share is returned when the frame is handled or
+  the sender goes away.
+- The "secure connection" step at connect only signed and checked a nonce with keys it had just made itself, and its
+  per-connection sessions (a new key pair each time, never removed) were used by nothing else. It is removed, with the
+  unused session encrypt and decrypt methods. Peers stay verified as before: every frame is signed with the sender's
+  node key and checked on arrival, and frames to a peer are encrypted for the key whose SHA-256 is its node id.
+- The node log is a thread-safe ring of the newest 1000 lines (each at most 2048 characters); the node configuration
+  holds at most 256 keys.
+- Tests: `ONETInboundFrameBudgetTests`, `ONODEAndONETBoundsTests` (ONODE Core unit tests).

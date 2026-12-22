@@ -759,6 +759,13 @@ GET /api/onode/peers
 GET /api/onode/stats
 ```
 
+All ONODE routes are Wizard-only. `GET /api/onode/logs?lines=N` returns the newest `N` lines of the node log, which keeps
+the newest 1000 lines (each at most 2048 characters); `N` of 0 or less returns none. `PUT /api/onode/config` is refused
+when it would make the node configuration hold more than 256 keys.
+
+The ONET TCP listener holds at most 32 MB of frames whose senders it has not yet verified; a sender past that gets the
+wire status `ONET_BUSY` and can try again.
+
 ### **Provider API**
 
 #### **Provider Management**

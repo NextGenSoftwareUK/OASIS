@@ -289,7 +289,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_onode_get_audit_log` | WEB4/ONODE: retrieves the ONODE audit log. Optional nodeId filter and limit (default 200). |
 | `web4_onode_get_config` | WEB4/ONODE: retrieves the current ONODE configuration dictionary. |
 | `web4_onode_get_info` | WEB4/ONODE: gets detailed ONODE information. |
-| `web4_onode_get_logs` | WEB4/ONODE: retrieves recent ONODE log lines. lines defaults to 100. |
+| `web4_onode_get_logs` | WEB4/ONODE: retrieves recent ONODE log lines (Wizard only). lines defaults to 100; the node keeps only its newest 1000 lines, each at most 2048 characters. |
 | `web4_onode_get_metrics` | WEB4/ONODE: gets performance metrics for this ONODE (CPU, memory, throughput). |
 | `web4_onode_get_peers` | WEB4/ONODE: lists all peers connected to this ONODE. |
 | `web4_onode_get_providers` | WEB4/ONODE: lists all configured OASIS storage providers and their enabled state from OASISDNA.json. |
@@ -298,7 +298,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_onode_restart` | WEB4/ONODE: restarts the ONODE. |
 | `web4_onode_start` | WEB4/ONODE: starts the ONODE. |
 | `web4_onode_stop` | WEB4/ONODE: stops the ONODE. |
-| `web4_onode_update_config` | WEB4/ONODE: updates the ONODE configuration. configJson is a JSON object of key/value pairs. |
+| `web4_onode_update_config` | WEB4/ONODE: updates the ONODE configuration (Wizard only). configJson is a JSON object of key/value pairs; the configuration holds at most 256 keys. |
 | `web4_places_nearby` | WEB4: finds nearby real places by catalogue category and WGS84 coordinates for the authenticated avatar. |
 | `web4_places_observe` | WEB4: applies one fresh UTC place observation to the authenticated avatar. Reuse the observation ID for retries; sourceApp is a caller-reported label. |
 | `web4_places_presence` | WEB4: reads the authenticated avatar's active place visits across apps. |
