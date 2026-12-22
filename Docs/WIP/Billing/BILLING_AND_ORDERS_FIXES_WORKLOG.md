@@ -67,3 +67,9 @@ Known test failures on this branch that are not caused by it: `AccountSurfacePol
 - Fixed: a refund of an order whose NFT was minted, is being minted or needs reconciliation no longer deletes its parcel claims (`OLandOrder.HoldsMintedToken`, applied in `MongoOLandOrderStore.Reverse` inside the transaction). The order moves to `refunded` but the parcels stay held, so the same parcel cannot be quoted and sold again while the token still exists. A refund before mint still releases the parcels. The public NFT metadata gains a `Status` attribute (`active`, `refunded` or `disputed`).
 - Tests: `RefundAfterMintKeepsTheParcelHeldAndFlagsTheMetadata`, `RefundBeforeMintReleasesTheParcel` (OLand filter 66/66).
 - Open: releasing the held parcels after an administrator revokes the token has no endpoint yet; it lands with H2 (OLand orders as holons), which replaces the raw Mongo store.
+
+### 2026-12-22 (round 3): H2 is already being built on `claude/three-databases-c84c7a`
+
+- That branch has `HolonOLandOrderStore` (orders, parcel claims and payment receipts as holons with unique-key rules) and registers it in `OLandCommerceRegistration` instead of `MongoOLandOrderStore`. Writing a second holon store here would duplicate it and conflict, so H2 is not built on `fix/billing-and-orders`.
+- The two branches meet at `IOLandOrderStore`: this branch's store interface has `Reverse(id, from, to, releaseParcels)` and `OLandOrder.HoldsMintedToken` (H1), which `HolonOLandOrderStore` does not have yet. When the three-databases branch merges, its store must implement `Reverse` with the same rule: if `OLandOrder.HoldsMintedToken(order.MintState)`, set the state but keep the claims. The unit test `RefundAfterMintKeepsTheParcelHeldAndFlagsTheMetadata` runs on the fake store only, so the holon store needs its own native test for this rule.
+- The raw Mongo store (`MongoOLandOrderStore`) and the `OLand.MongoDatabase` DNA key are removed by that branch, not here.
