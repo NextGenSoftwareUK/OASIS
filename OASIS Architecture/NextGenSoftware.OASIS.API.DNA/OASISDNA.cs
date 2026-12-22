@@ -318,9 +318,11 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>
         /// Public base URL of this deployment's WEB6 API, used by WEB4's CQL ask route (POST api/data/query-cql/ask) to draft a
         /// query; the caller's bearer token is sent there. Env var OASIS_WEB6_BASE_URL takes priority. Never derived from a
-        /// request's Host header. Set the dev and staging DNA to their own WEB6 URL.
+        /// request's Host header. Empty by default so a deployment whose DNA does not name its WEB6 never sends a bearer
+        /// token to another environment's WEB6: the ask route then answers that it is not configured. Every environment's
+        /// DNA sets its own WEB6 URL.
         /// </summary>
-        public string Web6BaseUrl { get; set; } = "https://api.web6.oasisomniverse.one";
+        public string Web6BaseUrl { get; set; } = "";
 
         /// <summary>When true, inject avatar context (Web4 karma + Web5 quests) into every completion request that has an AvatarId set. Overridable per-request via CompletionRequest.InjectAvatarContext.</summary>
         public bool InjectAvatarContext { get; set; } = false;

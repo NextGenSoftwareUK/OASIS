@@ -87,7 +87,7 @@ A focused federated ID lookup takes `pointLookupProviders` with two to eight dis
 `X-OASIS-CQL-Parse-Ms` is the server time spent compiling the text. The scripts are parsed once per process.
 
 `X-OASIS-CQL-Scalar-Alias` carries the `AS` name of a scalar result. Errors: 400 `CQL_SQL_INVALID`, 422
-`CQL_ASK_UNSUPPORTED`, 502 `CQL_ASK_DRAFT_FAILED`.
+`CQL_ASK_UNSUPPORTED`, 502 `CQL_ASK_DRAFT_FAILED`, 503 `CQL_ASK_NOT_CONFIGURED` (the server DNA names no WEB6 address).
 
 `ask` calls WEB6 `/v1/complete` with the caller's `Authorization` header. The base URL is the environment variable
 `OASIS_WEB6_BASE_URL`; when unset, the DNA key `OASIS.Web6.Web6BaseUrl` (default `https://api.web6.oasisomniverse.one`;

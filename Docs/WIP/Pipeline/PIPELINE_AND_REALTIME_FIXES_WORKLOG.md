@@ -49,3 +49,13 @@ Items done: 8/8 (code committed on the branch; every new test red on the old cod
 - Found in the wider final run: `OidcSignInChecksTests.Exchanging_a_code_issues_a_new_hashed_refresh_token_and_never_the_stored_one` failed on the base too (Core started hiding auth details on load by default on 14 December, the same day the test was written, so the reload returned no refresh tokens). The test now loads with `hideAuthDetails: false` to read the stored credentials; 97/97 OIDC and holon-access tests pass.
 - Final run: 337 related WebAPI unit tests, 335 passed and 2 skipped (`CqlGOMapRouteHttpTests` and `CqlMapLibreStyleHttpTests`, gated on the reviewed public Mongo native CI environment), then the OIDC fix above; WEB4 SDK tests 14/15 passed, 1 skipped (`endpoints-coverage` needs `OASIS_CONTROLLERS_DIR`).
 - Open: GraphQL and gRPC take the avatar id for social providers and map history/stats as an argument instead of the signed-in caller (left to the RPC owner). `OASIS_DNA_SYSTEM.json` is encrypted and not updated. Nothing is pushed.
+
+## 22 December 2026 - round 2, FB-PIP-1 (Sonnet session)
+
+- Problem: `OASIS.Web6.Web6BaseUrl` defaulted to the live WEB6 address, so a dev or staging WEB4 whose DNA did not name its WEB6 sent CQL drafts and the caller's bearer token to production WEB6.
+- Fix: the typed default is now empty. `CqlTextMiddleware.Web6BaseUrl` returns empty when neither `OASIS_WEB6_BASE_URL` nor the DNA names an address, and the ask route answers 503 `CQL_ASK_NOT_CONFIGURED` without sending anything. The shipped `Default/OASIS_DNA.json` still names the live address, and `OASIS_DNA.Development.json` the dev one.
+- Needs before deploy: every environment's live DNA (`OASIS_DNA_JSON` on Railway) must hold `OASIS.Web6.Web6BaseUrl`: live `https://api.web6.oasisomniverse.one`, dev `https://dev.api.web6.oasisomniverse.one`, staging its own. Until set, "ask" answers not configured; writing and running CQL is unaffected. DNA key set unchanged (24/24 copies match), so only the values matter.
+- Test: `Web6AddressComesFromTheDna` now expects an empty address when none is configured (red on the old default). CqlText tests 23/23.
+- Docs: DNA reference and `CQL_WEB4_AND_STAR_CLI.md` list the new default and the 503 code.
+- Also: the worktree had the whole `DenoDeployOASIS` provider folder deleted (uncommitted); restored from HEAD, it broke the build.
+- Open: FB-PIP-2 to FB-PIP-16 and the GraphQL/gRPC `avatarId` items (report section 2.4).

@@ -481,7 +481,7 @@ WEB6 is the unified AI gateway — the intelligence layer that routes requests a
 | `PreferOpenServ` | `false` | ✅ | When `true`, always routes through OpenServ aggregator. When `false`, direct provider calls are preferred. |
 | `EnableFAHRN` | `false` | ⚠️ | FAHRN (Federated Adaptive Holonic Routing Network) — the intelligent decomposition and routing engine. Currently disabled. Enable to activate multi-agent problem decomposition. |
 | `EnableHolonicBraid` | `false` | ⚠️ | Holonic Braid — multi-model consensus voting. Currently disabled. Enable to have multiple models vote on answers and pick the best. |
-| `Web6BaseUrl` | `https://api.web6.oasisomniverse.one` | ✅ | WEB6 base URL that WEB4's CQL `ask` route sends drafts to (with the caller's bearer token). The environment variable `OASIS_WEB6_BASE_URL` takes priority. Never derived from a request's Host header. The Development DNA uses `https://dev.api.web6.oasisomniverse.one`; set the staging DNA to the staging WEB6 URL. |
+| `Web6BaseUrl` | `https://api.web6.oasisomniverse.one` | ✅ | WEB6 base URL that WEB4's CQL `ask` route sends drafts to (with the caller's bearer token). The environment variable `OASIS_WEB6_BASE_URL` takes priority. Never derived from a request's Host header. The typed default is empty (the ask route then answers `CQL_ASK_NOT_CONFIGURED`), so every environment's DNA must set it: live `https://api.web6.oasisomniverse.one`, Development `https://dev.api.web6.oasisomniverse.one`, staging the staging WEB6 URL. |
 
 ### Web6.OpenServ
 
