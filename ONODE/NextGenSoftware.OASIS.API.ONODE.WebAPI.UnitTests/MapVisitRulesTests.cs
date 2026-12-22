@@ -20,7 +20,7 @@ public sealed class MapVisitRulesTests : IAsyncLifetime
     private ProviderManager _providers = null!;
     private readonly OASISDNA _dna = new()
     {
-        OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() }
+        OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { SecretKey = "map-rules-test-secret-key-0123456789" } }
     };
     private readonly Guid _avatar = Guid.NewGuid();
 
@@ -69,6 +69,33 @@ public sealed class MapVisitRulesTests : IAsyncLifetime
 
         Assert.False((await manager.VisitLocationAsync(_avatar, location, "first")).IsError);
         Assert.False((await manager.VisitLocationAsync(_avatar, location, "second")).IsError);
+
+        Assert.Equal(5, await DailySocialScoreAsync(_avatar));
+    }
+
+    // The score record's id used to be a plain hash of the avatar and location ids, which are public, so anyone could save
+    // a record there first (here: the old derivation, holding today's periods) and the victim's visits then scored nothing.
+    [Fact]
+    public async Task A_record_planted_at_the_old_predictable_id_does_not_stop_the_victim_scoring()
+    {
+        var location = await SeedLocationAsync();
+        var attacker = Guid.NewGuid();
+        var oldId = new Guid(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"oasis:map-visit-score:{_avatar:D}:{location:D}")).AsSpan(0, 16));
+        var today = DateTime.UtcNow.Date;
+        var planted = new NextGenSoftware.OASIS.API.Core.Holons.Holon
+        {
+            Id = oldId, Name = "Planted", HolonType = HolonType.Custom, CustomHolonType = "Planted",
+            MetaData = new Dictionary<string, object>
+            {
+                ["mapVisitScoredDaily"] = today.ToString("yyyy-MM-dd"),
+                ["mapVisitScoredWeekly"] = today.AddDays(-(int)today.DayOfWeek).ToString("yyyy-MM-dd"),
+                ["mapVisitScoredMonthly"] = new DateTime(today.Year, today.Month, 1).ToString("yyyy-MM-dd")
+            }
+        };
+        Assert.False((await Data().SaveHolonAsync(planted, attacker, saveChildren: false)).IsError);
+
+        Assert.False((await For(_avatar).VisitLocationAsync(_avatar, location, "first")).IsError);
 
         Assert.Equal(5, await DailySocialScoreAsync(_avatar));
     }

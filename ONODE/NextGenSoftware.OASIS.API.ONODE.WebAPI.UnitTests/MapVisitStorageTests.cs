@@ -26,7 +26,8 @@ public sealed class MapVisitStorageTests
                 OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 {
                     HyperDriveMode = HyperDriveModes.V2,
-                    StorageProviders = new StorageProviderSettings()
+                    StorageProviders = new StorageProviderSettings(),
+                    Security = new SecuritySettings { SecretKey = "map-storage-test-secret-key-0123456789" }
                 }
             };
 

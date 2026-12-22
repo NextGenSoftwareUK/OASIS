@@ -59,3 +59,10 @@ Items done: 8/8 (code committed on the branch; every new test red on the old cod
 - Docs: DNA reference and `CQL_WEB4_AND_STAR_CLI.md` list the new default and the 503 code.
 - Also: the worktree had the whole `DenoDeployOASIS` provider folder deleted (uncommitted); restored from HEAD, it broke the build.
 - Open: FB-PIP-2 to FB-PIP-16 and the GraphQL/gRPC `avatarId` items (report section 2.4).
+
+## 22 December 2026 - round 2, FB-PIP-2 (Sonnet session)
+
+- Problem: a map score record's id was a plain hash of the avatar and location ids, both public. Anyone could save a record at that id first (Data API saves may choose the id), and the victim's visits then scored 0; the system also wrote into a record an ordinary caller owned.
+- Fix (ONODE Core): the id is now an HMAC-SHA256 of avatar and location keyed with `OASIS.Security.SecretKey`, so it cannot be computed outside the server; the decide step accepts a stored record only if it is an `OASIS.MapVisitScore` created by this avatar for this location, and refuses anything else with `MAP_SCORE_RECORD_FOREIGN`. A missing secret fails the visit score (never a fixed key). Rotating the secret orphans old score records, so the next visit per location can score once more; accepted.
+- Not done: the general guard in `UpdateSystemRecordAsync` (fix 1 of the review) because older records (store upgrade) legitimately carry no reserved marker; `MessageSendQuota` keeps its own marker check.
+- Test: `A_record_planted_at_the_old_predictable_id_does_not_stop_the_victim_scoring` (red on the old derivation, green now); map tests 8/8 with the test DNAs given a secret.
