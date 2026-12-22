@@ -34,7 +34,7 @@ const providers = await listExternalProviders();                       // e.g. [
 button.onclick = () => startExternalSignIn('google', { returnUrl: location.origin + '/login' });  // button: busy + "Opening Google..."
 
 if (isExternalReturn()) {
-  const r = await completeExternalSignIn();                            // redeems the one-time ticket (it arrives in the #fragment) over fetch; pass { token } when linking
+  const r = await completeExternalSignIn();                            // redeems the one-time ticket (it arrives in the #fragment) over fetch; pass { token } when linking. The client keeps a one-time verifier in sessionStorage, so the ticket can only be redeemed in the tab that started the flow, and no cookies are needed (works with third-party cookies blocked)
   if (r.status === 'signed_in' || r.status === 'signed_up') useSession(r.avatar);       // JWT + refresh token
   else if (r.status === 'link_required') showMessage(r.message);                         // same email exists: sign in, then link from your profile
   else showError(r.message);
