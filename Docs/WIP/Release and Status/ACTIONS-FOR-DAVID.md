@@ -3022,3 +3022,4 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
 - Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
+- Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
