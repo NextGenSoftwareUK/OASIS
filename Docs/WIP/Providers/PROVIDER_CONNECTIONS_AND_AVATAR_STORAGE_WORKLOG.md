@@ -2,7 +2,7 @@
 
 Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
 
-Progress: 7/9 items committed (updated with each commit below).
+Progress: 8/9 items committed (updated with each commit below).
 
 | # | Item | State |
 |---|---|---|
@@ -14,7 +14,7 @@ Progress: 7/9 items committed (updated with each commit below).
 | 6 | Databricks binds values as statement parameters | committed; red on old code (3/3 fail), green |
 | 7 | Mapbox escapes caller text and takes routing profiles from a fixed table | committed; red on old code (5/5 fail), green |
 | 8 | Aztec CLI receives each value as one argument | committed; red on old code (2/2 fail), green |
-| 9 | World ID loaders report not found; proofs are bound to the configured action and the caller | red on old code, green; to commit |
+| 9 | World ID loaders report not found; proofs are bound to the configured action and the caller | committed; red on old code (3/3 fail), green |
 
 ## Open items
 
@@ -58,3 +58,4 @@ Progress: 7/9 items committed (updated with each commit below).
 - Item 6 committed: Databricks sends every caller value as a named STRING parameter of the Statement Execution API; lookups on any other field are refused.
 - Item 7 committed: Mapbox builds every request through one helper that escapes each path segment and query value and takes routing profiles, geocoding endpoints and tile formats from fixed tables.
 - Item 8 committed: the Aztec CLI service starts the CLI with ProcessStartInfo.ArgumentList, so each value reaches it as one argument.
+- Item 9 committed: World ID avatar loaders return not found; VerifyProofAsync uses the configured action and the authenticated caller's avatar id as the signal, and sends nothing without them.
