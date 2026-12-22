@@ -86,6 +86,21 @@ public sealed class COSMICSystemRecordAndOwnershipTests
     }
 
     [Fact]
+    public async Task SystemMultiverse_CreatedByTheSystemAccount_WinsOverAWizardsTestCopy()
+    {
+        var systemAccount = Guid.NewGuid();
+        using var world = new CosmicWorld(WizardW);
+        world.Dna.OASIS.OASISSystemAccountId = systemAccount.ToString();
+        world.Seed(new Holon { Id = Guid.NewGuid(), Name = "MagicVerse", HolonType = HolonType.Multiverse, CreatedByAvatarId = systemAccount });
+        world.Seed(new Holon { Id = Guid.NewGuid(), Name = "MagicVerse", HolonType = HolonType.Multiverse, CreatedByAvatarId = WizardW });
+
+        var result = await world.Cosmic(AvatarA).GetMagicVerseAsync();
+
+        result.IsError.Should().BeFalse("a Wizard's test record must not break the lookup for everyone: " + result.Message);
+        result.ErrorCode.Should().NotBe(SystemRecordLookup.AmbiguousErrorCode);
+    }
+
+    [Fact]
     public void IsSystemMultiverse_ANameAloneIsNotEnough()
     {
         using var world = new CosmicWorld(WizardW);

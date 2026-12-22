@@ -175,6 +175,34 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
             body.Should().NotContain("203.0.113.5");
         }
 
+        [Theory]
+        [InlineData("10.0.0.5:38470")]
+        [InlineData("localhost:38470")]
+        [InlineData("[64:ff9b::a00:5]:38470")]
+        public async Task ConnectToNode_InternalAddress_IsRefusedBeforeAnyConnection(string address)
+        {
+            var (nodeId, _) = NewIdentity();
+            var controller = BuildController(Manager(ApiKey), ApiKey);
+
+            var result = await controller.ConnectToNode(new ConnectNodeRequest { NodeId = nodeId, NodeAddress = address });
+
+            result.Should().BeOfType<BadRequestObjectResult>();
+            BodyOf(result).Should().Contain("public host");
+        }
+
+        [Fact]
+        public async Task ConnectToNode_WhenTheConnectionFails_ReplyCarriesNoConnectionDetail()
+        {
+            var (nodeId, _) = NewIdentity();
+            var controller = BuildController(Manager(ApiKey), ApiKey);
+
+            var result = await controller.ConnectToNode(new ConnectNodeRequest { NodeId = nodeId, NodeAddress = "203.0.113.5:38470" });
+
+            result.Should().BeOfType<BadRequestObjectResult>();
+            var body = BodyOf(result);
+            body.Should().NotContain("Error connecting").And.NotContain("Object reference").And.NotContain("203.0.113.5");
+        }
+
         [Fact]
         public async Task RegisterNode_OneCallerAddress_RegistersABoundedNumberOfNodes()
         {

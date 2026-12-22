@@ -32,6 +32,37 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             Assert.Contains("urii", typo.Message);
         }
 
+        [Theory]
+        [InlineData("64:ff9b::a00:5")]      // NAT64 carrying 10.0.0.5
+        [InlineData("64:ff9b::7f00:1")]     // NAT64 carrying 127.0.0.1
+        [InlineData("2002:a00:5::1")]       // 6to4 carrying 10.0.0.5
+        [InlineData("2002:c0a8:101::1")]    // 6to4 carrying 192.168.1.1
+        [InlineData("::10.0.0.5")]          // IPv4-compatible
+        [InlineData("::127.0.0.1")]
+        public void AnAddressThatCarriesAnInternalIPv4IsNotPublic(string address)
+            => Assert.False(NativeConnectionGuard.IsPublicAddress(IPAddress.Parse(address)));
+
+        [Theory]
+        [InlineData("64:ff9b::0808:0808")]  // NAT64 carrying 8.8.8.8
+        [InlineData("2002:0808:0808::1")]   // 6to4 carrying 8.8.8.8
+        [InlineData("2606:4700:4700::1111")]
+        public void AnAddressThatCarriesAPublicIPv4IsPublic(string address)
+            => Assert.True(NativeConnectionGuard.IsPublicAddress(IPAddress.Parse(address)));
+
+        [Fact]
+        public async Task StrictResolutionIgnoresThePrivateOverride()
+        {
+            var before = NativeConnectionGuard.AllowPrivateOverride;
+            NativeConnectionGuard.AllowPrivateOverride = true;
+            try
+            {
+                Assert.Equal(IPAddress.Loopback, (await NativeConnectionGuard.ResolvePublicAsync("127.0.0.1"))[0]);
+                await Assert.ThrowsAsync<NativeConnectionRefusedException>(() => NativeConnectionGuard.ResolveStrictlyPublicAsync("127.0.0.1"));
+                await Assert.ThrowsAsync<NativeConnectionRefusedException>(() => NativeConnectionGuard.ResolveStrictlyPublicAsync("localhost"));
+            }
+            finally { NativeConnectionGuard.AllowPrivateOverride = before; }
+        }
+
         [Fact]
         public void RedactRemovesSecretsFromMessages()
         {

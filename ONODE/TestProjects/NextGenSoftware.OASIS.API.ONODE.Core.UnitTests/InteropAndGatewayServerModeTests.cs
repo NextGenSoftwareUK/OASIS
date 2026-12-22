@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using NextGenSoftware.OASIS.API.ONODE.Core.Managers.Interop;
 using NextGenSoftware.OASIS.API.ONODE.Core.Network;
 using NextGenSoftware.OASIS.API.ONODE.Core.Providers.Interop;
 using Xunit;
@@ -25,6 +26,27 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         public InteropAndGatewayServerModeTests() => ServerFiles.ResetToDefault();
 
         public void Dispose() => ServerFiles.ResetToDefault();
+
+        [Fact]
+        public async Task ProcessExecutionHelper_OnAServer_StartsNothing()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "oasis-helper-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            string script = Path.Combine(dir, "s.sh");
+            File.WriteAllText(script, "echo hi\n");
+            try
+            {
+                var run = await ProcessExecutionHelper.ExecuteScriptFunctionAsync<string>(Path.Combine(Environment.SystemDirectory, "cmd.exe"), script, "f", new object[0]);
+
+                run.IsError.Should().BeTrue();
+                run.ErrorCode.Should().Be(ServerFiles.LocalOnlyErrorCode);
+                ProcessExecutionHelper.DetectRuntime("dotnet").Should().BeNull("probing a runtime starts a program");
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        }
 
         [Fact]
         public async Task ShellScriptProvider_OnAServer_NeverRunsTheScript()

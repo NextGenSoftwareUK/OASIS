@@ -162,3 +162,13 @@ Items done: 7/7
 - FB-OCR-5: registration ledger entries count for 24 h only, and an IPv6 caller is counted by its /64; the key table makes room by dropping the oldest remote key that is unused (no connected peer) and older than 24 h; frame-carried keys are registered only for connected peers. Also fixed `RemoveNodePublicKey`, which compared the key's private part to null instead of empty. Tests in `ONETNodeRegistrationLedgerTests` (ONET Core tests 129/129).
 
 - FB-OCR-6: `LoadAreaAsync` and `LoadLevelAsync` refuse a game the avatar cannot load (no game, or unpublished and not theirs); the area slot is taken under one lock before the holon is saved (and given back if the save fails), so concurrent loads cannot pass the 256 cap; `UnloadAreaAsync` removes the area holon; levels are capped at 256 across all of an avatar's games (`MaxLoadedLevelsPerAvatar`). Tests in `GameAndSeedsCallerTests` (game fixture now stores published games and supports delete; runs in the default HyperDrive mode, which applies the owner/published visibility rule). ONODE Core unit tests 573/573.
+
+## 22 December 2026: FB-OCR-7 to FB-OCR-12 (Sonnet 5.5 builder)
+
+- **FB-OCR-7:** ONET peer addresses are resolved with `NativeConnectionGuard.ResolveStrictlyPublicAsync`, which never honours the native-import private-address switch. `IsPublicAddress` now treats NAT64 (`64:ff9b::/96`), 6to4 (`2002::/16`) and IPv4-compatible (`::a.b.c.d`) addresses as the IPv4 address they carry. Tests in `NativeConnectionTests` (51/51).
+- **FB-OCR-8:** `ProcessExecutionHelper.ExecuteScriptFunctionAsync` returns `LOCAL_MODE_ONLY` on a server and `DetectRuntime` starts nothing there. Test in `InteropAndGatewayServerModeTests`.
+- **FB-OCR-9:** not changed. The review marked it plausible, and it needs live STAR objects with cores. The fix is to save COSMIC adds through one checked save path; left open for the STAR objects work.
+- **FB-OCR-10:** a record created by the system account wins over Wizard-created copies of the same name, so a Wizard's test record cannot break the lookup. Test added.
+- **FB-OCR-11:** per-player quest progress is a design decision; added to ACTIONS-FOR-DAVID.
+- **FB-OCR-12:** `POST network/connect` resolves and pins a public address like registration, and the reply no longer carries exception text. Two tests added.
+- ONODE Core.UnitTests 575/575; WebAPI ONET tests 42/42.

@@ -199,10 +199,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return BadRequest(new { message = "The request body is required. Please provide a valid JSON body with NodeId and NodeAddress." });
             try
             {
-                var result = await (await GetOnetManagerAsync()).ConnectToNodeAsync(request.NodeId, request.NodeAddress);
+                // The address is resolved once, must be public, and is the address that is dialled, as for registration.
+                var address = request.NodeAddress;
+                if (!string.IsNullOrWhiteSpace(address) && !address.StartsWith(ONETProtocol.HolochainAddressPrefix, StringComparison.Ordinal))
+                {
+                    var pinned = await ONETManager.ResolvePinnedNodeAddressAsync(address, HttpContext.RequestAborted);
+                    if (pinned.IsError)
+                        return BadRequest(new { message = pinned.Message });
+                    address = pinned.Result;
+                }
+
+                var result = await (await GetOnetManagerAsync()).ConnectToNodeAsync(request.NodeId, address);
                 if (result.IsError)
                 {
-                    return BadRequest(new { message = result.Message, errors = result.InnerMessages });
+                    // Why a connection failed is logged, never returned: the caller chose the address.
+                    _logger.LogWarning("ONET connect to {NodeId} failed: {Reason}", request.NodeId, result.Message);
+                    return BadRequest(new { message = "The node could not be connected." });
                 }
                 return Ok(result);
             }
