@@ -3,7 +3,7 @@
 // The avatar signs in on the OASIS sign-in hub (one origin, so one login serves every OASIS site = single sign-on).
 export const DEFAULTS = {
   apiUrl: 'https://api.web4.oasisomniverse.one',
-  hubUrl: 'https://oasisomniverse.one/sso',
+  hubUrl: 'https://oasisomniverse.one/sso/',
   scope: 'openid profile',
 };
 const KEY = 'oasis.sso.pending';
@@ -28,10 +28,10 @@ export class OasisAvatarSSO {
   }
   /** Start sign-in (or sign-up: the hub offers both). Redirects the browser to the hub. */
   async signIn(extra = {}) {
-    const verifier = randomString(48), state = randomString(16);
-    this.store.setItem(KEY, JSON.stringify({ verifier, state }));
+    const verifier = randomString(48), state = randomString(16), nonce = randomString(16);
+    this.store.setItem(KEY, JSON.stringify({ verifier, state, nonce }));
     const p = new URLSearchParams({ response_type: 'code', client_id: this.o.clientId, redirect_uri: this.o.redirectUri,
-      scope: this.o.scope, state, code_challenge: await challengeFor(verifier), code_challenge_method: 'S256', ...extra });
+      scope: this.o.scope, state, nonce, code_challenge: await challengeFor(verifier), code_challenge_method: 'S256', ...extra });
     this.navigate(`${this.o.hubUrl}?${p}`);
   }
   /** True when the current URL is the redirect back from the hub. */
@@ -48,11 +48,34 @@ export class OasisAvatarSSO {
         redirect_uri: this.o.redirectUri, code_verifier: pending.verifier }) });
     if (!r.ok) throw new Error('Token exchange failed (' + r.status + ')');
     const t = await r.json();
+    if (t.id_token) await this.verifyIdToken(t.id_token, pending.nonce);
     const u = await this.fetch(`${this.o.apiUrl}/oauth/userinfo`, { headers: { Authorization: 'Bearer ' + t.access_token } });
     if (!u.ok) throw new Error('Could not read the avatar (' + u.status + ')');
     const session = { accessToken: t.access_token, refreshToken: t.refresh_token, expiresIn: t.expires_in, avatar: await u.json() };
     this.store.setItem(SESSION, JSON.stringify(session));
     return session;
+  }
+  /** Verify the RS256 id_token against the server's published keys: algorithm pinned, kid must be in the key set, then issuer, audience, expiry and nonce. */
+  async verifyIdToken(jwt, nonce, now = Date.now() / 1000) {
+    const [h, p, s] = String(jwt).split('.');
+    if (!h || !p || !s) throw new Error('Malformed id_token');
+    const dec = x => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    const head = dec(h), claims = dec(p);
+    if (head.alg !== 'RS256') throw new Error('id_token must be RS256');
+    const r = await this.fetch(`${this.o.apiUrl}/oauth/jwks`);
+    if (!r.ok) throw new Error('Could not read the OASIS key set');
+    const jwk = ((await r.json()).keys || []).find(k => k.kid === head.kid && k.kty === 'RSA' && !('d' in k));
+    if (!jwk) throw new Error('id_token key is not published');
+    const c = this.o.crypto || globalThis.crypto;
+    const key = await c.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const sig = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0));
+    if (!(await c.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, new TextEncoder().encode(h + '.' + p)))) throw new Error('id_token signature is not valid');
+    const aud = [].concat(claims.aud || []);
+    if (!aud.includes(this.o.clientId)) throw new Error('id_token is for another client');
+    if (this.o.issuer && claims.iss !== this.o.issuer) throw new Error('id_token issuer mismatch');
+    if (!claims.exp || claims.exp < now) throw new Error('id_token has expired');
+    if (nonce && claims.nonce !== nonce) throw new Error('id_token nonce mismatch');
+    return claims;
   }
   getSession() { return JSON.parse(this.store.getItem(SESSION) || 'null'); }
   signOut() { this.store.removeItem(SESSION); }

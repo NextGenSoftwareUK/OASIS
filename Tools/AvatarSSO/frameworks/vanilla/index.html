@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Sign in with OASIS Avatar</title>
+<oasis-signin-button client-id="YOUR_CLIENT_ID" redirect-uri="https://your.site/callback.html" variant="light" size="medium"></oasis-signin-button>
+<p id="out"></p>
+<script type="module">
+  import { defineSigninButton, OasisAvatarSSO } from './oasis-avatar-sso.js';
+  defineSigninButton();
+  const sso = new OasisAvatarSSO({ clientId: 'YOUR_CLIENT_ID', redirectUri: 'https://your.site/callback.html' });
+  if (sso.isCallback()) sso.handleCallback().then(s => out.textContent = 'Signed in as ' + (s.avatar.name || s.avatar.sub), e => out.textContent = e.message);
+</script>

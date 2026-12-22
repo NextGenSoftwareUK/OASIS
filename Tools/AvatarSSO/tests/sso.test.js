@@ -40,3 +40,26 @@ test('a failed token exchange is an error, not a session', async () => {
 });
 test('constructor requires clientId and redirectUri', () => assert.throws(() => new OasisAvatarSSO({})));
 test('b64url is URL safe', () => assert.equal(b64url(new Uint8Array([251, 255, 254])), '-__-'));
+
+import { webcrypto as wc } from 'node:crypto';
+const u8 = s => Buffer.from(s).toString('base64url');
+async function signed(claims, { alg = 'RS256', kid = 'k1', tamper = false } = {}) {
+  const kp = await wc.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const h = u8(JSON.stringify({ alg, kid })), p = u8(JSON.stringify(claims));
+  const sig = Buffer.from(await wc.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, Buffer.from(h + '.' + p))).toString('base64url');
+  const pub = { ...(await wc.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1', use: 'sig', alg: 'RS256' };
+  return { jwt: h + '.' + p + '.' + (tamper ? sig.slice(0, -4) + 'AAAA' : sig), jwks: { keys: [pub] } };
+}
+const verifier = jwks => new OasisAvatarSSO({ clientId: 'site', redirectUri: 'https://site.test/cb', storage: mem(), fetch: async () => ({ ok: true, json: async () => jwks }) });
+const good = { aud: 'site', iss: 'I', exp: 2e9, nonce: 'n1' };
+test('id_token: a valid RS256 token verifies against the published key', async () => { const { jwt, jwks } = await signed(good); assert.equal((await verifier(jwks).verifyIdToken(jwt, 'n1', 1)).aud, 'site'); });
+test('id_token: bad signature, HS256, unknown kid, wrong audience, expiry and nonce are refused', async () => {
+  const ok = await signed(good), v = verifier(ok.jwks);
+  await assert.rejects(verifier((await signed(good, { tamper: true })).jwks).verifyIdToken((await signed(good, { tamper: true })).jwt, 'n1', 1));
+  await assert.rejects(v.verifyIdToken((await signed(good, { alg: 'HS256' })).jwt, 'n1', 1), /RS256/);
+  const other = await signed(good, { kid: 'zz' }); await assert.rejects(verifier({ keys: [] }).verifyIdToken(other.jwt, 'n1', 1), /not published/);
+  const aud = await signed({ ...good, aud: 'other' }); await assert.rejects(verifier(aud.jwks).verifyIdToken(aud.jwt, 'n1', 1), /another client/);
+  await assert.rejects(v.verifyIdToken(ok.jwt, 'n1', 3e9), /expired/);
+  await assert.rejects(v.verifyIdToken(ok.jwt, 'wrong', 1), /nonce/);
+});
+test('id_token: a published key with private fields is never used', async () => { const { jwt, jwks } = await signed(good); jwks.keys[0].d = 'x'; await assert.rejects(verifier(jwks).verifyIdToken(jwt, 'n1', 1), /not published/); });
