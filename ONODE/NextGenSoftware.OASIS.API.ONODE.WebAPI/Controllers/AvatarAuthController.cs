@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
@@ -641,6 +641,52 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
             return await ResetPassword(model);
+        }
+
+        /// <summary>
+        ///     Starts an email change for the signed-in avatar. Needs the current password. The new address receives a one-time
+        ///     code (valid 1 hour); the email only changes once avatar/confirm-email-change is called with that code. The reply
+        ///     is the same whether or not the address is already in use.
+        /// </summary>
+        [HttpPost("change-email")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
+        public async Task<OASISHttpResponseMessage<string>> ChangeEmail(ChangeEmailRequest model)
+        {
+            if (AvatarId == Guid.Empty)
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "Sign in to change your email." });
+            return HttpResponseHelper.FormatResponse(await AvatarManager.Instance.RequestEmailChangeAsync(AvatarId, model.CurrentPassword, model.NewEmail));
+        }
+
+        /// <summary>
+        ///     Confirms the pending email change of the signed-in avatar with the code mailed to the new address. The code works
+        ///     once and expires after 1 hour.
+        /// </summary>
+        [HttpPost("confirm-email-change")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
+        public async Task<OASISHttpResponseMessage<string>> ConfirmEmailChange(ConfirmEmailChangeRequest model)
+        {
+            if (AvatarId == Guid.Empty)
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "Sign in to confirm your email change." });
+            return HttpResponseHelper.FormatResponse(await AvatarManager.Instance.ConfirmEmailChangeAsync(AvatarId, model.Code));
+        }
+
+        /// <summary>
+        ///     Changes the signed-in avatar's password. Needs the current password and a sign-in no older than 10 minutes (the
+        ///     auth_time claim of the token); otherwise sign in again. Every other session's refresh token is revoked.
+        /// </summary>
+        [HttpPost("change-password")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
+        public async Task<OASISHttpResponseMessage<string>> ChangePassword(ChangePasswordRequest model)
+        {
+            if (AvatarId == Guid.Empty)
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "Sign in to change your password." });
+            DateTime? authTime = long.TryParse(User?.FindFirst("auth_time")?.Value, out long seconds)
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime : (DateTime?)null;
+            return HttpResponseHelper.FormatResponse(await AvatarManager.Instance.ChangePasswordAsync(AvatarId, model.CurrentPassword,
+                model.NewPassword, authTime, Request.Cookies["refreshToken"]));
         }
 
         private void setTokenCookie(string token)

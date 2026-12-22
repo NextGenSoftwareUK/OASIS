@@ -709,6 +709,12 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate"), new("POST", "/api/avatar/authenticate-token/{JWTToken}"), new("POST", "/api/avatar/authenticate-token/{JWTToken}/{providerType}/{setGlobally}"), new("POST", "/api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{AutoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}") }, request, context);
         public override Task<RestResponse> AuthenticateWithDID(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate-did") }, request, context);
+        public override Task<RestResponse> ChangeEmail(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/change-email") }, request, context);
+        public override Task<RestResponse> ChangePassword(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/change-password") }, request, context);
+        public override Task<RestResponse> ConfirmEmailChange(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/confirm-email-change") }, request, context);
         public override Task<RestResponse> ForgotPassword(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/forgot-password"), new("POST", "/api/avatar/forgot-password/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> RefreshToken(RestRequest request, ServerCallContext context)

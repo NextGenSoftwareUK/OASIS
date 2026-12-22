@@ -1,4 +1,4 @@
-# Password reset flow work log
+﻿# Password reset flow work log
 
 Branch `fix/reset-flow` (parent, API Core, WEB6 and STAR ODK). Follow-up batch B19c on the reset flow and the shared API key
 gate. Each item is a root-cause fix with a test shown failing on the old code first.
@@ -67,3 +67,13 @@ gate. Each item is a root-cause fix with a test shown failing on the old code fi
 - **FB-RST-34:** DNA reference default corrected; the exact-path sentence added to the OASISDocsWebsite and OASISLearnWebsite password-reset branches.
 - **Follow-ups:** the reserved session cutoff metadata key is kept at its stored value on every save except the server's own revocation and reset writes; the unused `oasis_password_reset_issued_utc` key is removed on the next reset save; `RestTransportStartupTests` runs in its own non-parallel collection.
 - Tests: Core 637/637 in the avatar, password-reset and session filters; full Core.UnitTests 6088 passed before the cutoff change (5 skipped, not from this work).
+
+
+## 22 December 2026 - Sonnet 5.5 (Claude): email change and password change for a signed-in avatar (M4)
+
+- Added `AvatarManager.RequestEmailChangeAsync`, `ConfirmEmailChangeAsync` and `ChangePasswordAsync` (Core, new file `AvatarManager-EmailChange.cs`).
+- Email change: needs the current password; the new address is stored on the avatar with only the hash of a one-time code (1 hour); it is applied only when the code mailed to the NEW address is confirmed (single use, checked again for a taken address). The request reply is the same whether or not the address is in use.
+- Password change: needs the current password and a sign-in no older than 10 minutes (the `auth_time` claim; same claim name as OASIS PR 711). Every refresh token except the caller's own cookie token is revoked.
+- Routes: POST `/api/avatar/change-email`, `/confirm-email-change`, `/change-password` (signed-in, rate limited). gRPC, GraphQL and the Postman collection regenerated from them.
+- Tests: `AvatarEmailAndPasswordChangeTests` 7/7, with the password reset tests 213/213.
+- Open: until PR 711 lands, tokens carry no `auth_time`, so change-password answers RECENT_SIGN_IN_REQUIRED (sign in again does not help until 711 adds the claim). npm SDK, MCP package and OASISDocsWebsite pages are in other repositories and are not updated here. Dropping `Password` from the REST update routes is still open.

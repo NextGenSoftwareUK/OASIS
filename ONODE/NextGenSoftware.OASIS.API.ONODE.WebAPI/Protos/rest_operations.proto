@@ -378,6 +378,9 @@ service RestAvatarAuthService {
   rpc VerifyEmail (RestRequest) returns (RestResponse);
   rpc Authenticate (RestRequest) returns (RestResponse);
   rpc AuthenticateWithDID (RestRequest) returns (RestResponse);
+  rpc ChangeEmail (RestRequest) returns (RestResponse);
+  rpc ChangePassword (RestRequest) returns (RestResponse);
+  rpc ConfirmEmailChange (RestRequest) returns (RestResponse);
   rpc ForgotPassword (RestRequest) returns (RestResponse);
   rpc RefreshToken (RestRequest) returns (RestResponse);
   rpc Register (RestRequest) returns (RestResponse);
