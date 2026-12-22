@@ -529,26 +529,26 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 |---|---|
 | `web7_api_call` | WEB7: calls one REST route listed by web7_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
 | `web7_api_routes` | WEB7: lists the REST routes that web7_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web7 tool fits. |
-| `web7_create_space` | WEB7: creates a collective consciousness space - a shared intention field where multiple consenting sessions co-create. |
+| `web7_create_space` | WEB7: creates a collective consciousness space owned by the caller - a shared intention field where multiple consenting sessions co-create. |
 | `web7_end_session` | WEB7: ends a session instantly - with Ephemeral retention (the default), all signal-derived data is wiped immediately, leaving no trace. |
-| `web7_get_aggregate_field` | WEB7: recomputes and returns the aggregate (mean) intention field across every participating session in a collective consciousness space - never any individual's raw signal. |
-| `web7_get_session` | WEB7: gets a symbiosis session's current state, including its last computed intention state. |
-| `web7_join_space` | WEB7: joins a consenting symbiosis session to a collective consciousness space. |
-| `web7_start_session` | WEB7: starts a new symbiosis session. consentGranted must be explicitly true - the connection is always voluntary. |
+| `web7_get_aggregate_field` | WEB7: recomputes and returns the aggregate (mean) intention field across every participating session in a collective consciousness space the caller created or joined - never any individual's raw signal. |
+| `web7_get_session` | WEB7: gets one of the caller's own symbiosis sessions, including its last computed intention state. |
+| `web7_join_space` | WEB7: joins one of the caller's own consenting symbiosis sessions to a collective consciousness space. |
+| `web7_start_session` | WEB7: starts a new symbiosis session owned by the signed-in caller. consentGranted must be explicitly true - the connection is always voluntary. |
 | `web7_submit_signals` | WEB7: submits a batch of raw bio-signal samples (EEG/HRV/GSR/EyeTracking/VocalHarmonics) for an active, consenting session and returns the freshly computed intention state (focus, arousal, emotional valence, cognitive load) via real FFT/HRV/GSR DSP. Rejects any channel name implying an invasive/implanted source (Borg-Free pledge). |
 
 ## WEB8 commands (10)
 
 | Command | Description |
 |---|---|
-| `web8_add_link` | WEB8: declares a bidirectional weighted link (mesh edge) between two nodes, carrying its latency for shortest-path routing. |
+| `web8_add_link` | WEB8: declares a weighted link (mesh edge) from the caller's node A to node B, carrying its latency (greater than 0, at most 60000 ms) for shortest-path routing; the reverse link is added when the caller also owns node B. |
 | `web8_api_call` | WEB8: calls one REST route listed by web8_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
 | `web8_api_routes` | WEB8: lists the REST routes that web8_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web8 tool fits. |
 | `web8_compute_route` | WEB8: computes the shortest (lowest cumulative latency) path between two nodes via Dijkstra's algorithm, excluding any node outside the liveness window (self-healing). |
-| `web8_get_nodes` | WEB8: lists every node currently registered in the mesh. |
-| `web8_heartbeat` | WEB8: records a heartbeat for a node, keeping it inside the liveness window so routing continues to consider it healthy. |
-| `web8_register_node` | WEB8: registers a node in the mesh - any externally-reachable system that can accept a relayed message at an HTTP endpoint. |
-| `web8_send_message` | WEB8: routes and relays a message hop-by-hop to its destination via real HTTP forwarding, self-healing around any failed/stale node by excluding it and recomputing the route. |
+| `web8_get_nodes` | WEB8: lists every node currently registered in the mesh; other owners' nodes come without endpoint URL and owner id. |
+| `web8_heartbeat` | WEB8: records a heartbeat for one of the caller's nodes, keeping it inside the liveness window so routing continues to consider it healthy. |
+| `web8_register_node` | WEB8: registers a node owned by the caller in the mesh - any externally-reachable system that can accept a relayed message at an https endpoint on a public host. |
+| `web8_send_message` | WEB8: routes and relays a message from one of the caller's nodes hop-by-hop to its destination via real HTTP forwarding, self-healing around any failed/stale node by excluding it and recomputing the route. |
 | `web8_translate_inbound` | WEB8 protocol bridge: translates an external system's raw payload (Json, FormUrlEncoded or PlainText) into the unified MeshMessage envelope. |
 | `web8_translate_outbound` | WEB8 protocol bridge: translates a MeshMessage's payload back into a target external wire format (Json, FormUrlEncoded or PlainText). |
 
