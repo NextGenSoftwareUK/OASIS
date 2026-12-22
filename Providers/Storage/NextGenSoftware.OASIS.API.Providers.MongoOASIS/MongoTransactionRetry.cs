@@ -13,6 +13,19 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 internal static class MongoTransactionRetry
 {
     internal const int MaxAttempts = 5;
+
+    /// <summary>Diagnosable save-failure text: names the real cause category. Keeps the word "transaction" (PIPER matches it).</summary>
+    internal static string SaveFailureMessage(string code, Exception cause, bool commitAttempted)
+    {
+        var category = commitAttempted ? "commit outcome unknown, reconcile before retrying"
+            : code == "COSMIC_CONCURRENCY_CONFLICT" ? "stale revision: the holon changed since it was loaded, reload and re-apply the change"
+            : MongoTransactionFailure.IsWriteConflict(cause) ? "write conflict with a concurrent save of the same holon"
+            : code != null && code.Contains("REPLICA") ? "replica lineage or head conflict"
+            : code == "HYPERDRIVE_PAYLOAD_INVALID" ? "payload invalid"
+            : code == "OASIS_LIFECYCLE_CONFLICT" ? "lifecycle conflict (for example the holon is deleted)"
+            : "write failed";
+        return "Mongo holon save transaction failed: " + category + ".";
+    }
     internal const string ExhaustedMessage = "Mongo holon save conflicted with a concurrent write to the same holon and was not applied; retry the request.";
     /// <summary>Test seam: replace the backoff delay.</summary>
     internal static Func<int,CancellationToken,Task> Delay = (attempt,token) =>

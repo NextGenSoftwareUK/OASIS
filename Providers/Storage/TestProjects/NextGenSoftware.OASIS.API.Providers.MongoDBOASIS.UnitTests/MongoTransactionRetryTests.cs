@@ -13,7 +13,7 @@ public sealed class MongoTransactionRetryTests
     [TestInitialize] public void Init() { _delay = MongoTransactionRetry.Delay; MongoTransactionRetry.Delay = (_, _) => Task.CompletedTask; }
     [TestCleanup] public void Done() => MongoTransactionRetry.Delay = _delay;
 
-    private static OASISResult<bool> Fail() => new() { IsError = true, ErrorCode = "OASIS_LIFECYCLE_CONFLICT", Message = "Mongo holon import transaction failed." };
+    private static OASISResult<bool> Fail() => new() { IsError = true, ErrorCode = "OASIS_LIFECYCLE_CONFLICT", Message = "Mongo holon save transaction failed." };
     private static OASISResult<bool> Ok() => new() { Result = true, IsSaved = true };
 
     [TestMethod]
@@ -41,7 +41,21 @@ public sealed class MongoTransactionRetryTests
     {
         var calls = 0; // TransientConflict stays false: revision conflicts and commit-attempted failures never set it
         var result = await MongoTransactionRetry.RunAsync(true, _ => { calls++; return Task.FromResult(Fail()); }, CancellationToken.None);
-        Assert.AreEqual(1, calls); Assert.IsTrue(result.IsError); Assert.AreEqual("Mongo holon import transaction failed.", result.Message);
+        Assert.AreEqual(1, calls); Assert.IsTrue(result.IsError); Assert.AreEqual("Mongo holon save transaction failed.", result.Message);
+    }
+
+    [DataTestMethod]
+    [DataRow("COSMIC_CONCURRENCY_CONFLICT", false, "stale revision")]
+    [DataRow("HYPERDRIVE_PAYLOAD_INVALID", false, "payload invalid")]
+    [DataRow("COSMIC_REPLICA_LINEAGE_CONFLICT", false, "replica lineage")]
+    [DataRow("COSMIC_WRITE_RECONCILIATION_REQUIRED", true, "commit outcome unknown")]
+    [DataRow(null, false, "write failed")]
+    public void SaveFailureMessageNamesCauseAndKeepsTransactionWord(string code, bool committed, string expected)
+    {
+        var text = MongoTransactionRetry.SaveFailureMessage(code, new InvalidOperationException(), committed);
+        StringAssert.Contains(text, expected);
+        StringAssert.Contains(text, "transaction");
+        Assert.IsFalse(text.Contains("import"));
     }
 
     [TestMethod]

@@ -326,7 +326,7 @@ public partial class HolonRepository
                 retry.TransientConflict=!commitAttempted && MongoTransactionFailure.IsWriteConflict(cause);
                 result.IsError=true;
                 result.Exception=commitAttempted ? new MongoTransactionReconciliationException(sessionId,transactionNumber,cause):cause;
-                result.Message="Mongo holon import transaction failed.";
+                result.Message="Mongo holon save transaction failed.";
                 if(cause is CosmicConcurrencyException) result.ErrorCode=CosmicConcurrencyException.Code;
                 else if(cause is StorageLifecycleConflictException) result.ErrorCode=StorageLifecycleConflictException.ErrorCode;
                 else if(cause is HolonDestinationRebindRequiredException) result.ErrorCode=HolonDestinationRebindRequiredException.Code;
@@ -346,6 +346,7 @@ public partial class HolonRepository
                     result.ErrorCode=commitAttempted ? "COSMIC_WRITE_RECONCILIATION_REQUIRED"
                         : cause is OperationCanceledException ? replica==null ? "COSMIC_CONDITIONAL_WRITE_CANCELLED" : "COSMIC_REPLICA_WRITE_CANCELLED"
                         : replica==null ? "COSMIC_CONDITIONAL_WRITE_FAILED" : "COSMIC_REPLICA_WRITE_FAILED";
+                result.Message=MongoTransactionRetry.SaveFailureMessage(result.ErrorCode,cause,commitAttempted);
                 try {if(owned && !commitAttempted && session.IsInTransaction) await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false);}
                 catch(Exception abort)
                 {
@@ -374,7 +375,7 @@ public partial class HolonRepository
             {
                 result.IsError=true;
                 result.Exception=result.Exception==null ? cause:new AggregateException(result.Exception,cause);
-                result.Message="Mongo holon import preparation/session failed.";
+                result.Message="Mongo holon save could not be prepared (the save was not applied).";
                 if(result.ErrorCode==null && cause is ArgumentException) result.ErrorCode="HYPERDRIVE_PAYLOAD_INVALID";
                 if(conditional!=null && result.ErrorCode==null) result.ErrorCode="COSMIC_CONDITIONAL_WRITE_FAILED";
             }
