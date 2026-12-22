@@ -97,6 +97,9 @@ namespace NextGenSoftware.OASIS.API.HostMiddleware
             if (hostPaths == null)
                 throw new ArgumentNullException(nameof(hostPaths), "Every host names its health path and keyless routes.");
 
+            // Fail at start-up when the gate is required but has no key, not at the first request.
+            RequiredKey();
+
             return app.Use(next => new ApiKeyMiddleware(next, hostPaths).InvokeAsync);
         }
 
@@ -153,7 +156,11 @@ namespace NextGenSoftware.OASIS.API.HostMiddleware
             return CryptographicOperations.FixedTimeEquals(KeyDigest(key), KeyDigest(requiredKey));
         }
 
-        /// <summary>The key requests must carry, or null when the gate is off (DNA not loaded, RequireApiKey false or no key configured).</summary>
+        /// <summary>
+        /// The key requests must carry, or null when the gate is off (DNA not loaded or RequireApiKey false). When RequireApiKey
+        /// is true and no key is set the gate must not open: it throws, so a missing key stops the host at start-up and answers
+        /// 500 (never "allowed") if it ever shows later.
+        /// </summary>
         internal static string? RequiredKey()
         {
             var security = global::NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security;
@@ -165,7 +172,10 @@ namespace NextGenSoftware.OASIS.API.HostMiddleware
             if (string.IsNullOrWhiteSpace(key))
                 key = security.ApiKey;
 
-            return string.IsNullOrWhiteSpace(key) ? null : key;
+            if (string.IsNullOrWhiteSpace(key))
+                throw new InvalidOperationException($"Security.RequireApiKey is true but neither {KeyEnvironmentVariable} nor Security.ApiKey is set.");
+
+            return key;
         }
 
         public async Task InvokeAsync(HttpContext context)

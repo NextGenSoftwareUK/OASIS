@@ -1,3 +1,4 @@
+using System;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using NextGenSoftware.OASIS.API.HostMiddleware;
@@ -122,5 +123,71 @@ public class ApiKeyMiddlewareKeyTests
     private sealed class EmptyServices : IServiceProvider
     {
         public object? GetService(Type serviceType) => null;
+    }
+
+    // The gate never opens because its key is missing: a required gate with no key stops the host.
+    [Collection("Api key gate DNA")]
+    public class RequiredGateWithoutAKey : IDisposable
+    {
+        private readonly bool _savedRequire;
+        private readonly string? _savedKey;
+        private readonly string? _savedEnvironment = Environment.GetEnvironmentVariable(ApiKeyMiddleware.KeyEnvironmentVariable);
+        private readonly NextGenSoftware.OASIS.API.DNA.OASISDNA? _savedDna;
+
+        public RequiredGateWithoutAKey()
+        {
+            _savedDna = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA;
+            NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA ??= new NextGenSoftware.OASIS.API.DNA.OASISDNA
+            {
+                OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings() }
+            };
+            var security = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA!.OASIS!.Security!;
+            _savedRequire = security.RequireApiKey;
+            _savedKey = security.ApiKey;
+            Environment.SetEnvironmentVariable(ApiKeyMiddleware.KeyEnvironmentVariable, null);
+        }
+
+        public void Dispose()
+        {
+            var security = NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA!.OASIS!.Security!;
+            security.RequireApiKey = _savedRequire;
+            security.ApiKey = _savedKey;
+            Environment.SetEnvironmentVariable(ApiKeyMiddleware.KeyEnvironmentVariable, _savedEnvironment);
+            if (_savedDna != null) NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA = _savedDna;
+        }
+
+        private static NextGenSoftware.OASIS.API.DNA.SecuritySettings Security => NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA!.OASIS!.Security!;
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void ARequiredGateWithNoKeyRefusesToStart(string? key)
+        {
+            Security.RequireApiKey = true;
+            Security.ApiKey = key;
+
+            var failure = Assert.Throws<InvalidOperationException>(() => ApiKeyMiddleware.RequiredKey());
+            Assert.Contains("RequireApiKey", failure.Message);
+            Assert.Throws<InvalidOperationException>(() => ApiKeyMiddleware.Use(new Microsoft.AspNetCore.Builder.ApplicationBuilder(null!), new ApiKeyGatePaths("/health")));
+        }
+
+        [Fact]
+        public void AGateThatIsNotRequiredNeedsNoKey()
+        {
+            Security.RequireApiKey = false;
+            Security.ApiKey = null;
+
+            Assert.Null(ApiKeyMiddleware.RequiredKey());
+        }
+
+        [Fact]
+        public void ARequiredGateWithAKeyReturnsIt()
+        {
+            Security.RequireApiKey = true;
+            Security.ApiKey = "configured-key";
+
+            Assert.Equal("configured-key", ApiKeyMiddleware.RequiredKey());
+        }
     }
 }
