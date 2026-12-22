@@ -713,7 +713,7 @@ POST /api/oland
 GET /api/v1/onet/config        (Wizard; secrets redacted)
 PUT /api/v1/onet/config        (Wizard; identity keys immutable)
 GET /api/v1/onet/peers         (peer exchange; X-ONET-NodeId/Timestamp/Signature)
-POST /api/v1/onet/nodes/register (anonymous; NodeId = SHA-256(PublicKey); NodeAddress needs signature)
+POST /api/v1/onet/nodes/register (X-ONET-API-Key or Wizard; see below)
 GET /api/onet/network/status
 GET /api/onet/network/nodes
 POST /api/onet/network/connect
@@ -724,6 +724,21 @@ POST /api/onet/network/stop
 GET /api/onet/network/topology
 POST /api/onet/network/broadcast
 ```
+
+**Node registration** (`POST /api/v1/onet/nodes/register`, body `{ "PublicKey", "NodeAddress", "Timestamp", "Signature" }`).
+The node id is the SHA-256 of the public key. Who may register:
+
+- With the `X-ONET-API-Key` header equal to the server's `OASIS.ONET.ONETApiKey`, or as a Wizard: a key and an address.
+- A `NodeAddress` whose host is one of the hosts in `OASIS.ONET.BootstrapServers` needs no key.
+- Without either, only a key-only registration (no `NodeAddress`), and only when `OASIS.ONET.AllowOpenNodeRegistration`
+  is `true` (default `false`). A wrong `X-ONET-API-Key` is always refused.
+
+`NodeAddress` must be `host:port` and resolve to public addresses only; the server connects only to the address it
+resolved. It also needs a fresh `Signature` from the node's key. If the address cannot be reached the reply is
+`400` "Node key registered; the node address could not be verified." with no connection detail. Each source address can
+register a limited number of nodes (`429` when it reaches the limit), and the server keeps bounded numbers of node keys,
+consensus members and connected peers. A node that registers with a bootstrap server sends `OASIS.ONET.BootstrapApiKey`
+as its `X-ONET-API-Key`.
 
 ### **ONODE API**
 

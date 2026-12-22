@@ -274,15 +274,15 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_onet_broadcast_message` | WEB4/ONET: broadcasts a message to all connected P2P nodes. |
 | `web4_onet_connect_node` | WEB4/ONET: connects to a specific P2P node by nodeId and nodeAddress (host:port). |
 | `web4_onet_disconnect_node` | WEB4/ONET: disconnects from a specific P2P node. |
-| `web4_onet_get_config` | WEB4/ONET: retrieves this node's ONET configuration (Wizard only). NodePrivateKey and ONETApiKey are always returned empty. |
+| `web4_onet_get_config` | WEB4/ONET: retrieves this node's ONET configuration (Wizard only). NodePrivateKey, ONETApiKey and BootstrapApiKey are always returned empty. |
 | `web4_onet_get_network_nodes` | WEB4/ONET: lists nodes currently connected to the P2P network. |
 | `web4_onet_get_network_stats` | WEB4/ONET: retrieves P2P network statistics (bandwidth, message counts, etc.). |
 | `web4_onet_get_network_status` | WEB4/ONET: gets the current P2P network status (online/offline, peer count). |
 | `web4_onet_get_network_topology` | WEB4/ONET: retrieves the P2P network topology graph. |
-| `web4_onet_register_node` | WEB4/ONET: registers a community ONODE's public key with the bootstrap server. nodeAddress is optional. |
+| `web4_onet_register_node` | WEB4/ONET: registers a community ONODE's public key with the bootstrap server (Wizard, or any caller when the server sets AllowOpenNodeRegistration). nodeAddress is optional: it needs the node's own fresh signature, so a node registers its address itself. |
 | `web4_onet_start_network` | WEB4/ONET: starts the P2P network. |
 | `web4_onet_stop_network` | WEB4/ONET: stops the P2P network. |
-| `web4_onet_update_config` | WEB4/ONET: updates operator-editable ONET settings (Wizard only). onetConfigJson is an ONETConfig JSON object; node identity keys cannot be changed and ONETApiKey is only replaced when non-empty. |
+| `web4_onet_update_config` | WEB4/ONET: updates operator-editable ONET settings (Wizard only). onetConfigJson is an ONETConfig JSON object; node identity keys cannot be changed, and ONETApiKey and BootstrapApiKey are only replaced when non-empty. AllowOpenNodeRegistration lets nodes register a key without X-ONET-API-Key. |
 | `web4_onode_disable_provider` | WEB4/ONODE: disables a storage provider by providerType string. |
 | `web4_onode_enable_provider` | WEB4/ONODE: enables a storage provider by providerType string via the ONODEService supervisor. |
 | `web4_onode_get_active_nodes` | WEB4/ONODE: lists all ONODE instances that have reported state within the last 5 minutes. |

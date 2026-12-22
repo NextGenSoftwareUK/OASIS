@@ -1,0 +1,41 @@
+# ONODE Core managers and ONET fixes - work log
+
+Branch `fix/onode-core-managers` (parent repo, and the same branch name in the ONODE Core, OASIS API Core, STAR ODK and
+WEB6 submodules). Builder: B25b fix builder (Claude). Local branch only; nothing is pushed or deployed from here.
+
+## Progress
+
+Items done: 1/7
+
+| # | Item | State |
+|---|------|-------|
+| 1 | ONET node registration: who may register, which addresses, how many | Done: code, tests, DNA, docs, MCP |
+| 2 | ONET connection buffers, the connect step and node log bounds | Open |
+| 3 | COSMIC system objects from system records only; COSMIC writes only the caller's own holons | Open |
+| 4 | Mission completion and leaderboard from server state | Open |
+| 5 | Game sessions owned and kept per avatar | Open |
+| 6 | Seeds and Game caller identity from the manager | Open |
+| 7 | Interop providers and the ONET API gateway in server mode | Open |
+
+## 2026-12-21
+
+### Item 1: ONET node registration
+
+- `POST /api/v1/onet/nodes/register` needs the server's `X-ONET-API-Key` or a Wizard. A wrong key is always refused. A
+  key-only registration without either works only when the new DNA switch `OASIS.ONET.AllowOpenNodeRegistration` is on
+  (default off). A node address needs the key, a Wizard, or a host from `BootstrapServers`.
+- The node address must be `host:port` and resolve to public addresses only (`NativeConnectionGuard`); the server
+  connects to the address it resolved. A failed connection is logged; the reply carries no connection detail.
+- Registrations are counted per source address (8) and in total (4096); node keys (10000), consensus members (512) and
+  connected peers (512) are capped.
+- Community nodes register with the bootstrap server without a key today, so the open switch exists for the bootstrap
+  server. Nodes send the new `OASIS.ONET.BootstrapApiKey` as `X-ONET-API-Key` when they register an address.
+- DNA: both keys added to the C# class and to every JSON copy (24/24, `check_dna_key_sync.py` OK), the key index in
+  `Docs/Devs/OASIS_DNA_Reference.md` regenerated. Railway settings for David: ACTIONS-FOR-DAVID
+  `ONET-NODE-REGISTRATION-2026-12-21`.
+- ONET error replies no longer include exception text.
+- Surfaces: WEB4 API documentation, WEB6 MCP tool descriptions and both generated tool catalogues plus the parent copy.
+  The route, request and response shapes did not change, so the npm SDK, Postman and gRPC/GraphQL need no change.
+- Tests: ONODE Core `ONETNodeAdmissionLimitTests`, `ONETNodeRegistrationLedgerTests`; WebAPI
+  `ONETControllerRegisterNodeAddressTests` and the updated `ONETControllerRegisterNodeTests`. ONODE Core run: 20/20
+  passed.

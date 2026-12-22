@@ -73,7 +73,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// ONET configuration for this node. NodePrivateKey and ONETApiKey are always returned empty.
+        /// ONET configuration for this node. NodePrivateKey, ONETApiKey and BootstrapApiKey are always returned empty.
         /// </summary>
         [HttpGet("config")]
         public async Task<IActionResult> GetONETConfig()
@@ -86,7 +86,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting ONET configuration");
-                return StatusCode(500, new { message = "Error getting ONET configuration", error = ex.Message });
+                return StatusCode(500, new { message = "Error getting ONET configuration" });
             }
         }
 
@@ -107,7 +107,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error updating ONET configuration");
-                return StatusCode(500, new { message = "Error updating ONET configuration", error = ex.Message });
+                return StatusCode(500, new { message = "Error updating ONET configuration" });
             }
         }
         /// <summary>
@@ -124,7 +124,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting network status");
-                return StatusCode(500, new { message = "Error getting network status", error = ex.Message });
+                return StatusCode(500, new { message = "Error getting network status" });
             }
         }
 
@@ -142,7 +142,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting connected nodes");
-                return StatusCode(500, new { message = "Error getting connected nodes", error = ex.Message });
+                return StatusCode(500, new { message = "Error getting connected nodes" });
             }
         }
 
@@ -185,7 +185,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting connected nodes");
-                return StatusCode(500, new { message = "Error getting connected nodes", error = ex.Message });
+                return StatusCode(500, new { message = "Error getting connected nodes" });
             }
         }
 
@@ -209,7 +209,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error connecting to node");
-                return StatusCode(500, new { message = "Error connecting to node", error = ex.Message });
+                return StatusCode(500, new { message = "Error connecting to node" });
             }
         }
 
@@ -233,7 +233,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error disconnecting from node");
-                return StatusCode(500, new { message = "Error disconnecting from node", error = ex.Message });
+                return StatusCode(500, new { message = "Error disconnecting from node" });
             }
         }
 
@@ -251,7 +251,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting network statistics");
-                return StatusCode(500, new { message = "Error getting network statistics", error = ex.Message });
+                return StatusCode(500, new { message = "Error getting network statistics" });
             }
         }
 
@@ -273,7 +273,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error starting network");
-                return StatusCode(500, new { message = "Error starting network", error = ex.Message });
+                return StatusCode(500, new { message = "Error starting network" });
             }
         }
 
@@ -295,7 +295,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error stopping network");
-                return StatusCode(500, new { message = "Error stopping network", error = ex.Message });
+                return StatusCode(500, new { message = "Error stopping network" });
             }
         }
 
@@ -313,14 +313,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting network topology");
-                return StatusCode(500, new { message = "Error getting network topology", error = ex.Message });
+                return StatusCode(500, new { message = "Error getting network topology" });
             }
         }
 
         /// <summary>
-        /// Register a community ONODE's public key with this bootstrap server.
-        /// Community nodes call this on startup so this server can verify their future ECDSA-signed requests
-        /// (X-ONET-NodeId / X-ONET-Signature headers on GET /onet/network/nodes and other authenticated calls).
+        /// Register an ONODE's public key with this bootstrap server so it can verify the node's future ECDSA-signed
+        /// requests (X-ONET-NodeId / X-ONET-Signature on GET peers). A key alone needs X-ONET-API-Key (ONETApiKey), a
+        /// Wizard, or DNA ONET.AllowOpenNodeRegistration. A NodeAddress, which this server connects to and enrols as a
+        /// peer, needs X-ONET-API-Key, a Wizard, or an address whose host is one of this server's BootstrapServers; it
+        /// must be a public host, it is resolved once and the resolved address is used, and it needs a fresh signature
+        /// by the node key. Each caller address may register at most ONETManager.MaxNodeRegistrationsPerSource nodes.
         /// </summary>
         [Microsoft.AspNetCore.Authorization.AllowAnonymous]
         [HttpPost("nodes/register")]
@@ -336,33 +339,71 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             try
             {
                 var manager = await GetOnetManagerAsync();
+                var onet = (await manager.GetOASISDNAAsync()).Result?.OASIS?.ONET;
 
-                // API key guard — skipped when ONETApiKey is empty (open bootstrap servers or local dev).
-                var dnaResult = await manager.GetOASISDNAAsync();
-                var apiKey = dnaResult.Result?.OASIS?.ONET?.ONETApiKey;
-                if (!string.IsNullOrWhiteSpace(apiKey))
+                var suppliedKey = Request.Headers[ONETNodeRegistrationHeaders.ApiKey].FirstOrDefault();
+                var hasValidApiKey = false;
+                if (!string.IsNullOrEmpty(suppliedKey))
                 {
-                    var supplied = Request.Headers["X-ONET-API-Key"].FirstOrDefault() ?? string.Empty;
-                    if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-                            System.Text.Encoding.UTF8.GetBytes(supplied), System.Text.Encoding.UTF8.GetBytes(apiKey)))
-                        return Unauthorized(new { message = "Invalid or missing X-ONET-API-Key header." });
+                    var apiKey = onet?.ONETApiKey;
+                    if (string.IsNullOrWhiteSpace(apiKey) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                            System.Text.Encoding.UTF8.GetBytes(suppliedKey), System.Text.Encoding.UTF8.GetBytes(apiKey)))
+                        return Unauthorized(new { message = "Invalid X-ONET-API-Key header." });
+                    hasValidApiKey = true;
+                }
+
+                var isWizard = Avatar?.AvatarType?.Value == AvatarType.Wizard;
+                var hasAddress = !string.IsNullOrWhiteSpace(request.NodeAddress);
+                if (hasAddress)
+                {
+                    if (!hasValidApiKey && !isWizard && !ONETManager.IsBootstrapServerHost(onet?.BootstrapServers, request.NodeAddress!))
+                        return Unauthorized(new { message = "Registering a NodeAddress requires X-ONET-API-Key or a Wizard." });
+                }
+                else if (!hasValidApiKey && !isWizard && onet?.AllowOpenNodeRegistration != true)
+                {
+                    return Unauthorized(new { message = "Node registration on this server requires X-ONET-API-Key or a Wizard." });
+                }
+
+                string? pinnedAddress = null;
+                if (hasAddress)
+                {
+                    var pinned = await ONETManager.ResolvePinnedNodeAddressAsync(request.NodeAddress!, HttpContext.RequestAborted);
+                    if (pinned.IsError)
+                        return BadRequest(new { message = pinned.Message });
+                    pinnedAddress = pinned.Result;
+                }
+
+                var source = HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+                if (!isWizard)
+                {
+                    var admitted = manager.AdmitNodeRegistration(source, request.NodeId);
+                    if (admitted.IsError)
+                        return StatusCode(429, new { message = admitted.Message });
                 }
 
                 if (!manager.RegisterNodePublicKey(request.NodeId, request.PublicKey))
-                    return BadRequest(new { message = "NodeId must be the lowercase hex SHA-256 of a valid ECDSA-P256 SubjectPublicKeyInfo PublicKey." });
+                {
+                    if (!isWizard) manager.ReleaseNodeRegistration(source, request.NodeId);
+                    return BadRequest(new { message = "NodeId must be the lowercase hex SHA-256 of a valid ECDSA-P256 SubjectPublicKeyInfo PublicKey, and this server must have room for another node key." });
+                }
 
                 // Binding an address to a node id requires proof of the node's private key; otherwise anyone could
                 // publish a real node's public key with their own address.
-                if (!string.IsNullOrWhiteSpace(request.NodeAddress))
+                if (hasAddress)
                 {
-                    if (!long.TryParse(Request.Headers["X-ONET-Timestamp"].FirstOrDefault(), out var unixSeconds) ||
-                        !await manager.VerifyFreshRequestSignatureAsync(request.NodeId, ONETSecurity.RegisterPurpose(request.NodeAddress),
-                            unixSeconds, Request.Headers["X-ONET-Signature"].FirstOrDefault() ?? string.Empty))
+                    if (!long.TryParse(Request.Headers[ONETNodeRegistrationHeaders.Timestamp].FirstOrDefault(), out var unixSeconds) ||
+                        !await manager.VerifyFreshRequestSignatureAsync(request.NodeId, ONETSecurity.RegisterPurpose(request.NodeAddress!),
+                            unixSeconds, Request.Headers[ONETNodeRegistrationHeaders.Signature].FirstOrDefault() ?? string.Empty))
                         return Unauthorized(new { message = "Registering a NodeAddress requires X-ONET-Timestamp and X-ONET-Signature proving ownership of the node key." });
 
-                    var connect = await manager.ConnectToNodeAsync(request.NodeId, request.NodeAddress);
+                    // Why the connection failed is logged here and never returned: the caller chose the address.
+                    var connect = await manager.ConnectToNodeAsync(request.NodeId, pinnedAddress!);
                     if (connect.IsError)
-                        return BadRequest(new { message = $"Node key registered but address could not be connected: {connect.Message}" });
+                    {
+                        _logger.LogWarning("ONET node {NodeId} registered; its address {Address} did not verify: {Reason}",
+                            request.NodeId, pinnedAddress, connect.Message);
+                        return BadRequest(new { message = "Node key registered; the node address could not be verified." });
+                    }
                 }
 
                 return Ok(new { message = "Node registered successfully.", nodeId = request.NodeId });
@@ -370,7 +411,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error registering node {NodeId}", request.NodeId);
-                return StatusCode(500, new { message = "Error registering node", error = ex.Message });
+                return StatusCode(500, new { message = "Error registering node" });
             }
         }
 
@@ -394,7 +435,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error broadcasting message");
-                return StatusCode(500, new { message = "Error broadcasting message", error = ex.Message });
+                return StatusCode(500, new { message = "Error broadcasting message" });
             }
         }
     }

@@ -41,13 +41,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
             field.SetValue(null, null);
         }
 
-        private static ONETController BuildController(string? apiKey, string? suppliedHeader = null)
+        private static ONETController BuildController(string? apiKey, string? suppliedHeader = null, bool allowOpenRegistration = false)
         {
             var logger = new Mock<ILogger<ONETController>>();
             var controller = new ONETController(logger.Object);
 
             var dna = new OASISDNA();
-            dna.OASIS.ONET = new ONETConfig { ONETApiKey = apiKey ?? "" };
+            dna.OASIS.ONET = new ONETConfig { ONETApiKey = apiKey ?? "", AllowOpenNodeRegistration = allowOpenRegistration };
 
             var fake = new FakeOnetManager(dna);
             InjectManager(fake);
@@ -63,7 +63,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
         // ── tests ──────────────────────────────────────────────────────────────
 
         [Fact]
-        public async Task RegisterNode_NoApiKeyConfigured_OpenRegistration_Returns200()
+        public async Task RegisterNode_NoApiKeyConfigured_RegistrationClosedByDefault_Returns401()
         {
             var controller = BuildController(apiKey: "", suppliedHeader: null);
 
@@ -73,7 +73,35 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
                 PublicKey = Convert.ToBase64String(new byte[32])
             });
 
+            result.Should().BeOfType<UnauthorizedObjectResult>();
+        }
+
+        [Fact]
+        public async Task RegisterNode_AllowOpenNodeRegistration_KeyOnly_Returns200()
+        {
+            var controller = BuildController(apiKey: "", suppliedHeader: null, allowOpenRegistration: true);
+
+            var result = await controller.RegisterNode(new RegisterNodeRequest
+            {
+                NodeId = "node-001",
+                PublicKey = Convert.ToBase64String(new byte[32])
+            });
+
             result.Should().BeOfType<OkObjectResult>();
+        }
+
+        [Fact]
+        public async Task RegisterNode_ApiKeySuppliedButNoneConfigured_Returns401()
+        {
+            var controller = BuildController(apiKey: "", suppliedHeader: "guess", allowOpenRegistration: true);
+
+            var result = await controller.RegisterNode(new RegisterNodeRequest
+            {
+                NodeId = "node-006",
+                PublicKey = Convert.ToBase64String(new byte[32])
+            });
+
+            result.Should().BeOfType<UnauthorizedObjectResult>();
         }
 
         [Fact]

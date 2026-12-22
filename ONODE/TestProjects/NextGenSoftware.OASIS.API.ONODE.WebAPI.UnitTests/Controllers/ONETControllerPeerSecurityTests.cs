@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
         private static ONETController BuildController(bool signatureValid, Action<HttpRequest>? configure = null)
         {
             var dna = new OASISDNA();
-            dna.OASIS.ONET = new ONETConfig { ONETApiKey = "" };
+            dna.OASIS.ONET = new ONETConfig { ONETApiKey = "", AllowOpenNodeRegistration = true };
             ManagerTaskField.SetValue(null, Task.FromResult<ONETManager>(new FakeOnetManager(dna, signatureValid)));
 
             var httpContext = new DefaultHttpContext();

@@ -3057,3 +3057,17 @@ Do these in order on the WEB4 service in Railway, dev first and then production:
 4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
 
 Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
+
+## ONET-NODE-REGISTRATION-2026-12-21 - ONET node registration settings in the live DNA (B25b fix builder (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on local branch `fix/onode-core-managers` (not pushed or merged yet). Do this when that branch is deployed.
+
+`POST /api/v1/onet/nodes/register` no longer accepts anonymous registrations by default. A caller now needs the server's `X-ONET-API-Key` or a Wizard sign-in; an anonymous key-only registration (no node address) works only when `OASIS.ONET.AllowOpenNodeRegistration` is `true`. Community nodes register with the bootstrap server this way when they start, so the bootstrap server must allow it or they stop registering.
+
+On the WEB4 service in Railway, edit `OASIS_DNA_JSON`, dev first and then production:
+
+1. `OASIS.ONET.AllowOpenNodeRegistration`: set to `true` on the bootstrap server (the WEB4 service that community nodes list in `BootstrapServers`, today `https://api.web4.oasisomniverse.one`) so community nodes keep registering their keys as they do now. Leave it `false` (the default) everywhere else.
+2. `OASIS.ONET.ONETApiKey`: if it is empty on the bootstrap server, set a long random value (for example 32 random bytes as hex). Nodes that also register their address need it.
+3. `OASIS.ONET.BootstrapApiKey`: on a node you run that should register its address with the bootstrap server, set this to the bootstrap server's `ONETApiKey`. Leave it empty on the bootstrap server itself.
+
+Never send the key values to an agent or put them in chat or files. Without step 1, community nodes get 401 from the bootstrap server; nothing else breaks.

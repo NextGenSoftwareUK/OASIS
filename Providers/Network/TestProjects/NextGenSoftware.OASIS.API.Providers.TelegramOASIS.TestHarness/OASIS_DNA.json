@@ -828,6 +828,8 @@
       "AdvertisedAddress": "",
       "InstanceId": "",
       "ONETApiKey": "",
+      "AllowOpenNodeRegistration": false,
+      "BootstrapApiKey": "",
       "EnableHyperDriveSyncHost": false,
       "RemotelyAdvertisedProviderTypes": [],
       "CapabilityRegistryNodeIds": [],
