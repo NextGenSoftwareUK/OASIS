@@ -156,3 +156,7 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - 22 Dec (David: "yes"): OASIS.Email.PasswordResetReturnHosts (3 bare hosts) written to production WEB4-WEB10 and staging
   WEB4-WEB10 (14/14), read back OK, only that key added, part counts unchanged (prod 1 part, staging WEB4 1, WEB5-10 2),
   no redeploy (--skip-deploys): takes effect at next deploy. Dev has 4 hosts. Scratch backups deleted.
+- 22 Dec (David: "yes", "make sure all are in sync"): full key set written to staging WEB4 (+93) and production WEB4 (+120) and
+  WEB5-WEB10 (+113 each), 2 parts each, no redeploy, read back OK, existing values unchanged. Final dry run: dev 7/7,
+  staging 7/7, production 7/7 already complete (21/21). Services pick the keys up at next deploy (images join parts: #618 is on master).
+  Scratch backups deleted.
