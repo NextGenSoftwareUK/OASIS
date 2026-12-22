@@ -5,14 +5,14 @@ WEB6 submodules). Builder: B25b fix builder (Claude). Local branch only; nothing
 
 ## Progress
 
-Items done: 2/7
+Items done: 3/7
 
 | # | Item | State |
 |---|------|-------|
 | 1 | ONET node registration: who may register, which addresses, how many | Done: code, tests, DNA, docs, MCP |
 | 2 | ONET connection buffers, the connect step and node log bounds | Open |
 | 3 | COSMIC system objects from system records only; COSMIC writes only the caller's own holons | Done: code and tests |
-| 4 | Mission completion and leaderboard from server state | Open |
+| 4 | Mission completion and leaderboard from server state | Done: code and tests; one rule for David to confirm |
 | 5 | Game sessions owned and kept per avatar | Open |
 | 6 | Seeds and Game caller identity from the manager | Open |
 | 7 | Interop providers and the ONET API gateway in server mode | Open |
@@ -55,3 +55,18 @@ Items done: 2/7
 - Tests: `COSMICSystemRecordAndOwnershipTests` (ONODE Core unit tests).
 - Open: the typed COSMIC getters cast search results (plain holons) to the STAR interfaces, so they return null even for
   a real record; ONODE Core has no concrete COSMIC types. Needs a design decision; not changed here.
+
+### Item 4: mission completion and leaderboard
+
+- `MissionManager.CompleteMissionAsync` decides completion from stored state: the mission's linked quests
+  (`ParentMissionId`, created by the mission's owner, not deleted) must exist and all be complete. Then it records one
+  completion per avatar as a system record (`missionCompletion` entity type, written only through
+  `HolonManager.SaveSystemRecordAsync`; ordinary saves of that type are refused by `SystemHolonWrites`). The score is the
+  stored mission's XP plus karma reward.
+- `GetMissionLeaderboardAsync` reads only those completion records (checked fields, creator equals the named avatar,
+  earliest per avatar), so a completed-looking mission planted under the mission no longer appears.
+- Only the mission's owner can complete it: quest progress is stored on the owner's own quests, so another avatar's
+  completion cannot be derived from it.
+- Behaviour change for David to confirm: a mission with no linked quests can no longer be completed (ACTIONS-FOR-DAVID
+  `MISSION-COMPLETION-RULE-2026-12-21`).
+- Tests: `MissionCompletionTests` (ONODE Core unit tests).

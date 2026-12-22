@@ -3071,3 +3071,11 @@ On the WEB4 service in Railway, edit `OASIS_DNA_JSON`, dev first and then produc
 3. `OASIS.ONET.BootstrapApiKey`: on a node you run that should register its address with the bootstrap server, set this to the bootstrap server's `ONETApiKey`. Leave it empty on the bootstrap server itself.
 
 Never send the key values to an agent or put them in chat or files. Without step 1, community nodes get 401 from the bootstrap server; nothing else breaks.
+
+## MISSION-COMPLETION-RULE-2026-12-21 - Can a mission with no quests be completed? (B25b fix builder (Claude))
+
+Status: decision for David, 21 December 2026. Nothing is blocked; the code is on local branch `fix/onode-core-managers` (not pushed or merged yet).
+
+`MissionManager.CompleteMissionAsync` (STAR `POST /api/missions/{id}/complete` and the MCP tool `web5_mission_complete`) now decides completion from what is stored: every quest linked to the mission (by `ParentMissionId`, created by the mission's owner) must be complete, and a mission with no linked quests cannot be completed. Before, any caller could mark any mission complete and put itself on the leaderboard.
+
+The current rule is: no linked quests means the mission cannot be completed. If missions without quests should still be completable (for example a "visit this place" mission), say which check should count as done instead, and the rule will be added. Otherwise no action is needed.
