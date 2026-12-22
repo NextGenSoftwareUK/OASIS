@@ -56,3 +56,10 @@ literals). A test that also passes on the old code checks the allowed path, whic
   registration; covered by the Release build and review only. Recording SEEDS from a verified chain transaction, and
   whether a paid plan may mint, are decisions for David (ACTIONS-FOR-DAVID, NFT-MINT-RULES-2026-12-22). Docs reach
   Development and master only when the branch is integrated (this work is local and unpushed).
+
+## 22 December 2026 - round 2 follow-up (Sonnet session)
+
+- OLand DNA `MongoDatabase` (`oasis_oland`): checked. It is read only by `OLandCommerceRegistration` for the commerce order store. The three-databases branch (`three-databases-c84c7a`) already has the order store on holons and no `oasis_oland` in code; when it merges the key is removed with it. Nothing to change on this branch; do not add a new use of the key.
+- `SolanaController` and `SolanaGrpcService` take `ISolanaService`, which no host registers (the registration in `Startup.cs` is commented out), so those routes fail at activation. The service is built by the Solana provider with the OASIS-held account, so DI cannot create it without the provider; the root fix is to route these operations through the NFT manager and the activated Solana provider, or to remove the routes. Left for the Solana/NFT surface owner: it changes the public API surface (REST, gRPC, GraphQL, SDK, MCP, docs), which has to move together. `TelegramBotService` and `NFTService` are likewise unregistered; `NFTService` was retired from the controllers (release history) and the Telegram bot is not started by any host.
+- Behaviour changes to tell users and API owners: SEEDS records written before the mint rules are no longer listed (their owner cannot be shown); older collections that carry no minter address can only be changed by a Wizard.
+- Still open: item 8 (provider authorisation lookup) has no unit test: it needs the real boot loader.
