@@ -2,14 +2,14 @@
 
 Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
 
-Progress: 2/9 items committed (updated with each commit below).
+Progress: 3/9 items committed (updated with each commit below).
 
 | # | Item | State |
 |---|---|---|
 | 1 | Native-import readers connect to the address they checked (Core guard also treats NAT64 and 6to4 as non-public) | committed; red on old code, green; Oracle not done (see open items) |
 | 2 | Neo4j native import accepts only `bolt` and `bolt+s`; `bolt+ssc` only for private development hosts | committed with item 1 (same reader file); red on old code, green |
 | 3 | One avatar storage record for stores outside the OASIS databases; saving no longer changes the caller's avatar | red on old code, green; to commit |
-| 4 | SEEDS pay, donate, reward and invite sign with the sender's own key, and only for the authenticated sender | red on old code, green; to commit |
+| 4 | SEEDS pay, donate, reward and invite sign with the sender's own key, and only for the authenticated sender | committed; red on old code (8/8 fail), green (9/9) |
 | 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | red on old code, green; to commit |
 | 6 | Databricks binds values as statement parameters | red on old code, green; to commit |
 | 7 | Mapbox escapes caller text and takes routing profiles from a fixed table | red on old code, green; to commit |
@@ -53,3 +53,4 @@ Progress: 2/9 items committed (updated with each commit below).
   S3 and Neo4j code (Neon, Fly, PgVector, Nile, Tigris, MinIO, Neo4j2, Aura) pass apart from the CI-fixture tests above.
   The run also showed that a DynamoDB endpoint that drops the connection raised an `IOException` out of the reader; it
   is now reported as a native import error like other transport failures.
+- Item 4 committed: SEEDS pay, donate, reward and invite resolve the sender's Telos account and key from the sending avatar, only when it is the authenticated caller; the recipient's key is never used.
