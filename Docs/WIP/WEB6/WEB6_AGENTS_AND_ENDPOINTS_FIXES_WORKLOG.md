@@ -1,4 +1,4 @@
-# WEB6 agents and endpoints fixes: work log
+﻿# WEB6 agents and endpoints fixes: work log
 
 Branch `fix/web6-agents-and-endpoints` in the parent repo, the WEB6, OASIS API Core and STAR ODK submodules, the WEB6
 SDK repo (`OASIS-API-Javascript-Package-WEB6`) and `OASISDocsWebsite`. Not pushed.
@@ -102,3 +102,13 @@ Tests: WEB6 Core unit tests 380/380 and MCP tool tests 723/723 pass; WEB6 API in
 - Sweep: `KeyVaultManager.MigrateAllAsync` runs in the background at WEB6 start, converts every avatar that has legacy values, and is safe to repeat (failures are retried on the next start). Orchestrator adapter tokens were stored in clear and are already sealed in place on first use.
 - Tests (17/17 in the vault, secret box and adapter key leak filters): the old format is never read by `Open`; the helper reads default-key and environment-key values and refuses sealed, non-base64 and non-text values; conversion seals for the right avatar and provider only, leaves sealed and unrelated values, reports unreadable ones, and a second run converts nothing. The WEB6 WebAPI host builds.
 - Treat every stored provider key as exposed (the old key was public): see ACTIONS-FOR-DAVID `WEB6-VAULT-ROTATE-2026-12-22`.
+
+
+## 22 December 2026 - Sonnet 5.5 (Claude): schedules moved from a Mongo collection to holons
+
+- `MongoAgentScheduleStore` (direct MongoDB collections `web6_agent_schedules` and `web6_agent_schedule_runs`, a RED LINE breach) is removed. `HolonAgentScheduleStore` stores each schedule and each run as a system holon through the HolonManager (`web6AgentSchedule`, `web6AgentScheduleRun`), indexed by owner, status and schedule metadata.
+- The run lease is taken with `UpdateSystemRecordAsync` (revision-checked read-modify-write): the decision re-reads the record, claims only while the run is still due and the lease free, and copies `NextRunAtUtc` into `LeasedDueAtUtc` in the same write. Completing a run needs the same lease owner and due time; a `recovery-required` outcome never overwrites a recorded run. Definitions cannot change while a lease is held. Deleting is owner-checked.
+- Core: the two entity types and four metadata keys are reserved owned records (`SystemHolonWrites`), so the public data API cannot plant a schedule that a worker would then run; `ReservedSystemRecordsTests` covers both types.
+- `IAgentScheduleStore` is now its own file; `Program.cs` registers the holon store; the UsageProtocol test project links the new files and `Web6WorkerHealth.cs` (it did not compile without it) and its real-store lease test (16 concurrent claims across two store instances yield one lease) now runs against the holon store over the real Mongo provider.
+- Built: UsageProtocol.Tests and the WEB6 WebAPI host compile. NOT run here: that test needs a disposable MongoDB (`SUBSCRIPTION_TEST_MONGODB_URI`), which runs in CI, not on this PC.
+- Open: schedules already stored in the old Mongo collections are not copied across. The feature is recent; if production holds any, a one-off copy script in `Scripts/` is needed before the first deploy (decision for David/Tech Lead). `ClaimDueAsync` loads all active schedules to pick the due ones (no range query in the Data API); fine for the 50-per-avatar cap, to be indexed in Core later.

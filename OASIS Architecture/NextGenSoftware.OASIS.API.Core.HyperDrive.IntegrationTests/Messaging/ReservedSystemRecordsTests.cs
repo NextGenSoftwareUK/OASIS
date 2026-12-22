@@ -1,4 +1,4 @@
-using NextGenSoftware.OASIS.API.Core.Enums;
+﻿using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -18,6 +18,8 @@ public sealed partial class MessagingSqliteTests
     [InlineData("a2aAgentMessage")]
     [InlineData("a2aAgentTask")]
     [InlineData("a2aProtocolTask")]
+    [InlineData("web6AgentSchedule")]
+    [InlineData("web6AgentScheduleRun")]
     public async Task OrdinarySave_RefusesEveryA2aEntityType(string entityType)
     {
         Assert.True((await _holons.SaveHolonAsync(Record(Guid.NewGuid(), ("oasisEntityType", entityType)), _carol)).IsError);
