@@ -831,5 +831,25 @@
       "pattern": "^GetTransfersByAddressAsync$",
       "source": "https://docs.chainflip.io/brokers/javascript-sdk/functions (read 2026-12-07)"
     }
-  ]
+  ],
+  "_retired": {
+    "reason": "Hosted service permanently discontinued by its vendor (David approved the recommendation, 13 Dec 2026). The provider code stays as historical; the provider is excluded from the completeness totals because no real backend can exist. Re-add by removing the entry if a successor service is adopted.",
+    "providers": {
+      "OpenZeppelinDefenderOASIS": {
+        "source": "https://www.openzeppelin.com/news/defender-sunset-faq"
+      },
+      "ReadyPlayerMeOASIS": {
+        "source": "https://techcrunch.com/2025/12/19/netflix-acquires-gaming-avatar-maker-ready-player-me/",
+        "note": "Services wound down 31 Jan 2026 after the Netflix acquisition; API and SDKs stopped."
+      },
+      "ReservoirOASIS": {
+        "source": "https://crypto.news/reservoir-infra-provider-for-coinbase-and-metamask-shuts-down-nft-services/",
+        "note": "NFT API shut down 15 Oct 2025."
+      },
+      "PolybaseOASIS": {
+        "source": "Docs/WIP/Release and Status/ACTIONS-FOR-DAVID.md (25 Nov 2026 read-only check: testnet.polybase.xyz serves a certificate for an unrelated site)",
+        "note": "No vendor shutdown page found; the evidence is the observed host check."
+      }
+    }
+  }
 }

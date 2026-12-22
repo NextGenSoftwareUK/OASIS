@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 applicationPolicy = Wire(value.ApplicationPolicy),
                 effectivePolicy = Wire(value.EffectivePolicy),
                 // Execution capabilities are explicit; the UI must not advertise an unimplemented cache.
-                memoryCacheSupported = false
+                memoryCacheSupported = true
             }));
         }
 

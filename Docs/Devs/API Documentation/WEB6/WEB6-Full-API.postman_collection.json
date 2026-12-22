@@ -1034,6 +1034,7 @@
           "name": "Complete  [POST /v1/complete]",
           "request": {
             "method": "POST",
+            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1064,6 +1065,7 @@
           "name": "Complete Stream  [POST /v1/complete/stream]",
           "request": {
             "method": "POST",
+            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1094,6 +1096,7 @@
           "name": "Complete Tool Result  [POST /v1/complete/tool-result]",
           "request": {
             "method": "POST",
+            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1757,6 +1760,7 @@
         {
           "name": "Get Graph  [GET /v1/holonic-braid/graph/{taskType}]",
           "request": {
+            "description": "Read the stored graph without incrementing the reuse counter. A missing graph returns HTTP 404.",
             "method": "GET",
             "header": [
               {
