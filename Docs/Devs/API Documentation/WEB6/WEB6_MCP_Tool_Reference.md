@@ -510,14 +510,15 @@ Dispatch a problem to the agent network with full control.
 ---
 
 #### `web6_fahrn_get_agent_skill`
-Get the current SkillOpt skill document for an agent and task category.
+Get your own current SkillOpt skill document for an agent and task category. Skills are kept per avatar and agent on a
+record you own; the agent must be a registered FAHRN agent or a holon you created.
 
 **Parameters:** `agentId` (string, GUID), `taskCategory` (string), `avatarId` (string, optional)
 
 ---
 
 #### `web6_fahrn_evolve_agent_skill`
-Run a SkillOpt epoch to improve an agent's skill document.
+Run a SkillOpt epoch to improve your own skill document for an agent (the same agent rule applies).
 
 **Parameters:** `agentId` (string, GUID), `taskCategory` (string), `avatarId` (string, optional)
 
@@ -526,23 +527,25 @@ Run a SkillOpt epoch to improve an agent's skill document.
 ### Holonic BRAID Tools
 
 #### `web6_braid_find_graph`
-Look up the shared reasoning graph for a task type.
+Look up the reasoning graph that serves you for a task type: your own graph, or else a curated graph a Wizard published.
+Another avatar's graph is never returned.
 
 **Parameters:** `taskType` (string), `avatarId` (string, optional)
 
 ---
 
 #### `web6_braid_save_graph`
-Store a new Mermaid reasoning graph.
+Store a Mermaid reasoning graph (at most 8000 characters) as your own graph. Graph text reaches models only inside a
+fence it cannot close.
 
 **Parameters:** `taskType` (string), `mermaidDiagram` (string), `generatedByModel` (string), `version` (int, default 1), `avatarId` (string, optional)
 
 ---
 
 #### `web6_braid_record_outcome`
-Record a solver outcome to update the graph's EMA accuracy score.
+Record a solver outcome to update the EMA accuracy score of one of your own graphs.
 
-**Parameters:** `graphId` (string, GUID), `solverModel` (string), `succeeded` (bool), `qualityScore` (float), `tokensUsed` (int), `avatarId` (string, optional)
+**Parameters:** `graphHolonId` (string, GUID), `wasAccurate` (bool), `emaAlpha` (number, default 0.2), `avatarId` (string, optional)
 
 ---
 
@@ -644,24 +647,25 @@ Delete one ingested document and its shard holons.
 ### External Memory Provider Tools
 
 #### `web6_memory_external_search`
-Semantic search across all configured external memory providers.
+Semantic search of your own memories across the configured external memory providers. A metered provider operation:
+while usage metering is on it is refused before anything is sent (the memory providers have no measured receipt adapter).
 
 **Parameters:**
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `avatarId` | string | yes | Avatar whose memories to search |
 | `query` | string | yes | Search query |
+| `avatarId` | string | no | Ignored: the avatar is always the caller |
 | `providers` | array | no | Subset of providers; omit for all |
-| `topK` | int | no | Max results (default 10) |
+| `topK` | int | no | Max results (default 5) |
 
 **Returns:** Merged, score-ranked results from all queried providers.
 
 ---
 
 #### `web6_memory_external_add`
-Add a memory to a specific external provider.
+Add one of your own memories to a specific external provider. Metered like `web6_memory_external_search`.
 
-**Parameters:** `avatarId` (string), `provider` (string), `content` (string), `metadata` (object, optional)
+**Parameters:** `provider` (string), `content` (string), `avatarId` (string, optional, ignored)
 
 ---
 

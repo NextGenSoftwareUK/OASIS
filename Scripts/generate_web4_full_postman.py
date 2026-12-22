@@ -173,6 +173,29 @@ WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: U
 
 PRIVATE_KEY_IMPORT_DESCRIPTION = ("Send the private key only in this JSON body. A request that carries key in the query string "
                                   "is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.")
+WEB6_PINNED_BRAID_DESCRIPTION = ("Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. "
+                                 "A pinned solve bypasses cache, and reports the applied graph after provider success or "
+                                 "returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.")
+WEB6_CALLBACK_DESCRIPTION = ("Optional callbackUrl must be public https (private, loopback, link-local and special-purpose "
+                             "hosts are refused with 400; delivery is pinned to the checked address, without redirects). "
+                             "Optional callbackSecret (16-256 characters, never stored) signs each delivery as "
+                             "X-WEB6-Signature: sha256=<hex HMAC-SHA256(callbackSecret, body)>.")
+WEB6_JOB_STATUS_DESCRIPTION = "Only the avatar that submitted the job can read its status; any other caller gets HTTP 404."
+WEB6_DESCRIPTIONS = {
+    ("POST", "/v1/complete"): WEB6_PINNED_BRAID_DESCRIPTION,
+    ("POST", "/v1/complete/stream"): WEB6_PINNED_BRAID_DESCRIPTION,
+    ("POST", "/v1/complete/tool-result"): WEB6_PINNED_BRAID_DESCRIPTION,
+    ("GET", "/v1/holonic-braid/graph/{tasktype}"): ("Read the graph that serves you (your own, or else a curated graph a Wizard "
+                                                   "published) without incrementing the reuse counter. A missing graph "
+                                                   "returns HTTP 404."),
+    ("POST", "/v1/batch/submit"): WEB6_CALLBACK_DESCRIPTION,
+    ("POST", "/v1/fine-tuning/jobs"): WEB6_CALLBACK_DESCRIPTION,
+    ("POST", "/v1/video/generate"): WEB6_CALLBACK_DESCRIPTION,
+    ("GET", "/v1/batch/{batchid}/status"): WEB6_JOB_STATUS_DESCRIPTION,
+    ("GET", "/v1/fine-tuning/jobs/{jobid}"): WEB6_JOB_STATUS_DESCRIPTION,
+    ("GET", "/v1/health"): ("No authentication. workers lists each background worker (running, retrying, stopped, "
+                            "shut-down); a stopped worker turns the answer into HTTP 503 with status degraded."),
+}
 WALLET_UPDATE_DESCRIPTION = ("Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, "
                              "and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.")
 
@@ -213,6 +236,8 @@ def build():
                 request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
             if key == ("GET", "/v1/admin/config/catalogue"):
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
+            if key in WEB6_DESCRIPTIONS:
+                request["description"] = WEB6_DESCRIPTIONS[key]
             if key == ("POST", "/api/data/query-cql/ask"):
                 request["description"] = (
                     "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders "
