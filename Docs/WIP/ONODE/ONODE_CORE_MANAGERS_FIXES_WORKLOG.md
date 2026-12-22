@@ -5,7 +5,7 @@ WEB6 submodules). Builder: B25b fix builder (Claude). Local branch only; nothing
 
 ## Progress
 
-Items done: 3/7
+Items done: 5/7
 
 | # | Item | State |
 |---|------|-------|
@@ -13,8 +13,8 @@ Items done: 3/7
 | 2 | ONET connection buffers, the connect step and node log bounds | Open |
 | 3 | COSMIC system objects from system records only; COSMIC writes only the caller's own holons | Done: code and tests |
 | 4 | Mission completion and leaderboard from server state | Done: code and tests; one rule for David to confirm |
-| 5 | Game sessions owned and kept per avatar | Open |
-| 6 | Seeds and Game caller identity from the manager | Open |
+| 5 | Game sessions owned and kept per avatar | Done: code, tests, STAR routes |
+| 6 | Seeds and Game caller identity from the manager | Done: code, tests, GraphQL/gRPC, docs |
 | 7 | Interop providers and the ONET API gateway in server mode | Open |
 
 ## 2026-12-21
@@ -70,3 +70,21 @@ Items done: 3/7
 - Behaviour change for David to confirm: a mission with no linked quests can no longer be completed (ACTIONS-FOR-DAVID
   `MISSION-COMPLETION-RULE-2026-12-21`).
 - Tests: `MissionCompletionTests` (ONODE Core unit tests).
+
+### Item 5 and 6: game sessions and seeds act only for the manager's avatar
+
+- `GameManager` session, level, area, UI, audio, video, input, inventory, quest and karma methods refuse a call for any
+  avatar other than the manager's own (`OWNERSHIP_FORBIDDEN`), unless the manager's avatar is a Wizard by stored role.
+- Session, area and level state is shared by all `GameManager` instances in the process, thread-safe and keyed per
+  avatar (levels by avatar and game), so one avatar's unload or end no longer clears another avatar's levels. Areas
+  (256 per avatar) and levels (256 per game) are capped (`GAME_STATE_LIMIT`). `UnloadAreaAsync` and `UnloadLevelAsync`
+  act on the manager's avatar only.
+- Session and area holons are saved with the avatar as creator (`HolonManager.SaveHolonAsync(holon, avatarId)`), area
+  holons now carry `HolonType.GameArea`, and ending a session updates only the avatar's own session record
+  (`AuthorizeHolonChangeAsync`).
+- STAR WebAPI games session and inventory routes now build a `GameManager` for the signed-in avatar on each request
+  instead of using the shared one made for the server's own avatar; the routes and their shapes are unchanged.
+- `SeedsManager` saves and reads seed transactions only for its own avatar, or any avatar when its avatar is a Wizard by
+  stored role. The ONODE GraphQL and gRPC seed operations now build the manager for the authenticated caller instead of
+  the avatar named in the request (the REST controller already did).
+- Tests: `GameAndSeedsCallerTests` (ONODE Core unit tests).

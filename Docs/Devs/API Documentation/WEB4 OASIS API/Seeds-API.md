@@ -34,6 +34,11 @@ OASISResult<SeedTransaction> SaveSeedTransaction(...)
 OASISResult<IEnumerable<SeedTransaction>> LoadSeedTransactionsForAvatar(...)
 ```
 
+**Who may act for whom.** A `SeedsManager` acts for the avatar it was created for. Saving or reading the transactions of
+any other avatar is refused with error code `OWNERSHIP_FORBIDDEN`, unless the manager's avatar is a Wizard (by its stored
+role). The REST, GraphQL (`saveSeedTransaction`, `seedTransactionsForAvatar`) and gRPC seed operations all create the
+manager for the authenticated caller, so a non-Wizard can only use its own avatar id.
+
 ### Save seed transaction for an avatar
 
 ```http
