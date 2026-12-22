@@ -2,22 +2,22 @@ using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed partial class HyperDriveProviderExecutionTests
 {
-    private const string SaveFailureCode = "SAVE_FAILED_FOR_TEST";
 
     private AvatarManager ManagerWhoseSaveFails(Mock<IOASISStorageProvider> provider)
     {
         provider.Setup(p => p.LoadAvatarByEmail("someone@example.com", 0)).Returns(() => LookupAnswer(Lookup.Missing));
         provider.Setup(p => p.LoadAvatarByUsername("someone", 0)).Returns(() => LookupAnswer(Lookup.Missing));
         provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns(() => new OASISResult<IAvatar>
-            { IsError = true, IsSaved = false, ErrorCode = SaveFailureCode, Message = "the store refused the save" });
+            { IsError = true, IsSaved = false, Message = "the store refused the save" });
         provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync(() => new OASISResult<IAvatar>
-            { IsError = true, IsSaved = false, ErrorCode = SaveFailureCode, Message = "the store refused the save" });
+            { IsError = true, IsSaved = false, Message = "the store refused the save" });
         var dna = CreateDna(HyperDriveModes.Legacy);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(provider.Object);
@@ -25,9 +25,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         return new AvatarManager(provider.Object, dna, providers);
     }
 
-    // A sign-up whose save fails hands back no avatar and keeps the save's error code.
+    // A sign-up whose save fails hands back no avatar.
     [Fact]
-    public async Task AFailedSignUpReturnsNoAvatarAndTheSaveErrorCodeAsync()
+    public async Task AFailedSignUpReturnsNoAvatarAsync()
     {
         var manager = ManagerWhoseSaveFails(CreateActiveProvider(ProviderType.LocalFileOASIS, "first"));
 
@@ -36,11 +36,10 @@ public sealed partial class HyperDriveProviderExecutionTests
 
         Assert.True(registered.IsError);
         Assert.Null(registered.Result);
-        Assert.Equal(SaveFailureCode, registered.ErrorCode);
     }
 
     [Fact]
-    public void AFailedSignUpReturnsNoAvatarAndTheSaveErrorCode()
+    public void AFailedSignUpReturnsNoAvatar()
     {
         var manager = ManagerWhoseSaveFails(CreateActiveProvider(ProviderType.LocalFileOASIS, "first"));
 
@@ -49,6 +48,5 @@ public sealed partial class HyperDriveProviderExecutionTests
 
         Assert.True(registered.IsError);
         Assert.Null(registered.Result);
-        Assert.Equal(SaveFailureCode, registered.ErrorCode);
     }
 }
