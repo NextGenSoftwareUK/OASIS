@@ -8,7 +8,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
 {
     /// <summary>
     /// Applies <see cref="ApiSurfaceAuthorization"/> to every root Query/Mutation field. Nested fields are covered by
-    /// their root field; introspection fields stay public.
+    /// their root field; introspection fields stay public. The public account fields are admitted once per HTTP request
+    /// (<see cref="GraphQLAccountOperationAdmission"/>).
     /// </summary>
     public sealed class OASISGraphQLAuthorizationMiddleware
     {
@@ -19,6 +20,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
         public async ValueTask InvokeAsync(IMiddlewareContext context)
         {
             var fieldName = context.Selection.Field.Name;
+            if (context.Path.Parent.IsRoot && ApiSurfaceAuthorization.PublicGraphQLRootFields.Contains(fieldName) &&
+                !GraphQLAccountOperationAdmission.TryAdmit(context.Services.GetRequiredService<IHttpContextAccessor>().HttpContext))
+            {
+                context.ReportError(ErrorBuilder.New()
+                    .SetMessage(GraphQLAccountOperationAdmission.Message)
+                    .SetCode(GraphQLAccountOperationAdmission.ErrorCode)
+                    .SetPath(context.Path)
+                    .Build());
+                context.Result = null;
+                return;
+            }
+
             if (context.Path.Parent.IsRoot && !fieldName.StartsWith("__") &&
                 !ApiSurfaceAuthorization.PublicGraphQLRootFields.Contains(fieldName))
             {

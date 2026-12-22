@@ -660,14 +660,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 AvatarSessionCookie.Append(context, signedIn.RefreshToken);
         }
 
-        private string ipAddress()
-        {
-            if (Request.Headers.ContainsKey("X-Forwarded-For"))
-                return Request.Headers["X-Forwarded-For"];
-            return HttpContext.Connection.RemoteIpAddress != null
-                ? HttpContext.Connection.RemoteIpAddress.MapToIPv4().ToString()
-                : string.Empty;
-        }
+        private string ipAddress() => Security.ClientAddress.Of(HttpContext);
 
     }
 }
