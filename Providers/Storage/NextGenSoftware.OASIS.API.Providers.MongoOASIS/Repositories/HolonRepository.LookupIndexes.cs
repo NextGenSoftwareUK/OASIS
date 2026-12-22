@@ -9,7 +9,7 @@ public partial class HolonRepository
     /// <summary>Name of the plain lookup index on the logical holon identity.</summary>
     internal const string LogicalIdentityLookupIndexName = "cosmic_holon_logical_id_v1";
     /// <summary>Name of the claim index that lets a claim be released or replaced by its holon without reading every claim.</summary>
-    internal const string UniqueKeyHolderIndexName = "cosmic_unique_key_holder_v1";
+    internal const string ClaimHolderIndexName = "cosmic_claim_holder_v1";
 
     // The unique identity index is partial (only records that carry a provider storage key), and MongoDB can answer a query from a
     // partial index only when the query itself implies the partial filter. Every point read, ownership read, revision check and
@@ -20,7 +20,7 @@ public partial class HolonRepository
         => new(Builders<BsonDocument>.IndexKeys.Ascending("HolonId"), new CreateIndexOptions { Name = LogicalIdentityLookupIndexName });
 
     private static CreateIndexModel<BsonDocument> UniqueKeyHolderIndex()
-        => new(Builders<BsonDocument>.IndexKeys.Ascending("HolonId").Ascending("Scope"), new CreateIndexOptions { Name = UniqueKeyHolderIndexName });
+        => new(Builders<BsonDocument>.IndexKeys.Ascending("HolonId").Ascending("Scope"), new CreateIndexOptions { Name = ClaimHolderIndexName });
 
     internal void EnsureLookupIndexes()
     {

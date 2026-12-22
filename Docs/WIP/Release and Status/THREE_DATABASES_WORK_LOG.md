@@ -80,7 +80,7 @@ Finding (CI run 51118213696): new path 444 ms per billed request at request 250,
 3. `CosmicUniqueKey` (claims) had only `_id`. `ApplyUniqueKeyClaimsAsync` (`HolonRepository.UnitOfWork.cs:121-128`) deletes by `{HolonId, Scope}` for every claim and every deleted holon on every write: a full scan of the claim collection per claim.
 
 Fix (Mongo provider, no new collection, no behaviour change):
-- `HolonRepository.LookupIndexes.cs`: plain index `cosmic_holon_logical_id_v1` on `Holon.HolonId` and `cosmic_unique_key_holder_v1` on `CosmicUniqueKey {HolonId, Scope}`, created at activation next to the existing indexes (sync and async). The partial unique index stays as the uniqueness rule.
+- `HolonRepository.LookupIndexes.cs`: plain index `cosmic_holon_logical_id_v1` on `Holon.HolonId` and `cosmic_claim_holder_v1` on `CosmicUniqueKey {HolonId, Scope}`, created at activation next to the existing indexes (sync and async). The partial unique index stays as the uniqueness rule.
 - `MongoCqlTranslator.IdentitySeek` (+ the inherited-walk narrowing in `MongoCqlTranslator.Ordering.cs`): a top-level `Id ==` or `Id in` predicate also emits a plain `HolonId` equality / `$in` beside the `$expr`, which still decides the match. The empty Guid is excluded (the expression reads a missing id as empty). Stored ids are the lower-case string form (registered `GuidSerializer(String)`), the same form every other lookup in the provider already uses.
 - Unit tests `MongoCqlIdentitySeekTests` (4) in the Mongo provider unit tests.
 
