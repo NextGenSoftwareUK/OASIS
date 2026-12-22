@@ -274,7 +274,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
             {
                 "COSMIC_WRITE_ACTOR_REQUIRED" => HttpStatusCode.Unauthorized,
                 "COSMIC_WRITE_FORBIDDEN" => HttpStatusCode.Forbidden,
-                "COSMIC_CONCURRENCY_CONFLICT" => HttpStatusCode.Conflict,
+                // Transient write conflict that outlasted the provider's bounded retries: nothing was applied, the caller may retry.
+                "COSMIC_CONCURRENCY_CONFLICT" or "COSMIC_CONCURRENT_WRITE" or "OASIS_LIFECYCLE_CONFLICT" => HttpStatusCode.Conflict,
                 OASISResultErrorCodes.RecordNotFound => HttpStatusCode.NotFound,
                 "COSMIC_WRITE_INTENT_INVALID" or "COSMIC_WRITE_CONFIGURATION_INVALID" or
                     "COSMIC_EXPECTED_REVISION_REQUIRED" => HttpStatusCode.BadRequest,
