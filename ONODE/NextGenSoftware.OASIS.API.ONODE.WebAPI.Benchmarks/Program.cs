@@ -40,7 +40,7 @@ public static class Program
             ?? throw new InvalidOperationException("Set BENCH_MONGODB_URI to the local MongoDB replica set (mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs).");
         if (new MongoUrl(uri).Servers.Any(s => s.Host != "127.0.0.1" && s.Host != "localhost"))
             throw new InvalidOperationException("The benchmark runs only against a loopback MongoDB replica set, never a shared cluster.");
-        int records = IntArg(args, "--records", 10_000), warmup = IntArg(args, "--warmup", 200), users = IntArg(args, "--users", 50);
+        int records = IntArg(args, "--records", 3_000), warmup = IntArg(args, "--warmup", 100), users = IntArg(args, "--users", 50);
         string output = StringArg(args, "--out", "benchmark-results");
         Directory.CreateDirectory(output);
 
@@ -110,12 +110,14 @@ public static class Program
 
     private static async Task<LatencyRun> Measure(IBillingSide side, string[] userIds, int warmup, int requests)
     {
-        for (int i = 0; i < warmup; i++) await side.BilledRequest(userIds[i % userIds.Length]);
+        var clock = Stopwatch.StartNew();
+        for (int i = 0; i < warmup; i++) { await side.BilledRequest(userIds[i % userIds.Length]); if ((i + 1) % 50 == 0) Console.WriteLine($"  warm-up {i + 1}/{warmup} ({clock.Elapsed.TotalSeconds:F0}s)"); }
         var total = new double[requests]; var a = new double[requests]; var s = new double[requests]; var t = new double[requests];
         for (int i = 0; i < requests; i++)
         {
             var (auth, start, settle) = await side.BilledRequest(userIds[i % userIds.Length]);
             a[i] = auth; s[i] = start; t[i] = settle; total[i] = auth + start + settle;
+            if ((i + 1) % 250 == 0) Console.WriteLine($"  request {i + 1}/{requests} ({clock.Elapsed.TotalSeconds:F0}s, last {total[i]:F1} ms)");
         }
         return new LatencyRun(requests, Pct(total), Pct(a), Pct(s), Pct(t));
     }
