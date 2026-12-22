@@ -185,14 +185,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
         private static async Task<OracleConnection> ConnectNativeAsync(NativeTarget target, NativeConnection connection,
             CancellationToken cancellationToken)
         {
-            // Resolve once and connect to that address: the driver has no certificate callback, so a name resolved a second time
-            // by the driver could lead somewhere the check did not see. Over tcps the certificate is checked against the
-            // expected DN the caller gave (not against the address we connect to).
-            string host = target.Host;
-            if (target.Protocol == "tcps")
-                host = (await NativeConnectionGuard.ResolvePinnedAddressAsync(target.Host, cancellationToken).ConfigureAwait(false)).ToString();
-            else
-                await NativeConnectionGuard.EnsurePublicHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
+            // Resolve once and connect to that address, for tcp and tcps alike: the driver has no certificate callback, so a name
+            // resolved a second time by the driver could lead somewhere the check did not see. Over tcps the certificate is
+            // checked against the expected DN the caller gave (not against the address we connect to).
+            string host = await PinnedHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
             var settings = new OracleConnectionStringBuilder
             {
                 DataSource = NativeDescriptor(target, host),
@@ -206,6 +202,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OracleDBOASIS
             catch { await database.DisposeAsync().ConfigureAwait(false); throw; }
             return database;
         }
+
+        /// <summary>The one address the connection is made to: the checked result of resolving <paramref name="host"/> once.</summary>
+        internal static async Task<string> PinnedHostAsync(string host, CancellationToken cancellationToken) =>
+            (await NativeConnectionGuard.ResolvePinnedAddressAsync(host, cancellationToken).ConfigureAwait(false)).ToString();
 
         /// <summary>The connect descriptor for <paramref name="host"/> (the address already checked and pinned). Over tcps it also names the DN the server certificate must carry.</summary>
         internal static string NativeDescriptor(string protocol, string host, int port, string service, string serverCertDn)

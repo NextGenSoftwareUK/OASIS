@@ -1,3 +1,5 @@
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.OASISBootLoader;
@@ -61,5 +63,21 @@ public sealed class OracleNativePinningTests
     public void AnIpv6AddressIsWrittenInBrackets()
     {
         StringAssert.Contains(OracleDBOASIS.NativeDescriptor("tcps", "2001:4860::1", 2484, "ORCL", "CN=db.example.com"), "(HOST=[2001:4860::1])");
+    }
+    [TestMethod]
+    public async Task APlainTcpTargetIsPinnedToTheCheckedAddressLikeATlsOne()
+    {
+        // An address literal resolves to itself: the connection goes to this address, never to a name the driver resolves again.
+        var pinned = await OracleDBOASIS.PinnedHostAsync("203.0.113.9", CancellationToken.None);
+        var descriptor = OracleDBOASIS.NativeDescriptor("tcp", pinned, 1521, "ORCL", "");
+
+        Assert.AreEqual("203.0.113.9", pinned);
+        StringAssert.Contains(descriptor, "(PROTOCOL=tcp)(HOST=203.0.113.9)");
+    }
+
+    [TestMethod]
+    public async Task APinnedHostIsRefusedWhenItIsAnInternalAddress()
+    {
+        await Assert.ThrowsExceptionAsync<NativeConnectionRefusedException>(() => OracleDBOASIS.PinnedHostAsync("169.254.169.254", CancellationToken.None));
     }
 }
