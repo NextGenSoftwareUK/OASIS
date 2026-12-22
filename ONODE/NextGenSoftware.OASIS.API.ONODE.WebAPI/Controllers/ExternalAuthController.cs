@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public ExternalAuthController(ILogger<ExternalAuthController> logger) { _logger = logger; }
 
         private static ExternalProvidersSettings Config => OASISDNAManager.OASISDNA?.OASIS?.Security?.ExternalProviders ?? new ExternalProvidersSettings();
-        private IExternalAvatarStore Avatars => new ExternalAvatarStore(Program.AvatarManager);
+        private IExternalAvatarStore Avatars => new ExternalAvatarStore(Program.AvatarManager, _logger);
         /// <summary>Always the configured public URL: the Host header is attacker-influenced and must never decide the redirect_uri.</summary>
         private string PublicBase => (Config.PublicBaseUrl ?? "").TrimEnd('/');
         public static readonly TimeSpan RecentSignIn = TimeSpan.FromMinutes(10);
@@ -40,11 +40,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         public class StartRequest { public string ReturnUrl { get; set; } public bool Link { get; set; } /** <summary>Lowercase hex SHA-256 of a secret the page keeps (sessionStorage). Only the page holding that secret can redeem the ticket.</summary> */ public string Challenge { get; set; } }
         public class StartResponse { public string AuthorizeUrl { get; set; } public string State { get; set; } }
-        public class TicketRequest { public string Ticket { get; set; } public string Verifier { get; set; } }
+        public class TicketRequest { public string Ticket { get; set; } public string Verifier { get; set; } /** <summary>Linking by an avatar with MFA on: a current authenticator code (or a recovery code).</summary> */ public string SecondFactorCode { get; set; } public string RecoveryCode { get; set; } }
         public class ExternalResultResponse { public string Status { get; set; } public string Message { get; set; } public string ErrorCode { get; set; } public string Provider { get; set; } public string Email { get; set; } public IAvatar Avatar { get; set; } }
 
         private void setTokenCookie(string token) => AvatarSessionCookie.Append(HttpContext, token);
-        private string ipAddress() => Request.Headers.ContainsKey("X-Forwarded-For") ? Request.Headers["X-Forwarded-For"].ToString() : HttpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? string.Empty;
+        private string ipAddress() => HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;   // trusted-proxy aware via the forwarded-headers middleware, never the raw header
 
         private bool ReturnAllowed(string url)
         {
@@ -126,6 +126,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPost("redeem")]
         public async Task<IActionResult> Redeem([FromBody] TicketRequest request)
         {
+            // Linking by an avatar with a second factor needs a fresh code. Checked before the ticket is used up, so asking does not burn it.
+            var peek = Store.PeekTicket(request?.Ticket);
+            if (peek != null && peek.LinkAvatarId != Guid.Empty && Avatar != null && Avatar.Id == peek.LinkAvatarId
+                && ExternalAuthStore.HashMatches(peek.ChallengeHash, request.Verifier))
+            {
+                var mfa = HttpContext.RequestServices?.GetService(typeof(NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa.MfaService)) as NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa.MfaService;
+                if (mfa != null && mfa.IsEnabled && (await mfa.StatusAsync(Avatar.Id)).Enabled)
+                {
+                    if (string.IsNullOrWhiteSpace(request.SecondFactorCode) && string.IsNullOrWhiteSpace(request.RecoveryCode))
+                        return StatusCode(403, new { error = "second_factor_required", message = "Enter a code from your authenticator app to link this sign-in method." });
+                    if (!await mfa.ConfirmFreshAsync(Avatar.Id, request.SecondFactorCode, request.RecoveryCode))
+                        return StatusCode(403, new { error = "second_factor_invalid", message = "That code is not right." });
+                }
+            }
             var t = Store.TakeTicket(request?.Ticket);
             if (t == null) return BadRequest(new { error = "invalid_or_expired_ticket" });
             // Only the page that started the flow holds the verifier (kept in sessionStorage), so a ticket that lands in any other browser, or is forwarded, cannot be redeemed. No cookies: this works with third-party cookies blocked.
@@ -153,13 +167,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return Ok(new ExternalResultResponse { Status = o.Status, Message = o.Message, ErrorCode = o.ErrorCode, Provider = o.Identity?.Provider, Email = o.Identity?.Email, Avatar = o.Avatar });
         }
 
-        /// <summary>The client address as the trusted proxy saw it: the right-most forwarded entry (the left ones are client-controlled).</summary>
-        private string ClientIp()
+        /// <summary>
+        /// The client key for the per-client flow cap: the connection's remote address, which the forwarded-headers middleware replaces with
+        /// the real client only for requests from OASIS.Security.TrustedProxyNetworks (Startup; never parsed from the header here, so a client
+        /// cannot choose it). An IPv6 client is grouped by its /64, because one subscriber owns the whole /64.
+        /// </summary>
+        public static string ClientKey(System.Net.IPAddress ip)
         {
-            var xff = Request.Headers["X-Forwarded-For"].ToString();
-            if (!string.IsNullOrWhiteSpace(xff)) return xff.Split(',').Select(s => s.Trim()).Last(s => s.Length > 0);
-            return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            if (ip == null) return "unknown";
+            if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+            if (ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6) return ip.ToString();
+            var b = ip.GetAddressBytes(); Array.Clear(b, 8, 8);
+            return new System.Net.IPAddress(b).ToString() + "/64";
         }
+        private string ClientIp() => ClientKey(HttpContext.Connection.RemoteIpAddress);
 
         private bool SignedInRecently()
         {

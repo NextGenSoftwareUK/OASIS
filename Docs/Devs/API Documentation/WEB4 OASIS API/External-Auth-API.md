@@ -18,7 +18,7 @@ Sign up, sign in and link with Google, Apple, Microsoft, Facebook, X and GitHub.
 | `GET /api/avatar/external/providers` | none | Names of the enabled providers, for the button row. |
 | `POST /api/avatar/external/{provider}/start` | none; bearer token when `link` is true | Body `{ returnUrl, link }`. With `link: true` the signed-in avatar will be linked to the provider account. Returns `{ authorizeUrl }`. 404 for an unknown or disabled provider. |
 | `GET` / `POST /api/avatar/external/{provider}/callback` | none (provider redirect) | Browser redirect from the provider. Not for SDK use. |
-| `POST /api/avatar/external/redeem` | verifier; bearer token when linking | Body `{ ticket, verifier }`. Returns `{ status, message, errorCode, provider, email, avatar }`. |
+| `POST /api/avatar/external/redeem` | verifier; bearer token when linking | Body `{ ticket, verifier }`; an avatar with MFA on also sends `secondFactorCode` (or `recoveryCode`) when linking (403 `second_factor_required` / `second_factor_invalid`; the ticket is not used up by those, so the page can ask and retry). Returns `{ status, message, errorCode, provider, email, avatar }`. |
 | `DELETE /api/avatar/external/{provider}` | bearer | Removes the link. Refused when it is the avatar's only way to sign in. |
 
 ## Result `status`
@@ -40,7 +40,7 @@ Error codes: `EXTERNAL_DENIED`, `EXTERNAL_FAILED`, `EXTERNAL_NO_EMAIL`, `EXTERNA
 - An avatar is never created from an email the provider did not vouch for. Facebook does not assert that its email is verified and X shares no email, so for both a person signs up with email first and then links the provider from their profile (`EXTERNAL_EMAIL_UNVERIFIED`). If the email lookup fails, nothing is created (`EXTERNAL_LOOKUP_FAILED`).
 - An avatar created through a provider has no password of its own (`external.passwordUnset`); the last-sign-in guard stops it unlinking its only provider until it sets one.
 - Microsoft: the Entra app registration must request the optional claim `xms_edov` (email domain owner verified); identities are keyed on the provider subject, never the email.
-- `OASIS.Security.ExternalProviders.PublicBaseUrl` is required (no fallback to the Host header); `start` returns 503 without it. At most 20 flows per client address (right-most `X-Forwarded-For` entry) and 10,000 in all are open at once (429 beyond that), on top of the per-IP rate limiter.
+- `OASIS.Security.ExternalProviders.PublicBaseUrl` is required (no fallback to the Host header); `start` returns 503 without it. At most 20 flows per client address (the connection address, which the forwarded-headers middleware sets from `X-Forwarded-For` only for requests from `OASIS.Security.TrustedProxyNetworks`; the header is never read by this API; an IPv6 client counts by its /64) and 10,000 in all are open at once (429 beyond that), on top of the per-IP rate limiter.
 - Sign-in is for verified avatars only, and honours the second sign-in step.
 
 ## DNA
@@ -54,3 +54,7 @@ REST controller `ExternalAuthController`; gRPC `ExternalAuth` service and GraphQ
 ## Rotating the secrets
 
 `ClientSecret` and `Apple.PrivateKey` live inside `OASIS_DNA_JSON` like every other secret. David rotates them with the hidden-input script, for example `python Scripts/Security/rotate_dna_secret.py --path OASIS.Security.ExternalProviders.Google.ClientSecret --env prod` (any provider path works; the same for `Apple.PrivateKey`). No endpoint returns the DNA, so neither value is ever served.
+
+## Linking and a second factor
+
+When the signed-in avatar has MFA on (`OASIS.Security.Mfa`), linking a provider needs a fresh authenticator or recovery code in the redeem body, on top of the recent sign-in rule. Two links to one avatar at the same time are serialised by a claim on the avatar (the second gets `EXTERNAL_ACCOUNT_CLAIM_BUSY`), because the avatar save is not yet revision-checked.

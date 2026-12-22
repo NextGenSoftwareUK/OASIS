@@ -4,7 +4,9 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa;
 using Microsoft.IdentityModel.Tokens;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -31,13 +33,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         private static string V(string v = "my-secret-verifier-0123456789abcdef0123") => v;
         private static string Ch(string v = null) => ExternalAuthStore.Sha256Hex(v ?? V());
 
-        private static ExternalAuthController Controller(string bearer = null, IAvatar avatar = null, string xff = null)
+        private static ExternalAuthController Controller(string bearer = null, IAvatar avatar = null, string remote = null, string xff = null)
         {
             var http = new DefaultHttpContext();
             http.Request.Scheme = "https"; http.Request.Host = new HostString("api.example");
             if (bearer != null) http.Request.Headers.Authorization = "Bearer " + bearer;
             if (xff != null) http.Request.Headers["X-Forwarded-For"] = xff;
+            if (remote != null) http.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(remote);
             if (avatar != null) http.Items["Avatar"] = avatar;
+            return new ExternalAuthController(NullLogger<ExternalAuthController>.Instance) { ControllerContext = new ControllerContext { HttpContext = http } };
+        }
+        private static ExternalAuthController MfaController(IAvatar avatar, string bearer, MfaService mfa)
+        {
+            var http = new DefaultHttpContext();
+            http.Request.Scheme = "https"; http.Request.Host = new HostString("api.example");
+            http.Request.Headers.Authorization = "Bearer " + bearer;
+            http.Items["Avatar"] = avatar;
+            http.RequestServices = new ServiceCollection().AddSingleton(mfa).BuildServiceProvider();
             return new ExternalAuthController(NullLogger<ExternalAuthController>.Instance) { ControllerContext = new ControllerContext { HttpContext = http } };
         }
         private static IAvatar Av(Guid id) { var m = new Mock<IAvatar>(); m.SetupGet(a => a.Id).Returns(id); return m.Object; }
@@ -123,6 +135,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             r.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
         }
 
+        // An avatar with a second factor must give a fresh code to link a provider (verification M5): without one, or with a wrong one, the link is refused and
+        // the ticket is NOT used up, so the page can ask for the code and try again; the right code gets past the check.
+        [Fact]
+        public async Task Linking_by_an_avatar_with_a_second_factor_asks_for_a_fresh_code_and_does_not_burn_the_ticket()
+        {
+            var owner = Guid.NewGuid();
+            var now = new DateTime(2026, 12, 22, 10, 0, 0, DateTimeKind.Utc);
+            var store = new MfaTests.MemoryStore();
+            var mfa = new MfaService(() => new MfaSettings { Enabled = true }, store, "unit-test-secret", () => now);
+            var enrol = await mfa.BeginEnrolAsync(owner, "alice");
+            var key = Totp.Base32Decode(enrol.Secret);
+            await mfa.ConfirmEnrolAsync(owner, Totp.Code(key, Totp.Step(now, 30)));
+            now = now.AddSeconds(31);
+            var flow = ExternalAuthController.Store.StartFlow("google", "https://app.example/after", owner, null, Ch());
+            var ticket = ExternalAuthController.Store.IssueTicket(Ident(), flow);
+            var bearer = Token(owner, DateTime.UtcNow, DateTime.UtcNow);
+            var noCode = await MfaController(Av(owner), bearer, mfa).Redeem(Redeem(ticket.Id, V()));
+            noCode.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+            var wrong = await MfaController(Av(owner), bearer, mfa).Redeem(new ExternalAuthController.TicketRequest { Ticket = ticket.Id, Verifier = V(), SecondFactorCode = "000000" });
+            wrong.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(403);
+            ExternalAuthController.Store.PeekTicket(ticket.Id).Should().NotBeNull("asking for a code must not use the ticket up");
+        }
+
         [Fact]
         public void Without_a_public_base_url_start_refuses_instead_of_trusting_the_host_header()
         {
@@ -138,15 +173,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             try
             {
                 ExternalAuthController.Store = new ExternalAuthStore();
-                for (var i = 0; i < ExternalAuthStore.MaxOpenFlowsPerClient; i++)
-                    Controller(xff: "9.9.9.9").Start("google", new ExternalAuthController.StartRequest { ReturnUrl = "https://app.example/after", Challenge = Ch() }).Should().BeOfType<OkObjectResult>();
-                Controller(xff: "9.9.9.9").Start("google", new ExternalAuthController.StartRequest { ReturnUrl = "https://app.example/after", Challenge = Ch() })
-                    .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(429);
-                Controller(xff: "1.1.1.1").Start("google", new ExternalAuthController.StartRequest { ReturnUrl = "https://app.example/after", Challenge = Ch() }).Should().BeOfType<OkObjectResult>();   // someone else still gets in
-                Controller(xff: "spoofed, 9.9.9.9").Start("google", new ExternalAuthController.StartRequest { ReturnUrl = "https://app.example/after", Challenge = Ch() })
-                    .Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(429);   // a client-supplied left entry does not change the address
+                IActionResult Go(string remote, string xff = null) => Controller(remote: remote, xff: xff).Start("google", new ExternalAuthController.StartRequest { ReturnUrl = "https://app.example/after", Challenge = Ch() });
+                for (var i = 0; i < ExternalAuthStore.MaxOpenFlowsPerClient; i++) Go("9.9.9.9").Should().BeOfType<OkObjectResult>();
+                Go("9.9.9.9").Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(429);
+                Go("1.1.1.1").Should().BeOfType<OkObjectResult>();
+                // the X-Forwarded-For header is never read here (the trusted-proxy middleware has already put the real client in the connection address)
+                Go("9.9.9.9", xff: "spoofed, 2.2.2.2").Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(429);
+                Go("1.1.1.1", xff: "9.9.9.9").Should().BeOfType<OkObjectResult>();
             }
             finally { ExternalAuthController.Store = original; }
+        }
+
+        [Fact]
+        public void An_ipv6_client_is_grouped_by_its_64_so_rotating_addresses_does_not_help()
+        {
+            ExternalAuthController.ClientKey(System.Net.IPAddress.Parse("2001:db8:1:2:aaaa::1")).Should().Be(ExternalAuthController.ClientKey(System.Net.IPAddress.Parse("2001:db8:1:2:bbbb:cccc:dddd:eeee")));
+            ExternalAuthController.ClientKey(System.Net.IPAddress.Parse("2001:db8:1:2::1")).Should().NotBe(ExternalAuthController.ClientKey(System.Net.IPAddress.Parse("2001:db8:1:3::1")));
+            ExternalAuthController.ClientKey(System.Net.IPAddress.Parse("::ffff:9.9.9.9")).Should().Be("9.9.9.9");
         }
 
         private static string Begin()

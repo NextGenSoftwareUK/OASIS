@@ -12,7 +12,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 public sealed class MfaTests
 {
-    private sealed class MemoryStore : IMfaStore
+    internal sealed class MemoryStore : IMfaStore
     {
         public int Calls; public readonly Dictionary<Guid, MfaRecord> Records = new(); public readonly Dictionary<string, MfaChallenge> Challenges = new(); public readonly List<MfaEvent> Events = new();
         public Task<MfaRecord> GetAsync(Guid id, CancellationToken c) { Calls++; return Task.FromResult(Records.TryGetValue(id, out var r) ? Clone(r) : null); }
@@ -48,6 +48,16 @@ public sealed class MfaTests
         var recovery = await service.ConfirmEnrolAsync(Avatar, CodeNow(enrolment.Secret));
         _now = _now.AddSeconds(31); // the enrolment code's step is used; move on
         return (service, store, enrolment.Secret, recovery);
+    }
+
+    [Fact]
+    public async Task ConfirmFresh_accepts_a_current_code_and_a_recovery_code_and_refuses_a_wrong_one_or_no_mfa()
+    {
+        var (service, _, secret, recovery) = await Enrolled();
+        Assert.True(await service.ConfirmFreshAsync(Avatar, CodeNow(secret), null));
+        Assert.False(await service.ConfirmFreshAsync(Avatar, "000000", null));
+        Assert.True(await service.ConfirmFreshAsync(Avatar, null, recovery[0]));
+        Assert.False(await service.ConfirmFreshAsync(Guid.NewGuid(), "123456", null));   // no MFA on that avatar: no step-up can be satisfied
     }
 
     // RFC 6238 Appendix B (SHA-1, secret "12345678901234567890", 8 digits)

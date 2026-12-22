@@ -235,6 +235,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa
             return codes;
         }
 
+        /// <summary>
+        /// Step-up for a sensitive action (linking a sign-in method) by an avatar that has MFA on: a current code or a recovery code, with the
+        /// same lockout as every other check. Returns false when MFA is off for the avatar (nothing to ask) is NOT the answer: use
+        /// <see cref="StatusAsync"/> first; this returns true only for a right code.
+        /// </summary>
+        public async Task<bool> ConfirmFreshAsync(Guid avatarId, string code, string recoveryCode, CancellationToken c = default)
+        {
+            Require();
+            var record = await _store.GetAsync(avatarId, c).ConfigureAwait(false);
+            if (record == null || !record.Enabled) return false;
+            var ok = await CheckCodeAsync(record, code, recoveryCode, c).ConfigureAwait(false);
+            await Log(avatarId, avatarId, ok ? "step-up-ok" : "step-up-failed", null, c).ConfigureAwait(false);
+            return ok;
+        }
+
         public async Task<(bool Enabled, int RecoveryCodesLeft)> StatusAsync(Guid avatarId, CancellationToken c = default)
         {
             var record = await _store.GetAsync(avatarId, c).ConfigureAwait(false);

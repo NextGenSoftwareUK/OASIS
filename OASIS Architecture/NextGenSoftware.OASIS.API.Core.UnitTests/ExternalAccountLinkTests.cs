@@ -19,5 +19,15 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         public void Bad_provider_names_are_refused(string p) => Assert.Throws<ArgumentException>(() => AvatarManager.ExternalAccountMetaKey(p));
         [Fact] public void Claim_needs_a_subject() => Assert.Throws<ArgumentException>(() => AvatarManager.ExternalAccountClaimId("google", ""));
         [Fact] public void Claim_expires_quickly() => Assert.True(AvatarManager.ExternalAccountClaimLifetime <= TimeSpan.FromMinutes(2));
+
+        // Two provider links at once on one avatar take the same slot, so the second gets CLAIM_BUSY instead of overwriting the first's avatar save.
+        [Fact]
+        public void A_link_slot_is_per_avatar_so_two_provider_links_at_once_collide()
+        {
+            var avatar = Guid.NewGuid();
+            Assert.Equal(AvatarManager.ExternalAvatarClaimId(avatar), AvatarManager.ExternalAvatarClaimId(avatar));
+            Assert.NotEqual(AvatarManager.ExternalAvatarClaimId(avatar), AvatarManager.ExternalAvatarClaimId(Guid.NewGuid()));
+            Assert.NotEqual(AvatarManager.ExternalAvatarClaimId(avatar), AvatarManager.ExternalAccountClaimId("google", avatar.ToString("N")));
+        }
     }
 }

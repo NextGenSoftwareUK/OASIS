@@ -101,6 +101,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
             t.Id = RandomToken(); t.ExpiresUtc = _now().Add(TicketLifetime);
             _tickets[t.Id] = t; return t;
         }
+        /// <summary>Reads a ticket without using it up (for checks that must not burn it, such as asking for a second factor).</summary>
+        public ExternalAuthTicket PeekTicket(string id)
+            => !string.IsNullOrEmpty(id) && _tickets.TryGetValue(id, out var t) && t.ExpiresUtc > _now() ? t : null;
         public ExternalAuthTicket TakeTicket(string id)
             => !string.IsNullOrEmpty(id) && _tickets.TryRemove(id, out var t) && t.ExpiresUtc > _now() ? t : null;
 
