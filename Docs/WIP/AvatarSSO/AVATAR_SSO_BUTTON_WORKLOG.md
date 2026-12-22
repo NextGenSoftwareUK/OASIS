@@ -114,3 +114,11 @@ Done 13/13 findings; branches work/external-accounts (Core 216e0a9), work/ext-pr
 - M1 ticket in the URL fragment plus no-referrer; M2 no avatar from an unverified email; M3 email lookup fails closed; M4 owner token, revision-checked takeover and release, 120 s; M5 recent sign-in (JWT iat now set) plus notice email plus already-linked guard.
 - L1 Apple iat, cached secret, P-256 check; L2 passwordUnset flag; L3 xms_edov documented; L4 JWKS fetch gate and failure throttle; L5 PublicBaseUrl required; L6 flow cap (429) beside the per-IP limiter.
 - Open: PR 672 (Warp) not merged, so Development itself does not build (Mongo and SQLite still use the removed name-store interface). The rebased branch was verified only on the earlier tree that included that merge. Re-run WebAPI.UnitTests, Core.UnitTests and CI once 672 lands. Railway pins follow the Core gitlink. Real-provider runs still need David's app registrations.
+
+## 22 December 2026 (Sonnet 5.5): fixes for the Opus fix verification (N1-N7, M5, L6)
+
+- N2 (the big one): the binding cookie is gone. The page keeps a random verifier in sessionStorage, sends SHA-256 of it at start, and sends the verifier at redeem; the ticket only redeems in that tab. Login CSRF is still closed because a ticket landing in another browser has no verifier, and the attacker never sees the ticket (it is in the victim's fragment). Works with third-party cookies blocked. Proven in Chromium, Firefox and WebKit with a cross-site mock API (Tools/AvatarSSO/tests/e2e, 3/3 PASS, no cookie seen). Cookie items N3, N6 and the Secure nit and the CORS-credentials nit disappear with it (the credentialed CORS change is reverted).
+- N1: JWT auth_time (set at a real sign-in, copied on refresh via RefreshToken.AuthTime); the link rule checks it, refuses a token without it.
+- N4: second claim on avatar+provider serialises concurrent links. N5/L6: 20 open flows per client address (right-most X-Forwarded-For) plus the global 10,000 cap. N7: a sign-up that loses the link race deletes the avatar it created. Nit: a claim with no readable expiry is replaceable.
+- M5 second factor: auth_time moves only when a session is issued, which for a 2FA avatar is after the second factor; no separate step-up prompt was added.
+- Tests: WebAPI external 56/56, Core 5884 passed, SDK client 29/29 plus the 3-browser e2e, SDK module test added.
