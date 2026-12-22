@@ -637,10 +637,12 @@ The OAuth 2.0 / OpenID Connect endpoints of WEB4 (`/.well-known/openid-configura
 | `Clients` | The applications allowed to use OAuth sign-in (default none: every request is refused until one is listed). WEB4 logs at startup when the list is empty or an entry is unusable. |
 | `Clients[].ClientId` | The `client_id` the application sends, compared exactly. Must be unique. |
 | `Clients[].Name` | Display name for administrators. |
-| `Clients[].ClientSecretSha256` | Lower-case hex SHA-256 of the client secret of a server-side application. Store only the hash; the secret stays with the application. Empty for a browser or mobile application (a public client), which must use PKCE with S256. |
+| `Clients[].ClientSecretSha256` | Lower-case hex SHA-256 of the client secret of a server-side application. Store only the hash; the secret stays with the application. Empty for a browser or mobile application (a public client). Every client, public or not, must use PKCE with S256. |
+| `Clients[].AllowedScopes` | The scopes the client may be granted (default `["openid", "profile", "email"]`; a configured list replaces the default). A sign-in is granted the requested scopes listed here; a request naming a scope WEB4 does not know (`openid`, `profile`, `email`, `herzid`, `oasis_api`), or none of these, gets `invalid_scope`. Add `herzid` for the HerzID claims. `oasis_api` makes the access token the avatar's full WEB4 session token (wallets included), so list it only for a first-party application such as the HERZ app; without it the access token only works at `/oauth/userinfo`. WEB4 logs at startup an unknown scope or a list without `openid`. |
 | `Clients[].RedirectUris` | The callback URLs of the application, compared character for character (scheme, host, port, path and query). Each is absolute, has no fragment and uses https; http only on localhost, and a native app may use a reverse-domain scheme such as `com.example.app:/callback`. Any other URI is never redirected to. |
 
-The access token from `/oauth/token` is the avatar's WEB4 session token, so its lifetime is `JwtTokenExpirationMinutes`.
+The access token from `/oauth/token` lasts `JwtTokenExpirationMinutes` and ends with the WEB4 session it belongs to. It is the
+avatar's WEB4 session token only for a grant that includes `oasis_api`; otherwise only `/oauth/userinfo` accepts it.
 
 ### `OASIS.Messaging`
 

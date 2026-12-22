@@ -6,8 +6,10 @@ using System.Text;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
 {
-    /// <summary>What an authorisation code was issued for.</summary>
-    public sealed record OidcAuthorizationGrant(Guid AvatarId, string ClientId, string RedirectUri, string CodeChallenge, DateTime ExpiresUtc);
+    /// <summary>What an authorisation code was issued for: the avatar, client and redirect URI, the PKCE challenge, the scope granted
+    /// (space-separated) and the nonce the client sent, if any.</summary>
+    public sealed record OidcAuthorizationGrant(Guid AvatarId, string ClientId, string RedirectUri, string CodeChallenge, DateTime ExpiresUtc,
+        string Scope = "", string Nonce = null);
 
     /// <summary>
     /// Authorisation codes: random, short-lived, single-use and bound to one avatar, client and redirect URI. Only the SHA-256 of
@@ -27,12 +29,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
 
         public int Count => _grants.Count;
 
-        public string Issue(Guid avatarId, string clientId, string redirectUri, string codeChallenge, int lifetimeSeconds)
+        public string Issue(Guid avatarId, string clientId, string redirectUri, string codeChallenge, int lifetimeSeconds,
+            string scope = "", string nonce = null)
         {
             if (lifetimeSeconds <= 0) lifetimeSeconds = 60;
             Prune();
             string code = Base64Url(RandomNumberGenerator.GetBytes(32));
-            _grants[Hash(code)] = new OidcAuthorizationGrant(avatarId, clientId, redirectUri, codeChallenge ?? "", _clock().AddSeconds(lifetimeSeconds));
+            _grants[Hash(code)] = new OidcAuthorizationGrant(avatarId, clientId, redirectUri, codeChallenge ?? "", _clock().AddSeconds(lifetimeSeconds),
+                scope ?? "", nonce);
             return code;
         }
 
@@ -60,6 +64,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
         private static string Hash(string code) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
 
         private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        /// <summary>True for an S256 PKCE challenge: the base64url form (no padding) of a SHA-256 hash, 43 characters.</summary>
+        public static bool IsChallenge(string codeChallenge)
+            => codeChallenge != null && codeChallenge.Length == 43 && codeChallenge.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
         /// <summary>True when the PKCE verifier hashes (S256) to the challenge stored with the code.</summary>
         public static bool VerifierMatches(string codeChallenge, string codeVerifier)

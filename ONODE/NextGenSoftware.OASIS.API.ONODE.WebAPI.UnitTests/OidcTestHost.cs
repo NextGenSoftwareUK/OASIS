@@ -34,6 +34,10 @@ internal sealed class OidcTestHost : IDisposable
     public const string PublicRegistered = "https://mobile.example/cb";
     public const string Issuer = "https://oasis.test";
 
+    /// <summary>A PKCE verifier and its S256 challenge (RFC 7636 appendix B). Every client sends one.</summary>
+    public const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    public const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("oasis-oidc-");
     private readonly OASISDNA? _previousBootDna = Boot.OASISDNA;
     private readonly OASISDNA? _previousManagerDna = OASISDNAManager.OASISDNA;

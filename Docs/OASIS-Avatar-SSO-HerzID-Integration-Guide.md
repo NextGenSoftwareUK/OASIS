@@ -99,14 +99,22 @@ GET /oauth/authorize
 Your client must be registered in `OASIS.Security.Oidc.Clients` (a `ClientId`, its `RedirectUris`, and for a server-side app the
 SHA-256 of its `client_secret` as `ClientSecretSha256`). `redirect_uri` must equal one of the registered URIs exactly (scheme,
 host, port, path and query, case-sensitive): there is no prefix or wildcard matching, and a request that does not match gets a
-400 error and is never redirected. A public client (no secret, such as a mobile or single-page app) must use PKCE: send
-`code_challenge` with `code_challenge_method=S256`. PKCE is optional, and recommended, for a confidential client. A registered
+400 error and is never redirected. Every client must use PKCE: send `code_challenge` (43 base64url characters, the S256 hash of
+the verifier) with `code_challenge_method=S256`, and the verifier at the token endpoint; a confidential client sends its secret
+as well. A registered
 redirect URI is absolute with no fragment and uses https; http is allowed only for localhost, and a native app may use a
 private-use scheme in reverse-domain form (`com.example.app:/callback`, RFC 8252).
 
+Your client is granted the requested scopes that are listed in its `AllowedScopes` (by default `openid`, `profile` and
+`email`); other requested scopes are left out. `oasis_api` gives your client the avatar's full WEB4 session token, so an
+operator lists it only for a first-party application (the HERZ app, for example); without it the access token only works at
+`/oauth/userinfo`.
+
 Once the client and its redirect URI are known, any other problem goes back to that redirect URI as
 `?error=...&error_description=...&state=...` (RFC 6749 section 4.1.2.1): `unsupported_response_type`, `invalid_request` (for
-example a public client without PKCE), or `login_required` when the request carries no OASIS token.
+example a request without S256 PKCE), `invalid_scope` (a scope OASIS does not know, or none your client is allowed), or
+`login_required` when the request carries no OASIS token or carries a token that was issued to a client (only the avatar's own
+OASIS session token can authorise a code).
 
 OASIS redirects to your `redirect_uri` with `?code=AUTH_CODE&state=...`; check that the state is the one you sent. The code
 works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client and redirect URI.
@@ -127,12 +135,19 @@ grant_type=authorization_code
 &code_verifier=PKCE_VERIFIER
 ```
 
-A confidential client authenticates with `client_secret` (form field or HTTP Basic); a public client sends `code_verifier`
-instead (a public client always does). The `refresh_token` grant needs the same client authentication. The response
-(sent with `Cache-Control: no-store`) carries an `access_token`, which is the avatar's WEB4 session token (it works on every
-WEB4 endpoint and lasts `JwtTokenExpirationMinutes`), its `expires_in`, and a new `refresh_token` for that session; a stored
-credential is never returned. No `id_token` is issued yet. Call `GET /oauth/userinfo` with the access token for the identity
-claims:
+A confidential client authenticates with `client_secret` (form field or HTTP Basic); every client sends `code_verifier`. The
+`refresh_token` grant needs the same client authentication. The response (sent with `Cache-Control: no-store`) carries an
+`access_token`, its `expires_in`, the granted `scope` and a new `refresh_token`; a stored credential is never returned.
+
+- With `oasis_api` granted, the access token is the avatar's WEB4 session token: it works on every WEB4 endpoint and names
+  your client (`azp`) and the scope.
+- Otherwise it is a token that only `/oauth/userinfo` accepts. It names your client and the scope too.
+
+Either way it lasts `JwtTokenExpirationMinutes` and ends when the OASIS session it belongs to ends. The refresh token is sealed
+by OASIS for your client: only your client can use it at `/oauth/token`, it keeps the granted scope (a refresh may send `scope`
+to ask for fewer of the granted scopes, never more), and it is not a WEB4 refresh token (`/api/avatar/refresh` does not accept
+it). No `id_token` is issued yet. Call `GET /oauth/userinfo` with the access token for the claims of the granted scopes (it needs
+`openid`):
 
 ```json
 {
@@ -203,10 +218,13 @@ discovery and userinfo endpoints. It does not yet issue an `id_token` or host a 
 
 | Scope | Claims included |
 |-------|-----------------|
-| `openid` | `sub` |
+| `openid` | `sub`, `id` (required: userinfo answers only a grant with `openid`) |
 | `email` | `email` |
-| `profile` | `name`, `username` |
-| `herzid` | `herzid`, `herzid_clearance`, `herzid_country` |
+| `profile` | `name`, and `did` when the avatar has one |
+| `herzid` | `herzid`, `herzid_clearance`, `herzid_country`, `herzid_seq` (when the avatar has a HerzID) |
+| `oasis_api` | no claims: the access token is the avatar's WEB4 session token |
+
+A client is granted only the requested scopes in its `AllowedScopes`.
 
 **Token endpoint:** `POST /oauth/token`  
 **UserInfo endpoint:** `GET /oauth/userinfo`  
@@ -659,7 +677,8 @@ Set via environment variable: `OASIS_SECURITY_SECRETKEY=...`
             "ClientId": "your-app",
             "Name": "Your app",
             "ClientSecretSha256": "<lower-case hex SHA-256 of the client secret; empty for a public client>",
-            "RedirectUris": [ "https://yourapp.com/auth/callback" ]
+            "RedirectUris": [ "https://yourapp.com/auth/callback" ],
+            "AllowedScopes": [ "openid", "profile", "email" ]
           }
         ]
       }
@@ -669,7 +688,9 @@ Set via environment variable: `OASIS_SECURITY_SECRETKEY=...`
 ```
 
 Each application is one entry in `Clients`; ask the operator to register yours. Only the SHA-256 of a client secret is stored,
-never the secret itself. A client with no `ClientSecretSha256` is a public client and must use PKCE.
+never the secret itself. A client with no `ClientSecretSha256` is a public client. Every client must use PKCE (S256).
+`AllowedScopes` lists the scopes the client may be granted (default `openid`, `profile`, `email`); add `herzid` for the HerzID
+claims, and `oasis_api` only for a first-party application that needs the avatar's full WEB4 session token.
 
 ### Add HerzID
 
@@ -758,6 +779,7 @@ Always check `isSuccess` before reading `result`. `message` is safe to display t
 
 | Date | What changed |
 |------|-------------|
+| 2026-12-21 | Scopes per client (`AllowedScopes`, `oasis_api` for the full WEB4 token), PKCE for every client, client refresh tokens bound to the client and scope |
 | 2026-10-17 | This guide published |
 | 2026-09-20 | HerzID Phase 3 complete — OIDC, voice biometrics, distributed counter, ghost-check, vouch-chain endpoints |
 | 2026-09-13 | HerzID Phase 2 — register, vouch, verify, profile, set-clearance endpoints |

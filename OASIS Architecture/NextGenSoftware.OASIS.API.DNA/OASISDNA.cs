@@ -537,6 +537,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
         [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public System.Collections.Generic.List<string> RedirectUris { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>The scopes this client may be granted (default openid, profile and email). It gets the requested scopes that are
+        /// listed here; a request naming none of them, or a scope the server does not know, is refused. Add herzid for the HerzID
+        /// claims. oasis_api gives the client the avatar's full WEB4 session token (wallets included), so list it only for a
+        /// first-party application; without it the access token only works at /oauth/userinfo.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> AllowedScopes { get; set; } = new System.Collections.Generic.List<string> { "openid", "profile", "email" };
     }
 
     public class HerzIdSettings
