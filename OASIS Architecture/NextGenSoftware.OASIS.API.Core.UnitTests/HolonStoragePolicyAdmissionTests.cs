@@ -28,12 +28,16 @@ public sealed class HolonStoragePolicyTests_Operations
         Assert.True(HolonStoragePolicyAdmission.Materialize(null).Result);
     }
 
-    [Fact]
-    public void AnUnadmittedCacheIsNeverSimulatedByAnUncachedOperation()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MemoryCachingPreservesHybridPlacementRules(bool materializeOnExplicitSave)
     {
-        var policy = new HolonStoragePolicy(HolonStorageMode.Hybrid, HolonReadCacheMode.Memory, 1024, 60, true);
-        Assert.Equal("HOLON_STORAGE_POLICY_UNSUPPORTED", HolonStoragePolicyAdmission.PrepareVirtualMapping(policy).ErrorCode);
-        Assert.Equal("HOLON_STORAGE_POLICY_UNSUPPORTED", HolonStoragePolicyAdmission.Materialize(policy).ErrorCode);
+        var policy = new HolonStoragePolicy(HolonStorageMode.Hybrid, HolonReadCacheMode.Memory, 1024, 60, materializeOnExplicitSave);
+        Assert.True(HolonStoragePolicyAdmission.PrepareVirtualMapping(policy).Result);
+        var materialized = HolonStoragePolicyAdmission.Materialize(policy);
+        Assert.Equal(materializeOnExplicitSave, materialized.Result);
+        Assert.Equal(!materializeOnExplicitSave, materialized.IsError);
     }
 
     [Fact]

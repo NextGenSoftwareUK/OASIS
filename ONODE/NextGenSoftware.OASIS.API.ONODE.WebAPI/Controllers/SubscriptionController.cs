@@ -876,7 +876,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     : await _overages.GetStatementForSubscriberAsync(user,request.StatementId,HttpContext.RequestAborted);
                 if(statement==null)return Ok(new {IsError=false,NoCharges=true,Message="There are no uninvoiced paid overages."});
                 return Ok(new {IsError=false,NoCharges=false,
-                    Statement=PersonalOverageStatementView.From(await _overageBilling.CollectAsync(statement,HttpContext.RequestAborted))});
+                    Statement=PersonalOverageStatementView.From(await _overageBilling.CollectAsync(statement,HttpContext.RequestAborted,retryPayment:request.StatementId!=null))});
             }
             catch(KeyNotFoundException){return NotFound(new {IsError=true,Message="The subscriber billing statement was not found."});}
             catch(Exception ex) when(ex is ArgumentException || ex is FormatException || ex is OASISSub.SubscriptionUsageConflictException)

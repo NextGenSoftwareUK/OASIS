@@ -1,6 +1,8 @@
 # WEB4 CQL sandbox track 9 ledger
 
-The current verified Track 9 roster is **195/226** as of 6 December 2026 UTC. Sandy (GPT)
+Current coverage is **196/226 historically qualified**, **176/226 for visible HyperDrive routing**, **190/226 for typed CQL**, **95/226 for browser SQL**, **17/226 for live WEB6 Ask**, and **3/226 for the complete private browser journey**. The [provider crosswalk](GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md#exact-provider-crosswalk) links each provider’s accepted receipts. Sandy (GPT)
+
+The 6 December 2026 checkpoint was **195/226** historically qualified. Sandy (GPT)
 
 ## Provider count reconciliation
 
