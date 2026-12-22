@@ -34,7 +34,7 @@ const providers = await listExternalProviders();                       // e.g. [
 button.onclick = () => startExternalSignIn('google', { returnUrl: location.origin + '/login' });  // button: busy + "Opening Google..."
 
 if (isExternalReturn()) {
-  const r = await completeExternalSignIn();                            // redeems the one-time ticket over fetch
+  const r = await completeExternalSignIn();                            // redeems the one-time ticket (it arrives in the #fragment) over fetch; pass { token } when linking
   if (r.status === 'signed_in' || r.status === 'signed_up') useSession(r.avatar);       // JWT + refresh token
   else if (r.status === 'link_required') showMessage(r.message);                         // same email exists: sign in, then link from your profile
   else showError(r.message);

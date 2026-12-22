@@ -25,15 +25,18 @@ export async function startExternalSignIn(provider, { returnUrl, link = false, t
 }
 
 /** True when the current URL is the return from a provider (it carries a ticket). */
-export function isExternalReturn(href = location.href) { return new URL(href).searchParams.has('external_ticket'); }
+// The ticket rides in the URL fragment (never sent to a server, logs or Referer).
+function ticketParams(href) { return new URLSearchParams(new URL(href).hash.replace(/^#/, '')); }
+export function isExternalReturn(href = location.href) { return ticketParams(href).has('external_ticket'); }
 
 /** Redeems the ticket. Resolves { status, message, errorCode, provider, email, avatar }; throws when the ticket is bad or expired. */
-export async function completeExternalSignIn({ href = location.href, apiUrl = API, fetchImpl = fetch, history: hist = (typeof history !== 'undefined' ? history : null) } = {}) {
+export async function completeExternalSignIn({ href = location.href, apiUrl = API, fetchImpl = fetch, token, history: hist = (typeof history !== 'undefined' ? history : null) } = {}) {
   const url = new URL(href);
-  const ticket = url.searchParams.get('external_ticket');
+  const ticket = ticketParams(href).get('external_ticket');
   if (!ticket) throw new Error('This is not a sign-in return.');
-  if (hist) { url.searchParams.delete('external_ticket'); url.searchParams.delete('provider'); hist.replaceState(null, '', url.pathname + url.search + url.hash); }
-  const r = await fetchImpl(`${apiUrl}/api/avatar/external/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket }), credentials: 'include' });
+  if (hist) hist.replaceState(null, '', url.pathname + url.search);   // drops the whole fragment
+  const r = await fetchImpl(`${apiUrl}/api/avatar/external/redeem`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ ticket }), credentials: 'include' });   // credentials: the browser-binding cookie set at start
+  if (r.status === 403) throw new Error('Sign in again, then link the account.');
   if (!r.ok) throw new Error('This sign-in has expired. Start again.');
   return r.json();
 }

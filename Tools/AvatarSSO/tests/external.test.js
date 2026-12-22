@@ -27,12 +27,12 @@ test('start needs a provider and a return url', async () => {
   await assert.rejects(startExternalSignIn('google', {}), /returnUrl/);
 });
 test('detects the return and redeems the ticket, removing it from the address bar', async () => {
-  assert.equal(isExternalReturn('https://s/after?external_ticket=t1&provider=google'), true); assert.equal(isExternalReturn('https://s/after'), false);
-  let body, replaced; const fetchImpl = async (u, o) => { body = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ({ status: 'signed_in', avatar: { jwtToken: 'j' } }) }; };
-  const r = await completeExternalSignIn({ href: 'https://s/after?x=1&external_ticket=t1&provider=google', apiUrl: 'https://a', fetchImpl, history: { replaceState: (a, b, u) => (replaced = u) } });
-  assert.equal(body.ticket, 't1'); assert.equal(r.status, 'signed_in'); assert.equal(replaced, '/after?x=1');
+  assert.equal(isExternalReturn('https://s/after#external_ticket=t1&provider=google'), true); assert.equal(isExternalReturn('https://s/after?external_ticket=t1'), false); assert.equal(isExternalReturn('https://s/after'), false);
+  let body, replaced, sent; const fetchImpl = async (u, o) => { body = JSON.parse(o.body); sent = o; return { ok: true, status: 200, json: async () => ({ status: 'signed_in', avatar: { jwtToken: 'j' } }) }; };
+  const r = await completeExternalSignIn({ href: 'https://s/after?x=1#external_ticket=t1&provider=google', apiUrl: 'https://a', token: 'jwt', fetchImpl, history: { replaceState: (a, b, u) => (replaced = u) } });
+  assert.equal(body.ticket, 't1'); assert.equal(r.status, 'signed_in'); assert.equal(replaced, '/after?x=1'); assert.equal(sent.credentials, 'include'); assert.equal(sent.headers.Authorization, 'Bearer jwt');
 });
 test('an expired ticket and a non-return page are errors', async () => {
-  await assert.rejects(completeExternalSignIn({ href: 'https://s/after?external_ticket=t', fetchImpl: reply(400, {}), history: null }), /expired/);
+  await assert.rejects(completeExternalSignIn({ href: 'https://s/after#external_ticket=t', fetchImpl: reply(400, {}), history: null }), /expired/);
   await assert.rejects(completeExternalSignIn({ href: 'https://s/after' }), /not a sign-in return/);
 });

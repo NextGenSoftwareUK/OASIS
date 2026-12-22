@@ -3,4 +3,4 @@ export interface ExternalOptions { apiUrl?: string; fetchImpl?: typeof fetch }
 export function listExternalProviders(o?: ExternalOptions): Promise<string[]>;
 export function startExternalSignIn(provider: string, o: ExternalOptions & { returnUrl: string; link?: boolean; token?: string; navigate?: (url: string) => void }): Promise<string>;
 export function isExternalReturn(href?: string): boolean;
-export function completeExternalSignIn(o?: ExternalOptions & { href?: string; history?: Pick<History, 'replaceState'> | null }): Promise<ExternalSignInResult>;
+export function completeExternalSignIn(o?: ExternalOptions & { href?: string; history?: Pick<History, 'replaceState'> | null; token?: string }): Promise<ExternalSignInResult>;
