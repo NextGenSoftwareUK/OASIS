@@ -88,3 +88,8 @@ Tests: WEB6 Core unit tests 380/380 and MCP tool tests 723/723 pass; WEB6 API in
   (only green runs are recorded), the SDK red run, the HyperDrive reserved-record tests (not run), and the WEB6 MCP
   game, mission and seeds tools still building their managers from the `avatarId` argument instead of the caller (next
   round). Docs are on this branch only: nothing is pushed, so they are not yet on Development or master.
+
+## 2026-12-22 (round 2 follow-up, Sonnet session)
+
+- WEB6 MCP game, mission and seeds tools that take `avatarId`: checked. The hosted MCP call path runs `McpIdentityBinding.Bind` before any tool runs; it fills an empty `avatarId` with the caller's and refuses any other id from a non-Wizard (`BoundIdentityParameters`, with a test that every identity-like parameter is either bound or listed as an intended target). The manager built from that argument is therefore always the caller's for a non-Wizard. No code change; the old note that these tools "build managers from the argument" is closed.
+- Still open: red runs on the old code for the new tests; the HyperDrive reserved-record tests; the product points (A2A block list, Kafka SASL plain, batch webhooks fire only at submit time, unsigned schedule webhooks); `MongoAgentScheduleStore` talks to MongoDB directly, against the all-data-is-holons rule. Moving it means an `IAgentScheduleStore` backed by holons with an atomic, revision-checked claim of one due schedule per worker and a run list per schedule; the three-databases branch (`three-databases-c84c7a`) is converting the other direct stores the same way (`HolonUsageOutboxStore`), so this store should follow its pattern in that branch rather than a second design here.
