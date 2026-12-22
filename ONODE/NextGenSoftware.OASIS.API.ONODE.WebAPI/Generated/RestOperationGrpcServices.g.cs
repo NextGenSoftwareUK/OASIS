@@ -129,6 +129,20 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/avatar/inventory/{itemId}") }, request, context);
     }
 
+    public sealed class RestExternalAuthGrpcService : RestExternalAuthService.RestExternalAuthServiceBase
+    {
+        private readonly RestOperationDispatcher _dispatcher;
+        public RestExternalAuthGrpcService(RestOperationDispatcher dispatcher) => _dispatcher = dispatcher;
+        public override Task<RestResponse> Unlink(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("DELETE", "/api/avatar/external/{provider}") }, request, context);
+        public override Task<RestResponse> Providers(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/external/providers") }, request, context);
+        public override Task<RestResponse> Redeem(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/external/redeem") }, request, context);
+        public override Task<RestResponse> Start(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/external/{provider}/start") }, request, context);
+    }
+
     public sealed class RestBiometricGrpcService : RestBiometricService.RestBiometricServiceBase
     {
         private readonly RestOperationDispatcher _dispatcher;
@@ -1590,6 +1604,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             if (!RestOperationRegistration.Enabled) return;
             endpoints.MapGrpcService<RestOLandUnitGrpcService>();
             endpoints.MapGrpcService<RestAvatarProfileGrpcService>();
+            endpoints.MapGrpcService<RestExternalAuthGrpcService>();
             endpoints.MapGrpcService<RestBiometricGrpcService>();
             endpoints.MapGrpcService<RestClanGrpcService>();
             endpoints.MapGrpcService<RestDataGrpcService>();

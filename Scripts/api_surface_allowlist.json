@@ -1,9 +1,13 @@
 {
  "intentional": {
   "sdk": {
+   "WEB4 GET /api/avatar/external/{provider}/callback": "browser redirect from the identity provider: HTTP callback only",
+   "WEB4 POST /api/avatar/external/{provider}/callback": "browser redirect from the identity provider: HTTP callback only",
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
   },
   "mcp": {
+   "WEB4 GET /api/avatar/external/{provider}/callback": "browser redirect from the identity provider: HTTP callback only",
+   "WEB4 POST /api/avatar/external/{provider}/callback": "browser redirect from the identity provider: HTTP callback only",
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity",
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",
@@ -11,9 +15,12 @@
    "WEB6 GET /.well-known/*": "discovery document"
   },
   "postman": {
+   "WEB4 GET /api/avatar/external/{provider}/callback": "browser redirect from the identity provider: HTTP callback only",
+   "WEB4 POST /api/avatar/external/{provider}/callback": "browser redirect from the identity provider: HTTP callback only",
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
   },
   "grpc": {
+   "WEB4 ExternalAuth.Callback*": "browser redirect from the identity provider: HTTP callback only",
    "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
    "* *.*Webhook": "inbound provider webhook: HTTP callback only",
@@ -26,6 +33,7 @@
    "WEB4 Files.UploadFile": "the REST action binds a raw byte body and form values at once; send it over REST"
   },
   "graphql": {
+   "WEB4 ExternalAuth.Callback*": "browser redirect from the identity provider: HTTP callback only",
    "WEB4 Subscription.GetDelegatedAllowance": "internal: consuming services only, authenticated by service identity",
    "* *Webhook*.*": "inbound provider webhook: HTTP callback only",
    "* *.*Webhook": "inbound provider webhook: HTTP callback only",
