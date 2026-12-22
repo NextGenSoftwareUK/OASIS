@@ -85,3 +85,9 @@ Done: 9/12.
   inside a lock; the test hosts now allow enough requests per address for a test class.
 - Commits: parent `8e6ea4214c` (API docs), `b3574f8171` (WEB7 gRPC text), `49d3b946d4` (test projects), `acf4d11b8d`
   (WEB6 pin), `dc6e57636d` (WEB4 GraphQL); WEB6 `fed74bbeb7`; OASISDocsWebsite `365ac5c5fd`.
+
+### 2026-12-22 (round 2, Sonnet session)
+
+- SDKs: the WEB7 to WEB10 generator fixes, regenerated docs, README notes and the WEB7 `startSession` example and smoke test are committed on `fix/web7-10-caller-auth` in each SDK worktree, after a visible node test run (WEB7 11/11, WEB8 11/11, WEB9 7/7, WEB10 7/7). WEB7 `31b04aa`, WEB8 `ad82472`, WEB9 `0633474`, WEB10 `c37b453`.
+- WEB4 GraphQL and gRPC social provider, feed, share, nearby, visit, history and stats operations are bound to the signed-in avatar on the pipeline branch `fix/pipeline-and-realtime` (`AuthenticatedRequestAvatar.IsCaller`, `GraphQlCaller`, `RpcCallerOnlyTests`), not here, so the two branches do not edit the same resolvers. Merge that branch with this one.
+- Still open: the red runs on the old sources; WEB6 `FAHRNManager` cross-layer hints (needs a decision on forwarding the caller's bearer or a WEB9 service identity, and the WEB9 reply has no degraded fields to read); FB-RPC-5 (HyperDrive command executor trusts avatar id and values named by a queued command: needs commands signed by the owner's authority at enqueue and checked at execution, a crypto design for an Opus review).
