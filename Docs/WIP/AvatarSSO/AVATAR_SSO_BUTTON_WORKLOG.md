@@ -88,3 +88,20 @@ Use the device / system-browser flow, not the web component: Unity opens the sys
 Found and fixed on the way: the button passed `undefined` options over the defaults (hub URL became "undefined"); Trust/Founders static test servers did not serve directory indexes; the hub's `main` overflowed on phones.
 
 Open: (1) external-provider layer: build with the audit session's Opus review, decide the claim primitive in Core; (2) the e2e on the sites run against a mocked hub: a run against the real dev hub needs the clients registered (ACTIONS-FOR-DAVID) and the OIDC branch deployed; (3) Postman, MCP and the npm SDKs: no endpoint was added by this work (the audit's OIDC branch owns those); (4) the npm full SDKs (`@oasisomniverse/web4-api` ...) do not yet re-export the button: they are API clients, the framework devkits carry it; (5) docs on master/main: the docs-site and learn repos have only `main`; this branch must be merged to Development and master of OASIS for the Tools and Docs files.
+
+## 22 Dec 2026, evening: external provider layer built (tier 1)
+
+| Item | Done/Total | Where |
+|---|---|---|
+| Providers: Google, Apple, Microsoft, Facebook, X, GitHub (OIDC adapter 3, OAuth2+profile adapter 3) | 6/6 | OASIS `work/ext-providers`, `Services/ExternalAuth`, `Controllers/ExternalAuthController.cs` |
+| Core: link/find/unlink in avatar metadata, temporary expiring claim holon (create-if-absent by deterministic id, expiry takeover, released after save), external session | 1/1 | Core `work/external-accounts` (`AvatarManager-ExternalAccounts.cs`) |
+| DNA typed class + every JSON copy (22 of 24; the 2 without a Security/Oidc block are the system and override files) | 22/22 | OASIS `work/ext-providers`; STAR ODK templates and Railway still to do (ACTIONS-FOR-DAVID) |
+| Unit tests (id token incl. alg none/RS256 only/kid refetch, policy, client, store) | 37/37 | ONODE.WebAPI.UnitTests |
+| Core unit tests (claim ids, key names) | 11/11 | Core.UnitTests |
+| Integration tests (real HTTP against a loopback OIDC provider) | 5/5 | ONODE.WebAPI.IntegrationTests |
+| Harness (`dotnet run -- external-auth`) | 1/1 | ONODE.WebAPI.TestHarness |
+| Surfaces: REST, gRPC, GraphQL (generated), Postman, MCP route catalogue, npm `externalAuth` module, docs (API reference, DNA reference, docs site, Learn step 6, browser client in the 13 packs) | 7/7 | see branches |
+| Real-provider acceptance (test-mode apps) | 0/6 | waiting on David's developer apps |
+| Provider-less UI buttons on OPORTAL login page + Playwright | 0/1 | not started: OPORTAL login is a separate UI piece |
+
+Review for the audit session (Opus): `ExternalIdTokenValidator` (RS256 pin, kid refetch, azp), `AppleClientSecret` (ES256 signing), the policy ordering in `ExternalSignInPolicy`, and the claim primitive in Core. The metadata lookup uses `HolonManager.LoadHolonsByMetaDataAsync(..., HolonType.Avatar)`: confirm each provider indexes avatar metadata (an unindexed provider scans). Development was broken at origin/Development (Mongo/SQLite providers still referenced the removed name-claim interface); building needed Warp's `work/warp-remove-claims` merged in, which is merged into `work/ext-providers`.
