@@ -112,3 +112,8 @@ Tests: WEB6 Core unit tests 380/380 and MCP tool tests 723/723 pass; WEB6 API in
 - `IAgentScheduleStore` is now its own file; `Program.cs` registers the holon store; the UsageProtocol test project links the new files and `Web6WorkerHealth.cs` (it did not compile without it) and its real-store lease test (16 concurrent claims across two store instances yield one lease) now runs against the holon store over the real Mongo provider.
 - Built: UsageProtocol.Tests and the WEB6 WebAPI host compile. NOT run here: that test needs a disposable MongoDB (`SUBSCRIPTION_TEST_MONGODB_URI`), which runs in CI, not on this PC.
 - Open: schedules already stored in the old Mongo collections are not copied across. The feature is recent; if production holds any, a one-off copy script in `Scripts/` is needed before the first deploy (decision for David/Tech Lead). `ClaimDueAsync` loads all active schedules to pick the due ones (no range query in the Data API); fine for the 50-per-avatar cap, to be indexed in Core later.
+
+## 2026-12-22 - schedule copy tool (Atlas (Claude))
+
+- Added `LegacyScheduleCopy` (WEB6 host) and `Scripts/Migrations/copy_web6_schedules.sh`: copies schedule definitions from the old Mongo collection `web6_agent_schedules` into holons, ids kept, already-copied schedules skipped, old collection only read, dry run unless `--apply`. Run history (`web6_agent_schedule_runs`) is not copied. The host builds. The copy itself has not been run or tested against a real store (needs the old database and a booted OASIS; CI or David's yes). Entry added to ACTIONS-FOR-DAVID (WEB6-SCHEDULE-COPY-2026-12-22).
+
