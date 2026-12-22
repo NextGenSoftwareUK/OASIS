@@ -14,12 +14,12 @@ Branch `fix/starnet-packages-and-star-api` (parent, ONODE Core and STAR ODK subm
 | 6 | ServerFiles.CanUse | Done: per-request scope; only folders that request made |
 | 7 | Names and versions used in file paths | Done: renames and dependency installs use the safe folder name |
 | 8 | EditAsync | Already in the base commit (tests exist in STARNETManagerOwnershipTests) |
-| 9 | Anonymous list and search filter in the store, paging | NOT DONE (see below) |
+| 9 | Anonymous list and search filter in the store, paging | Store filter done (key `StarnetPublished`, backfill script); paging NOT done (see 2026-12-22 entry) |
 | 10 | Anonymous metadata reads without server folders | Done: result filter clears SourcePath and PublishedPath for non-authors |
 | 11 | Anonymous GraphQL cosmic queries | Done: signed-in callers read as themselves; anonymous reads stay allowed, as REST allows them. No automated test |
 | 12 | GraphQL update mutations and createGeoHotSpot | Done: load, then change only name and description; same validator as REST |
 | 13 | GraphQL stub mutations | Done: they return a NOT_IMPLEMENTED error |
-| 14 | GeoHotSpot trigger state, reward ids, CollectGeoNFT | NOT DONE (see below) |
+| 14 | GeoHotSpot trigger state, reward ids, CollectGeoNFT | Trigger state moved to a reserved record per hotspot; CollectGeoNFT radius and once-per-avatar NOT done (see 2026-12-22 entry) |
 | 15 | Ignite and extinguish | REST now Wizard-only; gRPC already Wizard-only with no default credentials |
 | 16 | Public rank and league | Intended, no change |
 | 17 | Light server guard, WebUI hub | Light guard done; hub needs sign-in |
@@ -41,3 +41,17 @@ Branch `fix/starnet-packages-and-star-api` (parent, ONODE Core and STAR ODK subm
 
 - Item 18 (STAR ODK `de693ff`, holon lists read as the caller): no test covered it. Added `StarHolonListsReadAsCallerTests` (STAR WebAPI unit tests): it reads every `HolonManager.Instance` list call (by type, parent or metadata) in the STAR controllers and gRPC services and fails when one leaves out `avatarId:` or `includePublic: true`. Run against the sources before `de693ff` it finds all three Holons controller calls without the avatar (red); on the branch 2/2 pass.
 - Item 9 (store-level filter and paging for anonymous STARNET list and search) and item 14 (GeoHotSpot trigger state, reward GeoNFT ids, `CollectGeoNFTAsync`) are not done: item 9 needs a paging method on the storage provider interface (every provider), a published metadata key and a backfill of existing records; item 14 needs a claim-holon design (one expiring claim per avatar and hot spot, written atomically) and a migration of stored trigger state. Each changes shared Core and provider contracts, so they are separate pieces of work, not part of this branch.
+
+## 2026-12-22 - items 9 and 14 (Atlas (Claude))
+
+Item 9 (anonymous STARNET list and search):
+- Every save of a STARNET record's DNA now writes the metadata key `StarnetPublished` ("1" when `PublishedOnSTARNET`, else "0"): in `STARNETHolon.STARNETDNA` (Core) and `STARNETManagerBase.StampPublished` (the update paths). The anonymous `LoadAllAsync`/`LoadAll` ask the store for records with that key (`LoadHolonsByMetaData`) instead of loading every record; the in-memory visibility filter still runs after, so it stays the rule of record.
+- Backfill for records saved before: `Scripts/Migrations/backfill_starnet_published.py` (dry run by default, `--apply` writes, idempotent, ids kept, through the Data API). NOT run anywhere; ACTIONS-FOR-DAVID entry STARNET-PUBLISHED-BACKFILL-2026-12-22. Until it runs, old published records are missing from the anonymous list.
+- Anonymous `Search` still searches then filters (the search path takes a free-text term the metadata query cannot express); paging is NOT done: the provider interface has no paging for these loads, so only the amount loaded shrinks (published records only), not the page size. Open.
+- Tests: `STARNETPublishedKeyTests` (3 cases); ONODE Core unit tests with the STARNET filter 184/184 passed. The new store query itself needs a real store (CI).
+
+Item 14 (GeoHotSpot trigger state):
+- The counters and receipts (`GlobalCount`, per-avatar counts, accepted and pending operations) moved from the hotspot's own metadata (owner-writable) into one reserved system record per hotspot (entity `geoHotSpotTriggerState`, id fixed by the hotspot id, reserved in Core `SystemHolonWrites`). The reservation is one revision-checked write (`UpdateSystemRecordAsync`): eligibility is checked on the stored counters and the pending receipt written in the same step, so two callers or two API instances can no longer both take the last spot; the in-process lock stays as a cheap guard. `GetEligibility` now takes the stored state; the STAR `GET geohotspots/eligible` loads it per hotspot.
+- Counters stored in the old place are not copied (they were owner-editable, so not trusted): limited-quantity hotspots can be triggered up to their limit again once. Recorded for David as GEOHOTSPOT-STATE-2026-12-22 with the reset as the default.
+- Tests: `GeoHotSpotTriggerStateTests` (3 cases), STAR `GeoHotSpotsControllerTests` updated; ONODE Core 188/188 passed with the GeoHotSpot and STARNET filters. The revision-checked write itself needs a real store (CI).
+- NOT done: the radius check and once-per-avatar rule on the direct collect route (`CollectGeoNFTAsync`, which keeps its history in the avatar's own metadata). The collect request carries no location, so a radius check needs a new request field on every API surface (REST, gRPC, GraphQL, SDKs, MCP, Postman, docs) and a decision on where the location comes from. Open, needs the Tech Lead's decision.
