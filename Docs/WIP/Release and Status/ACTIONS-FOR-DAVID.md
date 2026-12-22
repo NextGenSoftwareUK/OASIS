@@ -3057,3 +3057,24 @@ Do these in order on the WEB4 service in Railway, dev first and then production:
 4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
 
 Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
+
+## WEB6-VAULT-KEY-2026-12-21 - Set the WEB6 vault key before the next WEB6 deploy (B24 fix builder (Claude))
+
+Status: waiting on David, 21 December 2026. Never put the key itself in chat, files or a commit.
+
+WEB6 (branch `fix/web6-agents-and-endpoints`) now seals the provider API keys avatars store and the orchestrator adapter
+tokens with a 32-byte key, and it refuses to start without one. The previous scheme used a key built into the code.
+
+1. On your own machine make the key: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`.
+   Make a different key for each environment and keep each in your password manager: losing it makes the stored keys
+   unreadable.
+2. In Railway, for each WEB6 service (dev first, then live), set `OASIS.Web6.VaultKey` inside `OASIS_DNA_JSON` to that
+   environment's key. The environment variable `WEB6_VAULT_KEY` works too; the DNA value wins when both are set.
+3. If `WEB6_VAULT_KEY` is already set on a service to anything that is not the base64 of 32 bytes, replace it, or WEB6
+   will not start.
+4. Deploy. Provider keys saved under the old scheme cannot be read any more; avatars save them again (nothing reads them
+   for completions yet). Orchestrator tokens stored in clear are sealed the first time each adapter is used.
+
+Two variables are no longer read by WEB6 and can be removed when convenient: `WEB6_WEBHOOK_SECRET` (each receiver now
+sends its own `callbackSecret` with the job) and `ENABLE_GENERIC_EXCEPTION_HANDLING` (callers now always get a fixed
+message with an error id; the detail goes to the log).

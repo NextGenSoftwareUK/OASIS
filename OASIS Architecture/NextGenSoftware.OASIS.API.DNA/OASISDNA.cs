@@ -283,6 +283,14 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         public bool EnableHolonicBraid { get; set; } = false;
 
+        /// <summary>
+        /// Key that seals the secrets WEB6 keeps in holon metadata (avatar provider keys, orchestrator adapter tokens)
+        /// with AES-256-GCM: the base64 of 32 random bytes. Required: WEB6 refuses to start without it. When empty, the
+        /// WEB6_VAULT_KEY environment variable is used. A secret: set it only in the deployed DNA (Railway
+        /// OASIS_DNA_JSON) or a local untracked DNA, never in a committed file.
+        /// </summary>
+        public string VaultKey { get; set; } = "";
+
         public OpenServSettings OpenServ { get; set; } = new OpenServSettings();
         public FAHRNSettings FAHRN { get; set; } = new FAHRNSettings();
         public HolonicBraidSettings HolonicBraid { get; set; } = new HolonicBraidSettings();
