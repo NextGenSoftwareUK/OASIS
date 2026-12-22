@@ -25,14 +25,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     [ApiController]
     public class ExternalAuthController : OASISControllerBase
     {
-        public static readonly ExternalAuthStore Store = new ExternalAuthStore();
+        public static ExternalAuthStore Store = new ExternalAuthStore();
         public static ExternalProviderClient Client = new ExternalProviderClient();
         private readonly ILogger<ExternalAuthController> _logger;
         public ExternalAuthController(ILogger<ExternalAuthController> logger) { _logger = logger; }
 
         private static ExternalProvidersSettings Config => OASISDNAManager.OASISDNA?.OASIS?.Security?.ExternalProviders ?? new ExternalProvidersSettings();
         private IExternalAvatarStore Avatars => new ExternalAvatarStore(Program.AvatarManager);
-        private string PublicBase => (string.IsNullOrWhiteSpace(Config.PublicBaseUrl) ? $"{Request.Scheme}://{Request.Host}" : Config.PublicBaseUrl).TrimEnd('/');
+        /// <summary>Always the configured public URL: the Host header is attacker-influenced and must never decide the redirect_uri.</summary>
+        private string PublicBase => (Config.PublicBaseUrl ?? "").TrimEnd('/');
+        public const string BindingCookie = "oasis_ext_bind";
+        public static readonly TimeSpan RecentSignIn = TimeSpan.FromMinutes(10);
+
+        private void SetBindingCookie(string value)
+        {
+            var host = Request.Host.Host;
+            var loopback = host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || (System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip));
+            var secure = !loopback;   // loopback is only the local test host
+            // SameSite=None so Apple's cross-site form POST carries it; HttpOnly so no script can read it.
+            Response.Cookies.Append(BindingCookie, value, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = secure ? SameSiteMode.None : SameSiteMode.Lax, Path = "/", MaxAge = ExternalAuthStore.FlowLifetime });
+        }
+        private bool BindingMatches(string expectedHash)
+            => Request.Cookies.TryGetValue(BindingCookie, out var v) && ExternalAuthStore.HashMatches(expectedHash, v);
         private string CallbackUrl(string provider) => $"{PublicBase}/api/avatar/external/{provider}/callback";
 
         public class StartRequest { public string ReturnUrl { get; set; } public bool Link { get; set; } }
@@ -69,8 +83,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (Avatar == null) return Unauthorized(new { error = "sign_in_required_to_link" });
                 link = Avatar.Id;
             }
+            if (def.Name == "apple")
+            {
+                try { AppleClientSecret.ValidateKey(s); }
+                catch (Exception ex) { _logger.LogError(ex, "Apple sign-in is disabled: the configured key is unusable"); return StatusCode(503, new { error = "provider_misconfigured" }); }
+            }
             var (verifier, challenge) = ExternalProviderClient.NewPkce();
-            var flow = Store.StartFlow(def.Name, request.ReturnUrl, link, def.UsesPkce ? verifier : null);
+            if (string.IsNullOrWhiteSpace(PublicBase)) return StatusCode(503, new { error = "public_base_url_not_configured" });
+            var binding = ExternalAuthStore.NewBinding();
+            var flow = Store.StartFlow(def.Name, request.ReturnUrl, link, def.UsesPkce ? verifier : null, ExternalAuthStore.Sha256Hex(binding));
+            if (flow == null) return StatusCode(429, new { error = "too_many_sign_ins_in_progress" });
+            SetBindingCookie(binding);
             return Ok(new StartResponse { AuthorizeUrl = Client.BuildAuthorizeUrl(def, s, CallbackUrl(def.Name), flow, def.UsesPkce ? challenge : null) });
         }
 
@@ -86,36 +109,74 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var flow = Store.TakeFlow(state);
             if (flow == null || !string.Equals(flow.Provider, provider, StringComparison.OrdinalIgnoreCase))
                 return BadRequest(new { error = "invalid_or_expired_state" });          // no redirect: the return URL is not trusted without a valid flow
-            ExternalOutcome outcome;
+            if (!BindingMatches(flow.ChallengeHash))
+                return BadRequest(new { error = "wrong_browser" });                    // the callback came from a browser that did not start this flow (login CSRF); nothing is issued
+            ExternalAuthTicket ticket;
             try
             {
-                if (!string.IsNullOrEmpty(providerError) || string.IsNullOrEmpty(code)) outcome = ExternalOutcome.Fail("EXTERNAL_DENIED", "The sign-in was cancelled or refused at the provider.");
+                if (!string.IsNullOrEmpty(providerError) || string.IsNullOrEmpty(code))
+                    ticket = Store.IssueFailure(ExternalOutcome.Fail("EXTERNAL_DENIED", "The sign-in was cancelled or refused at the provider."), flow);
                 else
                 {
                     var def = ExternalProviderCatalog.All[flow.Provider];
                     var identity = await Client.ExchangeAsync(def, ExternalProviderCatalog.SettingsFor(Config, def.Name), code, CallbackUrl(def.Name), flow);
-                    outcome = await ExternalSignInPolicy.ResolveAsync(identity, flow.LinkAvatarId, ipAddress(), Avatars);
+                    ticket = Store.IssueTicket(identity, flow);   // proof only: nothing is signed in or linked until the ticket is redeemed by this browser
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "External sign-in with {Provider} failed", flow.Provider);
-                outcome = ExternalOutcome.Fail("EXTERNAL_FAILED", "The sign-in with the provider could not be completed.");
+                ticket = Store.IssueFailure(ExternalOutcome.Fail("EXTERNAL_FAILED", "The sign-in with the provider could not be completed."), flow);
             }
-            var ticket = Store.IssueTicket(outcome);
-            var sep = flow.ReturnUrl.Contains('?') ? "&" : "?";
-            return Redirect($"{flow.ReturnUrl}{sep}external_ticket={ticket.Id}&provider={Uri.EscapeDataString(flow.Provider)}");
+            // The ticket rides in the fragment: it is never sent to a server, logged, or leaked through Referer.
+            var returnUrl = flow.ReturnUrl; var hash = returnUrl.IndexOf('#'); if (hash >= 0) returnUrl = returnUrl.Substring(0, hash);
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            Response.Headers["Cache-Control"] = "no-store";
+            return Redirect($"{returnUrl}#external_ticket={ticket.Id}&provider={Uri.EscapeDataString(flow.Provider)}");
         }
 
         /// <summary>Exchanges the one-time ticket for the result (the avatar session when signed in). Single use, two minutes.</summary>
         [HttpPost("redeem")]
-        public IActionResult Redeem([FromBody] TicketRequest request)
+        public async Task<IActionResult> Redeem([FromBody] TicketRequest request)
         {
             var t = Store.TakeTicket(request?.Ticket);
             if (t == null) return BadRequest(new { error = "invalid_or_expired_ticket" });
-            var o = t.Outcome;
+            if (!BindingMatches(t.ChallengeHash)) return BadRequest(new { error = "wrong_browser" });   // a stolen or forwarded ticket is useless elsewhere
+            Response.Cookies.Delete(BindingCookie, new CookieOptions { Path = "/", SameSite = SameSiteMode.None, Secure = !(Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) });
+            Response.Headers["Cache-Control"] = "no-store";
+
+            ExternalOutcome o;
+            if (t.Failure != null) o = t.Failure;
+            else
+            {
+                if (t.LinkAvatarId != Guid.Empty)
+                {
+                    // Linking is the account-takeover step: only the avatar that asked, and only on a fresh sign-in.
+                    if (Avatar == null || Avatar.Id != t.LinkAvatarId) return Unauthorized(new { error = "sign_in_required_to_link" });
+                    if (!SignedInRecently()) return StatusCode(403, new { error = "recent_sign_in_required", message = "Sign in again, then link the account." });
+                }
+                try { o = await ExternalSignInPolicy.ResolveAsync(t.Identity, t.LinkAvatarId, ipAddress(), Avatars); }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "External sign-in resolution failed");
+                    o = ExternalOutcome.Fail("EXTERNAL_FAILED", "The sign-in with the provider could not be completed.");
+                }
+            }
             if (o.Avatar?.RefreshToken != null) setTokenCookie(o.Avatar.RefreshToken);
             return Ok(new ExternalResultResponse { Status = o.Status, Message = o.Message, ErrorCode = o.ErrorCode, Provider = o.Identity?.Provider, Email = o.Identity?.Email, Avatar = o.Avatar });
+        }
+
+        private bool SignedInRecently()
+        {
+            var header = Request.Headers.Authorization.ToString();
+            if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return false;
+            try
+            {
+                var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(header.Substring(7).Trim());   // already validated by the auth middleware
+                var issued = jwt.Payload.IssuedAt;
+                return issued != DateTime.MinValue && DateTime.UtcNow - issued <= RecentSignIn;
+            }
+            catch (Exception) { return false; }
         }
 
         /// <summary>Removes a linked provider from the signed-in avatar (refused when it is the only way to sign in).</summary>

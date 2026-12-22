@@ -83,8 +83,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         [Fact] public void Ticket_is_single_use_and_expires()
         {
             var now = DateTime.UtcNow; var s = new ExternalAuthStore(() => now);
-            var t = s.IssueTicket(ExternalOutcome.Fail("x", "y")); s.TakeTicket(t.Id).Should().NotBeNull(); s.TakeTicket(t.Id).Should().BeNull();
-            var t2 = s.IssueTicket(ExternalOutcome.Fail("x", "y")); now = now.Add(ExternalAuthStore.TicketLifetime).AddSeconds(1); s.TakeTicket(t2.Id).Should().BeNull();
+            var fl = new ExternalAuthFlow(); var t = s.IssueFailure(ExternalOutcome.Fail("x", "y"), fl); s.TakeTicket(t.Id).Should().NotBeNull(); s.TakeTicket(t.Id).Should().BeNull();
+            var t2 = s.IssueFailure(ExternalOutcome.Fail("x", "y"), fl); now = now.Add(ExternalAuthStore.TicketLifetime).AddSeconds(1); s.TakeTicket(t2.Id).Should().BeNull();
+        }
+        [Fact] public void Binding_hash_matches_only_the_browser_that_holds_the_value()
+        {
+            var b = ExternalAuthStore.NewBinding(); var h = ExternalAuthStore.Sha256Hex(b);
+            ExternalAuthStore.HashMatches(h, b).Should().BeTrue();
+            ExternalAuthStore.HashMatches(h, ExternalAuthStore.NewBinding()).Should().BeFalse();   // another browser's cookie
+            ExternalAuthStore.HashMatches(h, null).Should().BeFalse();                                // no cookie
+            ExternalAuthStore.HashMatches(null, b).Should().BeFalse();
+        }
+        [Fact] public void The_binding_hash_travels_from_flow_to_ticket()
+        {
+            var s = new ExternalAuthStore(); var h = ExternalAuthStore.Sha256Hex("b");
+            var f = s.StartFlow("google", "https://x/", Guid.NewGuid(), null, h);
+            var t = s.IssueTicket(new ExternalIdentity { Provider = "google", Subject = "s" }, f);
+            t.ChallengeHash.Should().Be(h); t.LinkAvatarId.Should().Be(f.LinkAvatarId); t.Identity.Subject.Should().Be("s");
+        }
+        [Fact] public void Open_flows_are_capped()
+        {
+            var s = new ExternalAuthStore();
+            for (var i = 0; i < ExternalAuthStore.MaxOpenFlows; i++) s.StartFlow("google", "https://x/", Guid.Empty, null, "h").Should().NotBeNull();
+            s.StartFlow("google", "https://x/", Guid.Empty, null, "h").Should().BeNull();
         }
         [Fact] public void Unknown_or_empty_values_return_null() { var s = new ExternalAuthStore(); s.TakeFlow(null).Should().BeNull(); s.TakeFlow("nope").Should().BeNull(); s.TakeTicket("").Should().BeNull(); }
         [Fact] public void Tokens_are_unpredictable() => ExternalAuthStore.RandomToken().Should().NotBe(ExternalAuthStore.RandomToken()).And.HaveLength(64);
@@ -94,11 +115,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
     {
         private sealed class FakeStore : IExternalAvatarStore
         {
-            public IAvatar ByLink, ByEmail; public bool LinkOk = true; public string LinkCode; public int Registered, Linked, SignedIn; public bool LookupFails;
+            public IAvatar ByLink; public bool EmailTaken, EmailUnknown; public bool LastPasswordUnset; public bool LinkOk = true; public string LinkCode; public int Registered, Linked, SignedIn; public bool LookupFails;
             public Task<(bool, IAvatar, string)> FindByExternalAccountAsync(string p, string s) => Task.FromResult((!LookupFails, ByLink, LookupFails ? "boom" : (string)null));
-            public Task<(bool, IAvatar, string)> FindByEmailAsync(string e) => Task.FromResult((true, ByEmail, (string)null));
+            public Task<(bool, bool, string)> EmailInUseAsync(string e) => Task.FromResult((!EmailUnknown, EmailTaken, EmailUnknown ? "down" : (string)null));
             public Task<(bool, IAvatar, string)> RegisterAsync(ExternalIdentity i) { Registered++; return Task.FromResult((true, Av(Guid.NewGuid(), true), (string)null)); }
-            public Task<(bool, IAvatar, string, string)> LinkAsync(Guid id, ExternalIdentity i) { Linked++; return Task.FromResult((LinkOk, LinkOk ? Av(id, true) : null, LinkCode, LinkOk ? null : "no")); }
+            public Task<(bool, IAvatar, string, string)> LinkAsync(Guid id, ExternalIdentity i, bool passwordUnset = false) { Linked++; LastPasswordUnset = passwordUnset; return Task.FromResult((LinkOk, LinkOk ? Av(id, true) : null, LinkCode, LinkOk ? null : "no")); }
             public Task<(bool, IAvatar, string)> SignInAsync(IAvatar a, string ip) { SignedIn++; return Task.FromResult((true, a, (string)null)); }
         }
         private static IAvatar Av(Guid id, bool verified) { var m = new Mock<IAvatar>(); m.SetupGet(a => a.Id).Returns(id); m.SetupGet(a => a.IsVerified).Returns(verified); return m.Object; }
@@ -109,11 +130,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         [Fact] public async Task Linked_but_unverified_avatar_cannot_sign_in()
         { var st = new FakeStore { ByLink = Av(Guid.NewGuid(), false) }; var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.Error); o.ErrorCode.Should().Be("EXTERNAL_AVATAR_UNVERIFIED"); st.SignedIn.Should().Be(0); }
         [Fact] public async Task Same_email_never_merges_silently()
-        { var st = new FakeStore { ByEmail = Av(Guid.NewGuid(), true) }; var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.LinkRequired); st.Linked.Should().Be(0); st.SignedIn.Should().Be(0); st.Registered.Should().Be(0); }
+        { var st = new FakeStore { EmailTaken = true }; var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.LinkRequired); st.Linked.Should().Be(0); st.SignedIn.Should().Be(0); st.Registered.Should().Be(0); }
         [Fact] public async Task New_verified_email_signs_up_and_signs_in()
         { var st = new FakeStore(); var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.SignedUp); o.Avatar.Should().NotBeNull(); st.Registered.Should().Be(1); st.Linked.Should().Be(1); st.SignedIn.Should().Be(1); }
-        [Fact] public async Task New_unverified_email_signs_up_without_a_session()
-        { var st = new FakeStore(); var o = await ExternalSignInPolicy.ResolveAsync(Id(verified: false), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.SignedUp); o.Avatar.Should().BeNull(); st.SignedIn.Should().Be(0); }
+        [Fact] public async Task New_unverified_email_never_creates_an_avatar()
+        { var st = new FakeStore(); var o = await ExternalSignInPolicy.ResolveAsync(Id(verified: false), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.Error); o.ErrorCode.Should().Be("EXTERNAL_EMAIL_UNVERIFIED"); st.Registered.Should().Be(0); st.Linked.Should().Be(0); }
+        [Fact] public async Task Email_lookup_outage_fails_closed_instead_of_registering()
+        { var st = new FakeStore { EmailUnknown = true }; var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.Error); o.ErrorCode.Should().Be("EXTERNAL_LOOKUP_FAILED"); st.Registered.Should().Be(0); }
+        [Fact] public async Task A_new_external_avatar_is_marked_as_having_no_password_of_its_own()
+        { var st = new FakeStore(); await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); st.LastPasswordUnset.Should().BeTrue(); }
         [Fact] public async Task No_email_cannot_sign_up()
         { var st = new FakeStore(); var o = await ExternalSignInPolicy.ResolveAsync(Id(email: null), Guid.Empty, "ip", st); o.ErrorCode.Should().Be("EXTERNAL_NO_EMAIL"); st.Registered.Should().Be(0); }
         [Fact] public async Task Signed_in_avatar_links()

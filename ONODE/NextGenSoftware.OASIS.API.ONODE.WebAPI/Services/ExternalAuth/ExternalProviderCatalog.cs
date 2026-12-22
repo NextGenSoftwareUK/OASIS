@@ -59,15 +59,36 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
     /// <summary>Apple wants the client secret as a short-lived ES256 JWT signed with the team's .p8 key.</summary>
     public static class AppleClientSecret
     {
+        private static readonly object Gate = new();
+        private static (string key, string secret, DateTime madeUtc) _cached;
+        public static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(1);
+
+        /// <summary>Signed on demand and reused for a minute (the secret itself is valid for five).</summary>
         public static string Create(ExternalProviderSettings s)
+        {
+            var fingerprint = string.Join("|", s.TeamId, s.KeyId, s.ClientId, s.PrivateKey);
+            lock (Gate)
+            {
+                if (_cached.secret != null && _cached.key == fingerprint && DateTime.UtcNow - _cached.madeUtc < CacheFor) return _cached.secret;
+                var made = Sign(s);
+                _cached = (fingerprint, made, DateTime.UtcNow);
+                return made;
+            }
+        }
+
+        /// <summary>Throws when the key is not a P-256 EC private key (used to disable Apple at startup with a clear error).</summary>
+        public static void ValidateKey(ExternalProviderSettings s) { var secret = Sign(s); if (string.IsNullOrEmpty(secret)) throw new InvalidOperationException("Apple client secret could not be signed."); }
+
+        private static string Sign(ExternalProviderSettings s)
         {
             using var ecdsa = System.Security.Cryptography.ECDsa.Create();
             var pem = (s.PrivateKey ?? "").Replace("-----BEGIN PRIVATE KEY-----", "").Replace("-----END PRIVATE KEY-----", "").Replace("\\n", "").Replace("\n", "").Replace("\r", "").Trim();
             ecdsa.ImportPkcs8PrivateKey(Convert.FromBase64String(pem), out _);
+            if (ecdsa.KeySize != 256) throw new InvalidOperationException("The Apple key must be a P-256 key.");
             var key = new Microsoft.IdentityModel.Tokens.ECDsaSecurityKey(ecdsa) { KeyId = s.KeyId };
             var now = DateTime.UtcNow;
             var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(issuer: s.TeamId, audience: "https://appleid.apple.com",
-                claims: new[] { new System.Security.Claims.Claim("sub", s.ClientId) }, notBefore: now, expires: now.AddMinutes(5),
+                claims: new[] { new System.Security.Claims.Claim("sub", s.ClientId), new System.Security.Claims.Claim("iat", Microsoft.IdentityModel.Tokens.EpochTime.GetIntDate(now).ToString(), System.Security.Claims.ClaimValueTypes.Integer64) }, notBefore: now, expires: now.AddMinutes(5),
                 signingCredentials: new Microsoft.IdentityModel.Tokens.SigningCredentials(key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.EcdsaSha256));
             return new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(token);
         }

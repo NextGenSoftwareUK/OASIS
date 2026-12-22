@@ -8,9 +8,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
     public interface IExternalAvatarStore
     {
         Task<(bool ok, IAvatar avatar, string error)> FindByExternalAccountAsync(string provider, string subject);
-        Task<(bool ok, IAvatar avatar, string error)> FindByEmailAsync(string email);
+        /// <summary>exists = an avatar uses this email. ok=false when the answer is unknown (outage): never read as "free".</summary>
+        Task<(bool ok, bool exists, string error)> EmailInUseAsync(string email);
         Task<(bool ok, IAvatar avatar, string error)> RegisterAsync(ExternalIdentity identity);
-        Task<(bool ok, IAvatar avatar, string errorCode, string error)> LinkAsync(Guid avatarId, ExternalIdentity identity);
+        Task<(bool ok, IAvatar avatar, string errorCode, string error)> LinkAsync(Guid avatarId, ExternalIdentity identity, bool passwordUnset = false);
         Task<(bool ok, IAvatar avatar, string error)> SignInAsync(IAvatar avatar, string ipAddress);
     }
 
@@ -48,18 +49,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
             // 3. Not linked. An avatar already uses this email: the owner must sign in and confirm. Nothing is merged.
             if (string.IsNullOrWhiteSpace(id.Email))
                 return ExternalOutcome.Fail("EXTERNAL_NO_EMAIL", $"{id.Provider} did not share an email address, so a new avatar cannot be created. Sign in to your avatar and link {id.Provider} from your profile instead.");
-            var byEmail = await store.FindByEmailAsync(id.Email);
+            var byEmail = await store.EmailInUseAsync(id.Email);
             if (!byEmail.ok) return ExternalOutcome.Fail("EXTERNAL_LOOKUP_FAILED", byEmail.error);
-            if (byEmail.avatar != null)
+            if (byEmail.exists)
                 return new ExternalOutcome { Status = ExternalStatus.LinkRequired, Identity = id, Message = "An avatar with this email already exists. Sign in to it and confirm the link; nothing was changed." };
 
-            // 4. New avatar. Verified when the provider vouched for the email; otherwise the normal verification email is sent and sign-in waits for it.
+            // 4. New avatar, only from an email the provider vouches for. An unverified address could belong to someone else:
+            //    creating the avatar would squat on it or let this account take over when the real owner clicks verify.
+            if (!id.EmailVerified)
+                return ExternalOutcome.Fail("EXTERNAL_EMAIL_UNVERIFIED", $"{id.Provider} did not confirm your email address. Sign up with your email first, then link {id.Provider} from your profile.");
             var reg = await store.RegisterAsync(id);
             if (!reg.ok) return ExternalOutcome.Fail("EXTERNAL_REGISTER_FAILED", reg.error);
-            var link = await store.LinkAsync(reg.avatar.Id, id);
+            var link = await store.LinkAsync(reg.avatar.Id, id, passwordUnset: true);
             if (!link.ok) return ExternalOutcome.Fail(link.errorCode ?? "EXTERNAL_LINK_FAILED", link.error);
-            if (!id.EmailVerified)
-                return new ExternalOutcome { Status = ExternalStatus.SignedUp, Identity = id, Message = "Avatar created. Check your email to verify it, then sign in." };
             var session = await store.SignInAsync(link.avatar, ip);
             return session.ok ? new ExternalOutcome { Status = ExternalStatus.SignedUp, Avatar = session.avatar, Identity = id } : ExternalOutcome.Fail("EXTERNAL_SIGNIN_FAILED", session.error);
         }

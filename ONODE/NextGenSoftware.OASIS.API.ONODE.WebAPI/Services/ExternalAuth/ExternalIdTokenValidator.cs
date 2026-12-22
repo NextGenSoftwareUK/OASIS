@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
     /// </summary>
     public sealed class ExternalIdTokenValidator
     {
-        private sealed class KeyCache { public JsonWebKeySet Set; public DateTime FetchedUtc; }
+        private sealed class KeyCache { public JsonWebKeySet Set; public DateTime AttemptedUtc; public readonly SemaphoreSlim Gate = new(1, 1); }
         private readonly ConcurrentDictionary<string, KeyCache> _caches = new();
         private readonly Func<string, Task<string>> _fetch;
         private readonly Func<DateTime> _now;
@@ -74,14 +74,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
         private async Task<SecurityKey> FindKeyAsync(string jwksUrl, string kid)
         {
             var cache = _caches.GetOrAdd(jwksUrl, _ => new KeyCache());
-            SecurityKey Find() => cache.Set?.Keys.FirstOrDefault(k => k.Kid == kid && k.Kty == "RSA" && string.IsNullOrEmpty(k.D));
-            var found = Find();
-            var age = _now() - cache.FetchedUtc;
-            if (found != null && age < MaxAge) return found;
-            if (age < MinRefresh && cache.Set != null) throw new SecurityTokenException("Unknown signing key.");
-            var json = await _fetch(jwksUrl).ConfigureAwait(false);
-            cache.Set = new JsonWebKeySet(json); cache.FetchedUtc = _now();
-            return Find() ?? throw new SecurityTokenException("Unknown signing key.");
+            // One fetch at a time per URL; the key set and its time are swapped in together, and a failed attempt also counts as a fetch.
+            await cache.Gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                SecurityKey Find() => cache.Set?.Keys.FirstOrDefault(k => k.Kid == kid && k.Kty == "RSA" && string.IsNullOrEmpty(k.D));
+                var found = Find();
+                var age = _now() - cache.AttemptedUtc;
+                if (found != null && age < MaxAge) return found;
+                if (age < MinRefresh && cache.AttemptedUtc != DateTime.MinValue) throw new SecurityTokenException("Unknown signing key.");
+                cache.AttemptedUtc = _now();
+                var json = await _fetch(jwksUrl).ConfigureAwait(false);
+                cache.Set = new JsonWebKeySet(json);
+                return Find() ?? throw new SecurityTokenException("Unknown signing key.");
+            }
+            finally { cache.Gate.Release(); }
         }
     }
 }
