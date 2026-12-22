@@ -52,6 +52,15 @@ class OwnedStarnetNativeGuardTests(unittest.TestCase):
             self.assertNotIn('private', str(failure))
             self.assertEqual(1 if oom else 2, docker.call_count)
 
+    def test_validator_exit_code_is_classified_without_provider_output(self):
+        for code, label in [(101, 'exit-101'), (0, 'exit-0'), (256, 'exited'), ('private', 'exited')]:
+            docker = Mock(side_effect=[
+                SimpleNamespace(stdout=json.dumps(dict(Running=False, ExitCode=code))),
+                SimpleNamespace(stderr='private', stdout='private')])
+            failure = validator_failure(docker, 'owned', 'rpc')
+            self.assertEqual('validator-' + label, failure.reason)
+            self.assertNotIn('private', str(failure))
+
     def test_startup_categories_do_not_expose_provider_output(self):
         for output, category in [('STARNET_TRON_STAGE=nft-authority', 'tron-nft-authority'),
                                  ('STARNET_ARWEAVE_STAGE=bridge', 'arweave-bridge'),

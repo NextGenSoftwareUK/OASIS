@@ -68,12 +68,14 @@ def validator_failure(docker, name, stage):
     if failure.reason != 'startup':
         return failure
     if not state.get('Running'):
-        stage = 'exited'
+        # Only report an actual process status, never arbitrary state text.
+        code = state.get('ExitCode')
+        stage = f'exit-{code}' if type(code) is int and 0 <= code <= 255 else 'exited'
     return NativeStartupError('starnet_validator_stage=' + stage)
 
 
 def _startup_reason(message):
-    stage = re.fullmatch(r'starnet_validator_stage=(exited|rpc|finality|genesis|confirmed-block|stalled)', message)
+    stage = re.fullmatch(r'starnet_validator_stage=(exited|exit-[0-9]{1,3}|rpc|finality|genesis|confirmed-block|stalled)', message)
     if stage:
         return 'validator-' + stage.group(1)
     arweave = re.search(r'starnet_arweave_stage=(environment|dependencies|listener|network|wallet|funding|bridge|handoff)\s*$', message)
