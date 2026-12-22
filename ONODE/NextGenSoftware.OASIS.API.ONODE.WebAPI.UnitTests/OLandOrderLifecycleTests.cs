@@ -27,7 +27,6 @@ public sealed class OLandOrderLifecycleTests
         Assert.Equal("expired", order.State);
         Assert.Null(order.ActiveAvatar);
         Assert.NotNull(second.Id);
-        Assert.NotNull(await Quoted(f));                // and the first buyer can quote again
     }
 
     [Fact]

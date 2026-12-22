@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Interfaces.NFT;
 using FluentAssertions;
 using Moq;
 using Newtonsoft.Json;
@@ -215,22 +216,47 @@ public sealed class NFTAndOLandOwnershipTests
     }
 
     [Fact]
-    public async Task AnOLandPurchaseIsStoredUnderTheIdItReturns()
+    public void NoOverloadStoresABodySuppliedPurchaseRecord()
+    {
+        typeof(OLandManager).GetMethods().Where(m => m.Name == "PurchaseOlandAsync")
+            .SelectMany(m => m.GetParameters()).Select(p => p.ParameterType)
+            .Should().NotContain(typeof(IOLandPurchase));
+    }
+
+    [Fact]
+    public async Task APriceThatWouldOverflowIsRefusedInsteadOfWrapping()
     {
         using var world = new World();
-        var purchase = new OLandPurchase
-        {
-            AvatarId = Owner, AvatarUsername = "owner", OlandIds = new List<Guid> { Guid.NewGuid() }, Tiles = "1,2",
-            WalletAddress = "wallet", TransactionHash = "tx", PurchaseDate = DateTime.UtcNow, IsSucceedPurchase = true
-        };
 
-        var result = await world.OLands(Owner).PurchaseOlandAsync(purchase);
+        var result = await world.OLands(Owner).GetOlandPriceAsync(252645136);
+
+        result.IsError.Should().BeTrue();
+        result.Result.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task OneMalformedOLandHolonDoesNotFailTheList()
+    {
+        using var world = new World();
+        var good = world.SeedOLand(Owner, valid: true);
+        world.SeedOLand(Owner, valid: false);
+
+        var result = await world.OLands(Owner).LoadAllOlandsAsync();
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().NotBe(Guid.Empty);
-        var stored = world.All().Should().ContainSingle().Subject;
-        stored.Id.Should().Be(result.Result);
-        stored.MetaData["olandPurchaseId"].ToString().Should().Be(result.Result.ToString());
+        result.Result.Should().ContainSingle().Which.Id.Should().Be(good.Id);
+        result.IsWarning.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AHolonThatIsNotAnOLandIsNotLoadedAsOne()
+    {
+        using var world = new World();
+        var nft = world.Seed(Owner, HolonType.Web4NFT);
+
+        var result = await world.OLands(Owner).LoadOlandAsync(nft.Id);
+
+        result.IsError.Should().BeTrue();
     }
 
     private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id) => type switch
@@ -299,6 +325,9 @@ public sealed class NFTAndOLandOwnershipTests
             _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .ReturnsAsync(() => NoChildren());
 
+            _provider.Setup(x => x.LoadAllHolonsAsync(It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+                .ReturnsAsync((HolonType t, bool a, bool r, int d, int c, bool o, bool f, int v) => new OASISResult<IEnumerable<IHolon>>(All().Where(h => h.HolonType == t).ToList()));
+
             var wizard = new Avatar { Id = Wizard, Username = "wizard", AvatarType = new EnumValue<AvatarType>(AvatarType.Wizard) };
             var user = new Avatar { Id = Other, Username = "other", AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
             OASISResult<IAvatar> LoadAvatar(Guid id) => id == Wizard ? new OASISResult<IAvatar>(wizard)
@@ -316,6 +345,20 @@ public sealed class NFTAndOLandOwnershipTests
         public Holon Seed(Guid owner, HolonType type)
         {
             var holon = new Holon(type) { Id = Guid.NewGuid(), Name = type.ToString(), CreatedByAvatarId = owner };
+            Put(holon);
+            return holon;
+        }
+
+        public Holon SeedOLand(Guid owner, bool valid)
+        {
+            var holon = new Holon(HolonType.OLand) { Id = Guid.NewGuid(), Name = "OLand", CreatedByAvatarId = owner };
+            holon.MetaData["Id"] = holon.Id.ToString();
+            if (valid)
+            {
+                holon.MetaData["Discount"] = "0"; holon.MetaData["Price"] = "1"; holon.MetaData["IsRemoved"] = "false";
+                holon.MetaData["OlandsCount"] = "1"; holon.MetaData["PreviousId"] = Guid.Empty.ToString();
+                holon.MetaData["RightSize"] = "1"; holon.MetaData["TopSize"] = "1"; holon.MetaData["UnitOfMeasure"] = "m";
+            }
             Put(holon);
             return holon;
         }

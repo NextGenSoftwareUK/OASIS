@@ -216,7 +216,7 @@ public sealed class SubscriptionBillingSafetyTests
         billing.Setup(b => b.GetSubscriptionAsync(User.ToString(), It.IsAny<CancellationToken>())).ReturnsAsync(new SubscriptionRecord { UserId = User.ToString(), PlanId = "silver", OveragePaymentBlocked = true });
         SubscriptionRecord? saved = null;
         billing.Setup(b => b.SaveSubscriptionAsync(It.IsAny<SubscriptionRecord>(), It.IsAny<CancellationToken>())).Callback<SubscriptionRecord, CancellationToken>((r, _) => saved = r).Returns(Task.CompletedTask);
-        var service = new NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.SubscriptionService(NullLogger<SubscriptionService>.Instance, new Mock<ISubscriptionUsageRepository>().Object, billing.Object);
+        var service = new NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.SubscriptionService(NullLogger<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.SubscriptionService>.Instance, new Mock<ISubscriptionUsageRepository>().Object, billing.Object);
         await service.UpsertSubscriptionAsync(new SubscriptionRecord { UserId = User.ToString(), PlanId = "free", Status = "active" });
         saved!.OveragePaymentBlocked.Should().BeTrue();
     }

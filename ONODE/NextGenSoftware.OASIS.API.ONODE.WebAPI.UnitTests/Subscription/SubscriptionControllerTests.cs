@@ -175,7 +175,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription
                 var result = await _ctrl.CreateCheckoutSession(new SubscriptionController.CreateCheckoutSessionRequest
                 {
                     PlanId = "bronze",
-                    SuccessUrl = "/success"
+                    SuccessUrl = "https://portal.example/success"
                 }) as ObjectResult;
 
                 result.Should().NotBeNull();
