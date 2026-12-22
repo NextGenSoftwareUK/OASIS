@@ -45,6 +45,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Owner usage views, usage warnings (with email) and app pay-as-you-go. Node defaults; people and apps can override.</summary>
         public UsageVisibilitySettings UsageVisibility { get; set; } = new UsageVisibilitySettings();
         public OLandCommerceSettings OLand { get; set; } = new OLandCommerceSettings();
+        /// <summary>NFT settings: the most NFTs one mint request may create. See <see cref="NFTSettings"/>.</summary>
+        public NFTSettings NFT { get; set; } = new NFTSettings();
         public CqlSettings Cql { get; set; } = new CqlSettings();
         public Web6Settings Web6 { get; set; } = new Web6Settings();
         
