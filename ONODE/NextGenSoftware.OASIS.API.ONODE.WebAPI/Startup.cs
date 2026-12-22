@@ -1090,9 +1090,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
             app.UseMiddleware<OASISMiddleware>();
             app.UseMiddleware<ErrorHandlerMiddleware>();
-            // API key gate: disabled by default (OASISDNA.OASIS.Security.RequireApiKey = false)
-            // Set RequireApiKey = true and ApiKey (or OASIS_API_KEY env var) to lock down to known clients
-            //app.UseMiddleware<ApiKeyMiddleware>();
+            // API key gate, shared by every host: off unless OASISDNA.OASIS.Security.RequireApiKey is true and a key is set
+            // (Security.ApiKey, or the OASIS_API_KEY environment variable, which wins).
+            NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app);
             app.UseMiddleware<JwtMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();

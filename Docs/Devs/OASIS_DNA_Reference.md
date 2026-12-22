@@ -80,8 +80,8 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | `OASISProviderPrivateKeys.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 applied to provider private keys. |
 | `OASISProviderPrivateKeys.Rijndael256Key` | `A7F3D9...` | ✅ | AES key for provider private key encryption. **Keep secret.** |
 | `OASISProviderPrivateKeys.QuantumEncryptionEnabled` | `true` | 🔧 | As above — partially implemented. |
-| `RequireApiKey` | `false` | ⚠️ | When `true`, every request must include a valid API key header. Currently disabled — consider enabling per-route for WEB6 endpoints. |
-| `ApiKey` | `""` | ⚠️ | The API key value to validate against when `RequireApiKey` is true. Empty = not set. |
+| `RequireApiKey` | `false` | ✅ | When `true` and a key is set, WEB4 to WEB10 and STAR answer 401 to any request outside the keyless paths that does not send the key in the `X-OASIS-API-Key` header (exactly one header, compared in constant time). Keyless on every host: `api/avatar/register`, `authenticate`, `verify-email`, `forgot-password`, `validate-reset-token`, `reset-password`, `/health`, `/swagger` and `/ws`; WEB6 also `/v1/health`, `/mcp`, `/.well-known`, `/v1/channels/webhooks` and `/asyncapi.json`. All hosts run one shared gate, `OASIS Architecture/HostMiddleware/ApiKeyMiddleware.cs`. |
+| `ApiKey` | `""` | ✅ | The key required when `RequireApiKey` is true. The `OASIS_API_KEY` environment variable, when set, wins over this value. With neither set the gate stays off, even when `RequireApiKey` is true. |
 | `RateLimiting.Enabled` | `true` | ✅ | Global rate limiting on all endpoints. |
 | `RateLimiting.RequestsPerWindow` | `100` | ✅ | Maximum requests allowed per time window per client. |
 | `RateLimiting.WindowSeconds` | `60` | ✅ | Duration of the rate limit window in seconds. So: 100 requests per minute. |

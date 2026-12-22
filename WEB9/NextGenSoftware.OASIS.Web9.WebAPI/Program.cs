@@ -126,7 +126,7 @@ app.UseRateLimiter();
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web9.WebAPI.Middleware.JwtMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.Web9.WebAPI.Middleware.ApiKeyMiddleware>();
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app);
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();

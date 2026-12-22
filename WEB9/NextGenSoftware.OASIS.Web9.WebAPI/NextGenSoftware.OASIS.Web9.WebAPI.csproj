@@ -51,6 +51,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\OASIS Architecture\HostMiddleware\ApiKeyMiddleware.cs" Link="Middleware\ApiKeyMiddleware.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NextGenSoftware.OASIS.Web9.Core\NextGenSoftware.OASIS.Web9.Core.csproj" />
   </ItemGroup>
 

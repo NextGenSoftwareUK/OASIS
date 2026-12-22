@@ -2,8 +2,8 @@ using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
+using NextGenSoftware.OASIS.API.HostMiddleware;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
-using NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware;
 using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
@@ -37,22 +37,20 @@ public class ApiKeyMiddlewarePublicPathTests
         {
             string path = "/api/avatar/" + action;
             Assert.Contains(path, routes, StringComparer.OrdinalIgnoreCase);
-            Assert.True(ApiKeyMiddleware.IsPublicPath(new PathString(path)), path);
-            Assert.True(ApiKeyMiddleware.IsPublicPath(new PathString(path.ToUpperInvariant())), path.ToUpperInvariant());
+            Assert.True(IsPublic(path), path);
+            Assert.True(IsPublic(path.ToUpperInvariant()), path.ToUpperInvariant());
         }
 
         // The provider-pinned variants of the same actions are exempt too.
         foreach (string route in routes.Where(r => KeylessAccountActions.Any(a => r.StartsWith("/api/avatar/" + a + "/", StringComparison.OrdinalIgnoreCase))))
-            Assert.True(ApiKeyMiddleware.IsPublicPath(new PathString(route)), route);
+            Assert.True(IsPublic(route), route);
     }
 
     [Fact]
     public void EveryExemptAccountPathNamesARealRoute()
     {
         var routes = AvatarAuthRoutes();
-        var exempt = (string[])typeof(ApiKeyMiddleware).GetField("PublicPaths", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-
-        foreach (string path in exempt.Where(p => p.StartsWith("/api/avatar/", StringComparison.OrdinalIgnoreCase)))
+        foreach (string path in ApiKeyMiddleware.SharedPublicPaths.Where(p => p.StartsWith("/api/avatar/", StringComparison.OrdinalIgnoreCase)))
             Assert.True(routes.Any(route => route.Equals(path, StringComparison.OrdinalIgnoreCase)), $"{path} is exempt but AvatarAuthController has no such route");
     }
 
@@ -64,6 +62,19 @@ public class ApiKeyMiddlewarePublicPathTests
     [InlineData("/api/avatar/update-by-id/00000000-0000-0000-0000-000000000000")]
     [InlineData("/api/avatar")]
     [InlineData("/api/data/load-holon")]
+    [InlineData("/wsx")]
+    [InlineData("/api/ws/onode")]
     public void OtherPathsStillNeedTheKey(string path)
-        => Assert.False(ApiKeyMiddleware.IsPublicPath(new PathString(path)), path);
+        => Assert.False(IsPublic(path), path);
+
+    // Browsers cannot add a header to a WebSocket handshake; these endpoints authenticate with a session or a ticket instead.
+    [Theory]
+    [InlineData("/ws")]
+    [InlineData("/ws/onode")]
+    [InlineData("/ws/messaging")]
+    [InlineData("/WS/ONODE")]
+    public void WebSocketPathsNeedNoKey(string path)
+        => Assert.True(IsPublic(path), path);
+
+    private static bool IsPublic(string path) => ApiKeyMiddleware.IsUnderAny(new PathString(path), ApiKeyMiddleware.SharedPublicPaths);
 }
