@@ -105,3 +105,12 @@ Open: (1) external-provider layer: build with the audit session's Opus review, d
 | Provider-less UI buttons on OPORTAL login page + Playwright | 0/1 | not started: OPORTAL login is a separate UI piece |
 
 Review for the audit session (Opus): `ExternalIdTokenValidator` (RS256 pin, kid refetch, azp), `AppleClientSecret` (ES256 signing), the policy ordering in `ExternalSignInPolicy`, and the claim primitive in Core. The metadata lookup uses `HolonManager.LoadHolonsByMetaDataAsync(..., HolonType.Avatar)`: confirm each provider indexes avatar metadata (an unindexed provider scans). Development was broken at origin/Development (Mongo/SQLite providers still referenced the removed name-claim interface); building needed Warp's `work/warp-remove-claims` merged in, which is merged into `work/ext-providers`.
+
+## 22 December 2026 (Sonnet 5.5): Opus security review fixes (External-Auth-Review-2026-12-22, 0 Critical, 2 High, 5 Medium, 6 Low)
+
+Done 13/13 findings; branches work/external-accounts (Core 216e0a9), work/ext-providers (rebased onto Development, own commits only, no copy of the name-claim removal), work/avatar-sso-button (client and STAR packs).
+- H1: claim holon is now a create-only conditional write (HolonManager.TakeExpiringClaimAsync); concurrency tests prove one winner.
+- H2: flow bound to the starting browser by an HttpOnly SameSite=None cookie (hash on flow and ticket); callback and redeem refuse another browser; link redeem needs the starting avatar. Resolution moved to redeem time.
+- M1 ticket in the URL fragment plus no-referrer; M2 no avatar from an unverified email; M3 email lookup fails closed; M4 owner token, revision-checked takeover and release, 120 s; M5 recent sign-in (JWT iat now set) plus notice email plus already-linked guard.
+- L1 Apple iat, cached secret, P-256 check; L2 passwordUnset flag; L3 xms_edov documented; L4 JWKS fetch gate and failure throttle; L5 PublicBaseUrl required; L6 flow cap (429) beside the per-IP limiter.
+- Open: PR 672 (Warp) not merged, so Development itself does not build (Mongo and SQLite still use the removed name-store interface). The rebased branch was verified only on the earlier tree that included that merge. Re-run WebAPI.UnitTests, Core.UnitTests and CI once 672 lands. Railway pins follow the Core gitlink. Real-provider runs still need David's app registrations.
