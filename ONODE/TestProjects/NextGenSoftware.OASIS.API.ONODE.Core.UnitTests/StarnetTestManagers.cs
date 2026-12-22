@@ -27,15 +27,40 @@ internal static class StarnetTestManagers
 
     internal static OAPPManager OAPPManager(Guid avatarId, Dictionary<Guid, IHolon> holons, out IOASISStorageProvider storageProvider, out OASISDNA oasisDna)
     {
-        OASISResult<IHolon> Save(IHolon holon) { holons[holon.Id] = Stored(holon); return new(holon) { IsSaved = true }; }
+        // Like a real provider, every stored holon carries the revision its store last acknowledged, and a conditional
+        // write commits only while the stored revision is still the one the writer read.
+        // The revision lives on the stored copy itself, so every manager sharing the store sees it.
+        IHolon Load(IHolon h) => Stored(h);
+        OASISResult<IHolon> Save(IHolon holon)
+        {
+            var copy = Stored(holon);
+            CosmicConcurrency.SetProviderRevisionId(copy, ProviderType.MongoDBOASIS, Guid.NewGuid());
+            holons[holon.Id] = copy;
+            return new(Stored(copy)) { IsSaved = true };
+        }
         OASISResult<IEnumerable<IHolon>> Find(Func<IHolon, bool> match, HolonType type) => new(holons.Values
-            .Where(h => (type == HolonType.All || h.HolonType == type) && match(h)).Select(Stored).ToList()) { IsLoaded = true };
+            .Where(h => (type == HolonType.All || h.HolonType == type) && match(h)).Select(Load).ToList()) { IsLoaded = true };
+        OASISResult<IEnumerable<IHolon>> ConditionalWrite(ConditionalHolonWriteRequest request)
+        {
+            foreach (var condition in request.Write.Conditions)
+            {
+                Guid? actual = holons.TryGetValue(condition.HolonId, out var existing) ? CosmicConcurrency.GetProviderRevisionId(existing, ProviderType.MongoDBOASIS) : null;
+                if (actual != condition.ExpectedRevisionId)
+                    return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = CosmicConcurrencyException.Code, Message = "The record changed." };
+            }
+            foreach (var root in request.Roots) Save(root);
+            return new OASISResult<IEnumerable<IHolon>>(request.Roots.Select(Load).ToList()) { IsSaved = true };
+        }
         static bool Has(IHolon h, string key, string value) => h.MetaData.TryGetValue(key, out var v) && v?.ToString() == value;
         var avatar = new OASISResult<IAvatar>(new Avatar { Id = avatarId, Username = "author", Email = "author@example.org",
             AvatarType = new EnumValue<AvatarType>(AvatarType.User) }) { IsLoaded = true };
 
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
+        var conditional = provider.As<IConditionalHolonStorageProvider>();
+        conditional.Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<System.Threading.CancellationToken>()))
+            .ReturnsAsync((ConditionalHolonWriteRequest request, System.Threading.CancellationToken _) => ConditionalWrite(request));
+        conditional.Setup(p => p.ExecuteConditionalHolonWrite(It.IsAny<ConditionalHolonWriteRequest>())).Returns((ConditionalHolonWriteRequest request) => ConditionalWrite(request));
         provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.MongoDBOASIS));
         provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
         provider.SetupGet(p => p.ProviderName).Returns("fixture");
@@ -47,9 +72,9 @@ internal static class StarnetTestManagers
         provider.Setup(p => p.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
             .Returns((IHolon h, bool _, bool _, int _, bool _, bool _) => Save(h));
         provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
-            .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) => new OASISResult<IHolon>(Stored(holons.GetValueOrDefault(id))) { IsLoaded = holons.ContainsKey(id) });
+            .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) => new OASISResult<IHolon>(Load(holons.GetValueOrDefault(id))) { IsLoaded = holons.ContainsKey(id) });
         provider.Setup(p => p.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
-            .Returns((Guid id, bool _, bool _, int _, bool _, bool _, int _) => new OASISResult<IHolon>(Stored(holons.GetValueOrDefault(id))) { IsLoaded = holons.ContainsKey(id) });
+            .Returns((Guid id, bool _, bool _, int _, bool _, bool _, int _) => new OASISResult<IHolon>(Load(holons.GetValueOrDefault(id))) { IsLoaded = holons.ContainsKey(id) });
         provider.Setup(p => p.LoadHolonsForParentAsync(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync((Guid parent, HolonType type, bool _, bool _, int _, int _, bool _, bool _, int _) => Find(h => h.ParentHolonId == parent, type));
         provider.Setup(p => p.LoadHolonsForParent(It.IsAny<Guid>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))

@@ -138,3 +138,12 @@ Items done: 7/7
 - The STAR games session routes compile but have no unit test yet.
 - A peer proof of key possession at connect would need a wire-protocol change on both sides; frames stay signed and
   encrypted per node key.
+
+## 22 December 2026 - round 2, FB-OCR-1 (Sonnet session)
+
+- Problem: a non-owner installing or downloading a published STARNET item got an error, because the counter write went through the caller-save path that refuses records the caller did not create.
+- Fix (ONODE Core 19df430): the counters are now raised through `HolonManager.UpdateSystemRecordAsync`. It reads the stored record, adds the download/install amount to the `Downloads`/`Installs` counters of the stored STARNET DNA only, and saves it revision-checked, so two simultaneous installs both count. Nothing else on the record changes and the caller's copy of the record is never saved. A re-install adds 0.
+- Test: `AnotherAvatarInstallingAPublishedItemRaisesOnlyItsInstallCounter` (sync and async) installs as a second avatar and checks only `Installs` changed. Red on the old code ("Forbidden. You do not have permission to update this holon"), green now. The in-memory store fixture (`StarnetTestManagers`) now keeps a provider revision per record and supports the conditional write, like a real provider.
+- Verification: ONODE Core unit tests 558/558.
+- Railway pins moved with the gitlink (`sync_railway_dependency_manifest.py`, validated with `--require-gitlinks`); the WEB6 and other pins that lagged the gitlinks moved too.
+- Open: FB-OCR-2 to FB-OCR-13 and the builder's follow-ups (report section 2.5).
