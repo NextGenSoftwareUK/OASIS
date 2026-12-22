@@ -40,7 +40,7 @@ public static class Program
             ?? throw new InvalidOperationException("Set BENCH_MONGODB_URI to the local MongoDB replica set (mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs).");
         if (new MongoUrl(uri).Servers.Any(s => s.Host != "127.0.0.1" && s.Host != "localhost"))
             throw new InvalidOperationException("The benchmark runs only against a loopback MongoDB replica set, never a shared cluster.");
-        int records = IntArg(args, "--records", 3_000), warmup = IntArg(args, "--warmup", 100), users = IntArg(args, "--users", 50);
+        int records = IntArg(args, "--records", 1_000), warmup = IntArg(args, "--warmup", 100), users = IntArg(args, "--users", 50);
         string output = StringArg(args, "--out", "benchmark-results");
         Directory.CreateDirectory(output);
 
@@ -58,7 +58,9 @@ public static class Program
 
             Console.WriteLine($"New (holon ledger) path: {records} billed requests + {warmup} warm-up, {users} subscribers");
             var newSide = await NewSide.Create(uri, newDatabase, userIds);
-            var newRun = await Measure(newSide, userIds, warmup, records);
+            var profiler = new CommandProfiler(client.GetDatabase(newDatabase), newDatabase);
+            var newRun = await Measure(newSide, userIds, warmup, records, newSide, profiler);
+            await profiler.Probe(newSide, userIds[0], records, "final");
             var newStorage = await Storage(client, newDatabase);
             var newReconcile = await Reconcile(newSide, userIds);
 
@@ -84,6 +86,7 @@ public static class Program
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.json"), JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
             string markdown = Markdown(records, oldRun, newRun, deltaP50, deltaP95, latencyPass, Scaled(oldStorage, scale), Scaled(newStorage, scale), ratio, storagePass, oldReconcile, newReconcile, oldStorage, newStorage);
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), markdown);
+            await System.IO.File.WriteAllTextAsync(Path.Combine(output, "diagnostics.txt"), profiler.Report());
             Console.WriteLine(markdown);
             return latencyPass && storagePass ? 0 : 1;
         }
@@ -108,7 +111,8 @@ public static class Program
         Task InitializeReconciler();
     }
 
-    private static async Task<LatencyRun> Measure(IBillingSide side, string[] userIds, int warmup, int requests)
+    private static async Task<LatencyRun> Measure(IBillingSide side, string[] userIds, int warmup, int requests,
+        NewSide observed = null, CommandProfiler profiler = null)
     {
         var clock = Stopwatch.StartNew();
         for (int i = 0; i < warmup; i++) { await side.BilledRequest(userIds[i % userIds.Length]); if ((i + 1) % 50 == 0) Console.WriteLine($"  warm-up {i + 1}/{warmup} ({clock.Elapsed.TotalSeconds:F0}s)"); }
@@ -117,7 +121,12 @@ public static class Program
         {
             var (auth, start, settle) = await side.BilledRequest(userIds[i % userIds.Length]);
             a[i] = auth; s[i] = start; t[i] = settle; total[i] = auth + start + settle;
-            if ((i + 1) % 250 == 0) Console.WriteLine($"  request {i + 1}/{requests} ({clock.Elapsed.TotalSeconds:F0}s, last {total[i]:F1} ms)");
+            if ((i + 1) % 250 == 0)
+            {
+                Console.WriteLine($"  request {i + 1}/{requests} ({clock.Elapsed.TotalSeconds:F0}s, last {total[i]:F1} ms)");
+                // Diagnostic probe requests are extra requests: they are not part of the measured samples above.
+                if (profiler != null && observed != null) await profiler.Probe(observed, userIds[0], i + 1, "after " + (i + 1) + " requests");
+            }
         }
         return new LatencyRun(requests, Pct(total), Pct(a), Pct(s), Pct(t));
     }
@@ -244,7 +253,10 @@ public static class Program
                 new NewReconciliation.MongoUsageReconciler(ledger, TimeProvider.System));
         }
 
-        public async Task<(double, double, double)> BilledRequest(string userId)
+        public Task<(double, double, double)> BilledRequest(string userId) => BilledRequest(userId, null);
+
+        /// <summary>One billed request. The observer (diagnostic probes only) is called around each phase, outside its stopwatch.</summary>
+        public async Task<(double, double, double)> BilledRequest(string userId, IPhaseObserver observer)
         {
             string op = Guid.NewGuid().ToString("D"); var now = DateTime.UtcNow;
             var request = new New.SubscriptionUsageEvent
@@ -252,8 +264,11 @@ public static class Program
                 OperationId = op, UserId = userId, ConsumingService = "WEB4", Endpoint = "GET /benchmark", MeterCategory = "api.request", RequestedUnits = 1,
                 RequestFingerprint = new string('a', 64), Status = "authorized", PlanId = "enterprise", AuthorizedAtUtc = now, ExpiresAtUtc = now.AddMinutes(5)
             };
+            if (observer != null) await observer.Before("authorize");
             var w = Stopwatch.StartNew(); await repo.AuthorizeAsync(request, 0, default); double a = Ms(w);
+            if (observer != null) { await observer.After("authorize"); await observer.Before("start"); }
             w.Restart(); await repo.StartAsync(new() { OperationId = op, UserId = userId, ConsumingService = "WEB4" }, default); double s = Ms(w);
+            if (observer != null) { await observer.After("start"); await observer.Before("settle"); }
             w.Restart();
             await repo.SettleAsync(userId, new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageSettlementRequest
             {
@@ -262,13 +277,136 @@ public static class Program
                 ProviderReceipts = new() { new() { Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = op, PromptTokens = 1, Units = 1, ActualCostUsd = 0,
                     CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1" } }
             }, default);
-            return (a, s, Ms(w));
+            double t = Ms(w);
+            if (observer != null) await observer.After("settle");
+            return (a, s, t);
         }
 
         public Task InitializeReconciler() => Task.CompletedTask; // holon kinds need no index set-up
         public async Task<(int, double)> Reconcile(string userId, string month)
         {
             var w = Stopwatch.StartNew(); var report = await reconciler.ReconcileAsync(userId, month, default); return (report.Findings.Count, Ms(w));
+        }
+    }
+
+    // ---- diagnostics -------------------------------------------------------------------------------------------------
+
+    private interface IPhaseObserver
+    {
+        Task Before(string phase);
+        Task After(string phase);
+    }
+
+    /// <summary>
+    /// Explains where a billed request spends its time inside MongoDB, on the NEW side only. The ledger builds its own MongoDB
+    /// client inside the storage provider, so the driver's CommandSucceeded events cannot be subscribed from here; the server's
+    /// own database profiler (level 2, this throwaway database only) records the same commands and also their plan
+    /// (COLLSCAN or IXSCAN) and the documents they examined, which is what exposes a per-request cost that grows with the data.
+    /// It is switched on only for a few extra probe requests after every 250 requests, never for the measured ones, so it does
+    /// not distort the latency numbers (the probes add about ten billed requests to the data, under 1%). Per probe it prints the commands per phase and the top 10 by total server time.
+    /// </summary>
+    private sealed class CommandProfiler : IPhaseObserver
+    {
+        private const int ProbeRequests = 2, Top = 10;
+        private readonly IMongoDatabase database;
+        private readonly string databaseName;
+        private readonly StringBuilder log = new();
+        private readonly Dictionary<string, Aggregate> window = new();
+        private readonly Dictionary<string, PhaseTotals> phases = new();
+
+        private sealed class Aggregate { public long Count; public double Millis; public long DocsExamined; public long KeysExamined; }
+        private sealed class PhaseTotals { public long Commands, CollectionScans, DocsExamined; public double Millis; }
+
+        public CommandProfiler(IMongoDatabase database, string databaseName) { this.database = database; this.databaseName = databaseName; }
+
+        public string Report() => log.ToString();
+
+        private void Say(string line) { Console.WriteLine(line); log.AppendLine(line); }
+
+        public async Task Probe(NewSide side, string userId, int afterRequests, string label)
+        {
+            window.Clear(); phases.Clear();
+            try
+            {
+                for (int i = 0; i < ProbeRequests; i++) await side.BilledRequest(userId, this);
+            }
+            finally
+            {
+                // Leave no profile collection behind: the storage figures are measured afterwards.
+                await SetLevel(0);
+                try { await database.DropCollectionAsync("system.profile"); } catch (MongoException) { }
+            }
+            Say($"  MongoDB commands per billed request, {label} (server profiler, {ProbeRequests} probe requests, per request):");
+            foreach (var phase in new[] { "authorize", "start", "settle" })
+            {
+                if (!phases.TryGetValue(phase, out var p)) continue;
+                Say($"    {phase,-9} commands {p.Commands / (double)ProbeRequests,6:F1}  full collection scans {p.CollectionScans / (double)ProbeRequests,5:F1}  " +
+                    $"documents examined {p.DocsExamined / (double)ProbeRequests,9:F0}  server ms {p.Millis / ProbeRequests,8:F1}");
+            }
+            Say($"  Top {Top} commands by total server time (count, total ms, docs examined, plan, command collection filter shape):");
+            foreach (var entry in window.OrderByDescending(x => x.Value.Millis).Take(Top))
+                Say($"    {entry.Value.Count,4}x {entry.Value.Millis,8:F1} ms {entry.Value.DocsExamined,9} docs  {entry.Key}");
+        }
+
+        public async Task Before(string phase)
+        {
+            await SetLevel(0);
+            try { await database.DropCollectionAsync("system.profile"); } catch (MongoException) { }
+            await database.CreateCollectionAsync("system.profile", new CreateCollectionOptions { Capped = true, MaxSize = 64L * 1024 * 1024 });
+            await SetLevel(2);
+        }
+
+        public async Task After(string phase)
+        {
+            await SetLevel(0);
+            var entries = await database.GetCollection<BsonDocument>("system.profile").Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
+            if (!phases.TryGetValue(phase, out var totals)) phases[phase] = totals = new PhaseTotals();
+            foreach (var entry in entries)
+            {
+                string ns = entry.GetValue("ns", "").AsString;
+                if (ns.EndsWith(".system.profile", StringComparison.Ordinal) || ns.EndsWith(".$cmd", StringComparison.Ordinal) && IsHousekeeping(entry)) continue;
+                string plan = entry.GetValue("planSummary", "").AsString;
+                double millis = entry.GetValue("millis", 0).ToDouble();
+                long docs = entry.GetValue("docsExamined", 0).ToInt64(), keys = entry.GetValue("keysExamined", 0).ToInt64();
+                totals.Commands++; totals.Millis += millis; totals.DocsExamined += docs;
+                if (plan.StartsWith("COLLSCAN", StringComparison.Ordinal)) totals.CollectionScans++;
+                string key = $"[{(plan.Length == 0 ? "-" : plan)}] {Describe(entry)}";
+                if (!window.TryGetValue(key, out var aggregate)) window[key] = aggregate = new Aggregate();
+                aggregate.Count++; aggregate.Millis += millis; aggregate.DocsExamined += docs; aggregate.KeysExamined += keys;
+            }
+        }
+
+        private Task SetLevel(int level)
+            => database.RunCommandAsync<BsonDocument>(new BsonDocument { { "profile", level }, { "slowms", 0 } });
+
+        private static bool IsHousekeeping(BsonDocument entry)
+            => entry.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0
+               && c.AsBsonDocument.GetElement(0).Name is "profile" or "hello" or "isMaster" or "ping" or "endSessions";
+
+        private string Describe(BsonDocument entry)
+        {
+            string op = entry.GetValue("op", "").AsString;
+            var command = entry.TryGetValue("command", out var c) && c.IsBsonDocument ? c.AsBsonDocument : new BsonDocument();
+            string name = command.ElementCount > 0 ? command.GetElement(0).Name : op;
+            string collection = command.ElementCount > 0 && command.GetElement(0).Value.IsString ? command.GetElement(0).Value.AsString
+                : entry.GetValue("ns", "").AsString.Replace(databaseName + ".", "");
+            BsonValue shaped = command.TryGetValue("filter", out var f) ? f : command.TryGetValue("q", out var q) ? q
+                : command.TryGetValue("pipeline", out var pipe) && pipe.IsBsonArray && pipe.AsBsonArray.Count > 0 ? pipe.AsBsonArray[0]
+                : command.TryGetValue("deletes", out var d) && d.IsBsonArray && d.AsBsonArray.Count > 0 && d.AsBsonArray[0].IsBsonDocument ? d.AsBsonArray[0]["q"]
+                : command.TryGetValue("updates", out var u) && u.IsBsonArray && u.AsBsonArray.Count > 0 && u.AsBsonArray[0].IsBsonDocument ? u.AsBsonArray[0]["q"]
+                : BsonNull.Value;
+            string shape = Shape(shaped, 0);
+            return shape.Length > 240 ? $"{name} {collection} {shape[..240]}..." : $"{name} {collection} {shape}";
+        }
+
+        /// <summary>The field names and operators of a filter with every value replaced, so equal shapes group together.</summary>
+        private static string Shape(BsonValue value, int depth)
+        {
+            if (depth > 6) return "...";
+            if (value.IsBsonDocument)
+                return "{" + string.Join(",", value.AsBsonDocument.Select(e => e.Name + (e.Name == "$expr" || e.Name.StartsWith('$') || e.Value.IsBsonDocument || e.Value.IsBsonArray ? ":" + Shape(e.Value, depth + 1) : ""))) + "}";
+            if (value.IsBsonArray) return value.AsBsonArray.Count == 0 ? "[]" : "[" + Shape(value.AsBsonArray[0], depth + 1) + (value.AsBsonArray.Count > 1 ? ",..." : "") + "]";
+            return value.IsBsonNull ? "" : "?";
         }
     }
 

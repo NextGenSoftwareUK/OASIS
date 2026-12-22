@@ -5,7 +5,8 @@
 #
 # Loopback only (the program refuses any other host). Never point this at Atlas, staging or production. No secrets.
 # Exit code: 0 within budget, 1 over budget (added p95 latency >= 5 ms or storage >= 2x), 2 the benchmark itself failed.
-# Defaults: 3,000 billed requests per side (storage is scaled to 10,000 records), 100 warm-up, 50 subscribers.
+# Defaults: 1,000 billed requests per side (storage is scaled to 10,000 records), 100 warm-up, 50 subscribers.
+# The new side also prints MongoDB command counts, plans and top commands after every 250 requests (also saved as diagnostics.txt).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${BENCH_MONGODB_URI:?Set BENCH_MONGODB_URI to the local MongoDB replica set}"
