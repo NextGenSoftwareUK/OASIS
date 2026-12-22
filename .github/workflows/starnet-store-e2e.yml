@@ -84,7 +84,7 @@ jobs:
         native_profile: ${{ fromJSON(inputs.hedera_mint && '["hedera"]' || inputs.pinata_mint && '["pinata"]' || (inputs.chromium_push || inputs.resend_email || inputs.plans_checkout) && '["main"]' || '["main","hedera","pinata"]') }}
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
-      STARNET_REVISION: ${{ inputs.starnet_revision || 'a8856658fb1eb8ce292495add2fbf6abca1d75fc' }}
+      STARNET_REVISION: ${{ inputs.starnet_revision || '35e103a92395b56466ae2a772ad98e8005021310' }}
       # Build WEB4 image run 50926112563 published this exact source and digest.
       OASIS_SOURCE: f79fee47955ec6befe241f111fa467497f04d334
       WEB4_DIGEST: sha256:5100fcd7ef22e99481ecce3a38fed553568f54d906ab9e2c027fd0e63836a516
@@ -405,7 +405,7 @@ jobs:
           dotnet test 'OASIS/ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj' \
             -c Release --filter 'FullyQualifiedName~STARNETManagerOwnershipTests|FullyQualifiedName~STARNETManagerBaseVisibilityTests|FullyQualifiedName~NFTMintQuantityTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false
-      - name: Verify native Ethereum and TRON mint outcomes and receipt decoding
+      - name: Verify signed Sandbox notifications and native mint contracts
         id: mint_contracts
         continue-on-error: true
         if: ${{ matrix.engine == 'chromium' && matrix.viewport == 'desktop' && !inputs.chromium_push && !inputs.resend_email && !inputs.plans_checkout && matrix.native_profile == 'main' }}
@@ -417,8 +417,17 @@ jobs:
         run: |
           status=0
           dotnet test 'OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj' -c Release \
-            --filter FullyQualifiedName~NftMintOptionValidationTests \
+            --filter 'FullyQualifiedName~NftMintOptionValidationTests|FullyQualifiedName~SandboxStripeEventTests' \
+            --logger 'trx;LogFileName=web4-contracts.trx' --results-directory "$RUNNER_TEMP/starnet-star-contracts" \
             -m:2 -nr:false -p:UseSharedCompilation=false || status=1
+          python3 - "$RUNNER_TEMP/starnet-star-contracts/web4-contracts.trx" <<'PY' || status=1
+          import sys, xml.etree.ElementTree as ET
+          results = ET.parse(sys.argv[1]).findall('.//{*}UnitTestResult')
+          cases = [row for row in results if 'SandboxStripeEventTests.' in row.get('testName', '')]
+          if len(cases) != 4 or any(row.get('outcome') != 'Passed' for row in cases):
+              raise SystemExit('All four signed Sandbox rejection cases must run and pass.')
+          print('Signed Sandbox rejection checks passed: 4/4')
+          PY
           dotnet test 'OASIS/Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.EthereumOASIS.IntegrationTests.csproj' -c Release \
             --filter 'FullyQualifiedName~EthereumMintOutcomeControlledTests' \
             -m:2 -nr:false -p:UseSharedCompilation=false || status=1
