@@ -17,7 +17,8 @@ Done: 4/5.
 
 ## Open items
 
-- Piece 5: the SDK note for `id_token` and its full test run, the docs-site OIDC page for the key set and ID token.
+- Piece 5: the docs-site OIDC page for the key set and ID token (not started; stopped on request).
+- SDK `endpoints.json` drift outside OIDC (Keys private WIF routes, messaging group invitations, NFT file import and export): 8 missing, 5 stale; owned by those areas.
 - Deployment settings for each environment with OIDC on: ACTIONS-FOR-DAVID `OIDC-SIGNING-KEYS-2026-12-21`.
 - Not OIDC: `AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, ...)` fails on the base too; handed to the coordinator.
 
@@ -168,3 +169,16 @@ integration and harness projects build in Release. Full ONODE WebAPI unit test p
 skipped, 1 failed: `AccountSurfacePolicyTests.GrpcRegisterStoresOnlyATypeTheCallerMayChoose(Wizard, "Wizard", Wizard)`, the
 same failure as on the base (piece 3 entry), handed to the coordinator. Script tests: `test_rotate_dna_secret` 23/23,
 `test_new_oidc_signing_key` 5/5. DNA key sync 24/24; Postman regenerated (878 requests).
+
+### 2026-12-22 - Piece 5 (part): the SDK token call
+
+- `oidc.token` sent JSON to `POST /oauth/token`, which takes only a form, so it always failed. The SDK extractor now marks
+  an action with `[Consumes("application/x-www-form-urlencoded")]` as `bodyEncoding: "form"`; the generated call sends
+  the fields as a form, and the HTTP client sends a `URLSearchParams` body as a form. The OIDC section of `endpoints.json`
+  is regenerated with its query parameters, request type and summaries, keeping the method names.
+- The types generator skipped every method with a body parameter (`chat.sendMessage`, `eggs.discoverEgg` and others were
+  missing from the `.d.ts` files); it now reads every call form.
+- SDK tests: 12/15 on the previous source (the 3 new tests fail), full `npm test` 32 passed, 0 failed, 1 skipped after.
+  The skipped coverage test, run with `OASIS_CONTROLLERS_DIR` set to this branch's controllers: the OIDC routes match;
+  it fails on 8 missing and 5 stale routes in other areas (see open items).
+- SDK commit `147dd20c6b` on `work/oidc-hub-signing`.
