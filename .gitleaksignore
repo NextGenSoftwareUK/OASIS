@@ -36,3 +36,6 @@ c57de7488ac07243b4884cede3da09ed71c106b0:Providers/Blockchain/TestProjects/NextG
 e5719c14379355164c3704fb44b0e978bb036679:Scripts/CI/chains/hedera.sh:generic-api-key:14
 # Algolia's public search-only key from its InstantSearch demo source (read-only demo index).
 2679371c44fda02a55640716b3bfd81d81017398:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/PublicIndexSandboxQuerySource.cs:algolia-api-key:31
+
+# False positive: an index name constant ("..._key_holder_v1") in commit db232e4dbb, renamed in 8f3e5e3e69
+db232e4dbb03baee2153a54d72a44c0601baa217:Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.LookupIndexes.cs:generic-api-key:12
