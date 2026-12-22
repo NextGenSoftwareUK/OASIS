@@ -153,3 +153,6 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
 - 21 Dec (Tech Lead, audit D-18/FB-RST-2): production and staging PasswordResetReturnHosts = 3 bare hosts
   (oportal, portal, piper; no dev.oportal). Dev keeps 4. Local BACKUP LIVE set to the 3-host value. Prod/staging
   write still waits for David's yes and the prod hold: use railway-dna-sync --add with the 3-host value.
+- 22 Dec (David: "yes"): OASIS.Email.PasswordResetReturnHosts (3 bare hosts) written to production WEB4-WEB10 and staging
+  WEB4-WEB10 (14/14), read back OK, only that key added, part counts unchanged (prod 1 part, staging WEB4 1, WEB5-10 2),
+  no redeploy (--skip-deploys): takes effect at next deploy. Dev has 4 hosts. Scratch backups deleted.
