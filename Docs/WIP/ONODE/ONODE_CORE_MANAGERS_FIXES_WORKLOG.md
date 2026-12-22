@@ -5,7 +5,7 @@ WEB6 submodules). Builder: B25b fix builder (Claude). Local branch only; nothing
 
 ## Progress
 
-Items done: 6/7
+Items done: 7/7
 
 | # | Item | State |
 |---|------|-------|
@@ -15,7 +15,7 @@ Items done: 6/7
 | 4 | Mission completion and leaderboard from server state | Done: code and tests; one rule for David to confirm |
 | 5 | Game sessions owned and kept per avatar | Done: code, tests, STAR routes |
 | 6 | Seeds and Game caller identity from the manager | Done: code, tests, GraphQL/gRPC, docs |
-| 7 | Interop providers and the ONET API gateway in server mode | Open |
+| 7 | Interop providers and the ONET API gateway in server mode | Done: code and tests |
 
 ## 2026-12-21
 
@@ -101,3 +101,13 @@ Items done: 6/7
 - The node log is a thread-safe ring of the newest 1000 lines (each at most 2048 characters); the node configuration
   holds at most 256 keys.
 - Tests: `ONETInboundFrameBudgetTests`, `ONODEAndONETBoundsTests` (ONODE Core unit tests).
+
+### Item 7: interop providers and the ONET API gateway on a shared host
+
+- New `ServerFiles.RequireLocalMode`: every interop provider and `LibraryInteropManager` cannot be created on a
+  shared host (every process that did not choose local mode), so no caller's script, program, assembly or native
+  library is loaded or run there; `LibraryInteropFactory.CreateDefaultManagerAsync` returns `LOCAL_MODE_ONLY`. The STAR
+  CLI (local mode) is unchanged.
+- `ONETAPIGateway.CallUnifiedAPIAsync` returns `LOCAL_MODE_ONLY` on a shared host before any outbound call. No API
+  surface calls it.
+- Tests: `InteropAndGatewayServerModeTests` (ONODE Core unit tests).
