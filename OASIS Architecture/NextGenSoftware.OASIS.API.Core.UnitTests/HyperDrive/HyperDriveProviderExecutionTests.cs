@@ -456,7 +456,8 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task SettingsSavePreservesRealRouterReplicaFailureWarning(bool synchronous, bool karma, bool deduct)
     {
         var primary = CreateActiveProvider(); var replica = CreateActiveProvider(ProviderType.LocalFileOASIS, "unavailable-replica");
-        var settings = new Holon { Id = Guid.NewGuid(), MetaData = new Dictionary<string, object> { ["totalKarma"] = 100L } };
+        var avatarId = Guid.NewGuid();
+        var settings = new Holon { Id = Guid.NewGuid(), CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object> { ["totalKarma"] = 100L } };
         DeclareLeafChildReadContract(primary);
         primary.Setup(value => value.LoadHolon(It.IsAny<Guid>(), false, true, 0, true, false, 0)).Returns(new OASISResult<IHolon>(settings));
         primary.Setup(value => value.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0)).ReturnsAsync(new OASISResult<IHolon>(settings));
@@ -472,12 +473,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         OASISResult<bool> result;
         if (karma)
         {
-            var ledger = new KarmaManager(primary.Object, dna, providers); var avatarId = Guid.NewGuid();
+            var ledger = new KarmaManager(primary.Object, dna, providers);
             result = synchronous
                 ? deduct ? ledger.DeductKarma(avatarId, 25, KarmaSourceType.Platform) : ledger.AddKarma(avatarId, 25, KarmaSourceType.Platform)
                 : deduct ? await ledger.DeductKarmaAsync(avatarId, 25, KarmaSourceType.Platform) : await ledger.AddKarmaAsync(avatarId, 25, KarmaSourceType.Platform);
         }
-        else result = synchronous ? manager.SaveSettings(Guid.NewGuid(), "karma", payload) : await manager.SaveSettingsAsync(Guid.NewGuid(), "karma", payload);
+        else result = synchronous ? manager.SaveSettings(avatarId, "karma", payload) : await manager.SaveSettingsAsync(avatarId, "karma", payload);
         result.IsError.Should().BeFalse(result.Message); result.Result.Should().BeTrue();
         providers.LastReplicationDiagnostic.FailedCount.Should().Be(1);
         result.IsWarning.Should().BeTrue("settings wrappers must not conceal real replica failure");
@@ -2006,18 +2007,19 @@ public sealed partial class HyperDriveProviderExecutionTests
     {
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
+        var sender = Guid.NewGuid(); var recipient = Guid.NewGuid();
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-messaging-write-failure");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, MetaData = new Dictionary<string, object>() }));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = id == SettingsRecordId(recipient, "messaging") ? recipient : sender, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false))
             .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "write rejected" });
         providerManager.RegisterProvider(provider.Object);
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         var manager = new MessagingManager(null, dna, providerManager);
 
-        var result = await manager.SendMessageToAvatarAsync(Guid.NewGuid(), Guid.NewGuid(), "durable message");
+        var result = await manager.SendMessageToAvatarAsync(sender, recipient, "durable message");
 
         result.IsError.Should().BeTrue();
         result.Result.Should().BeFalse();
@@ -2160,7 +2162,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, MetaData = new Dictionary<string, object>() }));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "egg write rejected" });
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
@@ -2180,7 +2182,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task EggsManagerDiscoveryAndHatchSurviveManagerRestart()
     {
         var avatarId = Guid.NewGuid();
-        IHolon stored = new Holon { MetaData = new Dictionary<string, object>() };
+        IHolon stored = new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() };
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
@@ -2261,6 +2263,7 @@ public sealed partial class HyperDriveProviderExecutionTests
                 SeasonType = SeasonType.Daily, Score = 10, Rank = 1
             }
         };
+        // a global (Guid.Empty-scoped) leaderboard record: created as the empty avatar by the system
         var stored = new Holon
         {
             MetaData = new Dictionary<string, object>
@@ -2738,7 +2741,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             .Returns((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
                 new OASISResult<IHolon>(stored.TryGetValue(id, out var holon)
                     ? holon
-                    : new Holon { Id = id, MetaData = new Dictionary<string, object>() }));
+                    : new Holon { Id = id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), false, true, 0, true, false))
             .Returns((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2781,7 +2784,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             .Returns((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
                 new OASISResult<IHolon>(stored.TryGetValue(id, out var holon)
                     ? holon
-                    : new Holon { Id = id, MetaData = new Dictionary<string, object>() }));
+                    : new Holon { Id = id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), false, true, 0, true, false))
             .Returns((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2825,7 +2828,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             .Returns((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
                 new OASISResult<IHolon>(stored.TryGetValue(id, out var holon)
                     ? holon
-                    : new Holon { Id = id, MetaData = new Dictionary<string, object>() }));
+                    : new Holon { Id = id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), false, true, 0, true, false))
             .Returns((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2876,7 +2879,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
                 new OASISResult<IHolon>(stored.TryGetValue(id, out var holon)
                     ? holon
-                    : new Holon { Id = id, MetaData = new Dictionary<string, object>() }));
+                    : new Holon { Id = id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -2946,7 +2949,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, MetaData = new Dictionary<string, object>() }));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync(new OASISResult<IHolon>
             {
@@ -2977,7 +2980,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-durable-karma");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        IHolon stored = new Holon { MetaData = new Dictionary<string, object>() };
+        IHolon stored = new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() };
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
             .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
@@ -3010,18 +3013,22 @@ public sealed partial class HyperDriveProviderExecutionTests
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-karma-projection-failure");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        IHolon stored = new Holon { MetaData = new Dictionary<string, object>() };
+        // Each id has its own record: the karma record (created as the avatar) and the global leaderboard records (Guid.Empty).
+        var stored = new Dictionary<Guid, IHolon>();
+        var karmaRecordId = SettingsRecordId(avatarId, "karma");
         var saveCount = 0;
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,
+                stored.TryGetValue(id, out var record) ? record
+                    : new Holon { CreatedByAvatarId = id == karmaRecordId ? avatarId : Guid.Empty, MetaData = new Dictionary<string, object>() })));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
                 saveCount++;
                 if (saveCount == 1)
                 {
-                    stored = holon;
+                    stored[holon.Id] = holon;
                     return new OASISResult<IHolon>(holon) { IsSaved = true };
                 }
 
@@ -3064,7 +3071,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) =>
                 new OASISResult<IHolon>(stored.TryGetValue(id, out var holon)
                     ? holon
-                    : new Holon { Id = id, MetaData = new Dictionary<string, object>() }));
+                    : new Holon { Id = id, CreatedByAvatarId = id == SettingsRecordId(avatarId, "karma") ? avatarId : emptyAvatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
@@ -3102,7 +3109,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
             .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon
-            { Id=id,
+            { Id=id, CreatedByAvatarId = avatarId,
                 MetaData = new Dictionary<string, object>
                 {
                     ["totalKarma"] = 11L,
@@ -3163,7 +3170,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.LoadAvatarDetail(avatarId, 0))
             .Returns(new OASISResult<IAvatarDetail>(detail));
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), true, true, 0, true, false, 0))
-            .ReturnsAsync(new OASISResult<IHolon>(new Holon { MetaData = new Dictionary<string, object>() }));
+            .ReturnsAsync(new OASISResult<IHolon>(new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), true, true, 0, true, false))
             .ReturnsAsync(new OASISResult<IHolon>
             {
@@ -3222,7 +3229,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, MetaData = new Dictionary<string, object>() }));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() }));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
                 new OASISResult<IHolon>(holon) { IsSaved = true });
@@ -4635,7 +4642,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         providerManager.RegisterProvider(selected.Object).Should().BeTrue();
 
         var result = new AvatarManager(null, dna, providerManager).SaveAvatar(
-            avatar, providerType: ProviderType.SQLLiteDBOASIS);
+            avatar, providerType: ProviderType.SQLLiteDBOASIS, hideAuthDetails: false);
 
         result.IsError.Should().BeFalse(result.Message);
         result.IsSaved.Should().BeTrue();
@@ -6785,6 +6792,13 @@ public sealed partial class HyperDriveProviderExecutionTests
         manager.PerformanceMonitor.GetMetrics(ProviderType.SQLLiteDBOASIS).TotalRequests.Should().Be(2);
         fast.Verify(x => x.LoadHolonAsync(It.IsAny<Guid>()), Times.Exactly(2));
         slow.Verify(x => x.LoadHolonAsync(It.IsAny<Guid>()), Times.Once);
+    }
+
+    // The id every settings reader loads for an avatar and category (MD5 of "settings:{avatar}:{category}").
+    private static Guid SettingsRecordId(Guid avatarId, string category)
+    {
+        using var md5 = System.Security.Cryptography.MD5.Create();
+        return new Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes($"settings:{avatarId}:{category}")));
     }
 
     private static IHolon LeafSettingsObservation(Guid id,IHolon stored)
