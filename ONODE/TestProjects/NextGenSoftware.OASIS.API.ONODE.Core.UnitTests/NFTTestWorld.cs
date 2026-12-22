@@ -14,9 +14,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
 /// <summary>
 /// A throwaway in-memory storage provider for NFTManager tests: holons round-trip through JSON, avatars have a stored
-/// role (Wizard or User), and lookups by parent and by metadata read the same store. Registers itself as the current
-/// storage provider of the ProviderManager singleton, so tests using it belong to the "ProviderManagerSingleton"
-/// collection. Dispose restores the singleton settings and the request caller.
+/// role (Wizard or User), and lookups by parent and by metadata read the same store. Managers are given this provider
+/// directly. It changes settings of the ProviderManager singleton (its DNA, auto load balancing, the MongoDB
+/// registration), so tests using it run in a collection that does not run in parallel ("ProviderManagerSingleton" here,
+/// "COSMIC hosted global state" in the WebAPI tests). Dispose restores auto load balancing and the request caller.
 /// </summary>
 internal sealed class NFTTestWorld : IDisposable
 {
