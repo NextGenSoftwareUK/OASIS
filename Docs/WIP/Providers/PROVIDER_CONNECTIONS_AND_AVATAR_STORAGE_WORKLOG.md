@@ -18,11 +18,8 @@ Progress: 9/9 items committed (updated with each commit below).
 
 ## Open items
 
-- Oracle native import (item 1): not changed. Oracle.ManagedDataAccess 23.6 has no certificate validation callback, so the
-  reader cannot connect to a pinned address and still check the certificate against the host name. Needs a decision:
-  a driver version that has the callback, a TLS wallet with the server name pinned, or no native import from Oracle.
-- WEB6 has its own outbound address checks (`McpHttpClient.IsPublic`, `Web6Schedules.IsPublic`) that do not yet treat
-  NAT64 (64:ff9b::/96) and 6to4 (2002::/16) addresses as non-public. Not changed here; for the WEB6 owner.
+- Oracle native import (item 1): done on 22 December 2026 (see the entry below).
+- WEB6 outbound address checks: `McpHttpClient.IsSpecialPurpose` (WEB6 branch `fix/web6-agents-and-endpoints`) already refuses NAT64, 6to4, Teredo and the other special-purpose ranges; the Core guard refuses NAT64 and 6to4 here. Closed.
 - Web3Core EVM providers still write the whole avatar, but through `EncryptedRecordCodec`, so no field is readable on
   chain. Left as is.
 - Aztec: the provider still falls back from the Node.js service to the CLI when the service call fails. Kept; whether the
@@ -60,3 +57,11 @@ Progress: 9/9 items committed (updated with each commit below).
 - Item 8 committed: the Aztec CLI service starts the CLI with ProcessStartInfo.ArgumentList, so each value reaches it as one argument.
 - Item 9 committed: World ID avatar loaders return not found; VerifyProofAsync uses the configured action and the authenticated caller's avatar id as the signal, and sends nothing without them.
 - 2026-12-22 Item 3 committed: AvatarManager gives a local store the caller's avatar and any other store a detached copy without wallet keys; Arbitrum, Avalanche, Base, EOSIO, Moralis, Telegram and PLAN write AvatarStorageRecord; unused whole-avatar helpers removed. Core refresh-credential tests now compare with the stored form; the V2 save helper test checks the store gets a keyless copy.
+
+## 2026-12-22 - Oracle native import pinned (Sonnet session)
+
+- The driver (Oracle.ManagedDataAccess 23.6) has no certificate callback, so the reader could not connect to an address it had checked and still verify the certificate by name; the driver resolved the name again at connect time.
+- Fix: over `tcps` the reader resolves the host once with the Core guard (public addresses only) and connects to that address; the descriptor carries `SSL_SERVER_DN_MATCH=TRUE` and `SSL_SERVER_CERT_DN` set to a new required `serverCertDn` setting, so the certificate is checked against the expected subject instead of the address. A missing or malformed `serverCertDn` (anything outside letters, digits and `=,._ -`) is refused before any connection. `tcp` (private test hosts only) keeps the old name check.
+- Tests: `OracleNativePinningTests` 7/7 (refusals, injection attempt in the DN, descriptor carries the pinned address, IPv6 in brackets). The real TLS handshake runs only against an Oracle TLS listener: the existing CI native-import workflow uses `tcp` on a private host, so no CI job exercises the `tcps` path yet; a `tcps` fixture is needed to prove the DN match.
+- Surfaces changed: C# provider, `Docs/Devs/NATIVE_DATA_IMPORT.md`, `Native-Data-API.md`, the native-data Postman collection (`oracleServerCertDn` variable). Behaviour change for callers: every Oracle native connection over `tcps` must now send `serverCertDn`.
+- Still open: World ID `signal_hash` (needs a live World ID app); product decisions (Web3Core whole-avatar storage, Aztec CLI fallback); 13 tests that need CI fixtures (Neon, Fly and Nile databases; EOSIO, World ID and NEAR engines; `GITHUB_ACTIONS`; Databricks and Mapbox fixture files; the NEAR bridge `node_modules`).
