@@ -122,3 +122,10 @@ Done 13/13 findings; branches work/external-accounts (Core 216e0a9), work/ext-pr
 - N4: second claim on avatar+provider serialises concurrent links. N5/L6: 20 open flows per client address (right-most X-Forwarded-For) plus the global 10,000 cap. N7: a sign-up that loses the link race deletes the avatar it created. Nit: a claim with no readable expiry is replaceable.
 - M5 second factor: auth_time moves only when a session is issued, which for a 2FA avatar is after the second factor; no separate step-up prompt was added.
 - Tests: WebAPI external 56/56, Core 5884 passed, SDK client 29/29 plus the 3-browser e2e, SDK module test added.
+
+## 22 December 2026 (Sonnet 5.5): re-check leftovers (N4, N5, M5)
+
+- M5: an avatar with MFA on must give a fresh authenticator or recovery code to link a provider (MfaService.ConfirmFreshAsync, body fields secondFactorCode/recoveryCode; 403 second_factor_required or second_factor_invalid, and the ticket is not used up). The browser helper keeps the ticket and verifier and retries with the code.
+- N5: the flow cap now keys on the connection address (set by the forwarded-headers middleware from OASIS.Security.TrustedProxyNetworks only; the header is never parsed here), IPv6 grouped by /64. The refresh-token IP no longer records the raw header. The trusted-proxy DNA list itself is on fix/pipeline-and-realtime and not yet on Development; until it lands the middleware's current options decide who is trusted.
+- N4: NOT revision-checked: HolonManager.UpdateSystemRecordAsync exists only on unmerged branches (fix/billing-and-orders and others), not Development, and AvatarManager has no revision-checked avatar save. Instead one claim per avatar (any provider) serialises concurrent links, so two links at once get CLAIM_BUSY rather than overwriting each other; a link racing a non-link avatar save is still unguarded. Switch to the revision-checked write when it lands on Development.
+- Nit: a failed orphan-avatar delete is logged. Tests: WebAPI external+MFA 79/79, Core 18/18 filtered, client 30/30.
