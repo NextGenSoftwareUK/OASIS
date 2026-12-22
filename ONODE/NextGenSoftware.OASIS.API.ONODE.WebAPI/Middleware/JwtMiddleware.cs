@@ -72,74 +72,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
                 return;
             }
             var id = Guid.Parse(principal.FindFirst("sub").Value);
-            // The configured HyperDrive mode selects the token protocol. V2 issues and requires session-bound
-            // tokens; Legacy (V1) issues unbound tokens that identify the avatar by `sub`. This is a mode
-            // switch, never a try-one-then-the-other.
-            var sessionBound = OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.HyperDriveMode == HyperDriveModes.V2;
-            OASISResult<IAvatar> avatar;
             RequestTimingMiddleware.Mark(context, RequestTimingMiddleware.Phase.AvatarLookup);
-            if (sessionBound)
+            var session = await CheckSessionAsync(principal, id);
+            if (session.Avatar == null)
             {
-                if (!AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority))
+                LogRefused(context, session.Code, session.Message, id);
+                if (session.RejectStatus != 0)
                 {
-                    const string unbound = "The access token has no valid session binding.";
-                    context.Items[AuthenticationErrorItemKey] = unbound;
-                    LogRefused(context, "TOKEN_NOT_SESSION_BOUND", unbound, id);
-                    await _next(context);
+                    await Reject(context, session.RejectStatus, session.Code, session.Message);
                     return;
                 }
-                avatar = await Program.AvatarManager.LoadAvatarForAccessSessionAsync(id, sessionId, authority);
-                if (avatar.IsError)
-                {
-                    if (avatar.ErrorCode == "ACCESS_SESSION_AUTHORITY_UNAVAILABLE" || avatar.ErrorCode == "ACCESS_SESSION_MODE_UNSUPPORTED")
-                    {
-                        LogRefused(context, avatar.ErrorCode, avatar.Message, id);
-                        await Reject(context, 503, avatar.ErrorCode, avatar.Message);
-                    }
-                    else
-                    {
-                        // Bearer-only filters refuse the unauthenticated request. Signed offline-grant
-                        // exchange retains its separately specified endpoint authentication policy.
-                        context.Items[AuthenticationErrorItemKey] = avatar.Message;
-                        LogRefused(context, avatar.ErrorCode ?? "ACCESS_SESSION_REFUSED", avatar.Message, id);
-                        await _next(context);
-                    }
-                    return;
-                }
+                // Bearer-only filters refuse the unauthenticated request. Signed offline-grant
+                // exchange retains its separately specified endpoint authentication policy.
+                context.Items[AuthenticationErrorItemKey] = session.Message;
+                await _next(context);
+                return;
             }
-            else
-            {
-                avatar = await Program.AvatarManager.LoadAvatarAsync(id);
-                if (avatar.IsError)
-                {
-                    const string unavailable = "The avatar record could not be read.";
-                    LogRefused(context, "AVATAR_LOOKUP_UNAVAILABLE", unavailable, id);
-                    await Reject(context, 503, "AVATAR_LOOKUP_UNAVAILABLE", unavailable);
-                    return;
-                }
-                var loaded = avatar.Result;
-                if (loaded == null || loaded.Id != id || !loaded.IsActive || loaded.DeletedDate != DateTime.MinValue)
-                {
-                    const string inactive = "The avatar is missing, inactive or deleted.";
-                    context.Items[AuthenticationErrorItemKey] = inactive;
-                    LogRefused(context, "AVATAR_NOT_ACTIVE", inactive, id);
-                    await _next(context);
-                    return;
-                }
-                // A Legacy token has no session to revoke, so a password reset or global sign-out ends it through the
-                // avatar's revocation cutoff: a token issued before the cutoff is refused like an unbound V2 token.
-                if (NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.AccessTokenIssuedBeforeRevocation(loaded, ReadIssuedAt(principal)))
-                {
-                    const string revoked = "The access token was issued before the avatar's sessions were ended.";
-                    context.Items[AuthenticationErrorItemKey] = revoked;
-                    LogRefused(context, "TOKEN_REVOKED", revoked, id);
-                    await _next(context);
-                    return;
-                }
-                // Same request identity as the session-bound path: no credentials, no issued token.
-                avatar.Result = Program.AvatarManager.HideAuthDetails(loaded, true, true, true, true);
-                avatar.Result.JwtToken = null;
-            }
+            var avatar = new OASISResult<IAvatar>(session.Avatar);
             context.User = principal;
             context.Items[ValidatedPrincipalKey] = principal;
             context.Items["Avatar"] = avatar.Result;
@@ -152,6 +101,52 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             OASISRequestContext.AvatarRoutingOverrides = routing.Result;
             RequestTimingMiddleware.Mark(context, RequestTimingMiddleware.Phase.Endpoint);
             await _next(context);
+        }
+
+        /// <summary>
+        /// Whether the sign-in session a validated token belongs to is still live, decided exactly as for every bearer
+        /// request (<see cref="CheckSessionAsync"/>). The messaging socket asks this again while it stays open, so ending the
+        /// session (sign-out, ending all sessions, a password reset) also ends the socket.
+        /// </summary>
+        public static async Task<bool> SessionStillActiveAsync(ClaimsPrincipal principal, Guid avatarId, System.Threading.CancellationToken cancellation)
+        {
+            if (principal == null || avatarId == Guid.Empty) return false;
+            cancellation.ThrowIfCancellationRequested();
+            return (await CheckSessionAsync(principal, avatarId)).Avatar != null;
+        }
+
+        /// <summary>The avatar a token's session resolves to, or why not: RejectStatus 0 continues unauthenticated, otherwise the request is refused with it.</summary>
+        private readonly record struct SessionCheck(IAvatar Avatar, int RejectStatus, string Code, string Message);
+
+        // The configured HyperDrive mode selects the token protocol. V2 issues and requires session-bound
+        // tokens; Legacy (V1) issues unbound tokens that identify the avatar by `sub`. This is a mode
+        // switch, never a try-one-then-the-other.
+        private static async Task<SessionCheck> CheckSessionAsync(ClaimsPrincipal principal, Guid id)
+        {
+            if (OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.HyperDriveMode == HyperDriveModes.V2)
+            {
+                if (!AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority))
+                    return new SessionCheck(null, 0, "TOKEN_NOT_SESSION_BOUND", "The access token has no valid session binding.");
+                var bound = await Program.AvatarManager.LoadAvatarForAccessSessionAsync(id, sessionId, authority);
+                if (!bound.IsError) return new SessionCheck(bound.Result, 0, null, null);
+                return bound.ErrorCode == "ACCESS_SESSION_AUTHORITY_UNAVAILABLE" || bound.ErrorCode == "ACCESS_SESSION_MODE_UNSUPPORTED"
+                    ? new SessionCheck(null, 503, bound.ErrorCode, bound.Message)
+                    : new SessionCheck(null, 0, bound.ErrorCode ?? "ACCESS_SESSION_REFUSED", bound.Message);
+            }
+            var avatar = await Program.AvatarManager.LoadAvatarAsync(id);
+            if (avatar.IsError)
+                return new SessionCheck(null, 503, "AVATAR_LOOKUP_UNAVAILABLE", "The avatar record could not be read.");
+            var loaded = avatar.Result;
+            if (loaded == null || loaded.Id != id || !loaded.IsActive || loaded.DeletedDate != DateTime.MinValue)
+                return new SessionCheck(null, 0, "AVATAR_NOT_ACTIVE", "The avatar is missing, inactive or deleted.");
+            // A Legacy token has no session to revoke, so a password reset or global sign-out ends it through the
+            // avatar's revocation cutoff: a token issued before the cutoff is refused like an unbound V2 token.
+            if (NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.AccessTokenIssuedBeforeRevocation(loaded, ReadIssuedAt(principal)))
+                return new SessionCheck(null, 0, "TOKEN_REVOKED", "The access token was issued before the avatar's sessions were ended.");
+            // Same request identity as the session-bound path: no credentials, no issued token.
+            var hidden = Program.AvatarManager.HideAuthDetails(loaded, true, true, true, true);
+            hidden.JwtToken = null;
+            return new SessionCheck(hidden, 0, null, null);
         }
 
         // The token's single issue time (`iat`, whole seconds since the Unix epoch), or null when it is missing or invalid.

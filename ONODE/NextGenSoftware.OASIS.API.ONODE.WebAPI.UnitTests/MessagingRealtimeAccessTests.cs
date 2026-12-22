@@ -1,0 +1,135 @@
+using System.Net.WebSockets;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Hubs;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware;
+using NextGenSoftware.OASIS.Common;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+
+/// <summary>
+/// Live messaging sockets over a real Kestrel host: presence is only answered for avatars who share a conversation with the
+/// caller, a socket ends when its sign-in session ends, and tickets and sockets per avatar are capped.
+/// </summary>
+[Collection("Messaging realtime hub")]
+public sealed class MessagingRealtimeAccessTests : IAsyncLifetime
+{
+    private WebApplication _app = null!;
+    private string _address = null!;
+    private readonly HashSet<string> _endedSessions = new();
+
+    public async Task InitializeAsync()
+    {
+        MessagingRealtimeHub.SessionCheck = (principal, avatarId, ct) =>
+            Task.FromResult(!_endedSessions.Contains(principal.FindFirst("oasis_sid")?.Value ?? ""));
+        MessagingRealtimeHub.SessionCheckInterval = TimeSpan.FromMilliseconds(100);
+        var builder = WebApplication.CreateBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        _app = builder.Build();
+        _app.UseWebSockets();
+        _app.UseMiddleware<MessagingWebSocketMiddleware>();
+        await _app.StartAsync();
+        _address = _app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First().Replace("http://", "ws://");
+    }
+
+    public async Task DisposeAsync()
+    {
+        MessagingRealtimeHub.SessionCheck = JwtMiddleware.SessionStillActiveAsync;
+        MessagingRealtimeHub.SessionCheckInterval = TimeSpan.FromSeconds(30);
+        await _app.DisposeAsync();
+    }
+
+    private static ClaimsPrincipal Session(Guid avatar, string sessionId) =>
+        new(new ClaimsIdentity(new[] { new Claim("sub", avatar.ToString("D")), new Claim("oasis_sid", sessionId) }, "test"));
+
+    private async Task<ClientWebSocket> ConnectAsync(Guid avatar, string sessionId)
+    {
+        var ticket = MessagingRealtimeHub.IssueTicket(avatar, Session(avatar, sessionId));
+        Assert.False(ticket.IsError, ticket.Message);
+        var socket = new ClientWebSocket();
+        await socket.ConnectAsync(new Uri($"{_address}/ws/messaging?ticket={ticket.Result}"), CancellationToken.None);
+        for (var i = 0; i < 50 && !MessagingRealtimeHub.IsOnline(avatar); i++) await Task.Delay(20);
+        Assert.True(MessagingRealtimeHub.IsOnline(avatar));
+        return socket;
+    }
+
+    private static MessagingRealtimeHub.ConversationPartners Partners(params Guid[] shared) =>
+        (avatar, candidates) => Task.FromResult(new OASISResult<HashSet<Guid>>(candidates.Where(shared.Contains).ToHashSet()));
+
+    [Fact]
+    public async Task Presence_is_not_reported_for_an_avatar_who_shares_no_conversation_with_the_caller()
+    {
+        var caller = Guid.NewGuid();
+        var stranger = Guid.NewGuid();
+        using var socket = await ConnectAsync(stranger, "s-stranger");
+
+        var answer = await MessagingRealtimeHub.PresenceAsync(caller, new[] { stranger }, Partners());
+
+        Assert.False(answer.IsError, answer.Message);
+        Assert.False(answer.Result[stranger]);
+    }
+
+    [Fact]
+    public async Task Presence_is_reported_for_an_online_conversation_partner()
+    {
+        var caller = Guid.NewGuid();
+        var friend = Guid.NewGuid();
+        using var socket = await ConnectAsync(friend, "s-friend");
+
+        var answer = await MessagingRealtimeHub.PresenceAsync(caller, new[] { friend }, Partners(friend));
+
+        Assert.True(answer.Result[friend]);
+    }
+
+    [Fact]
+    public async Task A_socket_is_closed_once_its_session_has_been_ended()
+    {
+        var avatar = Guid.NewGuid();
+        using var socket = await ConnectAsync(avatar, "s-revoked");
+
+        _endedSessions.Add("s-revoked"); // what sign-out or revoke-all does to the session the socket was opened with
+        var buffer = new byte[256];
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var received = await socket.ReceiveAsync(buffer, timeout.Token);
+
+        Assert.Equal(WebSocketMessageType.Close, received.MessageType);
+        for (var i = 0; i < 50 && MessagingRealtimeHub.IsOnline(avatar); i++) await Task.Delay(20);
+        Assert.False(MessagingRealtimeHub.IsOnline(avatar));
+    }
+
+    [Fact]
+    public void Ticket_requests_beyond_the_cap_are_refused()
+    {
+        var avatar = Guid.NewGuid();
+        for (var i = 0; i < MessagingRealtimeHub.MaxOutstandingTicketsPerAvatar; i++)
+            Assert.False(MessagingRealtimeHub.IssueTicket(avatar, Session(avatar, "s-cap")).IsError);
+
+        var refused = MessagingRealtimeHub.IssueTicket(avatar, Session(avatar, "s-cap"));
+
+        Assert.True(refused.IsError);
+        Assert.Null(refused.Result);
+    }
+
+    [Fact]
+    public async Task Sockets_beyond_the_cap_are_refused()
+    {
+        var avatar = Guid.NewGuid();
+        var open = new List<ClientWebSocket>();
+        try
+        {
+            for (var i = 0; i < MessagingRealtimeHub.MaxSocketsPerAvatar; i++)
+                open.Add(await ConnectAsync(avatar, "s-sockets"));
+            var ticket = MessagingRealtimeHub.IssueTicket(avatar, Session(avatar, "s-sockets"));
+
+            using var extra = new ClientWebSocket();
+            await Assert.ThrowsAnyAsync<WebSocketException>(() => extra.ConnectAsync(new Uri($"{_address}/ws/messaging?ticket={ticket.Result}"), CancellationToken.None));
+        }
+        finally { foreach (var s in open) s.Dispose(); }
+    }
+}

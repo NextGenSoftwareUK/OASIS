@@ -1047,9 +1047,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // WebSocket support — used by OPORTAL in local mode for real-time state push
             app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
 
-            // WebSocket endpoint: GET /ws/messaging?ticket=... (real-time messaging push)
-            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
-
             app.UseRouting();
             //app.UseSession();
 
@@ -1078,6 +1075,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             app.UseMiddleware<VerifiedAppIdentityMiddleware>();
             app.UseMiddleware<OASISMiddleware>();
             app.UseMiddleware<ErrorHandlerMiddleware>();
+            // Messaging socket upgrades (/ws/messaging?ticket=...) run after the rate limiter, so a ticket holder is limited like
+            // any other caller; the ticket, not a bearer header, authenticates them, so this stays before JwtMiddleware.
+            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
             // API key gate: disabled by default (OASISDNA.OASIS.Security.RequireApiKey = false)
             // Set RequireApiKey = true and ApiKey (or OASIS_API_KEY env var) to lock down to known clients
             //app.UseMiddleware<ApiKeyMiddleware>();
