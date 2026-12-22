@@ -2,7 +2,7 @@
 
 Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
 
-Progress: 4/9 items committed (updated with each commit below).
+Progress: 5/9 items committed (updated with each commit below).
 
 | # | Item | State |
 |---|---|---|
@@ -11,7 +11,7 @@ Progress: 4/9 items committed (updated with each commit below).
 | 3 | One avatar storage record for stores outside the OASIS databases; saving no longer changes the caller's avatar | red on old code, green; to commit |
 | 4 | SEEDS pay, donate, reward and invite sign with the sender's own key, and only for the authenticated sender | committed; red on old code (8/8 fail), green (9/9) |
 | 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | committed; red on old code (8 boot loader and 2 NEAR tests fail), green |
-| 6 | Databricks binds values as statement parameters | red on old code, green; to commit |
+| 6 | Databricks binds values as statement parameters | committed; red on old code (3/3 fail), green |
 | 7 | Mapbox escapes caller text and takes routing profiles from a fixed table | red on old code, green; to commit |
 | 8 | Aztec CLI receives each value as one argument | red on old code, green; to commit |
 | 9 | World ID loaders report not found; proofs are bound to the configured action and the caller | red on old code, green; to commit |
@@ -55,3 +55,4 @@ Progress: 4/9 items committed (updated with each commit below).
   is now reported as a native import error like other transport failures.
 - Item 4 committed: SEEDS pay, donate, reward and invite resolve the sender's Telos account and key from the sending avatar, only when it is the authenticated caller; the recipient's key is never used.
 - Item 5 committed: Aptos, TRON, Hedera, NEAR and Base refuse to register, naming the missing DNA keys, instead of assuming mainnet; other providers still start. NEAR SDK arguments cannot replace the operation, endpoint, network or contract. DNA reference documents the keys; ACTIONS-FOR-DAVID lists the Railway keys to check.
+- Item 6 committed: Databricks sends every caller value as a named STRING parameter of the Statement Execution API; lookups on any other field are refused.
