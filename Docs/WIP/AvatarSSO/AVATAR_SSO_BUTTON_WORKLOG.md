@@ -65,3 +65,26 @@ Use the device / system-browser flow, not the web component: Unity opens the sys
   4. `/oauth/token` returns an RS256 `id_token` when `openid` is granted; JWKS publishes the keys. The core client will verify it (RS256 pinned, kid from JWKS) once the SHA is pinned.
   5. The WEB4 SDK stops sending Content-Type and Idempotency-Key on GET, so the hub can use it.
   Next on my side once SHAs arrive: hub page (consent, no framing, no token in URL), id_token verification in the core, wrappers.
+
+## Status 22 Dec 2026 (supersedes the progress tables above)
+
+| Item | Done/Total | Where |
+|---|---|---|
+| Brand assets (mark, light, dark, outline) | 4/4 | `Tools/AvatarSSO/brand` |
+| Core flow (PKCE, state, nonce, RS256 id_token verify), button element, types, unit tests | 21/21 tests pass | `Tools/AvatarSSO` |
+| Framework wrappers (react, vue, svelte, angular, nextjs, vanilla) | 6/6 | `Tools/AvatarSSO/frameworks` |
+| Avatar SSO SDK packs and WebUI devkits carrying the button | 13/13 | STAR-ODK branch `work/avatar-sso-button`, `Scripts/AvatarSso/sync-sdk-packs.js` |
+| Sign-in hub page (consent, busy states, no token in URL) with e2e on 3 engines x 3 sizes | 54/54 e2e, 7 unit | OPORTAL-JS `work/avatar-sso-hub`, `sso/` |
+| Site: Trust (button on login and register, callback, e2e) | 54/54 e2e | trust `work/avatar-sso-button` |
+| Site: Founders (button in nav, callback, e2e) | 27/27 e2e | NFTFoundersLandingPage `work/avatar-sso-button` |
+| Site: OPORTAL (is the hub; own sign-in stays native) | 1/1 | as the hub row |
+| Docs site page + nav in every page | 1 page, 26 pages linked | OASISDocsWebsite `work/avatar-sso-docs` |
+| Learn module 19 (site, then Unity) | 1/1 | OASISLearnWebsite `work/avatar-sso-learn` |
+| Our World (Unity) plan | 1/1 | above and Learn module 19 |
+| OIDC server side (JSON authorize, hub CORS, RS256, client details) | built by the audit session | OASIS `work/oidc-hub-signing` (not duplicated here) |
+| External providers (Google, Apple, ...) | design only, 0/6 tier 1 | `EXTERNAL_PROVIDERS_DESIGN.md` |
+| ACTIONS-FOR-DAVID entry | 1/1 | `SIGN-IN-WITH-OASIS-2026-12-22` |
+
+Found and fixed on the way: the button passed `undefined` options over the defaults (hub URL became "undefined"); Trust/Founders static test servers did not serve directory indexes; the hub's `main` overflowed on phones.
+
+Open: (1) external-provider layer: build with the audit session's Opus review, decide the claim primitive in Core; (2) the e2e on the sites run against a mocked hub: a run against the real dev hub needs the clients registered (ACTIONS-FOR-DAVID) and the OIDC branch deployed; (3) Postman, MCP and the npm SDKs: no endpoint was added by this work (the audit's OIDC branch owns those); (4) the npm full SDKs (`@oasisomniverse/web4-api` ...) do not yet re-export the button: they are API clients, the framework devkits carry it; (5) docs on master/main: the docs-site and learn repos have only `main`; this branch must be merged to Development and master of OASIS for the Tools and Docs files.
