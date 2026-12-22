@@ -6,9 +6,9 @@ using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
 /// <summary>
-/// WEB4 POST api/nft/export-web4-nft, export-web4-nft-to-file, export-web4-geo-nft and import-web4-nft-from-file pass a
-/// caller's path to these NFTManager methods. A process that never chose local mode (WEB4 does not) refuses every such
-/// path, so the routes cannot overwrite or read the host's files.
+/// The path-taking NFTManager import and export methods serve the STAR CLI's local files; no WEB4 route passes a path
+/// to them any more. A process that never chose local mode (WEB4 does not) refuses every such path, so nothing on an
+/// API host can make them overwrite or read the host's files.
 /// </summary>
 [Collection("OASIS singletons")]
 public sealed class Web4NftFileRouteTests : IDisposable
