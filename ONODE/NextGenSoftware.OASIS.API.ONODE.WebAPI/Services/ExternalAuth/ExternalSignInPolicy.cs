@@ -12,6 +12,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
         Task<(bool ok, bool exists, string error)> EmailInUseAsync(string email);
         Task<(bool ok, IAvatar avatar, string error)> RegisterAsync(ExternalIdentity identity);
         Task<(bool ok, IAvatar avatar, string errorCode, string error)> LinkAsync(Guid avatarId, ExternalIdentity identity, bool passwordUnset = false);
+        /// <summary>Removes an avatar this sign-up just created, when it could not be linked (a concurrent sign-up of the same account won): no orphan holding the email.</summary>
+        Task DiscardAsync(Guid avatarId);
         Task<(bool ok, IAvatar avatar, string error)> SignInAsync(IAvatar avatar, string ipAddress);
     }
 
@@ -61,7 +63,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
             var reg = await store.RegisterAsync(id);
             if (!reg.ok) return ExternalOutcome.Fail("EXTERNAL_REGISTER_FAILED", reg.error);
             var link = await store.LinkAsync(reg.avatar.Id, id, passwordUnset: true);
-            if (!link.ok) return ExternalOutcome.Fail(link.errorCode ?? "EXTERNAL_LINK_FAILED", link.error);
+            if (!link.ok) { await store.DiscardAsync(reg.avatar.Id); return ExternalOutcome.Fail(link.errorCode ?? "EXTERNAL_LINK_FAILED", link.error); }
             var session = await store.SignInAsync(link.avatar, ip);
             return session.ok ? new ExternalOutcome { Status = ExternalStatus.SignedUp, Avatar = session.avatar, Identity = id } : ExternalOutcome.Fail("EXTERNAL_SIGNIN_FAILED", session.error);
         }

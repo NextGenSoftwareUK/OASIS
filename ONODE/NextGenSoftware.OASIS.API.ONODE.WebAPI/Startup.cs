@@ -48,10 +48,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
 
         internal const string DevelopmentSessionCookieOrigin = "https://sandbox.web4.oasisomniverse.one";
 
-        internal static bool IsExternalReturnOrigin(string origin)
-            => !string.IsNullOrEmpty(origin) && NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth.ExternalAuthStore.IsAllowedReturnOrigin(
-                OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security?.ExternalProviders?.AllowedReturnOrigins, origin);
-
         internal static void ConfigureBrowserCors(IApplicationBuilder app,
             NextGenSoftware.OASIS.API.DNA.SandboxSettings sandbox, Func<string, string> environment = null)
         {
@@ -69,13 +65,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 context.Response.Headers.AppendCommaSeparatedValues("Vary", "Origin");
                 await next();
             });
-            // The external sign-in routes carry the browser-binding cookie, so the configured return origins (and only they, and only here) may send credentials.
-            bool ExternalReturnOrigin(HttpContext context)
-                => context.Request.Path.StartsWithSegments("/api/avatar/external", StringComparison.OrdinalIgnoreCase)
-                   && IsExternalReturnOrigin(context.Request.Headers.Origin.ToString());
-            app.UseWhen(ExternalReturnOrigin, branch => branch.UseCors(policy => policy.SetIsOriginAllowed(IsExternalReturnOrigin).AllowCredentials().AllowAnyMethod().AllowAnyHeader()));
-            app.UseWhen(context => CookieOrigin(context) && !ExternalReturnOrigin(context), branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
-            app.UseWhen(context => !CookieOrigin(context) && !ExternalReturnOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
+            app.UseWhen(CookieOrigin, branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
+            app.UseWhen(context => !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
         }
 
         private string VERSION

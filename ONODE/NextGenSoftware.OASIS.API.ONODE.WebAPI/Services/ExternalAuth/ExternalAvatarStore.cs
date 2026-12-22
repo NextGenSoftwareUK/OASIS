@@ -39,6 +39,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
         public async Task<(bool, IAvatar, string, string)> LinkAsync(Guid avatarId, ExternalIdentity id, bool passwordUnset = false)
         { var r = await _m.LinkExternalAccountAsync(avatarId, id.Provider, id.Subject, id.EmailVerified ? id.Email : null, passwordUnset); return (!r.IsError, r.Result, r.ErrorCode, r.Message); }
 
+        public async Task DiscardAsync(Guid avatarId) { await _m.DeleteAvatarAsync(avatarId, softDelete: false); }   // hard delete: frees the email
+
         public async Task<(bool, IAvatar, string)> SignInAsync(IAvatar avatar, string ip)
         { var r = await _m.AuthenticateExternalAsync(avatar, ip); return (!r.IsError && r.Result != null, r.Result, r.Message); }
     }

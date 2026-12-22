@@ -43,6 +43,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
         public Guid LinkAvatarId { get; set; }            // set when an authenticated avatar started a "link" flow
         /// <summary>SHA-256 (hex) of a secret the starting page keeps (PKCE-style). The result can be redeemed only by whoever holds it.</summary>
         public string ChallengeHash { get; set; }
+        public string ClientIp { get; set; }
         public DateTime ExpiresUtc { get; set; }
     }
 
@@ -71,11 +72,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
         public static string RandomToken(int bytes = 32) => Convert.ToHexString(RandomNumberGenerator.GetBytes(bytes)).ToLowerInvariant();
 
         public const int MaxOpenFlows = 10000;
-        public ExternalAuthFlow StartFlow(string provider, string returnUrl, Guid linkAvatarId, string codeVerifier, string challengeHash = null)
+        public const int MaxOpenFlowsPerClient = 20;
+        public ExternalAuthFlow StartFlow(string provider, string returnUrl, Guid linkAvatarId, string codeVerifier, string challengeHash = null, string clientIp = null)
         {
             Sweep();
             if (_flows.Count >= MaxOpenFlows) return null;   // refuse new flows rather than grow without bound
-            var f = new ExternalAuthFlow { ChallengeHash = challengeHash, State = RandomToken(), Provider = provider, Nonce = RandomToken(), CodeVerifier = codeVerifier, ReturnUrl = returnUrl, LinkAvatarId = linkAvatarId, ExpiresUtc = _now().Add(FlowLifetime) };
+            // One client cannot use up everyone's slots: the cap that matters is per address.
+            if (clientIp != null && _flows.Values.Count(x => x.ClientIp == clientIp) >= MaxOpenFlowsPerClient) return null;
+            var f = new ExternalAuthFlow { ChallengeHash = challengeHash, ClientIp = clientIp, State = RandomToken(), Provider = provider, Nonce = RandomToken(), CodeVerifier = codeVerifier, ReturnUrl = returnUrl, LinkAvatarId = linkAvatarId, ExpiresUtc = _now().Add(FlowLifetime) };
             _flows[f.State] = f; return f;
         }
         public ExternalAuthFlow TakeFlow(string state)
@@ -86,9 +90,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
         public ExternalAuthTicket IssueFailure(ExternalOutcome failure, ExternalAuthFlow flow)
             => Issue(new ExternalAuthTicket { Failure = failure, LinkAvatarId = flow.LinkAvatarId, ChallengeHash = flow.ChallengeHash });
 
-        public static bool IsAllowedReturnOrigin(System.Collections.Generic.IEnumerable<string> allowed, string origin)
-            => allowed != null && allowed.Any(o => string.Equals(o?.TrimEnd('/'), origin?.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));
-        public static string NewBinding() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         /// <summary>True when the browser-held value hashes to the stored one (constant time).</summary>
         public static bool HashMatches(string expectedHash, string value)
             => !string.IsNullOrEmpty(expectedHash) && !string.IsNullOrEmpty(value) && value.Length <= 256

@@ -34,24 +34,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private IExternalAvatarStore Avatars => new ExternalAvatarStore(Program.AvatarManager);
         /// <summary>Always the configured public URL: the Host header is attacker-influenced and must never decide the redirect_uri.</summary>
         private string PublicBase => (Config.PublicBaseUrl ?? "").TrimEnd('/');
-        public const string BindingCookie = "oasis_ext_bind";
         public static readonly TimeSpan RecentSignIn = TimeSpan.FromMinutes(10);
-
-        private void SetBindingCookie(string value)
-        {
-            var host = Request.Host.Host;
-            var loopback = host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || (System.Net.IPAddress.TryParse(host, out var ip) && System.Net.IPAddress.IsLoopback(ip));
-            var secure = !loopback;   // loopback is only the local test host
-            // SameSite=None so Apple's cross-site form POST carries it; HttpOnly so no script can read it.
-            Response.Cookies.Append(BindingCookie, value, new CookieOptions { HttpOnly = true, Secure = secure, SameSite = secure ? SameSiteMode.None : SameSiteMode.Lax, Path = "/", MaxAge = ExternalAuthStore.FlowLifetime });
-        }
-        private bool BindingMatches(string expectedHash)
-            => Request.Cookies.TryGetValue(BindingCookie, out var v) && ExternalAuthStore.HashMatches(expectedHash, v);
+        private static readonly System.Text.RegularExpressions.Regex Sha256Hex = new("^[0-9a-f]{64}$", System.Text.RegularExpressions.RegexOptions.Compiled);
         private string CallbackUrl(string provider) => $"{PublicBase}/api/avatar/external/{provider}/callback";
 
-        public class StartRequest { public string ReturnUrl { get; set; } public bool Link { get; set; } }
-        public class StartResponse { public string AuthorizeUrl { get; set; } }
-        public class TicketRequest { public string Ticket { get; set; } }
+        public class StartRequest { public string ReturnUrl { get; set; } public bool Link { get; set; } /** <summary>Lowercase hex SHA-256 of a secret the page keeps (sessionStorage). Only the page holding that secret can redeem the ticket.</summary> */ public string Challenge { get; set; } }
+        public class StartResponse { public string AuthorizeUrl { get; set; } public string State { get; set; } }
+        public class TicketRequest { public string Ticket { get; set; } public string Verifier { get; set; } }
         public class ExternalResultResponse { public string Status { get; set; } public string Message { get; set; } public string ErrorCode { get; set; } public string Provider { get; set; } public string Email { get; set; } public IAvatar Avatar { get; set; } }
 
         private void setTokenCookie(string token) => AvatarSessionCookie.Append(HttpContext, token);
@@ -77,6 +66,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var s = ExternalProviderCatalog.SettingsFor(Config, def.Name);
             if (s == null || !s.Enabled || string.IsNullOrWhiteSpace(s.ClientId)) return NotFound(new { error = "provider_disabled" });
             if (request == null || !ReturnAllowed(request.ReturnUrl)) return BadRequest(new { error = "return_url_not_allowed" });
+            var challenge0 = (request.Challenge ?? "").ToLowerInvariant();
+            if (!Sha256Hex.IsMatch(challenge0)) return BadRequest(new { error = "challenge_required" });
             var link = Guid.Empty;
             if (request.Link)
             {
@@ -90,11 +81,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             var (verifier, challenge) = ExternalProviderClient.NewPkce();
             if (string.IsNullOrWhiteSpace(PublicBase)) return StatusCode(503, new { error = "public_base_url_not_configured" });
-            var binding = ExternalAuthStore.NewBinding();
-            var flow = Store.StartFlow(def.Name, request.ReturnUrl, link, def.UsesPkce ? verifier : null, ExternalAuthStore.Sha256Hex(binding));
+            var flow = Store.StartFlow(def.Name, request.ReturnUrl, link, def.UsesPkce ? verifier : null, challenge0, ClientIp());
             if (flow == null) return StatusCode(429, new { error = "too_many_sign_ins_in_progress" });
-            SetBindingCookie(binding);
-            return Ok(new StartResponse { AuthorizeUrl = Client.BuildAuthorizeUrl(def, s, CallbackUrl(def.Name), flow, def.UsesPkce ? challenge : null) });
+            return Ok(new StartResponse { AuthorizeUrl = Client.BuildAuthorizeUrl(def, s, CallbackUrl(def.Name), flow, def.UsesPkce ? challenge : null), State = flow.State });
         }
 
         [HttpGet("{provider}/callback")]
@@ -109,8 +98,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var flow = Store.TakeFlow(state);
             if (flow == null || !string.Equals(flow.Provider, provider, StringComparison.OrdinalIgnoreCase))
                 return BadRequest(new { error = "invalid_or_expired_state" });          // no redirect: the return URL is not trusted without a valid flow
-            if (!BindingMatches(flow.ChallengeHash))
-                return BadRequest(new { error = "wrong_browser" });                    // the callback came from a browser that did not start this flow (login CSRF); nothing is issued
             ExternalAuthTicket ticket;
             try
             {
@@ -132,7 +119,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var returnUrl = flow.ReturnUrl; var hash = returnUrl.IndexOf('#'); if (hash >= 0) returnUrl = returnUrl.Substring(0, hash);
             Response.Headers["Referrer-Policy"] = "no-referrer";
             Response.Headers["Cache-Control"] = "no-store";
-            return Redirect($"{returnUrl}#external_ticket={ticket.Id}&provider={Uri.EscapeDataString(flow.Provider)}");
+            return Redirect($"{returnUrl}#external_ticket={ticket.Id}&flow={flow.State}&provider={Uri.EscapeDataString(flow.Provider)}");
         }
 
         /// <summary>Exchanges the one-time ticket for the result (the avatar session when signed in). Single use, two minutes.</summary>
@@ -141,8 +128,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             var t = Store.TakeTicket(request?.Ticket);
             if (t == null) return BadRequest(new { error = "invalid_or_expired_ticket" });
-            if (!BindingMatches(t.ChallengeHash)) return BadRequest(new { error = "wrong_browser" });   // a stolen or forwarded ticket is useless elsewhere
-            Response.Cookies.Delete(BindingCookie, new CookieOptions { Path = "/", SameSite = SameSiteMode.None, Secure = !(Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) });
+            // Only the page that started the flow holds the verifier (kept in sessionStorage), so a ticket that lands in any other browser, or is forwarded, cannot be redeemed. No cookies: this works with third-party cookies blocked.
+            if (!ExternalAuthStore.HashMatches(t.ChallengeHash, request.Verifier)) return BadRequest(new { error = "verifier_mismatch" });
             Response.Headers["Cache-Control"] = "no-store";
 
             ExternalOutcome o;
@@ -166,6 +153,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return Ok(new ExternalResultResponse { Status = o.Status, Message = o.Message, ErrorCode = o.ErrorCode, Provider = o.Identity?.Provider, Email = o.Identity?.Email, Avatar = o.Avatar });
         }
 
+        /// <summary>The client address as the trusted proxy saw it: the right-most forwarded entry (the left ones are client-controlled).</summary>
+        private string ClientIp()
+        {
+            var xff = Request.Headers["X-Forwarded-For"].ToString();
+            if (!string.IsNullOrWhiteSpace(xff)) return xff.Split(',').Select(s => s.Trim()).Last(s => s.Length > 0);
+            return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        }
+
         private bool SignedInRecently()
         {
             var header = Request.Headers.Authorization.ToString();
@@ -173,8 +168,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             try
             {
                 var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(header.Substring(7).Trim());   // already validated by the auth middleware
-                var issued = jwt.Payload.IssuedAt;
-                return issued != DateTime.MinValue && DateTime.UtcNow - issued <= RecentSignIn;
+                // auth_time is set only by a real sign-in (password, DID, provider, second factor) and copied unchanged on refresh, so refreshing a stolen session does not make it look fresh.
+                var at = jwt.Claims.FirstOrDefault(c => c.Type == "auth_time")?.Value;
+                return long.TryParse(at, out var seconds) && DateTime.UtcNow - DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime <= RecentSignIn;
             }
             catch (Exception) { return false; }
         }

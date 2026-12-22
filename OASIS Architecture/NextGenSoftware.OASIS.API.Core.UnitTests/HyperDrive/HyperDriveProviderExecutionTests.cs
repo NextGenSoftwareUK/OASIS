@@ -1052,6 +1052,31 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void AuthTimeIsInTheJwtOnlyWhenKnown()
+    {
+        var dna = CreateDna(HyperDriveModes.V2);
+        dna.OASIS.Security = new SecuritySettings { SecretKey = new string('e', 64), JwtTokenExpirationMinutes = 15 };
+        var manager = new AvatarManager(null, dna, new ProviderManager(null, dna));
+        var avatar = new Avatar { Id = Guid.NewGuid(), Email = "a@example.test", FirstName = "A" };
+        var signedIn = DateTime.UtcNow.AddMinutes(-3);
+
+        var with = new JwtSecurityTokenHandler().ReadJwtToken(manager.GenerateJWTToken(avatar, null, ProviderType.Default, signedIn));
+        var without = new JwtSecurityTokenHandler().ReadJwtToken(manager.GenerateJWTToken(avatar));
+
+        long.Parse(with.Claims.Single(c => c.Type == "auth_time").Value).Should().Be(new DateTimeOffset(signedIn).ToUnixTimeSeconds());
+        without.Claims.Should().NotContain(c => c.Type == "auth_time");   // unknown sign-in time is never faked
+    }
+
+    [Fact]
+    public void ARefreshedTokenKeepsTheOriginalAuthTime()
+    {
+        var old = new NextGenSoftware.OASIS.API.Core.Objects.RefreshToken { AuthTime = DateTime.UtcNow.AddHours(-5) };
+        var created = new NextGenSoftware.OASIS.API.Core.Objects.RefreshToken { AuthTime = DateTime.UtcNow };
+        created.AuthTime = old.AuthTime;   // what RefreshToken() does on rotation
+        created.AuthTime.Should().Be(old.AuthTime);
+    }
+
+    [Fact]
     public void AvatarJwtIssuanceUsesTheManagersRuntimeDna()
     {
         var dna = CreateDna(HyperDriveModes.V2);

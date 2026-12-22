@@ -88,9 +88,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         }
         [Fact] public void Binding_hash_matches_only_the_browser_that_holds_the_value()
         {
-            var b = ExternalAuthStore.NewBinding(); var h = ExternalAuthStore.Sha256Hex(b);
+            var b = "browser-held-secret-0123456789abcdef"; var h = ExternalAuthStore.Sha256Hex(b);
             ExternalAuthStore.HashMatches(h, b).Should().BeTrue();
-            ExternalAuthStore.HashMatches(h, ExternalAuthStore.NewBinding()).Should().BeFalse();   // another browser's cookie
+            ExternalAuthStore.HashMatches(h, "someone-elses-secret-0123456789abcdef").Should().BeFalse();   // another browser's cookie
             ExternalAuthStore.HashMatches(h, null).Should().BeFalse();                                // no cookie
             ExternalAuthStore.HashMatches(null, b).Should().BeFalse();
         }
@@ -104,7 +104,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         [Fact] public void Open_flows_are_capped()
         {
             var s = new ExternalAuthStore();
-            for (var i = 0; i < ExternalAuthStore.MaxOpenFlows; i++) s.StartFlow("google", "https://x/", Guid.Empty, null, "h").Should().NotBeNull();
+            for (var i = 0; i < ExternalAuthStore.MaxOpenFlows; i++) s.StartFlow("google", "https://x/", Guid.Empty, null, "h", "ip" + i).Should().NotBeNull();
             s.StartFlow("google", "https://x/", Guid.Empty, null, "h").Should().BeNull();
         }
         [Fact] public void Unknown_or_empty_values_return_null() { var s = new ExternalAuthStore(); s.TakeFlow(null).Should().BeNull(); s.TakeFlow("nope").Should().BeNull(); s.TakeTicket("").Should().BeNull(); }
@@ -120,6 +120,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             public Task<(bool, bool, string)> EmailInUseAsync(string e) => Task.FromResult((!EmailUnknown, EmailTaken, EmailUnknown ? "down" : (string)null));
             public Task<(bool, IAvatar, string)> RegisterAsync(ExternalIdentity i) { Registered++; return Task.FromResult((true, Av(Guid.NewGuid(), true), (string)null)); }
             public Task<(bool, IAvatar, string, string)> LinkAsync(Guid id, ExternalIdentity i, bool passwordUnset = false) { Linked++; LastPasswordUnset = passwordUnset; return Task.FromResult((LinkOk, LinkOk ? Av(id, true) : null, LinkCode, LinkOk ? null : "no")); }
+            public int Discarded; public Task DiscardAsync(Guid id) { Discarded++; return Task.CompletedTask; }
             public Task<(bool, IAvatar, string)> SignInAsync(IAvatar a, string ip) { SignedIn++; return Task.FromResult((true, a, (string)null)); }
         }
         private static IAvatar Av(Guid id, bool verified) { var m = new Mock<IAvatar>(); m.SetupGet(a => a.Id).Returns(id); m.SetupGet(a => a.IsVerified).Returns(verified); return m.Object; }
@@ -139,6 +140,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         { var st = new FakeStore { EmailUnknown = true }; var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.Error); o.ErrorCode.Should().Be("EXTERNAL_LOOKUP_FAILED"); st.Registered.Should().Be(0); }
         [Fact] public async Task A_new_external_avatar_is_marked_as_having_no_password_of_its_own()
         { var st = new FakeStore(); await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); st.LastPasswordUnset.Should().BeTrue(); }
+        [Fact] public async Task A_lost_sign_up_race_does_not_leave_an_orphan_avatar()
+        { var st = new FakeStore { LinkOk = false, LinkCode = "EXTERNAL_ACCOUNT_CLAIM_BUSY" }; var o = await ExternalSignInPolicy.ResolveAsync(Id(), Guid.Empty, "ip", st); o.Status.Should().Be(ExternalStatus.Error); st.Registered.Should().Be(1); st.Discarded.Should().Be(1); }
         [Fact] public async Task No_email_cannot_sign_up()
         { var st = new FakeStore(); var o = await ExternalSignInPolicy.ResolveAsync(Id(email: null), Guid.Empty, "ip", st); o.ErrorCode.Should().Be("EXTERNAL_NO_EMAIL"); st.Registered.Should().Be(0); }
         [Fact] public async Task Signed_in_avatar_links()
