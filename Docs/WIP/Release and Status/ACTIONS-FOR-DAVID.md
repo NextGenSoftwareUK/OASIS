@@ -3074,7 +3074,7 @@ Never send the key values to an agent or put them in chat or files. Without step
 
 ## MISSION-COMPLETION-RULE-2026-12-21 - Can a mission with no quests be completed? (B25b fix builder (Claude))
 
-Status: decision for David, 21 December 2026. Nothing is blocked; the code is on local branch `fix/onode-core-managers` (not pushed or merged yet).
+Status: DECIDED 22 December 2026 (recorded decision, section 3 of the audit report): a mission with no linked quests cannot be completed, because there is nothing to complete and completing it would award score for nothing. No action needed from David unless he wants a different rule. Nothing is blocked; the code is on local branch `fix/onode-core-managers` (not pushed or merged yet).
 
 `MissionManager.CompleteMissionAsync` (STAR `POST /api/missions/{id}/complete` and the MCP tool `web5_mission_complete`) now decides completion from what is stored: every quest linked to the mission (by `ParentMissionId`, created by the mission's owner) must be complete, and a mission with no linked quests cannot be completed. Before, any caller could mark any mission complete and put itself on the leaderboard.
 
