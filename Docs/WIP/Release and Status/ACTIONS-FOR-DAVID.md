@@ -43,6 +43,21 @@ Status: step 2 approved by David on 14 December 2026; step 1 (the `SecretKey` co
 1. Tell the Tech Lead whether `OASIS.Security.Mfa.Enabled` is `true` in the live `OASIS_DNA_JSON` of WEB4, WEB5 and WEB6 on Railway. Every DNA template in the repo has it `false`, and an agent may not read the live value. When it is `true`, the WEB5 and WEB6 services must be able to reach the MongoDB database named in their DNA once this change ships; if they cannot, sign-in returns an error. When it is `false`, nothing changes for anyone. When it is `true`, also confirm that `OASIS.Security.SecretKey` is set in the same DNA (do not send the value): it encrypts the authenticator app secrets, setting one up is refused without it, and changing it later stops existing set-ups from working.
 2. APPROVED by David, 14 December 2026 ("ok fine", to the Tech Lead): release once the branch has merged into Development. After the merge, approve a new MCP server release (`publish-mcp.yml`, next version after 3.1.0) so the npm and NuGet packages carry the token-first set-up guide. The hosted tool changes ship with the normal WEB6 deploy.
 
+## CHAIN-NETWORK-DNA-2026-12-21 - Check five chain network settings in the live DNA before the next deploy (Security audit 3 (Claude))
+
+Status: waiting on David, added 21 December 2026. Code is on branch `fix/provider-connections-and-avatar-storage` (OASIS and API Core, local, not pushed).
+
+The boot loader no longer falls back to mainnet when the DNA leaves a chain's network settings out. Aptos, TRON, Hedera (Hashgraph), NEAR and Base now refuse to register, with an error naming the missing key, unless their DNA block sets them; every other provider still starts. Every DNA copy in the repo already sets them to the values the old code assumed, so nothing changes where the live DNA matches the repo. An agent may not read the live value, so please check it.
+
+1. In Railway, open the `OASIS_DNA_JSON` variable of each service that boots providers (WEB4 to WEB10) in development, staging and production.
+2. Check that these keys exist under `OASIS.StorageProviders` and are not empty. The values below are the ones the repo copies hold (and the old code assumed):
+   - `AptosOASIS.RpcEndpoint` = `https://fullnode.mainnet.aptoslabs.com`, `AptosOASIS.Network` = `mainnet`, `AptosOASIS.ContractAddress` = `0x1`
+   - `TRONOASIS.RpcEndpoint` = `https://api.trongrid.io`, `TRONOASIS.Network` = `mainnet`, `TRONOASIS.ChainId` = `0x2b6653dc`
+   - `HashgraphOASIS.RpcEndpoint` = `https://mainnet-public.mirrornode.hedera.com`, `HashgraphOASIS.Network` = `mainnet`, `HashgraphOASIS.ChainId` = `0`
+   - `NEAROASIS.RpcEndpoint` = `https://rpc.mainnet.near.org`, `NEAROASIS.Network` = `mainnet`, `NEAROASIS.ChainId` = `mainnet`, `NEAROASIS.ContractAddress` = `oasis.near`
+   - `BaseOASIS.RpcEndpoint` = `https://mainnet.base.org`, `BaseOASIS.ChainId` = `0x2105`
+3. Add any that are missing (use a testnet value instead if that service should not be on mainnet), then tell the Tech Lead. If a provider is not wanted on a service, leaving its block out is fine: only that provider fails to register.
+
 ## NFT-MINT-DEVNET-PAYER-2026-12-14 - Optional: a funded devnet wallet for the NFT mint test (Security audit 3 (Claude))
 
 Status: optional, not blocking, added 14 December 2026. The NFT mint end-to-end test now runs on a local Solana test chain in CI and needs nothing from you. An optional second job runs the same test on the public Solana devnet, and it is skipped until this secret exists. Solana closed the devnet airdrop that the test used, so devnet test SOL now comes only from the web faucet, which needs your sign-in.

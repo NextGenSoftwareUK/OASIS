@@ -89,11 +89,12 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class AptosOASISProviderSettings : ProviderSettingsBase
     {
-        public string RpcEndpoint { get; set; } = "https://api.mainnet.aptoslabs.com/v1";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "1";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
         public string PrivateKey { get; set; } = "";
-        public string ContractAddress { get; set; } = "0x1";
+        public string ContractAddress { get; set; } = "";
     }
 
     public class TRONOASISProviderSettings : ProviderSettingsBase
@@ -112,9 +113,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string GenesisBlockId { get; set; } = "";
         public string SigningKeyEnvironmentVariable { get; set; } = "OASIS_TRON_PRIVATE_KEY";
         public string ApiKeyEnvironmentVariable { get; set; } = "OASIS_TRON_API_KEY";
-        public string RpcEndpoint { get; set; } = "https://api.trongrid.io";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "0x2b6653dc";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
     }
 
     public class TronIdBoundEscrowSettings
@@ -148,9 +150,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         // Optional admission ceilings; absence must not implicitly enable sponsored paid queries.
         public HashgraphStorageQueryPreparationSettings StorageQueryPreparation { get; set; }
         public System.Collections.Generic.Dictionary<string, string> ConsensusNodes { get; set; } = new();
-        public string RpcEndpoint { get; set; } = "https://mainnet-public.mirrornode.hedera.com/api/v1";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "295";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
     }
 
     public class HashgraphStorageQueryPreparationSettings
@@ -197,19 +200,21 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class NEAROASISProviderSettings : ProviderSettingsBase
     {
-        public string RpcEndpoint { get; set; } = "https://rpc.mainnet.near.org";
-        public string Network { get; set; } = "mainnet";
-        public string ChainId { get; set; } = "mainnet";
-        public string ContractAddress { get; set; } = "oasis.near";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string Network { get; set; } = "";
+        public string ChainId { get; set; } = "";
+        public string ContractAddress { get; set; } = "";
         public string AccountId { get; set; } = "";
         public string PrivateKey { get; set; } = "";
     }
 
     public class BaseOASISProviderSettings : ProviderSettingsBase
     {
-        public string RpcEndpoint { get; set; } = "https://mainnet.base.org";
-        public string NetworkId { get; set; } = "8453";
-        public string ChainId { get; set; } = "0x2105";
+        // Network identity has no default: the boot loader refuses to register the provider until the DNA sets it.
+        public string RpcEndpoint { get; set; } = "";
+        public string NetworkId { get; set; } = "";
+        public string ChainId { get; set; } = "";
         public string ChainPrivateKey { get; set; } = "";
         public string ContractAddress { get; set; } = "";
     }

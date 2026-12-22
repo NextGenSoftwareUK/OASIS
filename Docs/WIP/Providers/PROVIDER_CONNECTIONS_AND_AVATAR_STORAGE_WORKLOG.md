@@ -2,7 +2,7 @@
 
 Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
 
-Progress: 3/9 items committed (updated with each commit below).
+Progress: 4/9 items committed (updated with each commit below).
 
 | # | Item | State |
 |---|---|---|
@@ -10,7 +10,7 @@ Progress: 3/9 items committed (updated with each commit below).
 | 2 | Neo4j native import accepts only `bolt` and `bolt+s`; `bolt+ssc` only for private development hosts | committed with item 1 (same reader file); red on old code, green |
 | 3 | One avatar storage record for stores outside the OASIS databases; saving no longer changes the caller's avatar | red on old code, green; to commit |
 | 4 | SEEDS pay, donate, reward and invite sign with the sender's own key, and only for the authenticated sender | committed; red on old code (8/8 fail), green (9/9) |
-| 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | red on old code, green; to commit |
+| 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | committed; red on old code (8 boot loader and 2 NEAR tests fail), green |
 | 6 | Databricks binds values as statement parameters | red on old code, green; to commit |
 | 7 | Mapbox escapes caller text and takes routing profiles from a fixed table | red on old code, green; to commit |
 | 8 | Aztec CLI receives each value as one argument | red on old code, green; to commit |
@@ -54,3 +54,4 @@ Progress: 3/9 items committed (updated with each commit below).
   The run also showed that a DynamoDB endpoint that drops the connection raised an `IOException` out of the reader; it
   is now reported as a native import error like other transport failures.
 - Item 4 committed: SEEDS pay, donate, reward and invite resolve the sender's Telos account and key from the sending avatar, only when it is the authenticated caller; the recipient's key is never used.
+- Item 5 committed: Aptos, TRON, Hedera, NEAR and Base refuse to register, naming the missing DNA keys, instead of assuming mainnet; other providers still start. NEAR SDK arguments cannot replace the operation, endpoint, network or contract. DNA reference documents the keys; ACTIONS-FOR-DAVID lists the Railway keys to check.
