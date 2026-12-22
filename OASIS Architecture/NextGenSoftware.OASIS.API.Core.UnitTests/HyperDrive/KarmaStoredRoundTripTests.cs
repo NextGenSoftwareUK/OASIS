@@ -40,7 +40,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider=CreateActiveProvider(ProviderType.AWSOASIS,"historical-json-history-control");
         DeclareLeafChildReadContract(provider);
         OASISResult<IHolon> Read(Guid id)=>new(LeafSettingsObservation(id,new Holon {
-            MetaData=new() {{"totalKarma",463L},{"history",history}} }));
+            CreatedByAvatarId=avatar,MetaData=new() {{"totalKarma",463L},{"history",history}} }));
         provider.Setup(value=>value.LoadHolonAsync(It.IsAny<Guid>(),false,true,0,true,false,0))
             .ReturnsAsync((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
         provider.Setup(value=>value.LoadHolon(It.IsAny<Guid>(),false,true,0,true,false,0))
