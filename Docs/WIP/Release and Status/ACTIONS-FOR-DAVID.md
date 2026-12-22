@@ -3014,3 +3014,4 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
 - Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
+- Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
