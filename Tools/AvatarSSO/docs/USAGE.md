@@ -22,3 +22,23 @@ if (sso.isCallback()) { const session = await sso.handleCallback(); /* session.a
 
 ## Brand
 Use the files in `brand/` unchanged: `signin-light.svg`, `signin-dark.svg`, `signin-outline.svg` and the `oasis-mark.svg` mark. Keep a 44 px touch target and the label "Sign in with OASIS Avatar", "Sign up with OASIS Avatar" or "Continue with OASIS Avatar".
+
+## Sign in to OASIS with Google, Apple, Microsoft, Facebook, X or GitHub
+
+The other direction: your OASIS sign-in page offers "Continue with Google" and the rest. Providers must be enabled on the server (DNA `OASIS.Security.ExternalProviders`) and your page's origin listed in `AllowedReturnOrigins`.
+
+```js
+import { listExternalProviders, startExternalSignIn, isExternalReturn, completeExternalSignIn } from './oasis-external-signin.js';
+
+const providers = await listExternalProviders();                       // e.g. ['google','github']
+button.onclick = () => startExternalSignIn('google', { returnUrl: location.origin + '/login' });  // button: busy + "Opening Google..."
+
+if (isExternalReturn()) {
+  const r = await completeExternalSignIn();                            // redeems the one-time ticket over fetch
+  if (r.status === 'signed_in' || r.status === 'signed_up') useSession(r.avatar);       // JWT + refresh token
+  else if (r.status === 'link_required') showMessage(r.message);                         // same email exists: sign in, then link from your profile
+  else showError(r.message);
+}
+```
+
+To link a provider to the signed-in avatar: `startExternalSignIn('github', { returnUrl, link: true, token: avatarJwt })`. Unlink: `DELETE /api/avatar/external/{provider}` (SDK: `externalAuth.unlink`). No token is ever put in a URL.

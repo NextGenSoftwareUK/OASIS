@@ -12,7 +12,7 @@ const cp = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.co
 let n = 0;
 for (const [pack, fw] of Object.entries(packs)) {
   const out = path.join(dl, pack, 'sign-in-with-oasis'); if (!fs.existsSync(path.join(dl, pack))) { console.log('missing pack', pack); continue; }
-  for (const f of ['oasis-avatar-sso.js', 'oasis-avatar-sso.d.ts']) cp(path.join(root, 'src', f), path.join(out, f));
+  for (const f of ['oasis-avatar-sso.js', 'oasis-avatar-sso.d.ts', 'oasis-external-signin.js', 'oasis-external-signin.d.ts']) cp(path.join(root, 'src', f), path.join(out, f));
   for (const f of fs.readdirSync(path.join(root, 'brand'))) cp(path.join(root, 'brand', f), path.join(out, 'brand', f));
   if (fw) for (const f of fs.readdirSync(path.join(root, 'frameworks', fw))) cp(path.join(root, 'frameworks', fw, f), path.join(out, f));
   cp(path.join(root, 'docs', 'USAGE.md'), path.join(out, 'README.md')); n++;
