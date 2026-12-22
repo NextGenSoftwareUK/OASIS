@@ -53,3 +53,17 @@ gate. Each item is a root-cause fix with a test shown failing on the old code fi
 - Host gate tests, run from the committed tree: WEB4 7/7, WEB6 5/5, WEB7 4/4, WEB8 4/4, WEB9 4/4, WEB10 4/4, STAR 4/4. MCP server unit tests 9/9. ONODE WebAPI unit tests for the gate 70/70.
 - WEB10 first failed 4/4 at start: its test-output `OASIS_DNA.json` was a file of NUL bytes (damage from the reboot), so the host booted with no DNA. Deleting it and rebuilding copied a good one; no code change.
 - Not done here (still open from the review): FB-RST-23 to FB-RST-27 and FB-RST-28 to FB-RST-34 except the parts above (health paths FB-RST-22, `/ws` upgrade-only FB-RST-30, key digest FB-RST-31, per-host tests FB-RST-32, `/mcp` FB-RST-33).
+
+### FB-RST-23 to FB-RST-34 and the earlier builder's follow-ups (22 December 2026, Sonnet 5.5 builder)
+
+- **FB-RST-23:** the per-provider and "all providers failed" email lookups no longer put the address in any log text (Core `AvatarManager-LoadForProvider.cs`, `-Load.Avatar.cs`). The test log capture now also reads warnings.
+- **FB-RST-24:** one pending job per address, a 2-minute hold on each place, a dropped-request counter, and a per-client limit of 5 a minute on the WEB4 REST route (HTTP 429). The GraphQL and gRPC routes rely on the global limiter and the per-address and 32-place limits.
+- **FB-RST-25:** every host (WEB4, WEB6, WEB7 to WEB10, STAR) waits up to 20 seconds on shutdown for reset work in progress (`HostMiddleware/PasswordResetShutdown.cs`, linked into each host); the STAR CLI wait gives up after 60 seconds with a message.
+- **FB-RST-26:** the provider pin applies in Legacy mode only; V2 issues and redeems through the same routing. Not run on a live V2 setup.
+- **FB-RST-27:** every save of an existing avatar now gets the stored reset fields back (a save that carries none no longer clears a pending reset). If the stored copy cannot be read, a save that carries no reset fields goes ahead; one that carries them is refused as before.
+- **FB-RST-28:** the two STAR DNA templates and three test-harness DNA copies now use `https://oportal.oasisomniverse.one`; `Scripts/check_dna_key_sync.py` now fails when any copy's reset page host differs from the Default DNA's, and when the DNA reference's documented default drifts.
+- **FB-RST-29:** a return address with an empty path segment is refused (host-only entries too).
+- **FB-RST-30, 31, 32, 33:** already done by the gate work above (upgrade-only sockets, digest compare, gate tests on every host, `/mcp` needs the key). The WEB6 session socket stays behind the key: its handshake needs an Authorization header, which a browser cannot send either.
+- **FB-RST-34:** DNA reference default corrected; the exact-path sentence added to the OASISDocsWebsite and OASISLearnWebsite password-reset branches.
+- **Follow-ups:** the reserved session cutoff metadata key is kept at its stored value on every save except the server's own revocation and reset writes; the unused `oasis_password_reset_issued_utc` key is removed on the next reset save; `RestTransportStartupTests` runs in its own non-parallel collection.
+- Tests: Core 637/637 in the avatar, password-reset and session filters; full Core.UnitTests 6088 passed before the cutoff change (5 skipped, not from this work).

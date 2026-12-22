@@ -129,6 +129,7 @@
     <Protobuf Include="Protos\rest_operations.proto" GrpcServices="Server" />
     <Compile Include="..\..\OASIS Architecture\RestTransport\*.cs" LinkBase="RestTransport" />
     <Compile Include="..\..\OASIS Architecture\HostMiddleware\ApiKeyMiddleware.cs" Link="Middleware\ApiKeyMiddleware.cs" />
+    <Compile Include="..\..\OASIS Architecture\HostMiddleware\PasswordResetShutdown.cs" Link="Middleware\PasswordResetShutdown.cs" />
     <Protobuf Include="Protos\common.proto" GrpcServices="None" />
     <Protobuf Include="Protos\avatar.proto" GrpcServices="Server" />
     <Protobuf Include="Protos\karma.proto" GrpcServices="Server" />

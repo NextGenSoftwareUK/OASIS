@@ -899,6 +899,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                         });
                 });
 
+                // Forgot-password starts account work after the reply, so one client address gets only a few a minute.
+                options.AddPolicy(Security.ForgotPasswordRateLimit.PolicyName, Security.ForgotPasswordRateLimit.Partition);
+
                 options.OnRejected = async (ctx, token) =>
                 {
                     ctx.HttpContext.Response.StatusCode = 429;
@@ -1093,6 +1096,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // API key gate, shared by every host: off unless OASISDNA.OASIS.Security.RequireApiKey is true and a key is set
             // (Security.ApiKey, or the OASIS_API_KEY environment variable, which wins).
             NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, Web4ApiKeyGatePaths.Paths);
+            NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
             app.UseMiddleware<JwtMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();

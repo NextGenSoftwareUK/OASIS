@@ -155,7 +155,7 @@
       "SmtpPass": "",
       "DisableAllEmails": "false",
       "SendVerificationEmail": "true",
-      "OASISWebSiteURL": "https://staging.oasisweb4.one",
+      "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
       "PasswordResetReturnHosts": ["https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"],
       "ResendKey": ""
     },

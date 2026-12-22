@@ -52,6 +52,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\OASIS Architecture\HostMiddleware\ApiKeyMiddleware.cs" Link="Middleware\ApiKeyMiddleware.cs" />
+    <Compile Include="..\..\OASIS Architecture\HostMiddleware\PasswordResetShutdown.cs" Link="Middleware\PasswordResetShutdown.cs" />
   </ItemGroup>
 
   <ItemGroup>

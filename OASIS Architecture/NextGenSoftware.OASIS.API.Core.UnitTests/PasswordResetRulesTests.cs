@@ -113,6 +113,70 @@ public class PasswordResetRulesTests
     }
 
     [Theory, InlineData(true), InlineData(false)]
+    public async Task ASaveThatCarriesNoResetFieldsKeepsAPendingReset(bool useAsync)
+    {
+        var rig = new PasswordResetRig();
+        string token = await rig.RequestTokenAsync(useAsync: useAsync);
+        string storedHash = rig.Stored.ResetToken!;
+
+        // A client rebuilt the avatar from a reply, and replies never carry the reset fields.
+        IAvatar rebuilt = rig.Stored;
+        rebuilt.FirstName = "Renamed";
+        rebuilt.ResetToken = null;
+        rebuilt.ResetTokenExpires = null;
+        var saved = useAsync ? await rig.Manager.SaveAvatarAsync(rebuilt) : rig.Manager.SaveAvatar(rebuilt);
+
+        Assert.False(saved.IsError, saved.Message);
+        Assert.Equal("Renamed", rig.Stored.FirstName);
+        Assert.Equal(storedHash, rig.Stored.ResetToken);
+        Assert.False(rig.Manager.ValidateResetToken(token).IsError);
+    }
+
+    private const string CutoffKey = "oasis_session_revoked_before_utc";
+
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task ASaveCannotForgeTheSessionRevocationCutoff(bool useAsync)
+    {
+        var rig = new PasswordResetRig();
+        IAvatar edited = rig.Stored;
+        edited.MetaData[CutoffKey] = DateTime.UtcNow.AddYears(1).ToString("O", CultureInfo.InvariantCulture);
+
+        var saved = useAsync ? await rig.Manager.SaveAvatarAsync(edited) : rig.Manager.SaveAvatar(edited);
+
+        Assert.False(saved.IsError, saved.Message);
+        Assert.False(rig.Stored.MetaData.ContainsKey(CutoffKey));
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task ASaveCannotChangeOrClearAStoredSessionRevocationCutoff(bool useAsync)
+    {
+        var rig = new PasswordResetRig();
+        string cutoff = DateTime.UtcNow.AddHours(-1).ToString("O", CultureInfo.InvariantCulture);
+        rig.Edit(avatar => avatar.MetaData[CutoffKey] = cutoff);
+
+        IAvatar changed = rig.Stored;
+        changed.MetaData[CutoffKey] = DateTime.UtcNow.AddYears(1).ToString("O", CultureInfo.InvariantCulture);
+        Assert.False((useAsync ? await rig.Manager.SaveAvatarAsync(changed) : rig.Manager.SaveAvatar(changed)).IsError);
+        Assert.Equal(cutoff, rig.Stored.MetaData[CutoffKey]?.ToString());
+
+        IAvatar cleared = rig.Stored;
+        cleared.MetaData.Remove(CutoffKey);
+        Assert.False((useAsync ? await rig.Manager.SaveAvatarAsync(cleared) : rig.Manager.SaveAvatar(cleared)).IsError);
+        Assert.Equal(cutoff, rig.Stored.MetaData[CutoffKey]?.ToString());
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task AResetSaveRemovesTheUnusedIssueTimeKey(bool useAsync)
+    {
+        var rig = new PasswordResetRig();
+        rig.Edit(avatar => avatar.MetaData[IssuedKey] = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+
+        await rig.RequestTokenAsync(useAsync: useAsync);
+
+        Assert.False(rig.Stored.MetaData.ContainsKey(IssuedKey));
+    }
+
+    [Theory, InlineData(true), InlineData(false)]
     public async Task ASaveCannotReplaceOrExtendAPendingReset(bool useAsync)
     {
         var rig = new PasswordResetRig();
@@ -205,7 +269,7 @@ public class PasswordResetRulesTests
         using (var log = PasswordResetRig.CaptureErrors())
         {
             for (int i = 0; i < limit + 1; i++)
-                replies.Add(await rig.Manager.ForgotPasswordAsync(PasswordResetRig.Email));
+                replies.Add(await rig.Manager.ForgotPasswordAsync($"nobody-{i}@example.invalid"));
 
             rig.WorkStartGate.TrySetResult(true);
             await rig.SettleAsync();
@@ -215,6 +279,7 @@ public class PasswordResetRulesTests
         }
 
         Assert.Equal(limit, rig.EmailLookups);
+        Assert.True(AvatarManager.DroppedPasswordResetCount >= 1);
         Assert.All(replies, reply =>
         {
             Assert.False(reply.IsError);
@@ -223,10 +288,76 @@ public class PasswordResetRulesTests
         });
 
         // Once the work has finished there is room again.
-        rig.Edit(avatar => avatar.ResetTokenExpires = DateTime.UtcNow.AddMinutes(60 - 3));
         rig.WorkStartGate = null;
         await rig.ForgotAsync(true);
         Assert.Equal(limit + 1, rig.EmailLookups);
+    }
+
+    [Fact]
+    public async Task OneAddressTakesOneSlotSoItCannotCrowdOutARealRequest()
+    {
+        const int limit = 32; // AvatarManager.MaxPendingPasswordResets
+        var rig = new PasswordResetRig { WorkStartGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+
+        for (int i = 0; i < limit; i++)
+            await rig.Manager.ForgotPasswordAsync("invented@example.invalid");
+        await rig.Manager.ForgotPasswordAsync(PasswordResetRig.Email);
+
+        rig.WorkStartGate.TrySetResult(true);
+        await rig.SettleAsync();
+
+        Assert.Equal(2, rig.EmailLookups);       // the invented address once, the real account once
+        Assert.Single(rig.Mails);
+    }
+
+    [Fact]
+    public async Task AStepThatHangsFreesItsSlot()
+    {
+        var rig = new PasswordResetRig(runWorkInline: false) { EmailLookupGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        rig.Manager.PasswordResetWorkTimeout = TimeSpan.FromMilliseconds(200);
+
+        using var log = PasswordResetRig.CaptureErrors();
+        await rig.Manager.ForgotPasswordAsync(PasswordResetRig.Email);
+
+        Assert.Equal(0, await rig.Manager.DrainPendingPasswordResetsAsync(TimeSpan.FromSeconds(10)));
+        Assert.Contains(log.Lines, line => line.Contains("did not finish within", StringComparison.Ordinal));
+        rig.EmailLookupGate.TrySetResult(true);
+    }
+
+    [Fact]
+    public async Task StoppingWaitsForPendingWorkAndCountsWhatItAbandons()
+    {
+        var rig = new PasswordResetRig(runWorkInline: false) { EmailLookupGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await rig.Manager.ForgotPasswordAsync(PasswordResetRig.Email);
+
+        using (var log = PasswordResetRig.CaptureErrors())
+        {
+            Assert.Equal(1, await rig.Manager.DrainPendingPasswordResetsAsync(TimeSpan.FromMilliseconds(150)));
+            Assert.Contains(log.Lines, line => line.Contains("1 reset request(s)", StringComparison.Ordinal));
+        }
+
+        Task<int> drain = rig.Manager.DrainPendingPasswordResetsAsync(TimeSpan.FromSeconds(30));
+        rig.EmailLookupGate.TrySetResult(true);
+        Assert.Equal(0, await drain);
+        Assert.Single(rig.Mails);
+    }
+
+    [Fact]
+    public async Task AHostStopWaitsForEveryManagersPendingWork()
+    {
+        var first = new PasswordResetRig(runWorkInline: false) { EmailLookupGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var second = new PasswordResetRig(runWorkInline: false) { EmailLookupGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await first.Manager.ForgotPasswordAsync(PasswordResetRig.Email);
+        await second.Manager.ForgotPasswordAsync(PasswordResetRig.Email);
+
+        Task<int> stopping = AvatarManager.DrainPendingPasswordResetsForProcessAsync(TimeSpan.FromSeconds(30));
+        Assert.NotSame(stopping, await Task.WhenAny(stopping, Task.Delay(200)));
+        first.EmailLookupGate.TrySetResult(true);
+        second.EmailLookupGate.TrySetResult(true);
+
+        Assert.Equal(0, await stopping);
+        Assert.Single(first.Mails);
+        Assert.Single(second.Mails);
     }
 
     [Fact]

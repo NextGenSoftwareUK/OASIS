@@ -242,14 +242,18 @@ internal sealed class PasswordResetRig
     public static string Sha256Hex(string value)
         => string.Concat(SHA256.HashData(Encoding.UTF8.GetBytes(value)).Select(b => b.ToString("x2")));
 
-    /// <summary>Collects the server's error log lines (OASISErrorHandling.OnError) until disposed.</summary>
+    /// <summary>Collects the server's error and warning log lines (OASISErrorHandling.OnError and OnWarning) until disposed.</summary>
     public static ErrorLog CaptureErrors() => new();
 
     internal sealed class ErrorLog : IDisposable
     {
         private readonly List<string> _lines = new();
 
-        public ErrorLog() => OASISErrorHandling.OnError += Collect;
+        public ErrorLog()
+        {
+            OASISErrorHandling.OnError += Collect;
+            OASISErrorHandling.OnWarning += CollectWarning;
+        }
 
         public IReadOnlyList<string> Lines
         {
@@ -261,7 +265,16 @@ internal sealed class PasswordResetRig
             lock (_lines) _lines.Add(e.Reason ?? "");
         }
 
-        public void Dispose() => OASISErrorHandling.OnError -= Collect;
+        private void CollectWarning(object? sender, OASISWarningEventArgs e)
+        {
+            lock (_lines) _lines.Add(e.Reason ?? "");
+        }
+
+        public void Dispose()
+        {
+            OASISErrorHandling.OnError -= Collect;
+            OASISErrorHandling.OnWarning -= CollectWarning;
+        }
     }
 
     private OASISResult<IAvatar> FindByEmail(string email)

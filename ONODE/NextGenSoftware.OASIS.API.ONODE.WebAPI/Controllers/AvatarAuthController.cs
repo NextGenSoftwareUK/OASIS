@@ -7,6 +7,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Http;
 using RequestTiming = NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.RequestTimingMiddleware;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
@@ -562,6 +563,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="model"></param>
         /// <returns></returns>
         [HttpPost("forgot-password")]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
         public async Task<OASISHttpResponseMessage<string>> ForgotPassword(ForgotPasswordRequest model)
         {
             return HttpResponseHelper.FormatResponse(await Program.AvatarManager.ForgotPasswordAsync(model.Email, returnUrl: model.ReturnUrl));
@@ -581,6 +583,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="setGlobally"></param>
         /// <returns></returns>
         [HttpPost("forgot-password/{providerType}/{setGlobally}")]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
         public async Task<OASISHttpResponseMessage<string>> ForgotPassword(ForgotPasswordRequest model, ProviderType providerType,
             bool setGlobally = false)
         {

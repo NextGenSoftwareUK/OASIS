@@ -63,6 +63,8 @@ public class PasswordResetLinkTests
         { "https://oportal.oasisomniverse.one/reset%2Dpassword.html", null },
         { "https://oportal.oasisomniverse.one//reset-password.html", null },
         { "//reset-password.html", null },
+        { "https://piper.oasisomniverse.one//reset-password", null },                    // host-only entry: no empty segment either
+        { "https://piper.oasisomniverse.one/reset-password//", null },
         { "https://piper.oasisomniverse.one/x/../reset-password", null },
         { "https://piper.oasisomniverse.one/reset%2Dpassword", null },
         // No host as written, whatever the parser makes of the rest.
