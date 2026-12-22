@@ -1,0 +1,44 @@
+using System;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.ExternalAuth
+{
+    public sealed class ExternalAvatarStore : IExternalAvatarStore
+    {
+        private readonly AvatarManager _m;
+        public ExternalAvatarStore(AvatarManager manager) { _m = manager; }
+
+        public async Task<(bool, IAvatar, string)> FindByExternalAccountAsync(string provider, string subject)
+        { var r = await _m.FindAvatarByExternalAccountAsync(provider, subject); return (!r.IsError, r.Result, r.Message); }
+
+        public async Task<(bool, IAvatar, string)> FindByEmailAsync(string email)
+        {
+            var r = await _m.LoadAvatarByEmailAsync(email, false, true);
+            if (r.IsError && r.Result == null) return (true, null, null);   // not found is not an error here
+            return (true, r.Result, null);
+        }
+
+        public async Task<(bool, IAvatar, string)> RegisterAsync(ExternalIdentity id)
+        {
+            var parts = (id.Name ?? "").Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            var first = parts.Length > 0 ? parts[0] : id.Provider; var last = parts.Length > 1 ? parts[1] : "Avatar";
+            var username = ((id.Email ?? id.Subject).Split('@')[0] + "_" + id.Provider).ToLowerInvariant();
+            var password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(36));   // never shown: sign-in is through the provider, or a password reset by email
+            var reg = await _m.RegisterAsync("", first, last, id.Email, password, username, AvatarType.User, OASISType.OASISAPIREST, suppressVerificationEmail: id.EmailVerified);
+            if (reg.IsError || reg.Result == null) return (false, null, reg.Message);
+            if (id.EmailVerified) { var v = await _m.VerifyAvatarAsync(reg.Result.Id); if (v.IsError) return (false, null, v.Message); }
+            return (true, reg.Result, null);
+        }
+
+        public async Task<(bool, IAvatar, string, string)> LinkAsync(Guid avatarId, ExternalIdentity id)
+        { var r = await _m.LinkExternalAccountAsync(avatarId, id.Provider, id.Subject, id.EmailVerified ? id.Email : null); return (!r.IsError, r.Result, r.ErrorCode, r.Message); }
+
+        public async Task<(bool, IAvatar, string)> SignInAsync(IAvatar avatar, string ip)
+        { var r = await _m.AuthenticateExternalAsync(avatar, ip); return (!r.IsError && r.Result != null, r.Result, r.Message); }
+    }
+}
