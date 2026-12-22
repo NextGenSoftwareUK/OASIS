@@ -8775,7 +8775,7 @@ print(JSON.stringify(facts));
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker
             (out/'process-state.json').write_text(json.dumps(observed['State'],indent=2))
-            logs=docker('logs','--tail','250',api,check=False)
+            logs=docker('logs','--tail','20000',api,check=False)
             log=logs.stdout+'\n'+logs.stderr
             # Never retain configuration or generated signing material in diagnostic output.
             # Keep every line so crash causes stay visible, but mask the value after any credential-like name
@@ -8783,6 +8783,9 @@ print(JSON.stringify(facts));
             mask = re.compile(r'(?i)((?:secret|password|token|key|pwd|connectionstring)[A-Za-z0-9_]*)\s*[=:]\s*\S+')
             drop = re.compile(r'(?i)mongodb(\+srv)?://|bearer\s+[A-Za-z0-9._-]{8,}|eyJ[A-Za-z0-9_-]{10,}')
             safe = [mask.sub(r'\1=[masked]',line) for line in log.splitlines() if not drop.search(line)]
+            # A fatal runtime error prints a very long stack: keep its start (the failing frame) and the last lines.
+            marker = next((index for index,line in enumerate(safe) if re.search(r'Fatal error|Unhandled exception|Stack overflow|AccessViolation|Internal CLR error|Segmentation',line)), None)
+            if marker is not None: safe = safe[max(marker-40,0):marker+160] + ['--- end of fatal error head; last lines follow ---'] + safe[-80:]
             (out/'process.log').write_text('\n'.join(safe)[-32768:])
         for kind,name in reversed(created):
             state=json.loads(docker(kind,'inspect',name).stdout)[0]
