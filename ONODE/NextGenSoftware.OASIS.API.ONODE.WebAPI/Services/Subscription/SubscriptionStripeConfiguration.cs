@@ -30,6 +30,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public static bool IsAllowedReturnUrl(IConfiguration configuration, string url, bool allowRelativePath = false)
         {
             if (string.IsNullOrWhiteSpace(url)) return false;
+            // Tabs, line breaks and other control characters are dropped or reinterpreted by browsers ("/\t/evil.example" becomes "//evil.example"),
+            // so a URL that carries one is refused before it is checked.
+            if (url.Any(c => c < 0x20 || c == 0x7F)) return false;
             if (allowRelativePath && url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal) && !url.Contains('\\')) return true;
             if (!Uri.TryCreate(url, UriKind.Absolute, out var target) || (target.Scheme != Uri.UriSchemeHttps && target.Scheme != Uri.UriSchemeHttp) ||
                 !string.IsNullOrEmpty(target.UserInfo)) return false;

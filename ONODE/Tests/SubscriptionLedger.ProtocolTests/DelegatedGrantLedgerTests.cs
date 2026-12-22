@@ -72,6 +72,35 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SettlementChargesTheGrantWhatTheProviderBilledEvenWhenItOverranTheReservation()
+    {
+        var grant = await Grant(budget: 5m, perOperation: .5m);
+        var op = Reservation(grant.GrantId, .4m);
+        await _ledger.AuthorizeAsync(op, 0, default);
+
+        await _ledger.StartAsync(new UsageStartRequest { OperationId = op.OperationId, UserId = _user, ConsumingService = "WEB6" }, default);
+        await _ledger.SettleAsync(_user, Settlement(op, .9m), default);
+
+        var after = await _ledger.GetGrantAsync(grant.GrantId, default);
+        Assert.Equal(0m, after.MonthReservedCostUsd);
+        Assert.Equal(.9m, after.MonthSettledCostUsd);
+    }
+
+    [Fact]
+    public async Task ReleasingAnExpiredReservationTakesBackExactlyWhatItReserved()
+    {
+        var grant = await Grant(budget: 5m, perOperation: .5m);
+        await _ledger.AuthorizeAsync(Reservation(grant.GrantId, .4m), 0, default);
+        await _ledger.AuthorizeAsync(Reservation(grant.GrantId, .3m), 0, default);
+        Assert.Equal(.7m, (await _ledger.GetGrantAsync(grant.GrantId, default)).MonthReservedCostUsd);
+
+        _clock.Now = _clock.Now.AddMinutes(30);
+        await _ledger.ExpireAsync(_clock.Now, 10, default);
+
+        Assert.Equal(0m, (await _ledger.GetGrantAsync(grant.GrantId, default)).MonthReservedCostUsd);
+    }
+
+    [Fact]
     public async Task MonthlyBudgetCountsReservedAndSettledExposure()
     {
         var grant = await Grant(budget: 1m, perOperation: .5m);

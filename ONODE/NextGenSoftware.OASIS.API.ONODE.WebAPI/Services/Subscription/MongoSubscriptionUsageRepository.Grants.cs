@@ -91,7 +91,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 ?? throw new SubscriptionUsageLimitException("GRANT_NOT_FOUND", "The delegated usage grant was not found.", 403);
             var bucket = await LoadGrantBucketAsync(session, grant.GrantId, usageEvent.AuthorizedAtUtc, ct);
             DelegatedUsageGrantValidation.EnsureReservable(ToContract(grant, bucket), usageEvent);
-            await ApplyGrantDeltaAsync(session, usageEvent, DelegatedUsageGrantAccounting.ReservedCharge(usageEvent), 0m, usageEvent.AuthorizedAtUtc, ct);
+            usageEvent.ReservedGrantChargeUsd = DelegatedUsageGrantAccounting.ChargeToReserve(usageEvent);
+            await ApplyGrantDeltaAsync(session, usageEvent, usageEvent.ReservedGrantChargeUsd, 0m, usageEvent.AuthorizedAtUtc, ct);
+        }
+
+        /// <summary>
+        /// One-off and idempotent: an operation reserved by an earlier build added only its cost to the grant bucket (no request fee) and has no stored
+        /// grant charge. It is stamped with that figure, so settling or releasing it takes back exactly what it added.
+        /// </summary>
+        private void StampLegacyGrantCharges()
+        {
+            var filter = Builders<UsageEventDocument>.Filter.Type(x => x.GrantId, MongoDB.Bson.BsonType.String) &
+                Builders<UsageEventDocument>.Filter.Exists("ReservedGrantChargeUsd", false);
+            var stamp = new PipelineUpdateDefinition<UsageEventDocument>(new[]
+            {
+                new BsonDocument("$set", new BsonDocument("ReservedGrantChargeUsd", "$ReservedCostUsd"))
+            });
+            _events.UpdateMany(filter, stamp);
         }
 
         private async Task ApplyGrantDeltaAsync(IClientSessionHandle session, SubscriptionUsageEvent operation, decimal reservedDelta, decimal settledDelta, DateTime now, CancellationToken ct)

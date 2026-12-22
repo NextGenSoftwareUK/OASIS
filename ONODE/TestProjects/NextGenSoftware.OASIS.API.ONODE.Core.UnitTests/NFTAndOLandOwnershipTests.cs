@@ -259,6 +259,29 @@ public sealed class NFTAndOLandOwnershipTests
         result.IsError.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task AnOlandSavedBeforeTheTypeWasStampedStillLoads()
+    {
+        using var world = new World();
+        var legacy = world.SeedOLand(Owner, valid: true, HolonType.Default);
+
+        var result = await world.OLands(Owner).LoadOlandAsync(legacy.Id);
+
+        result.IsError.Should().BeFalse(result.Message);
+        result.Result.Id.Should().Be(legacy.Id);
+    }
+
+    [Fact]
+    public async Task AnNftHolonWithEveryOlandKeyIsNotLoadedAsAnOland()
+    {
+        using var world = new World();
+        var imposter = world.SeedOLand(Owner, valid: true, HolonType.Web4NFT);
+
+        var result = await world.OLands(Owner).LoadOlandAsync(imposter.Id);
+
+        result.IsError.Should().BeTrue();
+    }
+
     private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id) => type switch
     {
         HolonType.Web4NFT => nfts.DeleteWeb4NFTAsync(actor, id),
@@ -349,9 +372,9 @@ public sealed class NFTAndOLandOwnershipTests
             return holon;
         }
 
-        public Holon SeedOLand(Guid owner, bool valid)
+        public Holon SeedOLand(Guid owner, bool valid, HolonType type = HolonType.OLand)
         {
-            var holon = new Holon(HolonType.OLand) { Id = Guid.NewGuid(), Name = "OLand", CreatedByAvatarId = owner };
+            var holon = new Holon(type) { Id = Guid.NewGuid(), Name = "OLand", CreatedByAvatarId = owner };
             holon.MetaData["Id"] = holon.Id.ToString();
             if (valid)
             {

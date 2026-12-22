@@ -74,11 +74,12 @@ public partial class OLandController
         { return BadRequest(new OASISResult<bool> { IsError = true, ErrorCode = "OLAND_WEBHOOK_INVALID", Message = "Invalid Stripe webhook signature or payload." }); }
         if (stripeEvent.Type is "charge.refunded" or "charge.dispute.created" or "charge.dispute.closed")
         {
+            // A refund that leaves part of the payment in place (a partial refund) keeps the order paid, so only a full refund is a reversal.
             string intent = stripeEvent.Data.Object switch { Charge c when c.Refunded => c.PaymentIntentId, Dispute d => d.PaymentIntentId, _ => null };
             string reason = stripeEvent.Type switch
             {
                 "charge.refunded" => "refunded", "charge.dispute.created" => "disputed",
-                _ => (stripeEvent.Data.Object as Dispute)?.Status == "lost" ? "refunded" : null
+                _ => (stripeEvent.Data.Object as Dispute)?.Status switch { "lost" => "refunded", "won" or "warning_closed" => "dispute_won", _ => null }
             };
             if (intent == null || reason == null) return Ok(new { Received = true });
             return await Commerce(async () => (object)await commerce.PaymentReversed(intent, reason, HttpContext.RequestAborted) ?? new { Received = true });

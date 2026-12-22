@@ -3057,3 +3057,14 @@ Do these in order on the WEB4 service in Railway, dev first and then production:
 4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
 
 Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
+
+## BILLING-RETURN-ORIGINS-2026-12-22 - Railway return origins and settings fields (Billing and orders round 2, Sonnet 5.5 (Claude))
+
+Status: waiting on David, 22 December 2026. Code is on branch `fix/billing-and-orders` (not merged yet).
+
+1. `OASIS.SubscriptionConfig.AllowedReturnOrigins` now REPLACES the built-in list when `OASIS_DNA_JSON` sets it (before, a configured list was added to the defaults). Open `OASIS_DNA_JSON` for each environment and make sure the list holds every origin Stripe may send a subscriber back to:
+   - live: `https://oasisomniverse.one`, `https://www.oasisomniverse.one`, `https://web4.oasisomniverse.one`, `https://sandbox.oasisomniverse.one`, `https://oportal.oasisomniverse.one`, `https://oasisweb4.one`;
+   - dev: the same list plus `https://dev.oportal.oasisomniverse.one`;
+   - staging: its own portal origin.
+   If the key is missing the typed default (the live list) applies, so nothing breaks, but dev then has no dev-portal return.
+2. Tell Mike (OPORTAL): the privacy settings `showAchievements`, `showGifts`, `showStats`, `showLocation`, `allowFriendRequests`, `allowGifts` and `allowChat`, and the system Display Settings `showKarma`, `showAchievements`, `showGifts`, `showStats` and `showLocation`, are retired. The API no longer returns them and drops them on write. The privacy screen keeps `profileVisibility` and `showKarma`; the security screen keeps `requireTwoFactor`.

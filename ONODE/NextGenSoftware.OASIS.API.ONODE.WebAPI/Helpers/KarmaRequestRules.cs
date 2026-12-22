@@ -10,8 +10,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
     /// <summary>Bounds for what a karma change may carry and how much of the karma ledger one read returns.</summary>
     public static class KarmaRequestRules
     {
-        public const int MaxSourceTitleLength = 200;
-        public const int MaxSourceDescriptionLength = 2000;
+        // The text bounds live in Core's KarmaManager, which every surface (REST, GraphQL, gRPC, MCP) goes through; these only answer early on REST.
+        public const int MaxSourceTitleLength = NextGenSoftware.OASIS.API.Core.Managers.KarmaManager.MaxSourceTitleLength;
+        public const int MaxSourceDescriptionLength = NextGenSoftware.OASIS.API.Core.Managers.KarmaManager.MaxSourceDescriptionLength;
         public const int DefaultPageSize = 100;
         public const int MaxPageSize = 500;
 

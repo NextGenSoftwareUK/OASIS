@@ -199,26 +199,16 @@ public sealed class SubscriptionBillingSafetyTests
         var record = new SubscriptionRecord { UserId = User.ToString(), PlanId = "silver", Status = "active", StripeCustomerId = "cus_owned", StripeSubscriptionId = "sub_owned", OveragePaymentBlocked = true };
         var service = new Mock<ISubscriptionService>();
         service.Setup(s => s.GetSubscriptionAsync(User.ToString())).ReturnsAsync(record);
+        // The billing repository is the one authority on the block: it refuses inside the consent transaction and the controller reports it.
         var billing = new Mock<ISubscriptionBillingRepository>();
+        billing.Setup(b => b.SetPaidOverageConsentAsync(It.IsAny<string>(), It.IsAny<PersonalBillingPayerSnapshot>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new SubscriptionUsageConflictException("Resolve the failed overage payment before enabling additional usage."));
         var gateway = new Mock<IPaidOverageGateway>();
         var controller = new SubscriptionController(Config(), service.Object, billingRepository: billing.Object, overageGateway: gateway.Object);
         SignIn(controller);
         var pricing = PaidOveragePricing.Load();
         (await controller.TogglePayAsYouGo(new() { Enabled = true, PricingVersion = pricing.Version, PricingSha256 = pricing.PricingSha256, MonthlyLimitUsd = 50 }))
             .Should().BeOfType<ConflictObjectResult>();
-        billing.Verify(b => b.SetPaidOverageConsentAsync(It.IsAny<string>(), It.IsAny<PersonalBillingPayerSnapshot>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<decimal>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task SwitchingPlansNeverClearsTheOveragePaymentBlock()
-    {
-        var billing = new Mock<ISubscriptionBillingRepository>();
-        billing.Setup(b => b.GetSubscriptionAsync(User.ToString(), It.IsAny<CancellationToken>())).ReturnsAsync(new SubscriptionRecord { UserId = User.ToString(), PlanId = "silver", OveragePaymentBlocked = true });
-        SubscriptionRecord? saved = null;
-        billing.Setup(b => b.SaveSubscriptionAsync(It.IsAny<SubscriptionRecord>(), It.IsAny<CancellationToken>())).Callback<SubscriptionRecord, CancellationToken>((r, _) => saved = r).Returns(Task.CompletedTask);
-        var service = new NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.SubscriptionService(NullLogger<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.SubscriptionService>.Instance, new Mock<ISubscriptionUsageRepository>().Object, billing.Object);
-        await service.UpsertSubscriptionAsync(new SubscriptionRecord { UserId = User.ToString(), PlanId = "free", Status = "active" });
-        saved!.OveragePaymentBlocked.Should().BeTrue();
     }
 
     [Fact]

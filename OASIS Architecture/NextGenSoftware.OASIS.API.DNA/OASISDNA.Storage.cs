@@ -393,6 +393,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// Return URLs on any other origin are refused, so the OASIS-branded Stripe pages cannot redirect to an arbitrary site.
         /// Deployments may override the list with the STRIPE_RETURN_ORIGINS setting (comma separated).
         /// </summary>
+        // Replaced, not appended: a configured list is the whole list, so a deployment can leave out any default.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> AllowedReturnOrigins { get; set; } = new List<string>
         {
             "https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one",

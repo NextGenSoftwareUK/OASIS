@@ -410,9 +410,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 journalAvatar = avatarId;
                 metadata["oasis_checkout_operation"] = operation;
                 var service = new Stripe.Checkout.SessionService(StripeClient());
+                // Once the operation is journaled the create and the recording of its session are not tied to the caller's connection: a client that
+                // gives up mid-request must not leave a session at Stripe that the journal never learns about.
                 var session = await service.CreateAsync(options,
-                    new RequestOptions { IdempotencyKey = "oasis-checkout-" + operation }, HttpContext.RequestAborted);
-                await _checkoutJournal.RecordCheckoutSessionAsync(avatarId, operation, session.Id, HttpContext.RequestAborted);
+                    new RequestOptions { IdempotencyKey = "oasis-checkout-" + operation }, System.Threading.CancellationToken.None);
+                await _checkoutJournal.RecordCheckoutSessionAsync(avatarId, operation, session.Id, System.Threading.CancellationToken.None);
 
                 return Ok(new CreateCheckoutSessionResponse
                 {
@@ -506,6 +508,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 ReconcileUrl = Url.Action(nameof(ReconcileCheckout), new { operationId = row.OperationId }) }) });
         }
 
+        /// <summary>How long an unanswered checkout request can still produce a session: Stripe's idempotency window (24 hours) plus a margin.</summary>
+        private static readonly TimeSpan UnresolvedCheckoutWindow = TimeSpan.FromHours(25);
+
         [Authorize]
         [HttpPost("checkout/operations/{operationId}/reconcile")]
         public async Task<IActionResult> ReconcileCheckout(string operationId)
@@ -538,7 +543,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     if (match != null) return Conflict(new { IsError = true, Message = "Multiple Stripe sessions refer to this checkout operation. Reconciliation is required." });
                     match = candidate;
                 }
-                if (match == null) return Conflict(new { IsError = true, Message = "The checkout outcome is still unconfirmed. No replacement checkout was created." });
+                if (match == null)
+                {
+                    // Stripe keeps an idempotent request for 24 hours, so a request that was sent can no longer produce a session after that and
+                    // nothing was found for it: the reservation is released so the account is not blocked for ever.
+                    if (DateTime.UtcNow - pending.RequestedAtUtc > UnresolvedCheckoutWindow)
+                    {
+                        await _checkoutJournal.ReleaseCheckoutAsync(actor, operationId, System.Threading.CancellationToken.None);
+                        return Conflict(new { IsError = true, ErrorCode = "CHECKOUT_RELEASED", Message = "No checkout was created for this attempt and it can no longer be created. The reservation was released; you can start a new checkout." });
+                    }
+                    return Conflict(new { IsError = true, Message = "The checkout outcome is still unconfirmed. No replacement checkout was created." });
+                }
                 sessionId = match.Id;
                 await _checkoutJournal.RecordCheckoutSessionAsync(actor, operationId, sessionId, HttpContext.RequestAborted);
             }
@@ -858,7 +873,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     if(request.PricingVersion!=prices.Version || request.PricingSha256!=prices.PricingSha256)return Conflict(new {IsError=true,Code="OVERAGE_TERMS_CHANGED",Message="Review the current overage prices."});
                     var record=await _subscriptionService.GetSubscriptionAsync(userId);
                     if(string.IsNullOrWhiteSpace(record?.StripeSubscriptionId))return BadRequest(new {IsError=true,Message="An active paid Stripe subscription is required."});
-                    OASISSub.PaidOverageConsentRules.RequireNoFailedPayment(record);
                     prices.Rate(record.PlanId);
                     await _overageGateway.VerifyPaymentReadyAsync(record,HttpContext.RequestAborted);
                     await _billingRepository.SetPaidOverageConsentAsync(userId,OASISSub.PersonalBillingPayerSnapshot.AfterVerification(record,DateTime.UtcNow),prices.Version,request.PricingSha256,request.MonthlyLimitUsd,HttpContext.RequestAborted);

@@ -25,14 +25,26 @@ public class DelegatedUsageGrantAccountingTests
     };
 
     [Fact]
-    public void SettlementNeverChargesTheGrantMoreThanWasReserved()
+    public void SettlementChargesTheGrantTheActualCostEvenWhenTheProviderOverran()
     {
         var grant = Grant(1m, 1m);
         var operation = Operation(grant, 0.10m, 0.01m);
         operation.SettledRequestOverageUsd = 0.01m;
+        Assert.Equal(0.11m, DelegatedUsageGrantAccounting.ChargeToReserve(operation));
+        operation.ReservedGrantChargeUsd = DelegatedUsageGrantAccounting.ChargeToReserve(operation);
         Assert.Equal(0.11m, DelegatedUsageGrantAccounting.ReservedCharge(operation));
-        Assert.Equal(0.11m, DelegatedUsageGrantAccounting.SettledCharge(operation, 5m));
+        // The grant is charged what the avatar's own usage records, not at most what was reserved.
+        Assert.Equal(5.01m, DelegatedUsageGrantAccounting.SettledCharge(operation, 5m));
         Assert.Equal(0.05m, DelegatedUsageGrantAccounting.SettledCharge(operation, 0.04m));
+    }
+
+    [Fact]
+    public void ReleaseTakesBackWhatTheReservationAddedNotARecomputedFigure()
+    {
+        var operation = Operation(Grant(1m, 1m), 0.10m, 0.01m);
+        // An operation reserved by an earlier build added only its cost to the bucket; it is stamped with that.
+        operation.ReservedGrantChargeUsd = 0.10m;
+        Assert.Equal(0.10m, DelegatedUsageGrantAccounting.ReservedCharge(operation));
     }
 
     [Fact]

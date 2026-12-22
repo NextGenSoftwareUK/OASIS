@@ -123,7 +123,10 @@ public sealed class OLandCommerceService
     public async Task<object> PublicNftMetadata(string id, CancellationToken token)
     {
         var order = await store.Get(id, token);
-        if (order == null || order.State != "paid") throw Error("OLAND_ORDER_NOT_FOUND", "Paid OLAND ownership metadata not found.");
+        // An order that was paid and minted keeps serving its metadata while a dispute is open, and after a refund, so a token that exists on
+        // chain never points at a missing document.
+        if (order == null || !(order.State == "paid" || order.MintState == "minted" || (order.State is "disputed" or "refunded" && order.PaymentIdentity != null)))
+            throw Error("OLAND_ORDER_NOT_FOUND", "Paid OLAND ownership metadata not found.");
         return new { name = "OLAND " + order.Id, symbol = "OLAND",
             description = order.ParcelIds.Count + " OLAND parcels, each 1 by 1 projected metre.",
             attributes = new[] { new { trait_type = "Area (square metres)", value = order.AreaSquareMetres } },
@@ -153,8 +156,20 @@ public sealed class OLandCommerceService
         }
         if (order.PaymentMethod == "stripe" && order.State == "checkout_starting")
         {
+            // A checkout that never got a session cannot start once its quote time has passed: it is released, not extended.
+            if (order.StripeSessionId == null && order.ExpiresUtc <= now())
+            {
+                await store.ExpireUnstarted(order.Id, now(), token);
+                throw Error("OLAND_QUOTE_EXPIRED", "The quote expired. Request a new quote before paying.");
+            }
             var session = await payments.CreateStripe(order, token);
-            await store.AttachStripe(order.Id, session.SessionId, session.Url, token);
+            try { await store.AttachStripe(order.Id, session.SessionId, session.Url, token); }
+            catch (OLandCommerceException)
+            {
+                // The hold was released while the session was being created: close the session so it cannot be paid, then refuse.
+                await payments.ExpireStripe(session.SessionId, CancellationToken.None);
+                throw Error("OLAND_ORDER_CLOSED", "This order was released while its checkout was starting. Request a new quote.");
+            }
             order.StripeSessionId = session.SessionId; order.CheckoutUrl = session.Url;
         }
         if (order.State is not ("checkout_starting" or "payment_pending")) throw Error("OLAND_ORDER_CLOSED", "This order cannot start checkout.");
@@ -184,6 +199,7 @@ public sealed class OLandCommerceService
         var payment = await payments.VerifyStripe(order, token);
         if (payment.Status == "paid") return await store.GrantPaid(order.Id, payment.PaymentIdentity, payment.PaidUtc, token);
         if (payment.Status == "expired") await store.Expire(order.Id, "checkout_starting", token);
+        else if (payment.Status is "refunded" or "disputed") await ApplyReversalBeforeGrant(order.Id, payment.Status, token);
         return await store.Get(order.Id, token);
     }
     /// <summary>
@@ -192,15 +208,39 @@ public sealed class OLandCommerceService
     /// </summary>
     public async Task<OLandOrder> PaymentReversed(string paymentIntentId, string reason, CancellationToken token)
     {
-        if (reason is not ("refunded" or "disputed")) throw Error("OLAND_REQUEST_INVALID", "Unknown payment reversal.");
+        if (reason is not ("refunded" or "disputed" or "dispute_won")) throw Error("OLAND_REQUEST_INVALID", "Unknown payment reversal.");
         string orderId = await payments.OrderIdForPayment(paymentIntentId, token);
         if (orderId == null) return null;
         var order = await store.Get(orderId, token);
         if (order == null) return null;
-        // refunded is final; disputed may become refunded (lost dispute) but never the other way round.
-        if (!await store.Transition(order.Id, "paid", reason, token) && reason == "refunded")
-            await store.Transition(order.Id, "disputed", "refunded", token);
+        switch (reason)
+        {
+            // A full refund or a lost dispute releases the parcels; a dispute that is only open keeps them held. A partial refund never reaches
+            // here: the order stays paid.
+            case "refunded":
+                if (!await store.Reverse(order.Id, "paid", "refunded", true, token) && !await store.Reverse(order.Id, "disputed", "refunded", true, token))
+                    await ApplyReversalBeforeGrant(order.Id, "refunded", token);
+                break;
+            case "disputed":
+                if (!await store.Reverse(order.Id, "paid", "disputed", false, token))
+                    await ApplyReversalBeforeGrant(order.Id, "disputed", token);
+                break;
+            case "dispute_won":
+                // A dispute the merchant won restores the order: paid again if it had been granted, otherwise back to waiting for its payment to
+                // be verified (which grants it).
+                if (order.State == "disputed")
+                    await store.Reverse(order.Id, "disputed", order.PaymentIdentity != null ? "paid" : "checkout_starting", false, token);
+                break;
+        }
         return await store.Get(order.Id, token);
+    }
+
+    // A refund or dispute that arrives before the payment was granted (a late or failed completion delivery) is recorded on the order, so a
+    // later read that sees the session as paid cannot grant it.
+    private async Task ApplyReversalBeforeGrant(string orderId, string reason, CancellationToken token)
+    {
+        foreach (string from in new[] { "checkout_starting", "payment_pending" })
+            if (await store.Reverse(orderId, from, reason, reason == "refunded", token)) return;
     }
     public async Task<OLandOrder> Fulfil(Guid actor, string id, CancellationToken token)
     {
@@ -250,13 +290,14 @@ public sealed class OLandCommerceService
                 case "quoted" when order.ExpiresUtc <= at:
                     await store.Expire(order.Id, "quoted", token); changed = true; break;
                 case "checkout_starting" when order.PaymentMethod == "stripe" && order.StripeSessionId == null && order.ExpiresUtc <= at:
-                    await store.Expire(order.Id, "checkout_starting", token); changed = true; break;
+                    changed |= await store.ExpireUnstarted(order.Id, at, token); break;
                 case "checkout_starting" when order.PaymentMethod == "stripe" && order.StripeSessionId != null:
                     try
                     {
                         var payment = await payments.VerifyStripe(order, token);
                         if (payment.Status == "paid") { await store.GrantPaid(order.Id, payment.PaymentIdentity, payment.PaidUtc, token); changed = true; }
                         else if (payment.Status == "expired") { await store.Expire(order.Id, "checkout_starting", token); changed = true; }
+                        else if (payment.Status is "refunded" or "disputed") { await ApplyReversalBeforeGrant(order.Id, payment.Status, token); changed = true; }
                     }
                     // Without a verified answer from Stripe the hold stays: it is never released on a guess.
                     catch (OLandCommerceException) { }

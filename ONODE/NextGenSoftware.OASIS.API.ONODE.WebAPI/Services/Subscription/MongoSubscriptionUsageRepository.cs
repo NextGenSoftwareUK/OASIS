@@ -63,6 +63,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             var database = client.GetDatabase(databaseName);
             _database = database;
             InitializeBillingIndexes();
+            StampLegacyGrantCharges();
             InitializeGrantIndexes();
             InitializePlatformExposureIndexes();
             _events = database.GetCollection<UsageEventDocument>("subscription_usage_events");

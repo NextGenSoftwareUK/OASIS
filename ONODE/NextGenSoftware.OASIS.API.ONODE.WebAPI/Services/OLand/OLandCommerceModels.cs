@@ -85,6 +85,12 @@ public interface IOLandOrderStore
     Task AttachStripe(string id, string session, string url, CancellationToken token);
     Task<OLandOrder> GrantPaid(string id, string paymentIdentity, DateTime paidUtc, CancellationToken token);
     Task Expire(string id, string expectedState, CancellationToken token);
+    /// <summary>Releases a card checkout that never got a Stripe session, only while it is still "checkout_starting", has no session and its
+    /// quote time has passed. Attaching a session and releasing are exclusive on the order record. Returns whether the hold was released.</summary>
+    Task<bool> ExpireUnstarted(string id, DateTime nowUtc, CancellationToken token);
+    /// <summary>Moves an order from one state to a reversed state (refunded, disputed) in one step; <paramref name="releaseParcels"/> also frees its
+    /// parcel claims. Returns false when the order was not in the expected state.</summary>
+    Task<bool> Reverse(string id, string from, string to, bool releaseParcels, CancellationToken token);
     Task<bool> BeginMint(string id, CancellationToken token);
     Task CompleteMint(string id, string transactionId, string message, CancellationToken token);
 }
@@ -92,7 +98,11 @@ public interface IOLandPaymentGateway
 {
     bool StripeAvailable { get; }
     Task<(string SessionId, string Url)> CreateStripe(OLandOrder order, CancellationToken token);
+    /// <summary>The state of the order's card payment: "paid", "pending", "expired", or after a payment was taken "refunded" or "disputed".
+    /// Provider transport failures are reported as OLAND_PAYMENT_UNAVAILABLE.</summary>
     Task<(string Status, string PaymentIdentity, DateTime PaidUtc)> VerifyStripe(OLandOrder order, CancellationToken token);
+    /// <summary>Expires a Stripe session that was created for an order that can no longer use it. Best effort.</summary>
+    Task ExpireStripe(string sessionId, CancellationToken token);
     /// <summary>The OLAND order a card payment (Stripe payment intent) was taken for, or null when it is not an OLAND payment.</summary>
     Task<string> OrderIdForPayment(string paymentIntentId, CancellationToken token);
     Task PrepareNative(OLandOrder order, CancellationToken token);
