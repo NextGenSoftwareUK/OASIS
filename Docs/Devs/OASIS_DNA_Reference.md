@@ -66,7 +66,6 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 |---|---|---|---|
 | `HideVerificationToken` | `true` | ✅ | Strips email verification token from API responses. Token is sent by email only. |
 | `StrictAvatarAvailabilityCheck` | `false` | ⚠️ | Off: sign-up and username/email changes ask the current provider only, and a failed lookup counts as free. On: the current provider and every provider in `AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` must answer; if one cannot, the request is refused with "please try again" and nothing is created. Turn on only when each of those providers reports a missing avatar as not found. |
-| `UniqueAvatarNames` | `false` | ⚠️ | On: MongoDB and SQLite let only one avatar hold a username or email (trimmed, Unicode form C, lower-cased), claimed in the same transaction as the write. New accounts and name changes do not fail over. MongoDB must be a replica set and have `{Username:1}` and `{Email:1}` indexes with collation `{locale:"en",strength:2}`, or new accounts and name changes fail with `AVATAR_NAME_STORE_MISCONFIGURED` (other saves work; the problem is logged at startup). No guarantee on other providers. See `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`. |
 | `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
 | `SecretKey` | set only in the deployed DNA, never in a committed file | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |
@@ -666,7 +665,6 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.Security` | section |  |
 | `OASIS.Security.HideVerificationToken` | bool | `true` |
 | `OASIS.Security.StrictAvatarAvailabilityCheck` | bool | `false` |
-| `OASIS.Security.UniqueAvatarNames` | bool | `false` |
 | `OASIS.Security.HideRefreshTokens` | bool | `true` |
 | `OASIS.Security.SecretKey` | string | `""` |
 | `OASIS.Security.RemoveOldRefreshTokensAfterXDays` | number | `0` |
@@ -754,7 +752,7 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.Email.DisableAllEmails` | bool | `true` |
 | `OASIS.Email.SendVerificationEmail` | bool | `true` |
 | `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
-| `OASIS.Email.PasswordResetReturnHosts` | string[] | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` |
+| `OASIS.Email.PasswordResetReturnHosts` | list | `["oportal.oasisomniverse.one", "dev.oportal.oasisomnivers...` |
 | `OASIS.Email.ResendKey` | string | `""` |
 | `OASIS.ONODE` | section |  |
 | `OASIS.ONODE.HostProfile` | section |  |
