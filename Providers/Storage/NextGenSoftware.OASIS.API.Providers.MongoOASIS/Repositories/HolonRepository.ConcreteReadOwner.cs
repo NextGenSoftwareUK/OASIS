@@ -54,7 +54,10 @@ public partial class HolonRepository
         }
         // This is a whole native-layout proof, before ANY caller filter/window,
         // including empty windows. It is not replica collection completeness.
-        await storage.ValidateIntegrityAsync(catalog).ConfigureAwait(false);
+        // With nothing enrolled there is no layout to prove: the proof would read every holon (it counts rows carrying a
+        // locator marker) on every write and read, and a stray locator without an enrolled type is already refused where
+        // it is met (RefuseUnenrolledLocator on reads, the stored-route check on writes).
+        if(catalog.Manifests.Count!=0)await storage.ValidateIntegrityAsync(catalog).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();return new ConcreteReadOwner(storage,catalog);
     }
 
