@@ -3023,3 +3023,4 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
 - Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
 - Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
+- Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
