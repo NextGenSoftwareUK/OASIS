@@ -21,7 +21,7 @@ export async function challengeFor(verifier, c = globalThis.crypto) {
 export class OasisAvatarSSO {
   constructor(o) {
     if (!o || !o.clientId || !o.redirectUri) throw new Error('clientId and redirectUri are required');
-    this.o = { ...DEFAULTS, ...o };
+    this.o = { ...DEFAULTS, ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '')) };
     this.store = o.storage || globalThis.sessionStorage;
     this.fetch = o.fetch || ((...a) => globalThis.fetch(...a));
     this.navigate = o.navigate || (u => globalThis.location.assign(u));
@@ -89,7 +89,7 @@ const CSS = `:host{display:inline-block}button{all:unset;box-sizing:border-box;d
 .s{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}`;
 const LABELS = { signin: 'Sign in with OASIS Avatar', signup: 'Sign up with OASIS Avatar', continue: 'Continue with OASIS Avatar' };
 
-/** <oasis-signin-button client-id redirect-uri variant="light|dark|outline" size="small|medium|large|icon" text="signin|signup|continue" text-only> */
+/** <oasis-signin-button client-id redirect-uri scope hub-url api-url variant="light|dark|outline" size="small|medium|large|icon" text="signin|signup|continue" text-only> */
 export function defineSigninButton(name = 'oasis-signin-button') {
   if (typeof customElements === 'undefined' || customElements.get(name)) return;
   customElements.define(name, class extends HTMLElement {
@@ -106,7 +106,7 @@ export function defineSigninButton(name = 'oasis-signin-button') {
       this.setAttribute('busy', '');
       try {
         const sso = this.sso || new OasisAvatarSSO({ clientId: this.getAttribute('client-id'), redirectUri: this.getAttribute('redirect-uri'),
-          hubUrl: this.getAttribute('hub-url') || undefined, apiUrl: this.getAttribute('api-url') || undefined });
+          hubUrl: this.getAttribute('hub-url') || undefined, apiUrl: this.getAttribute('api-url') || undefined, scope: this.getAttribute('scope') || undefined });
         await sso.signIn(this.getAttribute('text') === 'signup' ? { prompt: 'create' } : {});
       } catch (e) { this.removeAttribute('busy'); this.dispatchEvent(new CustomEvent('error', { detail: e })); }
     }

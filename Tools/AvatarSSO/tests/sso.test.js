@@ -63,3 +63,8 @@ test('id_token: bad signature, HS256, unknown kid, wrong audience, expiry and no
   await assert.rejects(v.verifyIdToken(ok.jwt, 'wrong', 1), /nonce/);
 });
 test('id_token: a published key with private fields is never used', async () => { const { jwt, jwks } = await signed(good); jwks.keys[0].d = 'x'; await assert.rejects(verifier(jwks).verifyIdToken(jwt, 'n1', 1), /not published/); });
+
+test('undefined or empty options keep the defaults (the element passes missing attributes as undefined)', async () => {
+  const nav = []; const s = new OasisAvatarSSO({ clientId: 'c', redirectUri: 'https://s.test/cb', hubUrl: undefined, apiUrl: '', scope: null, storage: mem(), navigate: u => nav.push(u) });
+  await s.signIn(); assert.match(nav[0], /^https:\/\/oasisomniverse\.one\/sso\/\?/); assert.equal(new URL(nav[0]).searchParams.get('scope'), 'openid profile');
+});
