@@ -3011,3 +3011,4 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
 - Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
+- Decide whether to turn off the "Team keeper (every 20 min)" scheduled task; it goes against the no-timers lean rule.
