@@ -29,6 +29,8 @@
     <Content Include="../../Scripts/Sandbox/cql-free-admission.json" Link="cql-free-admission.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../Scripts/Sandbox/cql-activitypub-public-examples.json" Link="cql-activitypub-public-examples.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../Scripts/Sandbox/cql-activitypub-federation-examples.json" Link="cql-activitypub-federation-examples.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The in-memory store the ONODE Core NFT, key-record and SEEDS tests use, shared so route tests run over the same store. -->
+    <Compile Include="../TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NFTTestWorld.cs" Link="Fixtures/NFTTestWorld.cs" />
   </ItemGroup>
 
   <ItemGroup>
