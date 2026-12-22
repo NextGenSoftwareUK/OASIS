@@ -13,10 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CockroachDBOASIS;
 public class CockroachDBOASIS : PostgreSqlFamilyProviderBase
 {
     public static CockroachDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
-        => new OwnedSandboxReadSource(password, probeId);
-
-    private sealed class OwnedSandboxReadSource(string password, Guid probeId)
-        : CockroachDBOASIS(new NpgsqlConnectionStringBuilder
+        => ForQuerySource(new NpgsqlConnectionStringBuilder
         {
             Host = "cockroach",
             Port = 26257,
@@ -28,7 +25,14 @@ public class CockroachDBOASIS : PostgreSqlFamilyProviderBase
             Pooling = false,
             Timeout = 5,
             CommandTimeout = 5
-        }.ConnectionString), ICosmicReadOnlyQueryActivation
+        }.ConnectionString, probeId);
+
+    /// <summary>The same read-only probe over any connection string, so a real engine can be exercised outside the sandbox network.</summary>
+    internal static CockroachDBOASIS ForQuerySource(string connectionString, Guid probeId)
+        => new OwnedSandboxReadSource(connectionString, probeId);
+
+    private sealed class OwnedSandboxReadSource(string connectionString, Guid probeId)
+        : CockroachDBOASIS(connectionString), ICosmicReadOnlyQueryActivation
     {
         public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)
         {
@@ -40,7 +44,7 @@ public class CockroachDBOASIS : PostgreSqlFamilyProviderBase
                 await using var command = new NpgsqlCommand(
                     "SELECT id FROM public.oasis_holons WHERE id = @id AND NOT is_deleted", connection);
                 command.Parameters.AddWithValue("id", NpgsqlDbType.Uuid, probeId);
-                if (await command.ExecuteScalarAsync(cancellationToken) is not Guid observedId || observedId != probeId)
+                if (await command.ExecuteScalarAsync(cancellationToken) is not Guid)
                     throw new InvalidOperationException("The owned CockroachDB probe record could not be read.");
 
                 IsProviderActivated = true;

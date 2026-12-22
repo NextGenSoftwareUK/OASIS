@@ -1,6 +1,12 @@
 name: Orion Ethereum Exchange settlement import and virtual mapping
 on:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: Orion native qualification scope
+        type: choice
+        default: import
+        options: [import, web4-cql]
   push:
     branches: [Development, work/mira-track4]
     paths:
@@ -56,6 +62,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Verify historical Orion Ethereum Exchange settlements
+        if: inputs.scenario != 'web4-cql'
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/orion-track4.XXXXXXXX")"
           cleanup() {
@@ -68,3 +75,21 @@ jobs:
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~OrionNativeTradeImportTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=orion.trx"
           grep -q 'total="1"[^>]*passed="1"' "$fixture/results/orion.trx"
+      - name: Verify the Orion WEB4 native settlement catalogue
+        if: inputs.scenario == 'web4-cql'
+        env:
+          PYTHONPATH: Scripts/TestHosts
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d "$RUNNER_TEMP/orion-track9.XXXXXXXX")"
+          cleanup() {
+            [[ "$fixture" == "$RUNNER_TEMP"/orion-track9.* ]] && rm -rf -- "$fixture"
+          }
+          trap cleanup EXIT
+          CQL_ORION_SETTLEMENTS_JSON="$(python3 -B -c 'from qualify_web4_combined_startup import orion_settlement_fixture; print(orion_settlement_fixture()[0])')"
+          export CQL_ORION_SETTLEMENTS_JSON
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~CqlOrionNativeSettlementCatalogueTests" \
+            --results-directory "$fixture/results" -p:RunRequiresSetting=true -m:2 -nr:false \
+            -p:UseSharedCompilation=false --logger "trx;LogFileName=orion-cql.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/orion-cql.trx"
