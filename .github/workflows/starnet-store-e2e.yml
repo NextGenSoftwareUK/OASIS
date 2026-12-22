@@ -85,12 +85,12 @@ jobs:
     env:
       STARNET_PORTAL_SOURCE: 52f1b558ba3bfa025ee555732db158ed1b8a4dcc
       STARNET_REVISION: ${{ inputs.starnet_revision || 'a84dbb5f4d8ce063fee387b1bffb830ba4fa9875' }}
-      # Build WEB4 image run 50926112563 published this exact source and digest.
-      OASIS_SOURCE: f79fee47955ec6befe241f111fa467497f04d334
-      WEB4_DIGEST: sha256:5100fcd7ef22e99481ecce3a38fed553568f54d906ab9e2c027fd0e63836a516
-      WEB5_OASIS_SOURCE: f79fee47955ec6befe241f111fa467497f04d334
+      # Build WEB4 image run 50945685254 published this exact source and digest.
+      OASIS_SOURCE: 7e7aa33fa5fb302ba1c38d04492e1fb0468f301b
+      WEB4_DIGEST: sha256:bf915693d90fcb103c948ed0745daf481e8c2e04a9fa5394533ebbfc82b27aeb
+      WEB5_OASIS_SOURCE: 7e7aa33fa5fb302ba1c38d04492e1fb0468f301b
       STAR_SOURCE: d48ac4e56f56c6210e9ed7d9ada22eb197bc17e4
-      ONODE_CORE_SOURCE: a65effa73369ed6c555a31e45b1107b17974a21e
+      ONODE_CORE_SOURCE: 7e68f03128cfe4059d504b2c965669f92fbf18e0
       OASIS_API_CORE_SOURCE: 346e0acc7e107040530fd2ec5dad5addc96bddeb
     steps:
       - name: Require the dedicated protected Pinata account before starting its fixture

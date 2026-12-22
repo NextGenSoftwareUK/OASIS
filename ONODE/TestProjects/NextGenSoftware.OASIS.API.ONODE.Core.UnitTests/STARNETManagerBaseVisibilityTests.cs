@@ -14,6 +14,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         private static readonly Guid Other = Guid.NewGuid();
 
         [Theory]
+        [InlineData(2, 2, null, true)]
+        [InlineData(2, 0, "2", true)]
+        [InlineData(2, 2, "2", true)]
+        [InlineData(2, 1, "2", false)]
+        [InlineData(2, 2, "1", false)]
+        [InlineData(2, 0, null, false)]
+        [InlineData(2, 3, null, false)]
+        [InlineData(0, 0, null, false)]
+        public void Exact_release_requires_one_consistent_sequence(int requested, int dna, string index, bool expected)
+        {
+            RuntimeManager.MatchesReleaseSequence(requested, dna, index).Should().Be(expected);
+        }
+
+        [Theory]
         [InlineData(false, false, false, true)]
         [InlineData(true, false, false, false)]
         [InlineData(false, true, false, false)]
