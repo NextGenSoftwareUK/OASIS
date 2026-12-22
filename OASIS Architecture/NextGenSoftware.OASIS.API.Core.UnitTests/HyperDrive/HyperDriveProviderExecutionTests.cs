@@ -2013,22 +2013,14 @@ public sealed partial class HyperDriveProviderExecutionTests
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var sender = Guid.NewGuid(); var recipient = Guid.NewGuid();
-        var provider = CreateQueryableProvider(ProviderType.IPFSOASIS, "isolated-messaging-write-failure");
+        var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-messaging-write-failure");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         MessagingQueryProviderDouble.Attach(provider, () => Array.Empty<IHolon>());
         DeclareLeafChildReadContract(provider);
-        // The store refuses the message record write (the sender's allowance is written first and is accepted): the
-        // message must not be reported as sent. The recipient's notification settings are created on first use
-        // through the ordinary save, as on a real store.
-        var stored = new Dictionary<Guid, IHolon>();
-        var writes = MessagingQueryProviderDouble.AttachConditionalStore(provider, stored,
-            h => h.MetaData != null && h.MetaData.ContainsKey("messagePayload") ? "write rejected" : null);
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), true, true, 0, true, false))
-            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
-            {
-                stored[holon.Id] = holon;
-                return new OASISResult<IHolon>(holon) { IsSaved = true };
-            });
+        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(new Holon { Id=id, CreatedByAvatarId = id == SettingsRecordId(recipient, "messaging") ? recipient : sender, MetaData = new Dictionary<string, object>() }));
+        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, false, 0, true, false))
+            .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "write rejected" });
         providerManager.RegisterProvider(provider.Object);
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         var manager = new MessagingManager(null, dna, providerManager);

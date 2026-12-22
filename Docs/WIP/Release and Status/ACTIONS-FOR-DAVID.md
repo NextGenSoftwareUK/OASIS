@@ -68,7 +68,7 @@ Details: `leela-si-backend/docs/oasis-web6-worklog.md`.
 
 ## SIGNUP-UNIQUE-NAMES-2026-12-07 - Approve the sign-up name checks on Atlas (Warp (Claude))
 
-Status: waiting on David, 7 December 2026. Nothing has been run on Atlas.
+Status: withdrawn by David, 20 December 2026 (Warp (Claude)): no name claims; the sign-up check is first come first served. The claim code was removed; nothing is needed on Atlas. The steps below are kept as history. The 5 "oas..." dev avatars were not touched. Earlier status: waiting on David, 7 December 2026; nothing was run on Atlas beyond the read-only report.
 
 Why: two sign-ups at the same moment can create two accounts with one name. The fix is built (OASIS 574) behind
 `OASIS.Security.UniqueAvatarNames`, off by default. Turning it on makes the shared cluster write a new
@@ -3059,3 +3059,7 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
 - Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
+- Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
+- Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
+- Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
+- Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
