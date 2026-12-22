@@ -729,13 +729,13 @@ POST /api/onet/network/broadcast
 The node id is the SHA-256 of the public key. Who may register:
 
 - With the `X-ONET-API-Key` header equal to the server's `OASIS.ONET.ONETApiKey`, or as a Wizard: a key and an address.
-- A `NodeAddress` whose host is one of the hosts in `OASIS.ONET.BootstrapServers` needs no key.
 - Without either, only a key-only registration (no `NodeAddress`), and only when `OASIS.ONET.AllowOpenNodeRegistration`
   is `true` (default `false`). A wrong `X-ONET-API-Key` is always refused.
 
 `NodeAddress` must be `host:port` and resolve to public addresses only; the server connects only to the address it
-resolved. It also needs a fresh `Signature` from the node's key. If the address cannot be reached the reply is
-`400` "Node key registered; the node address could not be verified." with no connection detail. Each source address can
+resolved. It also needs a fresh `Signature` from the node's key, and the node must answer at that address with the
+public key whose SHA-256 is its node id. If any of that fails the reply is `400` "The node address could not be verified,
+so nothing was registered." with no connection detail, and no key or peer is kept. Each source address can
 register a limited number of nodes (`429` when it reaches the limit), and the server keeps bounded numbers of node keys,
 consensus members and connected peers. A node that registers with a bootstrap server sends `OASIS.ONET.BootstrapApiKey`
 as its `X-ONET-API-Key`.

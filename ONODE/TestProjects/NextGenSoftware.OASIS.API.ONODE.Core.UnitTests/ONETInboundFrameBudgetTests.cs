@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -13,152 +14,135 @@ using Xunit;
 namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
 {
     /// <summary>
-    /// The ONET listener holds the frames of senders it has not yet verified. Their total size is capped, and so is what one
-    /// source address may hold of it: once a source has used its part, that source is told the node is busy at once instead
-    /// of the node setting aside another frame's worth of memory for it, while every other source is still served. Uses the
-    /// real listener over TCP.
+    /// The ONET listener holds the frames of senders it has not yet verified. What it holds is counted by the bytes that
+    /// have arrived, not by the length a sender declares, and is capped overall and per source address: once a source has
+    /// used its part, that source is told the node is busy while every other source is still served, a sender that declares
+    /// a frame and sends nothing holds nothing, and one that sends too slowly is dropped. Uses the real listener over TCP.
     /// </summary>
     public class ONETInboundFrameBudgetTests
     {
         private const int LargestFrame = 4 * 1024 * 1024;
+        private const int Mb = 1024 * 1024;
+
+        private sealed class Listener : IDisposable
+        {
+            private readonly ONETProtocol _protocol = new ONETProtocol(storageProvider: null);
+            private readonly List<TcpClient> _clients = new();
+            private readonly MethodInfo _stop;
+            public int Port { get; } = GetFreeTcpPort();
+            public ONETProtocol Protocol => _protocol;
+
+            public Listener()
+            {
+                _protocol.GetType().GetProperty("ListenPort")!.SetValue(_protocol, Port);
+                _protocol.GetType().GetMethod("StartPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(_protocol, null);
+                _stop = _protocol.GetType().GetMethod("StopPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            }
+
+            /// <summary>Declares the largest frame and sends <paramref name="bodyBytes"/> of it, then stalls.</summary>
+            public async Task<TcpClient> SendPartialFrameAsync(int bodyBytes, string from = "127.0.0.1")
+            {
+                var client = new TcpClient(new IPEndPoint(IPAddress.Parse(from), 0));
+                _clients.Add(client);
+                await client.ConnectAsync(IPAddress.Loopback, Port);
+                var data = new byte[4 + bodyBytes];
+                System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(data, LargestFrame);
+                await client.GetStream().WriteAsync(data, 0, data.Length);
+                return client;
+            }
+
+            public void Dispose()
+            {
+                foreach (var client in _clients) client.Dispose();
+                _stop.Invoke(_protocol, null);
+            }
+        }
 
         [Fact]
-        public async Task Listener_OnceUnverifiedFramesFillTheAllowance_TellsTheNextSenderItIsBusy()
+        public async Task Listener_OnceOneSourceHasUsedItsPart_TellsThatSourceItIsBusy()
         {
-            var protocol = new ONETProtocol(storageProvider: null);
-            var port = GetFreeTcpPort();
-            protocol.GetType().GetProperty("ListenPort")!.SetValue(protocol, port);
-            var start = protocol.GetType().GetMethod("StartPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            var stop = protocol.GetType().GetMethod("StopPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            start.Invoke(protocol, null);
-            var held = new List<TcpClient>();
-
-            try
+            using var listener = new Listener();
+            await Task.Delay(200);
+            string? busyReply = null;
+            var holding = 0;
+            for (var i = 0; i < 6 && busyReply == null; i++)
             {
-                await Task.Delay(200);
-                string? busyReply = null;
-                int sendersBeforeBusy = 0;
-
-                // Each sender declares the largest frame and then sends nothing more, so the listener keeps waiting
-                // for the rest of it. Without a shared cap every one of them gets a 4 MB buffer.
-                for (int i = 0; i < 16 && busyReply == null; i++)
-                {
-                    var client = new TcpClient();
-                    held.Add(client);
-                    await client.ConnectAsync(IPAddress.Loopback, port);
-                    var stream = client.GetStream();
-                    var header = new byte[4];
-                    System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header, LargestFrame);
-                    await stream.WriteAsync(header, 0, header.Length);
-
-                    busyReply = await TryReadReplyAsync(stream, TimeSpan.FromMilliseconds(750));
-                    if (busyReply == null)
-                        sendersBeforeBusy++;
-                }
-
-                busyReply.Should().NotBeNull("the listener must refuse a sender once unverified frames use the shared allowance");
-                busyReply.Should().Contain("ONET_BUSY");
-                sendersBeforeBusy.Should().BeGreaterThan(0).And.BeLessThanOrEqualTo(2,
-                    "one source may hold at most 8 MB of unverified frames");
+                var client = await listener.SendPartialFrameAsync(3 * Mb);
+                busyReply = await TryReadReplyAsync(client.GetStream(), TimeSpan.FromSeconds(2));
+                if (busyReply == null) holding++;
             }
-            finally
-            {
-                foreach (var client in held)
-                    client.Dispose();
-                stop.Invoke(protocol, null);
-            }
+
+            busyReply.Should().Contain("ONET_BUSY");
+            holding.Should().BeGreaterThan(0);
+            listener.Protocol.PendingInboundFrameBytes.Should().BeLessThanOrEqualTo(ONETProtocol.MaxPendingInboundFrameBytesPerSource);
+        }
+
+        [Fact]
+        public async Task Listener_ASenderThatDeclaresAFrameAndSendsNothing_HoldsNothing()
+        {
+            using var listener = new Listener();
+            await Task.Delay(200);
+            for (var i = 0; i < 20; i++)
+                await listener.SendPartialFrameAsync(0);
+            await Task.Delay(300);
+
+            listener.Protocol.PendingInboundFrameBytes.Should().Be(0);
         }
 
         [Fact]
         public async Task Listener_WhenAnUnverifiedSenderGoesAway_ItsShareOfTheAllowanceIsReturned()
         {
-            var protocol = new ONETProtocol(storageProvider: null);
-            var port = GetFreeTcpPort();
-            protocol.GetType().GetProperty("ListenPort")!.SetValue(protocol, port);
-            var start = protocol.GetType().GetMethod("StartPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            var stop = protocol.GetType().GetMethod("StopPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            start.Invoke(protocol, null);
-
-            try
+            using var listener = new Listener();
+            await Task.Delay(200);
+            for (var round = 0; round < 3; round++)
             {
-                await Task.Delay(200);
-                for (int round = 0; round < 3; round++)
-                {
-                    var batch = new List<TcpClient>();
-                    for (int i = 0; i < 2; i++)
-                    {
-                        var client = new TcpClient();
-                        batch.Add(client);
-                        await client.ConnectAsync(IPAddress.Loopback, port);
-                        var header = new byte[4];
-                        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header, LargestFrame);
-                        await client.GetStream().WriteAsync(header, 0, header.Length);
-                    }
+                var batch = new List<TcpClient>();
+                for (var i = 0; i < 2; i++)
+                    batch.Add(await listener.SendPartialFrameAsync(2 * Mb));
 
-                    await WaitUntilAsync(() => protocol.PendingInboundFrameBytes == 2L * LargestFrame, TimeSpan.FromSeconds(5));
-                    foreach (var client in batch)
-                        client.Dispose();
-                    await WaitUntilAsync(() => protocol.PendingInboundFrameBytes == 0, TimeSpan.FromSeconds(5));
-                }
-
-                protocol.PendingInboundFrameBytes.Should().Be(0);
-            }
-            finally
-            {
-                stop.Invoke(protocol, null);
+                await WaitUntilAsync(() => listener.Protocol.PendingInboundFrameBytes == 4L * Mb, TimeSpan.FromSeconds(5));
+                foreach (var client in batch) client.Dispose();
+                await WaitUntilAsync(() => listener.Protocol.PendingInboundFrameBytes == 0, TimeSpan.FromSeconds(8));
             }
         }
 
         [Fact]
         public async Task Listener_WhenOneSourceHasUsedItsPart_AnotherSourceIsStillServed()
         {
-            var protocol = new ONETProtocol(storageProvider: null);
-            var port = GetFreeTcpPort();
-            protocol.GetType().GetProperty("ListenPort")!.SetValue(protocol, port);
-            var start = protocol.GetType().GetMethod("StartPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            var stop = protocol.GetType().GetMethod("StopPingResponder", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            start.Invoke(protocol, null);
-            var held = new List<TcpClient>();
+            using var listener = new Listener();
+            await Task.Delay(200);
+            for (var i = 0; i < 4; i++)
+                await listener.SendPartialFrameAsync(2 * Mb);
+            await WaitUntilAsync(() => listener.Protocol.PendingInboundFrameBytes == ONETProtocol.MaxPendingInboundFrameBytesPerSource,
+                TimeSpan.FromSeconds(5));
+            var refused = await listener.SendPartialFrameAsync(1 * Mb);
+            (await TryReadReplyAsync(refused.GetStream(), TimeSpan.FromSeconds(2))).Should().Contain("ONET_BUSY");
+            var before = listener.Protocol.PendingInboundFrameBytes;
 
-            try
-            {
-                await Task.Delay(200);
-                // One source fills its part with slow frames, then is refused.
-                for (int i = 0; i < 2; i++)
-                {
-                    var client = new TcpClient();
-                    held.Add(client);
-                    await client.ConnectAsync(IPAddress.Loopback, port);
-                    var header = new byte[4];
-                    System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header, LargestFrame);
-                    await client.GetStream().WriteAsync(header, 0, header.Length);
-                }
-                await WaitUntilAsync(() => protocol.PendingInboundFrameBytes == 2L * LargestFrame, TimeSpan.FromSeconds(5));
-                var refused = new TcpClient();
-                held.Add(refused);
-                await refused.ConnectAsync(IPAddress.Loopback, port);
-                var refusedHeader = new byte[4];
-                System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(refusedHeader, LargestFrame);
-                await refused.GetStream().WriteAsync(refusedHeader, 0, refusedHeader.Length);
-                (await TryReadReplyAsync(refused.GetStream(), TimeSpan.FromMilliseconds(750))).Should().Contain("ONET_BUSY");
+            var other = await listener.SendPartialFrameAsync(1 * Mb, from: "127.0.0.2");
 
-                // A second source address is not told the node is busy: its frame is held like any other.
-                var other = new TcpClient(new IPEndPoint(IPAddress.Parse("127.0.0.2"), 0));
-                held.Add(other);
-                await other.ConnectAsync(IPAddress.Loopback, port);
-                var otherHeader = new byte[4];
-                System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(otherHeader, LargestFrame);
-                await other.GetStream().WriteAsync(otherHeader, 0, otherHeader.Length);
-                (await TryReadReplyAsync(other.GetStream(), TimeSpan.FromMilliseconds(750)))
-                    .Should().BeNull("one source's slow frames must not leave other senders refused");
-                await WaitUntilAsync(() => protocol.PendingInboundFrameBytes == 3L * LargestFrame, TimeSpan.FromSeconds(5));
-            }
-            finally
+            (await TryReadReplyAsync(other.GetStream(), TimeSpan.FromMilliseconds(750)))
+                .Should().BeNull("one source's slow frames must not leave other senders refused");
+            await WaitUntilAsync(() => listener.Protocol.PendingInboundFrameBytes >= before + 1L * Mb, TimeSpan.FromSeconds(5));
+        }
+
+        [Fact]
+        public async Task Listener_ASenderThatSendsTooSlowly_IsDropped()
+        {
+            using var listener = new Listener();
+            await Task.Delay(200);
+            var client = await listener.SendPartialFrameAsync(64 * 1024);
+            var stream = client.GetStream();
+            var trickle = new byte[100];
+            string? reply = null;
+            for (var i = 0; i < 20 && reply == null; i++)
             {
-                foreach (var client in held)
-                    client.Dispose();
-                stop.Invoke(protocol, null);
+                try { await stream.WriteAsync(trickle, 0, trickle.Length); } catch (IOException) { break; }
+                reply = await TryReadReplyAsync(stream, TimeSpan.FromMilliseconds(300));
             }
+
+            reply.Should().Contain("ONET_FRAME_TOO_SLOW");
+            await WaitUntilAsync(() => listener.Protocol.PendingInboundFrameBytes == 0, TimeSpan.FromSeconds(5));
         }
 
         private static async Task<string?> TryReadReplyAsync(NetworkStream stream, TimeSpan wait)

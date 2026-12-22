@@ -155,3 +155,6 @@ Items done: 7/7
 - Unverified inbound frames: one source address may hold at most 8 MB of the shared 32 MB allowance.
 - Tests: `ONETPeerEnrolmentTests` (3), bootstrap-host-any-port and key-removal tests in `ONETControllerRegisterNodeAddressTests`, `ONETInboundFrameBudgetTests` (per-source). ONET Core tests 123/123, ONET controller tests 38/38.
 - Open: read the signed header before reserving the frame body and a minimum byte rate (rest of FB-OCR-3).
+
+- FB-OCR-4 (address contacted during registration): covered by the FB-OCR-2 change (enrolment needs a successful `ONET_KEY` exchange with the pinned address). The registration docs (`WEB4_OASIS_API_Documentation.md`, `OASIS_DNA_Reference.md` `AllowOpenNodeRegistration`) now say so and no longer mention the bootstrap-host exemption.
+- FB-OCR-3 rest: a frame is now read in 64 KB chunks and only bytes that arrived are counted against the allowance (a sender that declares 4 MB and sends nothing holds nothing); a body slower than 256 KB/s after a 1 s grace is dropped with `ONET_FRAME_TOO_SLOW`. The signed header cannot be read first because the signature covers the whole sealed message in the current wire format; counting received bytes removes the cost the header-first read was meant to avoid.
