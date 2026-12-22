@@ -2,7 +2,7 @@
 
 Branch `fix/provider-connections-and-avatar-storage` (parent repo and the API Core submodule). Security audit 3 (Claude).
 
-Progress: 6/9 items committed (updated with each commit below).
+Progress: 7/9 items committed (updated with each commit below).
 
 | # | Item | State |
 |---|---|---|
@@ -13,7 +13,7 @@ Progress: 6/9 items committed (updated with each commit below).
 | 5 | Chain providers (Aptos, TRON, Hedera, NEAR, Base) need their network named in DNA; NEAR request arguments cannot replace it | committed; red on old code (8 boot loader and 2 NEAR tests fail), green |
 | 6 | Databricks binds values as statement parameters | committed; red on old code (3/3 fail), green |
 | 7 | Mapbox escapes caller text and takes routing profiles from a fixed table | committed; red on old code (5/5 fail), green |
-| 8 | Aztec CLI receives each value as one argument | red on old code, green; to commit |
+| 8 | Aztec CLI receives each value as one argument | committed; red on old code (2/2 fail), green |
 | 9 | World ID loaders report not found; proofs are bound to the configured action and the caller | red on old code, green; to commit |
 
 ## Open items
@@ -57,3 +57,4 @@ Progress: 6/9 items committed (updated with each commit below).
 - Item 5 committed: Aptos, TRON, Hedera, NEAR and Base refuse to register, naming the missing DNA keys, instead of assuming mainnet; other providers still start. NEAR SDK arguments cannot replace the operation, endpoint, network or contract. DNA reference documents the keys; ACTIONS-FOR-DAVID lists the Railway keys to check.
 - Item 6 committed: Databricks sends every caller value as a named STRING parameter of the Statement Execution API; lookups on any other field are refused.
 - Item 7 committed: Mapbox builds every request through one helper that escapes each path segment and query value and takes routing profiles, geocoding endpoints and tile formats from fixed tables.
+- Item 8 committed: the Aztec CLI service starts the CLI with ProcessStartInfo.ArgumentList, so each value reaches it as one argument.
