@@ -46,12 +46,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 
         [Theory]
         [InlineData(null, "AUTH_NOT_AUTHENTICATED")]
-        [InlineData(AvatarType.User, "AUTH_NOT_AUTHORIZED")]
-        public async Task UpdateAvatar_is_refused_before_the_resolver_runs_unless_the_caller_is_a_Wizard(AvatarType? caller, string code)
+        [InlineData(AvatarType.User, "AVATAR_NOT_CALLER")]
+        public async Task UpdateAvatar_refuses_an_anonymous_caller_and_a_caller_who_is_not_that_avatar(AvatarType? caller, string code)
         {
-            var result = await RunAsync($"mutation {{ updateAvatar(id: \"{Guid.NewGuid()}\", email: \"attacker@example.test\") {{ id }} }}", caller);
+            var result = await RunAsync($"mutation {{ updateAvatar(id: \"{Guid.NewGuid()}\", firstName: \"x\") {{ id }} }}", caller);
 
-            result.Errors.Should().ContainSingle(e => e.Code == code, result.ToJson());
+            result.Errors.Should().Contain(e => e.Code == code, result.ToJson());
+        }
+
+        [Theory]
+        [InlineData("email")]
+        [InlineData("username")]
+        public async Task UpdateAvatar_no_longer_takes_an_email_or_username(string argument)
+        {
+            var result = await RunAsync($"mutation {{ updateAvatar(id: \"{Guid.NewGuid()}\", {argument}: \"x@example.test\") {{ id }} }}", AvatarType.Wizard);
+
+            result.Errors.Should().NotBeNullOrEmpty();
+            result.Errors![0].Message.Should().Contain(argument);
         }
 
         [Theory]
