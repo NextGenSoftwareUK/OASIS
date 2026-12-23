@@ -105,3 +105,10 @@ Done: 9/12.
 - ODOOM and OQuake clients: `ogengine_add_item` posts only Name, Description, HolonType and MetaData (GameSource, ItemType, CrossGameItem) to /api/inventoryitems, a different route; nothing there sends NFT links, rarity or value, so no client change is needed. NFT-backed pickups go through the GeoNFT collection command.
 - Tests: `InventoryClientGrantPolicyTests`.
 - Follow-up A1: derive name, type, rarity and value from a catalogue item (InventoryItemManager.LoadAsync) and take only Quantity from the caller, once the offline games' items are confirmed to exist in the catalogue.
+
+## 23 December 2026 - Atlas (Claude): A1, catalogue-derived inventory items (additive)
+
+- Optional `catalogueItemId` on POST avatar/inventory (query), the hosted-sync InventoryItem command and the MCP `web4_avatar_inventory_add_item` tool. The server derives every field from the STARNET inventory catalogue item; the caller supplies only Quantity (0-1000) and Stack; any other field is refused (`INVENTORY_CATALOGUE_FIELDS_REFUSED`). NFT-backed catalogue items are refused. The plain-field path stays for items not in the catalogue, with the A2 restrictions.
+- The policy and catalogue rules moved to Core (`Objects/Avatar`) so MCP enforces the same ones. The MCP tool had no restrictions before; it now applies them.
+- GraphQL and gRPC pass query arguments through their generic dispatcher, so the generated files need no change. Postman, Avatar API doc and Edge sync doc updated.
+- Verified: WebAPI UnitTests 20/20 (catalogue and client-grant policy) before the move to Core; the move and the MCP change are left to CI (one local build allowed).

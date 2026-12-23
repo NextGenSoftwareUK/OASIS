@@ -29,9 +29,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 return;
             }
             // Hosted command execution must refuse client-supplied NFT links, value and rarity; the host does not start it otherwise.
-            if (Helpers.InventoryClientGrantPolicy.Check(Guid.NewGuid(), Guid.Empty, null, 0m, 1) == null ||
-                Helpers.InventoryClientGrantPolicy.Check(Guid.Empty, Guid.Empty, "Legendary", 0m, 1) == null ||
-                Helpers.InventoryClientGrantPolicy.Check(Guid.Empty, Guid.Empty, null, 5m, 1) == null)
+            if (NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(Guid.NewGuid(), Guid.Empty, null, 0m, 1) == null ||
+                NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(Guid.Empty, Guid.Empty, "Legendary", 0m, 1) == null ||
+                NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(Guid.Empty, Guid.Empty, null, 5m, 1) == null)
                 throw new InvalidOperationException("Hosted HyperDrive sync is enabled but the inventory grant policy does not refuse client NFT links, value or rarity.");
             var providerResult = await _providerAccessor.GetAsync().ConfigureAwait(false);
             if (providerResult == null || providerResult.IsError || providerResult.Result == null)

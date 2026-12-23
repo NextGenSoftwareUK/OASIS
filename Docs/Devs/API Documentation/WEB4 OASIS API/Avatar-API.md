@@ -1058,3 +1058,22 @@ Both are opt-in, off by default, and apply to the signed-in avatar's own data.
 ## Navigation
 
 **← Previous:** [ONET API](ONET-API.md) | **Next:** [Missions API](../WEB5%20STAR%20API/Missions-API.md) →
+
+## Adding an item to the inventory
+
+`POST /api/avatar/inventory`
+
+Plain items: send the item's fields (name, description, gameSource, itemType, quantity and so on). `nftId`, `geoNFTId`, `rarity`
+and a value are refused (`INVENTORY_CLIENT_FIELD_REFUSED`), and `quantity` must be 0 to 1000. NFT-backed items come through GeoNFT
+collection.
+
+Catalogue items: add `?catalogueItemId={guid}` to grant a STARNET inventory catalogue item. The server takes every field from
+the catalogue; the body carries only `quantity` (0 to 1000) and `stack`.
+
+| Error code | Meaning |
+|---|---|
+| `INVENTORY_CATALOGUE_FIELDS_REFUSED` | the body carried a field other than quantity or stack |
+| `INVENTORY_CATALOGUE_ITEM_NOT_FOUND` | no such catalogue item |
+| `INVENTORY_CATALOGUE_ITEM_NFT_BACKED` | the catalogue item is NFT-backed |
+
+The hosted-sync `star.inventory-item.v1` command accepts the same optional `catalogueItemId`, with the same rules.
