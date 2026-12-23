@@ -51,3 +51,5 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OCHAT-2 and OCHAT-4 (part): WEB4 SDK draft PR stacked on #21; 53 messaging tests pass. No bulk key route yet; OCHAT-3 (IndexedDB) open.
 - OCHAT-5: "Sign in again" button and sign-in progress added on OChat#3; 39 tests and build pass. Open: client id for new groups (server).
 - SITE-7: Web6Site draft PR removes the unlinked whitepaper-pdf.html (close it if the page is used by hand).
+- OCHAT-3 (part) on WEB4 SDK#23: saved history limited to 3,000 messages plus unsent; 54 messaging tests pass. Open: IndexedDB and row-by-row screen updates.
+- Tech Lead request: OASIS#755 (draft) runs the health path tests for WEB6 and WEB8-10 in CI and adds curl to the STAR image; the WEB6-WEB10 Dockerfile paths were already correct.
