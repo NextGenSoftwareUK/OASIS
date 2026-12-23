@@ -3,7 +3,7 @@
 - Context: until now WEB6 sealed stored avatar provider keys with `WEB6_VAULT_KEY` or, when that was missing, a fixed string that is in the public repository. `WEB6_VAULT_KEY` is not set on dev, staging or production, so every stored provider key counts as exposed.
 - What ships: the new vault seals them with AES-GCM under the real vault key and converts the old values on first read and by a sweep at WEB6 start. The conversion does not make the old values safe; the provider keys themselves must change.
 - Steps for David: (1) set `OASIS.Web6.VaultKey` (base64 of 32 random bytes) in the Railway `OASIS_DNA_JSON` of WEB6 dev, staging and production before deploying; the host refuses to start without it. (2) After the deploy, tell users who stored provider keys (OpenAI, Anthropic and others) to create new keys at the provider, revoke the old ones and save the new ones.
-- Status: open, 2026-12-22. Branch `fix/web6-agents-and-endpoints`.
+- Status: step (1) DONE 22 December 2026: `OASIS.Web6.VaultKey` is set on WEB6 dev, staging and production (confirmed by the Tech Lead). Step (2) after the deploy is still open. Branch `fix/web6-agents-and-endpoints`.
 
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
@@ -3067,7 +3067,7 @@ Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the 
 
 ## WEB6-VAULT-KEY-2026-12-21 - Set the WEB6 vault key before the next WEB6 deploy (B24 fix builder (Claude))
 
-Status: waiting on David, 21 December 2026. Never put the key itself in chat, files or a commit.
+Status: steps 1-3 DONE 22 December 2026 (the key is set on WEB6 dev, staging and production, confirmed by the Tech Lead); deploy step open. Never put the key itself in chat, files or a commit.
 
 WEB6 (branch `fix/web6-agents-and-endpoints`) now seals the provider API keys avatars store and the orchestrator adapter
 tokens with a 32-byte key, and it refuses to start without one. The previous scheme used a key built into the code.
