@@ -168,7 +168,10 @@ public class OChainTests
         History(restarted, one, two, removed).FirstMismatch.Version.Should().Be(3);
 
         var before = New("before", version: 1); before.Id = one.Id; one.Version = 2; two.Version = 3;
-        History(two, before, one).Status.Should().Be(OChainStatus.Verified, "versions saved before OCHAIN was on are expected");
+        var adopted = History(two, before, one);
+        adopted.Status.Should().Be(OChainStatus.Partial, "a version saved before OCHAIN was on is expected, but it is not checked");
+        adopted.UnprotectedVersions.Should().Be(1);
+        adopted.FirstMismatch.Should().BeNull();
         var plain = New("plain", version: 2); plain.Id = before.Id;
         History(plain, before).Status.Should().Be(OChainStatus.Unprotected);
     }

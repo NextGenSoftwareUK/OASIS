@@ -106,6 +106,7 @@ These are design figures. The measured before and after numbers go in the work l
 - **Moved child:** its `ParentHolonId` changes, so its own hash changes and the roots of both the old and the new parent change when next computed. Older anchored proofs stay valid for the state they recorded.
 - **Deleted child:** a soft-deleted child leaves the tree, so the parent's root changes. Earlier proofs still verify.
 - **Child without a stamp:** it is included as a node with a zero commitment, so adding or removing one changes the root, and the result is `Partial` with a count. Current-only holons (`oasis_revision_history` = `current-only`) are left out of the tree completely, because they change constantly.
+- **Versions from before OCHAIN was on:** they have no stamp and cannot be checked, so the result is `Partial` with a count, never `Verified`.
 - **Limits:** a walk stops with a clear error above `MaxSubtreeHolons` (default 10,000). It never truncates.
 
 ### 3. What is hashed
