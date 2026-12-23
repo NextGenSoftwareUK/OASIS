@@ -2241,7 +2241,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         [GraphQLName("keysEncodeSignature")]
         public Task<RestOperationResult> KeysEncodeSignature([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/encode-signature/{source}") },
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Keys/encode-signature") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("keysGenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail")]
         public Task<RestOperationResult> KeysGenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
@@ -2658,6 +2658,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/authenticate-did") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarAuthAuthenticateToken")]
+        public Task<RestOperationResult> AvatarAuthAuthenticateToken([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/authenticate-token"), new("POST", "/api/avatar/authenticate-token/{providerType}/{setGlobally}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarAuthChangeEmail")]
         public Task<RestOperationResult> AvatarAuthChangeEmail([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -2696,41 +2701,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
-    public sealed class RestAvatarMfaMutation
-    {
-        [GraphQLName("avatarMfaAuthenticateMfa")]
-        public Task<RestOperationResult> AvatarMfaAuthenticateMfa([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/authenticate-mfa") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("avatarMfaConfirm")]
-        public Task<RestOperationResult> AvatarMfaConfirm([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/confirm") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("avatarMfaDisable")]
-        public Task<RestOperationResult> AvatarMfaDisable([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/disable") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("avatarMfaEnrol")]
-        public Task<RestOperationResult> AvatarMfaEnrol([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/enrol") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("avatarMfaRegenerateRecoveryCodes")]
-        public Task<RestOperationResult> AvatarMfaRegenerateRecoveryCodes([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/recovery-codes") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("avatarMfaReset")]
-        public Task<RestOperationResult> AvatarMfaReset([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/reset/{avatarId}") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-    }
-
-    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestAvatarKeyMutation
     {
         [GraphQLName("avatarKeyGenerateKeyPairWithWalletAddress")]
@@ -2757,6 +2727,36 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> AvatarSealSet([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/holon-seal") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestAvatarMfaMutation
+    {
+        [GraphQLName("avatarMfaConfirm")]
+        public Task<RestOperationResult> AvatarMfaConfirm([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/confirm") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarMfaDisable")]
+        public Task<RestOperationResult> AvatarMfaDisable([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/disable") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarMfaEnrol")]
+        public Task<RestOperationResult> AvatarMfaEnrol([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/enrol") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarMfaRegenerateRecoveryCodes")]
+        public Task<RestOperationResult> AvatarMfaRegenerateRecoveryCodes([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/recovery-codes") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarMfaReset")]
+        public Task<RestOperationResult> AvatarMfaReset([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/mfa/reset/{avatarId}") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
     }
 
@@ -3764,9 +3764,9 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestONODEMutation>()
                 .AddTypeExtension<RestCqlSourceRecoveryMutation>()
                 .AddTypeExtension<RestAvatarAuthMutation>()
-                .AddTypeExtension<RestAvatarMfaMutation>()
                 .AddTypeExtension<RestAvatarKeyMutation>()
                 .AddTypeExtension<RestAvatarSealMutation>()
+                .AddTypeExtension<RestAvatarMfaMutation>()
                 .AddTypeExtension<RestAvatarSessionMutation>()
                 .AddTypeExtension<RestAvatarVersionPurgeMutation>()
                 .AddTypeExtension<RestChatMutation>()

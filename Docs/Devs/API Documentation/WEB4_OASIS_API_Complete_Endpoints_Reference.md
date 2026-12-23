@@ -66,8 +66,8 @@ GET    /api/avatar/verify-email/{providerType}/{setGlobally} # Verify with provi
 POST   /api/avatar/verify-email/{providerType}/{setGlobally} # Verify with provider (POST)
 POST   /api/avatar/authenticate                        # Authenticate avatar
 POST   /api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{AutoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings} # Advanced authentication
-POST   /api/avatar/authenticate-token/{JWTToken}        # Authenticate with JWT token
-POST   /api/avatar/authenticate-token/{JWTToken}/{providerType}/{setGlobally} # Authenticate JWT with provider
+POST   /api/avatar/authenticate-token        # Authenticate with JWT token
+POST   /api/avatar/authenticate-token/{providerType}/{setGlobally} # Authenticate JWT with provider
 POST   /api/avatar/refresh-token                       # Refresh authentication token
 POST   /api/avatar/refresh-token/{providerType}/{setGlobally} # Refresh token with provider
 POST   /api/avatar/revoke-token                        # Revoke authentication token
@@ -343,7 +343,7 @@ POST   /api/keys/get-private-wifi                                              #
 POST   /api/keys/get-public-wifi                                              # Get public WIF
 POST   /api/keys/decode-private-wif                                            # Decode private WIF (WIF in the JSON body: data)
 POST   /api/keys/base58-check-decode                                           # Base58 check decode (string in the JSON body: data)
-POST   /api/keys/encode-signature/{source}                                     # Encode signature
+POST   /api/keys/encode-signature                                     # Encode signature
 ```
 
 ### **OLand Controller**

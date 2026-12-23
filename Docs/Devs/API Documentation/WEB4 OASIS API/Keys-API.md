@@ -208,7 +208,8 @@ The three private-key helpers above refuse a request that also carries a key in 
 (`get-private-wifi/{source}`, `decode-private-wif/{data}`, `base58-check-decode/{data}`) no longer exist.
 
 - **Encode signature**
-  - `POST /api/keys/encode-signature/{source}`
+  - `POST /api/keys/encode-signature`
+  - Body: `{ "source": "<base64 bytes>" }`
   - Returns `string`
 
 ---
