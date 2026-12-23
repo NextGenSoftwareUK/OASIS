@@ -113,6 +113,8 @@ jobs:
               set -eu
               cd /state
               /runtime/hc sandbox --piped create --in-process-lair --root /state --directories conductor network mem < /state/passphrase
+              sed -i "s#bootstrap_url:.*#bootstrap_url: http://127.0.0.1:9/#" /state/conductor/conductor-config.yaml
+              grep -q "bootstrap_url: http://127.0.0.1:9/" /state/conductor/conductor-config.yaml
               exec /runtime/hc sandbox --piped --holochain-path /runtime/holochain -f=65464 run 0 < /state/passphrase
             '
           for try in {1..90}; do
