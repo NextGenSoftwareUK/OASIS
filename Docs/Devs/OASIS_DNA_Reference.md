@@ -555,3 +555,11 @@ never in the push: the payload only says a message arrived and for which convers
 
 Create a key pair once with `npx web-push generate-vapid-keys` and put the three values in the live DNA. Rotating the
 keys invalidates every existing subscription (browsers re-subscribe on their next sign-in).
+
+## OASIS.BillingBlockLeases
+
+WEB4 billing block leases: plain counted requests are taken from a block held in memory.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Enabled` | `false` | Turns block leases on. Needs HyperDrive V2 and a storage provider that reports its database time (MongoDB). Read at start-up; on Railway edit `OASIS_DNA_JSON`. Keep it off until the code review is done. |

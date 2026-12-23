@@ -42,6 +42,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public VersionPurgeSettings VersionPurge { get; set; } = new VersionPurgeSettings();
         /// <summary>Owner usage views, usage warnings (with email) and app pay-as-you-go. Node defaults; people and apps can override.</summary>
         public UsageVisibilitySettings UsageVisibility { get; set; } = new UsageVisibilitySettings();
+        /// <summary>WEB4 billing block leases. Off by default.</summary>
+        public BillingBlockLeaseSettings BillingBlockLeases { get; set; } = new BillingBlockLeaseSettings();
         public OLandCommerceSettings OLand { get; set; } = new OLandCommerceSettings();
         public CqlSettings Cql { get; set; } = new CqlSettings();
         public Web6Settings Web6 { get; set; } = new Web6Settings();

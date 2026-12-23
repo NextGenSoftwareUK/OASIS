@@ -12,6 +12,9 @@
       "RetiredKeys": {},
       "RefreshIntervalSeconds": 30
     },
+    "BillingBlockLeases": {
+      "Enabled": false
+    },
     "UsageVisibility": {
       "OwnerViewEnabled": true,
       "WarningsEnabled": true,

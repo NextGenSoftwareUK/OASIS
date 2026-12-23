@@ -37,8 +37,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
             await base.StopAsync(cancellationToken);
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limit.CancelAfter(ShutdownLimit);
-            var unsettled = await _node.SettleAllAsync(limit.Token);
-            if (unsettled > 0) _logger.LogError("{Count} counted requests were not settled before shutdown and are free to their customers.", unsettled);
+            var (unsettled, failure) = await _node.SettleAllAsync(limit.Token);
+            if (failure != null)
+                _logger.LogError(failure, "{Count} counted requests were not settled before shutdown and are free to their customers.", unsettled);
         }
     }
 }

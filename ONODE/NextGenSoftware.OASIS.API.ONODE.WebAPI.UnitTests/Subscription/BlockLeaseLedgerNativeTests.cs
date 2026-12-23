@@ -88,7 +88,7 @@ public sealed class BlockLeaseLedgerNativeTests
         (await node.AdmitAsync(Request("r0"), 0, default)).MonthlyRequests.Should().Be(3);
         (await Bucket(ledger)).Requests.Should().Be(0);
 
-        (await node.SettleAllAsync(default)).Should().Be(0);
+        (await node.SettleAllAsync(default)).Unsettled.Should().Be(0);
         (await Bucket(ledger)).Requests.Should().Be(3);
     }
 

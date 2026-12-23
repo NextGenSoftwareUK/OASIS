@@ -13,6 +13,9 @@
     "Explorer": "https://testnet.snowtrace.io"
   },
   "OASIS": {
+    "BillingBlockLeases": {
+      "Enabled": false
+    },
     "UsageVisibility": {
       "OwnerViewEnabled": true,
       "WarningsEnabled": true,

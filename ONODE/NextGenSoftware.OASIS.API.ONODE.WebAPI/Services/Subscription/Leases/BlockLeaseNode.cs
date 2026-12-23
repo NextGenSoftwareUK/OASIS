@@ -120,16 +120,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
             }
         }
 
-        /// <summary>Settles everything (graceful shutdown). Returns how many counted operations could not be settled in time.</summary>
-        public async Task<int> SettleAllAsync(CancellationToken token)
+        /// <summary>Settles everything (graceful shutdown). Returns how many counted operations could not be settled, and why.</summary>
+        public async Task<(int Unsettled, Exception Failure)> SettleAllAsync(CancellationToken token)
         {
-            await Task.WhenAll(_accounts.ToArray().Select(async pair =>
+            var all = Task.WhenAll(_accounts.ToArray().Select(async pair =>
             {
                 await pair.Value.Gate.WaitAsync(token);
                 try { await SettleAsync(pair.Key, pair.Value, token); }
                 finally { pair.Value.Gate.Release(); }
-            })).ContinueWith(_ => { }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-            return Unsettled;
+            }));
+            try { await all; }
+            catch (Exception) { return (Unsettled, (Exception)all.Exception ?? new OperationCanceledException(token)); }
+            return (Unsettled, null);
         }
 
         private async Task<Block> AcquireAsync(string userId, int karma, SubscriptionRecord record, CancellationToken token)
