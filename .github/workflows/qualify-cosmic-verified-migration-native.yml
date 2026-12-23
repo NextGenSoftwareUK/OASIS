@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Never cancelled: every run has its own group.
+  group: qualify-cosmic-verified-migration-native-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   read-activation:
     runs-on: ubuntu-latest
