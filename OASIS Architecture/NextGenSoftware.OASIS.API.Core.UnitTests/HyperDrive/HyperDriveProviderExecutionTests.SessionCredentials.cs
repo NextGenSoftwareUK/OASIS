@@ -159,6 +159,8 @@ public sealed partial class HyperDriveProviderExecutionTests
                 ? new OASISResult<IAvatar>(stored) : new OASISResult<IAvatar>());
         provider.Setup(value => value.SaveAvatar(It.IsAny<IAvatar>()))
             .Returns((IAvatar value) => new OASISResult<IAvatar>(value) { IsSaved = true });
+        // A save of an avatar with a pending password reset first reads the stored copy.
+        provider.Setup(value => value.LoadAvatar(stored.Id, It.IsAny<int>())).Returns(() => new OASISResult<IAvatar>(stored));
         return (new AvatarManager(provider.Object, dna, providers), provider, stored);
     }
 }
