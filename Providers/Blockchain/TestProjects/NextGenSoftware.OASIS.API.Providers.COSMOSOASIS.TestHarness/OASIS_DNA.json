@@ -42,8 +42,8 @@
       "Secret": "",
       "AvatarPassword": {
         "BCryptEncryptionEnabled": true,
-        "Rijndael256EncryptionEnabled": false,
-        "QuantumEncryptionEnabled": false,
+        "Rijndael256EncryptionEnabled": true,
+        "QuantumEncryptionEnabled": true,
         "Rijndael256Key": "",
         "QuantumEncryptionKey": "",
         "AdditionalQueryableKeys": []

@@ -22,7 +22,7 @@ public sealed class PasswordStorageTests
     public static TheoryData<string, bool> Configurations => new()
     {
         { "none", true }, { "none", false }, { "off", true }, { "off", false },
-        { "bcrypt", true }, { "bcrypt", false }, { "all", true }, { "all", false }
+        { "bcrypt", true }, { "bcrypt", false }, { "all", true }, { "all", false }, { "keyless", true }, { "keyless", false }
     };
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class PasswordStorageTests
         string stored = await rig.StoredPasswordAsync(id);
         stored.Should().NotContain(Typed);
         PasswordEncryptionHelper.IsAlreadyHashed(stored).Should().BeTrue();
-        stored.StartsWith(configuration == "all" ? "qpq:" : "$2").Should().BeTrue();
+        stored.StartsWith(configuration switch { "all" => "qpq:", "keyless" => "r256:", _ => "$2" }).Should().BeTrue();
 
         (await rig.SignInAsync(id, Typed, sync)).IsError.Should().BeFalse();
         (await rig.SignInAsync(id, "not-the-password", sync)).IsError.Should().BeTrue();
@@ -135,16 +135,65 @@ public sealed class PasswordStorageTests
     });
 
     [Fact]
-    public Task APasswordLayerWithoutItsKeyIsAStartupError()
+    public void ALayerWithoutItsKeyIsSkippedWithAWarningNamingTheSetting()
     {
-        PasswordEncryptionHelper.ConfigurationError(new EncryptionSettings { Rijndael256EncryptionEnabled = true })
+        PasswordEncryptionHelper.ConfigurationWarning(new EncryptionSettings { BCryptEncryptionEnabled = true, Rijndael256EncryptionEnabled = true })
             .Should().Contain("Rijndael256Key");
-        PasswordEncryptionHelper.ConfigurationError(new EncryptionSettings { QuantumEncryptionEnabled = true, QuantumEncryptionKey = " " })
+        PasswordEncryptionHelper.ConfigurationWarning(new EncryptionSettings { BCryptEncryptionEnabled = true, QuantumEncryptionEnabled = true, QuantumEncryptionKey = " " })
             .Should().Contain("QuantumEncryptionKey");
-        PasswordEncryptionHelper.ConfigurationError(new EncryptionSettings()).Should().BeNull();
-        PasswordEncryptionHelper.ConfigurationError(null).Should().BeNull();
-        return Task.CompletedTask;
+        PasswordEncryptionHelper.ConfigurationWarning(new EncryptionSettings { BCryptEncryptionEnabled = true }).Should().BeNull();
+
+        var keyless = new EncryptionSettings { BCryptEncryptionEnabled = true, Rijndael256EncryptionEnabled = true,
+            Rijndael256Key = "a-rijndael-key", QuantumEncryptionEnabled = true, QuantumEncryptionKey = "" };
+        string stored = PasswordEncryptionHelper.HashPassword(Typed, keyless);
+
+        stored.Should().StartWith("r256:");
+        PasswordEncryptionHelper.VerifyPassword(Typed, stored, keyless).Should().BeTrue();
     }
+
+    [Fact]
+    public void AValueStoredWithAnExtraLayerStillNeedsThatLayersKey()
+    {
+        var full = new EncryptionSettings { BCryptEncryptionEnabled = true, Rijndael256EncryptionEnabled = true,
+            Rijndael256Key = "a-rijndael-key", QuantumEncryptionEnabled = true, QuantumEncryptionKey = "a-quantum-key" };
+        string stored = PasswordEncryptionHelper.HashPassword(Typed, full);
+        var quantumKeyGone = new EncryptionSettings { BCryptEncryptionEnabled = true, Rijndael256EncryptionEnabled = true,
+            Rijndael256Key = "a-rijndael-key", QuantumEncryptionEnabled = true, QuantumEncryptionKey = "" };
+
+        PasswordEncryptionHelper.VerifyPassword(Typed, stored, full).Should().BeTrue();
+        PasswordEncryptionHelper.VerifyPassword(Typed, stored, quantumKeyGone).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task WithTheLiveSwitchesSignUpSignInChangeResetAndAnOldAccountAllWork(bool sync) => WithStoreAsync("keyless", async rig =>
+    {
+        const string email = "new@example.test";
+        var made = sync ? rig.Avatars.Register("Mr", "New", "Person", email, Typed, "new-person", AvatarType.User, default)
+            : await rig.Avatars.RegisterAsync("Mr", "New", "Person", email, Typed, "new-person", AvatarType.User, default);
+        made.IsError.Should().BeFalse(made.Message);
+        (await rig.StoredPasswordAsync(made.Result.Id)).Should().StartWith("r256:");
+
+        Guid old = await rig.SeedAsync(BCrypt.Net.BCrypt.HashPassword(Typed));
+        (await rig.SignInAsync(old, Typed, sync)).IsError.Should().BeFalse();
+
+        var changing = (await rig.Provider.LoadAvatarAsync(old)).Result;
+        changing.Password = "a-changed-password";
+        var changed = sync ? rig.Avatars.SaveAvatar(changing) : await rig.Avatars.SaveAvatarAsync(changing);
+        changed.IsError.Should().BeFalse(changed.Message);
+        (await rig.SignInAsync(old, "a-changed-password", sync)).IsError.Should().BeFalse();
+
+        const string token = "0123456789abcdef0123456789abcdef";
+        var waiting = (await rig.Provider.LoadAvatarAsync(old)).Result;
+        waiting.ResetToken = PasswordResetTokenHash.Of(token)!;
+        waiting.ResetTokenExpires = DateTime.UtcNow.AddHours(1);
+        (await rig.Provider.SaveAvatarAsync(waiting)).IsError.Should().BeFalse();
+        var reset = sync ? rig.Avatars.ResetPassword(token, "a-changed-password", "a-reset-password")
+            : await rig.Avatars.ResetPasswordAsync(token, "a-changed-password", "a-reset-password");
+        reset.IsError.Should().BeFalse(reset.Message);
+        (await rig.SignInAsync(old, "a-reset-password", sync)).IsError.Should().BeFalse();
+    });
 
     [Theory]
     [InlineData(true)]
@@ -209,6 +258,7 @@ public sealed class PasswordStorageTests
                         "none" => null,
                         "off" => new EncryptionSettings(),
                         "bcrypt" => new EncryptionSettings { BCryptEncryptionEnabled = true },
+                        "keyless" => new EncryptionSettings { BCryptEncryptionEnabled = true, Rijndael256EncryptionEnabled = true, Rijndael256Key = Key(), QuantumEncryptionEnabled = true, QuantumEncryptionKey = "" },
                         _ => new EncryptionSettings { BCryptEncryptionEnabled = true, Rijndael256EncryptionEnabled = true, Rijndael256Key = Key(), QuantumEncryptionEnabled = true, QuantumEncryptionKey = Key() }
                     }
                 }

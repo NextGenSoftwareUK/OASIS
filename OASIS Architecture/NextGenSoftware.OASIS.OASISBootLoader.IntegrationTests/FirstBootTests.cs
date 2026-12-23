@@ -30,6 +30,11 @@ public sealed class FirstBootTests
             storage.AutoReplicationProviders = "";
             storage.AutoReplicationEnabled = false;
             dna.OASIS.Email.DisableAllEmails = true;
+            // The live switches: a layer is on without its key, which must not stop the server starting.
+            var password = dna.OASIS.Security.AvatarPassword;
+            password.BCryptEncryptionEnabled = password.Rijndael256EncryptionEnabled = password.QuantumEncryptionEnabled = true;
+            password.Rijndael256Key = "first-boot-rijndael-key";
+            password.QuantumEncryptionKey = "";
             BootLoader.OASISDNAPath = Path.Combine(folder.FullName, "OASIS_DNA.json");
 
             var first = await BootLoader.BootOASISAsync(dna);

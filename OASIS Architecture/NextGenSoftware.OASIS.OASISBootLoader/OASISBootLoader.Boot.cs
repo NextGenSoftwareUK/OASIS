@@ -193,14 +193,6 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                     LoggingManager.Log($"BOOTING OASIS...", LogType.Info, true);
 
-                    string passwordError = PasswordEncryptionHelper.ConfigurationError(OASISDNA.OASIS.Security?.AvatarPassword);
-                    if (passwordError != null)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"{errorMessage}{passwordError}");
-                        IsOASISBooting = false;
-                        return result;
-                    }
-
                     string passwordWarning = PasswordEncryptionHelper.ConfigurationWarning(
                         OASISDNA.OASIS.Security?.AvatarPasswordConfigured == true ? OASISDNA.OASIS.Security.AvatarPassword : null);
                     if (passwordWarning != null)

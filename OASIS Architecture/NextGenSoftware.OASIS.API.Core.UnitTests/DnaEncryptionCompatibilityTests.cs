@@ -23,7 +23,9 @@ public class DnaEncryptionCompatibilityTests
         var settings=new EncryptionSettings { BCryptEncryptionEnabled=true,
             Rijndael256EncryptionEnabled=!quantum,QuantumEncryptionEnabled=quantum };
         Assert.Throws<InvalidOperationException>(()=>PasswordEncryptionHelper.EncryptValue("private",settings));
-        Assert.Throws<InvalidOperationException>(()=>PasswordEncryptionHelper.HashPassword("password",settings));
+        // A password is still BCrypt hashed and the keyless layer is skipped (a startup warning names the setting), so a
+        // half-configured server can still sign people up and reset passwords. Data encryption has no such base layer.
+        Assert.StartsWith("$2",PasswordEncryptionHelper.HashPassword("password",settings));
         if(quantum)Assert.Throws<InvalidOperationException>(()=>PasswordEncryptionHelper.WrapQuantumLayer("encrypted-inner",settings));
     }
     [Fact]
