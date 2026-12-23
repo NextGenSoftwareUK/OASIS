@@ -234,6 +234,7 @@ public partial class HolonRepository
                     }
                     PrepareNativeHolonIdentity(holon);
                     MongoNativeRecordWriter.RotateHolonRevision(holon);
+                    if(replica==null && conditional?.Plan.Operation!=ConditionalHolonOperation.HardDelete) MongoOChainStamp.Relink(holon,existing);
                 }
                 // Finish every provider-owned identity/revision before graph response materialization.
                 prepareResponse?.Invoke(entries);

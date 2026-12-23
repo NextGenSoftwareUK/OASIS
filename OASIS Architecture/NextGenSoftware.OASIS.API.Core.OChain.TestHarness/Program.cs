@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using Microsoft.Data.Sqlite;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Holons.OChain;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+
+// OCHAIN end to end on a real provider, with the cost of a holon save measured with OCHAIN off and on.
+//   dotnet run                 SQLite in a temporary folder
+//   dotnet run -- mongo URI    an owned local MongoDB (loopback only); the test database is dropped afterwards
+// Exits 1 when any check fails.
+var useMongo = args.Length == 2 && args[0] == "mongo";
+if (args.Length != 0 && !useMongo) { Console.Error.WriteLine("Usage: [mongo <loopback uri>]"); return 2; }
+if (useMongo && !args[1].StartsWith("mongodb://127.0.0.1:", StringComparison.Ordinal))
+{ Console.Error.WriteLine("Only an owned MongoDB on 127.0.0.1 is accepted."); return 2; }
+
+var failures = 0;
+void Check(string name, bool passed, string? detail = null)
+{
+    if (!passed) failures++;
+    Console.WriteLine($"{(passed ? "PASS" : "FAIL")}  {name}{(passed || detail == null ? "" : ": " + detail)}");
+}
+
+var directory = Directory.CreateTempSubdirectory("oasis-ochain-harness-");
+var connection = $"Data Source={Path.Combine(directory.FullName, "ochain.db")};Pooling=False";
+var database = "ochain_harness_" + Guid.NewGuid().ToString("N");
+IOASISStorageProvider provider = useMongo ? new MongoDBOASIS(args[1], database) : new SQLLiteDBOASIS(connection);
+var avatar = Guid.NewGuid();
+
+HolonManager Manager(bool enabled)
+{
+    var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2,
+        StorageProviders = new StorageProviderSettings(), OChain = new OChainSettings { Enabled = enabled, CoverAllHolons = true } } };
+    var providers = new ProviderManager(provider, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+    providers.RegisterProvider(provider);
+    return new HolonManager(provider, dna, providers);
+}
+
+Holon New(string name, Guid parent = default) => new()
+{
+    Id = Guid.NewGuid(), Name = name, ParentHolonId = parent, CreatedByAvatarId = avatar, IsActive = true,
+    MetaData = Enumerable.Range(0, 20).ToDictionary(index => "field" + index, index => (object)("value " + index))
+};
+
+try
+{
+    Console.WriteLine("Starting " + provider.ProviderType.Value + "...");
+    var activated = await provider.ActivateProviderAsync();
+    if (activated.IsError) { Console.Error.WriteLine(activated.Message); return 1; }
+
+    var on = Manager(true);
+    Console.WriteLine("Saving a tree of 13 holons...");
+    var root = New("root");
+    var tree = new List<Holon> { root };
+    for (var branch = 0; branch < 3; branch++)
+    {
+        var parent = New("branch " + branch, root.Id);
+        tree.Add(parent);
+        for (var leaf = 0; leaf < 3; leaf++) tree.Add(New($"leaf {branch}.{leaf}", parent.Id));
+    }
+    foreach (var holon in tree)
+    {
+        var saved = await on.SaveHolonAsync(holon, avatar, saveChildren: false);
+        if (saved.IsError) Check("save " + holon.Name, false, saved.Message);
+    }
+    var verified = await on.VerifyOChainAsync(root.Id);
+    Check("the whole tree verifies", verified.Result?.Status == OChainStatus.Verified && verified.Result.CheckedHolons == 13, verified.Message);
+    var target = tree[^1];
+    var proof = await on.GetHolonProofAsync(target.Id, rootHolonId: root.Id);
+    Check("a leaf is proved against the root", !proof.IsError && OChainProofs.Verify(proof.Result) && proof.Result.Root == verified.Result?.Root, proof.Message);
+
+    if (!useMongo)
+    {
+        Console.WriteLine("Changing one leaf directly in the database...");
+        await using (var raw = new SqliteConnection(connection))
+        {
+            await raw.OpenAsync();
+            await using var command = raw.CreateCommand();
+            command.CommandText = "UPDATE Holon SET Name='forged', PersistentValueJson=json_set(PersistentValueJson,'$.Name','forged') WHERE upper(Id)=upper($id)";
+            command.Parameters.AddWithValue("$id", target.Id.ToString());
+            Check("one row was changed", await command.ExecuteNonQueryAsync() == 1);
+        }
+        var broken = await on.VerifyOChainAsync(root.Id);
+        Check("the changed leaf is found and named", broken.Result?.Status == OChainStatus.Broken && broken.Result.FirstMismatch.HolonId == target.Id, broken.Message);
+    }
+
+    const int saves = 300, rounds = 5;
+    Console.WriteLine($"Timing {rounds} rounds of {saves} new and {saves} changed holons, off and on in turn...");
+    var times = new Dictionary<(bool On, bool Update), List<double>>();
+    long[] bytes = new long[2];
+    for (var round = -1; round < rounds; round++) // Round -1 warms up and is not counted.
+        foreach (var enabled in round % 2 == 0 ? new[] { false, true } : new[] { true, false })
+        {
+            var manager = Manager(enabled);
+            var holons = Enumerable.Range(0, saves).Select(index => New("timed " + index)).ToArray();
+            foreach (var update in new[] { false, true })
+            {
+                var batch = new List<IHolon>();
+                foreach (var holon in holons)
+                    batch.Add(update ? (await manager.LoadHolonAsync(holon.Id, loadChildren: false)).Result : holon);
+                foreach (var holon in batch) if (update) holon.Description = "changed";
+                var watch = Stopwatch.StartNew();
+                foreach (var holon in batch)
+                {
+                    var saved = await manager.SaveHolonAsync(holon, avatar, saveChildren: false);
+                    if (saved.IsError) Check("timed save", false, saved.Message);
+                }
+                watch.Stop();
+                if (round < 0) continue;
+                if (!times.TryGetValue((enabled, update), out var list)) times[(enabled, update)] = list = new List<double>();
+                list.Add(watch.Elapsed.TotalMilliseconds / saves);
+            }
+            var stored = (await provider.LoadHolonAsync(holons[0].Id, loadChildren: false)).Result;
+            bytes[enabled ? 1 : 0] = stored.MetaData.Sum(pair => (long)pair.Key.Length + (pair.Value?.ToString()?.Length ?? 0));
+        }
+    double Median(bool enabled, bool update) { var sorted = times[(enabled, update)].OrderBy(value => value).ToArray(); return sorted[sorted.Length / 2]; }
+    foreach (var update in new[] { false, true })
+        Console.WriteLine($"BENCH {provider.ProviderType.Value} {(update ? "update" : "insert")}: off {Median(false, update):F3} ms, on {Median(true, update):F3} ms, "
+            + $"difference {Median(true, update) - Median(false, update):F3} ms per save (median of {rounds})");
+    Console.WriteLine($"BENCH {provider.ProviderType.Value} metadata text: off {bytes[0]} characters, on {bytes[1]} characters");
+}
+finally
+{
+    if (useMongo) await new MongoDB.Driver.MongoClient(args[1]).DropDatabaseAsync(database);
+    await provider.DeActivateProviderAsync();
+    (provider as IDisposable)?.Dispose();
+    directory.Delete(true);
+}
+Console.WriteLine(failures == 0 ? "All OCHAIN checks passed." : failures + " check(s) failed.");
+return failures == 0 ? 0 : 1;
