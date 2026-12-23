@@ -84,7 +84,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         public async Task<IAvatar?> Authenticate(string username, string password, [Service] IHttpContextAccessor httpContext)
         {
-            var result = await AvatarManager.AuthenticateAsync(username, password, Security.ClientAddress.Of(httpContext.HttpContext));
+            var result = await AvatarManager.AuthenticateAsync(username, password, (NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(httpContext.HttpContext) ?? string.Empty));
             return result.IsError ? null : result.Result;
         }
 
@@ -101,7 +101,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             var verified = await mfa.VerifyAsync(challengeToken, code, recoveryCode);
             if (!verified.Success)
                 throw new GraphQLException(ErrorBuilder.New().SetMessage(verified.Error ?? "Authentication failed.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
-            var result = await AvatarManager.CompleteSecondFactorAsync(verified.AvatarId, Security.ClientAddress.Of(httpContext.HttpContext));
+            var result = await AvatarManager.CompleteSecondFactorAsync(verified.AvatarId, (NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(httpContext.HttpContext) ?? string.Empty));
             if (result.IsError || result.Result == null)
                 throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message ?? "Authentication failed.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
             return result.Result;

@@ -161,13 +161,13 @@ public class GraphQlAccountSurfaceTests
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7").MapToIPv6();
         context.Request.Headers["X-Forwarded-For"] = "198.51.100.1, 10.0.0.2";
-        Assert.Equal("203.0.113.7", ClientAddress.Of(context));
+        Assert.Equal("203.0.113.7", NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context));
 
         context.Connection.RemoteIpAddress = IPAddress.Parse("2001:db8::5");
-        Assert.Equal("2001:db8::5", ClientAddress.Of(context));
+        Assert.Equal("2001:db8::5", NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context));
 
-        Assert.Equal(string.Empty, ClientAddress.Of(new DefaultHttpContext()));
-        Assert.Equal(string.Empty, ClientAddress.Of(null!));
+        Assert.Null(NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(new DefaultHttpContext()));
+        Assert.Null(NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(null!));
     }
 
     private static int Count(string text, string value)

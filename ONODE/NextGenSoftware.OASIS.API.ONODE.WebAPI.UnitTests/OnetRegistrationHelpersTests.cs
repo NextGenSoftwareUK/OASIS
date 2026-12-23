@@ -14,7 +14,7 @@ public class OnetRegistrationHelpersTests
     {
         var context = new DefaultHttpContext();
         context.Connection.RemoteIpAddress = address;
-        return ClientAddress.Of(context);
+        return NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class OnetRegistrationHelpersTests
         var plain = IPAddress.Parse("203.0.113.7");
         Assert.Equal(SourceOf(plain), SourceOf(plain.MapToIPv6()));
         Assert.Equal("203.0.113.7", SourceOf(plain.MapToIPv6()));
-        Assert.Equal(string.Empty, SourceOf(null));
+        Assert.Null(SourceOf(null));
         Assert.Equal("2001:db8::1", SourceOf(IPAddress.Parse("2001:db8::1")));
     }
 }

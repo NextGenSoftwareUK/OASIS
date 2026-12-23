@@ -385,7 +385,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     pinnedAddress = pinned.Result;
                 }
 
-                var source = ClientAddress.Of(HttpContext);
+                var source = (NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext) ?? string.Empty);
                 if (!isWizard)
                 {
                     var admitted = manager.AdmitNodeRegistration(source, request.NodeId);

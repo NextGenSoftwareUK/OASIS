@@ -81,7 +81,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 await ActivateProviderIfSpecifiedAsync(request.ProviderType, request.SetGlobally);
 
-                var result = await AvatarManager.AuthenticateAsync(request.Username, request.Password, Security.ClientAddress.Of(context.GetHttpContext()));
+                var result = await AvatarManager.AuthenticateAsync(request.Username, request.Password, (NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context.GetHttpContext()) ?? string.Empty));
 
                 if (result.IsError)
                     return new AuthenticateAvatarResponse { IsError = true, Message = result.Message };
