@@ -87,6 +87,7 @@ public sealed class WakuStoreQuerySource : KeyValueStorageProviderBase, ICosmicQ
 
     private sealed class StoreBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string Route = "http://127.0.0.1:28645/store/v3/messages?includeData=true&pageSize=4&hashes=";
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> hashes;

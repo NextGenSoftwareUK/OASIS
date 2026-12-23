@@ -221,6 +221,7 @@ public sealed class StacksPublicPrincipalMetadataSource : KeyValueStorageProvide
 
     private sealed class AccountsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "stacks-public-principal-state";
         private readonly HttpClient client;
         private readonly Uri api;

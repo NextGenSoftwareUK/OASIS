@@ -41,6 +41,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NATSJetStreamOASIS
 
     internal sealed class NatsKvBackend : IKeyValueBackend, IAsyncDisposable
     {
+        public bool IsReadOnly => _readOnly;
         private readonly string _url;
         private readonly string _bucket;
         private readonly bool _readOnly;

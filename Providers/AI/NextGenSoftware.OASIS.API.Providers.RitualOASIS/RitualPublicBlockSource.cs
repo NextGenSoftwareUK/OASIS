@@ -132,6 +132,7 @@ public sealed class RitualPublicBlockSource : KeyValueStorageProviderBase,
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "ritual-chain-blocks";
         private readonly RitualPublicBlockReader client;
         private readonly Dictionary<string, long> catalogue;

@@ -132,6 +132,7 @@ public sealed class AxelarPublicBlockSource : KeyValueStorageProviderBase,
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "axelar-mainnet-headers";
         private readonly AxelarPublicBlockClient client;
         private readonly Dictionary<string, long> catalogue;

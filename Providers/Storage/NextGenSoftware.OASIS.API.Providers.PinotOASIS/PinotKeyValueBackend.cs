@@ -22,6 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinotOASIS;
 /// </summary>
 internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
 {
+    public bool IsReadOnly => _readOnly;
     private const int MaximumValueChars = 2 * 1024 * 1024;
     private static readonly TimeSpan WriteDeadline = TimeSpan.FromMinutes(2);
     private readonly HttpClient _broker;

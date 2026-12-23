@@ -10,6 +10,12 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     /// </summary>
     public interface IKeyValueBackend
     {
+        /// <summary>
+        /// True for a store that rejects writes (a read-only view of data maintained elsewhere). It keeps no secondary
+        /// index keys, so filtered lookups over it read its whole collection.
+        /// </summary>
+        bool IsReadOnly => false;
+
         /// <summary>Returns the value, or null when the key does not exist.</summary>
         Task<string> GetAsync(string key, CancellationToken cancellationToken = default);
 

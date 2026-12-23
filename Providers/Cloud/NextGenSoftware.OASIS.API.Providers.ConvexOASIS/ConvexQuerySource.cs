@@ -91,6 +91,7 @@ public sealed class ConvexQuerySource : KeyValueStorageProviderBase,
 
     private sealed class TeachingBackend(HttpClient client, Uri site, string readerToken) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         public async Task<string> ReadAsync(Guid id, CancellationToken cancellationToken)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(site, $"/oasis/cql/holon?id={id:D}"));

@@ -162,6 +162,7 @@ public sealed class AzureBlobPublicMetadataSource : KeyValueStorageProviderBase,
 
     private sealed class MetadataBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly BlobContainerClient client;
         private readonly string account;
         private readonly string container;

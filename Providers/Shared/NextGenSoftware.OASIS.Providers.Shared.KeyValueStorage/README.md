@@ -32,6 +32,26 @@ Use this package for the responsibility described above, alongside its owning OA
 
 Provider adapters require their respective service configuration and credentials. Runtime libraries require the host application's lifecycle and persistent paths where applicable. Supply only the settings actually required by the owning component; do not copy production DNA into a client or public release.
 
+## Secondary indexes
+
+Filtered lookups read only matching records. Each save writes index keys next to the record:
+
+| Key | Answers |
+| --- | --- |
+| `holon-parent/{parentId}/{holonId}` | child loads |
+| `index-owner/{avatarId}/{holonId}` | export of one avatar's holons |
+| `index-meta/{hash(key,value)}/{holonId}` | metadata lookups |
+| `index-token/{kind}/{hash(token)}/{avatarId}` | verification, reset and refresh tokens, public and private keys |
+| `index-state/{holon or avatar}` | marks an index as complete |
+
+Names are hashed, so no metadata value, token or wallet key appears in a key.
+
+- **Existing data.** A store without the `index-state` marker is indexed once, by the first lookup that needs the index. This reads every record and writes one key per indexed value, so it takes time and, on metered or blockchain stores, costs money.
+- **Older writers.** An instance running an older version saves records without index keys. After every writer is upgraded, call `RebuildSecondaryIndexesAsync()`.
+- **Historical versions** (`version > 0`) are not indexed and still read the collection.
+- **Read-only stores** report `IKeyValueBackend.IsReadOnly`, keep no index and read their whole collection.
+- **Loading all** holons or avatars, search and visibility-scoped loads still read the collection.
+
 ## Errors and security
 
 For APIs returning `OASISResult<T>`, check `IsError`, `ErrorCode` and `Message`; do not treat a failed result as success. Preserve useful diagnostics without logging access tokens, passwords or private keys. Keep secrets in the host's appropriate protected configuration or platform storage.

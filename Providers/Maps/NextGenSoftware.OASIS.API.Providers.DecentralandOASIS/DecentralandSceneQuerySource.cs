@@ -83,6 +83,7 @@ public sealed class DecentralandSceneQuerySource : KeyValueStorageProviderBase, 
 
     private sealed class SceneBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string Route = "https://peer.decentraland.org/content/entities/scene?pointer=";
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> parcels;

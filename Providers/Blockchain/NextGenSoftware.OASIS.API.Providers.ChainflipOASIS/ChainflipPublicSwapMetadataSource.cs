@@ -234,6 +234,7 @@ public sealed class ChainflipPublicSwapMetadataSource : KeyValueStorageProviderB
 
     private sealed class SwapsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "chainflip-public-completed-swaps";
         private readonly HttpClient client;
         private readonly Uri api;
