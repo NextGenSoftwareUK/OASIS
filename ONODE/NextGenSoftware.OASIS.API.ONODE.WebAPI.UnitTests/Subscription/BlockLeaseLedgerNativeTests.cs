@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
@@ -23,7 +24,7 @@ public sealed class BlockLeaseLedgerNativeTests
     public async Task ASettledBlockCountsOnceAndARetryChangesNothing()
     {
         await using var ledger = await TestLedger.Create("lease_settle");
-        var leases = new BlockLeaseLedger(ledger.Store, TimeProvider.System);
+        var leases = new BlockLeaseLedger(ledger.Store, (IStorageServerClockProvider)ledger.Provider);
         var at = DateTime.UtcNow;
         var lease = await leases.AcquireAsync(User, "a", 10_000, 10_000, default);
         lease.Size.Should().Be(100);
@@ -41,7 +42,7 @@ public sealed class BlockLeaseLedgerNativeTests
     public async Task TheSameOperationOnTwoNodesCountsOnce()
     {
         await using var ledger = await TestLedger.Create("lease_twice");
-        var leases = new BlockLeaseLedger(ledger.Store, TimeProvider.System);
+        var leases = new BlockLeaseLedger(ledger.Store, (IStorageServerClockProvider)ledger.Provider);
         var at = DateTime.UtcNow;
         var first = await leases.AcquireAsync(User, "a", 10_000, 10_000, default);
         var second = await leases.AcquireAsync(User, "b", 10_000, 10_000, default);
@@ -58,11 +59,51 @@ public sealed class BlockLeaseLedgerNativeTests
     public async Task NodesRacingForTheLastAllowanceCannotTakeMoreThanIsLeft()
     {
         await using var ledger = await TestLedger.Create("lease_race");
-        var leases = new BlockLeaseLedger(ledger.Store, TimeProvider.System);
+        var leases = new BlockLeaseLedger(ledger.Store, (IStorageServerClockProvider)ledger.Provider);
 
         var granted = await Task.WhenAll(Enumerable.Range(0, 6).Select(node => leases.AcquireAsync(User, "n" + node, 2, 2, default)));
 
         granted.Sum(x => x.Size).Should().Be(2);
         granted.Where(x => x.Size == 0).Should().OnlyContain(x => x.Decision == BlockLeaseDecision.Recall);
+    }
+
+    private static Task Subscribe(TestLedger ledger)
+        => ledger.Insert(LedgerKinds.Subscriptions, new SubscriptionRecord { UserId = User, PlanId = "free", Status = "free" });
+
+    private static BlockLeaseNode Node(TestLedger ledger, string name)
+        => new(new BlockLeaseLedger(ledger.Store, (IStorageServerClockProvider)ledger.Provider), new SubscriptionUsagePolicyProvider(),
+            TimeProvider.System, name);
+
+    private static SubscriptionUsageEvent Request(string id)
+        => new() { OperationId = id, UserId = User, MeterCategory = "api.request", ConsumingService = "WEB4", Endpoint = "/api/holons" };
+
+    [OurWorldNativeFact]
+    public async Task ANodeCountsInMemoryAndSettlesEverythingOnShutdown()
+    {
+        await using var ledger = await TestLedger.Create("lease_node");
+        await Subscribe(ledger);
+        var node = Node(ledger, "a");
+
+        for (var i = 0; i < 3; i++) await node.AdmitAsync(Request("r" + i), 0, default);
+        (await node.AdmitAsync(Request("r0"), 0, default)).MonthlyRequests.Should().Be(3);
+        (await Bucket(ledger)).Requests.Should().Be(0);
+
+        (await node.SettleAllAsync(default)).Should().Be(0);
+        (await Bucket(ledger)).Requests.Should().Be(3);
+    }
+
+    [OurWorldNativeFact]
+    public async Task AFenceChangeSettlesTheBlockBeforeTheNextRequest()
+    {
+        await using var ledger = await TestLedger.Create("lease_fence");
+        await Subscribe(ledger);
+        var node = Node(ledger, "a");
+        await node.AdmitAsync(Request("before"), 0, default);
+
+        await ledger.Update(LedgerKinds.Subscriptions, User, account => account.AuthorizationVersion++);
+        await node.AdmitAsync(Request("after"), 0, default);
+
+        (await Bucket(ledger)).Requests.Should().Be(1);
+        node.Unsettled.Should().Be(1);
     }
 }

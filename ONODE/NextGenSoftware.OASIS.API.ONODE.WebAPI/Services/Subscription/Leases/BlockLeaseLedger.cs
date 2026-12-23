@@ -4,12 +4,14 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
 {
-    public sealed record BlockLease(BlockLeaseDecision Decision, long Sequence, int Size, DateTime ExpiresAtUtc);
+    public sealed record BlockLease(BlockLeaseDecision Decision, long Sequence, int Size, DateTime ExpiresAtUtc,
+        DateTime LeasedAtUtc, long SettledMonth, long SettledDay);
 
     /// <summary>The stored half of billing block leases: taking a block on the account's month bucket and settling it in one unit of
     /// work. Not wired into request authorization yet.</summary>
@@ -18,13 +20,47 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
         // The same operation id can only be in two blocks that were open at about the same time.
         private static readonly TimeSpan DuplicateWindow = TimeSpan.FromHours(1);
         private readonly LedgerStore _store;
-        private readonly TimeProvider _time;
+        private readonly IStorageServerClockProvider _clock;
 
-        public BlockLeaseLedger(LedgerStore store, TimeProvider time)
+        public BlockLeaseLedger(LedgerStore store, IStorageServerClockProvider clock)
         {
             _store = store ?? throw new ArgumentNullException(nameof(store));
-            _time = time ?? throw new ArgumentNullException(nameof(time));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
+
+        /// <summary>Database time. There is no node-clock substitute: without it no block is taken or settled.</summary>
+        private async Task<DateTime> DatabaseNowAsync(CancellationToken token)
+        {
+            var now = await _clock.GetServerUtcNowAsync(token);
+            if (now.IsError) throw new InvalidOperationException("Billing block leases need the database time: " + now.Message, now.Exception);
+            return now.Result;
+        }
+
+        /// <summary>The account record; its AuthorizationVersion is the fence.</summary>
+        public Task<SubscriptionRecord> ReadAccountAsync(string userId, CancellationToken token)
+            => _store.RunAsync((session, ct) => session.GetAsync(LedgerKinds.Subscriptions, userId, ct), token);
+
+        /// <summary>The fences of several accounts in one read.</summary>
+        public Task<Dictionary<string, long>> ReadFencesAsync(IReadOnlyCollection<string> userIds, CancellationToken token)
+            => _store.RunAsync(async (session, ct) =>
+            {
+                var ids = userIds.ToArray();
+                var userKey = LedgerFields.Key("UserId");
+                var accounts = await session.FindAsync(LedgerKinds.Subscriptions,
+                    row => ids.Contains(CosmicQueryMetadata.Value<string>(row, userKey)), track: false, token: ct);
+                return accounts.ToDictionary(x => x.UserId, x => x.AuthorizationVersion, StringComparer.Ordinal);
+            }, token);
+
+        /// <summary>Raises the fence so every holder settles, returning what it has not used.</summary>
+        public Task RecallAsync(string userId, CancellationToken token)
+            => _store.RunAsync(async (session, ct) =>
+            {
+                var account = await session.GetAsync(LedgerKinds.Subscriptions, userId, ct)
+                    ?? throw new InvalidOperationException("The account to recall from does not exist.");
+                account.AuthorizationVersion = checked(account.AuthorizationVersion + 1);
+                session.Replace(LedgerKinds.Subscriptions, account);
+                return true;
+            }, token);
 
         public static string BucketId(string userId, DateTime atUtc) => userId + ":month:" + Month(atUtc);
         private static string Month(DateTime atUtc) => atUtc.ToString("yyyy-MM", CultureInfo.InvariantCulture);
@@ -34,7 +70,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
         public Task<BlockLease> AcquireAsync(string userId, string nodeId, long monthlyLimit, long dailyLimit, CancellationToken token)
             => _store.RunAsync(async (session, ct) =>
             {
-                var now = _time.GetUtcNow().UtcDateTime;
+                var now = await DatabaseNowAsync(ct);
                 var day = DayOf(now);
                 var id = BucketId(userId, now);
                 var bucket = await session.GetOrCreateAsync(LedgerKinds.UsageBuckets, id,
@@ -56,14 +92,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
                         bucket.Leases = leases.Count == 0 ? null : leases;
                         session.Replace(LedgerKinds.UsageBuckets, bucket);
                     }
-                    return new BlockLease(grant.Decision, 0, 0, grant.ExpiresAtUtc);
+                    return new BlockLease(grant.Decision, 0, 0, grant.ExpiresAtUtc, now, bucket.Requests, daySettled);
                 }
                 var lease = new UsageBlockLease { Sequence = ++bucket.LeaseSequence, Size = grant.Size, Day = day, ExpiresAtUtc = grant.ExpiresAtUtc };
                 leases[nodeId] = lease;
                 bucket.Leases = leases;
                 bucket.UpdatedAtUtc = now;
                 session.Replace(LedgerKinds.UsageBuckets, bucket);
-                return new BlockLease(BlockLeaseDecision.Grant, lease.Sequence, lease.Size, lease.ExpiresAtUtc);
+                return new BlockLease(BlockLeaseDecision.Grant, lease.Sequence, lease.Size, lease.ExpiresAtUtc,
+                    now, bucket.Requests, daySettled);
             }, token);
 
         /// <summary>Counts a block's operations and releases it. Returns how many were counted; a retry returns the same number,
@@ -72,7 +109,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
             IReadOnlyList<BlockLeaseOperation> operations, CancellationToken token)
             => _store.RunAsync(async (session, ct) =>
             {
-                var now = _time.GetUtcNow().UtcDateTime;
+                var now = await DatabaseNowAsync(ct);
                 var period = Month(leasedAtUtc);
                 var settlementId = userId + ":" + period + ":" + nodeId + ":" + sequence.ToString(CultureInfo.InvariantCulture);
                 var stored = await session.GetAsync(LedgerKinds.UsageBlockSettlements, settlementId, ct);
