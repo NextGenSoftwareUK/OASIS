@@ -113,7 +113,7 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
 | `LogSwitchingProviders` | `true` | ✅ | Logs every time the active provider changes (failover/load balance). |
-| `ProviderMethodCallTimeOutSeconds` | `99` | ✅ | Max seconds to wait for any provider operation before timing out. |
+| `ProviderMethodCallTimeOutSeconds` | `15` | ✅ | Seconds one provider operation may take. A read then fails over; a write is reported uncertain after six times this (90 s), and failover and replication stop after nine times it (135 s). Provider activation is not counted. |
 | `ActivateProviderTimeOutSeconds` | `10` | ✅ | Max seconds to wait when activating a new provider connection. |
 | `DectivateProviderTimeOutSeconds` | `10` | ✅ | Max seconds to wait when gracefully closing a provider connection. |
 | `AutoReplicationEnabled` | `false` | ✅ | When `true`, writes are replicated to all providers in `AutoReplicationProviders`. Currently off — enabling will increase write latency and cost. |
@@ -766,7 +766,7 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | `OASIS.ONODE.HostProfile.IdleSleep.IdleMinutes` | number | `5` |
 | `OASIS.StorageProviders` | section |  |
 | `OASIS.StorageProviders.LogSwitchingProviders` | bool | `true` |
-| `OASIS.StorageProviders.ProviderMethodCallTimeOutSeconds` | number | `99` |
+| `OASIS.StorageProviders.ProviderMethodCallTimeOutSeconds` | number | `15` |
 | `OASIS.StorageProviders.AvatarLoginTimeoutSeconds` | number | `10` |
 | `OASIS.StorageProviders.ActivateProviderTimeOutSeconds` | number | `10` |
 | `OASIS.StorageProviders.DectivateProviderTimeOutSeconds` | number | `10` |
