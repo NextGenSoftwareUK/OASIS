@@ -7,7 +7,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CargoOASIS.Infrastructure.Services
     {
         public HttpHandler()
         {
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
         }
 
         private readonly HttpClient _httpClient;

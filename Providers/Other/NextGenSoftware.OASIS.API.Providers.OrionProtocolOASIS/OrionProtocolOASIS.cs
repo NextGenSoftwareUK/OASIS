@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS
                     return result;
                 }
 
-                _httpClient = new HttpClient { BaseAddress = new Uri(_apiBaseUrl) };
+                _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_apiBaseUrl) };
                 var response = await _httpClient.GetAsync("info");
 
                 if (response.IsSuccessStatusCode)

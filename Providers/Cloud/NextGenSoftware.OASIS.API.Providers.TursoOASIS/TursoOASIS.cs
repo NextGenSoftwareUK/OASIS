@@ -54,7 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             _pipelineUrl = url.TrimEnd('/') + "/v2/pipeline";
             _http = ownedQuery
                 ? new HttpClient(new HttpClientHandler { UseProxy = false }) { MaxResponseContentBufferSize = 4 * 1024 * 1024 }
-                : new HttpClient();
+                : new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {authToken}");
             ProviderName = "TursoOASIS";
             ProviderDescription = "Turso (libSQL) provider via libSQL HTTP pipeline API";

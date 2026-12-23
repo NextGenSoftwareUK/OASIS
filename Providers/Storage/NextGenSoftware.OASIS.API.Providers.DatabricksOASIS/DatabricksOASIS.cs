@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DatabricksOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }

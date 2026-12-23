@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.Providers.GitcoinPassportOASIS
         public GitcoinPassportOASIS(string apiKey, string scorerId)
         {
             _scorerId = scorerId;
-            _http = new HttpClient { BaseAddress = new Uri("https://api.scorer.gitcoin.co") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.scorer.gitcoin.co") };
             _http.DefaultRequestHeaders.Add("X-API-KEY", apiKey);
             _http.DefaultRequestHeaders.Add("Accept", "application/json");
 

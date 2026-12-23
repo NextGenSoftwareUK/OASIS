@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
         };
 
         public FaunaOASIS(string secretKey, string endpoint = "https://db.fauna.com")
-            : this(secretKey, endpoint, new HttpClient()) { }
+            : this(secretKey, endpoint, new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()) { }
 
         internal FaunaOASIS(string secretKey, string endpoint, HttpClient http)
         {

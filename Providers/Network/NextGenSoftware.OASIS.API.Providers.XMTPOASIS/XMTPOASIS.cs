@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.XMTPOASIS
         public XMTPOASIS(string rpcUrl = "https://production.xmtp.network")
         {
             _rpcUrl = rpcUrl?.TrimEnd('/') ?? "https://production.xmtp.network";
-            _http = new HttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
 
             ProviderName = "XMTPOASIS";
             ProviderDescription = "XMTP provider — Decentralised end-to-end encrypted Web3 messaging.";

@@ -67,7 +67,7 @@ public sealed partial class AvalancheOASIS_Legacy
         _chainPrivateKey = chainPrivateKey;
         _chainId = chainId;
         _contractAddress = contractAddress;
-        _httpClient = new HttpClient();
+        _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
     }
 
     public bool IsVersionControlEnabled { get; set; }

@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisStreamsOASIS
 
         public MoralisStreamsOASIS(string apiKey)
         {
-            _http = new HttpClient { BaseAddress = new Uri("https://api.moralis-streams.com/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.moralis-streams.com/") };
             _http.DefaultRequestHeaders.Add("X-API-Key", apiKey);
             ProviderName = "MoralisStreamsOASIS";
             ProviderDescription = "Moralis Streams webhook event streaming provider.";

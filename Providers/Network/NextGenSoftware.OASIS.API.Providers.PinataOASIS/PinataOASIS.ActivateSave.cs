@@ -42,7 +42,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             {
                 IsProviderActivated = false;
                 _httpClient?.Dispose();
-                _httpClient = new HttpClient();
+                _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
                 _httpClient.Timeout = TimeSpan.FromSeconds(15);
 
                 // Get configuration from OASIS DNA

@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SuiZkLoginOASIS
         public SuiZkLoginOASIS(string rpcUrl = "https://graphql.mainnet.sui.io/graphql")
         {
             _rpcUrl = rpcUrl;
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _http.DefaultRequestHeaders.Add("Accept", "application/json");
 
             ProviderName = "SuiZkLoginOASIS";

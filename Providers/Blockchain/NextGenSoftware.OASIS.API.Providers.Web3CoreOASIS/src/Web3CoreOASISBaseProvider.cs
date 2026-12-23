@@ -59,7 +59,7 @@ public partial class Web3CoreOASISBaseProvider(string hostUri, string chainPriva
     private readonly BigInteger? _expectedChainId = expectedChainId;
 
     private Web3CoreOASIS? _web3CoreOASIS;
-    private readonly HttpClient _httpClient = new HttpClient();
+    private readonly HttpClient _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
     private readonly string _apiBaseUrl = string.Empty; // configure in concrete implementations
     private Nethereum.Web3.Web3? _web3Client;
 

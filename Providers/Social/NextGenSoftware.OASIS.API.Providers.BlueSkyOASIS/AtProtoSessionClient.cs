@@ -56,7 +56,7 @@ internal sealed class AtProtoSessionClient : IDisposable
         _pds = new Uri(pds.AbsoluteUri.TrimEnd('/') + "/");
         _identifier = identifier;
         _password = password;
-        _http = handler == null ? new HttpClient() : new HttpClient(handler);
+        _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler);
         _http.Timeout = TimeSpan.FromSeconds(60);
     }
 

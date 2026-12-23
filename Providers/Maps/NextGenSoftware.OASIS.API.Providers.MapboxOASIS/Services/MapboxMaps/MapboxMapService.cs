@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMaps
             _baseUrl = "https://api.mapbox.com/";
             _mapBoxToken = MapboxAccessToken.Normalise(accessToken)
                 ?? throw new InvalidOperationException(MapboxAccessToken.MissingMessage("Mapbox Maps API"));
-            _httpClient = new HttpClient()
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()
             {
                 BaseAddress = new Uri(_baseUrl),
                 Timeout = TimeSpan.FromMinutes(1)

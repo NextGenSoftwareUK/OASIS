@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BiconomyOASIS
         public BiconomyOASIS(string rpcUrl = "https://bundler.biconomy.io")
         {
             _rpcUrl = rpcUrl?.TrimEnd('/') ?? "https://bundler.biconomy.io";
-            _http = new HttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
 
             ProviderName = "BiconomyOASIS";
             ProviderDescription = "Biconomy provider — ERC-4337 bundler, paymaster and gasless relayer.";

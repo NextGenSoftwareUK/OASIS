@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS
         private readonly HttpClient _http;
 
         public BlockscoutOASIS(string baseUrl = "https://eth.blockscout.com/api/v2", string apiKey = "")
-            : this(new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") })
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") })
         {
             if (!string.IsNullOrEmpty(apiKey))
                 _http.DefaultRequestHeaders.Add("x-api-key", apiKey);

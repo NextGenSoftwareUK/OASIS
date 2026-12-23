@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReservoirOASIS
 
         public ReservoirOASIS(string apiKey = "")
         {
-            _http = new HttpClient { BaseAddress = new Uri("https://api.reservoir.tools/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.reservoir.tools/") };
             if (!string.IsNullOrEmpty(apiKey))
                 _http.DefaultRequestHeaders.Add("x-api-key", apiKey);
             ProviderName = "ReservoirOASIS";

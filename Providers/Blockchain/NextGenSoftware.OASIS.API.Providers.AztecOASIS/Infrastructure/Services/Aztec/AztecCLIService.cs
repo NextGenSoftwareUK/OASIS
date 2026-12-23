@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
             _aztecCliPath = aztecCliPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aztec", "bin", "aztec-wallet");
             _walletDataDir = walletDataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aztec", "wallet");
             _nodeJsServiceUrl = nodeJsServiceUrl ?? Environment.GetEnvironmentVariable("AZTEC_BRIDGE_SERVICE_URL") ?? "http://localhost:3002";
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _useNodeJsService = !string.IsNullOrEmpty(_nodeJsServiceUrl);
         }
 

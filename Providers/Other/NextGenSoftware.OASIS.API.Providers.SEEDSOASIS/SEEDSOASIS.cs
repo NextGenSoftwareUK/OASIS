@@ -90,7 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS
             this.ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Application);
             ArgumentNullException.ThrowIfNull(telosOASIS);
             TelosOASIS = telosOASIS.CreateStorageDelegate(Core.Enums.ProviderType.SEEDSOASIS);
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.BaseAddress = new Uri(ENDPOINT_TEST);
 
             // TelosOASIS = new TelosOASIS.TelosOASIS(telosConnectionString);

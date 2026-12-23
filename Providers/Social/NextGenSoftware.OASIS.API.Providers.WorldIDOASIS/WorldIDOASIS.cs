@@ -33,7 +33,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS
 
         public WorldIDOASIS(string appId = null, string apiKey = null)
         {
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _appId = appId ?? Environment.GetEnvironmentVariable("WORLDID_APP_ID") ?? string.Empty;
             var key = apiKey ?? Environment.GetEnvironmentVariable("WORLDID_API_KEY") ?? string.Empty;
             if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);

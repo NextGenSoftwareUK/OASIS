@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LivepeerOASIS
 
         public LivepeerOASIS(string apiKey = "")
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri("https://livepeer.studio") };
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://livepeer.studio") };
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             if (!string.IsNullOrEmpty(apiKey))
                 _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);

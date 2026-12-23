@@ -199,7 +199,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // BlockStack/Stacks uses STX (Stacks Token) or SIP-010 fungible tokens
                 var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     // For STX transfers, use token transfer
                     // For SIP-010 tokens, use contract call to transfer function
@@ -282,7 +282,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // BlockStack/Stacks uses SIP-010 fungible token standard for minting
                 var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var mintPayload = new
                     {
@@ -355,7 +355,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // BlockStack/Stacks uses SIP-010 fungible token standard for burning
                 var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var burnPayload = new
                     {
@@ -481,7 +481,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 // Unlock tokens by calling unlock function on lock contract
                 var lockContractAddress = _contractAddress ?? "SP000000000000000000002Q6VF78";
                 var stacksApiUrl = "https://api.stacks.co/v2/transactions";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var unlockPayload = new
                     {
@@ -552,7 +552,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // Query Stacks API for wallet balance
                 var stacksApiUrl = "https://api.stacks.co/v2/accounts";
-                using (var httpClient = new HttpClient())
+                using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                 {
                     var response = await httpClient.GetAsync($"{stacksApiUrl}/{request.WalletAddress}");
                     if (response.IsSuccessStatusCode)

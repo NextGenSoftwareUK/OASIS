@@ -36,7 +36,7 @@ internal sealed class PinotKeyValueBackend : IKeyValueBackend, IDisposable
         _readOnly = readOnly;
         _broker = new HttpClient(new HttpClientHandler { UseProxy = !readOnly }) { BaseAddress = new Uri((brokerUrl ?? throw new ArgumentNullException(nameof(brokerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
         if (readOnly) _broker.MaxResponseContentBufferSize = 4 * 1024 * 1024;
-        _controller = new HttpClient { BaseAddress = new Uri((controllerUrl ?? throw new ArgumentNullException(nameof(controllerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(120) };
+        _controller = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((controllerUrl ?? throw new ArgumentNullException(nameof(controllerUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(120) };
         _table = string.IsNullOrWhiteSpace(table) || !table.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
             ? throw new ArgumentException("A Pinot table name of letters, digits and underscores is required.", nameof(table)) : table;
     }
