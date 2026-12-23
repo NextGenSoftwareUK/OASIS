@@ -100,11 +100,19 @@ The usage protocol is a real two-step flow: a caller authorizes (a reservation),
 
 | Phase | Holons written | Audit row | Reads |
 |---|---|---|---|
-| authorize | subscription (the `AuthorizationVersion` fence), operation (insert), month bucket, day bucket (pool buckets too for a pooled app) | `authorized`: balance deltas only, no copy of the operation | opening-balance marker (first unit only), operation (idempotency), subscription, both buckets |
+| authorize | subscription (the `AuthorizationVersion` fence), operation (insert), the month bucket (its day counter moves in the same write; the pool's shard bucket too for a pooled app) | `authorized`: balance deltas only, no copy of the operation | opening-balance marker (once per repository), operation (idempotency), subscription, the month bucket; ownership of every saved record in one batched read (below) |
 | start | the operation (status `executing`, `ExecutionStartedAtUtc`) | none: it moves no balance | operation |
-| settle | operation, month bucket, day bucket, one receipt claim per provider receipt | `settled`: the settlement request and its deltas | operation, both buckets, receipt claims |
+| settle | operation, the month bucket (and its day counter), one receipt claim per provider receipt | `settled`: the settlement request and its deltas | operation, both buckets, receipt claims |
 
 Why these rows exist: the reconciler proves each bucket equals the sum of immutable audit deltas, so every balance movement keeps one audit row (`authorized`, `settled`, `expired`, `recovery-required`, `correction`, grants, opening balances). A state change that moves no balance (start) does not. The opening-balance marker is written once and never changed, so a repository remembers a committed read of it and later units of work skip the read (a missing marker is refused every time; only a committed one is remembered). Entries written before this change keep their `executing` rows and `authorized` payload copies; nothing reads them.
+
+### Usage buckets: one month holon per subject
+
+A subject's (an avatar's or a pooled app shard's) usage of one UTC month is ONE holon, id `subject:month:yyyy-MM` (`SubscriptionUsageBucket`, kind `UsageBuckets`). It holds the month counters and `Days`, a sorted map `yyyy-MM-dd` to `SubscriptionUsageDay` of at most 31 entries (only days with activity; a zero counter is not serialized). Authorize and settle read and replace that one holon (revision-checked), so a billed request writes one bucket instead of two. Readers that need the former month and day buckets (reconciler, pool aggregates, app request charge check, daily series) call `UsageBucketViews.Expand`, which yields the month and one logical `subject:day:yyyy-MM-dd` bucket per entry; the reconciler therefore still proves every logical bucket equals the sum of its audit deltas. The logical day bucket is never stored. The holon ledger has not been released (Development and master have no `Services/Subscription/Ledger`), so there is a single layout and no older readers; the only importer of opening balances (`ImportOpeningBalanceAsync`) goes through the same `ApplyDeltaAsync`.
+
+### Batched ownership read (Core)
+
+Every holon a unit of work saves is checked against its stored owner before the write. On a held native transaction that was one point read per record. A provider whose held transaction implements `ICosmicNativeTransactionBatchAuthorityCommands` (MongoDB does) answers the whole unit with one `$in` find (up to 64 records, same observation, row and byte bounds, an incomplete or foreign result faults the transaction); other providers keep one point read per record. Tests: `CosmicNativeAuthorityBatchTests` (Core.UnitTests, 14).
 
 ## Tests
 

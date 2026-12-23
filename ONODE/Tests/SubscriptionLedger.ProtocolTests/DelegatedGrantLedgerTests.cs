@@ -1,32 +1,29 @@
-using MongoDB.Bson;
-using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 using Xunit;
+using static SubscriptionLedger.ProtocolTests.LedgerTestSupport;
 
 namespace SubscriptionLedger.ProtocolTests;
 
 /// <summary>Delegated grants reserve, settle and expire inside the same transaction as the usage operation.</summary>
 public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
 {
-    private readonly string _databaseName = "grant_tests_" + Guid.NewGuid().ToString("N");
-    private MongoClient _client;
+    private TestLedger _store;
     private MongoSubscriptionUsageRepository _ledger;
     private readonly LedgerClock _clock = new();
     private readonly string _user = Guid.NewGuid().ToString("D");
 
     public async Task InitializeAsync()
     {
-        string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
-        _client = new MongoClient(uri);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, new UnlimitedPolicy());
-        var inventory = await _ledger.GetMigrationInventoryAsync(default);
-        await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").InsertOneAsync(
-            new BsonDocument { { "_id", _user }, { "PlanId", "enterprise" }, { "Status", "active" } });
+        _store = await TestLedger.Create("grant_tests");
+        _ledger = new MongoSubscriptionUsageRepository(_store.Store, "grant-tests", _clock, new UnlimitedPolicy());
+        await OpenGateAsync(_ledger);
+        await _store.Insert(LedgerKinds.Subscriptions, ActiveSubscription(_user));
     }
-    public Task DisposeAsync() => _client == null ? Task.CompletedTask : _client.DropDatabaseAsync(_databaseName);
+    public async Task DisposeAsync() { if (_store != null) await _store.DisposeAsync(); }
 
     private sealed class UnlimitedPolicy : ISubscriptionUsagePolicyProvider
     {
@@ -55,7 +52,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
     private async Task<string> Denial(SubscriptionUsageEvent op) =>
         (await Assert.ThrowsAsync<SubscriptionUsageLimitException>(() => _ledger.AuthorizeAsync(op, 0, default))).Code;
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task SettlementMovesReservedExposureToSettledSpendOnTheGrant()
     {
         var grant = await Grant();
@@ -71,7 +68,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal(.25m, after.MonthSettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task MonthlyBudgetCountsReservedAndSettledExposure()
     {
         var grant = await Grant(budget: 1m, perOperation: .5m);
@@ -80,7 +77,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal("GRANT_BUDGET_EXCEEDED", await Denial(Reservation(grant.GrantId, .01m)));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task PerOperationCapEndpointAllowListRevocationAndExpiryAreEnforced()
     {
         var grant = await Grant();
@@ -95,19 +92,18 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal("GRANT_EXPIRED", await Denial(Reservation(second.GrantId)));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task GrantCannotReserveForAnotherAvatar()
     {
         var grant = await Grant();
         var op = Reservation(grant.GrantId);
         op.UserId = Guid.NewGuid().ToString("D");
         // The other avatar has its own active subscription, so only the grant binding can refuse the reservation.
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").InsertOneAsync(
-            new BsonDocument { { "_id", op.UserId }, { "PlanId", "enterprise" }, { "Status", "active" } });
+        await _store.Insert(LedgerKinds.Subscriptions, ActiveSubscription(op.UserId));
         Assert.Equal("GRANT_SCOPE_MISMATCH", await Denial(op));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task UnstartedExpiryReleasesGrantReservation()
     {
         var grant = await Grant();
@@ -117,7 +113,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Equal(0m, (await _ledger.GetGrantAsync(grant.GrantId, default)).MonthReservedCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task OnlyTheIssuingAvatarCanRevoke()
     {
         var grant = await Grant();
@@ -125,7 +121,7 @@ public sealed class DelegatedGrantLedgerTests : IAsyncLifetime
         Assert.Null((await _ledger.GetGrantAsync(grant.GrantId, default)).RevokedAtUtc);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ReplayWithDifferentGrantIsAConflict()
     {
         var grant = await Grant();

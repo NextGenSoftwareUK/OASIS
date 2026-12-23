@@ -1,29 +1,51 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
-using MongoDB.Bson;
-using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
 using Xunit;
 using Xunit.Abstractions;
+using static SubscriptionLedger.ProtocolTests.LedgerTestSupport;
 
 namespace SubscriptionLedger.ProtocolTests;
 
-public sealed class LedgerClock : TimeProvider
-{
-    public DateTime Now = new(2026, 9, 22, 12, 0, 0, DateTimeKind.Utc);
-    public override DateTimeOffset GetUtcNow() => new(Now);
-}
+// PORT NOTES (holon ledger). These protocol tests used to drive the raw-MongoDB ledger through a MongoClient, raw collections,
+// listIndexes/createIndexes events, Decimal128 inspection and failCommand fail points. The ledger now keeps every record as a holon
+// through LedgerStore, so each test runs the real MongoSubscriptionUsageRepository on a real replica-set ledger (TestLedger, one
+// throwaway database, dropped on disposal) and arranges/inspects state through TestLedger and LedgerKinds. Every assertion below
+// was kept except these, which are intrinsically about raw MongoDB and have no equivalent on holons:
+//
+//  * ExistingSubscriptionIndexesAreVerifiedWithoutCreatingIndexes: the ledger owns no collections or indexes any more (the one holon
+//    store is shared and its structures are Core's), so "verify indexes, never create them" has nothing to observe. Replaced by
+//    ConstructingARepositoryWritesNothing: building the repository reads and writes nothing in any ledger kind.
+//  * AdminAnalyticsReturnsGroupsInsteadOfNativeLedgerRows: asserted that a Mongo aggregation reply carried 2 grouped rows instead of
+//    4096 event rows (command-reply byte counts). Analytics now folds pages of 500 holons in memory with exact decimals; replaced by
+//    AdminAnalyticsFoldsEveryPageOfALargeLedgerExactly, which checks the totals and groups over more than two pages.
+//  * Decimal128PreservesFractionalCostExactly: asserted the BSON type of the stored cost. Records are stored as one JSON document;
+//    the equivalent is DecimalCostSurvivesTheHolonDocumentExactly (event, month bucket and day counter all round-trip the exact decimal).
+//  * TransactionFailureRollsBackEventBucketsAndAuditTogether: injected a failCommand error on insert. There is no raw insert to fail;
+//    the equivalent is DomainFailureRollsBackEventBucketsAndAuditTogether, which fails a unit of work after it wrote the three kinds.
+//  * FreeActivationTransactionRetryPreservesRequestAndRetiredStripeIdentity (now FreeActivationRetryPreservesRequestAndRetiredStripeIdentity): injected a TransientTransactionError on update to force a
+//    retry. A retry is now forced by real contention (concurrent first saves of the same record lose a create-only race and re-run).
+//  * MigrationBatchesPreserveLegacyExposureAndDoNotOpenGateEarly (now MigrationBatchesDoNotOpenGateEarlyAndCarryOpeningExposure): the legacy raw collections (operations, aggregates, archive) it
+//    seeded no longer exist; the reviewed legacy source is canonically empty. The legacy-operation exposure and archive-count assertions
+//    have no equivalent and were dropped; batch ordering, gate, replay, digest and carried opening balances are kept.
+//  * OpeningBalanceSourceDriftAndIncompleteCoverageAreRejected (now OpeningBalanceSourceDriftAndInvalidBatchPlansAreRejected): "drift" is now a manifest whose digest is not the reviewed source;
+//    "incomplete coverage of legacy rows" has no legacy rows to cover and was dropped.
 
 public sealed class MongoLedgerTests : IAsyncLifetime
 {
-    private readonly string _databaseName = "ledger_tests_" + Guid.NewGuid().ToString("N");
-    private MongoClient _client;
+    private const string Scope = "ledger-protocol-tests";
+    private TestLedger _store;
     private MongoSubscriptionUsageRepository _ledger;
     private readonly LedgerClock _clock = new();
     private readonly string _user = Guid.NewGuid().ToString("D");
     private readonly FixedPolicyProvider _policy = new();
+    private readonly SemaphoreSlim _seedLock = new(1, 1);
+    private bool _seeded;
     private readonly ITestOutputHelper _output;
     private static readonly SubscriptionUsagePolicy Unlimited = new() { MonthlyRequestLimit = -1 };
 
@@ -31,31 +53,31 @@ public sealed class MongoLedgerTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        if (string.IsNullOrWhiteSpace(uri)) throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set; integration coverage is never silently skipped.");
-        var settings = MongoClientSettings.FromConnectionString(uri); settings.ApplicationName = _databaseName;
-        _client = new MongoClient(settings);
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
-        var inventory = await _ledger.GetMigrationInventoryAsync(default);
-        await _ledger.ImportOpeningBalanceAsync("test-admin", new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "test-admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) }, default);
+        _store = await TestLedger.Create("ledger_protocol");
+        _ledger = new MongoSubscriptionUsageRepository(_store.Store, Scope, _clock, _policy);
+        await OpenGateAsync(_ledger);
     }
-    public Task DisposeAsync() => _client == null ? Task.CompletedTask : _client.DropDatabaseAsync(_databaseName);
 
-    [Fact]
-    public void ExistingSubscriptionIndexesAreVerifiedWithoutCreatingIndexes()
+    public async Task DisposeAsync() { if (_store != null) await _store.DisposeAsync(); }
+
+    private async Task<(TestLedger Store, MongoSubscriptionUsageRepository Ledger)> GatedLedger(string label)
     {
-        var settings = MongoClientSettings.FromConnectionString(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
-        var observed = new System.Collections.Concurrent.ConcurrentQueue<string>();
-        settings.ClusterConfigurator = cluster => cluster.Subscribe<MongoDB.Driver.Core.Events.CommandStartedEvent>(command =>
-            observed.Enqueue(command.CommandName));
-
-        _ = new MongoSubscriptionUsageRepository(new MongoClient(settings), _databaseName, _clock, _policy);
-
-        Assert.Contains("listIndexes", observed);
-        Assert.DoesNotContain("createIndexes", observed);
+        var store = await TestLedger.Create(label);
+        return (store, new MongoSubscriptionUsageRepository(store.Store, "ledger-protocol-" + label, _clock, _policy));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
+    public async Task ConstructingARepositoryWritesNothing()
+    {
+        await using var store = await TestLedger.Create("ledger_construct");
+        _ = new MongoSubscriptionUsageRepository(store.Store, "construct", _clock, _policy);
+        _ = new MongoSubscriptionUsageRepository(store.Store, "construct", _clock, _policy, initializeEmptyLedger: true);
+        foreach (var kind in new ILedgerKind[] { LedgerKinds.UsageEvents, LedgerKinds.UsageBuckets, LedgerKinds.UsageAudit, LedgerKinds.UsageReceipts,
+                     LedgerKinds.UsageMigrations, LedgerKinds.Subscriptions, LedgerKinds.Orders, LedgerKinds.BillingAudit })
+            Assert.Equal(0, await store.Count(kind));
+    }
+
+    [OurWorldNativeFact]
     public async Task AdminAnalyticsAggregatesNativeBillingAndUsageGroups()
     {
         var from = _clock.Now;
@@ -64,33 +86,22 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(0L, empty.UsageOperations);
         Assert.Empty(empty.RevenueByCurrency);
 
-        var db = _client.GetDatabase(_databaseName);
-        await db.GetCollection<SubscriptionRecord>("subscription_records").InsertManyAsync(new[]
-        {
+        await _store.Insert(LedgerKinds.Subscriptions,
             new SubscriptionRecord { UserId = _user, PlanId = "bronze", Status = "active" },
             new SubscriptionRecord { UserId = "trial", PlanId = "bronze", Status = "trialing" },
-            new SubscriptionRecord { UserId = "former", Status = "cancelled" }
-        });
-        await db.GetCollection<OrderRecord>("subscription_orders").InsertManyAsync(new[]
+            new SubscriptionRecord { UserId = "former", Status = "cancelled" });
+        OrderRecord Order(string id, DateTime at, string currency, decimal amount, string status = "paid") =>
+            new() { Id = id, StripeInvoiceId = id, CreatedAt = at, Currency = currency, Amount = amount, Status = status };
+        await _store.Insert(LedgerKinds.Orders,
+            Order("in_lower", from, "usd", 1.25m), Order("in_upper", from, "USD", 2.50m), Order("in_gbp", from, "GBP", 9.00m),
+            Order("in_outside", to, "USD", 100m), Order("in_open", from, "USD", 100m, "open"));
+        SubscriptionUsageEvent Usage(DateTime at, string status, long units, decimal cost) => new()
         {
-            new OrderRecord { StripeInvoiceId = "in_lower", CreatedAt = from, Currency = "usd", Amount = 1.25m },
-            new OrderRecord { StripeInvoiceId = "in_upper", CreatedAt = from, Currency = "USD", Amount = 2.50m },
-            new OrderRecord { StripeInvoiceId = "in_gbp", CreatedAt = from, Currency = "GBP", Amount = 9.00m },
-            new OrderRecord { StripeInvoiceId = "in_outside", CreatedAt = to, Currency = "USD", Amount = 100m },
-            new OrderRecord { StripeInvoiceId = "in_open", CreatedAt = from, Currency = "USD", Amount = 100m, Status = "open" }
-        });
-        BsonDocument Usage(DateTime at, string status, long units, decimal cost) => new()
-        {
-            { "OperationId", Guid.NewGuid().ToString("D") }, { "AuthorizedAtUtc", at }, { "Status", status },
-            { "Units", units }, { "SettledCostUsd", new BsonDecimal128(cost) }
+            OperationId = Guid.NewGuid().ToString("D"), AuthorizedAtUtc = at, Status = status, Units = units, SettledCostUsd = cost
         };
-        await db.GetCollection<BsonDocument>("subscription_usage_events").InsertManyAsync(new[]
-        {
-            Usage(from, "settled", 7, .031m).Add("Provider", "real").Add("Model", "model"),
-            Usage(from.AddHours(1), "settled", 2, .002m).Add("Provider", "real").Add("Model", "model").Add("Outcome", "failed"),
-            Usage(from.AddHours(2), "expired", 0, 0m),
-            Usage(to, "failed", 100, 100m)
-        });
+        var settled = Usage(from, "settled", 7, .031m); settled.Provider = "real"; settled.Model = "model";
+        var failed = Usage(from.AddHours(1), "settled", 2, .002m); failed.Provider = "real"; failed.Model = "model"; failed.Outcome = "failed";
+        await _store.Insert(LedgerKinds.UsageEvents, settled, failed, Usage(from.AddHours(2), "expired", 0, 0m), Usage(to, "failed", 100, 100m));
 
         var report = await _ledger.GetAdminAnalyticsAsync(from, to, default);
         Assert.Equal(3L, report.Customers);
@@ -109,57 +120,28 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(2L, report.OperationsByStatus["settled"]);
     }
 
-    [Fact]
-    public async Task AdminAnalyticsReturnsGroupsInsteadOfNativeLedgerRows()
+    [OurWorldNativeFact]
+    public async Task AdminAnalyticsFoldsEveryPageOfALargeLedgerExactly()
     {
-        const int eventCount = 4096;
+        // More than two pages of 500: every page must be folded, none counted twice, with exact decimal totals.
+        const int eventCount = 1100;
         var from = _clock.Now;
         var to = from.AddDays(1);
-        var events = _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_usage_events");
-        var fixture = Enumerable.Range(0, eventCount).Select(index => new BsonDocument
+        var fixture = Enumerable.Range(0, eventCount).Select(index => new SubscriptionUsageEvent
         {
-            { "OperationId", Guid.NewGuid().ToString("D") },
-            { "AuthorizedAtUtc", from.AddSeconds(index) },
-            { "Provider", index % 2 == 0 ? "native-a" : "native-b" },
-            { "Model", "model" }, { "Status", "settled" },
-            { "Units", 1L }, { "SettledCostUsd", new BsonDecimal128(.001m) }
-        });
-        await events.InsertManyAsync(fixture);
+            OperationId = Guid.NewGuid().ToString("D"), AuthorizedAtUtc = from.AddSeconds(index), Status = "settled", Units = 1, SettledCostUsd = .001m,
+            Provider = index % 2 == 0 ? "native-a" : "native-b", Model = "model"
+        }).ToArray();
+        foreach (var chunk in fixture.Chunk(50)) await _store.Insert(LedgerKinds.UsageEvents, chunk);
 
-        var batches = new System.Collections.Concurrent.ConcurrentQueue<(int Rows, int Bytes)>();
-        var settings = _client.Settings.Clone();
-        settings.ClusterConfigurator = cluster => cluster.Subscribe<MongoDB.Driver.Core.Events.CommandSucceededEvent>(command =>
-        {
-            if (command.CommandName is not ("find" or "aggregate" or "getMore") ||
-                !command.Reply.TryGetValue("cursor", out var cursor) || !cursor.IsBsonDocument ||
-                !cursor["ns"].AsString.EndsWith(".subscription_usage_events", StringComparison.Ordinal))
-                return;
-            var batch = cursor.AsBsonDocument.GetValue("firstBatch",
-                cursor.AsBsonDocument.GetValue("nextBatch", new BsonArray())).AsBsonArray;
-            batches.Enqueue((batch.Count, command.Reply.ToBson().Length));
-        });
-        var observer = new MongoClient(settings);
-        var repository = new MongoSubscriptionUsageRepository(observer, _databaseName, _clock, _policy);
-        var baseline = observer.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_usage_events");
-        batches.Clear();
-        var raw = await baseline.Find(Builders<BsonDocument>.Filter.Gte("AuthorizedAtUtc", from) &
-            Builders<BsonDocument>.Filter.Lt("AuthorizedAtUtc", to)).ToListAsync();
-        var ungrouped = batches.ToArray();
-        batches.Clear();
-
-        var report = await repository.GetAdminAnalyticsAsync(from, to, default);
-        var grouped = batches.ToArray();
-        var ungroupedBytes = ungrouped.Sum(batch => batch.Bytes);
-        var groupedBytes = grouped.Sum(batch => batch.Bytes);
-        Assert.Equal(eventCount, raw.Count);
-        Assert.Equal(eventCount, ungrouped.Sum(batch => batch.Rows));
-        Assert.Equal(2, grouped.Sum(batch => batch.Rows));
-        Assert.InRange(groupedBytes, 1, ungroupedBytes / 10);
+        var report = await _ledger.GetAdminAnalyticsAsync(from, to, default);
         Assert.Equal((long)eventCount, report.UsageOperations);
+        Assert.Equal((long)eventCount, report.SettledUnits);
         Assert.Equal(eventCount * .001m, report.UsageCostUsd);
         Assert.Equal(eventCount / 2L, report.OperationsByProvider["native-a"]);
         Assert.Equal(eventCount / 2L, report.OperationsByProvider["native-b"]);
-        _output.WriteLine($"Native usage replies: {eventCount} rows / {ungroupedBytes:N0} bytes before grouping, 2 rows / {groupedBytes:N0} bytes after grouping.");
+        Assert.Equal((long)eventCount, report.OperationsByStatus["settled"]);
+        _output.WriteLine($"Folded {eventCount} usage holons over {(eventCount + 499) / 500} pages into 2 provider groups.");
     }
 
     private sealed class FixedPolicyProvider : ISubscriptionUsagePolicyProvider
@@ -167,13 +149,23 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         public SubscriptionUsagePolicy Current = Unlimited;
         public SubscriptionUsagePolicy GetPolicy(string planId, int karma) => Current;
     }
+
+    private async Task EnsureSubscription()
+    {
+        await _seedLock.WaitAsync();
+        try
+        {
+            if (_seeded) return;
+            await _store.Insert(LedgerKinds.Subscriptions, ActiveSubscription(_user));
+            _seeded = true;
+        }
+        finally { _seedLock.Release(); }
+    }
     private async Task<(SubscriptionUsageEvent Event, SubscriptionUsageAggregate Aggregate)> Authorize(SubscriptionUsageEvent operation, SubscriptionUsagePolicy policy, CancellationToken ct)
     {
         _policy.Current = policy;
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").UpdateOneAsync(
-            new BsonDocument("_id", _user), new BsonDocument("$setOnInsert", new BsonDocument { { "PlanId", "enterprise" }, { "Status", "active" } }),
-            new UpdateOptions { IsUpsert = true }, ct);
-        return await _ledger.AuthorizeAsync(operation, 0, ct);
+        await EnsureSubscription();
+        return await Contended(() => _ledger.AuthorizeAsync(operation, 0, ct));
     }
     private SubscriptionUsageEvent Reservation(long units = 10, decimal cost = .05m, string service = "WEB6") => new() {
         OperationId = Guid.NewGuid().ToString("D"), UserId = _user, ConsumingService = service,
@@ -198,7 +190,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         return op;
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("WEB4")][InlineData("WEB5")][InlineData("WEB6")][InlineData("WEB7")][InlineData("WEB8")][InlineData("WEB9")][InlineData("WEB10")]
     public async Task EveryServiceUsesSameLedgerProtocol(string service)
     {
@@ -208,10 +200,11 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.False(result.AlreadySettled); Assert.Equal("settled", result.Event.Status);
         Assert.Equal(7, result.Aggregate.DailyTokens); Assert.Equal(0, result.Aggregate.ReservedUnits);
         Assert.Equal(.03m, result.Aggregate.SettledCostUsd); Assert.Equal(0, result.Aggregate.ReservedCostUsd);
+        // authorized + settled: starting an operation writes only the operation, no audit row.
         Assert.Equal(2, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentFirstBucketCreationNeverOversubscribesTokenReservation()
     {
         var policy = new SubscriptionUsagePolicy { MonthlyRequestLimit = -1, DailyTokenLimit = 100 };
@@ -225,7 +218,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(10, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("monthly")][InlineData("daily")][InlineData("budget")]
     public async Task ConcurrentReservationLimitsAreAtomic(string dimension)
     {
@@ -238,7 +231,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(3, outcomes.Count(x => x));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentSameIdRetriesChargeExactlyOnce()
     {
         var op = Reservation();
@@ -246,13 +239,13 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Single(reservations, x => !x.Event.AlreadyAuthorized);
         await Start(op);
         var settlement = Settlement(op);
-        var settlements = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => _ledger.SettleAsync(_user, settlement, default)));
+        var settlements = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Contended(() => _ledger.SettleAsync(_user, settlement, default))));
         Assert.Single(settlements, x => !x.AlreadySettled);
         Assert.Equal(.03m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
         Assert.Equal(2, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task DifferentAuthorizationPayloadCannotReuseOperationId()
     {
         var op = Reservation(); await Authorize(op, Unlimited, default);
@@ -260,7 +253,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => Authorize(op, Unlimited, default));
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("user")][InlineData("service")]
     public async Task OwnershipAppliesToReserveStartAndSettlement(string attack)
     {
@@ -273,7 +266,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.SettleAsync(op.UserId, settlement, default));
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("succeeded")][InlineData("failed")][InlineData("cancelled")]
     public async Task EveryOutcomePreservesActualProviderCharge(string outcome)
     {
@@ -283,14 +276,14 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(.03m, aggregate.SettledCostUsd); Assert.Equal(7, aggregate.DailyTokens);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task SettlementRequiresExecutionStart()
     {
         var op = Reservation(); await Authorize(op, Unlimited, default);
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.SettleAsync(_user, Settlement(op), default));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ExpiryReleasesOnlyUnstartedReservationsAndCannotReauthorize()
     {
         var op = Reservation(); await Authorize(op, Unlimited, default);
@@ -304,7 +297,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.True(retry.Event.AlreadyAuthorized); Assert.Equal("expired", retry.Event.Status);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ExpiredExecutionKeepsExposureAndCanSettleAfterCrash()
     {
         var op = await AuthorizeAndStart(); _clock.Now = _clock.Now.AddHours(1);
@@ -313,21 +306,21 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(.05m, aggregate.ReservedCostUsd); Assert.Equal(10, aggregate.ReservedUnits);
         Assert.Equal("recovery-required", (await _ledger.GetEventsAsync(_user, 1, default))[0].Status);
         // A new repository instance models process restart; no in-memory state is necessary.
-        _ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, _policy);
+        _ledger = new MongoSubscriptionUsageRepository(_store.Store, Scope, _clock, _policy);
         await _ledger.SettleAsync(_user, Settlement(op), default);
         Assert.Equal(.03m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task SettlementAndExpiryRaceNeverLoseOrDoubleReleaseReservation()
     {
         var op = await AuthorizeAndStart(); _clock.Now = _clock.Now.AddHours(1);
-        await Task.WhenAll(_ledger.ExpireAsync(_clock.Now, 50, default), _ledger.SettleAsync(_user, Settlement(op), default));
+        await Task.WhenAll(Contended(() => _ledger.ExpireAsync(_clock.Now, 50, default)), Contended(() => _ledger.SettleAsync(_user, Settlement(op), default)));
         var aggregate = await _ledger.GetAggregateAsync(_user, default);
         Assert.Equal(0, aggregate.ReservedCostUsd); Assert.Equal(0, aggregate.ReservedUnits); Assert.Equal(.03m, aggregate.SettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task LateSettlementNeverResetsCurrentDailyOrMonthlyCounters()
     {
         _clock.Now = new DateTime(2026, 9, 30, 23, 59, 0, DateTimeKind.Utc);
@@ -341,7 +334,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(1, previous.MonthlyRequests); Assert.Equal(7, previous.DailyTokens);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task SettlementFingerprintRejectsChangedEvidenceEvenWhenPriceMatches()
     {
         var op = await AuthorizeAndStart(); var settlement = Settlement(op);
@@ -350,7 +343,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.SettleAsync(_user, settlement, default));
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData(10,3,7)] [InlineData(3,10,0)]
     public async Task NativeFeesNetOnceAndRetainImmutableEvidence(int fee,int rebate,int expected)
     {
@@ -360,7 +353,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
             NativeFeeValuations=new(){new(id,"SuiOASIS",request,"MIST",Math.Sign(cost).ToString(),cost,"test-only-price","v1",_clock.Now)}};
         var settlement=Settlement(op,expected,tokens:0);settlement.Provider="SuiOASIS";settlement.Units=2;
         settlement.ProviderReceipts=new(){Native("native-fee",fee),Native("native-rebate",-rebate)};
-        await Task.WhenAll(Enumerable.Range(0,8).Select(_=>_ledger.SettleAsync(_user,settlement,default)));
+        await Task.WhenAll(Enumerable.Range(0,8).Select(_=>Contended(()=>_ledger.SettleAsync(_user,settlement,default))));
         Assert.Equal((decimal)expected,(await _ledger.GetAggregateAsync(_user,default)).SettledCostUsd);
         var stored=(await _ledger.GetEventsAsync(_user,10,default)).Single();
         Assert.Contains("NativeFeeValuations",stored.ProviderReceiptsJson);
@@ -377,7 +370,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal((decimal)expected,(await _ledger.GetAggregateAsync(_user,default)).SettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ReceiptCannotBeChargedToTwoOperations()
     {
         var first = await AuthorizeAndStart(); var second = await AuthorizeAndStart();
@@ -387,7 +380,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(.03m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task CorrectionsAreIdempotentAppendOnlyAndProhibitOverRefunds()
     {
         var op = await AuthorizeAndStart(); await _ledger.SettleAsync(_user, Settlement(op), default);
@@ -403,30 +396,33 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.CorrectAsync("admin", correction, default));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentCorrectionsCannotOverRefundOperation()
     {
         var op = await AuthorizeAndStart(); await _ledger.SettleAsync(_user, Settlement(op), default);
         var results = await Task.WhenAll(Enumerable.Range(0, 10).Select(async _ => {
-            try { await _ledger.CorrectAsync("admin", new UsageCorrectionRequest { CorrectionId = Guid.NewGuid().ToString(),
-                OperationId = op.OperationId, CorrectionKind = "billing-adjustment", CostDeltaUsd = -.01m, Reason = "Verified refund", EvidenceReference = "refund:123" }, default); return true; }
+            try { await Contended(() => _ledger.CorrectAsync("admin", new UsageCorrectionRequest { CorrectionId = Guid.NewGuid().ToString(),
+                OperationId = op.OperationId, CorrectionKind = "billing-adjustment", CostDeltaUsd = -.01m, Reason = "Verified refund", EvidenceReference = "refund:123" }, default)); return true; }
             catch (SubscriptionUsageConflictException) { return false; }
         }));
         Assert.Equal(3, results.Count(x => x));
         Assert.Equal(0m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
     }
 
-    [Fact]
-    public async Task Decimal128PreservesFractionalCostExactly()
+    [OurWorldNativeFact]
+    public async Task DecimalCostSurvivesTheHolonDocumentExactly()
     {
         var op = await AuthorizeAndStart(); const decimal cost = 0.000000123456789012345678901m;
         await _ledger.SettleAsync(_user, Settlement(op, cost), default);
         Assert.Equal(cost, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
-        var raw = await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_usage_events").Find(new BsonDocument("OperationId", op.OperationId)).SingleAsync();
-        Assert.Equal(BsonType.Decimal128, raw["SettledCostUsd"].BsonType);
+        // The stored holons themselves (not only the aggregate view) hold the exact decimal.
+        Assert.Equal(cost, (await _store.Get(LedgerKinds.UsageEvents, op.OperationId)).SettledCostUsd);
+        var month = await _store.Get(LedgerKinds.UsageBuckets, _user + ":month:2026-09");
+        Assert.Equal(cost, month.SettledCostUsd);
+        Assert.Equal(cost, month.Days["2026-09-22"].SettledCostUsd);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task AuditCursorUsesTimestampAndIdWithoutDroppingTies()
     {
         var op = await AuthorizeAndStart(); await _ledger.SettleAsync(_user, Settlement(op), default);
@@ -435,7 +431,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(2, first.Concat(second).Select(x => x.Id).Distinct().Count());
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task EquivalentDecimalScalesAreIdempotent()
     {
         var op = await AuthorizeAndStart(); var settlement = Settlement(op, .10m);
@@ -444,7 +440,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.True((await _ledger.SettleAsync(_user, settlement, default)).AlreadySettled);
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("actual")][InlineData("negative")][InlineData("provider")][InlineData("source")]
     [InlineData("version")][InlineData("receipt")][InlineData("totals")][InlineData("outcome")]
     public async Task InvalidMeasuredSettlementNeverMutatesLedger(string invalid)
@@ -466,98 +462,89 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Equal(0, aggregate.SettledCostUsd); Assert.Equal(.05m, aggregate.ReservedCostUsd);
     }
 
-    [Fact]
-    public async Task MigrationBatchesPreserveLegacyExposureAndDoNotOpenGateEarly()
+    [OurWorldNativeFact]
+    public async Task MigrationBatchesDoNotOpenGateEarlyAndCarryOpeningExposure()
     {
-        var db = _client.GetDatabase(_databaseName);
-        await db.GetCollection<BsonDocument>("subscription_usage_migrations").DeleteManyAsync(FilterDefinition<BsonDocument>.Empty);
-        var legacy = Reservation();
-        await db.GetCollection<BsonDocument>("subscription_usage_events").InsertOneAsync(new BsonDocument {
-            { "_id", ObjectId.GenerateNewId() }, { "OperationId", legacy.OperationId }, { "UserId", _user }, { "ConsumingService", "WEB6" },
-            { "Endpoint", legacy.Endpoint }, { "MeterCategory", "chat" }, { "Status", "authorized" }, { "RequestedUnits", 10L },
-            { "ReservedCostUsd", new BsonDecimal128(.05m) }, { "AuthorizedAtUtc", _clock.Now }
-        });
-        await db.GetCollection<BsonDocument>("subscription_usage_aggregates").InsertOneAsync(new BsonDocument {
-            { "_id", _user + ":2026-09" }, { "UserId", _user }, { "Month", "2026-09" }, { "Day", "2026-09-22" }, { "MonthlyRequests", 5L }
-        });
-        var inventory = await _ledger.GetMigrationInventoryAsync(default);
+        var (store, ledger) = await GatedLedger("ledger_migration");
+        await using var _ = store;
+        await store.Insert(LedgerKinds.Subscriptions, ActiveSubscription(_user));
+        var inventory = await ledger.GetMigrationInventoryAsync(default);
         var batch = new UsageOpeningBalanceManifest {
             MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "admin", SourceDigest = inventory.SourceDigest,
             EvidenceSha256 = new string('a', 64), Signature = new string('b', 64), BatchCount = 2, BatchIndex = 0,
             Balances = new() { new() { UserId = _user, Day = "2026-09-22", Requests = 5, ReservedTokens = 10, ReservedCostUsd = .05m } }
         };
-        await _ledger.ImportOpeningBalanceAsync("admin", batch, default);
-        Assert.False((await _ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
-        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => Authorize(Reservation(), Unlimited, default));
-        Assert.Equal(batch.MigrationId, await _ledger.ImportOpeningBalanceAsync("admin", batch, default));
+        await ledger.ImportOpeningBalanceAsync("admin", batch, default);
+        Assert.False((await ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => ledger.AuthorizeAsync(Reservation(), 0, default));
+        Assert.Equal(batch.MigrationId, await ledger.ImportOpeningBalanceAsync("admin", batch, default));
         batch.BatchIndex = 1; batch.Balances = new() { new() { UserId = _user, Day = "2026-09-23", Requests = 2 } };
-        await _ledger.ImportOpeningBalanceAsync("admin", batch, default);
-        Assert.True((await _ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
-        Assert.Equal(inventory.SourceDigest, (await _ledger.GetMigrationInventoryAsync(default)).SourceDigest);
-        Assert.Equal(7, (await _ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
-        Assert.Equal(1, await db.GetCollection<BsonDocument>("subscription_usage_legacy_archive").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
-        await _ledger.SettleAsync(_user, Settlement(legacy), default);
-        Assert.Equal(.03m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
-        await Authorize(Reservation(), Unlimited, default);
+        await ledger.ImportOpeningBalanceAsync("admin", batch, default);
+        Assert.True((await ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
+        Assert.Equal(inventory.SourceDigest, (await ledger.GetMigrationInventoryAsync(default)).SourceDigest);
+        var aggregate = await ledger.GetAggregateAsync(_user, default);
+        Assert.Equal(7, aggregate.MonthlyRequests);
+        Assert.Equal(10, aggregate.ReservedUnits); Assert.Equal(.05m, aggregate.ReservedCostUsd);
+        await ledger.AuthorizeAsync(Reservation(), 0, default);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentOpeningBalanceBatchesFinalizeExactlyOnce()
     {
-        var db = _client.GetDatabase(_databaseName);
-        await db.GetCollection<BsonDocument>("subscription_usage_migrations").DeleteManyAsync(FilterDefinition<BsonDocument>.Empty);
-        var inventory = await _ledger.GetMigrationInventoryAsync(default); string id = Guid.NewGuid().ToString();
-        await Task.WhenAll(Enumerable.Range(0, 8).Select(index => _ledger.ImportOpeningBalanceAsync("admin", new UsageOpeningBalanceManifest {
+        var (store, ledger) = await GatedLedger("ledger_migration_concurrent");
+        await using var _ = store;
+        var inventory = await ledger.GetMigrationInventoryAsync(default); string id = Guid.NewGuid().ToString();
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Contended(() => ledger.ImportOpeningBalanceAsync("admin", new UsageOpeningBalanceManifest {
             MigrationId = id, ApprovedBy = "admin", SourceDigest = inventory.SourceDigest, EvidenceSha256 = new string('a', 64), Signature = new string('b', 64),
             BatchCount = 8, BatchIndex = index, Balances = new() { new() { UserId = _user, Day = $"2026-09-{index + 1:D2}", Requests = 1 } }
-        }, default)));
-        Assert.True((await _ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
-        Assert.Equal(8, (await _ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
-        Assert.Equal(8, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
+        }, default))));
+        Assert.True((await ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
+        Assert.Equal(8, (await ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
+        Assert.Equal(8, (await ledger.GetAuditAsync(_user, null, 100, default)).Count);
     }
 
-    [Fact]
-    public async Task OpeningBalanceSourceDriftAndIncompleteCoverageAreRejected()
+    [OurWorldNativeFact]
+    public async Task OpeningBalanceSourceDriftAndInvalidBatchPlansAreRejected()
     {
-        var db = _client.GetDatabase(_databaseName);
-        await db.GetCollection<BsonDocument>("subscription_usage_migrations").DeleteManyAsync(FilterDefinition<BsonDocument>.Empty);
-        var inventory = await _ledger.GetMigrationInventoryAsync(default);
-        var manifest = new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "admin", SourceDigest = inventory.SourceDigest,
+        var (store, ledger) = await GatedLedger("ledger_migration_drift");
+        await using var _ = store;
+        var inventory = await ledger.GetMigrationInventoryAsync(default);
+        var manifest = new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "admin", SourceDigest = new string('0', 64),
             EvidenceSha256 = new string('a', 64), Signature = new string('b', 64) };
-        await db.GetCollection<BsonDocument>("subscription_usage_aggregates").InsertOneAsync(new BsonDocument {
-            { "_id", _user + ":2026-09" }, { "UserId", _user }, { "Month", "2026-09" }
-        });
-        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.ImportOpeningBalanceAsync("admin", manifest, default));
-        manifest.SourceDigest = (await _ledger.GetMigrationInventoryAsync(default)).SourceDigest;
-        await Assert.ThrowsAsync<ArgumentException>(() => _ledger.ImportOpeningBalanceAsync("admin", manifest, default));
-        Assert.False((await _ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
+        // A digest that is not the reviewed source: the source changed (or was never reviewed).
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => ledger.ImportOpeningBalanceAsync("admin", manifest, default));
+        manifest.SourceDigest = inventory.SourceDigest; manifest.BatchCount = 0;
+        await Assert.ThrowsAsync<ArgumentException>(() => ledger.ImportOpeningBalanceAsync("admin", manifest, default));
+        Assert.False((await ledger.GetMigrationInventoryAsync(default)).AlreadyImported);
     }
-    [Fact]
+
+    [OurWorldNativeFact]
     public async Task ReviewedLegacySubscriptionsAndInvoicesImportWithoutRuntimeFallback()
     {
-        var db = _client.GetDatabase(_databaseName);
-        await db.GetCollection<BsonDocument>("subscription_usage_migrations").DeleteManyAsync(FilterDefinition<BsonDocument>.Empty);
-        var inventory = await _ledger.GetMigrationInventoryAsync(default);
+        var (store, ledger) = await GatedLedger("ledger_migration_billing");
+        await using var _ = store;
+        var inventory = await ledger.GetMigrationInventoryAsync(default);
         var manifest = new UsageOpeningBalanceManifest { MigrationId = Guid.NewGuid().ToString(), ApprovedBy = "admin", SourceDigest = inventory.SourceDigest,
             EvidenceSha256 = new string('a', 64), Signature = new string('b', 64), Subscriptions = new() { CanonicalSubscription() }, Orders = new() { Invoice() } };
-        await _ledger.ImportOpeningBalanceAsync("admin", manifest, default);
-        Assert.Equal(manifest.MigrationId, await _ledger.ImportOpeningBalanceAsync("admin", manifest, default));
-        Assert.Equal("bronze", (await _ledger.GetSubscriptionAsync(_user)).PlanId); Assert.Single(await _ledger.GetOrdersAsync(_user));
-        Assert.Null(await _ledger.GetSubscriptionAsync(Guid.NewGuid().ToString()));
-        Assert.Equal(2, await db.GetCollection<BsonDocument>("subscription_billing_audit").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
+        await ledger.ImportOpeningBalanceAsync("admin", manifest, default);
+        Assert.Equal(manifest.MigrationId, await ledger.ImportOpeningBalanceAsync("admin", manifest, default));
+        Assert.Equal("bronze", (await ledger.GetSubscriptionAsync(_user)).PlanId); Assert.Single(await ledger.GetOrdersAsync(_user));
+        Assert.Null(await ledger.GetSubscriptionAsync(Guid.NewGuid().ToString()));
+        Assert.Equal(2, await store.Count(LedgerKinds.BillingAudit));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task BillingCannotBypassIncompleteOpeningBalanceFence()
     {
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_usage_migrations").DeleteManyAsync(FilterDefinition<BsonDocument>.Empty);
-        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.SaveSubscriptionAsync(new SubscriptionRecord { UserId = _user, PlanId = "free", Status = "active" }));
-        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.AddOrderAsync(Invoice()));
-        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.ApplyStripeEventAsync("evt_one", new string('a', 64), _user, _clock.Now,
+        var (store, ledger) = await GatedLedger("ledger_migration_fence");
+        await using var _ = store;
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => ledger.SaveSubscriptionAsync(new SubscriptionRecord { UserId = _user, PlanId = "free", Status = "active" }));
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => ledger.AddOrderAsync(Invoice()));
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => ledger.ApplyStripeEventAsync("evt_one", new string('a', 64), _user, _clock.Now,
             _ => Task.FromResult(CanonicalSubscription()), null, default));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task StripeInvoiceOwnerMismatchRollsBackSubscriptionMutation()
     {
         var invoice = Invoice(); invoice.UserId = Guid.NewGuid().ToString();
@@ -577,14 +564,14 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         }
     }
 
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("cancelled")][InlineData("downgrade")]
     public async Task SubscriptionChangesBeforeReservationCommitAreRechecked(string change)
     {
         await _ledger.ApplyStripeEventAsync("evt_active", new string('a', 64), _user, _clock.Now,
             _ => Task.FromResult(CanonicalSubscription()), null, default);
         var policies = new BlockingPolicyProvider();
-        var concurrent = new MongoSubscriptionUsageRepository(_client, _databaseName, _clock, policies);
+        var concurrent = new MongoSubscriptionUsageRepository(_store.Store, Scope, _clock, policies);
         var op = Reservation(units: change == "downgrade" ? 60000 : 10);
         var reservation = concurrent.AuthorizeAsync(op, 0, default);
         await policies.Entered.Task;
@@ -599,7 +586,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Empty(await _ledger.GetEventsAsync(_user, 100, default));
         Assert.Equal(0, (await _ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
     }
-    [Theory]
+    [OurWorldNativeTheory]
     [InlineData("valid")][InlineData("other-receipt")][InlineData("half-binding")][InlineData("billing-bound")][InlineData("missing-kind")]
     public async Task ProviderCorrectionsRequireExplicitOwnedReceiptBinding(string mode)
     {
@@ -621,7 +608,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
             Assert.Equal(.03m, (await _ledger.GetEventsAsync(_user, 1, default)).Single().SettledCostUsd);
         }
     }
-    [Fact]
+    [OurWorldNativeFact]
     public async Task OldCancelledStripeEventCannotUndoSubsequentFreeActivation()
     {
         Task<SubscriptionRecord> Canceled(CancellationToken _) { var record = CanonicalSubscription(); record.Status = "canceled"; return Task.FromResult(record); }
@@ -631,31 +618,24 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         var current = await _ledger.GetSubscriptionAsync(_user);
         Assert.Equal("free", current.PlanId); Assert.Equal("active", current.Status);
     }
-    [Fact]
-    public async Task FreeActivationTransactionRetryPreservesRequestAndRetiredStripeIdentity()
+    [OurWorldNativeFact]
+    public async Task FreeActivationRetryPreservesRequestAndRetiredStripeIdentity()
     {
         await _ledger.ApplyStripeEventAsync("evt_canceled", new string('a', 64), _user, _clock.Now, _ => {
             var record = CanonicalSubscription(); record.Status = "canceled"; return Task.FromResult(record);
         }, null, default);
         // Model a stored legacy preference; new public activation requires explicit consent.
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").UpdateOneAsync(new BsonDocument("_id",_user),
-            new BsonDocument("$set",new BsonDocument("PayAsYouGoEnabled",true)));
+        await _store.Update(LedgerKinds.Subscriptions, _user, record => record.PayAsYouGoEnabled = true);
         var request = new SubscriptionRecord { UserId = _user, PlanId = "free", Status = "active" };
-        var admin = _client.GetDatabase("admin");
-        await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
-            { "configureFailPoint", "failCommand" }, { "mode", new BsonDocument("times", 1) },
-            { "data", new BsonDocument { { "failCommands", new BsonArray { "update" } }, { "errorCode", 112 },
-                { "errorLabels", new BsonArray { "TransientTransactionError" } }, { "appName", _databaseName } } }
-        });
-        try { await _ledger.SaveSubscriptionAsync(request); }
-        finally { await admin.RunCommandAsync<BsonDocument>(new BsonDocument { { "configureFailPoint", "failCommand" }, { "mode", "off" } }); }
+        // Concurrent activations race on the same record: the losers re-run their whole unit of work (a real retry),
+        // which must start again from the untouched request and from the stored retired Stripe identity.
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Contended(() => _ledger.SaveSubscriptionAsync(request))));
         Assert.Null(request.StripeSubscriptionId); Assert.Null(request.FreePlanActivatedAtUtc);
         await _ledger.SaveSubscriptionAsync(request);
         var saved = await _ledger.GetSubscriptionAsync(_user);
         Assert.Equal("free", saved.PlanId); Assert.Equal("sub_current", saved.StripeSubscriptionId);
         Assert.False(saved.PayAsYouGoEnabled);
-        Assert.Equal(1, await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_billing_audit")
-            .CountDocumentsAsync(new BsonDocument("Kind", "free-plan-activation")));
+        Assert.Equal(1, await _store.Count(LedgerKinds.BillingAudit, row => NextGenSoftware.OASIS.API.Core.Queries.CosmicQueryMetadata.Value<string>(row, LedgerKeys.Kind) == "free-plan-activation"));
     }
     private SubscriptionRecord CanonicalSubscription(string id = "sub_current", string plan = "bronze", int ageDays = 1) => new() {
         UserId = _user, StripeSubscriptionId = id, StripeCustomerId = "cus_" + _user, PlanId = plan, Status = "active",
@@ -665,7 +645,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         UserId = _user, StripeInvoiceId = id, PlanId = "bronze", Amount = amount, Currency = "USD", Status = "paid", CreatedAt = _clock.Now
     };
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task StripeEventAndInvoiceAreAtomicIdempotentAndAudited()
     {
         Assert.True(await _ledger.ApplyStripeEventAsync("evt_one", new string('a', 64), _user, _clock.Now,
@@ -674,23 +654,23 @@ public sealed class MongoLedgerTests : IAsyncLifetime
             _ => throw new InvalidOperationException("Duplicate must not refetch canonical state"), Invoice(), default));
         Assert.Single(await _ledger.GetOrdersAsync(_user));
         Assert.Equal("bronze", (await _ledger.GetSubscriptionAsync(_user)).PlanId);
-        Assert.Equal(2, await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_billing_audit").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
+        Assert.Equal(2, await _store.Count(LedgerKinds.BillingAudit));
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.ApplyStripeEventAsync("evt_one", new string('b', 64), _user, _clock.Now,
             _ => Task.FromResult(CanonicalSubscription()), Invoice(), default));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentInvoiceDeliveryCannotDuplicateOrLoseOrders()
     {
-        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => _ledger.AddOrderAsync(Invoice())));
-        await Task.WhenAll(Enumerable.Range(0, 10).Select(index => _ledger.AddOrderAsync(Invoice("in_" + index))));
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Contended(() => _ledger.AddOrderAsync(Invoice()))));
+        await Task.WhenAll(Enumerable.Range(0, 10).Select(index => Contended(() => _ledger.AddOrderAsync(Invoice("in_" + index)))));
         Assert.Equal(11, (await _ledger.GetOrdersAsync(_user)).Count);
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.AddOrderAsync(Invoice(amount: 8m)));
         var foreign = Invoice(); foreign.UserId = Guid.NewGuid().ToString();
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.AddOrderAsync(foreign));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task OldCheckoutCannotReplaceNewerStripeSubscription()
     {
         await _ledger.ApplyStripeEventAsync("evt_new", new string('a', 64), _user, _clock.Now,
@@ -701,7 +681,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.Single(await _ledger.GetOrdersAsync(_user));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ConcurrentStripeCallbacksRefetchCanonicalStateAfterWriteConflict()
     {
         await _ledger.ApplyStripeEventAsync("evt_initial", new string('a', 64), _user, _clock.Now,
@@ -719,68 +699,60 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.True(fetches >= 2); Assert.Equal("silver", (await _ledger.GetSubscriptionAsync(_user)).PlanId);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task StripeLookupFailureCannotCommitPartialSubscriptionOrInvoice()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => _ledger.ApplyStripeEventAsync("evt_unavailable", new string('a', 64), _user, _clock.Now,
             _ => throw new InvalidOperationException("Stripe unavailable"), Invoice(), default));
         Assert.Null(await _ledger.GetSubscriptionAsync(_user)); Assert.Empty(await _ledger.GetOrdersAsync(_user));
-        Assert.Equal(0, await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_billing_audit").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
+        Assert.Equal(0, await _store.Count(LedgerKinds.BillingAudit));
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task FreeActivationCannotOverrideActivePaidSubscription()
     {
         await _ledger.ApplyStripeEventAsync("evt_one", new string('a', 64), _user, _clock.Now,
             _ => Task.FromResult(CanonicalSubscription()), null, default);
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.SaveSubscriptionAsync(new SubscriptionRecord { UserId = _user, PlanId = "free", Status = "active" }));
         // Model a stored legacy preference; new public activation requires explicit consent.
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records").UpdateOneAsync(new BsonDocument("_id",_user),
-            new BsonDocument("$set",new BsonDocument("PayAsYouGoEnabled",true)));
+        await _store.Update(LedgerKinds.Subscriptions, _user, record => record.PayAsYouGoEnabled = true);
         await _ledger.ApplyStripeEventAsync("evt_two", new string('b', 64), _user, _clock.Now,
             _ => Task.FromResult(CanonicalSubscription(plan: "silver")), null, default);
         Assert.True((await _ledger.GetSubscriptionAsync(_user)).PayAsYouGoEnabled);
     }
-    [Fact]
-    public async Task TransactionFailureRollsBackEventBucketsAndAuditTogether()
+
+    [OurWorldNativeFact]
+    public async Task DomainFailureRollsBackEventBucketsAndAuditTogether()
     {
-        // failCommand is explicitly enabled only on the disposable test replica set.
-        var admin = _client.GetDatabase("admin");
-        await admin.RunCommandAsync<BsonDocument>(new BsonDocument {
-            { "configureFailPoint", "failCommand" }, { "mode", new BsonDocument("times", 1) },
-            { "data", new BsonDocument { { "failCommands", new BsonArray { "insert" } }, { "errorCode", 2 }, { "appName", _databaseName } } }
-        });
-        try
+        // A unit of work that already wrote an event, its month bucket and its audit row, then fails, commits none of them.
+        var op = Reservation();
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _store.Store.RunAsync<bool>(async (session, ct) =>
         {
-            var op = Reservation(); await Assert.ThrowsAnyAsync<MongoException>(() => Authorize(op, Unlimited, default));
-            Assert.Empty(await _ledger.GetEventsAsync(_user, 100, default));
-            Assert.Empty(await _ledger.GetAuditAsync(_user, null, 100, default));
-            Assert.Equal(0, (await _ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
-        }
-        finally { await admin.RunCommandAsync<BsonDocument>(new BsonDocument { { "configureFailPoint", "failCommand" }, { "mode", "off" } }); }
+            session.Insert(LedgerKinds.UsageEvents, op);
+            session.Insert(LedgerKinds.UsageBuckets, new SubscriptionUsageBucket { Id = _user + ":month:2026-09", UserId = _user, PeriodType = "month", Period = "2026-09", Requests = 1 });
+            session.Insert(LedgerKinds.UsageAudit, new SubscriptionUsageAuditEntry { Id = op.OperationId + ":authorized", OperationId = op.OperationId, UserId = _user, Kind = "authorized", Month = "2026-09", RequestsDelta = 1 });
+            await Task.Yield();
+            throw new SubscriptionUsageConflictException("fails after the writes");
+        }, default));
+        Assert.Equal(0, await _store.Count(LedgerKinds.UsageEvents));
+        Assert.Equal(0, await _store.Count(LedgerKinds.UsageBuckets));
+        Assert.Equal(0, await _store.Count(LedgerKinds.UsageAudit));
+        Assert.Empty(await _ledger.GetEventsAsync(_user, 100, default));
+        Assert.Empty(await _ledger.GetAuditAsync(_user, null, 100, default));
+        Assert.Equal(0, (await _ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
+        // The same operation then authorizes normally: nothing of the failed unit lingers.
+        await Authorize(op, Unlimited, default);
+        Assert.Equal(1, (await _ledger.GetAggregateAsync(_user, default)).MonthlyRequests);
     }
 }
 
-public sealed class EmptyLedgerInitializationTests : IAsyncLifetime
+public sealed class EmptyLedgerInitializationTests
 {
-    private readonly string _databaseName = "ledger_empty_init_" + Guid.NewGuid().ToString("N");
-    private MongoClient _client;
-
-    public Task InitializeAsync()
-    {
-        string uri = Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        if (string.IsNullOrWhiteSpace(uri))
-            throw new InvalidOperationException("SUBSCRIPTION_TEST_MONGODB_URI must point to a disposable replica set.");
-        _client = new MongoClient(uri);
-        return Task.CompletedTask;
-    }
-
-    public Task DisposeAsync() => _client == null ? Task.CompletedTask : _client.DropDatabaseAsync(_databaseName);
-
-    [Fact]
+    [OurWorldNativeFact]
     public async Task ExplicitEmptyInstallationCreatesFenceAndPermitsFirstSubscription()
     {
-        var ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, TimeProvider.System,
+        await using var store = await TestLedger.Create("ledger_empty_init");
+        var ledger = new MongoSubscriptionUsageRepository(store.Store, "empty-init", TimeProvider.System,
             initializeEmptyLedger: true);
         string user = Guid.NewGuid().ToString("D");
 
@@ -789,17 +761,17 @@ public sealed class EmptyLedgerInitializationTests : IAsyncLifetime
             UserId = user, PlanId = "free", Status = "free", CreatedAt = DateTime.UtcNow
         });
 
-        var marker = await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_usage_migrations")
-            .Find(new BsonDocument("_id", "v1-opening-balance")).SingleAsync();
-        Assert.Equal(SubscriptionMongoConfiguration.EmptyInstallation, marker["InitializationMode"].AsString);
+        var marker = await store.Get(LedgerKinds.UsageMigrations, UsageMigrationRecord.MarkerId);
+        Assert.NotNull(marker);
+        Assert.Equal(SubscriptionMongoConfiguration.EmptyInstallation, marker.InitializationMode);
     }
 
-    [Fact]
+    [OurWorldNativeFact]
     public async Task EmptyInstallationRefusesAnyExistingLedgerOrBillingData()
     {
-        await _client.GetDatabase(_databaseName).GetCollection<BsonDocument>("subscription_records")
-            .InsertOneAsync(new BsonDocument { { "_id", Guid.NewGuid().ToString("D") }, { "PlanId", "free" } });
-        var ledger = new MongoSubscriptionUsageRepository(_client, _databaseName, TimeProvider.System,
+        await using var store = await TestLedger.Create("ledger_empty_refuse");
+        await store.Insert(LedgerKinds.Subscriptions, new SubscriptionRecord { UserId = Guid.NewGuid().ToString("D"), PlanId = "free" });
+        var ledger = new MongoSubscriptionUsageRepository(store.Store, "empty-refuse", TimeProvider.System,
             initializeEmptyLedger: true);
 
         var error = await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() =>

@@ -1,10 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/AccessLog/AccessLogService.cs" Link="Production/AccessLogService.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/AccessLog/AccessLogOverrides.cs" Link="Production/AccessLogOverrides.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.AppPolicyOverrides.cs" Link="Production/MongoSubscriptionUsageRepository.AppPolicyOverrides.cs" />
-    <ProjectReference Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.DNA/NextGenSoftware.OASIS.API.DNA.csproj" />
+    <!-- The real WEB4 ledger and the real MongoDB provider: the protocol tests run the production code, not linked copies of it. -->
+    <ProjectReference Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" />
+    <ProjectReference Include="../../../Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- One definition of the disposable replica-set ledger helpers, shared with the WebAPI unit tests. -->
+    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/OurWorldNativeFixture.cs" Link="Shared/OurWorldNativeFixture.cs" />
+    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/Subscription/TestLedger.cs" Link="Shared/TestLedger.cs" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -16,54 +20,6 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.1" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/BootstrapAuthority.cs" Link="Production/BootstrapAuthority.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Enums/AvatarType.cs" Link="Production/AvatarType.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionLedgerMetrics.cs" Link="Production/SubscriptionLedgerMetrics.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Migration.cs" Link="Production/MongoSubscriptionUsageRepository.Migration.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/UsageOpeningBalanceManifest.cs" Link="Production/UsageOpeningBalanceManifest.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Middleware/OasisJwtValidation.cs" Link="Production/OasisJwtValidation.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/PaidOverageStatements.cs" Link="Production/PaidOverageStatements.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Overages.cs" Link="Production/MongoSubscriptionUsageRepository.Overages.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/PaidOveragePricing.cs" Link="Production/PaidOveragePricing.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionModels.cs" Link="Production/SubscriptionModels.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionAdminModels.cs" Link="Production/SubscriptionAdminModels.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Admin.cs" Link="Production/MongoSubscriptionUsageRepository.Admin.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/ISubscriptionBillingRepository.cs" Link="Production/ISubscriptionBillingRepository.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Billing.cs" Link="Production/MongoSubscriptionUsageRepository.Billing.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Indexes.cs" Link="Production/MongoSubscriptionUsageRepository.Indexes.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionUsagePolicyProvider.cs" Link="Production/SubscriptionUsagePolicyProvider.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionUsageModels.cs" Link="Production/SubscriptionUsageModels.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SandboxSubscriptionRules.cs" Link="Production/SandboxSubscriptionRules.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/ISubscriptionUsageRepository.cs" Link="Production/ISubscriptionUsageRepository.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.cs" Link="Production/MongoSubscriptionUsageRepository.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/AppAccounts.cs" Link="Production/AppAccounts.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/AppRequestCharges.cs" Link="Production/AppRequestCharges.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/PersonalChargeConsent.cs" Link="Production/PersonalChargeConsent.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/AppBillingConsent.cs" Link="Production/AppBillingConsent.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/AppStatementPreparation.cs" Link="Production/AppStatementPreparation.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/PersonalStatementPreparation.cs" Link="Production/PersonalStatementPreparation.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/PersonalChargeCorrections.cs" Link="Production/PersonalChargeCorrections.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.AppAccounts.cs" Link="Production/MongoSubscriptionUsageRepository.AppAccounts.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Pool.cs" Link="Production/MongoSubscriptionUsageRepository.Pool.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/AppOverageEstimate.cs" Link="Production/AppOverageEstimate.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/AppOveragePrices.cs" Link="Production/AppOveragePrices.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/MongoSubscriptionUsageRepository.Grants.cs" Link="Production/MongoSubscriptionUsageRepository.Grants.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/DelegatedUsageGrants.cs" Link="Production/DelegatedUsageGrants.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionMongoConfiguration.cs" Link="Production/SubscriptionMongoConfiguration.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionServiceIdentity.cs" Link="Production/SubscriptionServiceIdentity.cs" />
-    <Compile Include="../../NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/UsageLedgerValidation.cs" Link="Production/UsageLedgerValidation.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/Web4SubscriptionAuthorizationClient.cs" Link="Production/Web4SubscriptionAuthorizationClient.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/UsageExecutionContracts.cs" Link="Production/UsageExecutionContracts.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/VerifiedMongoIndexes.cs" Link="Production/VerifiedMongoIndexes.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/NativeResourceUsageObservation.cs" Link="Production/NativeResourceUsageObservation.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/UsageResourceObservationBatch.cs" Link="Production/UsageResourceObservationBatch.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/NativeOperationFeeAccounting.cs" Link="Production/NativeOperationFeeAccounting.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/NativeFeePriceQuote.cs" Link="Production/NativeFeePriceQuote.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/NativeFeeMaximum.cs" Link="Production/NativeFeeMaximum.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Managers/Bridge/Services/IAssetUsdQuoteSource.cs" Link="Production/IAssetUsdQuoteSource.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/UsageReceiptAccounting.cs" Link="Production/UsageReceiptAccounting.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/NativeFeeAuditSnapshot.cs" Link="Production/NativeFeeAuditSnapshot.cs" />
-    <Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Subscriptions/UsageSettlementProtocol.cs" Link="Production/UsageSettlementProtocol.cs" />
+    <Using Include="Xunit" />
   </ItemGroup>
-  <ItemGroup><Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Hosting/IdleSleep.cs" Link="Production/IdleSleep.cs" /><Compile Include="../../../OASIS Architecture/NextGenSoftware.OASIS.API.Core/Services/Hosting/IdleAwareMongo.cs" Link="Production/IdleAwareMongo.cs" /></ItemGroup>
 </Project>
