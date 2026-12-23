@@ -11,7 +11,6 @@ on:
       - 'Scripts/Web7SignalPurge/**'
       - '.github/workflows/web7-integration.yml'
   push:
-    branches: [ Development, master ]
     paths: *paths
   workflow_dispatch:
 
