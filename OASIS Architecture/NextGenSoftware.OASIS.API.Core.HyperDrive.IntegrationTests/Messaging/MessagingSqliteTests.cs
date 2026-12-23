@@ -70,6 +70,8 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
 
     public Task DisposeAsync()
     {
+        // The managers registered it in the process-wide list; a later test registers its own SQLite provider.
+        ProviderManager.Instance.UnRegisterProvider(_provider);
         _provider.Dispose();
         _directory.Delete(true);
         return Task.CompletedTask;

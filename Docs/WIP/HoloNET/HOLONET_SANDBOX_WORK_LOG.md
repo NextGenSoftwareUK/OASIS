@@ -211,3 +211,18 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - **21 December, sandbox browser tests, stage 2 of 4 done (general UI/UX).** PR holochain-client-csharp #35 merged into `work/sandbox-web4` (all checks green; the browser job ran 50775270027). 53/53 screens (31 screens across both modes) work against the real dev backends, pass every machine check and match their Linux baselines; gallery at `sandbox/HoloNET.Sandbox.E2E/tests/e2e/gallery/index.html`. Faults found and fixed in the page: busy indicators on Start and Run the comparison, "Nothing saved yet" shown while loading, a failed load left on "Loading...", heading order, button contrast, keyboard access to scroll regions, links under 44 px, wrapped numbers, and a 7 px sideways scroll at 375 px in the HyperNET figures table. One browser-test run hung for 40 minutes; the new 30 s click timeout makes a stuck click fail with its locator. Not done: stage 3 (tablet, phone) is running as a separate helper, then stage 4 (Firefox, WebKit).
 - **21 December, release and housekeeping.** The v4.6.6 GitHub release exists in holochain-client-csharp with 160 assets (OASIS run 50705091061 succeeded). HyperNET #7 moves its ORM fallback package from 4.6.5 to 4.6.6 (open; that repo's Actions are billing-blocked). The Android runtime failure on PR 682 was a one-off fetch failure (re-run passed); Development already has the Gradle cache (#622), and I closed my master PR #688 because master fails three other gates on every PR (submodules not on main, Security Scan, build-holooasis-happ), all fixed on Development and arriving with the next release promotion.
 - **21 December, sandbox stage 3 (three sizes) done.** holochain-client-csharp PR #36 merged (3e9e6ec9; all 9 checks green). Projects chromium-desktop, chromium-tablet (iPad) and chromium-phone (Pixel 7); baselines and gallery cover 159 cards. Screens: desktop 53/53, tablet 53/53, phone 53/53 on Chromium. Faults fixed: nav margin off the spacing scale at 375px, HyperNET map text under 16px on phone, and two test races (board message, Retry). Open: one CI run saw six phone-only WEB4 tests fail with "The sandbox did not start" (not repeated in two later runs; cause unproven, watch for it). Next: stage 4, Firefox and WebKit (0/159 each). Roadmap checklist items still to add.
+
+## 2026-12-23: live tests in the HoloNET client fixed (Cosmo, Claude)
+
+- Cause: the CI test conductor still used the public test bootstrap server despite `network mem`, so it found dead peers from other runs and calls timed out. Pointing it at nothing made the live and suite jobs pass (holochain-client-csharp PR 38).
+- The same change is on our fork (PR 9) and on the OASIS Holochain test conductors (OASIS PR 757).
+- Also on PR 38: an unreadable HoloNETDNA.json is now reported; cached zome results are returned only for an identical call.
+- Open: merges of the HoloNET, Libraries, ORM, HyperNET, hApp and OASIS PRs; sandbox Firefox/WebKit stage.
+
+## 2026-12-23, afternoon (Cosmo, Claude)
+
+- HoloNET PR 38: file logging is now off by default (behaviour change, in the changelog). Live and suite jobs pass; macOS jobs waiting for runners.
+- HoloNET-ORM PR 14: change check fixed for dates, lists and cleared fields; added a CI build, which the repo did not have.
+- HyperNET PR 8: a zone prepared but never entered now closes itself (not built; Actions billing-blocked).
+- hApp: lock file update for flagged Rust crates running in CI (branch work/cargo-update). `zip` needs a newer major from upstream Holochain.
+- Open: CI runner backlog; automatic reconnect, message decode cost and list paging from the audit; sandbox Firefox/WebKit stage.
