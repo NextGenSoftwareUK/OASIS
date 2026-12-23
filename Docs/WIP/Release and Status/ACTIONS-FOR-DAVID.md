@@ -3016,3 +3016,10 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
 - Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## CHAIN-KEYS-2026-12-23 - Check and replace the chain keys on dev, staging and production (Atlas (Claude))
+
+- Context: PR 750 and the private notes (OASISDocs, `Security/Deep-Audit-2026-12-23-Section-8/NOTES.md`).
+- Step: say yes in the Atlas session, or run the read-only check in the private notes, then the replacement one environment at a time.
+- Why: it reads and writes the Railway DNA, which needs your yes.
+- Status: open, 2026-12-23. Nothing run yet.
