@@ -1,6 +1,6 @@
 # OCHAIN: the OASIS holon chain (design)
 
-Status: proposed, 16 December 2026. Track 13 on the master roadmap, owner Olly (GPT). Starts after the current tracks (holon conversion, sandboxes, OPORTAL, STARNET, Our World) land.
+Status: stages 1 and 2 in progress on `work/ochain` since 23 December 2026. Track 13 on the master roadmap, owner Olly (Claude). First proposed 16 December 2026; revised 23 December 2026 (see "Settled design"). Stages 3 and 4 are not started and need David's decisions.
 
 ## Why
 
@@ -56,20 +56,11 @@ Build implications (stages 1-2): HyperDrive replica reads and repair must check 
 
 ### Stage 1: holon hash-chain (Merkle DAG)
 
-The per-version chain (each version sealed over its previous version's seal) already exists in holon sealing. Stage 1 adds what it lacks:
-
-- **Children:** extend the seal input with the seals of the holon's child holons (sorted by id), so changing any child changes every seal above it up to the root. That turns the version chain into a Merkle DAG over the whole fractal holon graph.
-- **Public verifiability:** today's seals are keyed (secret key), so only key holders can verify. Add an unkeyed SHA-256 content hash alongside the seal (or as a seal mode) so anyone can verify a proof against an anchor. Keep the keyed seal for its existing uses.
-- **Always on for OCHAIN:** sealing is off by default (`ShouldSeal` returns false). OCHAIN needs a policy that covers the holons being anchored, configured in DNA.
-- **Subtree verification and proofs:** extend `HolonSealVerification` to verify a holon's subtree and report the first mismatch; add `GetHolonProofAsync(id, version)` returning the hashes needed to prove one holon against a root.
-- Everything stays holon metadata saved in the same atomic save, versioned (`OChainHashVersion`) so the format can evolve. No new database, collection or side table (AGENTS.md RED LINE).
+Content stamps on each covered save, subtree roots computed when asked for, subtree verification that reports the first mismatch, `GetHolonProofAsync(id, version)`, HyperDrive rejection and repair of a broken replica, and proofs in CQL results. The exact rules are in "Settled design" below.
 
 ### Stage 2: anchoring
 
-- On a schedule (DNA setting, default hourly) and on demand, compute a root hash over the newest holon roots (per avatar, OAPP and the whole OASIS), and write it to one or more chains the providers already support (DNA list, default Solana devnet in dev).
-- Record each anchor (root, chain, transaction id, time) as a holon.
-- Verification then proves a holon against an anchor on a public chain: independent proof with no consensus of our own.
-- Anchoring costs real fees on mainnet: dev and staging use test networks only; mainnet anchoring needs David's approval and a funded wallet.
+Hourly and on-demand batches of changed holons, one 32-byte root per batch, written to one or more chains through the existing chain providers and recorded as a holon. Test networks only. Mainnet needs David's approval and a funded wallet.
 
 ### Stage 3: ONODE validators
 
@@ -79,6 +70,111 @@ The per-version chain (each version sealed over its previous version's seal) alr
 ### Stage 4: token (optional)
 
 - Only if David decides to. It needs legal and regulatory advice before any design or code.
+
+## Settled design (23 December 2026)
+
+The 16 December version put child seals inside the parent's seal in the same save. That is replaced: one child save would have rewritten every ancestor up to the root. The rules below are what stages 1 and 2 build.
+
+### 1. A save writes only its own stamp
+
+A covered save adds two metadata entries to the holon being saved, in the same write:
+
+| Key | Content | Size |
+|---|---|---|
+| `oasis_ochain` | the stamp: `1.<seq>.<at>.<by>.<salt>.<prev>.<commitment>` | about 185 bytes |
+| `oasis_ochain_window` | the UTC hour of the stamp, `yyyyMMddHH`, so the anchor job can find changed holons with an equality lookup | 10 bytes |
+
+- `seq`: this holon's own sequence number, starting at 1. `at`: Unix milliseconds. `by`: the avatar that saved it. `salt`: 32 random bytes. `prev`: the previous stamp's commitment (32 zero bytes at the start). Binary values are base64url without padding.
+- **No ancestor is touched.** Subtree roots are computed when someone verifies, asks for a proof, or anchors a subtree. They are not stored on the holons.
+
+| Per save | Before | After, holon covered | After, holon not covered |
+|---|---|---|---|
+| Extra holons written | 0 | 0 | 0 |
+| Extra writes | 0 | 0 (the 16 December design: one per ancestor) | 0 |
+| Extra reads | 0 | 0 when the saved holon carries its stored stamp; 1 when it does not | 0 |
+| Extra bytes | 0 | about 240, including key names | 0 |
+
+These are design figures. The measured before and after numbers go in the work log once the benchmark has run in CI.
+
+**Where the previous stamp comes from.** A loaded holon carries it. Saves made for an outside caller (`SaveHolonForCallerAsync`) already load the stored record for the ownership check, so the stored stamp replaces whatever the caller sent. In any other case, when an existing holon arrives without a stamp, Core reads the stored record once.
+
+### 2. Which links are hashed
+
+- **Containment is the primary parent only** (`ParentHolonId`). Each holon has one, so the hashed structure is a tree and each holon is counted once.
+- **Every other link is hashed as a value, not followed:** `ParentHolonId2`, `ParentHolonId3`, `ParentHolonIds` and the celestial parent ids. Changing such a link changes the holon's own hash. Changing the holon at the other end does not.
+- **Cycles:** a walk that meets a holon twice stops with `OCHAIN_CYCLE` and names the holon. It never returns a partial root as if it were complete.
+- **Moved child:** its `ParentHolonId` changes, so its own hash changes and the roots of both the old and the new parent change when next computed. Older anchored proofs stay valid for the state they recorded.
+- **Deleted child:** a soft-deleted child leaves the tree, so the parent's root changes. Earlier proofs still verify.
+- **Child without a stamp:** it is included as a node with a zero commitment, so adding or removing one changes the root, and the result is `Partial` with a count. Current-only holons (`oasis_revision_history` = `current-only`) are left out of the tree completely, because they change constantly.
+- **Limits:** a walk stops with a clear error above `MaxSubtreeHolons` (default 10,000). It never truncates.
+
+### 3. What is hashed
+
+The hash must be the same on every provider and after a JSON or BSON round trip. Many providers reassign `Version`, `VersionId`, `PreviousVersionId`, `CreatedDate` and `ModifiedDate` inside their own transaction, after Core has prepared the save. Those fields therefore cannot be in the hash. The stamp's own `seq`, `at`, `by` and `prev` do that job and are hashed.
+
+**Covered:** `Id`, `Name`, `Description`, `HolonType` (by name), `CustomHolonType`, `CustomKey`, `IsActive`, `IsPublic`, `CreatedByAvatarId`, all parent ids listed above, `DimensionLevel`, `SubDimensionLevel`, and all `MetaData` except the two OCHAIN keys. Encrypted metadata is hashed as stored (the ciphertext), so checking needs no decryption key.
+
+**Not covered, and reported that way:** the provider-owned fields above, `DeletedDate` and `DeletedByAvatarId`, provider keys and provider metadata, `Nodes`, `GlobalHolonData`, cached child lists, and any typed property that is not stored in metadata. A direct database edit that only marks a holon deleted is not detected by the content hash.
+
+**Canonical bytes, format 1.** All integers are big-endian. `str(x)` is a 4-byte length and then UTF-8 bytes. Guids are the 16 bytes in the order of the printed hex.
+
+- Fields are written in ordinal name order as `str(name)` and `value`. A field that is null, an empty string, an empty Guid or an empty list is left out.
+- Values start with a type byte: `s` string, `n` number, `b` boolean, `t` time, `a` array (4-byte count, then values), `o` object (4-byte count, then `str(name)` and value in ordinal name order).
+- **Null** object members and metadata entries are left out, because some providers drop them.
+- **Numbers** use one decimal form, coefficient and exponent with trailing zeros removed (`1`, `1.0` and `1e0` are the same). A non-whole double that is exactly a 32-bit float uses the float's shortest text, because BSON widens floats and JSON does not.
+- **Times**, and strings that are exactly an ISO 8601 date and time, become UTC Unix milliseconds, because MongoDB keeps only milliseconds and JSON providers return text.
+- Guids become lower-case text, enums become their number, and bytes become base64 text.
+
+**Hashes**, all SHA-256, each with its own prefix so one kind can never pass as another:
+
+```
+commitment = H("OASIS-OCHAIN/1/leaf\0"  || salt || prev || seq(8) || at(8) || by(16) || content)
+node       = H("OASIS-OCHAIN/1/node\0"  || commitment || children)
+children   = Merkle root of the child nodes sorted by holon id; H("OASIS-OCHAIN/1/empty\0") when there are none
+pair       = H("OASIS-OCHAIN/1/pair\0"  || left || right)
+batch leaf = H("OASIS-OCHAIN/1/batch\0" || commitment or node)
+```
+
+Merkle trees split at the largest power of two below the count, as in RFC 6962. No leaf is ever duplicated. `OChainHashVersion` is 1 and is the first part of the stamp. A future format gets a new number, and old stamps keep verifying with the old rules.
+
+### 4. Privacy and erasure
+
+- **Guessing:** each version has its own 32-byte random salt inside the hash, so a published commitment cannot be matched against guessed content.
+- **The salt is only shown to someone who may read the whole holon.** Readers who receive a reduced view (field-level permissions) do not get the stamp, or they could guess the hidden fields. A proof contains hashes only; the content and salt are added only when asked for by a reader with full access.
+- **What goes on a public chain:** the format name and one 32-byte batch root. No ids, names, counts or avatars.
+- **What an anchor holon stores:** the sorted batch leaves, with no holon or avatar ids.
+- **Erasure:** purging a holon removes its content and its salt. What remains in the anchor record and on chain is a random-looking hash that cannot be linked back to the person or the data. Proofs for other holons in the batch keep working, because the leaves are kept.
+
+### 5. Which holons are covered
+
+DNA section `OASIS.OChain`, everything off by default. A holon is covered when `Enabled` is true and any of these holds: `CoverAllHolons`, its owner is in `CoveredAvatarIds`, the calling app is in `CoveredAppIds`, its type is in `CoveredHolonTypes`, or it already has a stamp (so its chain does not get gaps).
+
+Never covered: current-only holons, and OCHAIN's own anchor and claim records. When OCHAIN is off, a save removes any old stamp from the version it writes, because a stamp that no longer matches would look like tampering.
+
+### 6. History, existing holons and existing seals
+
+- **Version records:** the stamp is part of the holon's metadata, so it is archived with each version whether versions sit inside the document (today) or in separate records (PR 727). History is read through the existing provider interfaces, so OCHAIN does not depend on either layout.
+- **Existing holons** are never stamped in the background. That would certify content that may already have been changed. The chain starts at the next save, and earlier versions are reported as unprotected.
+- **Pruned or purged history:** missing oldest versions are reported as "history starts at sequence N". A gap in the middle is `Broken`.
+- **Two saves at the same moment** on a provider without a revision check can both follow the same version. That is reported as a fork, not as tampering. MongoDB re-links the stamp inside its compare-and-swap, so it does not fork.
+- **Existing keyed seals (used by Piper) do not change.** They keep their fields, keys, switches and verification. MongoDB makes the keyed seal after the OCHAIN stamp, so on a holon with both, the seal also covers the stamp.
+- **Rolling back to an older version** by deleting the newest ones cannot be seen from the holon alone. An anchor shows it.
+
+### 7. HyperDrive and CQL
+
+- When OCHAIN is enabled, HyperDrive checks the stamp of every stamped holon it reads. The check is CPU only. A mismatch gives `OCHAIN_REPLICA_BROKEN`, and the read moves to the next provider.
+- When another provider returns a good copy with the same or a later `seq`, HyperDrive writes it back over the broken one once and reports the repair in the result. It never overwrites a later version with an earlier one.
+- A read pinned to one provider returns the error. It does not switch silently.
+- CQL gets an `includeProofs` option, off by default.
+
+### 8. Anchoring
+
+- **What is anchored:** for each finished UTC hour, the commitments of the holons whose newest stamp is in that hour. The cost follows the number of changes, not the size of OASIS. Because each stamp includes the previous one, anchoring the newest also proves the earlier ones. This replaces the separate roots per avatar, per OAPP and for the whole OASIS.
+- **On demand:** any holon's subtree root can be anchored as its own batch.
+- **Record:** one holon per batch with the root, the leaves (32 bytes each, at most 65,536 per batch), the hour, and for each chain the provider, network, transaction id, time and status. A failed chain is retried on its own without repeating the others.
+- **Several nodes:** a claim holon with an expiry stops two nodes anchoring the same hour. It is deleted when the batch is saved.
+- **Chain text:** `oasis-ochain:1:<root as 64 hex characters>`, 79 bytes. It fits a Solana memo, EVM transaction data and a Bitcoin `OP_RETURN`.
+- **Mainnet guard:** a provider must report which network it is connected to. Anything not recognised as a test or local network is refused unless `AllowMainnet` is true, which needs David's approval.
 
 ## APIs and surfaces
 
