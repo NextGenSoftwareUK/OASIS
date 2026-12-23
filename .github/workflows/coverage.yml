@@ -4,12 +4,10 @@ name: Code coverage
 # artifact and in the job summary, and a gate that fails when any project's coverage falls below
 # Scripts/CI/coverage-baseline.json. Raise the baseline by dispatching with update_baseline and committing the result.
 on:
-  push:
-    branches: [ Development, master ]
-    paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
-  pull_request:
-    branches: [ Development, master ]
-    paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
+  # A full run takes over an hour and does not block merges, so it runs once a day on Development (and on request),
+  # not on every push and pull request. GitHub reads schedules from the default branch: this file must also be there.
+  schedule:
+    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
       update_baseline:
@@ -18,8 +16,8 @@ on:
         default: false
 
 concurrency:
-  group: coverage-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: coverage-${{ github.event_name == 'schedule' && 'Development' || github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -32,6 +30,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: OASIS
+          # A scheduled run starts on the default branch; measure Development.
+          ref: ${{ github.event_name == 'schedule' && 'Development' || github.ref }}
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           persist-credentials: false
