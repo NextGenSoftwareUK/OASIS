@@ -28,16 +28,13 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
     /// TelegramOASIS Provider - Integrates Telegram messaging platform with OASIS.
     /// Stores Telegram user mappings, group data, and achievement tracking.
     /// </summary>
-    public class TelegramOASISProvider : OASISStorageProviderBase, IOASISStorageProvider
+    public partial class TelegramOASISProvider : OASISStorageProviderBase, IOASISStorageProvider
     {
         private readonly string _botToken;
         private readonly string _webhookUrl;
         private readonly string _mongoConnectionString;
         private TelegramBotClient _botClient;
         private IMongoDatabase _database;
-        private IMongoCollection<TelegramAvatar> _telegramAvatars;
-        private IMongoCollection<TelegramGroup> _telegramGroups;
-        private IMongoCollection<Achievement> _achievements;
         private IMongoCollection<BsonDocument> _oasisAvatars;
         private IMongoCollection<BsonDocument> _oasisHolons;
 
@@ -80,9 +77,6 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
 
                     var mongoClient = new MongoClient(_mongoConnectionString);
                     _database = mongoClient.GetDatabase("TelegramOASIS");
-                    _telegramAvatars = _database.GetCollection<TelegramAvatar>("telegram_avatars");
-                    _telegramGroups = _database.GetCollection<TelegramGroup>("telegram_groups");
-                    _achievements = _database.GetCollection<Achievement>("achievements");
 
                     CreateIndexes();
 
@@ -108,9 +102,6 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
         {
             _botClient = null;
             _database = null;
-            _telegramAvatars = null;
-            _telegramGroups = null;
-            _achievements = null;
             IsProviderActivated = false;
             return new OASISResult<bool>(value: true);
         }
@@ -122,18 +113,6 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
 
         private void CreateIndexes()
         {
-            var telegramIdIndex = Builders<TelegramAvatar>.IndexKeys.Ascending(x => x.TelegramId);
-            _telegramAvatars.Indexes.CreateOne(new CreateIndexModel<TelegramAvatar>(telegramIdIndex));
-
-            var avatarIdIndex = Builders<TelegramAvatar>.IndexKeys.Ascending(x => x.OasisAvatarId);
-            _telegramAvatars.Indexes.CreateOne(new CreateIndexModel<TelegramAvatar>(avatarIdIndex));
-
-            var achievementUserIndex = Builders<Achievement>.IndexKeys.Ascending(x => x.UserId);
-            _achievements.Indexes.CreateOne(new CreateIndexModel<Achievement>(achievementUserIndex));
-
-            var achievementGroupIndex = Builders<Achievement>.IndexKeys.Ascending(x => x.GroupId);
-            _achievements.Indexes.CreateOne(new CreateIndexModel<Achievement>(achievementGroupIndex));
-
             _oasisAvatars = _database.GetCollection<BsonDocument>("oasis_avatars");
             _oasisHolons = _database.GetCollection<BsonDocument>("oasis_holons");
         }
@@ -141,261 +120,6 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
         #endregion
 
         #region Telegram-Specific Methods
-
-        public async Task<OASISResult<TelegramAvatar>> LinkTelegramToAvatarAsync(long telegramId, string telegramUsername, string firstName, string lastName, Guid oasisAvatarId)
-        {
-            var result = new OASISResult<TelegramAvatar>();
-
-            try
-            {
-                var existingLink = await _telegramAvatars.Find(x => x.TelegramId == telegramId).FirstOrDefaultAsync();
-
-                if (existingLink != null)
-                {
-                    existingLink.LastInteractionAt = DateTime.UtcNow;
-                    await _telegramAvatars.ReplaceOneAsync(x => x.Id == existingLink.Id, existingLink);
-                    result.Result = existingLink;
-                    return result;
-                }
-
-                var telegramAvatar = new TelegramAvatar
-                {
-                    TelegramId = telegramId,
-                    TelegramUsername = telegramUsername,
-                    FirstName = firstName,
-                    LastName = lastName,
-                    OasisAvatarId = oasisAvatarId
-                };
-
-                await _telegramAvatars.InsertOneAsync(telegramAvatar);
-                result.Result = telegramAvatar;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error linking Telegram to Avatar: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<TelegramAvatar>> GetTelegramAvatarByTelegramIdAsync(long telegramId)
-        {
-            var result = new OASISResult<TelegramAvatar>();
-
-            try
-            {
-                var telegramAvatar = await _telegramAvatars.Find(x => x.TelegramId == telegramId).FirstOrDefaultAsync();
-
-                if (telegramAvatar == null)
-                    OASISErrorHandling.HandleError(ref result, $"Telegram user {telegramId} not found");
-                else
-                    result.Result = telegramAvatar;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting Telegram avatar: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<TelegramAvatar>> GetTelegramAvatarByOASISIdAsync(Guid oasisAvatarId)
-        {
-            var result = new OASISResult<TelegramAvatar>();
-
-            try
-            {
-                var telegramAvatar = await _telegramAvatars.Find(x => x.OasisAvatarId == oasisAvatarId).FirstOrDefaultAsync();
-
-                if (telegramAvatar == null)
-                    OASISErrorHandling.HandleError(ref result, $"OASIS Avatar {oasisAvatarId} not linked to Telegram");
-                else
-                    result.Result = telegramAvatar;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting Telegram avatar: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<TelegramGroup>> CreateGroupAsync(string name, string description, Guid createdBy, long telegramChatId)
-        {
-            var result = new OASISResult<TelegramGroup>();
-
-            try
-            {
-                var group = new TelegramGroup
-                {
-                    Name = name,
-                    Description = description,
-                    CreatedBy = createdBy,
-                    TelegramChatId = telegramChatId
-                };
-
-                await _telegramGroups.InsertOneAsync(group);
-                result.Result = group;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error creating group: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<TelegramGroup>> GetGroupAsync(string groupId)
-        {
-            var result = new OASISResult<TelegramGroup>();
-
-            try
-            {
-                var group = await _telegramGroups.Find(x => x.Id == groupId).FirstOrDefaultAsync();
-
-                if (group == null)
-                    OASISErrorHandling.HandleError(ref result, $"Group {groupId} not found");
-                else
-                    result.Result = group;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting group: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<bool>> AddMemberToGroupAsync(string groupId, long telegramUserId)
-        {
-            var result = new OASISResult<bool>();
-
-            try
-            {
-                var filter = Builders<TelegramGroup>.Filter.Eq(x => x.Id, groupId);
-                var update = Builders<TelegramGroup>.Update.AddToSet(x => x.MemberIds, telegramUserId);
-
-                await _telegramGroups.UpdateOneAsync(filter, update);
-
-                var userFilter = Builders<TelegramAvatar>.Filter.Eq(x => x.TelegramId, telegramUserId);
-                var userUpdate = Builders<TelegramAvatar>.Update.AddToSet(x => x.GroupIds, groupId);
-                await _telegramAvatars.UpdateOneAsync(userFilter, userUpdate);
-
-                result.Result = true;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error adding member to group: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<Achievement>> CreateAchievementAsync(Achievement achievement)
-        {
-            var result = new OASISResult<Achievement>();
-
-            try
-            {
-                await _achievements.InsertOneAsync(achievement);
-                result.Result = achievement;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error creating achievement: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<List<Achievement>>> GetUserAchievementsAsync(Guid userId)
-        {
-            var result = new OASISResult<List<Achievement>>();
-
-            try
-            {
-                var achievements = await _achievements.Find(x => x.UserId == userId).ToListAsync();
-                result.Result = achievements;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting user achievements: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<List<Achievement>>> GetGroupAchievementsAsync(string groupId)
-        {
-            var result = new OASISResult<List<Achievement>>();
-
-            try
-            {
-                var achievements = await _achievements.Find(x => x.GroupId == groupId).ToListAsync();
-                result.Result = achievements;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting group achievements: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<Achievement>> UpdateAchievementStatusAsync(string achievementId, AchievementStatus status, long? verifiedBy = null)
-        {
-            var result = new OASISResult<Achievement>();
-
-            try
-            {
-                var filter = Builders<Achievement>.Filter.Eq(x => x.Id, achievementId);
-                var update = Builders<Achievement>.Update
-                    .Set(x => x.Status, status)
-                    .Set(x => x.CompletedAt, status == AchievementStatus.Completed ? DateTime.UtcNow : (DateTime?)null);
-
-                if (verifiedBy.HasValue)
-                    update = update.Set(x => x.VerifiedBy, verifiedBy.Value);
-
-                var achievement = await _achievements.FindOneAndUpdateAsync(filter, update,
-                    new FindOneAndUpdateOptions<Achievement> { ReturnDocument = ReturnDocument.After });
-
-                result.Result = achievement;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error updating achievement: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<Achievement>> AddCheckInAsync(string achievementId, string message, int karmaAwarded)
-        {
-            var result = new OASISResult<Achievement>();
-
-            try
-            {
-                var checkIn = new CheckIn
-                {
-                    Message = message,
-                    KarmaAwarded = karmaAwarded
-                };
-
-                var filter = Builders<Achievement>.Filter.Eq(x => x.Id, achievementId);
-                var update = Builders<Achievement>.Update.Push(x => x.Checkins, checkIn);
-
-                var achievement = await _achievements.FindOneAndUpdateAsync(filter, update,
-                    new FindOneAndUpdateOptions<Achievement> { ReturnDocument = ReturnDocument.After });
-
-                result.Result = achievement;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error adding check-in: {ex.Message}");
-            }
-
-            return result;
-        }
 
         public async Task<OASISResult<bool>> SendMessageAsync(long chatId, string message)
         {
@@ -415,23 +139,6 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
             catch (Exception ex)
             {
                 OASISErrorHandling.HandleError(ref result, $"Error sending message: {ex.Message}");
-            }
-
-            return result;
-        }
-
-        public async Task<OASISResult<List<TelegramGroup>>> GetUserGroupsAsync(long telegramUserId)
-        {
-            var result = new OASISResult<List<TelegramGroup>>();
-
-            try
-            {
-                var groups = await _telegramGroups.Find(x => x.MemberIds.Contains(telegramUserId)).ToListAsync();
-                result.Result = groups;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting user groups: {ex.Message}");
             }
 
             return result;
