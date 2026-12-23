@@ -22,7 +22,7 @@ public sealed class CosmosReviewedEscrowDeploymentTests(Xunit.Abstractions.ITest
         Assert.False(File.Exists(journal),"Reconcile original deployment; never reupload uncertain code.");
         Assert.False(File.Exists(descriptor),"Reuse the retained deployment; never deploy another copy.");
         const string codeHash="fcae1521a4564ae4548ad25bae886e432ad1049ece035b3f70ae3a4e961e014c";
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = NativeMongoEndpoint.Uri;
         Assert.Equal(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         string Fence()=>Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(root,"replication-pending.json"))));
         const string fence="9B5A15110B0F21FEF8FCA6D2CE215859EEBC8944E9F1F83733CACE90892DEA81";Assert.Equal(fence,Fence());

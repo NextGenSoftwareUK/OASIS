@@ -18,7 +18,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
     [Fact]
     public async Task ALoginDeadlineDoesNotSuppressTheRealSqliteFallback()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
             throw new InvalidOperationException("Only the exact owned Mongo fixture is allowed.");
         var database = "hyperdrive_login_failover_" + Guid.NewGuid().ToString("N");
@@ -66,7 +66,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var container = JObject.Parse(await LoginFixtureDockerAsync("container", "inspect", "--format", "{{json .}}", "map-development-mongo"));
             Assert.Equal("/map-development-mongo", container.Value<string>("Name"));
             Assert.Equal("mongo:8.0.15", container["Config"]!.Value<string>("Image"));
-            Assert.Equal("127.0.0.1", container["HostConfig"]!["PortBindings"]!["27029/tcp"]![0]!.Value<string>("HostIp"));
+            Assert.Equal("127.0.0.1", container["HostConfig"]!["PortBindings"]![$"{NativeMongoEndpoint.Port}/tcp"]![0]!.Value<string>("HostIp"));
             pauseAttempted = true;
             await LoginFixtureDockerAsync("pause", "map-development-mongo");
             var first = await avatars.AuthenticateAsync("login-" + actor.ToString("N"), password, "127.0.0.1");

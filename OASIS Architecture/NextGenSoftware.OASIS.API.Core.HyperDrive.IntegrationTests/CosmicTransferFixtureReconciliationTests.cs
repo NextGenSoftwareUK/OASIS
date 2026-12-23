@@ -14,7 +14,7 @@ public sealed class CosmicTransferFixtureReconciliationTests(ITestOutputHelper o
     [Trait("Category", "OwnedFixtureReconciliation")]
     public async Task InspectAndRemoveOnlyAcknowledgedNumericAssertionFixture()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var workspace = new DirectoryInfo(AppContext.BaseDirectory);
         while (workspace != null && !File.Exists(Path.Combine(workspace.FullName, "Scripts/TestHosts/Run-ReusableUsageRecoveryTests.ps1"))) workspace = workspace.Parent;
