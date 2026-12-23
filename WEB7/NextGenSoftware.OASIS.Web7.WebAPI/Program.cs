@@ -173,9 +173,10 @@ app.Use(async (context, next) =>
 
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web7.WebAPI.Middleware.JwtMiddleware>();
-app.UseAuthorization();
 // The Docker HEALTHCHECK (Docker/Dockerfile.web7) and the OPORTAL API Health screen probe /health.
 NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
+// After the gate, so a request without the key is told about the key, not asked to sign in.
+app.UseAuthorization();
 NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
 if (subscriptionUsageEnabled)
 {
