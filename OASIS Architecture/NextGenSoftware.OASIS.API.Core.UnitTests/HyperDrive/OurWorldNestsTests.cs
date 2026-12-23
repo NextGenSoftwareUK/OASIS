@@ -24,6 +24,35 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed partial class HyperDriveProviderExecutionTests
 {
+    [Theory]
+    [InlineData(0, true, false, "Tiny", EggRarity.Common, 1)]
+    [InlineData(100, false, false, "Small", EggRarity.Uncommon, 1)]
+    [InlineData(170, false, false, "Medium", EggRarity.Rare, 2)]
+    [InlineData(212, false, false, "Large", EggRarity.Epic, 3)]
+    [InlineData(236, false, false, "Giant", EggRarity.Epic, 4)]
+    [InlineData(248, false, false, "Legendary", EggRarity.Legendary, 5)]
+    [InlineData(254, false, false, "Mythical", EggRarity.Mythic, 6)]
+    [InlineData(255, true, true, "Tiny", EggRarity.Common, 1)]
+    [InlineData(1, false, true, "Medium", EggRarity.Rare, 2)]
+    public void OurWorldNestSizeSetsDiscoveryAndHatchLevel(int roll,bool first,bool scout,string size,EggRarity rarity,int level)
+    {
+        var bytes=new byte[16];
+        bytes[1]=(byte)roll;
+        bytes[15]=1;
+        var egg=new Egg {Id=new Guid(bytes),DiscoveredAt=DateTime.UtcNow,Tags=new(){"egg","common","ourworldnest"}};
+        PetNest.Prepare(egg,first,"Lake",scout);
+        Assert.Equal(EggType.Water,egg.EggType);
+        Assert.Equal(size,egg.Nest.Size);
+        Assert.Equal(rarity,egg.Rarity);
+        Assert.Equal(rarity.ToString(),egg.Nest.RarityName);
+        Assert.Equal(rarity.ToString().ToLowerInvariant(),egg.Tags[1]);
+        var pet=egg.Nest.Hatch(egg.Id,egg.Nest.ReadyUtc);
+        Assert.Equal(level,pet.Level);
+        Assert.Equal((level-1)*100,pet.Experience);
+        PetProgress.Award(pet,25);
+        Assert.Equal(level,pet.Level);
+    }
+
     [Fact]
     public void OurWorldTournamentScoresArePrivateBoundedAndReplaySafe()
     {
