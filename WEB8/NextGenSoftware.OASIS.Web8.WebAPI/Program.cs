@@ -1,4 +1,5 @@
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using System.Reflection;
 using Path = System.IO.Path;
 using Microsoft.AspNetCore.RateLimiting;
@@ -13,6 +14,10 @@ using NextGenSoftware.OASIS.Web8.WebAPI.GraphQL;
 using NextGenSoftware.OASIS.Web8.WebAPI.GraphQL.Types;
 using NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices;
 
+// A shared API host: only the avatar of the current request may sign or read its keys, never the process-wide
+// signed-in avatar. Set first, before anything can run on behalf of an avatar.
+NextGenSoftware.OASIS.API.Core.OASISCallerIdentity.UseApiHostMode();
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<HostOptions>(options =>
@@ -26,9 +31,6 @@ builder.WebHost.ConfigureKestrel(options =>
 
 Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 
-var enableGenericExceptionHandling = builder.Configuration.GetValue<bool>("EnableGenericExceptionHandling",
-    bool.Parse(Environment.GetEnvironmentVariable("ENABLE_GENERIC_EXCEPTION_HANDLING") ?? "true"));
-
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add<Web8ExceptionFilter>();
@@ -36,7 +38,6 @@ builder.Services.AddControllers(options =>
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-        options.JsonSerializerOptions.MaxDepth = 1024;
         options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 
@@ -84,7 +85,7 @@ builder.Services.AddRateLimiter(options =>
         if (cfg == null || !cfg.Enabled)
             return RateLimitPartition.GetNoLimiter("no-limit");
 
-        var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var clientIp = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context) ?? "unknown";
         return RateLimitPartition.GetSlidingWindowLimiter(clientIp,
             _ => new SlidingWindowRateLimiterOptions
             {
@@ -111,6 +112,9 @@ var storageUsagePolicy=builder.Services.AddConfiguredStorageAdmission(builder.Co
 if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB8", storageUsagePolicy);
 
+// One sign-in rule for REST, GraphQL and gRPC: every endpoint needs the signed-in avatar unless it is mapped AllowAnonymous.
+builder.Services.AddSignedInAvatarAuthorization();
+
 var app = builder.Build();
 
 // Baseline security headers (2026-12-04 security audit: the hosted APIs sent none). Same set as WEB4's SecurityHeadersMiddleware; HSTS always sent because TLS ends at Railway and browsers ignore it over plain HTTP.
@@ -132,6 +136,8 @@ app.Use(async (context, next) =>
 });
 // First: a request wakes an idle host before anything else handles it.
 NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
+// Client address and scheme from X-Forwarded-For/Proto only via OASIS.Security.TrustedProxyNetworks.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB8 OASIS Inter-Galactic Layer API v", OASISBootLoader.WEB8APIVersion)));
@@ -151,15 +157,15 @@ app.Use(async (context, next) =>
     }
     catch (Exception ex)
     {
+        // The detail goes to the log only; the caller gets a fixed message.
         OASISErrorHandling.HandleError($"Unexpected error in WEB8 middleware: {ex.Message}", ex, includeStackTrace: true);
 
         bool isValidationError = ex is OASISException || ex is System.Text.Json.JsonException || ex is ArgumentException;
-        var errorResult = new OASISResult<object> { IsError = true, Exception = ex };
-
-        errorResult.Message = enableGenericExceptionHandling ? $"Invalid args were passed. {ex.Message}" : ex.Message;
-
-        if (!enableGenericExceptionHandling)
-            errorResult.DetailedMessage = ex.ToString();
+        var errorResult = new OASISResult<object>
+        {
+            IsError = true,
+            Message = isValidationError ? "The request is not valid." : "The request could not be processed."
+        };
 
         if (!context.Response.HasStarted)
         {
@@ -173,21 +179,23 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.WebHost.JwtMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.WebHost.ApiKeyMiddleware>();
+// The Docker HEALTHCHECK (Docker/Dockerfile.web8) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
+NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
     app.UseConfiguredStorageAdmission();
 }
 
-app.MapControllers();
-app.MapGraphQL();
-app.MapGrpcService<MeshGrpcService>();
-app.MapGrpcService<ProtocolBridgeGrpcService>();
-app.MapGet("/", () => Results.Redirect("/swagger"));
+app.MapControllers().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGraphQL().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGrpcService<MeshGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGrpcService<ProtocolBridgeGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB8 OASIS Inter-Galactic Layer API", timestamp = DateTime.UtcNow }));
+// "/health" is the health path named to the API key gate above; no billing policy applies.
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB8 OASIS Inter-Galactic Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 var dnaPath = OASISBootLoader.OASISDNAPath ?? Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");
 var admittedBoot=builder.Configuration["PREPARED_STORAGE_ADMISSION_JSON"]!=null;
@@ -198,30 +206,20 @@ if (bootResult.IsError)
 
 app.Run();
 
+/// <summary>Logs an unhandled controller exception and returns a fixed message; the exception detail never reaches the caller.</summary>
 public class Web8ExceptionFilter : IExceptionFilter
 {
-    private readonly bool _enableGenericExceptionHandling;
-
-    public Web8ExceptionFilter(IConfiguration configuration)
-    {
-        _enableGenericExceptionHandling = configuration.GetValue<bool>("EnableGenericExceptionHandling",
-            bool.Parse(Environment.GetEnvironmentVariable("ENABLE_GENERIC_EXCEPTION_HANDLING") ?? "true"));
-    }
-
     public void OnException(ExceptionContext context)
     {
         var ex = context.Exception;
         OASISErrorHandling.HandleError($"Error in {context.ActionDescriptor.DisplayName}: {ex.Message}", ex, includeStackTrace: true);
 
-        bool isValidationError = ex is OASISException || ex is ArgumentException || ex is ArgumentNullException;
-        var errorResult = new OASISResult<object> { IsError = true, Exception = ex };
-
-        errorResult.Message = _enableGenericExceptionHandling
-            ? $"Invalid args were passed to {context.ActionDescriptor.DisplayName}. {ex.Message}"
-            : ex.Message;
-
-        if (!_enableGenericExceptionHandling)
-            errorResult.DetailedMessage = ex.ToString();
+        bool isValidationError = ex is OASISException || ex is ArgumentException;
+        var errorResult = new OASISResult<object>
+        {
+            IsError = true,
+            Message = isValidationError ? "The request is not valid." : "The request could not be processed."
+        };
 
         context.Result = isValidationError
             ? new Microsoft.AspNetCore.Mvc.BadRequestObjectResult(errorResult)

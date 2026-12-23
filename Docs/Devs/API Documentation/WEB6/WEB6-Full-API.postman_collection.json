@@ -801,6 +801,7 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/batch/submit",
+            "description": "Optional callbackUrl must be public https (private, loopback, link-local and special-purpose hosts are refused with 400; delivery is pinned to the checked address, without redirects). Optional callbackSecret (16-256 characters, never stored) signs each delivery as X-WEB6-Signature: sha256=<hex HMAC-SHA256(callbackSecret, body)>.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -826,7 +827,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web6BaseUrl}}/v1/batch/{{batchId}}/status"
+            "url": "{{web6BaseUrl}}/v1/batch/{{batchId}}/status",
+            "description": "Only the avatar that submitted the job can read its status; any other caller gets HTTP 404."
           }
         }
       ]
@@ -1034,7 +1036,6 @@
           "name": "Complete  [POST /v1/complete]",
           "request": {
             "method": "POST",
-            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1050,6 +1051,7 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/complete",
+            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1065,7 +1067,6 @@
           "name": "Complete Stream  [POST /v1/complete/stream]",
           "request": {
             "method": "POST",
-            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1081,6 +1082,7 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/complete/stream",
+            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1096,7 +1098,6 @@
           "name": "Complete Tool Result  [POST /v1/complete/tool-result]",
           "request": {
             "method": "POST",
-            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "header": [
               {
                 "key": "Content-Type",
@@ -1112,6 +1113,7 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/complete/tool-result",
+            "description": "Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. A pinned solve bypasses cache, and reports the applied graph after provider success or returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1632,6 +1634,7 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/fine-tuning/jobs",
+            "description": "Optional callbackUrl must be public https (private, loopback, link-local and special-purpose hosts are refused with 400; delivery is pinned to the checked address, without redirects). Optional callbackSecret (16-256 characters, never stored) signs each delivery as X-WEB6-Signature: sha256=<hex HMAC-SHA256(callbackSecret, body)>.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1657,7 +1660,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web6BaseUrl}}/v1/fine-tuning/jobs/{{jobId}}"
+            "url": "{{web6BaseUrl}}/v1/fine-tuning/jobs/{{jobId}}",
+            "description": "Only the avatar that submitted the job can read its status; any other caller gets HTTP 404."
           }
         }
       ]
@@ -1749,7 +1753,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web6BaseUrl}}/v1/health"
+            "url": "{{web6BaseUrl}}/v1/health",
+            "description": "No authentication. workers lists each background worker (running, retrying, stopped, shut-down); a stopped worker turns the answer into HTTP 503 with status degraded."
           }
         }
       ]
@@ -1760,7 +1765,6 @@
         {
           "name": "Get Graph  [GET /v1/holonic-braid/graph/{taskType}]",
           "request": {
-            "description": "Read the stored graph without incrementing the reuse counter. A missing graph returns HTTP 404.",
             "method": "GET",
             "header": [
               {
@@ -1772,7 +1776,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web6BaseUrl}}/v1/holonic-braid/graph/{{taskType}}"
+            "url": "{{web6BaseUrl}}/v1/holonic-braid/graph/{{taskType}}",
+            "description": "Read the graph that serves you (your own, or else a curated graph a Wizard published) without incrementing the reuse counter. A missing graph returns HTTP 404."
           }
         },
         {
@@ -2760,7 +2765,7 @@
           }
         },
         {
-          "name": "Get Skill  [GET /v1/reasoning-network/agents/{agentId}/skills/{category}]",
+          "name": "Get Skill  [GET /v1/reasoning-network/agents/{agentId:guid}/skills/{category}]",
           "request": {
             "method": "GET",
             "header": [
@@ -2777,7 +2782,7 @@
           }
         },
         {
-          "name": "Evolve Skill  [POST /v1/reasoning-network/agents/{agentId}/skills/{category}/evolve]",
+          "name": "Evolve Skill  [POST /v1/reasoning-network/agents/{agentId:guid}/skills/{category}/evolve]",
           "request": {
             "method": "POST",
             "header": [
@@ -3288,6 +3293,7 @@
               }
             ],
             "url": "{{web6BaseUrl}}/v1/video/generate",
+            "description": "Optional callbackUrl must be public https (private, loopback, link-local and special-purpose hosts are refused with 400; delivery is pinned to the checked address, without redirects). Optional callbackSecret (16-256 characters, never stored) signs each delivery as X-WEB6-Signature: sha256=<hex HMAC-SHA256(callbackSecret, body)>.",
             "body": {
               "mode": "raw",
               "raw": "{}",

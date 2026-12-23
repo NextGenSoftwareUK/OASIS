@@ -40,7 +40,7 @@ using Nethereum.Hex.HexTypes;
 using Nethereum.Hex.HexConvertors.Extensions;
 using System.Numerics;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
-
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
 {
     public partial class OptimismOASIS_Legacy
@@ -277,68 +277,24 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
             return SendTokenAsync(request).Result;
         }
 
+        /// <summary>Transfers exactly <c>Amount</c> of <c>FromTokenAddress</c> (scaled by the token's decimals) from
+        /// <c>FromWalletAddress</c> to <c>ToWalletAddress</c>, signed for this chain by the owner's key
+        /// (<c>OwnerPrivateKey</c> or <c>FromWalletPrivateKey</c>). The key's address must equal <c>FromWalletAddress</c>,
+        /// and a reverted transfer is an error.</summary>
         public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
         {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
+            string errorMessage = "Error in SendTokenAsync method in OptimismOASIS. Reason: ";
             try
             {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.FromTokenAddress) ||
-                    string.IsNullOrWhiteSpace(request.ToWalletAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address and to wallet address are required");
-                    return result;
-                }
-
-                // Get private key from request
-                string privateKey = null;
-                if (!string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-                    privateKey = request.OwnerPrivateKey;
-                else if (request is SendWeb3TokenRequest sendRequest && !string.IsNullOrWhiteSpace(sendRequest.FromWalletPrivateKey))
-                    privateKey = sendRequest.FromWalletPrivateKey;
-
-                if (string.IsNullOrWhiteSpace(privateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Private key is required (OwnerPrivateKey or FromWalletPrivateKey)");
-                    return result;
-                }
-
-                var senderAccount = new Account(privateKey);
-                var web3Client = new Web3(senderAccount, _rpcEndpoint);
-
-                // ERC20 transfer ABI
-                var erc20Abi = "[{\"constant\":true,\"inputs\":[],\"name\":\"decimals\",\"outputs\":[{\"name\":\"\",\"type\":\"uint8\"}],\"type\":\"function\"},{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"}]";
-                var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.FromTokenAddress);
-                var decimalsFunction = erc20Contract.GetFunction("decimals");
-                var decimals = await decimalsFunction.CallAsync<byte>();
-                var multiplier = BigInteger.Pow(10, decimals);
-                var amountBigInt = new BigInteger(request.Amount * (decimal)multiplier);
-                var transferFunction = erc20Contract.GetFunction("transfer");
-                var receipt = await transferFunction.SendTransactionAndWaitForReceiptAsync(
-                    senderAccount.Address,
-                    new HexBigInteger(21000),
-                    null,
-                    null,
-                    request.ToWalletAddress,
-                    amountBigInt);
-
-                result.Result = new TransactionResponse
-                {
-                    TransactionResult = receipt.TransactionHash
-                };
-                result.IsError = false;
-                result.Message = "Token sent successfully on Optimism";
+                return await EvmOwnerSignedOperations.TransferErc20Async(request, BigInteger.Parse(_chainId), () => _isActivated && _web3Client != null,
+                    OwnerSignerClient, OwnerSignedGas, errorMessage);
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error sending token on Optimism: {ex.Message}", ex);
+                var result = new OASISResult<ITransactionResponse>();
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+                return result;
             }
-            return result;
         }
 
         public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request)
@@ -346,71 +302,27 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
             return MintTokenAsync(request).Result;
         }
 
+        /// <summary>Mints <c>Amount</c> of an existing ERC-20 (<c>TokenAddress</c>) to <c>ToWalletAddress</c>, signed by one
+        /// of the minter's keys in <c>SigningPrivateKeys</c> (WalletManager.MintTokenAsync resolves them for the
+        /// authenticated caller). The provider never takes a key from the request's metadata or its configured account.</summary>
         public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request)
         {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
+            string errorMessage = "Error in MintTokenAsync method in OptimismOASIS. Reason: ";
             try
             {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (request == null || request.MetaData == null ||
-                    !request.MetaData.ContainsKey("TokenAddress") || string.IsNullOrWhiteSpace(request.MetaData["TokenAddress"]?.ToString()) ||
-                    !request.MetaData.ContainsKey("MintToWalletAddress") || string.IsNullOrWhiteSpace(request.MetaData["MintToWalletAddress"]?.ToString()))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address and mint to wallet address are required in MetaData");
-                    return result;
-                }
-
-                var tokenAddress = request.MetaData["TokenAddress"].ToString();
-                var mintToWalletAddress = request.MetaData["MintToWalletAddress"].ToString();
-                var amount = request.MetaData?.ContainsKey("Amount") == true && decimal.TryParse(request.MetaData["Amount"]?.ToString(), out var amt) ? amt : 0m;
-
-                // Get private key from request MetaData or use OASIS account
-                string privateKey = null;
-                if (request.MetaData?.ContainsKey("OwnerPrivateKey") == true && !string.IsNullOrWhiteSpace(request.MetaData["OwnerPrivateKey"]?.ToString()))
-                    privateKey = request.MetaData["OwnerPrivateKey"].ToString();
-
-                if (string.IsNullOrWhiteSpace(privateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Private key is required in MetaData (OwnerPrivateKey)");
-                    return result;
-                }
-
-                var senderAccount = new Account(privateKey);
-                var web3Client = new Web3(senderAccount, _rpcEndpoint);
-
-                // ERC20 mint function ABI (simplified - actual implementation depends on token contract)
-                var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"mint\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"}]";
-                var erc20Contract = web3Client.Eth.GetContract(erc20Abi, tokenAddress);
-                var mintFunction = erc20Contract.GetFunction("mint");
-                var decimalsFunction = erc20Contract.GetFunction("decimals");
-                var decimals = await decimalsFunction.CallAsync<byte>();
-                var multiplier = BigInteger.Pow(10, decimals);
-                var amountBigInt = new BigInteger(amount * (decimal)multiplier);
-                var receipt = await mintFunction.SendTransactionAndWaitForReceiptAsync(
-                    senderAccount.Address,
-                    new HexBigInteger(21000),
-                    null,
-                    null,
-                    mintToWalletAddress,
-                    amountBigInt);
-
-                result.Result = new TransactionResponse
-                {
-                    TransactionResult = receipt.TransactionHash
-                };
-                result.IsError = false;
-                result.Message = "Token minted successfully on Optimism";
+                return await EvmOwnerSignedOperations.MintErc20Async(request, BigInteger.Parse(_chainId), () => _isActivated && _web3Client != null, OwnerSignerClient,
+                    async () =>
+                    {
+                        var wallet = await WalletManager.Instance.GetAvatarDefaultWalletByIdAsync(request.MintedByAvatarId, Core.Enums.ProviderType.OptimismOASIS);
+                        return new OASISResult<string> { Result = wallet.Result?.WalletAddress, IsError = wallet.IsError, Message = wallet.Message, Exception = wallet.Exception, ErrorCode = wallet.ErrorCode };
+                    }, OwnerSignedGas, errorMessage);
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error minting token on Optimism: {ex.Message}", ex);
+                var result = new OASISResult<ITransactionResponse>();
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+                return result;
             }
-            return result;
         }
 
         public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request)
@@ -418,191 +330,38 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
             return BurnTokenAsync(request).Result;
         }
 
+        /// <summary>Burns exactly <c>Amount</c> (scaled by the token's decimals) from the owner's wallet, signed by
+        /// <c>OwnerPrivateKey</c>, whose address must equal <c>FromWalletAddress</c>.</summary>
         public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
         {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
+            string errorMessage = "Error in BurnTokenAsync method in OptimismOASIS. Reason: ";
             try
             {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress) ||
-                    string.IsNullOrWhiteSpace(request.OwnerPrivateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address and owner private key are required");
-                    return result;
-                }
-
-                var senderAccount = new Account(request.OwnerPrivateKey);
-                var web3Client = new Web3(senderAccount, _rpcEndpoint);
-
-                // ERC20 burn ABI
-                var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"burn\",\"outputs\":[],\"type\":\"function\"}]";
-                var erc20Contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-                var decimalsFunction = erc20Contract.GetFunction("decimals");
-                var decimals = await decimalsFunction.CallAsync<byte>();
-                var multiplier = BigInteger.Pow(10, decimals);
-                // IBurnWeb3TokenRequest doesn't have Amount property, so we'll burn the full balance
-                var balanceFunction = erc20Contract.GetFunction("balanceOf");
-                var balance = await balanceFunction.CallAsync<BigInteger>(senderAccount.Address);
-                var amountBigInt = balance;
-                var burnFunction = erc20Contract.GetFunction("burn");
-                var receipt = await burnFunction.SendTransactionAndWaitForReceiptAsync(
-                    senderAccount.Address,
-                    new HexBigInteger(21000),
-                    null,
-                    null,
-                    amountBigInt);
-
-                result.Result = new TransactionResponse
-                {
-                    TransactionResult = receipt.TransactionHash
-                };
-                result.IsError = false;
-                result.Message = "Token burned successfully on Optimism";
+                return await EvmOwnerSignedOperations.BurnErc20Async(request, BigInteger.Parse(_chainId), () => _isActivated && _web3Client != null, OwnerSignerClient, OwnerSignedGas, errorMessage);
             }
             catch (Exception ex)
             {
-                OASISErrorHandling.HandleError(ref result, $"Error burning token on Optimism: {ex.Message}", ex);
+                var result = new OASISResult<ITransactionResponse>();
+                OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
+                return result;
             }
-            return result;
         }
 
-        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
-        {
-            return LockTokenAsync(request).Result;
-        }
+        // There is no reviewed token escrow on the legacy Optimism provider: a lock moved the owner's whole balance to the
+        // contract address and an unlock paid the pool's balance out of the configured account to whoever asked. Both
+        // refuse explicitly; nothing is submitted.
+        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => EvmOwnerSignedOperations.TokenEscrowUnsupported("OptimismOASIS", "lock");
 
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
+        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(EvmOwnerSignedOperations.TokenEscrowUnsupported("OptimismOASIS", "lock"));
 
-                if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address is required");
-                    return result;
-                }
+        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => EvmOwnerSignedOperations.TokenEscrowUnsupported("OptimismOASIS", "unlock");
 
-                // Lock token by transferring to bridge pool using real Optimism RPC
-                if (string.IsNullOrWhiteSpace(request.TokenAddress) || string.IsNullOrWhiteSpace(request.FromWalletPrivateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address and from wallet private key are required");
-                    return result;
-                }
+        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(EvmOwnerSignedOperations.TokenEscrowUnsupported("OptimismOASIS", "unlock"));
 
-                var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-                var senderAccount = new Account(request.FromWalletPrivateKey);
-                var web3Client = new Web3(senderAccount, _rpcEndpoint);
+        private static readonly HexBigInteger OwnerSignedGas = new(600000);
 
-                // Use ERC20 transfer to lock tokens in bridge pool
-                var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"},{\"constant\":true,\"inputs\":[{\"name\":\"_owner\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"balance\",\"type\":\"uint256\"}],\"type\":\"function\"}]";
-                var contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-                var balanceFunction = contract.GetFunction("balanceOf");
-                var balance = await balanceFunction.CallAsync<BigInteger>(senderAccount.Address);
-                var transferFunction = contract.GetFunction("transfer");
-                var receipt = await transferFunction.SendTransactionAndWaitForReceiptAsync(
-                    senderAccount.Address,
-                    new HexBigInteger(21000),
-                    null,
-                    null,
-                    bridgePoolAddress,
-                    balance);
-
-                result.Result = new TransactionResponse
-                {
-                    TransactionResult = receipt.TransactionHash
-                };
-                result.IsError = false;
-                result.Message = "Token locked successfully on Optimism";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error locking token on Optimism: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
-        {
-            return UnlockTokenAsync(request).Result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address is required");
-                    return result;
-                }
-
-                // Unlock token by transferring from bridge pool to recipient using real Optimism RPC
-                if (string.IsNullOrWhiteSpace(request.TokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address is required");
-                    return result;
-                }
-
-                var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-
-                // Resolve the recipient wallet address from the avatar's stored Optimism provider key
-                var keysResult = KeyManager.GetProviderPublicKeysForAvatarById(request.UnlockedByAvatarId, Core.Enums.ProviderType.OptimismOASIS);
-                var unlockedToWalletAddress = keysResult?.Result?.FirstOrDefault() ?? "";
-
-                if (string.IsNullOrWhiteSpace(unlockedToWalletAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, $"No Optimism wallet address found for avatar {request.UnlockedByAvatarId}. Ensure the avatar has a registered Optimism provider key.");
-                    return result;
-                }
-
-                var bridgeAccount = new Account(_privateKey ?? "");
-                var web3Client = new Web3(bridgeAccount, _rpcEndpoint);
-
-                // Use ERC20 transfer to unlock tokens from bridge pool
-                var erc20Abi = "[{\"constant\":false,\"inputs\":[{\"name\":\"_to\",\"type\":\"address\"},{\"name\":\"_value\",\"type\":\"uint256\"}],\"name\":\"transfer\",\"outputs\":[{\"name\":\"\",\"type\":\"bool\"}],\"type\":\"function\"},{\"constant\":true,\"inputs\":[{\"name\":\"_owner\",\"type\":\"address\"}],\"name\":\"balanceOf\",\"outputs\":[{\"name\":\"balance\",\"type\":\"uint256\"}],\"type\":\"function\"}]";
-                var contract = web3Client.Eth.GetContract(erc20Abi, request.TokenAddress);
-                var balanceFunction = contract.GetFunction("balanceOf");
-                var balance = await balanceFunction.CallAsync<BigInteger>(bridgePoolAddress);
-                var transferFunction = contract.GetFunction("transfer");
-                var receipt = await transferFunction.SendTransactionAndWaitForReceiptAsync(
-                    bridgeAccount.Address,
-                    new HexBigInteger(21000),
-                    null,
-                    null,
-                    unlockedToWalletAddress,
-                    balance);
-
-                result.Result = new TransactionResponse
-                {
-                    TransactionResult = receipt.TransactionHash
-                };
-                result.IsError = false;
-                result.Message = "Token unlocked successfully on Optimism";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error unlocking token on Optimism: {ex.Message}", ex);
-            }
-            return result;
-        }
+        /// <summary>A client that signs only with <paramref name="account"/>.</summary>
+        private Web3 OwnerSignerClient(Account account) => new(account, _rpcEndpoint);
 
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
         {

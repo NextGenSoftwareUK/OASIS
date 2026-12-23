@@ -1,0 +1,24 @@
+name: Workflow lint
+on:
+  pull_request:
+    paths: ['.github/workflows/**', 'Scripts/CI/*workflow_concurrency*.py']
+  push:
+    branches: [Development, master]
+    paths: ['.github/workflows/**', 'Scripts/CI/*workflow_concurrency*.py']
+permissions:
+  contents: read
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: workflow-lint-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  concurrency-groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every push and PR workflow has a concurrency group
+        run: python3 Scripts/CI/check_workflow_concurrency.py
+      - name: Lint and generator tests
+        run: python3 -m unittest discover -s Scripts/CI -p 'test_workflow_concurrency.py'

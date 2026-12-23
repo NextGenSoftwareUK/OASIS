@@ -7,7 +7,6 @@ var builder = WebApplication.CreateBuilder();
 builder.WebHost.UseUrls("http://127.0.0.1:0");
 await using var app = builder.Build();
 app.UseMiddleware<JwtMiddleware>();
-app.UseMiddleware<ApiKeyMiddleware>();
 app.MapGet("/health", () => "ok");
 await app.StartAsync();
 using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
