@@ -280,6 +280,32 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void CrossTimeLateGuideJoinsWithoutReplayingOrResettingThePuzzle()
+    {
+        var keeper=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var gate=new CrossTimeManager.Gate {Keeper=keeper,Stage="Defence",Revision=4,Until=now.AddMinutes(5)};
+        var join=new CrossTimeCommand {Action="Join",SessionId=Guid.NewGuid(),OperationId=Guid.NewGuid()};
+        var result=CrossTimeManager.Apply(gate,guide,join,null,now);
+        Assert.Equal("Defence",result.Stage);
+        Assert.Equal("Guide",result.Role);
+        Assert.Contains("Defend",result.Actions);
+        Assert.Equal(5,CrossTimeManager.Apply(gate,guide,join,null,now).Revision);
+        join.OperationId=Guid.NewGuid();
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,Guid.NewGuid(),join,null,now));
+        Assert.Equal(guide,gate.Guide);
+        join.Action="Defend";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guide,join,null,now));
+        join.Action="Join";
+        gate.Guide=Guid.Empty;
+        gate.Stage="Buried";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guide,join,null,now));
+        gate.Stage="Flood";
+        Assert.Throws<InvalidOperationException>(()=>CrossTimeManager.Apply(gate,guide,join,null,now.AddHours(1)));
+    }
+
+    [Fact]
     public void CrossTimeDoesNotExposeLocationOrAllowExpiredTurns()
     {
         var gate=new CrossTimeManager.Gate();
@@ -400,6 +426,13 @@ public sealed partial class HyperDriveProviderExecutionTests
             ["placeVisits.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits),
             ["activePlaces.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits.Select(v=>v.PlaceId)) });
         saved.Result.Should().BeTrue("the visit should persist. Provider response {0}", saved.Message);
+        var keeperGate=Guid.NewGuid();
+        var guideGate=Guid.NewGuid();
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,false,keeperGate));
+        Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,true,guideGate));
+        Assert.Equal(keeperGate,await CrossTimeManager.LastGateAsync(settings,avatarId,false));
+        Assert.Equal(guideGate,await CrossTimeManager.LastGateAsync(settings,avatarId,true));
+        Assert.Equal(Guid.Empty,await CrossTimeManager.LastGateAsync(settings,Guid.NewGuid(),true));
         var teamId=Guid.NewGuid();
         Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
         Assert.Equal(teamId,await HarmonyArenaManager.LastTeamAsync(settings,avatarId));
