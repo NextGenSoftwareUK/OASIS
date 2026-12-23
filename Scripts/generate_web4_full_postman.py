@@ -278,6 +278,14 @@ def build():
                 request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()
             items.append({"name": f"{label}  [{verb} {path}]", "request": request})
+            if key == ("POST", "/api/avatar/inventory"):
+                # A catalogue grant takes every field from the catalogue item; the body carries only Quantity (and Stack).
+                catalogue = dict(request)
+                catalogue["url"] = request["url"] + "?catalogueItemId={{catalogueItemId}}"
+                catalogue["body"] = {"mode": "raw", "raw": json.dumps({"quantity": 1}, indent=2), "options": {"raw": {"language": "json"}}}
+                catalogue["description"] = ("Grants a STARNET inventory catalogue item. Send only quantity (0 to 1000) and stack; any other "
+                    "field is refused with INVENTORY_CATALOGUE_FIELDS_REFUSED. NFT-backed catalogue items are refused.")
+                items.append({"name": f"{label} from catalogue  [{verb} {path}]", "request": catalogue})
         if items:
             items.sort(key=lambda i: i["request"]["url"])
             folders.append({"name": re.sub(r"(?<!^)(?=[A-Z][a-z])", " ", name), "item": items})

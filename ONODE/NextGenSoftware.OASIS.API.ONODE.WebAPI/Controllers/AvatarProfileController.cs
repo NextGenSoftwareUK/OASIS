@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
@@ -1087,7 +1087,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IInventoryItem>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISHttpResponseMessage<IInventoryItem>> AddItemToAvatarInventory([FromBody] InventoryItem inventoryItem)
+        public async Task<OASISHttpResponseMessage<IInventoryItem>> AddItemToAvatarInventory([FromBody] InventoryItem inventoryItem, [FromQuery] Guid catalogueItemId = default)
         {
             try
             {
@@ -1095,6 +1095,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = "AvatarId is required but was not found. Please authenticate or provide X-Avatar-Id header." }, HttpStatusCode.BadRequest);
                 if (inventoryItem == null)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = "The request body is required. Please provide a valid Inventory Item object with Name, Description, and optional HolonSubType." }, HttpStatusCode.BadRequest);
+                if (catalogueItemId != Guid.Empty)
+                    return HttpResponseHelper.FormatResponse(await AddCatalogueItemToAvatarInventoryAsync(inventoryItem, catalogueItemId));
+                string refusedField = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(inventoryItem.NftId, inventoryItem.GeoNFTId, inventoryItem.Rarity, 0m, inventoryItem.Quantity, inventoryItem.Properties?.Keys);
+                if (refusedField != null)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, ErrorCode = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.ErrorCode, Message = refusedField }, HttpStatusCode.BadRequest);
                 if (inventoryItem.HolonType == HolonType.None)
                     inventoryItem.HolonType = HolonType.InventoryItem;
                 var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem);
@@ -1104,6 +1109,46 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = $"Error adding item to inventory: {ex.Message}", Exception = ex }, HttpStatusCode.InternalServerError);
             }
+        }
+
+        /// <summary>
+        /// Grants a STARNET inventory catalogue item: every field comes from the catalogue, the body supplies only Quantity (and
+        /// Stack). A body that carries any other field is refused.
+        /// </summary>
+        private async Task<OASISResult<IInventoryItem>> AddCatalogueItemToAvatarInventoryAsync(InventoryItem body, Guid catalogueItemId)
+        {
+            var result = new OASISResult<IInventoryItem>();
+            string callerField = InventoryCatalogueGrant.FirstCallerField(body.Name, body.Description,
+                body.Image2D != null && body.Image2D.Length > 0, body.Image2DURI?.ToString(),
+                body.Object3D != null && body.Object3D.Length > 0, body.Object3DURI?.ToString(),
+                body.GameSource, body.NftId, body.GeoNFTId, body.Rarity, body.MaxQuantity, body.Weight,
+                body.IsUsable, body.IsTradeable, 0m, null, body.Properties?.Keys);
+            if (callerField != null)
+            {
+                result.IsError = true; result.ErrorCode = InventoryCatalogueGrant.FieldsRefusedErrorCode;
+                result.Message = InventoryCatalogueGrant.FieldsRefused(callerField);
+                return result;
+            }
+            if (NextGenSoftware.OASIS.STAR.DNA.STARDNAManager.STARDNA == null)
+            {
+                var dna = NextGenSoftware.OASIS.STAR.DNA.STARDNAManager.LoadDNA();
+                if (dna == null || dna.IsError || dna.Result == null)
+                {
+                    result.IsError = true; result.Message = dna?.Message ?? "STAR DNA could not be loaded.";
+                    return result;
+                }
+            }
+            var catalogue = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.InventoryItemManager(
+                    ProviderManager.Instance.CurrentStorageProvider, AvatarId, NextGenSoftware.OASIS.STAR.DNA.STARDNAManager.STARDNA, NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA)
+                .LoadAsync(AvatarId, catalogueItemId);
+            InventoryItem item = InventoryCatalogueGrant.Derive(catalogue?.IsError == false ? catalogue.Result : null,
+                Guid.NewGuid(), body.Quantity, body.Stack, out string errorCode, out string error);
+            if (item == null)
+            {
+                result.IsError = true; result.ErrorCode = errorCode; result.Message = error;
+                return result;
+            }
+            return await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, item);
         }
 
         [HttpPut("inventory/{itemId}")]

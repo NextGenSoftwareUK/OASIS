@@ -660,5 +660,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 AvatarSessionCookie.Append(context, signedIn.RefreshToken);
         }
 
+        private string ipAddress() => Security.ClientAddress.Of(HttpContext);
+
     }
 }

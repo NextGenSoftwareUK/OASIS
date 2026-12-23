@@ -1275,6 +1275,9 @@
   "IsProduction": false,
   "Competition": {
     "MaxScoreGainPerDay": 500
+  },
+  "Web8": {
+    "AllowDevelopmentMeshEndpoints": false
   }
   }
 }

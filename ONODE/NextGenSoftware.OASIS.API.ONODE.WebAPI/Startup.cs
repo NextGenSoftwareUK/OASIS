@@ -914,6 +914,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             services.AddGraphQLServer()
                 .DisableIntrospection(false)
+                .AddWeb4RequestLimits()
                 .AddType(new HotChocolate.Types.AnyType("JSON"))
                 .BindRuntimeType<System.Collections.Generic.Dictionary<string, object>>("JSON")
                 .AddQueryType<Query>()

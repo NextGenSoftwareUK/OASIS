@@ -569,6 +569,14 @@ Competition boards (leaderboards): `OASIS.Competition`.
 |---|---|---|---|
 | `MaxScoreGainPerDay` | `500` | ✅ | Most points one avatar can gain on one board (one competition type and season) in one UTC day. Further gains that day are not added; the caller gets a warning saying how much was dropped. Karma boards are exempt (they mirror karma, which has its own rules) and deductions are never limited. `0` turns the cap off. Map visits also score a location only once per avatar per season period. |
 
+## Web8
+
+WEB8 galactic mesh. When a mesh message is relayed, the WEB8 server posts it to the endpoint URL of the next node, so node URLs are checked when a node is registered and again on every connection: https only, a host whose every address is public (no loopback, private, link-local, shared-address or cloud-metadata address, and no internal name), no redirects, a short timeout and a capped response.
+
+| Setting | Status | Description |
+|---|---|---|
+| `AllowDevelopmentMeshEndpoints` | ✅ | Default `false`. When `true`, node URLs may use http and loopback, private or link-local addresses. Development machines only: never enable it on a hosted node. |
+
 ---
 
 ## Payments
@@ -1631,6 +1639,8 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Web6.Cache.DefaultTtlSeconds` | number | `3600` |
 | `OASIS.Web6.Cache.SimilarityThreshold` | number | `0.95` |
 | `OASIS.Web6.Cache.MaxEntries` | number | `1000` |
+| `OASIS.Web8` | section |  |
+| `OASIS.Web8.AllowDevelopmentMeshEndpoints` | bool | `false` |
 | `OASIS.OfflineSessionGrants` | section |  |
 | `OASIS.OfflineSessionGrants.Enabled` | bool | `false` |
 | `OASIS.OfflineSessionGrants.SigningPrivateKeyEnvironmentVariable` | string | `"OASIS_OFFLINE_GRANT_SIGNING_PRIVATE_KEY"` |

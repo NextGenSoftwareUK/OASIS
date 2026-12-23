@@ -51,6 +51,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public Web6Settings Web6 { get; set; } = new Web6Settings();
         /// <summary>Competition boards (leaderboards).</summary>
         public CompetitionSettings Competition { get; set; } = new CompetitionSettings();
+        /// <summary>WEB8 mesh settings. See <see cref="Web8Settings"/>.</summary>
+        public Web8Settings Web8 { get; set; } = new Web8Settings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
         public string HyperDriveMode { get; set; } = HyperDriveModes.Legacy;
@@ -253,6 +255,19 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// karma, which has its own rules. 0 turns the cap off.
         /// </summary>
         public long MaxScoreGainPerDay { get; set; } = 500;
+    }
+
+    /// <summary>
+    /// WEB8 galactic mesh. A node's endpoint URL is contacted by the server when a message is relayed, so by default only https
+    /// URLs whose host resolves to public addresses are accepted, at registration and again on every connection.
+    /// </summary>
+    public class Web8Settings
+    {
+        /// <summary>
+        /// Lets mesh nodes use http URLs and loopback, private or link-local addresses. Development machines only: on a hosted
+        /// node it would let any registered endpoint point the relay at the server's own network. Default false.
+        /// </summary>
+        public bool AllowDevelopmentMeshEndpoints { get; set; } = false;
     }
 
     /// <summary>

@@ -20,14 +20,14 @@ Returns the foundational OASIS runtime/version identity (the Alpha) together wit
 
 **Parameters:** None.
 
-**Returns:** `SourceStatus` object containing:
+**Returns:** `SourceReport` object containing:
 | Field | Description |
 |---|---|
-| `oasisVersion` | Runtime version of the OASIS stack |
-| `buildDate` | Build timestamp |
-| `stackIdentity` | Root identity string — the Source holon anchor |
-| `unifiedStatus` | Full `UnifiedStatus` from WEB9 (all layers WEB4–WEB8) |
-| `timestamp` | UTC timestamp of the query |
+| `oasisRuntimeVersion` | Runtime version of the OASIS stack |
+| `oasisApiVersion` | OASIS API version |
+| `starApiVersion` | STAR API version |
+| `unifiedStatus` | The WEB9 `UnifiedStatusReport` (layers WEB4–WEB8, without layer URLs; see the WEB9 reference) |
+| `generatedUtc` | UTC time the report was produced |
 
 **Example use:**
 ```

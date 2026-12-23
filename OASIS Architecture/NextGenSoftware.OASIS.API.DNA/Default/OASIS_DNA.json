@@ -974,6 +974,9 @@
         "MaxEntries": 1000
       }
     },
+    "Web8": {
+      "AllowDevelopmentMeshEndpoints": false
+    },
     "OfflineSessionGrants": {
       "Enabled": false,
       "SigningPrivateKeyEnvironmentVariable": "OASIS_OFFLINE_GRANT_SIGNING_PRIVATE_KEY",

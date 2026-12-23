@@ -3081,6 +3081,23 @@ Do these in order on the WEB4 service in Railway, dev first and then production:
 
 Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
 
+
+## WEB7-10-CALLER-AUTH-2026-12-21 - Two settings for the WEB7 to WEB10 signed-in caller change (B23 (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-caller-auth` (parent repository, Core, STAR ODK and WEB6 submodules, the four WEB7 to WEB10 SDK repositories and OASISDocsWebsite), not pushed or merged yet. Work log: `Docs/WIP/WEB7-10/CALLER_AUTH_WORKLOG.md`.
+
+1. Railway DNA key (do this before or with the deploy; every service that loads OASIS_DNA_JSON: WEB4, WEB5, WEB6, WEB7, WEB8, WEB9 and WEB10, dev, staging and production). In `OASIS_DNA_JSON` add, inside the `OASIS` section:
+   `"Web8": { "AllowDevelopmentMeshEndpoints": false }`
+   If a `Web8` section already exists, add only the `AllowDevelopmentMeshEndpoints` key. `false` is also the built-in default, so a service that misses the key still behaves correctly; the key keeps the live DNA in step with the templates. Never set it to `true` on Railway: it lets WEB8 nodes register and relay to plain http and private addresses, which is meant only for a developer's own machine.
+2. Decision: a service credential for the WEB9 status metrics. WEB9 used to add node and agent counts from WEB8 `/v1/mesh/nodes` and WEB6 `/v1/reasoning-network/agents` to its status report, but those listings now need a signed-in avatar and WEB9 has no identity of its own, so the counts were dropped (the report keeps reachability and response time). To bring them back, WEB9 needs a read-only service identity that WEB6 and WEB8 accept, for example a service avatar whose token is held in WEB9's DNA, or a shared service key checked by WEB6 and WEB8 for these two read-only count routes. Reply with the option you want; nothing else is blocked on it.
+
+## WEB7-SIGNAL-PURGE-2026-12-23 - Purge the stored WEB7 session data on live (Atlas (Claude))
+
+- Context: WEB7 kept earlier signal-derived values in the saved versions of Ephemeral session records. `fix/web7-10-caller-auth` stops new data being stored; what is already on live stays until purged.
+- Steps: after that branch is merged and deployed, say yes to a dry run in the Atlas session (it reads live and only counts), then, having seen the counts, yes to `--apply`. It permanently deletes ended and abandoned Ephemeral session records; this cannot be undone. Script: `Scripts/Web7SignalPurge`.
+- Not covered: database backups and any replica in another storage provider.
+- Status: open, 2026-12-23. Script not yet compiled or run.
+
 ## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
 Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 
@@ -3191,3 +3208,5 @@ Status: DECIDED 22 December 2026 (recorded decision, section 3 of the audit repo
 The current rule is: no linked quests means the mission cannot be completed. If missions without quests should still be completable (for example a "visit this place" mission), say which check should count as done instead, and the rule will be added. Otherwise no action is needed.
 
 Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): because only a mission's author can complete it, a mission leaderboard can list at most its author, so multiplayer missions cannot work until quest progress is recorded per player by the server. Quest completion itself is still the caller's word. This is a design decision (record per-player quest progress on the server), not a quick fix; say if you want it scheduled.
+
+- Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.

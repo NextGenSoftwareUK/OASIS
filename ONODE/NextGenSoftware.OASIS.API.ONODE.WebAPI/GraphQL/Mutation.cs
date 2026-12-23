@@ -82,10 +82,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<IAvatar?> Authenticate(string username, string password)
+        public async Task<IAvatar?> Authenticate(string username, string password, [Service] IHttpContextAccessor httpContext)
         {
-            var result = await AvatarManager.AuthenticateAsync(username, password, "GraphQL");
+            var result = await AvatarManager.AuthenticateAsync(username, password, Security.ClientAddress.Of(httpContext.HttpContext));
             return result.IsError ? null : result.Result;
+        }
+
+        /// <summary>
+        /// Second sign-in step, as REST POST api/avatar/authenticate-mfa: when authenticate returns an avatar with mfaRequired,
+        /// send its mfaChallengeToken with a code from the authenticator app (or a recovery code). Returns the signed-in avatar
+        /// with its JWT and refresh token.
+        /// </summary>
+        public async Task<IAvatar?> AuthenticateMfa(string challengeToken, string? code, string? recoveryCode,
+            [Service] NextGenSoftware.OASIS.API.Core.Security.Mfa.MfaService mfa, [Service] IHttpContextAccessor httpContext)
+        {
+            if (!mfa.IsEnabled)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage("MFA is not enabled on this node.").SetCode("MFA_NOT_ENABLED").Build());
+            var verified = await mfa.VerifyAsync(challengeToken, code, recoveryCode);
+            if (!verified.Success)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(verified.Error ?? "Authentication failed.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
+            var result = await AvatarManager.CompleteSecondFactorAsync(verified.AvatarId, Security.ClientAddress.Of(httpContext.HttpContext));
+            if (result.IsError || result.Result == null)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message ?? "Authentication failed.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
+            return result.Result;
         }
 
         public async Task<IAvatar?> UpdateAvatar(

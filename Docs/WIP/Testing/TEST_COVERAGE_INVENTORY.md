@@ -9,15 +9,19 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | Kind | Done/total |
 |---|---|
 | Unit test project | 217/310 |
-| Integration test project | 191/310 |
-| Test harness project | 197/310 |
-| All three | 176/310 |
+| Integration test project | 199/310 |
+| Test harness project | 201/310 |
+| All three | 180/310 |
 | Line coverage measured | 0/310 (coverlet report not set up yet) |
 
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
 testing exists, not line coverage. Not covered here yet: the npm SDKs (`@oasisomniverse/web4-api` to `web10-api`), the
 JavaScript sites and the Python tools, which will be added as their own rows.
+
+Updated 2026-12-21 (b23): WEB7 and WEB8 Core gained integration test and harness projects, WEB7 to WEB10 WebAPI gained
+integration test projects (real hosts, local throwaway data), and the WEB9/WEB10 Core integration and harness projects that
+already existed are now counted.
 
 ## By area
 
@@ -42,10 +46,10 @@ JavaScript sites and the Python tools, which will be added as their own rows.
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
 | Tools | 4 | 2/4 | 3/4 | 3/4 |
 | Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
-| WEB10 | 2 | 1/2 | 0/2 | 0/2 |
-| WEB7 | 2 | 1/2 | 0/2 | 0/2 |
-| WEB8 | 2 | 1/2 | 0/2 | 0/2 |
-| WEB9 | 2 | 1/2 | 0/2 | 0/2 |
+| WEB10 | 2 | 1/2 | 2/2 | 1/2 |
+| WEB7 | 2 | 1/2 | 2/2 | 1/2 |
+| WEB8 | 2 | 1/2 | 2/2 | 1/2 |
+| WEB9 | 2 | 1/2 | 2/2 | 1/2 |
 | Docs | 1 | 0/1 | 0/1 | 0/1 |
 | HoloNET-ORM | 1 | 0/1 | 0/1 | 0/1 |
 | UnityPackages | 1 | 0/1 | 0/1 | 0/1 |
@@ -353,15 +357,15 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.KeyRotation | `Tools/NextGenSoftware.OASIS.KeyRotation` | 69 | 5 | yes |
 | OasisDnaTrim | `Tools/OasisDnaTrim` | - | 2 | yes |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
-| NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | yes | - | - |
-| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | - | - |
+| NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | yes | 1 | yes |
+| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | 7 | - |
 | NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | - | - | - |
 | NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 20 | - | - |
 | NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 151 | - | - |
 | NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | - | 35 | - |
-| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | yes | - | - |
-| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | - | - | - |
-| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | yes | - | - |
-| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | - | - |
-| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | yes | - | - |
-| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | - | - |
+| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | yes | 8 | yes |
+| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | - | 15 | - |
+| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | yes | 11 | yes |
+| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | 14 | - |
+| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | yes | 1 | yes |
+| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | 7 | - |

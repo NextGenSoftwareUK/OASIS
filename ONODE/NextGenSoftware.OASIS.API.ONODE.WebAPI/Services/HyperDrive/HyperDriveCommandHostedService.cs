@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
@@ -28,6 +28,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 _logger.LogInformation("Durable hosted HyperDrive command execution is disabled in OASIS DNA.");
                 return;
             }
+            // Hosted command execution must refuse client-supplied NFT links, value and rarity; the host does not start it otherwise.
+            if (NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(Guid.NewGuid(), Guid.Empty, null, 0m, 1) == null ||
+                NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(Guid.Empty, Guid.Empty, "Legendary", 0m, 1) == null ||
+                NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(Guid.Empty, Guid.Empty, null, 5m, 1) == null)
+                throw new InvalidOperationException("Hosted HyperDrive sync is enabled but the inventory grant policy does not refuse client NFT links, value or rarity.");
             var providerResult = await _providerAccessor.GetAsync().ConfigureAwait(false);
             if (providerResult == null || providerResult.IsError || providerResult.Result == null)
             {

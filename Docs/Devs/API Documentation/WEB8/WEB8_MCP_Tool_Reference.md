@@ -15,14 +15,15 @@ Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g 
 
 ## Galactic Mesh tools
 
+Every tool acts as the signed-in MCP caller: there is no avatar id parameter. A node belongs to the avatar that registered it; only that avatar can send heartbeats for it, add links from it or send messages from it. A node stored without an owner belongs to nobody.
+
 #### `web8_register_node`
 Registers a node in the galactic mesh — any externally reachable system that can accept a relayed message at an HTTP endpoint.
 
 **Parameters:**
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `node` | object | yes | JSON `GalacticNode` object (fields: `nodeId`, `name`, `endpointUrl`, `region`) |
-| `avatarId` | string (GUID) | no | Avatar registering the node |
+| `node` | object | yes | JSON `GalacticNode` object (fields: `name` up to 100 characters, `type`, `endpointUrl` an absolute https URL up to 2048 characters, `isSovereign`); any `ownerAvatarId` sent is replaced by the caller |
 
 **Returns:** Registered `GalacticNode` with assigned `nodeId`.
 
@@ -31,38 +32,33 @@ Registers a node in the galactic mesh — any externally reachable system that c
 #### `web8_get_nodes`
 Lists every node currently registered in the mesh.
 
-**Parameters:**
-| Name | Type | Required | Description |
-|---|---|---|---|
-| `avatarId` | string (GUID) | no | Requesting avatar |
+**Parameters:** none.
 
-**Returns:** Array of `GalacticNode` objects.
+**Returns:** Array of `GalacticNode` objects. Other owners' nodes come without `endpointUrl` and `ownerAvatarId`.
 
 ---
 
 #### `web8_add_link`
-Declares a bidirectional weighted link (mesh edge) between two nodes, carrying its measured latency for shortest-path routing.
+Declares a weighted link from one of the caller's nodes (A) to node B, carrying its measured latency for shortest-path routing. The reverse link is added too when the caller also owns node B.
 
 **Parameters:**
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `nodeAId` | string (GUID) | yes | First node |
+| `nodeAId` | string (GUID) | yes | The caller's node the link starts from |
 | `nodeBId` | string (GUID) | yes | Second node |
-| `latencyMs` | double | no | Link latency in ms (default 50) |
-| `avatarId` | string (GUID) | no | Avatar adding the link |
+| `latencyMs` | double | no | Link latency in ms, greater than 0 and at most 60000 (default 50) |
 
 **Returns:** Created mesh link object.
 
 ---
 
 #### `web8_heartbeat`
-Records a heartbeat for a node, keeping it inside the liveness window so routing continues to consider it healthy.
+Records a heartbeat for one of the caller's nodes, keeping it inside the liveness window so routing continues to consider it healthy.
 
 **Parameters:**
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `nodeId` | string (GUID) | yes | Node sending the heartbeat |
-| `avatarId` | string (GUID) | no | Avatar associated with the node |
 
 **Returns:** Updated node liveness timestamp.
 
@@ -76,20 +72,18 @@ Computes the shortest (lowest cumulative latency) path between two nodes via Dij
 |---|---|---|---|
 | `sourceNodeId` | string (GUID) | yes | Starting node |
 | `destinationNodeId` | string (GUID) | yes | Destination node |
-| `avatarId` | string (GUID) | no | Requesting avatar |
 
 **Returns:** Ordered array of `GalacticNode` objects forming the optimal route, plus total latency.
 
 ---
 
 #### `web8_send_message`
-Routes and relays a message hop-by-hop to its destination via real HTTP forwarding. Self-heals around failed/stale nodes by excluding them and recomputing the route.
+Routes and relays a message from one of the caller's nodes hop-by-hop to its destination via real HTTPS forwarding (no redirects, 10 second timeout). Self-heals around failed/stale nodes by excluding them and recomputing the route.
 
 **Parameters:**
 | Name | Type | Required | Description |
 |---|---|---|---|
-| `message` | object | yes | JSON `MeshMessage` object (fields: `sourceNodeId`, `destinationNodeId`, `payload`, `messageId`) |
-| `avatarId` | string (GUID) | no | Sending avatar |
+| `message` | object | yes | JSON `MeshMessage` object (fields: `sourceNodeId`, `destinationNodeId`, `payload` up to 65536 characters, `ttl` 1 to 32) |
 
 **Returns:** Delivery confirmation with route taken and any nodes that were bypassed.
 
