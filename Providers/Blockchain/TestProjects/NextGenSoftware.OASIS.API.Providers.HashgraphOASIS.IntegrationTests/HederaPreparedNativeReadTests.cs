@@ -90,7 +90,7 @@ public class HederaPreparedNativeReadTests
         using var retained=JsonDocument.Parse(text.Split('\n').Single(row=>row.StartsWith("{\"retainedOriginal\":",StringComparison.Ordinal)));
         var historical=retained.RootElement.GetProperty("retainedOriginal");
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        var store=new MongoUsageOutboxStore(connection,"usage_hedera_native_read");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_hedera_native_read");
         var live=await store.GetAsync(operationId,deadline.Token);Assert.IsNotNull(live);
         var snapshot=JsonSerializer.SerializeToElement(live);
         foreach(var field in new[]{"Id","UserId","Service","Fingerprint","Endpoint","State","ExecutionOwner"})
@@ -118,7 +118,7 @@ public class HederaPreparedNativeReadTests
         Assert.AreEqual("A8399DD51E00CC60D0A8F22D8E83A0467BA16943084B882E6A94431CA7C22FFC",Hash(Path.Combine(root,"TestResults/SubscriptionUsageCurrent/hedera-native-routed-read-current.trx")));
         const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
-        var store=new MongoUsageOutboxStore(connection,"usage_hedera_native_read");using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_hedera_native_read");using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var original=await store.GetAsync("222c0b6b-625a-8198-564d-08b7f55ff929",deadline.Token);
         Assert.AreEqual(4,original.ProviderAttempts.Count);Assert.AreEqual(.28294688m,original.NativeFeeExposureUsd);Assert.IsNull(original.Settlement);Assert.IsTrue(original.Receipts.Count==0||original.Receipts.Count==4);
         var before=JsonSerializer.SerializeToElement(original);
@@ -154,7 +154,7 @@ public class HederaPreparedNativeReadTests
         Assert.AreEqual("A8399DD51E00CC60D0A8F22D8E83A0467BA16943084B882E6A94431CA7C22FFC",Hash(Path.Combine(root.FullName,"TestResults/SubscriptionUsageCurrent/hedera-native-routed-read-current.trx")));
         const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
-        var store=new MongoUsageOutboxStore(connection,"usage_hedera_native_read");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_hedera_native_read");
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(50));var token=deadline.Token;
         var before=await store.GetAsync("222c0b6b-625a-8198-564d-08b7f55ff929",token);
         Assert.IsNotNull(before);Assert.AreEqual(4,before.ProviderAttempts.Count);
@@ -236,7 +236,7 @@ public class HederaPreparedNativeReadTests
         // Empty private-store activation needs3authority +3revision/page/revision queries,
         // then1root read. Existing encrypted records can require more: budget must reject them explicitly.
         var maximumTestHbar=routed?.75m:.2m;var expectedPayments=routed?7:1;
-        var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(token);string? operationId=null;
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(token);string? operationId=null;
         var provider=new HashgraphOASIS("https://testnet.mirrornode.hedera.com","testnet","296",storageConfiguration:new(){
             ContractId="0.0.11017885",OperatorAccountId="0.0.10993779",SigningKeyType="der",SigningKeyResolver=()=>key!,
             EncryptionKeyResolver=()=>SHA256.HashData(Encoding.UTF8.GetBytes("oasis-hedera-testnet-storage-fixture-v1")),GasLimit=100000,MaxFeeTinybars=1000000,

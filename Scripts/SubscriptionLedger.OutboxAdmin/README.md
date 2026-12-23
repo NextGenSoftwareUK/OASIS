@@ -11,10 +11,8 @@ Set these values through the operator host's protected secret environment:
 | `SUBSCRIPTION_ADMIN_BEARER_TOKEN` | Current administrator JWT, without the `Bearer ` prefix. |
 | `SUBSCRIPTION_ADMIN_AVATAR_IDS` | The same comma-separated administrator avatar allowlist configured on WEB4. |
 | `OASIS_DNA_PATH` | Absolute path to the protected, deployed WEB4 OASIS DNA containing the actual `OASIS.Security.SecretKey` and optional `OASIS.Security.Oidc.Issuer`. The documented absent issuer value is `OASIS`, exactly as WEB4 validates it. |
-| `SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING` | The target consuming service's outbox connection, using TLS outside local testing. |
-| `SUBSCRIPTION_OUTBOX_DATABASE` | The target consuming service's outbox database. |
 
-Use a dedicated operator Mongo role scoped to `find` and `update` on that database's `subscription_usage_outbox_v1` collection. Do not expose the signing key, bearer, or database credentials to an untrusted shell, untrusted user, logs or command-line arguments. Read the actual deployed DNA; substituting another signing key would no longer validate the deployment's administrators.
+Use a dedicated operator Mongo role scoped to `find` and `update` on that database's `subscription_usage_outbox_v1_<service>` collection (for example `subscription_usage_outbox_v1_web6`). Do not expose the signing key, bearer, or database credentials to an untrusted shell, untrusted user, logs or command-line arguments. Read the actual deployed DNA; substituting another signing key would no longer validate the deployment's administrators.
 
 After inspecting the deadletter and verifying the repair, generate an action UUID and keep it with the change ticket:
 

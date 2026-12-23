@@ -33,7 +33,7 @@ public sealed partial class CqlV1Web4NativeTests
         const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         var mongo=new MongoClient(uri);var usageDb="cosmic_set_http_usage_"+Guid.NewGuid().ToString("N");
         using(var names=await mongo.ListDatabaseNamesAsync())Assert.IsFalse((await names.ToListAsync()).Contains(usageDb));
-        var outbox=new MongoUsageOutboxStore(uri,usageDb);var initialized=false;var authority=new Authority();
+        var outbox=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,usageDb);var initialized=false;var authority=new Authority();
         try
         {
             await outbox.InitializeAsync(CancellationToken.None);initialized=true;

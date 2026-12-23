@@ -3,83 +3,84 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
-using MongoDB.Driver;
 using Microsoft.Extensions.Logging;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
 {
     /// <summary>
-    /// Append-only access events in the MongoDBOASIS database (collection AccessLogEvents), using the connection already in
-    /// OASIS_DNA.json (StorageProviders.MongoDBOASIS). Indexed by holon id (multikey), avatar id and time; retention is a
-    /// Mongo TTL index driven by AccessLog.RetentionDays. Insert-only: no update or delete is ever issued.
+    /// Append-only access events kept as holons (ledger kind AccessLogEvents) in the environment's one database. Each event is
+    /// projected by holon ids (delimited list), avatar id and time so the two queries stay filtered and ordered natively. A batch is
+    /// one native transaction (all of it or none, so a retried batch never duplicates a part). Retention (AccessLog.RetentionDays) is a
+    /// bounded purge pass, <see cref="PurgeOlderThanAsync"/>, run by <see cref="AccessLogFlushHostedService"/>; events are otherwise
+    /// never updated or deleted.
     /// </summary>
     public class MongoAccessLogStore : IAccessLogStore
     {
-        public const string CollectionName = "AccessLogEvents";
-        private readonly Func<OASISDNA> _dna;
-        private IMongoCollection<Doc> _collection;
-        private readonly object _gate = new object();
+        private readonly LedgerStore _ledger;
 
-        public MongoAccessLogStore(Func<OASISDNA> dna) { _dna = dna; }
-
-        [BsonIgnoreExtraElements]
-        private class Doc
-        {
-            [BsonId, BsonGuidRepresentation(GuidRepresentation.Standard)] public Guid Id { get; set; }
-            [BsonElement("t")] public DateTime Timestamp { get; set; }
-            [BsonElement("a"), BsonGuidRepresentation(GuidRepresentation.Standard)] public Guid AvatarId { get; set; }
-            [BsonElement("app")] public string AppId { get; set; }
-            [BsonElement("op")] public string Operation { get; set; }
-            [BsonElement("type")] public string HolonType { get; set; }
-            [BsonElement("h"), BsonGuidRepresentation(GuidRepresentation.Standard)] public List<Guid> HolonIds { get; set; }
-            [BsonElement("n")] public int TotalCount { get; set; }
-            [BsonElement("ip")] public string Ip { get; set; }
-        }
-
-        private IMongoCollection<Doc> Collection()
-        {
-            lock (_gate)
-            {
-                if (_collection != null) return _collection;
-                var dna = _dna();
-                var mongo = dna?.OASIS?.StorageProviders?.MongoDBOASIS;
-                if (mongo == null || string.IsNullOrWhiteSpace(mongo.ConnectionString) || string.IsNullOrWhiteSpace(mongo.DBName))
-                    throw new InvalidOperationException("AccessLog needs StorageProviders.MongoDBOASIS (ConnectionString and DBName) in OASIS_DNA.json.");
-                var collection = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(mongo.ConnectionString).GetDatabase(mongo.DBName).GetCollection<Doc>(CollectionName);
-                var retention = dna.OASIS.AccessLog?.RetentionDays ?? 365;
-                collection.Indexes.CreateMany(new[]
-                {
-                    new CreateIndexModel<Doc>(Builders<Doc>.IndexKeys.Ascending(d => d.HolonIds).Descending(d => d.Timestamp), new CreateIndexOptions { Name = "ix_holon_time" }),
-                    new CreateIndexModel<Doc>(Builders<Doc>.IndexKeys.Ascending(d => d.AvatarId).Descending(d => d.Timestamp), new CreateIndexOptions { Name = "ix_avatar_time" }),
-                    new CreateIndexModel<Doc>(Builders<Doc>.IndexKeys.Ascending(d => d.Timestamp),
-                        new CreateIndexOptions { Name = "ix_ttl", ExpireAfter = retention > 0 ? TimeSpan.FromDays(retention) : (TimeSpan?)null })
-                });
-                return _collection = collection;
-            }
-        }
+        public MongoAccessLogStore(LedgerStore ledger) { _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger)); }
 
         public Task InsertAsync(IReadOnlyList<AccessLogEvent> batch, CancellationToken c)
-            => Collection().InsertManyAsync(batch.Select(e => new Doc
+            => _ledger.RunAsync((s, ct) =>
             {
-                Id = e.Id, Timestamp = e.Timestamp, AvatarId = e.AvatarId, AppId = e.AppId, Operation = e.Operation,
-                HolonType = e.HolonType, HolonIds = e.HolonIds, TotalCount = e.TotalCount, Ip = e.IpAddress
-            }), new InsertManyOptions { IsOrdered = false }, c);
+                foreach (var e in batch)
+                    s.Insert(LedgerKinds.AccessLogEvents, new AccessLogEvent
+                    {
+                        Id = e.Id, Timestamp = e.Timestamp, AvatarId = e.AvatarId, AppId = e.AppId, Operation = e.Operation,
+                        HolonType = e.HolonType, HolonIds = e.HolonIds, TotalCount = e.TotalCount, IpAddress = e.IpAddress
+                    });
+                return Task.FromResult(true);
+            }, c);
 
-        public async Task<IReadOnlyList<AccessLogEvent>> QueryByHolonAsync(Guid holonId, int limit, int offset, CancellationToken c)
-            => Map(await Collection().Find(d => d.HolonIds.Contains(holonId)).SortByDescending(d => d.Timestamp).Skip(offset).Limit(limit).ToListAsync(c));
-
-        public async Task<IReadOnlyList<AccessLogEvent>> QueryByAvatarAsync(Guid avatarId, int limit, int offset, CancellationToken c)
-            => Map(await Collection().Find(d => d.AvatarId == avatarId).SortByDescending(d => d.Timestamp).Skip(offset).Limit(limit).ToListAsync(c));
-
-        private static IReadOnlyList<AccessLogEvent> Map(List<Doc> docs) => docs.Select(d => new AccessLogEvent
+        public Task<IReadOnlyList<AccessLogEvent>> QueryByHolonAsync(Guid holonId, int limit, int offset, CancellationToken c)
         {
-            Id = d.Id, Timestamp = d.Timestamp, AvatarId = d.AvatarId, AppId = d.AppId, Operation = d.Operation,
-            HolonType = d.HolonType, HolonIds = d.HolonIds ?? new List<Guid>(), TotalCount = d.TotalCount, IpAddress = d.Ip
-        }).ToList();
+            var member = "|" + holonId.ToString("D") + "|";
+            return Query(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.HolonIds).Contains(member), limit, offset, c);
+        }
+
+        public Task<IReadOnlyList<AccessLogEvent>> QueryByAvatarAsync(Guid avatarId, int limit, int offset, CancellationToken c)
+        {
+            var avatar = avatarId.ToString("D");
+            return Query(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.AvatarId) == avatar, limit, offset, c);
+        }
+
+        private async Task<IReadOnlyList<AccessLogEvent>> Query(System.Linq.Expressions.Expression<Func<Holon, bool>> filter,
+            int limit, int offset, CancellationToken c)
+        {
+            var skip = Math.Max(0, offset);
+            var take = Math.Clamp(limit, 1, LedgerSession.DefaultMaximumRows);
+            var events = await _ledger.RunAsync((s, ct) => s.FindAsync(LedgerKinds.AccessLogEvents, filter,
+                // Newest first; the id breaks ties so pages never repeat or skip an event.
+                q => q.OrderByDescending(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc))
+                      .ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Id)).Skip(skip).Take(take),
+                take, false, ct), c);
+            return events.Select(d => new AccessLogEvent
+            {
+                Id = d.Id, Timestamp = d.Timestamp.ToUniversalTime(), AvatarId = d.AvatarId, AppId = d.AppId, Operation = d.Operation,
+                HolonType = d.HolonType, HolonIds = d.HolonIds ?? new List<Guid>(), TotalCount = d.TotalCount, IpAddress = d.IpAddress
+            }).ToList();
+        }
+
+        /// <summary>Removes at most <paramref name="limit"/> events recorded before <paramref name="cutoffUtc"/>, oldest first, in one
+        /// transaction, and returns how many were removed (a full batch means more may remain).</summary>
+        public Task<int> PurgeOlderThanAsync(DateTime cutoffUtc, int limit, CancellationToken c)
+        {
+            if (limit < 1 || limit > LedgerSession.DefaultMaximumRows) throw new ArgumentOutOfRangeException(nameof(limit));
+            var cutoff = LedgerFields.Ticks(cutoffUtc);
+            return _ledger.RunAsync(async (s, ct) =>
+            {
+                var old = await s.FindAsync(LedgerKinds.AccessLogEvents,
+                    row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc) < cutoff,
+                    q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.OccurredAtUtc)).Take(limit), limit, true, ct);
+                foreach (var e in old) s.Delete(LedgerKinds.AccessLogEvents, e);
+                return old.Count;
+            }, c);
+        }
     }
 
     /// <summary>Drains accepted access events even after logging is disabled; an empty queue never touches the store.</summary>
@@ -90,6 +91,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
         private readonly IServiceProvider _services;
         private readonly ILogger<AccessLogFlushHostedService> _logger;
         private DateTime _lastOverrideRefresh = DateTime.MinValue;
+        /// <summary>Retention runs on this cadence (first run one interval after start), never on the flush path.</summary>
+        public static readonly TimeSpan RetentionInterval = TimeSpan.FromMinutes(10);
+        private DateTime _lastRetention = DateTime.UtcNow;
         // Timer cancellation stops scheduling; only the caller's shutdown budget
         // may cancel a write already accepted by the store.
         private readonly CancellationTokenSource _flushCancellation = new CancellationTokenSource();
@@ -115,6 +119,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
             }
         }
 
+        private async Task PurgeExpiredAsync(CancellationToken c)
+        {
+            if (DateTime.UtcNow - _lastRetention < RetentionInterval) return;
+            _lastRetention = DateTime.UtcNow;
+            try { await _service.PurgeExpiredAsync(c).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (c.IsCancellationRequested) { return; }
+            catch (Exception ex)
+            {
+                // Retention is retried next interval; it never blocks recording.
+                _logger.LogError("ACCESS_LOG_RETENTION_FAILED {ExceptionType}", ex.GetType().Name);
+            }
+        }
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             while (!stoppingToken.IsCancellationRequested)
@@ -125,6 +142,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
                 try { await RefreshOverridesAsync(stoppingToken).ConfigureAwait(false); }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 await _service.FlushAsync(_flushToken).ConfigureAwait(false);
+                await PurgeExpiredAsync(stoppingToken).ConfigureAwait(false);
             }
         }
 

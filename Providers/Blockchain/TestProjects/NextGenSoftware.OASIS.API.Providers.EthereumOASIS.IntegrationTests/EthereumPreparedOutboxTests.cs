@@ -28,7 +28,7 @@ public partial class EthereumOASISIntegrationTests
         var verified=false;var id=Guid.NewGuid();var originalFlag=healthy.IsVersionControlEnabled;
         journal(new{phase="outbox-fixture-planned",id,kind,contract=address,database});
         try {
-            var store=new MongoUsageOutboxStore(uri,database);await store.InitializeAsync(default);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);await store.InitializeAsync(default);
             var user=Guid.NewGuid().ToString();var executor=new Web4UsageExecution(new EthereumFixtureAuthority(user),store,new Web4UsageLedgerOptions{Service="WEB4",PersistenceTimeout=TimeSpan.FromSeconds(5)});
             var policy=new UsageEndpointPolicy{MeterCategory="api.request",ReservedUnits=1,EstimatedCostUsd=0,PricingCatalogueVersion="local-test"};
             var handle=await executor.BeginAsync("local-fixture-bearer",user,"ethereum-native-preparation",new string('e',64),"local Ethereum outbox fixture",policy);
@@ -37,7 +37,7 @@ public partial class EthereumOASISIntegrationTests
             var beforeSend=0;string accepted;
             await using(var proxy=new Web3AcceptedWriteProxy(async raw=>{
                 var hash="0x"+Convert.ToHexString(Sha3Keccack.Current.CalculateHash(raw.HexToByteArray())).ToLowerInvariant();
-                var reopened=new MongoUsageOutboxStore(uri,database);var stored=await reopened.GetAsync(handle.OperationId,default);
+                var reopened=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);var stored=await reopened.GetAsync(handle.OperationId,default);
                 var attempt=stored.ProviderAttempts.Single();Assert.AreEqual(hash,attempt.ProviderRequestId);
                 Assert.AreEqual("EthereumOASIS",attempt.Provider);Assert.AreEqual("31337",attempt.NativePreparation.ChainId);
                 CollectionAssert.AreEqual(raw.HexToByteArray(),Convert.FromBase64String(attempt.NativePreparation.SignedTransactionBase64));
@@ -53,7 +53,7 @@ public partial class EthereumOASISIntegrationTests
                     }
                     await fault.ExecutePreparedStorageAsync(Save,handle,"owned-ethereum-outbox",fault.Web3Client.TransactionManager.Account.Address);
                     Assert.AreEqual(1,beforeSend);Assert.AreEqual(1,proxy.Methods.Count(method=>method=="eth_sendRawTransaction"));accepted=proxy.AcceptedHashes.Single();
-                    var reopened=new MongoUsageOutboxStore(uri,database);var persisted=await reopened.GetAsync(handle.OperationId,default);
+                    var reopened=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);var persisted=await reopened.GetAsync(handle.OperationId,default);
                     Assert.AreEqual(accepted,persisted.ProviderAttempts.Single().ProviderRequestId);Assert.AreEqual(0,source.Version);
                     Assert.IsFalse(source.ProviderUniqueStorageKey.ContainsKey(Core.Enums.ProviderType.EthereumOASIS));
                 }finally{await fault.DeActivateProviderAsync();}

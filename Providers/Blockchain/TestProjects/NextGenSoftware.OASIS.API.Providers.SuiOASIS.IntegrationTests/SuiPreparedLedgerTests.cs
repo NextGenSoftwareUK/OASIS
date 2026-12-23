@@ -43,7 +43,7 @@ public class SuiPreparedLedgerTests
             if(!archiveFixture)CollectionAssert.AreEqual(original,File.ReadAllBytes(journal));return;
         }
         Assert.AreEqual("usage_sui_live_prepared",intent.RootElement.GetProperty("database").GetString());
-        var store=new MongoUsageOutboxStore(connection,"usage_sui_live_prepared");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_sui_live_prepared");
         var operation=await store.GetAsync(intent.RootElement.GetProperty("operationId").GetString()!,CancellationToken.None);
         Assert.IsNotNull(operation);Assert.AreEqual(3,operation.ProviderAttempts.Count);
         CollectionAssert.AreEqual(new[]{"write.storage.1","write.storage.2","cleanup.storage.1"},operation.ProviderAttempts.Select(x=>x.ClientRequestId).ToArray());
@@ -121,7 +121,7 @@ public class SuiPreparedLedgerTests
     private static async Task InspectRoutingFixtureAsync(string connection,JsonElement intent,bool cleanup,string journal,byte[] original)
     {
         Assert.AreEqual("2c3ae4e5-ef34-fb7c-1711-b7c8beca1fdc",intent.GetProperty("operationId").GetString());
-        var store=new MongoUsageOutboxStore(connection,"usage_sui_live_prepared");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_sui_live_prepared");
         var operation=await store.GetAsync(intent.GetProperty("operationId").GetString()!,default);
         CollectionAssert.AreEqual(new[]{"write.storage.1","write.storage.2","cleanup.storage.1","private-routing.route.1.storage.1"},operation.ProviderAttempts.Select(attempt=>attempt.ClientRequestId).ToArray());
         using var deployment=JsonDocument.Parse(File.ReadAllText(Environment.GetEnvironmentVariable("OASIS_SUI_TEST_DEPLOYMENT")!));var settings=deployment.RootElement;
@@ -185,7 +185,7 @@ public class SuiPreparedLedgerTests
         var mongo = new MongoDB.Driver.MongoClient(connection);
         var collection = mongo.GetDatabase(database).GetCollection<UsageOutboxOperation>("subscription_usage_outbox_v1");
         Assert.AreEqual(1L, await collection.CountDocumentsAsync(MongoDB.Driver.FilterDefinition<UsageOutboxOperation>.Empty));
-        var operation = await new MongoUsageOutboxStore(connection, database).GetAsync(id, default);
+        var operation = await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, database).GetAsync(id, default);
         Assert.IsNotNull(operation);
         Assert.IsNull(operation.Settlement);
         Assert.AreEqual(1, operation.ProviderAttempts.Count);
@@ -235,7 +235,7 @@ public class SuiPreparedLedgerTests
                 var names = await MongoDB.Driver.IAsyncCursorExtensions.ToListAsync(databases, deadline.Token);
                 Assert.IsFalse(names.Contains(database), "Existing fixture database requires reconciliation; never overwrite or delete it.");
             }
-            var store = new MongoUsageOutboxStore(connection, database);
+            var store = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, database);
             await store.InitializeAsync(deadline.Token);
             var user = Guid.NewGuid().ToString("D");
             using var http = new HttpClient(new TestAuthority(user));
@@ -266,7 +266,7 @@ public class SuiPreparedLedgerTests
                 Assert.AreEqual(request.JSONMetaDataURL, minted.Result.Web3NFT.JSONMetaDataURL);
                 Assert.AreEqual(request.JSONMetaData, minted.Result.Web3NFT.JSONMetaData);
             }
-            var reopened = new MongoUsageOutboxStore(connection, database);
+            var reopened = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection, database);
             var retained = await reopened.GetAsync(execution.OperationId, deadline.Token);
             Assert.AreEqual(1, retained.ProviderAttempts.Count);
             var attempt = retained.ProviderAttempts.Single();
@@ -390,7 +390,7 @@ public class SuiPreparedLedgerTests
         // CreateNew is an atomic fence: never repeat a previous unknown submission.
         using var journalFile=new FileStream(journal,FileMode.CreateNew,FileAccess.Write,FileShare.Read);
         try{
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new TestAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://test-authority.invalid","WEB6","test-key");
             var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6",PersistenceTimeout=TimeSpan.FromSeconds(5)})

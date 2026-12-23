@@ -83,7 +83,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static WebApplication Host(Dictionary<ProviderType, IOASISStorageProvider> providers,
-        MongoUsageOutboxStore outbox, Authority authority, string signingSecret,
+        HolonUsageOutboxStore outbox, Authority authority, string signingSecret,
         V1DemoSession? demo = null, Func<Guid, string, Task>? journalRequest = null,
         IReadOnlyDictionary<Guid, NativeMappingRegistration>? nativeMappings = null, bool nativeTextEndpoints = false)
     {

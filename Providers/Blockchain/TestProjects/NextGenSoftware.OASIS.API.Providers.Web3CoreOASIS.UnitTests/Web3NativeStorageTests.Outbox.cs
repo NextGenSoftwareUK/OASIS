@@ -28,7 +28,7 @@ public partial class Web3NativeStorageTests
         var verified=false;
         try
         {
-            var store=new MongoUsageOutboxStore(uri,database);await store.InitializeAsync(default);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);await store.InitializeAsync(default);
             var user=Guid.NewGuid().ToString();var options=new Web4UsageLedgerOptions {Service="WEB4",PersistenceTimeout=TimeSpan.FromSeconds(5)};
             var executor=new Web4UsageExecution(new FixtureAuthority(user),store,options);
             var policy=new UsageEndpointPolicy {MeterCategory="api.request",ReservedUnits=1,EstimatedCostUsd=0,PricingCatalogueVersion="local-test"};
@@ -44,7 +44,7 @@ public partial class Web3NativeStorageTests
             var router=new Core.Managers.OASISHyperDrive.OASISHyperDrive(manager);
             await using(var proxy=new Web3AcceptedWriteProxy(async signed=>
             {
-                var reopened=new MongoUsageOutboxStore(uri,database);
+                var reopened=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);
                 var pending=await reopened.GetAsync(handle.OperationId,default);
                 Assert.AreEqual(1,pending.ProviderAttempts.Count);
                 var prepared=pending.ProviderAttempts.Single();
@@ -68,7 +68,7 @@ public partial class Web3NativeStorageTests
                     var result=await router.RouteRequestAsync<Core.Interfaces.IAvatarDetail>(request);
                     Assert.IsTrue(result.IsError);Assert.IsTrue(Core.Helpers.NativeMutationReconciliation.IsRequired(result.Exception));
                     Assert.AreEqual(1,beforeSubmissionChecks);Assert.AreEqual(1,proxy.AcceptedHashes.Count);
-                    var reopened=new MongoUsageOutboxStore(uri,database);var persisted=await reopened.GetAsync(handle.OperationId,default);
+                    var reopened=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);var persisted=await reopened.GetAsync(handle.OperationId,default);
                     var attempt=persisted.ProviderAttempts.Single();
                     Assert.AreEqual(proxy.AcceptedHashes.Single(),attempt.ProviderRequestId);
                     Assert.AreEqual(attempt.ProviderRequestId,((Web3MutationReconciliationException)result.Exception).OriginalTransactionId);
@@ -139,7 +139,7 @@ public partial class Web3NativeStorageTests
             Assert.IsFalse(Core.Helpers.NativeMutationReconciliation.IsRequired(ownershipError));
             Assert.IsTrue(Web3CoreOASISBaseProvider.IsPrivateRecordAbsent(await native.GetAvatarDetailByIdAsync(deniedKey)));
             Assert.AreEqual(nonceBefore.Value,(await rpc.Eth.Transactions.GetTransactionCount.SendRequestAsync(sdkCurrent.SigningAddress,Nethereum.RPC.Eth.DTOs.BlockParameter.CreatePending())).Value);
-            var afterOwner=await new MongoUsageOutboxStore(uri,database).GetAsync(rejectedHandle.OperationId,default);
+            var afterOwner=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(rejectedHandle.OperationId,default);
             Assert.AreEqual(changedOwner,afterOwner.ExecutionOwner);Assert.AreEqual(0,afterOwner.ProviderAttempts.Count);
             var pendingHandle=await executor.BeginAsync("local-fixture-bearer",user,"web3-unsubmitted-original",new string('c',64),"local unresolved receipt fixture",policy);
             const string pendingData="0x0102";
@@ -149,7 +149,7 @@ public partial class Web3NativeStorageTests
             var pendingHash="0x"+Convert.ToHexString(Nethereum.Util.Sha3Keccack.Current.CalculateHash(pendingBytes)).ToLowerInvariant();
             await pendingHandle.BeginPreparedNativeAttemptAsync("PolygonOASIS",null,"never-submitted-fixture",pendingHash,
                 new UsageNativePreparation {ChainId="31337",Sender=sdkCurrent.SigningAddress,SignedTransactionBase64=Convert.ToBase64String(pendingBytes)});
-            var pendingAttempt=(await new MongoUsageOutboxStore(uri,database).GetAsync(pendingHandle.OperationId,default)).ProviderAttempts.Single();
+            var pendingAttempt=(await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(pendingHandle.OperationId,default)).ProviderAttempts.Single();
             var pending=await provider.GetPreparedNativeReceiptAsync(pendingAttempt,pendingData);
             Assert.IsTrue(pending.IsError);Assert.AreEqual("OASIS_NATIVE_OUTCOME_UNRESOLVED",pending.ErrorCode);
             Assert.IsNull(pending.Result);Assert.IsNull(pending.Exception);Assert.IsFalse(pending.IsLoaded);Assert.IsFalse(pending.IsSaved);
@@ -160,7 +160,7 @@ public partial class Web3NativeStorageTests
             var external=Web3CoreOASISBaseProvider.PrivateExternalId(revertId);var invalidExpectedHash=new byte[32];var revertPayload=new byte[] {1};
             var reverted=await Assert.ThrowsExceptionAsync<Web3MutationReconciliationException>(()=>provider.ExecutePreparedStorageAsync(
                 ()=>sdkCurrent.UpsertCheckedAsync("detail",revertKey,external,true,invalidExpectedHash,revertPayload),revertHandle,"reverted-original",sdkCurrent.SigningAddress));
-            var revertAttempt=(await new MongoUsageOutboxStore(uri,database).GetAsync(revertHandle.OperationId,default)).ProviderAttempts.Single();
+            var revertAttempt=(await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(revertHandle.OperationId,default)).ProviderAttempts.Single();
             Assert.AreEqual(reverted.OriginalTransactionId,revertAttempt.ProviderRequestId);
             var revertData=rpc.Eth.GetContract(Web3CoreOASISBaseProviderHelper.Abi,address).GetFunction("upsertAvatarDetailChecked")
                 .GetData(revertKey,external,true,invalidExpectedHash,revertPayload);

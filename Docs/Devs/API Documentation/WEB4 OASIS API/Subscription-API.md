@@ -19,7 +19,7 @@ All paths below are relative to `/api/subscription`. Public clients use the cons
 | POST usage/settle | Owning service credential | Atomic measured settlement; identical replay returns alreadySettled |
 | GET usage/current | User bearer | Current authoritative month/day usage, reserved exposure and limits |
 | GET usage/events?limit=100 | User bearer | Operation projections for this subscriber |
-| GET usage/audit?limit=100 | User bearer | Append-only accounting history |
+| GET usage/audit?limit=100 | User bearer | Append-only accounting history: one entry for every balance movement (authorized, settled, expired, recovery-required, corrections, grants). Starting execution moves no balance, so it adds no entry; the operation in usage/events carries `executionStartedAtUtc` |
 | POST authorize-request | — | 410 USAGE_PROTOCOL_REQUIRED; retired, never increments usage |
 
 Service authentication uses `X-OASIS-Service: WEB6` and `X-OASIS-Service-Key: <deployment secret>`. Each service has a distinct key. WEB4 derives authorize's avatar from validated bearer identity and checks start/settle ownership against the stored reservation. User-supplied avatar, plan or karma cannot override that identity.

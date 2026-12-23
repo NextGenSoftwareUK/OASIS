@@ -33,7 +33,7 @@ public class TronPreparedStorageTests
         using(var names=await mongo.ListDatabaseNamesAsync())
             Assert.DoesNotContain(database,await MongoDB.Driver.IAsyncCursorExtensions.ToListAsync(names));
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var store=new MongoUsageOutboxStore(connection,database);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);
         await store.InitializeAsync(deadline.Token);
         var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new TronPreparedOutboxTests.OfflineAuthority(user));
         var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
@@ -182,7 +182,7 @@ public class TronPreparedStorageTests
                         ||error?.InnerException!=null&&HasBudgetCause(error.InnerException);
                     Assert.True(HasBudgetCause(result.Exception),"Original durable attempt-budget rejection must survive the adapter.");
                     Assert.Equal(1,broadcasts);
-                    var bounded=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,deadline.Token);
+                    var bounded=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,deadline.Token);
                     Assert.Equal(1,bounded.Policy.MaximumProviderAttempts);
                     var original=Assert.Single(bounded.ProviderAttempts);
                     Assert.NotNull(original.NativePreparation);

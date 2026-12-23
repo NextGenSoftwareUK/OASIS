@@ -25,9 +25,9 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             =>throw new InvalidOperationException("This routing test does not authorize billing or fabricated measurements.");
     }
 
-    private static async Task<(MongoUsageOutboxStore Store,UsageExecutionHandle Execution,PreparedStorageExecution Policy)> CreatePreparedRoutingAsync(string uri,string database,string correlation,int maximumProviderAttempts=512)
+    private static async Task<(HolonUsageOutboxStore Store,UsageExecutionHandle Execution,PreparedStorageExecution Policy)> CreatePreparedRoutingAsync(string uri,string database,string correlation,int maximumProviderAttempts=512)
     {
-        var store=new MongoUsageOutboxStore(uri,database);await store.InitializeAsync(default);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database);await store.InitializeAsync(default);
         var user=Guid.NewGuid().ToString("D");
         var executor=new Web4UsageExecution(new RoutingAdmissionAuthority(user),store,new Web4UsageLedgerOptions {Service="WEB4"});
         var execution=await executor.BeginAsync("controlled-bearer",user,"prepared-"+correlation,new string('b',64),"POST /controlled-routing",
@@ -61,7 +61,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             return true;
         });
         mongo.IsProviderActivated.Should().BeTrue();sqlite.IsProviderActivated.Should().BeTrue();
-        var restored=await new MongoUsageOutboxStore(uri,database).GetAsync(execution.OperationId,default);
+        var restored=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(execution.OperationId,default);
         restored.ProviderAttempts.Should().HaveCount(4);
         restored.ProviderAttempts.Take(2).Select(attempt=>attempt.Provider).Should().Equal(
             mongoPrimary?new[]{types[0].ToString(),types[1].ToString()}:new[]{types[1].ToString(),types[0].ToString()});
@@ -91,7 +91,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         committed.IsError.Should().BeFalse(committed.Message);committed.Result.Name.Should().Be(boundedHolon.Name);
         var absent=await replica.LoadHolonAsync(boundedHolon.Id,loadChildren:false);
         absent.Result.Should().BeNull();
-        var boundedStored=await new MongoUsageOutboxStore(uri,database).GetAsync(bounded.Execution.OperationId,default);
+        var boundedStored=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(bounded.Execution.OperationId,default);
         boundedStored.Policy.MaximumProviderAttempts.Should().Be(1);
         boundedStored.ProviderAttempts.Should().ContainSingle().Which.Provider.Should().Be(primary.ProviderType.Value.ToString());
         boundedStored.Receipts.Should().BeEmpty();
@@ -102,7 +102,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
         var (store,execution,policy)=await CreatePreparedRoutingAsync(uri,database,"real-fallback");
         var result=await policy.RunAsync(async()=>synchronous?router.RouteRequest<IHolon>(request):await router.RouteRequestAsync<IHolon>(request));
         result.IsError.Should().BeFalse(result.Message);request.PreparedExecution.Should().BeSameAs(policy);
-        var restored=await new MongoUsageOutboxStore(uri,database).GetAsync(execution.OperationId,default);
+        var restored=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,database).GetAsync(execution.OperationId,default);
         restored.ProviderAttempts.Select(attempt=>attempt.Provider).Should().Equal(ProviderType.SQLLiteDBOASIS.ToString(),ProviderType.MongoDBOASIS.ToString());
         restored.ProviderAttempts.Select(attempt=>attempt.ClientRequestId).Distinct().Should().HaveCount(2);
         restored.Receipts.Should().BeEmpty();

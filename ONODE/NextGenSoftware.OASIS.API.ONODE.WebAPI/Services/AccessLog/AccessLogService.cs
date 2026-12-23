@@ -30,6 +30,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
         Task InsertAsync(IReadOnlyList<AccessLogEvent> batch, CancellationToken cancellation);
         Task<IReadOnlyList<AccessLogEvent>> QueryByHolonAsync(Guid holonId, int limit, int offset, CancellationToken cancellation);
         Task<IReadOnlyList<AccessLogEvent>> QueryByAvatarAsync(Guid avatarId, int limit, int offset, CancellationToken cancellation);
+        /// <summary>Removes at most <paramref name="limit"/> events recorded before <paramref name="cutoffUtc"/>, oldest first; returns how many were removed.</summary>
+        Task<int> PurgeOlderThanAsync(DateTime cutoffUtc, int limit, CancellationToken cancellation);
     }
 
     /// <summary>
@@ -127,6 +129,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog
                 catch (Exception) { Interlocked.Increment(ref _failedBatches); }
             }
             return written;
+        }
+
+        public const int PurgeBatchSize = 500;
+        public const int MaxPurgePassesPerCycle = 10;
+
+        /// <summary>
+        /// Retention: removes events older than AccessLog.RetentionDays in bounded passes (at most <see cref="MaxPurgePassesPerCycle"/>
+        /// batches of <see cref="PurgeBatchSize"/>). Does nothing, and never touches the store, while logging is disabled or
+        /// RetentionDays is 0 (keep forever). Returns how many events were removed.
+        /// </summary>
+        public async Task<int> PurgeExpiredAsync(CancellationToken cancellation = default)
+        {
+            var s = _settings();
+            if (s == null || !s.Enabled || s.RetentionDays <= 0) return 0;
+            var cutoff = _clock().AddDays(-s.RetentionDays);
+            var total = 0;
+            for (var pass = 0; pass < MaxPurgePassesPerCycle; pass++)
+            {
+                var removed = await _store.PurgeOlderThanAsync(cutoff, PurgeBatchSize, cancellation).ConfigureAwait(false);
+                total += removed;
+                if (removed < PurgeBatchSize) break;
+            }
+            return total;
         }
 
         /// <summary>Only the holon's owner or a Wizard (app admin) may see who read a holon.</summary>

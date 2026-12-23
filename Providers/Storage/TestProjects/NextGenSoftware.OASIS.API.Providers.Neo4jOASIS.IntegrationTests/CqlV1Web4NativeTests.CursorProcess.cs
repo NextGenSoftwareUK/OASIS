@@ -55,7 +55,7 @@ public sealed partial class CqlV1Web4NativeTests
         var protection = keys.GetRequiredService<IDataProtectionProvider>();
         // Key creation/decryption is startup readiness, before accepting a metered query.
         protection.CreateProtector("OASIS.owned.cursor.readiness").Protect(new byte[] { 1 });
-        var outbox = new MongoUsageOutboxStore(mongo, "cosmic_cql_v1_web4_usage");
+        var outbox = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(mongo, "cosmic_cql_v1_web4_usage");
         await outbox.InitializeAsync(default);
         using var authorityHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         var authority = new Web4SubscriptionAuthorizationClient(authorityHttp, intent.AuthorityUrl, "WEB4", intent.AuthorityKey);
@@ -79,7 +79,7 @@ public sealed partial class CqlV1Web4NativeTests
             JsonSerializer.Serialize(new { pid = Environment.ProcessId, stopped = true }));
     }
 
-    private static async Task<int> VerifyCursorProcessRestart(MongoUsageOutboxStore outbox, Authority authority,
+    private static async Task<int> VerifyCursorProcessRestart(HolonUsageOutboxStore outbox, Authority authority,
         string secret, Guid actor, Guid[] ids, Guid encryptedId, string tag, string sqlite,
         Func<string, object?, Task> journal)
     {

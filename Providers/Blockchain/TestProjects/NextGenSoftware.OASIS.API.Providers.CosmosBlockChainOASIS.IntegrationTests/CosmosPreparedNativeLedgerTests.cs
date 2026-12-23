@@ -45,7 +45,7 @@ public class CosmosPreparedNativeLedgerTests
         using var file=new FileStream(journal,FileMode.CreateNew,FileAccess.Write,FileShare.Read);
         var complete=false;
         try{
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new TestAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.invalid","WEB6","test-only-key");
             var executor=new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6"});
@@ -103,7 +103,7 @@ public class CosmosPreparedNativeLedgerTests
                     NFTTokenAddress=address,OwnerPublicKey=identity.GetProperty("publicKey").GetString()!,OwnerPrivateKey="",OwnerSeedPhrase=""}),execution,"nft-burn",sender,token);
                 Assert.IsFalse(nftBurn.IsError,nftBurn.Message);loaded=await provider.LoadOnChainNFTDataAsync(address);Assert.IsTrue(loaded.IsError);Assert.IsNull(loaded.Result);
             }
-            var stored=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,token);
+            var stored=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,token);
             Assert.AreEqual(storageScope?8:2,stored.ProviderAttempts.Count);
             Assert.AreEqual(stored.ProviderAttempts.Sum(attempt=>NativeFeeMaximumAccounting.ValueUsd(attempt.NativePreparation.FeeMaximums,attempt.NativePreparation.PriceQuotes)),stored.NativeFeeExposureUsd);
             Assert.IsTrue(stored.NativeFeeExposureUsd>0m&&stored.NativeFeeExposureUsd<=0.08m);
@@ -151,7 +151,7 @@ public class CosmosPreparedNativeLedgerTests
         Assert.AreEqual("http://127.0.0.1:26657",Environment.GetEnvironmentVariable("OASIS_COSMOS_TEST_RPC"));
         const string database="usage_cosmos_live_prepared";
         using var tokenSource=new CancellationTokenSource(TimeSpan.FromSeconds(60));var token=tokenSource.Token;
-        var store=new MongoUsageOutboxStore(connection,database);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);
         foreach(var name in new[]{"operationId","rejectedOperationId"})
             Assert.AreEqual(0,(await store.GetAsync(intent.RootElement.GetProperty(name).GetString()!,token)).ProviderAttempts.Count);
         using var provider=CosmosBlockChainOASIS.CreateWithNativeFeeLimits(CosmosNativeFeeLimits.ForReviewedStandardSdkChain(new Dictionary<string,string>{{"stake","10000"}},chain),
@@ -218,7 +218,7 @@ public class CosmosPreparedNativeLedgerTests
         var asset=await provider.GetCustomTokenAsync(data.GetProperty("assetSymbol").GetString()!);Assert.IsFalse(asset.IsError,asset.Message);
         Assert.AreEqual("0",asset.Result.GetProperty("supply").GetString());Assert.IsFalse(asset.Result.GetProperty("locked").GetBoolean());
         Assert.AreEqual(data.GetProperty("sender").GetString(),asset.Result.GetProperty("issuer").GetString());
-        var store=new MongoUsageOutboxStore(connection,database);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);
         var accepted=await store.GetAsync(data.GetProperty("operationId").GetString()!,token);
         var rejected=await store.GetAsync(data.GetProperty("rejectedOperationId").GetString()!,token);
         Assert.AreEqual(expanded?8:2,accepted.ProviderAttempts.Count);Assert.AreEqual(0,rejected.ProviderAttempts.Count);

@@ -5,7 +5,7 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// <summary>
     /// Opt-in record of who READ a holon (ids only, never content). Off by default; when Enabled is false
     /// nothing is recorded, queued or written. Set in OASIS_DNA.json under OASIS.AccessLog (on Railway, edit the
-    /// OASIS_DNA_JSON variable). Events are stored in the MongoDBOASIS database (collection AccessLogEvents).
+    /// OASIS_DNA_JSON variable). Events are stored as holons (ledger kind AccessLogEvents) in the environment's one database.
     /// </summary>
     public class AccessLogSettings
     {
@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<string> Operations { get; set; } = new List<string>();
         /// <summary>Also store the caller's IP address. Off by default (personal data).</summary>
         public bool CaptureIp { get; set; } = false;
-        /// <summary>Events older than this are removed automatically (Mongo TTL index). 0 = keep forever (storage grows without limit).</summary>
+        /// <summary>Events older than this are removed by a bounded purge pass run by the flush worker. 0 = keep forever (storage grows without limit).</summary>
         public int RetentionDays { get; set; } = 365;
         /// <summary>Most events held in memory waiting to be written. When full new events are dropped and counted, never blocking a read.</summary>
         public int QueueCapacity { get; set; } = 10000;

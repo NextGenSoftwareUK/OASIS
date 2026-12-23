@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.SuiOASIS\NextGenSoftware.OASIS.API.Providers.SuiOASIS.csproj" />
+    <ProjectReference Include="../../../Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Fixtures\unlock-readback-failure.mjs" CopyToOutputDirectory="PreserveNewest" />

@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MongoDB.Bson;
-using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.DNA;
 
@@ -60,49 +60,48 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Seal
         Task<IReadOnlyList<Guid>> ListEnabledAsync(CancellationToken c);
     }
 
-    /// <summary>The per-avatar switch, kept server-side in the MongoDBOASIS database named in OASIS_DNA.json (collection AvatarHolonSeal). Default off: no record = off.</summary>
+    /// <summary>An avatar's sealed-history switch as stored. No record = off.</summary>
+    public sealed class AvatarHolonSealRecord
+    {
+        public Guid AvatarId { get; set; }
+        public bool Enabled { get; set; }
+        public DateTime UpdatedUtc { get; set; }
+    }
+
+    /// <summary>The per-avatar switch, kept server-side as holons (ledger kind AvatarHolonSeal) in the environment's one database. Default off: no record = off.</summary>
     public sealed class MongoHolonSealStore : IHolonSealStore
     {
-        private readonly Func<OASISDNA> _dna;
-        private IMongoDatabase _db;
-        private readonly object _gate = new object();
-        public MongoHolonSealStore(Func<OASISDNA> dna) { _dna = dna; }
+        private readonly LedgerStore _ledger;
+        public MongoHolonSealStore(LedgerStore ledger) { _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger)); }
 
-        private IMongoCollection<BsonDocument> Records
-        {
-            get
-            {
-                lock (_gate)
-                {
-                    if (_db == null)
-                    {
-                        var mongo = _dna()?.OASIS?.StorageProviders?.MongoDBOASIS;
-                        if (mongo == null || string.IsNullOrWhiteSpace(mongo.ConnectionString) || string.IsNullOrWhiteSpace(mongo.DBName))
-                            throw new InvalidOperationException("Sealed history needs StorageProviders.MongoDBOASIS (ConnectionString and DBName) in OASIS_DNA.json.");
-                        _db = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(mongo.ConnectionString).GetDatabase(mongo.DBName);
-                    }
-                    return _db.GetCollection<BsonDocument>("AvatarHolonSeal");
-                }
-            }
-        }
-
-        private static BsonValue G(Guid id) => new BsonBinaryData(id, GuidRepresentation.Standard);
+        private static string Key(Guid id) => id.ToString("D");
 
         public async Task<bool> GetAsync(Guid avatarId, CancellationToken c)
         {
-            var d = await Records.Find(new BsonDocument("_id", G(avatarId))).FirstOrDefaultAsync(c).ConfigureAwait(false);
-            return d != null && d.GetValue("enabled", false).AsBoolean;
+            var d = await _ledger.RunAsync((s, ct) => s.GetAsync(LedgerKinds.AvatarHolonSeal, Key(avatarId), ct), c);
+            return d != null && d.Enabled;
         }
 
         public Task SetAsync(Guid avatarId, bool enabled, CancellationToken c)
-            => Records.ReplaceOneAsync(new BsonDocument("_id", G(avatarId)),
-                new BsonDocument { { "_id", G(avatarId) }, { "enabled", enabled }, { "updated", DateTime.UtcNow } },
-                new ReplaceOptions { IsUpsert = true }, c);
+            => _ledger.RunAsync(async (s, ct) =>
+            {
+                await s.PutAsync(LedgerKinds.AvatarHolonSeal, new AvatarHolonSealRecord { AvatarId = avatarId, Enabled = enabled, UpdatedUtc = DateTime.UtcNow }, ct);
+                return true;
+            }, c);
 
         public async Task<IReadOnlyList<Guid>> ListEnabledAsync(CancellationToken c)
         {
-            var docs = await Records.Find(new BsonDocument("enabled", true)).ToListAsync(c).ConfigureAwait(false);
-            return docs.Select(d => d["_id"].AsGuid).ToList();
+            var enabled = new List<Guid>();
+            await _ledger.RunAsync(async (s, ct) =>
+            {
+                enabled.Clear(); // a re-run starts from scratch
+                await foreach (var record in s.StreamAsync(LedgerKinds.AvatarHolonSeal,
+                    row => CosmicQueryMetadata.Value<bool>(row, LedgerKeys.Enabled),
+                    q => q.OrderBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Id)), 500, ct))
+                    enabled.Add(record.AvatarId);
+                return true;
+            }, c);
+            return enabled;
         }
     }
 }

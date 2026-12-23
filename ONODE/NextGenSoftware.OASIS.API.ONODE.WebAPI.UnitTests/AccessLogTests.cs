@@ -21,6 +21,14 @@ public sealed class AccessLogTests
         }
         public Task<IReadOnlyList<AccessLogEvent>> QueryByHolonAsync(Guid id, int l, int o, CancellationToken c) => Task.FromResult<IReadOnlyList<AccessLogEvent>>(Events.Where(e => e.HolonIds.Contains(id)).ToList());
         public Task<IReadOnlyList<AccessLogEvent>> QueryByAvatarAsync(Guid id, int l, int o, CancellationToken c) => Task.FromResult<IReadOnlyList<AccessLogEvent>>(Events.Where(e => e.AvatarId == id).ToList());
+        public int PurgeCalls; public readonly List<(DateTime Cutoff, int Limit)> Purges = new();
+        public Task<int> PurgeOlderThanAsync(DateTime cutoffUtc, int limit, CancellationToken c)
+        {
+            PurgeCalls++; Purges.Add((cutoffUtc, limit));
+            var old = Events.Where(e => e.Timestamp < cutoffUtc).OrderBy(e => e.Timestamp).Take(limit).ToList();
+            foreach (var e in old) Events.Remove(e);
+            return Task.FromResult(old.Count);
+        }
     }
 
     private static readonly Guid Reader = Guid.NewGuid();
@@ -215,5 +223,47 @@ public sealed class AccessLogTests
         Assert.Single(store.Events);
         Assert.Equal(0, service.DroppedEvents);
         Assert.Equal(0, service.FailedBatches);
+    }
+
+    private static AccessLogEvent Old(DateTime at) => new() { Timestamp = at, AvatarId = Reader, HolonIds = { Guid.NewGuid() } };
+
+    [Fact]
+    public async Task RetentionRemovesOnlyEventsOlderThanRetentionDaysInBoundedPasses()
+    {
+        var now = new DateTime(2026, 12, 20, 0, 0, 0, DateTimeKind.Utc);
+        var settings = new AccessLogSettings { Enabled = true, RetentionDays = 30 };
+        var store = new FakeStore();
+        var service = new AccessLogService(() => settings, store, () => now);
+        for (var i = 0; i < 1200; i++) store.Events.Add(Old(now.AddDays(-31).AddSeconds(i)));
+        store.Events.Add(Old(now.AddDays(-29)));
+        Assert.Equal(1200, await service.PurgeExpiredAsync());
+        Assert.Single(store.Events);
+        Assert.All(store.Purges, p => { Assert.Equal(now.AddDays(-30), p.Cutoff); Assert.Equal(AccessLogService.PurgeBatchSize, p.Limit); });
+        Assert.Equal(3, store.PurgeCalls); // 500 + 500 + 200: a short batch ends the cycle
+    }
+
+    [Fact]
+    public async Task RetentionStopsAfterTheCycleBoundSoOnePassNeverRunsForever()
+    {
+        var now = DateTime.UtcNow;
+        var settings = new AccessLogSettings { Enabled = true, RetentionDays = 1 };
+        var store = new FakeStore();
+        var service = new AccessLogService(() => settings, store, () => now);
+        for (var i = 0; i < AccessLogService.PurgeBatchSize * (AccessLogService.MaxPurgePassesPerCycle + 2); i++) store.Events.Add(Old(now.AddDays(-5).AddSeconds(i)));
+        await service.PurgeExpiredAsync();
+        Assert.Equal(AccessLogService.MaxPurgePassesPerCycle, store.PurgeCalls);
+        Assert.Equal(AccessLogService.PurgeBatchSize * 2, store.Events.Count);
+    }
+
+    [Fact]
+    public async Task RetentionNeverTouchesTheStoreWhileDisabledOrKeepingForever()
+    {
+        var store = new FakeStore();
+        store.Events.Add(Old(DateTime.UtcNow.AddYears(-5)));
+        Assert.Equal(0, await new AccessLogService(() => new AccessLogSettings { Enabled = false, RetentionDays = 1 }, store).PurgeExpiredAsync());
+        Assert.Equal(0, await new AccessLogService(() => new AccessLogSettings { Enabled = true, RetentionDays = 0 }, store).PurgeExpiredAsync());
+        Assert.Equal(0, await new AccessLogService(() => null, store).PurgeExpiredAsync());
+        Assert.Equal(0, store.PurgeCalls);
+        Assert.Single(store.Events);
     }
 }

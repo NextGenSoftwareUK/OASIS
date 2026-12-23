@@ -17,7 +17,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 /// <summary>
 /// Reads documents other applications keep in MongoDB so NativeDataImportManager can holonize them. Given a
 /// <see cref="NativeConnection"/> (<c>uri</c> and <c>database</c>) it reads whatever the caller points it at; with none it
-/// reads <see cref="NativeImportDatabaseName"/> on this deployment, which must not be the OASIS database.
+/// reads <see cref="NativeImportDatabaseName"/> on this deployment. That is normally a different database; when it is the OASIS
+/// database itself (the public sandbox, which has only one database) native import reads only the collections whose names start
+/// with <see cref="SameDatabaseNativePrefix"/>, never the OASIS holon collections.
 /// </summary>
 public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapshotQueryProvider
 {
@@ -29,6 +31,20 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
 
     /// <summary>The database holding the application data to import, on the same deployment as <see cref="DBName"/>.</summary>
     public string NativeImportDatabaseName { get; set; }
+
+    /// <summary>Collection-name prefix native import is limited to when <see cref="NativeImportDatabaseName"/> is the OASIS database.</summary>
+    public const string SameDatabaseNativePrefix = "native_import_";
+
+    private bool NativeImportIsOasisDatabase => string.Equals(NativeImportDatabaseName, DBName, StringComparison.Ordinal);
+
+    private bool NativeSourceAllowed(string name) =>
+        !NativeImportIsOasisDatabase || name.StartsWith(SameDatabaseNativePrefix, StringComparison.Ordinal);
+
+    private void RequireNativeSource(NativeConnection connection, string sourceName)
+    {
+        if (connection == null && !NativeSourceAllowed(sourceName))
+            throw new InvalidOperationException($"'{sourceName}' is an OASIS collection; native import reads only '{SameDatabaseNativePrefix}*' collections of the OASIS database.");
+    }
 
     public ProviderType NativeDataProviderType => API.Core.Enums.ProviderType.MongoDBOASIS;
 
@@ -51,7 +67,7 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
             var names = await (await database.ListCollectionNamesAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
             var sources = new List<NativeDataSource>();
-            foreach (var name in names.Where(name => !name.StartsWith("system.", StringComparison.Ordinal)).OrderBy(name => name, StringComparer.Ordinal))
+            foreach (var name in names.Where(name => !name.StartsWith("system.", StringComparison.Ordinal) && (connection != null || NativeSourceAllowed(name))).OrderBy(name => name, StringComparer.Ordinal))
             {
                 var count = await database.GetCollection<BsonDocument>(name)
                     .EstimatedDocumentCountAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -91,6 +107,7 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
         {
             IMongoDatabase database;
             (database, lease) = await ResolveNativeDatabaseAsync(connection, cancellationToken).ConfigureAwait(false);
+            RequireNativeSource(connection, sourceName);
 
             // $expr compares across BSON types in sort order, unlike a plain $gt, so collections with mixed _id types page completely.
             var filter = continuationToken == null
@@ -128,8 +145,7 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
         if (connection != null)
             return DescribeNativeConnection(connection);
         if (!IsProviderActivated || Database?.MongoClient == null ||
-            string.IsNullOrWhiteSpace(NativeImportDatabaseName) ||
-            string.Equals(NativeImportDatabaseName, DBName, StringComparison.Ordinal))
+            string.IsNullOrWhiteSpace(NativeImportDatabaseName))
             throw new NativeConnectionRefusedException("The configured native MongoDB source is unavailable.");
 
         var servers = Database.MongoClient.Settings.Servers.Select(server => server.ToString().ToLowerInvariant())
@@ -195,6 +211,7 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
         {
             var resolved = await ResolveNativeDatabaseAsync(connection, cancellationToken).ConfigureAwait(false);
             lease = resolved.Lease;
+            RequireNativeSource(connection, sourceName);
             var projection = new BsonDocument("_id", 1);
             foreach (var field in fields)
                 projection.Add(field, 1);
@@ -280,8 +297,6 @@ public partial class MongoDBOASIS : INativeDataQueryProvider, INativeDataSnapsho
         {
             if (string.IsNullOrWhiteSpace(NativeImportDatabaseName))
                 throw new InvalidOperationException("Set NativeImportDatabaseName to the Mongo database holding the data to import, or send a connection.");
-            if (string.Equals(NativeImportDatabaseName, DBName, StringComparison.Ordinal))
-                throw new InvalidOperationException($"'{NativeImportDatabaseName}' is the OASIS database; native import reads application data from a different database.");
             if (!IsProviderActivated || Database?.MongoClient == null)
                 throw new InvalidOperationException("The MongoDB provider must be activated before importing native data.");
             return (Database.MongoClient.GetDatabase(NativeImportDatabaseName), null);

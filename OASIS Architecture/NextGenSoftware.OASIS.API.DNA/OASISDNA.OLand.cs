@@ -10,7 +10,6 @@ public sealed class OLandCommerceSettings
     public int FulfilmentPollSeconds { get; set; } = 10;
     public int QuoteMinutes { get; set; } = 10;
     public int CheckoutMinutes { get; set; } = 30;
-    public string MongoDatabase { get; set; } = "oasis_oland";
     public string StripeWebhookSecret { get; set; }
     public string PublicApiBaseUrl { get; set; }
     public string SuccessUrl { get; set; }

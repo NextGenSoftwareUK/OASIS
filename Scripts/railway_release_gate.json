@@ -2,8 +2,7 @@
   "repository": "NextGenSoftwareUK/OASIS",
   "projectId": "712f50f6-3b7b-46d4-b229-44b49922f16b",
   "stagingIsolation": {
-    "mongoDbName": "oasis_staging",
-    "accountingDbName": "oasis_subscription_accounting_staging",
+    "mongoDbName": "OASISAPI_STAGING",
     "mongoUsername": null
   },
   "stagingStripeWebhook": {

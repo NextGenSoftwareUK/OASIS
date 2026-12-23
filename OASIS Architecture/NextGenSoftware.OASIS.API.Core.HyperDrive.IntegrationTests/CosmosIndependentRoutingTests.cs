@@ -73,7 +73,7 @@ public sealed class CosmosIndependentRoutingTests(Xunit.Abstractions.ITestOutput
         var preferred=nativePrimary?ProviderType.CosmosBlockChainOASIS:ProviderType.LocalFileOASIS;
         using var file=new FileStream(journal,FileMode.CreateNew,FileAccess.Write,FileShare.Read);var complete=false;
         try{
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new TestAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.invalid","WEB6","test-only-key");
             // 21 originals * 50000stake maximum * synthetic .000001USD =1.05USD.
@@ -277,7 +277,7 @@ public sealed class CosmosIndependentRoutingTests(Xunit.Abstractions.ITestOutput
             // token must not prevent accounting for transactions already submitted.
             using var recoveryDeadline=new CancellationTokenSource(TimeSpan.FromSeconds(180));
             var recoveryToken=recoveryDeadline.Token;
-            var operation=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,recoveryToken);
+            var operation=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,recoveryToken);
             var native=operation.ProviderAttempts.Where(attempt=>attempt.Provider=="CosmosBlockChainOASIS").ToArray();
             var expectedOriginals=versioned?21:10;
             Assert.Equal(expectedOriginals,native.Length);Assert.Equal((versioned?8:5)+nonNativeReads,operation.ProviderAttempts.Count(attempt=>attempt.Provider=="LocalFileOASIS"));

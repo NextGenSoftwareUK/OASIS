@@ -18,7 +18,7 @@ public partial class HederaPreparationTests
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(15));
         try{
             Environment.SetEnvironmentVariable("OASIS_HEDERA_SDK_BRIDGE",Path.Combine(AppContext.BaseDirectory,"Fixtures","query-missing-completion.mjs"));
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new OfflineAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
             var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6",PersistenceTimeout=TimeSpan.FromSeconds(5)})
@@ -70,7 +70,7 @@ public partial class HederaPreparationTests
         try{
             using var initial=JsonDocument.Parse(await child.StandardOutput.ReadLineAsync(deadline.Token)??throw new InvalidDataException("Missing fixture endpoint."));
             var port=initial.RootElement.GetProperty("port").GetInt32();var publicKey=initial.RootElement.GetProperty("publicKey").GetString()!;
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new OfflineAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
             var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6",PersistenceTimeout=TimeSpan.FromSeconds(5)})
@@ -137,7 +137,7 @@ public partial class HederaPreparationTests
         try{
             using var initial=JsonDocument.Parse(await child.StandardOutput.ReadLineAsync(deadline.Token)??throw new InvalidDataException("Missing public authority."));
             var publicKey=initial.RootElement.GetProperty("publicKey").GetString()!;
-            var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(deadline.Token);
+            var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(deadline.Token);
             var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new OfflineAuthority(user));
             var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.test","WEB6","test-only-key");
             var initialExecution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6",PersistenceTimeout=TimeSpan.FromSeconds(5)})
@@ -155,7 +155,7 @@ public partial class HederaPreparationTests
             var report=await child.StandardOutput.ReadToEndAsync(deadline.Token);await child.WaitForExitAsync(deadline.Token);await serving;
             Assert.AreEqual(0,child.ExitCode,await errors);Assert.IsTrue(server.SequenceCompleted);
             using var result=JsonDocument.Parse(report);Assert.AreEqual(2,result.RootElement.GetProperty("transports").GetInt32());
-            var stored=await new MongoUsageOutboxStore(connection,database).GetAsync(execution.OperationId,deadline.Token);
+            var stored=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database).GetAsync(execution.OperationId,deadline.Token);
             var prefix="query."+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("paid"))).ToLowerInvariant();
             CollectionAssert.AreEqual(new[]{prefix+".1",prefix+".2"},stored.ProviderAttempts.Select(attempt=>attempt.ClientRequestId).ToArray());
             Assert.AreEqual(2,stored.ProviderAttempts.Select(attempt=>attempt.ProviderRequestId).Distinct().Count());

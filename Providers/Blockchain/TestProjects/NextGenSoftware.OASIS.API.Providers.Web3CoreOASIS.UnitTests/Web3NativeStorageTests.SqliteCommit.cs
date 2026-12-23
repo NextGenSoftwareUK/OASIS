@@ -96,7 +96,7 @@ public partial class Web3NativeStorageTests
         public override Task<OASISResult<IHolon>> DeleteHolonAsync(string key)=>holons.DeleteHolonAsync(key,false);
     }
     private static async Task VerifySqliteCommitFenceAsync(PolygonOASIS.PolygonOASIS polygon,SQLLiteDBOASIS.SQLLiteDBOASIS healthySqlite,Web3CoreOASIS native,
-        Web4UsageExecution executor,string user,UsageEndpointPolicy policy,MongoUsageOutboxStore store)
+        Web4UsageExecution executor,string user,UsageEndpointPolicy policy,HolonUsageOutboxStore store)
     {
         var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
         var db=(DbContext)typeof(SQLLiteDBOASIS.SQLLiteDBOASIS).GetField("_appDataContext",flags)!.GetValue(healthySqlite)!;

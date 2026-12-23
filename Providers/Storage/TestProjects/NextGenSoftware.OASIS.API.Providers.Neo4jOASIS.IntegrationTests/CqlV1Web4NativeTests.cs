@@ -167,7 +167,7 @@ public sealed partial class CqlV1Web4NativeTests
             await VerifyAuthoritativeAccess(providers, outsider, ids, childIds);
             var nativeFederationQueries = await VerifyNativeFederation(providers, alice, outsider, tag, ids);
 
-            var outbox = new MongoUsageOutboxStore(mongoUri, usageDb);
+            var outbox = global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(mongoUri, usageDb);
             await outbox.InitializeAsync(CancellationToken.None);
             var authority = new Authority();
             var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));

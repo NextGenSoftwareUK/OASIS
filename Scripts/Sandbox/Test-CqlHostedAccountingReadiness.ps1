@@ -38,14 +38,11 @@ if ($Replication -or $exactOperation) {
         throw 'Configured source authority could not be resolved.'
     }
 } else {
-    $authorityUri = [string]$configurationValues.SUBSCRIPTION_MONGODB_CONNECTION_STRING
-    if ([string]::IsNullOrWhiteSpace($authorityUri)) {
-        $dnaValues = $configurationValues.OASIS_DNA_JSON | ConvertFrom-Json
-        $authorityUri = [string]$dnaValues.OASIS.StorageProviders.MongoDBOASIS.ConnectionString
-    }
+    $dnaValues = $configurationValues.OASIS_DNA_JSON | ConvertFrom-Json
+    $authorityUri = [string]$dnaValues.OASIS.StorageProviders.MongoDBOASIS.ConnectionString
     if ([string]::IsNullOrWhiteSpace($authorityUri)) { throw 'Configured accounting authority could not be resolved.' }
-    $authorityDatabase = [string]$configurationValues.SUBSCRIPTION_MONGODB_DATABASE
-    if ([string]::IsNullOrWhiteSpace($authorityDatabase)) { $authorityDatabase = 'oasis_subscription_accounting' }
+    $authorityDatabase = [string]$dnaValues.OASIS.StorageProviders.MongoDBOASIS.DBName
+    if ([string]::IsNullOrWhiteSpace($authorityDatabase)) { throw 'Configured accounting database (MongoDBOASIS.DBName) could not be resolved.' }
 }
 $probeEnvironment = @('COSMIC_HOSTED_ACCOUNTING_PROBE','COSMIC_HOSTED_ACCOUNTING_URI','COSMIC_HOSTED_ACCOUNTING_DATABASE','OASIS_HOSTED_ROUTING_OPERATION')
 foreach ($probeName in $probeEnvironment) {

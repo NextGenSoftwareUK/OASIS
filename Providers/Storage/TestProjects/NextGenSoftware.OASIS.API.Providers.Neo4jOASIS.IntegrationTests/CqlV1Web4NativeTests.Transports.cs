@@ -56,7 +56,7 @@ public sealed partial class CqlV1Web4NativeTests
     }
 
     private static async Task<int> VerifyShippingTransportsAsync(
-        Dictionary<ProviderType, IOASISStorageProvider> providers, MongoUsageOutboxStore outbox,
+        Dictionary<ProviderType, IOASISStorageProvider> providers, HolonUsageOutboxStore outbox,
         Authority authority, string secret, Guid actor, Guid[] ids, Guid foreignId, string tag,
         Func<string, object?, Task> journal, List<string> conditionalOperations)
     {

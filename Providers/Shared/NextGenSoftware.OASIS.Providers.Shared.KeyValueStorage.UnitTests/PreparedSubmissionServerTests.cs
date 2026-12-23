@@ -117,7 +117,7 @@ public class PreparedSubmissionServerTests
         var database="usage_pipe_test_"+Guid.NewGuid().ToString("N");
         var mongo=new MongoDB.Driver.MongoClient(connection);
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        var store=new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.MongoUsageOutboxStore(connection,database);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);
         var id=Guid.NewGuid().ToString("N"); var owner=Guid.NewGuid().ToString("N");
         var operation=new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageOutboxOperation {
             Id=id,UserId="owned-test",Service="test",ExecutionOwner=owner,LeaseUntilUtc=DateTime.UtcNow.AddMinutes(1)

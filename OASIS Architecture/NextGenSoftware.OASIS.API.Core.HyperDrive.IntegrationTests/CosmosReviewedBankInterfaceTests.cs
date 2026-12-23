@@ -56,7 +56,7 @@ public sealed class CosmosReviewedBankInterfaceTests(Xunit.Abstractions.ITestOut
             Assert.False(sync.IsError,sync.Message);Assert.False(asyncResult.IsError,asyncResult.Message);
             Assert.Equal((double)await Balance(address,token),sync.Result);Assert.Equal(sync.Result,asyncResult.Result);
         }
-        var store=new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing");
         var user=Guid.NewGuid().ToString("D");using var http=new HttpClient(new CosmosIndependentRoutingTests.TestAuthority(user));
         var authority=new Web4SubscriptionAuthorizationClient(http,"https://offline-authority.invalid","WEB6","test-only-key");
         var execution=await new Web4UsageExecution(authority,store,new Web4UsageLedgerOptions{Service="WEB6"}).BeginAsync("test-only",user,fixtureId.ToString("D"),new string('b',64),
@@ -88,7 +88,7 @@ public sealed class CosmosReviewedBankInterfaceTests(Xunit.Abstractions.ITestOut
             var resolver=new PreparedNativeUsageRecoveryResolver(store,new[]{reader});
             var operation=await store.GetAsync(execution.OperationId,recoveryToken);Assert.Equal(4,operation.ProviderAttempts.Count);
             Assert.True(resolver.CanResolve(operation));Assert.Null(await resolver.ResolveAsync(operation,recoveryToken));
-            operation=await new MongoUsageOutboxStore(connection,"usage_cosmos_independent_routing").GetAsync(execution.OperationId,recoveryToken);
+            operation=await global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,"usage_cosmos_independent_routing").GetAsync(execution.OperationId,recoveryToken);
             Assert.Equal(4,operation.Receipts.Count);Assert.False(resolver.CanResolve(operation));Assert.Null(operation.ObservedOutcome);Assert.Null(operation.Settlement);
             var fees=new Dictionary<string,decimal>{{primary,0},{secondary,0}};var heights=new Dictionary<string,ulong>();
             foreach(var attempt in operation.ProviderAttempts){

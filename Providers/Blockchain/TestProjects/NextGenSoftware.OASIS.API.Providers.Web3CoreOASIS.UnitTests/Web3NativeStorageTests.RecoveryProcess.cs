@@ -47,7 +47,7 @@ public class Web3RecoveryProcessTests
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
         Assert.IsTrue(uri?.StartsWith("mongodb://127.0.0.1:27029/",StringComparison.Ordinal)==true);
         var operation=Environment.GetEnvironmentVariable("OASIS_WEB3_RECOVERY_OPERATION")!;
-        var store=new MongoUsageOutboxStore(uri,"oasis_web3_prepared_native");
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(uri,"oasis_web3_prepared_native");
         var retained=await store.GetAsync(operation,default);Assert.IsNotNull(retained);
         var attempt=retained.ProviderAttempts.Single();
         var provider=new PolygonOASIS.PolygonOASIS("http://127.0.0.1:18545",Environment.GetEnvironmentVariable("ETHEREUMOASIS_TEST_PRIVATE_KEY")!,

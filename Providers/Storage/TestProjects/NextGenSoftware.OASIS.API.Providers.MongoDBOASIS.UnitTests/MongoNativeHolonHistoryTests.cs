@@ -105,4 +105,64 @@ public sealed class MongoNativeHolonHistoryTests
         var third=Document(id,2,"next");MongoNativeHolonHistory.Stage(third,second);
         Assert.AreEqual(3,MongoNativeHolonHistory.Read(third,false).Count);
     }
+
+    private static Dictionary<string,object> CurrentOnly()
+        =>new(){[HolonRevisionHistory.MetadataKey]=HolonRevisionHistory.CurrentOnly};
+
+    [TestMethod]
+    public void CurrentOnlyHolonStoresNoSnapshotOfTheReplacedVersion()
+    {
+        var id=Guid.NewGuid();var first=Document(id,1,"original");var before=first.ToJson();var second=Document(id,2,"replacement");
+        MongoNativeHolonHistory.Stage(second,first,CurrentOnly());
+        Assert.IsFalse(second.Contains(MongoNativeHolonHistory.Field));
+        Assert.AreEqual(before,first.ToJson());
+        var versions=MongoNativeHolonHistory.Read(second);
+        CollectionAssert.AreEqual(new[]{2},versions.Select(row=>row.Version).ToArray());
+    }
+
+    [TestMethod]
+    public void CurrentOnlyHolonKeepsAnArchiveThatAlreadyExistsUnchanged()
+    {
+        var id=Guid.NewGuid();var first=Document(id,1,"original");var second=Document(id,2,"replacement");
+        MongoNativeHolonHistory.Stage(second,first);
+        var archive=second[MongoNativeHolonHistory.Field].AsBsonDocument.ToBson();
+        var third=Document(id,3,"next");
+        MongoNativeHolonHistory.Stage(third,second,CurrentOnly());
+        CollectionAssert.AreEqual(archive,third[MongoNativeHolonHistory.Field].AsBsonDocument.ToBson());
+        CollectionAssert.AreEqual(new[]{1,3},MongoNativeHolonHistory.Read(third).Select(row=>row.Version).ToArray());
+    }
+
+    [TestMethod]
+    public void CurrentOnlyHolonStillRefusesToMoveHistoryBackwardsOrChangeIdentity()
+    {
+        var id=Guid.NewGuid();
+        Assert.ThrowsException<System.IO.InvalidDataException>(()=>
+            MongoNativeHolonHistory.Stage(Document(id,1,"older"),Document(id,3,"observed"),CurrentOnly()));
+        Assert.ThrowsException<System.IO.InvalidDataException>(()=>
+            MongoNativeHolonHistory.Stage(Document(Guid.NewGuid(),2,"other"),Document(id,1,"observed"),CurrentOnly()));
+    }
+
+    [TestMethod]
+    public void OtherMetadataValuesKeepFullHistory()
+    {
+        var id=Guid.NewGuid();
+        foreach(var metaData in new Dictionary<string,object>[]{null,new(),new(){[HolonRevisionHistory.MetadataKey]="full"},
+            new(){[HolonRevisionHistory.MetadataKey]=null},new(){["other"]=HolonRevisionHistory.CurrentOnly}})
+        {
+            var second=Document(id,2,"replacement");MongoNativeHolonHistory.Stage(second,Document(id,1,"original"),metaData);
+            CollectionAssert.AreEqual(new[]{1,2},MongoNativeHolonHistory.Read(second).Select(row=>row.Version).ToArray());
+        }
+    }
+
+    [TestMethod]
+    public void AHotCurrentOnlyRecordDoesNotGrowWithEverySave()
+    {
+        var id=Guid.NewGuid();var current=Document(id,1,"state");var size=current.ToBson().Length;
+        for(var version=2;version<=200;version++)
+        {
+            var next=Document(id,version,"state");MongoNativeHolonHistory.Stage(next,current,CurrentOnly());current=next;
+        }
+        Assert.IsFalse(current.Contains(MongoNativeHolonHistory.Field));
+        Assert.IsTrue(current.ToBson().Length<size+16,"the stored document must not accumulate snapshots");
+    }
 }

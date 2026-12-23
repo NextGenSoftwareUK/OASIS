@@ -82,7 +82,7 @@ public class SuiHttpPreparedTests
         using var provider=SuiOASIS.CreateWithNativeFeeLimits(new SuiNativeFeeLimits(1000000000),rpc,"localnet",settings.GetProperty("chainId").GetString()!,
             settings.GetProperty("packageAddress").GetString()!,settings.GetProperty("privateKey").GetString()!,settings.GetProperty("storageObjectId").GetString()!,
             storageEncryptionKeyResolver:()=>SHA256.HashData(Encoding.UTF8.GetBytes("oasis-sui-prepared-storage-fixture-v1")));
-        var store=new MongoUsageOutboxStore(connection,database);await store.InitializeAsync(token);
+        var store=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);await store.InitializeAsync(token);
         using var transport=new Authority(user);using var authorityHttp=new HttpClient(transport);
         var authority=new Web4SubscriptionAuthorizationClient(authorityHttp,"https://controlled-authority.invalid","WEB6","test-only-key");
         var options=new Web4UsageLedgerOptions{Service="WEB6",PersistenceTimeout=TimeSpan.FromSeconds(10),WorkerLease=TimeSpan.FromSeconds(5),
@@ -128,7 +128,7 @@ public class SuiHttpPreparedTests
             Assert.AreEqual(HttpStatusCode.ServiceUnavailable,response.StatusCode,responseBody);StringAssert.Contains(responseBody,"SETTLEMENT_PENDING");
             Assert.AreEqual(1,endpoints);Assert.AreEqual(1,prices.Calls);Assert.IsNotNull(operationId);
             await app.StopAsync(token);
-            var reopened=new MongoUsageOutboxStore(connection,database);var pending=await reopened.GetAsync(operationId,token);
+            var reopened=global::NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoUsageOutboxStores.Create(connection,database);var pending=await reopened.GetAsync(operationId,token);
             Assert.AreEqual("succeeded",pending.ObservedOutcome);Assert.AreEqual(2,pending.ProviderAttempts.Count);Assert.AreEqual(2,pending.Receipts.Count);Assert.AreEqual("pending",pending.State);
             var originals=pending.ProviderAttempts.Select(attempt=>attempt.ProviderRequestId).ToArray();
             var worker=new Web4UsageSettlementWorker(reopened,authority,options,Array.Empty<IUsageRecoveryResolver>(),NullLogger<Web4UsageSettlementWorker>.Instance);
