@@ -2,7 +2,7 @@ name: Holon billing benchmark (old raw Mongo path vs holon ledger)
 
 # Compares the frozen raw-MongoDB billing code (ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks/FrozenRawMongoBaseline,
 # commit 7d394d8166) with the holon ledger on one owned local MongoDB replica set. Budget: added p95 latency per billed request
-# under 5 ms and storage under 2x. The job fails when over budget. Never touches Atlas, staging or production.
+# under 25 ms and storage under 10x (budget set by the Tech Lead on 23 Dec 2026; it was 5 ms and 2x). The job fails when over budget. Never touches Atlas, staging or production.
 on:
   push:
     paths:

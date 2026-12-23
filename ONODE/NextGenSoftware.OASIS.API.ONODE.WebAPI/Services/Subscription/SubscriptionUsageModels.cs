@@ -75,6 +75,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public DateTime AuthorizedAtUtc { get; set; }
         public DateTime ExpiresAtUtc { get; set; }
         public DateTime? SettledAtUtc { get; set; }
+        /// <summary>When the execution lease was marked (status <c>executing</c>); null while only authorized. The start step writes
+        /// this on the operation itself and adds no audit row, because it moves no balance.</summary>
+        public DateTime? ExecutionStartedAtUtc { get; set; }
         public string ProviderReceiptsJson { get; set; }
         /// <summary>Delegated grant that authorized this reservation; null for avatar-bearer reservations.</summary>
         public string GrantId { get; set; }

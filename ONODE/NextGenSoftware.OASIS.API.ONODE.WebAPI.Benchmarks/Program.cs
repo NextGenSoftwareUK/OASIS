@@ -25,8 +25,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks;
 /// </summary>
 public static class Program
 {
-    private const double LatencyBudgetMs = 5.0;      // new p95 minus old p95, per billed request
-    private const double StorageBudgetRatio = 2.0;   // new total size divided by old total size
+    private const double LatencyBudgetMs = 25.0;     // new p95 minus old p95, per billed request (Tech Lead budget, 23 Dec 2026; was 5 ms)
+    private const double StorageBudgetRatio = 10.0;  // new total size divided by old total size (Tech Lead budget, 23 Dec 2026; was 2x)
 
     public static async Task<int> Main(string[] args)
     {
@@ -60,7 +60,7 @@ public static class Program
             var newSide = await NewSide.Create(uri, newDatabase, userIds);
             var profiler = new CommandProfiler(client.GetDatabase(newDatabase), newDatabase);
             var newRun = await Measure(newSide, userIds, warmup, records, newSide, profiler);
-            await profiler.Probe(newSide, userIds[0], records, "final");
+            var commands = await profiler.Probe(newSide, userIds[0], records, "final");
             var newStorage = await Storage(client, newDatabase);
             var newReconcile = await Reconcile(newSide, userIds);
 
@@ -73,6 +73,7 @@ public static class Program
                 generatedAtUtc = DateTime.UtcNow, records, warmup, users,
                 baseline = "FrozenRawMongoBaseline = Services/Subscription and Services/SubscriptionReconciliation at commit 7d394d8166",
                 budgets = new { addedP95LatencyMs = LatencyBudgetMs, storageRatio = StorageBudgetRatio },
+                commandsPerRequest = commands,
                 latency = new { old = oldRun, @new = newRun, deltaP50Ms = deltaP50, deltaP95Ms = deltaP95, pass = latencyPass },
                 storage = new
                 {
@@ -86,7 +87,7 @@ public static class Program
                 passed = latencyPass && storagePass
             };
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.json"), JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
-            string markdown = Markdown(records, oldRun, newRun, deltaP50, deltaP95, latencyPass, Scaled(oldStorage, scale), Scaled(newStorage, scale), ratio, storagePass, oldReconcile, newReconcile, oldStorage, newStorage);
+            string markdown = Markdown(records, oldRun, newRun, deltaP50, deltaP95, latencyPass, Scaled(oldStorage, scale), Scaled(newStorage, scale), ratio, storagePass, oldReconcile, newReconcile, oldStorage, newStorage, commands);
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), markdown);
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "diagnostics.txt"), profiler.Report());
             Console.WriteLine(markdown);
@@ -103,6 +104,8 @@ public static class Program
 
     private sealed record Percentiles(double P50, double P95, double P99, double Mean, double Max);
     private sealed record LatencyRun(int Requests, Percentiles Total, Percentiles Authorize, Percentiles Start, Percentiles Settle);
+    /// <summary>MongoDB commands one billed request issues on the holon side, from the server profiler (authorize, start, settle and their sum).</summary>
+    private sealed record CommandsPerRequest(double Authorize, double Start, double Settle, double Total);
     private sealed record StorageSize(long DataSize, long StorageBytes, long IndexSize, long TotalSize, long Objects, Dictionary<string, long> Collections,
         Dictionary<string, (long Count, long AvgBytes)> Documents);
     private sealed record ReconcileRun(int Accounts, double TotalSeconds, double MeanMs, int Findings);
@@ -180,6 +183,21 @@ public static class Program
 
     private static double Ms(Stopwatch w) => w.Elapsed.TotalMilliseconds;
 
+    // One billed request on both sides, built once so the two paths receive identical input.
+    private static NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageAuthorizationRequest AuthorizationRequest(string operationId) => new()
+    {
+        OperationId = operationId, ConsumingService = "WEB4", Endpoint = "GET /benchmark", MeterCategory = "api.request", RequestedUnits = 1,
+        EstimatedCostUsd = 0, RequestFingerprint = new string('a', 64)
+    };
+
+    private static NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageSettlementRequest SettlementRequest(string userId, string operationId) => new()
+    {
+        OperationId = operationId, UserId = userId, ConsumingService = "WEB4", Outcome = "succeeded", Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = operationId,
+        PromptTokens = 1, ActualCostUsd = 0, EstimatedCostUsd = 0, Units = 1, CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1",
+        ProviderReceipts = new() { new() { Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = operationId, PromptTokens = 1, Units = 1, ActualCostUsd = 0,
+            CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1" } }
+    };
+
     private sealed class OldPolicy : Old.ISubscriptionUsagePolicyProvider
     {
         public Old.SubscriptionUsagePolicy GetPolicy(string plan, int karma) =>
@@ -194,8 +212,11 @@ public static class Program
 
     private sealed class OldSide : IBillingSide
     {
-        private readonly Old.FrozenRawMongoUsageRepository repo; private readonly Old.FrozenRawMongoUsageReconciler reconciler;
-        private OldSide(Old.FrozenRawMongoUsageRepository repo, Old.FrozenRawMongoUsageReconciler reconciler) { this.repo = repo; this.reconciler = reconciler; }
+        // The public billing path: SubscriptionService (what the usage controller and the local authority call) for authorize and
+        // settle, the repository's start (what the start endpoint calls). Both sides use the same shape.
+        private readonly Old.FrozenRawMongoUsageRepository repo; private readonly Old.SubscriptionService service; private readonly Old.FrozenRawMongoUsageReconciler reconciler;
+        private OldSide(Old.FrozenRawMongoUsageRepository repo, Old.FrozenRawMongoUsageReconciler reconciler)
+        { this.repo = repo; this.reconciler = reconciler; service = new Old.SubscriptionService(null, repo, repo); }
 
         public static async Task<OldSide> Create(MongoClient client, string database, string[] users)
         {
@@ -210,22 +231,13 @@ public static class Program
 
         public async Task<(double, double, double)> BilledRequest(string userId)
         {
-            string op = Guid.NewGuid().ToString("D"); var now = DateTime.UtcNow;
-            var request = new Old.SubscriptionUsageEvent
-            {
-                OperationId = op, UserId = userId, ConsumingService = "WEB4", Endpoint = "GET /benchmark", MeterCategory = "api.request", RequestedUnits = 1,
-                RequestFingerprint = new string('a', 64), Status = "authorized", PlanId = "enterprise", AuthorizedAtUtc = now, ExpiresAtUtc = now.AddMinutes(5)
-            };
-            var w = Stopwatch.StartNew(); await repo.AuthorizeAsync(request, 0, default); double a = Ms(w);
+            string op = Guid.NewGuid().ToString("D");
+            var w = Stopwatch.StartNew();
+            var decision = await service.AuthorizeUsageAsync(userId, 0, AuthorizationRequest(op), default); double a = Ms(w);
+            if (!decision.Allowed) throw new InvalidOperationException("Old path denied the benchmark request: " + decision.Code + " " + decision.Message);
             w.Restart(); await repo.StartAsync(new() { OperationId = op, UserId = userId, ConsumingService = "WEB4" }, default); double s = Ms(w);
             w.Restart();
-            await repo.SettleAsync(userId, new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageSettlementRequest
-            {
-                OperationId = op, UserId = userId, ConsumingService = "WEB4", Outcome = "succeeded", Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = op,
-                PromptTokens = 1, ActualCostUsd = 0, EstimatedCostUsd = 0, Units = 1, CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1",
-                ProviderReceipts = new() { new() { Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = op, PromptTokens = 1, Units = 1, ActualCostUsd = 0,
-                    CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1" } }
-            }, default);
+            await service.SettleUsageAsync(userId, SettlementRequest(userId, op), default);
             return (a, s, Ms(w));
         }
 
@@ -238,8 +250,10 @@ public static class Program
 
     private sealed class NewSide : IBillingSide
     {
-        private readonly New.MongoSubscriptionUsageRepository repo; private readonly NewReconciliation.MongoUsageReconciler reconciler;
-        private NewSide(New.MongoSubscriptionUsageRepository repo, NewReconciliation.MongoUsageReconciler reconciler) { this.repo = repo; this.reconciler = reconciler; }
+        // The public billing path, as on the old side: SubscriptionService for authorize and settle, the repository's start.
+        private readonly New.MongoSubscriptionUsageRepository repo; private readonly New.SubscriptionService service; private readonly NewReconciliation.MongoUsageReconciler reconciler;
+        private NewSide(New.MongoSubscriptionUsageRepository repo, NewReconciliation.MongoUsageReconciler reconciler)
+        { this.repo = repo; this.reconciler = reconciler; service = new New.SubscriptionService(null, repo, repo); }
 
         public static async Task<NewSide> Create(string uri, string database, string[] users)
         {
@@ -263,25 +277,16 @@ public static class Program
         /// <summary>One billed request. The observer (diagnostic probes only) is called around each phase, outside its stopwatch.</summary>
         public async Task<(double, double, double)> BilledRequest(string userId, IPhaseObserver observer)
         {
-            string op = Guid.NewGuid().ToString("D"); var now = DateTime.UtcNow;
-            var request = new New.SubscriptionUsageEvent
-            {
-                OperationId = op, UserId = userId, ConsumingService = "WEB4", Endpoint = "GET /benchmark", MeterCategory = "api.request", RequestedUnits = 1,
-                RequestFingerprint = new string('a', 64), Status = "authorized", PlanId = "enterprise", AuthorizedAtUtc = now, ExpiresAtUtc = now.AddMinutes(5)
-            };
+            string op = Guid.NewGuid().ToString("D");
             if (observer != null) await observer.Before("authorize");
-            var w = Stopwatch.StartNew(); await repo.AuthorizeAsync(request, 0, default); double a = Ms(w);
+            var w = Stopwatch.StartNew();
+            var decision = await service.AuthorizeUsageAsync(userId, 0, AuthorizationRequest(op), default); double a = Ms(w);
+            if (!decision.Allowed) throw new InvalidOperationException("New path denied the benchmark request: " + decision.Code + " " + decision.Message);
             if (observer != null) { await observer.After("authorize"); await observer.Before("start"); }
             w.Restart(); await repo.StartAsync(new() { OperationId = op, UserId = userId, ConsumingService = "WEB4" }, default); double s = Ms(w);
             if (observer != null) { await observer.After("start"); await observer.Before("settle"); }
             w.Restart();
-            await repo.SettleAsync(userId, new NextGenSoftware.OASIS.API.Core.Services.Subscriptions.UsageSettlementRequest
-            {
-                OperationId = op, UserId = userId, ConsumingService = "WEB4", Outcome = "succeeded", Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = op,
-                PromptTokens = 1, ActualCostUsd = 0, EstimatedCostUsd = 0, Units = 1, CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1",
-                ProviderReceipts = new() { new() { Provider = "benchmark", Model = "benchmark-model", ProviderRequestId = op, PromptTokens = 1, Units = 1, ActualCostUsd = 0,
-                    CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1" } }
-            }, default);
+            await service.SettleUsageAsync(userId, SettlementRequest(userId, op), default);
             double t = Ms(w);
             if (observer != null) await observer.After("settle");
             return (a, s, t);
@@ -328,7 +333,7 @@ public static class Program
 
         private void Say(string line) { Console.WriteLine(line); log.AppendLine(line); }
 
-        public async Task Probe(NewSide side, string userId, int afterRequests, string label)
+        public async Task<CommandsPerRequest> Probe(NewSide side, string userId, int afterRequests, string label)
         {
             window.Clear(); phases.Clear();
             try
@@ -351,6 +356,10 @@ public static class Program
             Say($"  Top {Top} commands by total server time (count, total ms, docs examined, plan, command collection filter shape):");
             foreach (var entry in window.OrderByDescending(x => x.Value.Millis).Take(Top))
                 Say($"    {entry.Value.Count,4}x {entry.Value.Millis,8:F1} ms {entry.Value.DocsExamined,9} docs  {entry.Key}");
+            double Per(string phase) => phases.TryGetValue(phase, out var totals) ? totals.Commands / (double)ProbeRequests : 0;
+            var summary = new CommandsPerRequest(Per("authorize"), Per("start"), Per("settle"), Per("authorize") + Per("start") + Per("settle"));
+            Say($"  Total commands per billed request: {summary.Total:F1} (authorize {summary.Authorize:F1}, start {summary.Start:F1}, settle {summary.Settle:F1})");
+            return summary;
         }
 
         public async Task Before(string phase)
@@ -418,7 +427,7 @@ public static class Program
     // ---- report ------------------------------------------------------------------------------------------------------
 
     private static string Markdown(int records, LatencyRun o, LatencyRun n, double dP50, double dP95, bool latencyPass, object oldScaled, object newScaled,
-        double ratio, bool storagePass, ReconcileRun oldR, ReconcileRun newR, StorageSize oldS, StorageSize newS)
+        double ratio, bool storagePass, ReconcileRun oldR, ReconcileRun newR, StorageSize oldS, StorageSize newS, CommandsPerRequest commands)
     {
         string F(double v) => v.ToString("0.00", CultureInfo.InvariantCulture);
         string Mb(long b) => (b / 1048576.0).ToString("0.00", CultureInfo.InvariantCulture) + " MiB";
@@ -440,6 +449,7 @@ public static class Program
         sb.AppendLine($"| Storage per 10,000 records, uncompressed data | {Mb((long)(oldS.DataSize * scale))} | {Mb((long)(newS.DataSize * scale))} | x{F(newS.DataSize / (double)Math.Max(1, oldS.DataSize))} | n/a | n/a |");
         sb.AppendLine($"| Reconciler, {oldR.Accounts} accounts (s) | {F(oldR.TotalSeconds)} | {F(newR.TotalSeconds)} | x{F(newR.TotalSeconds / Math.Max(1e-9, oldR.TotalSeconds))} | none set | n/a |");
         sb.AppendLine($"| Reconciler mean per account (ms) | {F(oldR.MeanMs)} | {F(newR.MeanMs)} | {F(newR.MeanMs - oldR.MeanMs)} | none set | n/a |");
+        sb.AppendLine($"| MongoDB commands per billed request (holon side, server profiler) | n/a | {F(commands.Total)} (authorize {F(commands.Authorize)}, start {F(commands.Start)}, settle {F(commands.Settle)}) | n/a | none set | n/a |");
         sb.AppendLine();
         sb.AppendLine("On-disk size by collection after the run (bytes, storage plus indexes):");
         sb.AppendLine();

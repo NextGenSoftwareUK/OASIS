@@ -21,7 +21,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         private async Task EnsureOpeningBalanceAsync(LedgerSession session, CancellationToken ct)
         {
+            // The marker is written once and never changed or deleted, so a committed read of it is final for this
+            // repository (one ledger scope): later units of work do not ask again.
+            if (Volatile.Read(ref _openingBalanceCommitted)) return;
             bool migrated = await session.GetAsync(LedgerKinds.UsageMigrations, UsageMigrationRecord.MarkerId, ct) != null;
+            if (migrated) { Volatile.Write(ref _openingBalanceCommitted, true); return; }
             if (!migrated && _initializeEmptyLedger)
             {
                 foreach (var kind in LedgerKinds.ProtectedFromEmptyInitialization)

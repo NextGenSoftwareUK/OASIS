@@ -208,7 +208,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         Assert.False(result.AlreadySettled); Assert.Equal("settled", result.Event.Status);
         Assert.Equal(7, result.Aggregate.DailyTokens); Assert.Equal(0, result.Aggregate.ReservedUnits);
         Assert.Equal(.03m, result.Aggregate.SettledCostUsd); Assert.Equal(0, result.Aggregate.ReservedCostUsd);
-        Assert.Equal(3, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
+        Assert.Equal(2, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         var settlements = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => _ledger.SettleAsync(_user, settlement, default)));
         Assert.Single(settlements, x => !x.AlreadySettled);
         Assert.Equal(.03m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
-        Assert.Equal(3, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
+        Assert.Equal(2, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
     }
 
     [Fact]
@@ -398,7 +398,7 @@ public sealed class MongoLedgerTests : IAsyncLifetime
         var projection = (await _ledger.GetEventsAsync(_user, 10, default)).Single();
         Assert.Equal(.03m, projection.SettledCostUsd);
         Assert.Equal(.02m, (await _ledger.GetAggregateAsync(_user, default)).SettledCostUsd);
-        Assert.Equal(4, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
+        Assert.Equal(3, (await _ledger.GetAuditAsync(_user, null, 100, default)).Count);
         correction.CorrectionId = Guid.NewGuid().ToString(); correction.CostDeltaUsd = -.03m;
         await Assert.ThrowsAsync<SubscriptionUsageConflictException>(() => _ledger.CorrectAsync("admin", correction, default));
     }
@@ -430,9 +430,9 @@ public sealed class MongoLedgerTests : IAsyncLifetime
     public async Task AuditCursorUsesTimestampAndIdWithoutDroppingTies()
     {
         var op = await AuthorizeAndStart(); await _ledger.SettleAsync(_user, Settlement(op), default);
-        var first = await _ledger.GetAuditAsync(_user, null, 2, default);
-        var second = await _ledger.GetAuditAsync(_user, first.Last().Id, 2, default);
-        Assert.Equal(3, first.Concat(second).Select(x => x.Id).Distinct().Count());
+        var first = await _ledger.GetAuditAsync(_user, null, 1, default);
+        var second = await _ledger.GetAuditAsync(_user, first.Last().Id, 1, default);
+        Assert.Equal(2, first.Concat(second).Select(x => x.Id).Distinct().Count());
     }
 
     [Fact]

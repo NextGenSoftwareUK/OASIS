@@ -29,6 +29,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         private readonly bool _initializeEmptyLedger;
         private readonly PaidOveragePricing _overagePricing;
         private readonly Func<bool> _appPayAsYouGoEnabled;
+        /// <summary>True once a unit of work has read the committed opening-balance marker (see EnsureOpeningBalanceAsync).</summary>
+        private bool _openingBalanceCommitted;
 
         /// <summary>The running host: holons in the environment's one database. The database name is resolved here, eagerly,
         /// so a mis-configured host fails at start-up with a clear message; it also scopes the ledger (Stripe objects of another
@@ -127,7 +129,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 entry.ReservedCostDeltaUsd = candidate.ReservedCostUsd;
                 entry.ReservedOverageDeltaUsd = candidate.ReservedOverageUsd;
                 entry.ReservedAppRequestOverageDeltaUsd = candidate.ReservedAppRequestOverageUsd;
-                entry.PayloadJson = JsonSerializer.Serialize(candidate);
+                // No payload copy: the operation holon written below is the full authorization record, so the audit row
+                // keeps only its balance deltas (a second copy of the event would be stored in the row and in the write receipt).
                 session.Insert(LedgerKinds.UsageEvents, candidate);
                 await ApplyDeltaAsync(session, candidate, entry, ct);
                 session.Insert(LedgerKinds.UsageAudit, entry);
@@ -229,11 +232,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                     return new UsageStartResult { Started = true, AlreadyStarted = true, OperationId = operation.OperationId, Status = operation.Status };
                 if (operation.Status != "authorized" || operation.ExpiresAtUtc <= _time.GetUtcNow().UtcDateTime)
                     throw new SubscriptionUsageConflictException("The execution lease is unavailable or expired; provider execution is forbidden.");
+                // The execution mark is one revision-checked write of the operation itself. It moves no balance (every delta
+                // is zero), so it needs no audit row: the reconciler sums audit deltas and the state change is on the record.
                 operation.Status = "executing";
-                var entry = Audit(operation, "executing", _time.GetUtcNow().UtcDateTime, request.ConsumingService);
-                entry.PayloadJson = JsonSerializer.Serialize(request);
+                operation.ExecutionStartedAtUtc = _time.GetUtcNow().UtcDateTime;
                 session.Replace(LedgerKinds.UsageEvents, operation);
-                session.Insert(LedgerKinds.UsageAudit, entry);
                 return new UsageStartResult { Started = true, AlreadyStarted = false, OperationId = operation.OperationId, Status = operation.Status };
             }, cancellationToken);
         }

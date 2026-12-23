@@ -94,6 +94,18 @@ Kinds already defined:
 * `LedgerKinds.Billing.cs`: `AppAccounts` (key AppId), `OverageStatements` (Id; unique key `stripe_invoice`), `OverageAdjustments` (Id), `Grants` (GrantId), `GrantBuckets` (Id = grantId:month), `NotificationSettings` (`LedgerDocument`, Id), and the reconciliation kinds `UsageExternalReceipts` (Id = source:[service:provider:]externalId; immutable provider/Stripe evidence) and `ReconciliationReports` (Id = hash of the derived state without the check time, so identical states share one report and only `CheckedAtUtc` moves forward, via `GetAsync` + `Replace`).
 Add every other kind to `LedgerKinds.<Area>.cs`, its field keys to `LedgerKeys.<Area>.cs`, and (if it must be empty before an empty-new-installation ledger is initialised) to `LedgerKinds.ProtectedFromEmptyInitialization`.
 
+## What one billed request writes (authorize, start, settle)
+
+The usage protocol is a real two-step flow: a caller authorizes (a reservation), records a durable claim of its own (the service outbox), marks the reservation executing (start), does the provider work (up to the 15-minute lease), and settles later, inline or from the settlement worker with retries. Settle cannot join authorize in one transaction because its input (the measured outcome) does not exist until the work is done. Start cannot join authorize either: the caller's own outbox claim sits between them on purpose (WEB4 must never show "executing" for work the caller has no durable record of, because an executing reservation that lapses is held as `recovery-required` and never released until provider evidence exists). So there are three units of work per request, each kept as small as its invariants allow:
+
+| Phase | Holons written | Audit row | Reads |
+|---|---|---|---|
+| authorize | subscription (the `AuthorizationVersion` fence), operation (insert), month bucket, day bucket (pool buckets too for a pooled app) | `authorized`: balance deltas only, no copy of the operation | opening-balance marker (first unit only), operation (idempotency), subscription, both buckets |
+| start | the operation (status `executing`, `ExecutionStartedAtUtc`) | none: it moves no balance | operation |
+| settle | operation, month bucket, day bucket, one receipt claim per provider receipt | `settled`: the settlement request and its deltas | operation, both buckets, receipt claims |
+
+Why these rows exist: the reconciler proves each bucket equals the sum of immutable audit deltas, so every balance movement keeps one audit row (`authorized`, `settled`, `expired`, `recovery-required`, `correction`, grants, opening balances). A state change that moves no balance (start) does not. The opening-balance marker is written once and never changed, so a repository remembers a committed read of it and later units of work skip the read (a missing marker is refused every time; only a committed one is remembered). Entries written before this change keep their `executing` rows and `authorized` payload copies; nothing reads them.
+
 ## Tests
 
 Real tests run on the disposable replica set CI provides (`SUBSCRIPTION_TEST_MONGODB_URI=mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs`) through `OurWorldNativeFixture` (a real MongoDB provider and HyperDrive V2 manager; the fixture drops its throwaway database). See `BootstrapAuthorityNativeTests`.
