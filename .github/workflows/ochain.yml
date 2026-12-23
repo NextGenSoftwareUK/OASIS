@@ -91,11 +91,14 @@ jobs:
           exit 1
       - name: Harness on SQLite and MongoDB, with save timings
         run: |
+          failed=0
           for store in "" "mongo mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"; do
-            dotnet run --no-build -c Release --project "OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness" -- $store | tee -a "$RUNNER_TEMP/harness.txt"
+            dotnet run --no-build -c Release --project "OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness" -- $store | tee -a "$RUNNER_TEMP/harness.txt" || failed=1
           done
           { echo '### Cost of a holon save'; echo '```'; grep '^BENCH' "$RUNNER_TEMP/harness.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
       - name: Integration tests on real engines
+        if: ${{ !cancelled() }}
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
         run: >-

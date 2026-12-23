@@ -40,7 +40,7 @@ public sealed class OChainHost : IAsyncLifetime
         } };
         _store = new SQLLiteDBOASIS(ConnectionString);
         Assert.False((await _store.ActivateProviderAsync()).IsError);
-        var providers = new ProviderManager(_store, dna)
+        var providers = new ProviderManager(null, dna) // A store given here is also registered in the process-wide manager.
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(_store);
         Manager = new HolonManager(_store, dna, providers);
@@ -103,7 +103,7 @@ public sealed class OChainHost : IAsyncLifetime
         await using var connection = new SqliteConnection(ConnectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Holon SET Name='tampered', PersistentValueJson=json_set(PersistentValueJson,'$.Name','tampered') WHERE upper(Id)=upper($id)";
+        command.CommandText = "UPDATE Holon SET Name='tampered' WHERE upper(Id)=upper($id)";
         command.Parameters.AddWithValue("$id", id.ToString());
         Assert.Equal(1, await command.ExecuteNonQueryAsync());
     }
@@ -132,7 +132,9 @@ public sealed class OChainControllerHttpTests : IClassFixture<OChainHost>
         Assert.Equal(verified.GetProperty("root").GetString(), proof!.Root);
         Assert.False(string.IsNullOrEmpty(proof.Content));
         Assert.True(OChainProofs.Verify(proof));
-        proof.Content = proof.Content!.Replace("child", "chile");
+        var content = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(proof.Content!));
+        Assert.Contains("child", content);
+        proof.Content = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(content.Replace("child", "chile")));
         Assert.False(OChainProofs.Verify(proof));
     }
 

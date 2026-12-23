@@ -90,7 +90,7 @@ public sealed class OChainStores : IAsyncLifetime
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), OChain = settings } };
         dna.OASIS.SubscriptionConfig.PlanType = "Gold";
-        var providers = new ProviderManager(Provider(primary), dna)
+        var providers = new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = both, IsAutoReplicationEnabled = both, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(Mongo);
         providers.RegisterProvider(Sqlite);

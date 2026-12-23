@@ -128,10 +128,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return manager == null ? OChainFailure<OChainAnchor>("OCHAIN_UNAVAILABLE", null) : Answer(await manager.AnchorHolonAsync(holonId, AvatarId));
         }
 
-        private static OASISHttpResponseMessage<T> Answer<T>(OASISResult<T> result)
+        private OASISHttpResponseMessage<T> Answer<T>(OASISResult<T> result)
             => result.IsError ? OChainFailure<T>(result.ErrorCode, result.Message) : HttpResponseHelper.FormatResponse(result, HttpStatusCode.OK, false);
 
-        private static OASISHttpResponseMessage<T> OChainFailure<T>(string code, string message)
+        private OASISHttpResponseMessage<T> OChainFailure<T>(string code, string message)
         {
             var status = code switch
             {
@@ -142,6 +142,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 OChainException.TooLargeCode => HttpStatusCode.RequestEntityTooLarge,
                 _ => HttpStatusCode.ServiceUnavailable
             };
+            Response.StatusCode = (int)status; // The status in the body alone would still go out as 200.
             // Provider errors can hold connection details, so an unexpected failure is not repeated to the caller.
             return HttpResponseHelper.FormatResponse(new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = code,
                 Message = status == HttpStatusCode.ServiceUnavailable ? "OCHAIN could not read the holon from its storage provider. Try again shortly." : message }, status, false);
