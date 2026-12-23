@@ -220,6 +220,48 @@ public sealed partial class HyperDriveProviderExecutionTests
         Assert.Equal(6,PetNest.Shelf(1));
     }
 
+    [Theory]
+    [InlineData("Air","Water","Storm")]
+    [InlineData("Shadow","Light","Eclipse")]
+    [InlineData("Water","Fire","Steam")]
+    public void ProjectionUsesPulsePairsAcrossDefensiveTurns(string first,string second,string name)
+    {
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{first}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Crystal"}});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{second}});
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        HarmonyArenaManager.Move(m,1,"Guard");
+        HarmonyArenaManager.Move(m,2,"Pulse");
+        Assert.Contains(name,m.Message);
+        Assert.DoesNotContain("Cosmic",m.Message);
+        Assert.Equal(49,m.Target);
+    }
+
+    [Fact]
+    public void ProjectionUsesFiveDistinctElementsAcrossReloadOnlyOnce()
+    {
+        var m=new HarmonyArenaManager.Match {Mode="Rescue",Begun=true};
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Fire","Earth","Ether"},Pets=new Guid[3]});
+        m.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Air","Water"},Pets=new Guid[2]});
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        HarmonyArenaManager.Move(m,1,"Pulse");
+        HarmonyArenaManager.Move(m,0,"Switch");
+        Assert.Contains("Try Water, Ether",m.Message);
+        HarmonyArenaManager.Move(m,1,"Switch");
+        HarmonyArenaManager.Move(m,0,"Switch");
+        Assert.Contains("Cosmic ready",m.Message);
+        m=Newtonsoft.Json.JsonConvert.DeserializeObject<HarmonyArenaManager.Match>(Newtonsoft.Json.JsonConvert.SerializeObject(m));
+        Assert.NotNull(m);
+        HarmonyArenaManager.Move(m,1,"Pulse");
+        Assert.Equal(19,m.Target);
+        Assert.True(m.CosmicUsed);
+        Assert.Contains("Cosmic",m.Message);
+        HarmonyArenaManager.Move(m,0,"Pulse");
+        Assert.True(m.Finished);
+        Assert.DoesNotContain("Cosmic",m.Message);
+    }
+
     [Fact]
     public void ProjectionUsesEvolutionAndNeverDrainsPastZero()
     {
