@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
 
@@ -22,8 +23,7 @@ public partial class AzureStorageOASIS
         => LoadAvatarByRefreshTokenAsync(token,version).GetAwaiter().GetResult();
 
     public Task<OASISResult<IAvatar>> LoadAvatarByPublicKeyAsync(string publicKey,int version=0)
-        => ReadSelectedAvatarAsync(publicKey,avatar=>avatar.ProviderWallets?.Values.Any(wallets=>
-            wallets?.Any(wallet=>wallet!=null && string.Equals(wallet.PublicKey,publicKey,StringComparison.Ordinal))==true)==true,version);
+        => ReadSelectedAvatarAsync(publicKey,avatars=>AvatarPublicKeyOwner.Resolve(avatars,publicKey),version);
     public OASISResult<IAvatar> LoadAvatarByPublicKey(string publicKey,int version=0)
         => LoadAvatarByPublicKeyAsync(publicKey,version).GetAwaiter().GetResult();
     public Task<OASISResult<IAvatar>> LoadAvatarByPrivateKeyAsync(string privateKey,int version=0)

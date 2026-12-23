@@ -158,7 +158,17 @@ public partial class GoogleCloudOASIS : IAvatarTombstoneStorageProvider
     private async Task<OASISResult<IAvatar>> ReadCanonicalAvatarSelectorAsync(string selector,bool email,int version)
         => await ReadCanonicalAvatarSelectorAsync(selector,row=>string.Equals(email ? row.Email:row.Username,selector,StringComparison.OrdinalIgnoreCase),version);
 
-    private async Task<OASISResult<IAvatar>> ReadCanonicalAvatarSelectorAsync(string selector,Func<IAvatar,bool> predicate,int version,bool credentialsLatestOnly=false)
+    private Task<OASISResult<IAvatar>> ReadCanonicalAvatarSelectorAsync(string selector,Func<IAvatar,bool> predicate,int version,bool credentialsLatestOnly=false)
+        => ReadCanonicalAvatarSelectorAsync(selector,avatars=>
+        {
+            var matches=avatars.Where(predicate).Take(2).ToList();
+            if(matches.Count>1) throw new StorageIdentityAmbiguousException();
+            return matches.Count==1
+                ? new OASISResult<IAvatar> {Result=matches[0],LoadedCount=1,IsLoaded=true}
+                : new OASISResult<IAvatar> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="No Firestore avatar matches selector."};
+        },version,credentialsLatestOnly);
+
+    private async Task<OASISResult<IAvatar>> ReadCanonicalAvatarSelectorAsync(string selector,Func<IEnumerable<IAvatar>,OASISResult<IAvatar>> select,int version,bool credentialsLatestOnly=false)
     {
         var result=new OASISResult<IAvatar>();
         try {
@@ -169,10 +179,7 @@ public partial class GoogleCloudOASIS : IAvatarTombstoneStorageProvider
             var loaded=await ReadCanonicalAvatarsAsync(version);
             if(loaded.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IEnumerable<IAvatar>,IAvatar>(loaded);
             if(loaded.Result==null) throw new InvalidDataException("Firestore avatar selector returned no collection.");
-            var matches=loaded.Result.Where(predicate).Take(2).ToList();
-            if(matches.Count>1) throw new StorageIdentityAmbiguousException();
-            if(matches.Count==0) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="No Firestore avatar matches selector.";}
-            else {result.Result=matches[0];result.LoadedCount=1;result.IsLoaded=true;}
+            return select(loaded.Result);
         }
         catch(Exception cause) {
             OASISErrorHandling.HandleError(ref result,cause.Message,cause);

@@ -517,7 +517,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS.IntegrationTests
             Assert.AreEqual(first.Id, (await storage.LoadAvatarByPublicKeyAsync(publicKey)).Result?.Id);
             Assert.AreEqual(first.Id, storage.LoadAvatarByPrivateKey(privateKey).Result?.Id);
             Assert.IsTrue((await storage.SaveAvatarAsync(second)).IsSaved);
-            Assert.AreEqual(OASISResultErrorCodes.AmbiguousIdentity, storage.LoadAvatarByPublicKey(publicKey).ErrorCode);
+            // A watch-only wallet never stops the avatar that holds the private key from resolving.
+            Assert.AreEqual(first.Id, storage.LoadAvatarByPublicKey(publicKey).Result?.Id);
+            Assert.AreEqual(first.Id, (await storage.LoadAvatarByPublicKeyAsync(publicKey)).Result?.Id);
             Assert.IsTrue((await storage.DeleteAvatarAsync(first.Id)).IsDeleted);
             Assert.AreEqual(second.Id, storage.LoadAvatarByPublicKey(publicKey).Result?.Id);
             Assert.AreEqual(OASISResultErrorCodes.RecordNotFound, (await storage.LoadAvatarByPrivateKeyAsync(privateKey)).ErrorCode);

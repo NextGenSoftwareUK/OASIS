@@ -315,7 +315,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             => LoadAvatarByRefreshTokenAsync(refreshToken, version).GetAwaiter().GetResult();
 
         public Task<OASISResult<IAvatar>> LoadAvatarByPublicKeyAsync(string publicKey, int version = 0)
-            => LoadAvatarByWalletCredentialAsync("PublicKey", "publicKey", publicKey, version);
+            => LoadAvatarByWalletCredentialAsync("PublicKey", "publicKey", publicKey, version, publicKeyOwner: true);
 
         public OASISResult<IAvatar> LoadAvatarByPublicKey(string publicKey, int version = 0)
             => LoadAvatarByPublicKeyAsync(publicKey, version).GetAwaiter().GetResult();
@@ -327,7 +327,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             => LoadAvatarByPrivateKeyAsync(privateKey, version).GetAwaiter().GetResult();
 
         private Task<OASISResult<IAvatar>> LoadAvatarByWalletCredentialAsync(
-            string canonicalProperty, string legacyProperty, string selector, int version)
+            string canonicalProperty, string legacyProperty, string selector, int version, bool publicKeyOwner = false)
             => LoadAvatarCredentialAsync($$"""
                 EXISTS (
                     SELECT 1
@@ -337,9 +337,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
                     WHERE COALESCE(json_extract(wallet.value,'$.{{canonicalProperty}}'),
                         json_extract(wallet.value,'$.{{legacyProperty}}'))=?
                 )
-                """, selector, version);
+                """, selector, version, publicKeyOwner);
 
-        private async Task<OASISResult<IAvatar>> LoadAvatarCredentialAsync(string predicate, string selector, int version)
+        private async Task<OASISResult<IAvatar>> LoadAvatarCredentialAsync(string predicate, string selector, int version, bool publicKeyOwner = false)
         {
             if (string.IsNullOrWhiteSpace(selector) || version != 0)
                 return new OASISResult<IAvatar>
@@ -352,9 +352,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             try
             {
                 var records = await ExecuteSqlAsync(
-                    $"SELECT data_json FROM oasis_avatars WHERE is_deleted=0 AND ({predicate}) LIMIT 2",
+                    $"SELECT data_json FROM oasis_avatars WHERE is_deleted=0 AND ({predicate}){(publicKeyOwner ? string.Empty : " LIMIT 2")}",
                     new List<LibSqlArg> { Arg(selector) }).ConfigureAwait(false);
                 var rows = ResultToRows(records);
+                if (publicKeyOwner)
+                    return AvatarPublicKeyOwner.Resolve(rows.Select(row => (IAvatar)ReadStoredAvatar(row["data_json"])).ToList(), selector);
                 if (rows.Count == 0)
                     return MissingRecord<IAvatar>("Turso found no live avatar for the credential.");
                 if (rows.Count > 1)

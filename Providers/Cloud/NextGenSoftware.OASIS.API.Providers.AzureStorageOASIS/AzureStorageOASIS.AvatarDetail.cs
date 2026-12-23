@@ -32,7 +32,17 @@ public partial class AzureStorageOASIS
     private async Task<OASISResult<IAvatar>> ReadSelectedAvatarAsync(string selector,bool email,int version,bool includeDeleted=false)
         => await ReadSelectedAvatarAsync(selector,row=>string.Equals(email ? row.Email:row.Username,selector,StringComparison.OrdinalIgnoreCase),version,includeDeleted);
 
-    private async Task<OASISResult<IAvatar>> ReadSelectedAvatarAsync(string selector,Func<IAvatar,bool> predicate,int version,bool includeDeleted=false)
+    private Task<OASISResult<IAvatar>> ReadSelectedAvatarAsync(string selector,Func<IAvatar,bool> predicate,int version,bool includeDeleted=false)
+        => ReadSelectedAvatarAsync(selector,avatars=>
+        {
+            var matches=avatars.Where(predicate).Take(2).ToList();
+            if(matches.Count>1) throw new StorageIdentityAmbiguousException();
+            return matches.Count==1
+                ? new OASISResult<IAvatar> {Result=matches[0],IsLoaded=true,LoadedCount=1}
+                : new OASISResult<IAvatar> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="No Azure avatar matches selector."};
+        },version,includeDeleted);
+
+    private async Task<OASISResult<IAvatar>> ReadSelectedAvatarAsync(string selector,Func<IEnumerable<IAvatar>,OASISResult<IAvatar>> select,int version,bool includeDeleted=false)
     {
         var result=new OASISResult<IAvatar>();
         try {
@@ -41,10 +51,7 @@ public partial class AzureStorageOASIS
             var loaded=await ReadAvatarCollectionAsync(version,includeDeleted);
             if(loaded.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IEnumerable<IAvatar>,IAvatar>(loaded);
             if(loaded.Result==null) throw new InvalidDataException("Azure avatar selector returned no collection.");
-            var matches=loaded.Result.Where(predicate).Take(2).ToList();
-            if(matches.Count>1) throw new StorageIdentityAmbiguousException();
-            if(matches.Count==0) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="No Azure avatar matches selector.";}
-            else {result.Result=matches[0];result.IsLoaded=true;result.LoadedCount=1;}
+            return select(loaded.Result);
         }
         catch(Exception cause) {
             OASISErrorHandling.HandleError(ref result,cause.Message,cause);

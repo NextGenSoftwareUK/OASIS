@@ -323,6 +323,105 @@ public sealed class KeyManagerWalletOwnershipTests
         }
     });
 
+    public enum LinkRoute { ById, ByUsername, ByEmail }
+
+    [Theory]
+    [InlineData(LinkRoute.ById)]
+    [InlineData(LinkRoute.ByUsername)]
+    [InlineData(LinkRoute.ByEmail)]
+    public void AFailedPrivateKeyLinkNeverRepeatsTheKey(LinkRoute route)
+    {
+        // No avatar manager is configured, so every route fails with an unexpected exception after it was given the key.
+        var keys = (KeyManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(KeyManager));
+        var privateKey = KeyHelper.GenerateKeyValuePairAndWalletAddress().PrivateKey;
+
+        var result = route switch
+        {
+            LinkRoute.ById => keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, Guid.NewGuid(), ProviderType.EthereumOASIS, privateKey),
+            LinkRoute.ByUsername => keys.LinkProviderPrivateKeyToAvatarByUsername(Guid.Empty, "nobody", ProviderType.EthereumOASIS, privateKey),
+            _ => keys.LinkProviderPrivateKeyToAvatarByEmail(Guid.Empty, "nobody@example.test", ProviderType.EthereumOASIS, privateKey)
+        };
+
+        result.IsError.Should().BeTrue();
+        result.Message.Should().NotBeNullOrWhiteSpace().And.NotContain(privateKey);
+        (result.DetailedMessage ?? string.Empty).Should().NotContain(privateKey);
+        string.Join(" ", result.InnerMessages ?? new List<string>()).Should().NotContain(privateKey);
+        (result.Exception?.ToString() ?? string.Empty).Should().NotContain(privateKey);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public Task WatchOnlyClaimsOfAKeyNeverStopItsOwnerResolving(int claims) => WithKeysAsync(async fixture =>
+    {
+        var wallet = fixture.ProvenWallet(ProviderType.EthereumOASIS, out var pair);
+        var owner = await fixture.SeedAvatarAsync(wallet);
+        for (var claim = 0; claim < claims; claim++)
+        {
+            var claimer = await fixture.SeedAvatarAsync();
+            var linked = fixture.Keys.LinkProviderPublicKeyToAvatarById(Guid.Empty, claimer, ProviderType.EthereumOASIS,
+                pair.PublicKey, pair.WalletAddressLegacy);
+            linked.IsError.Should().BeFalse(linked.Message);
+        }
+
+        var id = fixture.Keys.GetAvatarIdForProviderPublicKey(pair.PublicKey);
+        id.IsError.Should().BeFalse(id.Message);
+        id.Result.Should().Be(owner, "only the avatar that proved control of the key is identified by it");
+        var login = await fixture.Avatars.LoadAvatarByPublicKeyForProviderAsync(pair.PublicKey);
+        login.IsError.Should().BeFalse(login.Message);
+        login.Result.Id.Should().Be(owner);
+    });
+
+    [Fact]
+    public Task AKeyThatSeveralAvatarsOnlyWatchIdentifiesNobody() => WithKeysAsync(async fixture =>
+    {
+        var watched = KeyHelper.GenerateKeyValuePairAndWalletAddress();
+        for (var claim = 0; claim < 2; claim++)
+            fixture.Keys.LinkProviderPublicKeyToAvatarById(Guid.Empty, await fixture.SeedAvatarAsync(), ProviderType.EthereumOASIS,
+                watched.PublicKey, watched.WalletAddressLegacy).IsError.Should().BeFalse();
+
+        var id = fixture.Keys.GetAvatarIdForProviderPublicKey(watched.PublicKey);
+        id.IsError.Should().BeTrue();
+        id.ErrorCode.Should().Be(NotProvenCode);
+        (await fixture.Avatars.LoadAvatarByPublicKeyForProviderAsync(watched.PublicKey)).ErrorCode.Should().Be(NotProvenCode);
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public Task WatchOnlyClaimsNeverStopTheOwnerLinkingItsPrivateKey(int claims) => WithKeysAsync(async fixture =>
+    {
+        var pair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
+        for (var claim = 0; claim < claims; claim++)
+            fixture.Keys.LinkProviderPublicKeyToAvatarById(Guid.Empty, await fixture.SeedAvatarAsync(), ProviderType.EthereumOASIS,
+                pair.PublicKey, pair.WalletAddressLegacy).IsError.Should().BeFalse();
+        var owner = await fixture.SeedAvatarAsync();
+
+        var linked = fixture.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, owner, ProviderType.EthereumOASIS, pair.PrivateKey);
+
+        linked.IsError.Should().BeFalse(linked.Message);
+        fixture.Keys.GetAvatarIdForProviderPublicKey(pair.PublicKey).Result.Should().Be(owner);
+    });
+
+    [Fact]
+    public Task AProvenKeyCannotBeProvenAgainByAnotherAvatar() => WithKeysAsync(async fixture =>
+    {
+        var pair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
+        var owner = await fixture.SeedAvatarAsync();
+        fixture.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, owner, ProviderType.EthereumOASIS, pair.PrivateKey)
+            .IsError.Should().BeFalse();
+        var second = await fixture.SeedAvatarAsync();
+
+        var refused = fixture.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, second, ProviderType.EthereumOASIS, pair.PrivateKey);
+
+        refused.IsError.Should().BeTrue();
+        refused.ErrorCode.Should().Be("WALLET_KEY_ALREADY_LINKED");
+        refused.Message.Should().NotContain(pair.PrivateKey).And.NotContain(owner.ToString()).And.NotContain(Username(owner));
+        (await fixture.StoredWalletsAsync(second)).Values.SelectMany(w => w).Should().BeEmpty();
+        fixture.Keys.GetAvatarIdForProviderPublicKey(pair.PublicKey).Result.Should().Be(owner);
+    });
+
     internal static string Username(Guid id) => "key-owner-" + id.ToString("N");
 
     internal static async Task WithKeysAsync(Func<Fixture, Task> verify)

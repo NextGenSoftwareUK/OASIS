@@ -353,15 +353,22 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
         private static async Task<T?> ReadUniqueIdentityAsync<T>(Func<ScanRequest, Task<ScanResponse>> read,string tableName,Func<T,bool> matches,int version=0,bool includeDeleted=false) where T:class,IHolonBase
         {
             T? match = null;
-            await foreach(var item in ReadScanRowsAsync(read,tableName))
+            await foreach(var avatar in ReadMatchingIdentitiesAsync(read,tableName,matches,version,includeDeleted))
             {
-                var avatar=ReadStoredIdentity<T>(item,version);
-                if(avatar==null||avatar.IsDeleted&&!includeDeleted)continue;
-                if(!matches(avatar))continue;
                 if(match!=null)throw new StorageIdentityAmbiguousException();
                 match=avatar;
             }
             return match;
+        }
+
+        private static async IAsyncEnumerable<T> ReadMatchingIdentitiesAsync<T>(Func<ScanRequest, Task<ScanResponse>> read,string tableName,Func<T,bool> matches,int version,bool includeDeleted) where T:class,IHolonBase
+        {
+            await foreach(var item in ReadScanRowsAsync(read,tableName))
+            {
+                var avatar=ReadStoredIdentity<T>(item,version);
+                if(avatar==null||avatar.IsDeleted&&!includeDeleted)continue;
+                if(matches(avatar))yield return avatar;
+            }
         }
 
         public override Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string username, int version = 0)
@@ -383,7 +390,16 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
 
         public override OASISResult<IAvatar> LoadAvatarByEmail(string email, int version = 0) => LoadAvatarByEmailAsync(email, version).Result;
 
-        private async Task<OASISResult<IAvatar>> LoadAvatarByCredentialSelectorAsync(string selector,Func<Avatar,bool> matches,int version)
+        private Task<OASISResult<IAvatar>> LoadAvatarByCredentialSelectorAsync(string selector,Func<Avatar,bool> matches,int version)
+            => LoadAvatarByCredentialSelectorAsync(selector,async ()=>
+            {
+                var avatar=await ReadUniqueIdentityAsync<Avatar>(request=>_client.ScanAsync(request),"OasisAvatars",matches);
+                return avatar!=null
+                    ? new OASISResult<IAvatar> {Result=avatar,IsLoaded=true,LoadedCount=1}
+                    : new OASISResult<IAvatar> {IsError=true,ErrorCount=1,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="DynamoDBOASIS: Avatar credential selector was not found."};
+            },version);
+
+        private async Task<OASISResult<IAvatar>> LoadAvatarByCredentialSelectorAsync(string selector,Func<Task<OASISResult<IAvatar>>> select,int version)
         {
             var result=new OASISResult<IAvatar>();
             try
@@ -391,14 +407,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
                 ValidateRecordVersion(version);
                 if(string.IsNullOrWhiteSpace(selector)) throw new ArgumentException("A nonempty avatar credential selector is required.",nameof(selector));
                 if(version!=0)throw new NotSupportedException("Credential/token authentication requires current authoritative records, never historical versions.");
-                var avatar=await ReadUniqueIdentityAsync<Avatar>(request=>_client.ScanAsync(request),"OasisAvatars",matches);
-                if(avatar==null)
-                {
-                    OASISErrorHandling.HandleError(ref result,"DynamoDBOASIS: Avatar credential selector was not found.");
-                    result.ErrorCode=OASISResultErrorCodes.RecordNotFound;
-                    return result;
-                }
-                result.Result=avatar;result.IsLoaded=true;result.LoadedCount=1;
+                return await select();
             }
             catch(StorageIdentityAmbiguousException ex)
             {
@@ -427,8 +436,14 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
             => LoadAvatarByRefreshTokenAsync(token,version).GetAwaiter().GetResult();
 
         public Task<OASISResult<IAvatar>> LoadAvatarByPublicKeyAsync(string publicKey,int version=0)
-            => LoadAvatarByCredentialSelectorAsync(publicKey,avatar=>avatar.ProviderWallets?.Values.Any(wallets=>
-                wallets?.Any(wallet=>wallet!=null && string.Equals(wallet.PublicKey,publicKey,StringComparison.Ordinal))==true)==true,version);
+            => LoadAvatarByCredentialSelectorAsync(publicKey,async ()=>
+            {
+                var claimants=new List<IAvatar>();
+                await foreach(var avatar in ReadMatchingIdentitiesAsync<Avatar>(request=>_client.ScanAsync(request),"OasisAvatars",
+                    avatar=>AvatarPublicKeyOwner.Claims(avatar,publicKey),version,includeDeleted:false))
+                    claimants.Add(avatar);
+                return AvatarPublicKeyOwner.Resolve(claimants,publicKey);
+            },version);
         public OASISResult<IAvatar> LoadAvatarByPublicKey(string publicKey,int version=0)
             => LoadAvatarByPublicKeyAsync(publicKey,version).GetAwaiter().GetResult();
         public Task<OASISResult<IAvatar>> LoadAvatarByPrivateKeyAsync(string privateKey,int version=0)

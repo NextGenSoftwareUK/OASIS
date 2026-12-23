@@ -28,7 +28,7 @@ public partial class Neo4jOASIS
         => LoadAvatarByRefreshTokenAsync(value,version).GetAwaiter().GetResult();
 
     public Task<OASISResult<IAvatar>> LoadAvatarByPublicKeyAsync(string value,int version=0)
-        => ReadCredentialAsync(value,version,avatar=>avatar.ProviderWallets?.Values.Any(wallets=>wallets?.Any(wallet=>wallet!=null && string.Equals(wallet.PublicKey,value,StringComparison.Ordinal))==true)==true);
+        => StoredAvatarWalletSelector.SelectAsync(value,false,version,LoadAllAvatarsAsync);
     public OASISResult<IAvatar> LoadAvatarByPublicKey(string value,int version=0)
         => LoadAvatarByPublicKeyAsync(value,version).GetAwaiter().GetResult();
 

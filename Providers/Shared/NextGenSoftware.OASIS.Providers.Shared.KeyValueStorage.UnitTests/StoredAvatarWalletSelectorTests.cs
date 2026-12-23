@@ -51,4 +51,46 @@ public class StoredAvatarWalletSelectorTests
         result=await StoredAvatarWalletSelector.SelectAsync("synthetic",privateKey,0,_=>throw cause);
         Assert.IsTrue(result.IsError);Assert.AreSame(cause,result.Exception);Assert.IsFalse(result.IsLoaded);
     }
+
+    private static IAvatar Lists(string publicKey,string privateKey=null)=>new NextGenSoftware.OASIS.API.Core.Holons.Avatar{Id=Guid.NewGuid(),ProviderWallets=new(){
+        [NextGenSoftware.OASIS.API.Core.Enums.ProviderType.EthereumOASIS]=new List<IProviderWallet>{
+            new NextGenSoftware.OASIS.API.Core.Objects.ProviderWallet{PublicKey=publicKey,PrivateKey=privateKey}}}};
+
+    private static Task<OASISResult<IAvatar>> SelectPublic(params IAvatar[] avatars)
+        =>StoredAvatarWalletSelector.SelectAsync("owned-public",false,0,_=>Task.FromResult(new OASISResult<IEnumerable<IAvatar>>(avatars)));
+
+    [TestMethod]
+    public async Task WatchOnlyClaimsNeverHideTheAvatarThatHoldsTheKey()
+    {
+        var owner=Lists("owned-public","owned-encrypted-key");
+        foreach(var order in new[] {new[] {Lists("owned-public"),owner},new[] {owner,Lists("owned-public")},
+            new[] {Lists("owned-public"),Lists("owned-public"),owner,Lists("owned-public")}})
+        {
+            var selected=await SelectPublic(order);
+            Assert.IsFalse(selected.IsError,selected.Message);Assert.AreEqual(owner.Id,selected.Result.Id);Assert.AreEqual(1,selected.LoadedCount);
+        }
+    }
+
+    [TestMethod]
+    public async Task TwoAvatarsThatHoldTheKeyStayAmbiguous()
+    {
+        var result=await SelectPublic(Lists("owned-public","first"),Lists("owned-public"),Lists("owned-public","second"));
+        Assert.AreEqual(OASISResultErrorCodes.AmbiguousIdentity,result.ErrorCode);Assert.IsNull(result.Result);
+    }
+
+    [TestMethod]
+    public async Task SeveralWatchOnlyClaimsProveNothing()
+    {
+        var result=await SelectPublic(Lists("owned-public"),Lists("owned-public"));
+        Assert.IsTrue(result.IsError);Assert.AreEqual("WALLET_OWNERSHIP_NOT_PROVEN",result.ErrorCode);Assert.IsNull(result.Result);Assert.IsFalse(result.IsLoaded);
+    }
+
+    [TestMethod]
+    public async Task AStoreThatKeepsNoPrivateKeysStillReturnsItsOnlyClaimant()
+    {
+        // Network stores hold avatar records without private keys. The manager checks the wallet store for proof.
+        var only=Lists("owned-public");
+        var result=await SelectPublic(only,Lists("another-key"));
+        Assert.IsFalse(result.IsError,result.Message);Assert.AreEqual(only.Id,result.Result.Id);
+    }
 }
