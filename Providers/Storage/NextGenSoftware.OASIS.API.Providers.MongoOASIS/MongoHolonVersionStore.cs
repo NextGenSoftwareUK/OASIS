@@ -77,6 +77,16 @@ internal static class MongoHolonVersionStore
         return pending.AsBsonDocument;
     }
 
+    /// <summary>Creates the version collections before any transaction writes them: a collection first created while a
+    /// transaction is open (by the lazy index below, outside its session) makes that transaction's commit fail.</summary>
+    internal static void EnsureFamilies(IMongoDatabase database)
+    {
+        foreach (var family in Families)
+            EnsureIndex(For(database.GetCollection<BsonDocument>(family)));
+    }
+
+    private static readonly string[] Families = { "Holon", "Avatar", "AvatarDetail" };
+
     private static void EnsureIndex(IMongoCollection<BsonDocument> versions)
     {
         var name = versions.Database.DatabaseNamespace.DatabaseName + "." + versions.CollectionNamespace.CollectionName;
