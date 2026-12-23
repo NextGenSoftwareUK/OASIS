@@ -90,14 +90,17 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         try
         {
             var buckets = client;
+            static SubscriptionUsageBucket Month(string subject, long requests, params (string Day, long Requests)[] days) => new()
+            {
+                Id = subject + ":month:2026-11", UserId = subject, PeriodType = "month", Period = "2026-11", Requests = requests,
+                Days = new SortedDictionary<string, SubscriptionUsageDay>(days.ToDictionary(d => d.Day, d => new SubscriptionUsageDay { Requests = d.Requests }), StringComparer.Ordinal)
+            };
             await buckets.Insert(LedgerKinds.UsageBuckets, new[]
             {
-                new SubscriptionUsageBucket { Id = Reader + ":day:2026-11-10", UserId = Reader, PeriodType = "day", Period = "2026-11-10", Requests = 7 },
-                new SubscriptionUsageBucket { Id = Reader + ":day:2026-11-12", UserId = Reader, PeriodType = "day", Period = "2026-11-12", Requests = 3 },
-                new SubscriptionUsageBucket { Id = Reader + ":month:2026-11", UserId = Reader, PeriodType = "month", Period = "2026-11", Requests = 10 },
-                new SubscriptionUsageBucket { Id = "app:piper:day:2026-11-12", UserId = "app:piper", PeriodType = "day", Period = "2026-11-12", Requests = 5 },
-                new SubscriptionUsageBucket { Id = "app:piper#1:day:2026-11-12", UserId = "app:piper#1", PeriodType = "day", Period = "2026-11-12", Requests = 6 },
-                new SubscriptionUsageBucket { Id = "someone-else:day:2026-11-12", UserId = "someone-else", PeriodType = "day", Period = "2026-11-12", Requests = 99 }
+                Month(Reader, 10, ("2026-11-10", 7), ("2026-11-12", 3)),
+                Month("app:piper", 5, ("2026-11-12", 5)),
+                Month("app:piper#1", 6, ("2026-11-12", 6)),
+                Month("someone-else", 99, ("2026-11-12", 99))
             });
             var mine = UsageSeries.Fill(await ledger.GetDailySeriesAsync(new[] { Reader }, new DateTime(2026, 11, 9), new DateTime(2026, 11, 13), default), new DateTime(2026, 11, 9), new DateTime(2026, 11, 13));
             Assert.Equal(new long[] { 0, 7, 0, 3, 0 }, mine.Select(d => d.Requests).ToArray());

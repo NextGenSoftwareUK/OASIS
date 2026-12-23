@@ -103,23 +103,73 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public DateTime UpdatedAtUtc { get; set; }
     }
 
-    public sealed class SubscriptionUsageBucket
+    /// <summary>The accounting counters of one calendar period. A zero counter is not written, so a day that only counted
+    /// requests stores two fields.</summary>
+    public class UsageCounters
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public long Requests { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public long ReservedUnits { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public long SettledUnits { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public decimal ReservedCostUsd { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public decimal SettledCostUsd { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public decimal ReservedOverageUsd { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public decimal SettledOverageUsd { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public decimal ReservedAppRequestOverageUsd { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public decimal SettledAppRequestOverageUsd { get; set; }
+        public DateTime UpdatedAtUtc { get; set; }
+    }
+
+    /// <summary>One day of a month bucket. Its identity is its key in <see cref="SubscriptionUsageBucket.Days"/> (yyyy-MM-dd).</summary>
+    public sealed class SubscriptionUsageDay : UsageCounters { }
+
+    /// <summary>The usage of one subject (an avatar or a pooled app shard) for one UTC month. It is the only bucket record: the
+    /// day counters of that month live inside it (<see cref="Days"/>), so one request moves a month and its day with one write.
+    /// The logical month and day buckets that readers and the reconciler compare with the audit deltas are produced by
+    /// <see cref="UsageBucketViews"/>.</summary>
+    public sealed class SubscriptionUsageBucket : UsageCounters
     {
         public string Id { get; set; }
         public string UserId { get; set; }
+        /// <summary>"month" for a stored bucket; "day" only for the logical view of one entry of <see cref="Days"/>.</summary>
         public string PeriodType { get; set; }
         public string Period { get; set; }
-        public long Requests { get; set; }
         public long SettlementSequence { get; set; }
-        public long ReservedUnits { get; set; }
-        public long SettledUnits { get; set; }
-        public decimal ReservedCostUsd { get; set; }
-        public decimal SettledCostUsd { get; set; }
-        public decimal ReservedOverageUsd { get; set; }
-        public decimal SettledOverageUsd { get; set; }
-        public decimal ReservedAppRequestOverageUsd { get; set; }
-        public decimal SettledAppRequestOverageUsd { get; set; }
-        public DateTime UpdatedAtUtc { get; set; }
+        /// <summary>Day counters of this month by yyyy-MM-dd; null in a logical day view. Only days with activity are present.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public SortedDictionary<string, SubscriptionUsageDay> Days { get; set; }
+    }
+
+    /// <summary>The logical buckets of a stored month bucket: the month itself, then one day bucket per entry of
+    /// <see cref="SubscriptionUsageBucket.Days"/> (id <c>subject:day:yyyy-MM-dd</c>), with the same counters the audit deltas must sum to.</summary>
+    public static class UsageBucketViews
+    {
+        public static string DayId(string subject, string day) => subject + ":day:" + day;
+
+        public static IEnumerable<SubscriptionUsageBucket> Expand(SubscriptionUsageBucket month)
+        {
+            if (month == null) yield break;
+            yield return month;
+            if (month.Days == null) yield break;
+            foreach (var pair in month.Days)
+                yield return new SubscriptionUsageBucket
+                {
+                    Id = DayId(month.UserId, pair.Key), UserId = month.UserId, PeriodType = "day", Period = pair.Key,
+                    Requests = pair.Value.Requests, ReservedUnits = pair.Value.ReservedUnits, SettledUnits = pair.Value.SettledUnits,
+                    ReservedCostUsd = pair.Value.ReservedCostUsd, SettledCostUsd = pair.Value.SettledCostUsd,
+                    ReservedOverageUsd = pair.Value.ReservedOverageUsd, SettledOverageUsd = pair.Value.SettledOverageUsd,
+                    ReservedAppRequestOverageUsd = pair.Value.ReservedAppRequestOverageUsd,
+                    SettledAppRequestOverageUsd = pair.Value.SettledAppRequestOverageUsd, UpdatedAtUtc = pair.Value.UpdatedAtUtc
+                };
+        }
     }
 
     /// <summary>Append-only financial history; corrections append signed deltas without changing existing entries.</summary>

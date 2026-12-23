@@ -17,16 +17,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             if (subjects == null || subjects.Count == 0) return new List<UsageDay>();
             var first = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var last = to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            // The inclusive day range is a bounded set of period labels (a series covers at most UsageSeries.MaxDays).
-            var periods = new List<string>();
-            for (var day = from.Date; day <= to.Date; day = day.AddDays(1)) periods.Add(day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            // A day counter lives in its month bucket, so the range is the bounded set of months it touches (a series covers at most UsageSeries.MaxDays).
+            var months = new List<string>();
+            for (var month = new DateTime(from.Year, from.Month, 1); month <= to.Date; month = month.AddMonths(1))
+                months.Add(month.ToString("yyyy-MM", CultureInfo.InvariantCulture));
             var subjectIds = subjects.Distinct(StringComparer.Ordinal).ToArray();
-            var periodIds = periods.ToArray();
+            var monthIds = months.ToArray();
             var rows = await ReadAsync((session, ct) => session.FindAsync(LedgerKinds.UsageBuckets, row =>
                 subjectIds.Contains(CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId)) &&
-                CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType) == "day" &&
-                periodIds.Contains(CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period)), track: false, token: ct), cancellation).ConfigureAwait(false);
-            return rows.Where(b => string.CompareOrdinal(b.Period, first) >= 0 && string.CompareOrdinal(b.Period, last) <= 0)
+                CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType) == "month" &&
+                monthIds.Contains(CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period)), track: false, token: ct), cancellation).ConfigureAwait(false);
+            return rows.SelectMany(UsageBucketViews.Expand).Where(b => b.PeriodType == "day" && string.CompareOrdinal(b.Period, first) >= 0 && string.CompareOrdinal(b.Period, last) <= 0)
                 .Select(b => new UsageDay { Date = b.Period, Requests = b.Requests, Units = b.SettledUnits, CostUsd = b.SettledCostUsd }).ToList();
         }
     }

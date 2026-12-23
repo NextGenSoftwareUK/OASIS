@@ -50,19 +50,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return PoolWriteSubject(operation.PooledAppId, operation.OperationId, operation.PoolShardCountAtAuthorization.Value);
         }
 
-        /// <summary>Sums every shard's month and day buckets in one read.</summary>
+        /// <summary>Sums every shard's month bucket and its day of that month (the day counters live in the month bucket).</summary>
         private async Task<SubscriptionUsageAggregate> LoadPoolAggregateAsync(LedgerSession session, string appId, DateTime time, CancellationToken ct)
         {
             var culture = System.Globalization.CultureInfo.InvariantCulture;
-            string Id(int shard, string type) => PoolShardSubject(appId, shard) + ":" + type + ":" + time.ToString(type == "month" ? "yyyy-MM" : "yyyy-MM-dd", culture);
-            var ids = Enumerable.Range(0, MaxPoolShards).SelectMany(s => new[] { Id(s, "month"), Id(s, "day") }).ToList();
+            var ids = Enumerable.Range(0, MaxPoolShards).Select(s => BucketId(PoolShardSubject(appId, s), time)).ToList();
             // Keyed reads see this attempt's own pending bucket writes, exactly like the former snapshot read.
-            var buckets = new List<SubscriptionUsageBucket>();
+            var month = new List<SubscriptionUsageBucket>();
             foreach (var id in ids)
-                if (await session.GetAsync(LedgerKinds.UsageBuckets, id, ct) is { } bucket) buckets.Add(bucket);
-            var month = buckets.Where(b => b.PeriodType == "month").ToList();
-            var day = buckets.Where(b => b.PeriodType == "day").ToList();
-            var all = month.Concat(day).ToList();
+                if (await session.GetAsync(LedgerKinds.UsageBuckets, id, ct) is { } bucket) month.Add(bucket);
+            var dayKey = BucketPeriod(time, "day");
+            var day = month.Select(b => b.Days != null && b.Days.TryGetValue(dayKey, out var counters) ? counters : null).Where(d => d != null).ToList();
+            var all = month.Select(b => b.UpdatedAtUtc).Concat(day.Select(d => d.UpdatedAtUtc)).ToList();
             return new SubscriptionUsageAggregate {
                 Id = PoolSubject(appId) + ":month:" + time.ToString("yyyy-MM", culture), UserId = PoolSubject(appId),
                 Month = time.ToString("yyyy-MM", culture), Day = time.ToString("yyyy-MM-dd", culture),
@@ -70,7 +69,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 ReservedUnits = day.Sum(b => b.ReservedUnits), ReservedCostUsd = month.Sum(b => b.ReservedCostUsd), SettledCostUsd = month.Sum(b => b.SettledCostUsd),
                 ReservedOverageUsd = month.Sum(b => b.ReservedOverageUsd), SettledOverageUsd = month.Sum(b => b.SettledOverageUsd),
                 ReservedAppRequestOverageUsd = month.Sum(b => b.ReservedAppRequestOverageUsd), SettledAppRequestOverageUsd = month.Sum(b => b.SettledAppRequestOverageUsd),
-                UpdatedAtUtc = all.Count == 0 ? time : all.Max(b => b.UpdatedAtUtc)
+                UpdatedAtUtc = all.Count == 0 ? time : all.Max()
             };
         }
 

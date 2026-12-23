@@ -420,38 +420,49 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
         private async Task ApplyDeltaToSubjectAsync(LedgerSession session, SubscriptionUsageEvent operation, SubscriptionUsageAuditEntry delta, string subject, bool avatar, CancellationToken ct)
         {
-            foreach (var type in new[] { "month", "day" })
+            // One write moves the month and its day: the day counters live inside the month bucket.
+            var existing = await session.GetAsync(LedgerKinds.UsageBuckets, BucketId(subject, operation.AuthorizedAtUtc), ct);
+            var bucket = existing ?? NewBucket(subject, operation.AuthorizedAtUtc);
+            if (avatar && delta.Kind == "settled") operation.SettledSequence = ++bucket.SettlementSequence;
+            AddDelta(bucket, delta, avatar);
+            bucket.Days ??= new SortedDictionary<string, SubscriptionUsageDay>(StringComparer.Ordinal);
+            string dayKey = BucketPeriod(operation.AuthorizedAtUtc, "day");
+            if (!bucket.Days.TryGetValue(dayKey, out var day)) bucket.Days[dayKey] = day = new SubscriptionUsageDay();
+            AddDelta(day, delta, avatar);
+            // A bucket read here is replaced against the revision it was read at; a missing one is created create-only.
+            if (existing == null) session.Insert(LedgerKinds.UsageBuckets, bucket);
+            else session.Replace(LedgerKinds.UsageBuckets, bucket);
+        }
+
+        /// <summary>Adds one audit movement to a period's counters and refuses a result that would go negative.</summary>
+        private static void AddDelta(UsageCounters counters, SubscriptionUsageAuditEntry delta, bool avatar)
+        {
+            counters.Requests = checked(counters.Requests + delta.RequestsDelta);
+            counters.ReservedUnits = checked(counters.ReservedUnits + delta.ReservedUnitsDelta);
+            counters.SettledUnits = checked(counters.SettledUnits + delta.SettledUnitsDelta);
+            counters.ReservedCostUsd = checked(counters.ReservedCostUsd + delta.ReservedCostDeltaUsd);
+            counters.SettledCostUsd = checked(counters.SettledCostUsd + delta.SettledCostDeltaUsd);
+            counters.ReservedOverageUsd = checked(counters.ReservedOverageUsd + delta.ReservedOverageDeltaUsd);
+            counters.SettledOverageUsd = checked(counters.SettledOverageUsd + delta.SettledOverageDeltaUsd);
+            if (!avatar)
             {
-                var existing = await session.GetAsync(LedgerKinds.UsageBuckets, BucketId(subject, operation.AuthorizedAtUtc, type), ct);
-                var bucket = existing ?? NewBucket(subject, operation.AuthorizedAtUtc, type);
-                if(avatar && type=="month" && delta.Kind=="settled")operation.SettledSequence=++bucket.SettlementSequence;
-                bucket.Requests = checked(bucket.Requests + delta.RequestsDelta);
-                bucket.ReservedUnits = checked(bucket.ReservedUnits + delta.ReservedUnitsDelta);
-                bucket.SettledUnits = checked(bucket.SettledUnits + delta.SettledUnitsDelta);
-                bucket.ReservedCostUsd = checked(bucket.ReservedCostUsd + delta.ReservedCostDeltaUsd);
-                bucket.SettledCostUsd = checked(bucket.SettledCostUsd + delta.SettledCostDeltaUsd);
-                bucket.ReservedOverageUsd = checked(bucket.ReservedOverageUsd + delta.ReservedOverageDeltaUsd);
-                bucket.SettledOverageUsd = checked(bucket.SettledOverageUsd + delta.SettledOverageDeltaUsd);
-                if (!avatar)
-                {
-                    bucket.ReservedAppRequestOverageUsd = checked(bucket.ReservedAppRequestOverageUsd + delta.ReservedAppRequestOverageDeltaUsd);
-                    bucket.SettledAppRequestOverageUsd = checked(bucket.SettledAppRequestOverageUsd + delta.SettledAppRequestOverageDeltaUsd);
-                }
-                if (bucket.Requests < 0 || bucket.ReservedUnits < 0 || bucket.SettledUnits < 0 || bucket.ReservedCostUsd < 0 || bucket.SettledCostUsd < 0 || bucket.ReservedOverageUsd < 0 || bucket.SettledOverageUsd < 0 || bucket.ReservedAppRequestOverageUsd < 0 || bucket.SettledAppRequestOverageUsd < 0)
-                    throw new InvalidOperationException("Usage bucket invariant violated. Reconcile ledger before accepting further writes.");
-                bucket.UpdatedAtUtc = delta.OccurredAtUtc;
-                // A bucket read here is replaced against the revision it was read at; a missing one is created create-only.
-                if (existing == null) session.Insert(LedgerKinds.UsageBuckets, bucket);
-                else session.Replace(LedgerKinds.UsageBuckets, bucket);
+                counters.ReservedAppRequestOverageUsd = checked(counters.ReservedAppRequestOverageUsd + delta.ReservedAppRequestOverageDeltaUsd);
+                counters.SettledAppRequestOverageUsd = checked(counters.SettledAppRequestOverageUsd + delta.SettledAppRequestOverageDeltaUsd);
             }
+            if (counters.Requests < 0 || counters.ReservedUnits < 0 || counters.SettledUnits < 0 || counters.ReservedCostUsd < 0 || counters.SettledCostUsd < 0 || counters.ReservedOverageUsd < 0 || counters.SettledOverageUsd < 0 || counters.ReservedAppRequestOverageUsd < 0 || counters.SettledAppRequestOverageUsd < 0)
+                throw new InvalidOperationException("Usage bucket invariant violated. Reconcile ledger before accepting further writes.");
+            counters.UpdatedAtUtc = delta.OccurredAtUtc;
         }
 
         private async Task<SubscriptionUsageAggregate> LoadAggregateAsync(LedgerSession session, string userId, DateTime time, CancellationToken ct)
         {
-            var month = await LoadBucketAsync(session, userId, time, "month", ct);
-            var day = await LoadBucketAsync(session, userId, time, "day", ct);
+            var month = await LoadBucketAsync(session, userId, time, ct);
+            var dayKey = BucketPeriod(time, "day");
+            SubscriptionUsageDay day = null;
+            month.Days?.TryGetValue(dayKey, out day);
+            day ??= new SubscriptionUsageDay { UpdatedAtUtc = time };
             return new SubscriptionUsageAggregate {
-                Id = month.Id, UserId = userId, Month = month.Period, Day = day.Period,
+                Id = month.Id, UserId = userId, Month = month.Period, Day = dayKey,
                 MonthlyRequests = month.Requests, DailyCalls = day.Requests, DailyTokens = day.SettledUnits,
                 ReservedUnits = day.ReservedUnits, ReservedCostUsd = month.ReservedCostUsd, SettledCostUsd = month.SettledCostUsd,
                 ReservedOverageUsd = month.ReservedOverageUsd, SettledOverageUsd = month.SettledOverageUsd,
@@ -459,14 +470,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             };
         }
 
-        /// <summary>The bucket, or an empty detached one when it does not exist yet (reads never create records).</summary>
-        private async Task<SubscriptionUsageBucket> LoadBucketAsync(LedgerSession session, string userId, DateTime date, string type, CancellationToken ct) =>
-            await session.GetAsync(LedgerKinds.UsageBuckets, BucketId(userId, date, type), ct) ?? NewBucket(userId, date, type);
+        /// <summary>The month bucket, or an empty detached one when it does not exist yet (reads never create records).</summary>
+        private async Task<SubscriptionUsageBucket> LoadBucketAsync(LedgerSession session, string userId, DateTime date, CancellationToken ct) =>
+            await session.GetAsync(LedgerKinds.UsageBuckets, BucketId(userId, date), ct) ?? NewBucket(userId, date);
 
         private static string BucketPeriod(DateTime date, string type) => date.ToString(type == "month" ? "yyyy-MM" : "yyyy-MM-dd", CultureInfo.InvariantCulture);
-        private static string BucketId(string userId, DateTime date, string type) => userId + ":" + type + ":" + BucketPeriod(date, type);
-        private static SubscriptionUsageBucket NewBucket(string userId, DateTime date, string type) =>
-            new() { Id = BucketId(userId, date, type), UserId = userId, PeriodType = type, Period = BucketPeriod(date, type), UpdatedAtUtc = date };
+        /// <summary>The identity of the stored month bucket of a subject: <c>subject:month:yyyy-MM</c>.</summary>
+        private static string BucketId(string userId, DateTime date) => userId + ":month:" + BucketPeriod(date, "month");
+        private static SubscriptionUsageBucket NewBucket(string userId, DateTime date) =>
+            new() { Id = BucketId(userId, date), UserId = userId, PeriodType = "month", Period = BucketPeriod(date, "month"), UpdatedAtUtc = date };
 
         /// <summary>Runs one read-decide-write unit of work as a ledger transaction (see <see cref="LedgerStore.RunAsync{T}"/>),
         /// recording the ledger metrics under the calling member's name.</summary>

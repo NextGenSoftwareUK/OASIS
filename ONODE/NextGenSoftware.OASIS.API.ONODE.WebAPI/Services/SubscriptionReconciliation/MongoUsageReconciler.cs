@@ -90,15 +90,13 @@ public sealed class MongoUsageReconciler
                 expected[bucket] = expected.GetValueOrDefault(bucket) + delta;
         }
 
-        // The month bucket plus every possible day bucket of that month.
-        string[] days = Enumerable.Range(1, 31).Select(day => month + "-" + day.ToString("00", System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        // The month bucket holds that month's day counters; its logical month and day buckets are what the audit deltas must sum to.
         var buckets = new List<SubscriptionUsageBucket>();
         await foreach (var bucket in session.StreamAsync(LedgerKinds.UsageBuckets,
             row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId &&
-                ((CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType) == "month" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period) == month) ||
-                 (CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType) == "day" && days.Contains(CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period)))),
-            q => q.OrderBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType)).ThenBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period)), 500, token))
-            buckets.Add(bucket);
+                CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType) == "month" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period) == month,
+            q => q.OrderBy(row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period)), 500, token))
+            buckets.AddRange(UsageBucketViews.Expand(bucket));
         foreach (var bucket in buckets)
         {
             var actual = UsageReconciliationMath.ReadBucket(bucket);

@@ -124,14 +124,12 @@ public sealed partial class MongoSubscriptionUsageRepository
             }
             var subjects = Enumerable.Range(0, MaxPoolShards).Select(x => PoolShardSubject(appId, x)).ToArray();
             var actual = new System.Collections.Generic.List<SubscriptionUsageBucket>();
-            // The month label and each day label of that month are the only periods this check covers.
-            var periods = new[] { month }.Concat(Enumerable.Range(1, DateTime.DaysInMonth(start.Year, start.Month))
-                .Select(d => month + "-" + d.ToString("00", System.Globalization.CultureInfo.InvariantCulture))).ToArray();
             foreach (var subject in subjects)
             {
                 string pooledSubject = subject;
-                actual.AddRange(await session.FindAsync(LedgerKinds.UsageBuckets, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == pooledSubject &&
-                    periods.Contains(CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period)), track: false, token: token));
+                actual.AddRange((await session.FindAsync(LedgerKinds.UsageBuckets, row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == pooledSubject &&
+                    CosmicQueryMetadata.Value<string>(row, LedgerKeys.PeriodType) == "month" && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period) == month,
+                    track: false, token: token)).SelectMany(UsageBucketViews.Expand));
             }
             var actualIds = actual.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
             foreach (var bucket in actual)

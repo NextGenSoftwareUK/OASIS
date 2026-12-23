@@ -144,19 +144,24 @@ public sealed class UsageReconciliationTests
         ReservedCostDeltaUsd = reservedCost, SettledCostDeltaUsd = settledCost, OccurredAtUtc = Sep22
     };
 
-    private static SubscriptionUsageBucket BucketRow(string userId, string type, string period, long requests, long reservedUnits, long settledUnits,
+    /// <summary>The stored month bucket of a period that saw all of its activity on one day: the month counters and that day's counters.</summary>
+    private static SubscriptionUsageBucket MonthBucket(string userId, string month, string day, long requests, long reservedUnits, long settledUnits,
         decimal reservedCost, decimal settledCost) => new()
     {
-        Id = userId + ":" + type + ":" + period, UserId = userId, PeriodType = type, Period = period, Requests = requests,
-        ReservedUnits = reservedUnits, SettledUnits = settledUnits, ReservedCostUsd = reservedCost, SettledCostUsd = settledCost, UpdatedAtUtc = Sep22
+        Id = userId + ":month:" + month, UserId = userId, PeriodType = "month", Period = month, Requests = requests,
+        ReservedUnits = reservedUnits, SettledUnits = settledUnits, ReservedCostUsd = reservedCost, SettledCostUsd = settledCost, UpdatedAtUtc = Sep22,
+        Days = new SortedDictionary<string, SubscriptionUsageDay>(StringComparer.Ordinal)
+        {
+            [day] = new SubscriptionUsageDay { Requests = requests, ReservedUnits = reservedUnits, SettledUnits = settledUnits,
+                ReservedCostUsd = reservedCost, SettledCostUsd = settledCost, UpdatedAtUtc = Sep22 }
+        }
     };
 
     private static async Task SeedPeriodAsync(TestLedger ledger, long requests, long reservedTokens, decimal reservedCost, decimal settledCost, long settledUnits = 0)
     {
         await ledger.Insert(LedgerKinds.UsageAudit, AuditRow(Avatar, "2026-09", "2026-09-22", requests, reservedTokens, settledUnits, reservedCost, settledCost));
         await ledger.Insert(LedgerKinds.UsageBuckets,
-            BucketRow(Avatar, "month", "2026-09", requests, reservedTokens, settledUnits, reservedCost, settledCost),
-            BucketRow(Avatar, "day", "2026-09-22", requests, reservedTokens, settledUnits, reservedCost, settledCost));
+            MonthBucket(Avatar, "2026-09", "2026-09-22", requests, reservedTokens, settledUnits, reservedCost, settledCost));
     }
 
     private static SubscriptionUsageEvent EventRow(string operationId, string status, string service = "WEB6", string outcome = null,
@@ -267,7 +272,7 @@ public sealed class UsageReconciliationTests
         await ledger.Insert(LedgerKinds.UsageAudit, AuditRow(Avatar, "2026-09", "2026-09-22", 1, 10, 0, 0.2m, 0m));
         var report = await store.ReconcileAsync(Avatar, "2026-09", default);
         Assert.Equal(2, report.Findings.Count(x => x.Code == "MISSING_BUCKET"));
-        await ledger.Insert(LedgerKinds.UsageBuckets, BucketRow(Avatar, "month", "2026-09", 1, 10, 0, 0.2m, 0m), BucketRow(Avatar, "day", "2026-09-22", 1, 10, 0, 0.2m, 0m));
+        await ledger.Insert(LedgerKinds.UsageBuckets, MonthBucket(Avatar, "2026-09", "2026-09-22", 1, 10, 0, 0.2m, 0m));
         await ledger.Insert(LedgerKinds.UsageEvents, EventRow(Guid.NewGuid().ToString("D"), "recovery-required"));
         report = await store.ReconcileAsync(Avatar, "2026-09", default);
         Assert.DoesNotContain(report.Findings, x => x.Code == "LEDGER_PROJECTION_DRIFT" || x.Code == "MISSING_BUCKET");
@@ -396,8 +401,12 @@ public sealed class UsageReconciliationTests
             return row;
         }
         await ledger.Insert(LedgerKinds.UsageAudit, Correction("provider-measurement", "provider-a", "a1", 0.02m), Correction("billing-adjustment", "", "", -0.01m));
-        foreach (var id in new[] { Avatar + ":month:2026-09", Avatar + ":day:2026-09-22" })
-            await ledger.Update(LedgerKinds.UsageBuckets, id, bucket => bucket.SettledCostUsd += 0.01m);
+        // The month and its day are one stored bucket; both counters carry the corrections.
+        await ledger.Update(LedgerKinds.UsageBuckets, Avatar + ":month:2026-09", bucket =>
+        {
+            bucket.SettledCostUsd += 0.01m;
+            bucket.Days["2026-09-22"].SettledCostUsd += 0.01m;
+        });
         foreach (var (provider, request, cost) in new[] { ("provider-a", "a1", 0.03m), ("provider-b", "b1", 0.04m) })
         {
             var evidence = Receipt(); evidence.OperationId = operation; evidence.Provider = provider; evidence.ProviderRequestId = request; evidence.AmountUsd = cost;
