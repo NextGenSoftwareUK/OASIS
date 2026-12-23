@@ -31,6 +31,9 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
         /// <summary>The newest audit entries a session keeps; older ones are dropped and counted in <see cref="SymbiosisSession.AuditEntriesDropped"/>.</summary>
         public const int MaxAuditEntries = 100;
 
+        /// <summary>An Ephemeral session still marked active this long after it started is treated as abandoned by the purge.</summary>
+        public static readonly TimeSpan AbandonedAfter = TimeSpan.FromHours(24);
+
         /// <summary>The one reply for a session that does not exist, is not a session, or belongs to another avatar.</summary>
         public const string SessionNotFoundCode = "SESSION_NOT_FOUND";
 
@@ -166,6 +169,54 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             }
 
             result.Result = true;
+            return result;
+        }
+
+        /// <summary>
+        /// Removes what was stored before Ephemeral sessions stopped storing signal-derived data: it permanently deletes
+        /// every Ephemeral session record, with its saved versions, that has ended or started more than
+        /// <see cref="AbandonedAfter"/> before <paramref name="nowUtc"/>. With <paramref name="apply"/> false it only counts.
+        /// An operator task across all avatars; no API calls it.
+        /// </summary>
+        public async Task<OASISResult<SessionPurgeReport>> PurgeStoredEphemeralSessionsAsync(bool apply, DateTime nowUtc)
+        {
+            var result = new OASISResult<SessionPurgeReport>();
+            var all = await Data.LoadAllHolonsAsync(HolonType.SymbiosisSession, loadChildren: false);
+
+            if (all.IsError || all.Result == null)
+            {
+                OASISErrorHandling.HandleError(ref result, $"The symbiosis sessions could not be listed: {all.Message}");
+                return result;
+            }
+
+            var report = new SessionPurgeReport();
+            result.Result = report;
+
+            foreach (IHolon holon in all.Result.Where(h => h.HolonType == HolonType.SymbiosisSession).ToList())
+            {
+                SymbiosisSession session = ReadSessionFromMetaData(holon);
+                report.Sessions++;
+
+                if (session.Retention != Enums.RetentionMode.Ephemeral
+                    || (session.IsActive && nowUtc - session.StartedUtc <= AbandonedAfter))
+                    continue;
+
+                report.Matched++;
+
+                if (!apply)
+                    continue;
+
+                var deleted = await Data.DeleteHolonAsync(holon.Id, session.AvatarId, softDelete: false);
+
+                if (deleted.IsError)
+                {
+                    report.Failed++;
+                    OASISErrorHandling.HandleError(ref result, $"Session {holon.Id} was not deleted: {deleted.Message}");
+                }
+                else
+                    report.Deleted++;
+            }
+
             return result;
         }
 

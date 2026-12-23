@@ -140,6 +140,34 @@ namespace NextGenSoftware.OASIS.Web7.Core.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Purge_DeletesEndedEphemeralSessionsOnlyWhenApplied()
+        {
+            Guid owner = Guid.NewGuid();
+            Guid ended = await StartAsync(owner);
+            Guid running = await StartAsync(owner);
+            Guid kept = await StartAsync(owner, NextGenSoftware.OASIS.Web7.Core.Enums.RetentionMode.Permanent);
+            Assert.IsFalse((await Sessions(owner).EndSessionAsync(ended)).IsError);
+            Assert.IsFalse((await Sessions(owner).EndSessionAsync(kept)).IsError);
+
+            var dryRun = await Sessions(Guid.Empty).PurgeStoredEphemeralSessionsAsync(false, DateTime.UtcNow);
+            Assert.IsFalse(dryRun.IsError, dryRun.Message);
+            Assert.AreEqual(3, dryRun.Result.Sessions);
+            Assert.AreEqual(1, dryRun.Result.Matched);
+            Assert.AreEqual(0, dryRun.Result.Deleted);
+            Assert.IsFalse((await Sessions(owner).GetSessionAsync(ended)).IsError);
+
+            var applied = await Sessions(Guid.Empty).PurgeStoredEphemeralSessionsAsync(true, DateTime.UtcNow);
+            Assert.IsFalse(applied.IsError, applied.Message);
+            Assert.AreEqual(1, applied.Result.Deleted);
+            Assert.IsTrue((await Sessions(owner).GetSessionAsync(ended)).IsError);
+            Assert.IsFalse((await Sessions(owner).GetSessionAsync(running)).IsError);
+            Assert.IsFalse((await Sessions(owner).GetSessionAsync(kept)).IsError);
+
+            var later = await Sessions(Guid.Empty).PurgeStoredEphemeralSessionsAsync(true, DateTime.UtcNow.AddHours(25));
+            Assert.AreEqual(1, later.Result.Deleted, "A session abandoned while active is removed too.");
+        }
+
+        [TestMethod]
         public async Task Space_IsReadableByCreatorAndMembersOnly()
         {
             Guid creator = Guid.NewGuid(), member = Guid.NewGuid(), outsider = Guid.NewGuid();

@@ -8,6 +8,7 @@ on:
     paths: &paths
       - 'WEB7/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Scripts/Web7SignalPurge/**'
       - '.github/workflows/web7-integration.yml'
   push:
     branches: [ Development, master ]
@@ -50,6 +51,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - name: Build the WEB7 purge script
+        working-directory: OASIS
+        run: dotnet build Scripts/Web7SignalPurge --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Run the WEB7 integration tests
         working-directory: OASIS
         run: |

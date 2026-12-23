@@ -3066,3 +3066,10 @@ Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-calle
    `"Web8": { "AllowDevelopmentMeshEndpoints": false }`
    If a `Web8` section already exists, add only the `AllowDevelopmentMeshEndpoints` key. `false` is also the built-in default, so a service that misses the key still behaves correctly; the key keeps the live DNA in step with the templates. Never set it to `true` on Railway: it lets WEB8 nodes register and relay to plain http and private addresses, which is meant only for a developer's own machine.
 2. Decision: a service credential for the WEB9 status metrics. WEB9 used to add node and agent counts from WEB8 `/v1/mesh/nodes` and WEB6 `/v1/reasoning-network/agents` to its status report, but those listings now need a signed-in avatar and WEB9 has no identity of its own, so the counts were dropped (the report keeps reachability and response time). To bring them back, WEB9 needs a read-only service identity that WEB6 and WEB8 accept, for example a service avatar whose token is held in WEB9's DNA, or a shared service key checked by WEB6 and WEB8 for these two read-only count routes. Reply with the option you want; nothing else is blocked on it.
+
+## WEB7-SIGNAL-PURGE-2026-12-23 - Purge the stored WEB7 session data on live (Atlas (Claude))
+
+- Context: WEB7 kept earlier signal-derived values in the saved versions of Ephemeral session records. `fix/web7-10-caller-auth` stops new data being stored; what is already on live stays until purged.
+- Steps: after that branch is merged and deployed, say yes to a dry run in the Atlas session (it reads live and only counts), then, having seen the counts, yes to `--apply`. It permanently deletes ended and abandoned Ephemeral session records; this cannot be undone. Script: `Scripts/Web7SignalPurge`.
+- Not covered: database backups and any replica in another storage provider.
+- Status: open, 2026-12-23. Script not yet compiled or run.
