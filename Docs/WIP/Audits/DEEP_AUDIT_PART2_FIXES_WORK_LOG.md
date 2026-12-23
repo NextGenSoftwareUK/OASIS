@@ -65,3 +65,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - STARNET-3 part: STARNET#3 removes ARCHIVE (375 unreferenced files). The unreachable src files and unused packages wait for work/lumen-track11 to merge. Not counted as fixed.
 - OMNI-12 part: OASIS#765 (draft) removes the unused NativeWrapper (example not compiled). Other committed game libraries need versioned downloads first. Not counted as fixed.
 - Tech Lead request: STARNET#4 (draft) tells non-Wizard accounts up front that minting needs a Wizard and removes an unused method that posted to a missing route. 11 tests and type check pass; not viewed in a browser. Conflicts with work/lumen-track11 in NFTMintingPage.tsx.
+- HOLO-25 part: OASIS-Holochain-hApp draft PR removes three coordinator files that are not compiled (not built here). The NLog recursion fix is written with tests and waiting for a build. Not counted as fixed.
