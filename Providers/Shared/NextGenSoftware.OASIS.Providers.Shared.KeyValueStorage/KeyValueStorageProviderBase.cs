@@ -124,6 +124,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             try
             {
                 await Backend.VerifyAsync();
+                await EnsureSecondaryIndexesAsync();
                 IsProviderActivated = true;
                 result.Result = true;
                 result.Message = $"{Name} activated.";
@@ -321,8 +322,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 if(conditional!=null)foreach(var key in retiredKeys)indexes.Add(key,await ReadOwnedIndexAsync(conditional,key,avatar.Id));
                 publication.ValidateUnchanged();
                 var previousEntries=AvatarIndexKeys(previous);var nextEntries=AvatarIndexKeys(avatar);
-                await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
                 await StampVersionAsync(recordKey,avatar,previous,acknowledged,conditional);
+                await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
                 publication.ValidateUnchanged();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(avatar),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(avatar),observed,acknowledged);
@@ -732,8 +733,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 }
                 ValidateCaller();
                 var previousEntries=HolonIndexKeys(previous);var nextEntries=HolonIndexKeys(holon);
-                await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
                 await StampVersionAsync(recordKey, holon, previous,acknowledged,conditional);
+                await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
                 ValidateCaller();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(holon),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(holon),observed,acknowledged);
@@ -1002,7 +1003,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             if (string.IsNullOrWhiteSpace(metaKey)) return Fail<IEnumerable<IHolon>>("A nonblank metadata key is required.");
             return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, h => MetaMatches(h, metaKey, metaValue), continueOnError,
                 // Index entries describe current records; a historical version lookup still reads the collection.
-                version != 0 || Backend.IsReadOnly ? null : () => IndexedHolonKeysAsync(new[] { MetaIndexPrefix(metaKey, metaValue) }, true));
+                version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(new[] { MetaIndexPrefix(metaKey, metaValue) }, true));
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -1020,7 +1021,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 : requested.All(kv => MetaMatches(h, kv.Key, kv.Value));
             var prefixes=requested.Select(kv=>MetaIndexPrefix(kv.Key,kv.Value)).ToList();
             return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, Match, continueOnError,
-                version != 0 || Backend.IsReadOnly ? null : () => IndexedHolonKeysAsync(prefixes, metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All));
+                version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(prefixes, metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All));
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -1198,7 +1199,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         {
             if(avatarId==Guid.Empty)return Fail<IEnumerable<IHolon>>("A nonempty avatar export identity is required.",
                 new ArgumentException("A nonempty avatar identity is required.",nameof(avatarId)),"HYPERDRIVE_PAYLOAD_INVALID");
-            var all = version!=0 || Backend.IsReadOnly ? await ExportAllAsync(version)
+            var all = version!=0 || !IsIndexed("holon") ? await ExportAllAsync(version)
                 : await LoadHolonCollectionAsync(HolonType.All,false,false,0,0,0,h=>h.CreatedByAvatarId==avatarId,true,
                     () => IndexedHolonKeysAsync(new[] { OwnerIndexPrefix(avatarId) }, true));
             if(all.IsError)return all;

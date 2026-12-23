@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Serialization;
@@ -20,7 +19,6 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     public abstract partial class KeyValueStorageProviderBase
     {
         private readonly ConcurrentDictionary<string, bool> _completeIndexes = new ConcurrentDictionary<string, bool>();
-        private readonly SemaphoreSlim _indexBuild = new SemaphoreSlim(1, 1);
 
         private string IndexStateKey(string family) => $"{KeyPrefix}index-state/{family}";
 
@@ -87,76 +85,61 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         }
 
         /// <summary>
-        /// Writes the index entries for every stored avatar and holon and marks the indexes complete. A store written before
-        /// indexes existed is built this way once, automatically, by the first lookup that needs an index. Run it again after
-        /// any writer of an older version has saved to the store. It reads every record and writes one key per indexed value.
+        /// Writes the index entries for every stored avatar and holon and marks the indexes complete. Activation does this
+        /// once for a store that has no marker. Run it again after any writer of an older version has saved to the store.
+        /// It reads every record and writes one key per indexed value.
         /// </summary>
         public async Task<OASISResult<bool>> RebuildSecondaryIndexesAsync()
         {
             try
             {
                 if (Backend.IsReadOnly) return Fail<bool>("This store is read-only and keeps no secondary indexes.");
-                var unreadable = await BuildHolonIndexAsync();
-                await BuildAvatarIndexAsync();
-                if (unreadable.Count > 0)
-                    return Fail<bool>($"{unreadable.Count} holon records could not be read, so the holon index is not complete.");
+                var unreadable = await BuildIndexAsync<IHolon>("holon", HolonIndexKeys)
+                    + await BuildIndexAsync<IAvatar>("avatar", AvatarIndexKeys);
+                if (unreadable > 0)
+                    return Fail<bool>($"{unreadable} records could not be read, so the indexes are not complete.");
                 return Ok(true, $"{Name} secondary indexes rebuilt.");
             }
             catch (Exception ex) { return Fail<bool>($"Error rebuilding secondary indexes: {ex.Message}", ex); }
         }
 
-        // Returns the records that could not be read. The marker is written only when there are none.
-        private async Task<IReadOnlyList<string>> BuildHolonIndexAsync()
+        // Returns how many records could not be read. The marker is written only when there are none; until then lookups
+        // of that family read the collection, which reports the unreadable records itself.
+        private async Task<int> BuildIndexAsync<T>(string family, Func<T, HashSet<string>> entries) where T : class, IHolonBase
         {
-            var keys = await Backend.ListKeysAsync($"{KeyPrefix}holon/");
+            var keys = await Backend.ListKeysAsync($"{KeyPrefix}{family}/");
             var failures = new List<string>();
-            var holons = await ReadAllAsync<IHolon>(keys, continueOnError: true, failures: failures);
-            foreach (var holon in holons) await PutIndexEntriesAsync(HolonIndexKeys(holon));
+            foreach (var record in await ReadAllAsync<T>(keys, continueOnError: true, failures: failures))
+                await PutIndexEntriesAsync(entries(record));
             if (failures.Count == 0)
             {
-                await MarkIndexCompleteAsync("holon");
-                return Array.Empty<string>();
+                await Backend.PutAsync(IndexStateKey(family), "1");
+                _completeIndexes[family] = true;
             }
-            var read = new HashSet<Guid>(holons.Select(holon => holon.Id));
-            return keys.Where(key => !read.Contains(IdFromKey(key))).ToList();
+            return failures.Count;
         }
 
-        // Credential lookups have no partial result, so an unreadable avatar fails the build.
-        private async Task BuildAvatarIndexAsync()
+        // Activation is where the indexes are established; lookups never write.
+        private async Task EnsureSecondaryIndexesAsync()
         {
-            var keys = await Backend.ListKeysAsync($"{KeyPrefix}avatar/");
-            foreach (var avatar in await ReadAllAsync<IAvatar>(keys)) await PutIndexEntriesAsync(AvatarIndexKeys(avatar));
-            await MarkIndexCompleteAsync("avatar");
+            if (Backend.IsReadOnly) return;
+            await EnsureIndexAsync<IHolon>("holon", HolonIndexKeys);
+            await EnsureIndexAsync<IAvatar>("avatar", AvatarIndexKeys);
         }
 
-        private async Task MarkIndexCompleteAsync(string family)
+        private async Task EnsureIndexAsync<T>(string family, Func<T, HashSet<string>> entries) where T : class, IHolonBase
         {
-            await Backend.PutAsync(IndexStateKey(family), "1");
-            _completeIndexes[family] = true;
+            // A store with no records of a family is complete by construction (every save writes its entries), so
+            // activating one writes nothing.
+            if (await Backend.GetAsync(IndexStateKey(family)) != null
+                || (await Backend.ListKeysAsync($"{KeyPrefix}{family}/")).Count == 0) _completeIndexes[family] = true;
+            else await BuildIndexAsync(family, entries);
         }
 
-        private async Task<IReadOnlyList<string>> EnsureIndexAsync(string family)
-        {
-            if (_completeIndexes.ContainsKey(family)) return Array.Empty<string>();
-            await _indexBuild.WaitAsync();
-            try
-            {
-                if (_completeIndexes.ContainsKey(family)) return Array.Empty<string>();
-                if (await Backend.GetAsync(IndexStateKey(family)) != null)
-                {
-                    _completeIndexes[family] = true;
-                    return Array.Empty<string>();
-                }
-                if (family == "holon") return await BuildHolonIndexAsync();
-                await BuildAvatarIndexAsync();
-                return Array.Empty<string>();
-            }
-            finally { _indexBuild.Release(); }
-        }
+        private bool IsIndexed(string family) => _completeIndexes.ContainsKey(family);
 
         private async Task<IEnumerable<string>> IndexedHolonKeysAsync(IReadOnlyList<string> prefixes, bool all)
         {
-            var unreadable = await EnsureIndexAsync("holon");
             HashSet<Guid> selected = null;
             foreach (var prefix in prefixes)
             {
@@ -165,15 +148,13 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 else if (all) selected.IntersectWith(ids);
                 else selected.UnionWith(ids);
             }
-            // Records the build could not read may match, so they are read too and reported as partial results.
-            return (selected ?? new HashSet<Guid>()).OrderBy(id => id).Select(HolonKey).Union(unreadable).ToList();
+            return (selected ?? new HashSet<Guid>()).OrderBy(id => id).Select(HolonKey).ToList();
         }
 
         private async Task<OASISResult<IEnumerable<IAvatar>>> LoadCredentialCandidatesAsync(string kind, string token, int version)
         {
-            // A read-only store has no index to consult; its whole (externally maintained) collection is the source.
-            if (Backend.IsReadOnly) return await LoadAvatarsForCredentialSelectionAsync(version);
-            await EnsureIndexAsync("avatar");
+            // Without a complete index (a read-only store, or one not yet built by activation) the collection is the source.
+            if (!IsIndexed("avatar")) return await LoadAvatarsForCredentialSelectionAsync(version);
             var keys = (await Backend.ListKeysAsync(TokenIndexPrefix(kind, token))).Select(key => AvatarKey(IdFromKey(key)));
             var avatars = await ReadAllAsync<IAvatar>(keys, version);
             return Ok<IEnumerable<IAvatar>>(avatars, loadedCount: avatars.Count);

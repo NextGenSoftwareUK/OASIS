@@ -11,6 +11,10 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests;
 [TestClass,DoNotParallelize]
 public class CoreStorageConformanceTests
 {
+    // Everything except the index-complete markers, which describe the store rather than any record.
+    private static int OwnedKeys(InMemoryBackend backend)
+        => backend.Items.Keys.Count(key => !key.Contains("index-state/", StringComparison.Ordinal));
+
     [DataTestMethod] [DataRow(false)] [DataRow(true)]
     public async Task CommonInterfaceRunsAgainstTheExistingModelBackend(bool sync)
     {
@@ -20,7 +24,7 @@ public class CoreStorageConformanceTests
         Assert.AreEqual("",report.FailureContract);
         Assert.AreEqual(CoreStorageConformance.ChecksPerMode,report.Passed.Count);
         Assert.IsTrue(report.FixtureCleanupComplete);
-        Assert.AreEqual(0,backend.Items.Count,"Healthy suite must remove its owned records.");
+        Assert.AreEqual(0,OwnedKeys(backend),"Healthy suite must remove its owned records.");
     }
 
 #if OASIS_NATIVE_STORAGE_CONFORMANCE
@@ -64,7 +68,7 @@ public class CoreStorageConformanceTests
         Assert.IsTrue(report.Succeeded,report.CurrentCase+": "+report.FailureType);
         Assert.AreEqual(26,report.Passed.Count);Assert.AreEqual(5,report.DeletionKinds.Count);
         Assert.IsTrue(report.DeletionKinds.Values.All(kind=>kind=="soft"));Assert.AreEqual(5,report.HardCleanedFixtures.Count);
-        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(0,backend.Items.Count);
+        Assert.IsTrue(report.FixtureCleanupComplete);Assert.AreEqual(0,OwnedKeys(backend));
     }
 
     [DataTestMethod]

@@ -16,6 +16,14 @@ public class SecondaryIndexTests
         Id = Guid.NewGuid(), CreatedByAvatarId = owner, MetaData = new Dictionary<string, object> { ["colour"] = colour }
     };
 
+    private static async Task<TestProvider> Activated(InMemoryBackend backend)
+    {
+        var provider = new TestProvider(backend);
+        var activated = await provider.ActivateProviderAsync();
+        Assert.IsFalse(activated.IsError, activated.Message);
+        return provider;
+    }
+
     private static async Task<Guid[]> Colour(TestProvider provider, string colour)
     {
         var result = await provider.LoadHolonsByMetaDataAsync("colour", colour, loadChildren: false);
@@ -26,7 +34,7 @@ public class SecondaryIndexTests
     [TestMethod]
     public async Task Metadata_lookup_reads_only_indexed_records_once_the_index_is_complete()
     {
-        var backend = new InMemoryBackend(); var provider = new TestProvider(backend);
+        var backend = new InMemoryBackend(); var provider = await Activated(backend);
         var red = WithColour("red");
         Assert.IsFalse((await provider.SaveHolonAsync(red)).IsError);
         for (var i = 0; i < 20; i++) Assert.IsFalse((await provider.SaveHolonAsync(WithColour("blue"))).IsError);
@@ -38,21 +46,26 @@ public class SecondaryIndexTests
     }
 
     [TestMethod]
-    public async Task Records_saved_before_indexing_are_indexed_by_the_first_lookup()
+    public async Task Records_saved_before_indexing_are_indexed_by_activation()
     {
         var backend = new InMemoryBackend();
         var holon = WithColour("red");
         Assert.IsFalse((await new TestProvider(backend).SaveHolonAsync(holon)).IsError);
         foreach (var key in backend.Items.Keys.Where(key => key.StartsWith("oasis/index-", StringComparison.Ordinal)).ToList())
             backend.Items.TryRemove(key, out _);
+        // Without activation a lookup reads the collection and writes nothing.
+        var before = backend.Items.Count;
+        Assert.IsFalse(backend.Items.ContainsKey("oasis/index-state/holon"));
         CollectionAssert.AreEqual(new[] { holon.Id }, await Colour(new TestProvider(backend), "red"));
+        Assert.AreEqual(before, backend.Items.Count);
+        CollectionAssert.AreEqual(new[] { holon.Id }, await Colour(await Activated(backend), "red"));
         Assert.IsTrue(backend.Items.ContainsKey("oasis/index-state/holon"));
     }
 
     [TestMethod]
     public async Task Changed_and_deleted_records_leave_the_old_index_entry()
     {
-        var backend = new InMemoryBackend(); var provider = new TestProvider(backend);
+        var backend = new InMemoryBackend(); var provider = await Activated(backend);
         var holon = WithColour("red");
         Assert.IsFalse((await provider.SaveHolonAsync(holon)).IsError);
         holon.MetaData["colour"] = "green";
@@ -67,7 +80,7 @@ public class SecondaryIndexTests
     [TestMethod]
     public async Task All_and_any_match_modes_intersect_and_union_the_index()
     {
-        var backend = new InMemoryBackend(); var provider = new TestProvider(backend);
+        var backend = new InMemoryBackend(); var provider = await Activated(backend);
         var both = new Holon { Id = Guid.NewGuid(), MetaData = new Dictionary<string, object> { ["a"] = "1", ["b"] = "2" } };
         var one = new Holon { Id = Guid.NewGuid(), MetaData = new Dictionary<string, object> { ["a"] = "1" } };
         Assert.IsFalse((await provider.SaveHolonAsync(both)).IsError);
@@ -82,7 +95,7 @@ public class SecondaryIndexTests
     [TestMethod]
     public async Task Refresh_token_and_owner_lookups_use_their_indexes()
     {
-        var backend = new InMemoryBackend(); var provider = new TestProvider(backend);
+        var backend = new InMemoryBackend(); var provider = await Activated(backend);
         var avatar = new Avatar { Id = Guid.NewGuid(), Username = "indexed", Email = "indexed@example.invalid", ResetToken = "reset-value" };
         Assert.IsFalse((await provider.SaveAvatarAsync(avatar)).IsError);
         var mine = WithColour("red", avatar.Id);
