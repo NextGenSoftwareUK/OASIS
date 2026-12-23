@@ -352,7 +352,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         Turn(guide,"Divert");
         Turn(keeper,"Power");
         Turn(keeper,"TreeHelp");
-        Turn(keeper,"Lift");
+        Assert.False(Turn(guide,"Read").FernMemory);
+        Assert.True(Turn(keeper,"Lift").FernMemory);
+        Assert.True(Turn(guide,"Read").FernMemory);
         Turn(guide,"Forge");
         Turn(guide,"Bury");
         now=now.AddDays(5);
@@ -426,6 +428,20 @@ public sealed partial class HyperDriveProviderExecutionTests
             ["placeVisits.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits),
             ["activePlaces.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits.Select(v=>v.PlaceId)) });
         saved.Result.Should().BeTrue("the visit should persist. Provider response {0}", saved.Message);
+        var witness=Guid.NewGuid();
+        var rescued=new CrossTimeManager.Gate {Keeper=avatarId,Guide=witness};
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId));
+        rescued.FernRescued=true;
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
+        Assert.False(await CrossTimeManager.HasFernMemoryAsync(settings,witness));
+        rescued.GuideAtRescue=true;
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,avatarId));
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
+        Assert.True(await CrossTimeManager.RememberFernAsync(settings,rescued,witness));
+        Assert.False(await CrossTimeManager.RememberFernAsync(settings,rescued,Guid.NewGuid()));
+        var bookStore=new HolonManager(null,dna,providerManager);
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,witness));
+        Assert.True(await CrossTimeManager.HasFernMemoryAsync(bookStore,avatarId));
         var keeperGate=Guid.NewGuid();
         var guideGate=Guid.NewGuid();
         Assert.True(await CrossTimeManager.RememberGateAsync(settings,avatarId,false,keeperGate));
