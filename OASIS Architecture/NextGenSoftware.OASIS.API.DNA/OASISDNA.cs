@@ -470,12 +470,6 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         public bool StrictAvatarAvailabilityCheck { get; set; } = false;
         /// <summary>
-        /// When true, MongoDB and SQLite claim the trimmed, lower-cased username and email in the same transaction as
-        /// the avatar write, so simultaneous sign-ups or renames cannot both succeed. Needs a MongoDB replica set.
-        /// Other providers give no such guarantee. Default false.
-        /// </summary>
-        public bool UniqueAvatarNames { get; set; } = false;
-        /// <summary>
         /// When true (the default, also when a DNA file leaves the key out), avatars returned by the AvatarManager carry no
         /// refresh tokens. Sign-in and refresh replies still carry the caller's own refreshToken, set after hiding.
         /// An explicit <c>hideRefreshTokens</c> argument to <c>HideAuthDetails</c> wins over this setting.
