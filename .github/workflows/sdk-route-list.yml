@@ -1,0 +1,52 @@
+name: SDK route list
+
+# The WEB4 npm SDK tests its endpoints against a committed public route list (routes.json: verbs, routes and parameter
+# names only), so that repository needs no OASIS source or token. This fails when that list is out of date. Fix it in the
+# SDK repository:  node scripts/extract-endpoints.js <Controllers> --route-list=routes.json
+# (The API Core submodule is private and holds route constants, so it is checked out here, where the token already is.)
+
+on:
+  pull_request:
+    branches: [Development, master]
+    paths: &paths
+      - "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/**"
+      - "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - "Scripts/api_surface_allowlist.json"
+      - ".github/workflows/sdk-route-list.yml"
+  push:
+    branches: [Development, master]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check out the API Core submodule
+        env:
+          PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+        run: |
+          if [ -z "$PAT" ]; then
+            echo "::error::PRIVATE_SUBMODULE_PAT is not available to this run (for example a pull request from a fork), so the route list cannot be checked."
+            exit 1
+          fi
+          git -c "url.https://x-access-token:${PAT}@github.com/.insteadOf=https://github.com/" submodule update --init --depth 1 "OASIS Architecture/NextGenSoftware.OASIS.API.Core"
+      - name: Fetch the public WEB4 SDK
+        run: git clone -q --depth 1 https://github.com/NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4.git "$RUNNER_TEMP/sdk4"
+      - name: The committed route list matches the controllers
+        run: |
+          if [ ! -f "$RUNNER_TEMP/sdk4/routes.json" ]; then
+            echo "::error::The WEB4 SDK's default branch has no routes.json yet: merge its route-list change first."
+            exit 1
+          fi
+          node "$RUNNER_TEMP/sdk4/scripts/extract-endpoints.js" ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers --check-route-list="$RUNNER_TEMP/sdk4/routes.json"
