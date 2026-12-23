@@ -47,3 +47,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - SITE-7 mostly: unused files removed on draft PRs (OGEngineSite#2, trust#3, NFTMintFrontend#2; OASISOmniverseSite#3 and OASIS#751 earlier), and Web6Site has a main-into-Development PR. Open: Web6Site whitepaper-pdf.html.
 - OCHAT-5 and OCHAT-6 (part): OChat draft PR to Development; 39 tests and the build pass locally.
 - SAND-3 and SAND-4: Web6Site draft PR to main (not tried in a browser).
+- OW-6 finding confirmed, note: the WEB4 add-karma route does not dedupe retries, so an idempotency key from the app alone would not stop a double award. It needs a server change first.
