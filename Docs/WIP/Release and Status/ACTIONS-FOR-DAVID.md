@@ -3016,3 +3016,10 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
 - Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## CLIENT-CONFIG-CHECK-2026-12-23 - Check which values of an old app config are still in use (Atlas (Claude))
+
+- Context: details are in the private notes (OASISDocs, `Security/Deep-Audit-2026-12-23-Section-8/NOTES.md`). The comparison reads each Railway service's DNA, and auto mode did not let the session do that.
+- Run 23 December 2026 with your yes, on production, staging and dev. Results are in the private notes above.
+- Step: read the "Comparison result" section there and do what it lists under Next.
+- Status: waiting on David, 2026-12-23.
