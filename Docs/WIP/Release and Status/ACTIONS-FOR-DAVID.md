@@ -3016,3 +3016,13 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
 - Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## OCHAIN-2026-12-23 - OCHAIN decisions and settings (Olly (Claude))
+Status: waiting on David, 23 December 2026. Nothing here blocks the build. Never put secrets in chat or files.
+
+- To switch OCHAIN on after it is merged: add `OASIS.OChain` to `OASIS_DNA_JSON` on dev first. Copy the block from `OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json` and choose what it covers. Without the block it stays off.
+- To anchor on dev: use a separate Solana devnet wallet that holds only free devnet SOL, set as the Solana provider's wallet in the dev DNA, and set `OASIS.OChain.Anchoring.Enabled` to true with `Providers` set to `["SolanaOASIS"]`.
+- Decide later: which main networks to anchor to, how often, and which wallet pays. `AllowMainnet` stays false until you approve it.
+- Decide later: whether you want stage 3 (validators) and stage 4 (a token). Neither is being built.
+
+Details: [OCHAIN design](../../Devs/OCHAIN_DESIGN.md), [work log](../OCHAIN/OCHAIN_WORK_LOG.md).

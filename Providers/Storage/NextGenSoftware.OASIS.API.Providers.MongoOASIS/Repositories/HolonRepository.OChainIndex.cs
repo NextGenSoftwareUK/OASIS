@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -21,4 +24,16 @@ public partial class HolonRepository
                 Name = OChainWindowIndexName,
                 PartialFilterExpression = Builders<BsonDocument>.Filter.Exists(OChainWindowPath)
             }));
+
+    /// <summary>Only the stamps, through the partial index, with deleted holons included: a deletion is a change to anchor too.</summary>
+    internal async Task<IReadOnlyList<string>> ListOChainStampsAsync(string window, CancellationToken cancellationToken)
+    {
+        var rows = await _dbContext.MongoDB.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName)
+            .Find(Builders<BsonDocument>.Filter.Eq(OChainWindowPath, window))
+            .Project(Builders<BsonDocument>.Projection.Exclude("_id").Include("MetaData." + OChainStamp.MetadataKey))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Select(row => row.GetValue("MetaData", null) as BsonDocument)
+            .Select(metaData => metaData?.GetValue(OChainStamp.MetadataKey, null) as BsonString)
+            .Where(stamp => stamp != null).Select(stamp => stamp.Value).ToList();
+    }
 }

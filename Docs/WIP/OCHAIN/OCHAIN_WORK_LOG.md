@@ -11,7 +11,9 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 | Stage 1 parts written, not yet compiled (stamp, subtree roots and verify, proofs, replica repair, CQL proofs, API surfaces) | 6/6 |
 | Stage 1 parts green in CI | 0/6 |
 | Tech Lead's review gaps closed in the design and the code (threat model, healing, deletion, hourly lookup) | 4/4 |
-| Stage 2 parts built (batches, chain writers, schedule, API surfaces) | 0/4 |
+| Stage 2 parts written, not yet compiled (batches, chain writers, schedule, API surfaces) | 4/4 |
+| Stage 2 parts green in CI | 0/4 |
+| "Verify this holon" screens (WEB4 sandbox, OPORTAL) | 0/2 |
 
 ## Open items
 
@@ -22,8 +24,13 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - SQLite's own soft-delete branch does not stamp. Nothing calls it: the provider always deletes for good there, and Core's soft delete is an ordinary save.
 - The live Railway DNA has no `OASIS.OChain` section. The defaults (off) apply until it is added.
 
+- Anchoring works from MongoDB or SQLite as the primary store. With any other primary the job stops and says so.
+- The legacy `EthereumOASIS` and `ArbitrumOASIS` classes cannot anchor. The `Web3Core` versions can.
+
 ## Entries
 
 - **23 December 2026.** Took over the track. Settled the six design points and revised the design. Two changes from the 16 December version: a save writes only its own stamp and never its ancestors, and the hash leaves out version numbers and dates because many providers reassign them after Core has prepared the save.
 - **23 December 2026.** Pushed the stamp, verification, proofs, replica repair, DNA settings, harness and CI workflow (`bb0aad9bf1`). Its CI run was still queued when last checked, so nothing was confirmed.
 - **23 December 2026.** Closed the Tech Lead's four gaps. A table says what each layer detects. Deletes are stamped, by Core or by the provider that marks the record. A lost stamp is `Suspect`. Replicas that differ are a `Conflict` and are never healed. The hourly lookup has a partial MongoDB index, with a test that reads the query plan. Added the endpoints, gRPC, GraphQL, Postman, npm SDK (29 of 29 tests pass, with the coverage test pointed at these controllers), 2 MCP tools, STAR CLI commands and docs. The API surface check reports no gaps. The C# is not compiled yet.
+- **23 December 2026.** Found by reading: MongoDB, Neo4j and SQLite archives refuse to return more than 32 MB or 1,000 versions, and OCHAIN asked for 64 MB, so every history check would have failed. It now asks for 32 MB and the newest 1,000 versions, and says so when a history is longer.
+- **23 December 2026.** Wrote stage 2. Each finished hour's stamps become one root on each configured test chain. The anchor record is its own claim, so there is no separate claim holon. Added 4 endpoints and `includeAnchors` to REST, gRPC, GraphQL, Postman, the npm SDK (29 of 29 tests pass), 4 MCP tools, the STAR CLI and the docs. CI gets a second job that anchors to a local EVM chain and a local Solana validator. Also found and fixed: a node only registered providers in its replication and failover lists, so an anchor chain would never have been found. The C# is not compiled yet.

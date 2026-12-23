@@ -201,4 +201,28 @@ public sealed class OChainControllerHttpTests : IClassFixture<OChainHost>
         var count = compiler.Compile("SELECT COUNT(*) AS Total FROM MongoDBOASIS");
         Assert.False(CqlTextMiddleware.TryIncludeProofs(ref count));
     }
+
+    [Fact]
+    public async Task AnchorRoutesAnswerPlainlyWhenNothingIsAnchoredAndOnlyAWizardMaySpend()
+    {
+        var holon = await _host.SaveAsync(_owner, "not anchored");
+        var (listed, anchors) = await _host.GetAsync("/api/ochain/anchors/2026122310", _owner);
+        Assert.Equal(HttpStatusCode.OK, listed);
+        Assert.Equal(0, anchors.GetProperty("result").GetArrayLength());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _host.GetAsync("/api/ochain/anchors/yesterday", _owner)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _host.GetAsync("/api/ochain/anchors/2026122310", Guid.Empty)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await _host.GetAsync("/api/ochain/anchor/" + Guid.NewGuid(), _owner)).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await _host.GetAsync($"/api/ochain/anchor-proof/{holon.Id}/0", _owner)).Status);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _host.GetAsync($"/api/ochain/anchor-proof/{holon.Id}/0", Guid.NewGuid())).Status);
+        async Task<HttpStatusCode> Post(bool wizard)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ochain/anchor/" + holon.Id);
+            request.Headers.Add("X-Test-Avatar", _owner.ToString());
+            if (wizard) request.Headers.Add("X-Test-Wizard", "1");
+            using var response = await _host.Client.SendAsync(request);
+            return response.StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.Forbidden, await Post(false));
+        Assert.Equal(HttpStatusCode.Conflict, await Post(true)); // Anchoring is off on this host.
+    }
 }

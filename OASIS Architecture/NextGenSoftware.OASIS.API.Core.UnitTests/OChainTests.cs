@@ -378,4 +378,80 @@ public class OChainTests
         holon.MetaData["oasis_revision_history"] = "current-only";
         OChainStamper.Covers(On(value => value.CoverAllHolons = true), holon, null).Should().BeFalse();
     }
+
+    private static byte[][] Values(int count) => Enumerable.Range(1, count).Select(value => OChainHash.Sha256(BitConverter.GetBytes(value))).ToArray();
+
+    private static OChainAnchor Anchor(params byte[][] values)
+        => OChainAnchor.Create(OChainAnchor.IdFor("2026122310", 0), "2026122310", 0, 1, values, new[] { "SolanaOASIS" }, DateTime.UtcNow);
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(64)]
+    public void EveryValueInABatchReachesItsRootAndNoOtherDoes(int count)
+    {
+        var values = Values(count);
+        var anchor = Anchor(values.Reverse().Concat(values).ToArray());
+        anchor.LeafCount.Should().Be(count, "a repeated value is stored once");
+        anchor.Root.Should().Be(Anchor(values).Root, "the order values arrive in does not matter");
+        anchor.Text.Should().Be("oasis-ochain:1:" + anchor.Root).And.HaveLength(79);
+        anchor.IsIntact().Should().BeTrue();
+        foreach (var value in values)
+        {
+            OChainProofs.TryApply(value, anchor.Prove(value), out var root).Should().BeTrue();
+            OChainHash.Hex(root).Should().Be(anchor.Root);
+        }
+        anchor.Prove(OChainHash.Sha256(new byte[] { 9 })).Should().BeNull();
+    }
+
+    [Fact]
+    public void AChangedAnchorRecordIsFoundAndItsSummaryHasNoLeaves()
+    {
+        var anchor = Anchor(Values(3));
+        var other = Anchor(Values(4));
+        var stored = JsonConvert.DeserializeObject<OChainAnchor>(JsonConvert.SerializeObject(anchor))!;
+        stored.IsIntact().Should().BeTrue();
+        stored.Leaves = other.Leaves;
+        stored.IsIntact().Should().BeFalse("the count is wrong");
+        stored.LeafCount = other.LeafCount;
+        stored.IsIntact().Should().BeFalse("the root is wrong");
+        anchor.Summary().Leaves.Should().BeNull();
+        anchor.Leaves.Should().NotBeNull();
+        OChainAnchor.IdFor("2026122310", 0).Should().Be(anchor.Id).And.NotBe(OChainAnchor.IdFor("2026122310", 1)).And.NotBe(OChainAnchor.IdFor("2026122311", 0));
+    }
+
+    [Fact]
+    public void OnlyKnownTestNetworksAreWrittenToUnlessMainNetworksAreAllowed()
+    {
+        var local = new Uri("http://127.0.0.1:8899");
+        var remote = new Uri("https://api.example.org");
+        foreach (var network in new[]
+        {
+            OChainNetwork.Evm(1337), OChainNetwork.Evm(11155111), OChainNetwork.Solana("EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG", remote),
+            OChainNetwork.Solana("SomeLocalGenesis", local)
+        })
+            network.Invoking(item => item.Require(false)).Should().NotThrow();
+        foreach (var network in new[]
+        {
+            OChainNetwork.Evm(1), OChainNetwork.Evm(137), OChainNetwork.Evm(8453), OChainNetwork.Evm(123456789), OChainNetwork.Evm(0),
+            OChainNetwork.Solana("5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d", local), OChainNetwork.Solana("SomeLocalGenesis", remote)
+        })
+        {
+            network.Invoking(item => item.Require(false)).Should().Throw<OChainException>().Which.Code.Should().Be(OChainException.MainnetCode);
+            network.Invoking(item => item.Require(true)).Should().NotThrow();
+        }
+    }
+
+    [Fact]
+    public void AnchoringIsOffByDefaultAndItsRecordsAreNeverStampedOrSavedByAnybodyElse()
+    {
+        var settings = new OChainSettings { Enabled = true, CoverAllHolons = true };
+        settings.Anchoring.Enabled.Should().BeFalse();
+        settings.Anchoring.AllowMainnet.Should().BeFalse();
+        var record = New("planted");
+        record.MetaData["oasis_ochain_record"] = "anchor";
+        OChainStamper.Covers(settings, record, null).Should().BeFalse();
+        SystemHolonWrites.IsOwnedRecord(record).Should().BeTrue();
+    }
 }

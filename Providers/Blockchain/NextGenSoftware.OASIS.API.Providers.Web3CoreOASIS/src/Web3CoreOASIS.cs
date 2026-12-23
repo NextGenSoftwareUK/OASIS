@@ -234,6 +234,12 @@ public sealed class Web3CoreOASIS
         return await SendInputAndWaitForReceiptAsync(input);
     }
 
+    /// <summary>Sends bytes to the signing account itself: no contract is called and no value moves, only the fee is paid.</summary>
+    internal Task<TransactionReceipt> SendDataAsync(byte[] data)
+        => SendInputAndWaitForReceiptAsync(new TransactionInput { From = SigningAddress, To = SigningAddress, Value = new HexBigInteger(0), Data = data.ToHex(true) });
+
+    internal Task<Transaction> ReadTransactionAsync(string hash) => _web3.Eth.Transactions.GetTransactionByHash.SendRequestAsync(hash);
+
     internal Task<TransactionReceipt> TransferErc721Async(string from, string to, BigInteger tokenId)
         => SendAndWaitForReceiptAsync(_web3.Eth.GetContract(_abi, _contractAddress).GetFunction("transferFrom"), from, to, tokenId);
 

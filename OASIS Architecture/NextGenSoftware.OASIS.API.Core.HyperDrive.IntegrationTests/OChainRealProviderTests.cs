@@ -409,4 +409,68 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         Assert.True(lookup["docsExamined"].ToInt64() <= lookup["keysExamined"].ToInt64(), lookup.ToJson());
         Assert.True(lookup["docsExamined"].ToInt64() < 50 + found.Count, lookup.ToJson());
     }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task AnHoursStampsAreListedOnceEachWithDeletedHolonsAndNothingElse(ProviderType type)
+    {
+        var manager = _stores.Manager(type, On());
+        var kept = await SaveAsync(manager, New("kept"));
+        var changed = await SaveAsync(manager, New("changed"));
+        changed.Description = "second version";
+        changed = await SaveAsync(manager, changed);
+        var deleted = await SaveAsync(manager, New("deleted"));
+        Assert.False((await manager.DeleteHolonAsync(deleted.Id, _avatar)).IsError);
+        var plain = New("plain");
+        await SaveAsync(_stores.Manager(type, new OChainSettings()), plain);
+
+        OChainStamp.TryRead((await LoadAsync(manager, kept.Id)).MetaData, out var keptStamp);
+        OChainStamp.TryRead((await LoadAsync(manager, changed.Id)).MetaData, out var changedStamp);
+        var source = Assert.IsAssignableFrom<IOChainWindowStorageProvider>(_stores.Provider(type));
+        var listed = new List<string>();
+        foreach (var window in new[] { keptStamp.Window, OChainAnchor.WindowOf(DateTime.UtcNow) }.Distinct()) // The hour may turn during the test.
+        {
+            var page = await source.ListOChainStampsAsync(window);
+            Assert.False(page.IsError, page.Message);
+            listed.AddRange(page.Result);
+        }
+        var commitments = listed.Select(text => { OChainStamp.TryRead(new Dictionary<string, object> { [OChainStamp.MetadataKey] = text }, out var stamp); return OChainHash.Hex(stamp.Commitment); }).ToList();
+        Assert.Single(commitments, OChainHash.Hex(keptStamp.Commitment));
+        Assert.Single(commitments, OChainHash.Hex(changedStamp.Commitment));
+        Assert.Equal(3, changedStamp.Sequence + keptStamp.Sequence);
+        var stored = (await _stores.Provider(type).LoadHolonAsync(deleted.Id, loadChildren: false)).Result;
+        if (stored != null && OChainStamp.TryRead(stored.MetaData, out var deletedStamp)) Assert.Contains(OChainHash.Hex(deletedStamp.Commitment), commitments);
+        Assert.Empty((await source.ListOChainStampsAsync("1999010100")).Result);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task AnchoringThatIsOffOrHasNoChainRefusesAndAPlantedAnchorIsRefused(ProviderType type)
+    {
+        var manager = _stores.Manager(type, On());
+        var holon = await SaveAsync(manager, New("not anchored"));
+        Assert.Equal(OChainException.AnchoringOffCode, (await manager.AnchorHolonAsync(holon.Id, _avatar)).ErrorCode);
+        Assert.Equal(OChainException.AnchoringOffCode, (await manager.AnchorFinishedWindowsAsync(_avatar)).ErrorCode);
+        Assert.Equal(OChainException.NotAnchoredCode, (await manager.GetHolonAnchorProofAsync(holon.Id)).ErrorCode);
+        var planted = New("planted");
+        planted.MetaData["oasis_ochain_record"] = "anchor";
+        planted.MetaData["oasis_ochain_anchor"] = "{}";
+        Assert.True((await manager.SaveHolonAsync(planted, _avatar, saveChildren: false)).IsError);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task ALongHistoryIsReadWithinTheProvidersLimit(ProviderType type)
+    {
+        var manager = _stores.Manager(type, On());
+        var holon = await SaveAsync(manager, New("many versions"));
+        for (var version = 2; version <= 5; version++) { holon.Description = "version " + version; holon = await SaveAsync(manager, holon); }
+        var verified = await VerifyAsync(manager, holon.Id);
+        Assert.Equal(OChainStatus.Verified, verified.Status);
+        Assert.Equal(5, verified.CheckedVersions);
+        Assert.Equal(1, verified.HistoryStartsAtSequence);
+    }
 }

@@ -25,5 +25,24 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool RepairBrokenReplicas { get; set; } = true;
         /// <summary>Largest subtree that one verification or proof may walk. Above it the request is refused, never cut short. Default 10000.</summary>
         public int MaxSubtreeHolons { get; set; } = 10000;
+        /// <summary>Publishes a hash of each hour's changes to one or more chains.</summary>
+        public OChainAnchoringSettings Anchoring { get; set; } = new OChainAnchoringSettings();
+    }
+
+    /// <summary>OCHAIN anchoring. Each write costs a transaction fee, so it is off by default and refuses main networks.</summary>
+    public class OChainAnchoringSettings
+    {
+        /// <summary>Anchor every finished hour. Default false. Needs OChain.Enabled.</summary>
+        public bool Enabled { get; set; } = false;
+        /// <summary>Chain providers to write to, by ProviderType name, for example SolanaOASIS. Each gets its own transaction.</summary>
+        public List<string> Providers { get; set; } = new List<string>();
+        /// <summary>Allow chains that are not known test networks. Default false. Costs real money: needs the owner's approval.</summary>
+        public bool AllowMainnet { get; set; } = false;
+        /// <summary>Most holons in one batch. A busier hour is split. Default and maximum 65536.</summary>
+        public int MaxLeavesPerAnchor { get; set; } = 65536;
+        /// <summary>How many finished hours each run looks back for hours that still need anchoring. Default 48.</summary>
+        public int LookBackHours { get; set; } = 48;
+        /// <summary>Minutes between runs. Default 60.</summary>
+        public int IntervalMinutes { get; set; } = 60;
     }
 }

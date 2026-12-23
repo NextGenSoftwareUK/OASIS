@@ -12,7 +12,10 @@ using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 // OCHAIN end to end on a real provider, with the cost of a holon save measured with OCHAIN off and on.
 //   dotnet run                 SQLite in a temporary folder
 //   dotnet run -- mongo URI    an owned local MongoDB (loopback only); the test database is dropped afterwards
+//   dotnet run -- anchor evm URI CHAINID CONTRACT    a local EVM chain; key in OCHAIN_TEST_PRIVATE_KEY
+//   dotnet run -- anchor solana URI                  a local validator; key file in OASIS_SOLANA_FRESH_KEYPAIR
 // Exits 1 when any check fails.
+if (args.Length > 0 && args[0] == "anchor") return await AnchorChecks.RunAsync(args[1..]);
 var useMongo = args.Length == 2 && args[0] == "mongo";
 if (args.Length != 0 && !useMongo) { Console.Error.WriteLine("Usage: [mongo <loopback uri>]"); return 2; }
 if (useMongo && !args[1].StartsWith("mongodb://127.0.0.1:", StringComparison.Ordinal))

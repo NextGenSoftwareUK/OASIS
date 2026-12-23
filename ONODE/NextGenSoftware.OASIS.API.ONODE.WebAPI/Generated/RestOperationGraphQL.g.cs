@@ -1151,6 +1151,21 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestOChainQuery
     {
+        [GraphQLName("oChainGetAnchorProof")]
+        public Task<RestOperationResult> OChainGetAnchorProof([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/ochain/anchor-proof/{holonId}/{version}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("oChainGetAnchor")]
+        public Task<RestOperationResult> OChainGetAnchor([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/ochain/anchor/{anchorId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("oChainGetAnchors")]
+        public Task<RestOperationResult> OChainGetAnchors([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/ochain/anchors/{window}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("oChainGetProof")]
         public Task<RestOperationResult> OChainGetProof([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -3161,6 +3176,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Mutation)]
+    public sealed class RestOChainMutation
+    {
+        [GraphQLName("oChainAnchorNow")]
+        public Task<RestOperationResult> OChainAnchorNow([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/ochain/anchor/{holonId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Mutation)]
     public sealed class RestPlacesMutation
     {
         [GraphQLName("placesObserve")]
@@ -3775,6 +3800,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestMapMutation>()
                 .AddTypeExtension<RestMapRoutesMutation>()
                 .AddTypeExtension<RestNftMutation>()
+                .AddTypeExtension<RestOChainMutation>()
                 .AddTypeExtension<RestPlacesMutation>()
                 .AddTypeExtension<RestProviderMutation>()
                 .AddTypeExtension<RestShareMutation>()

@@ -8,7 +8,7 @@
       "CycleSeconds": 300,
       "BackupRetentionDays": 0
     },
-    "OChain": {"Enabled": false, "CoverAllHolons": false, "CoveredAvatarIds": [], "CoveredAppIds": [], "CoveredHolonTypes": [], "VerifyReplicasOnRead": true, "RepairBrokenReplicas": true, "MaxSubtreeHolons": 10000}, "HolonSeal": {
+    "OChain": {"Enabled": false, "CoverAllHolons": false, "CoveredAvatarIds": [], "CoveredAppIds": [], "CoveredHolonTypes": [], "VerifyReplicasOnRead": true, "RepairBrokenReplicas": true, "MaxSubtreeHolons": 10000, "Anchoring": {"Enabled": false, "Providers": [], "AllowMainnet": false, "MaxLeavesPerAnchor": 65536, "LookBackHours": 48, "IntervalMinutes": 60}}, "HolonSeal": {
       "Enabled": false,
       "Key": "",
       "KeyId": "k1",

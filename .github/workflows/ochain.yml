@@ -1,7 +1,8 @@
-name: OCHAIN stamps, proofs and replica repair
+name: OCHAIN stamps, proofs, replica repair and anchoring
 
 # Unit, real-engine integration (owned MongoDB container and SQLite) and harness runs for OCHAIN, plus the cost of a holon save
-# with OCHAIN off and on. Uses only throwaway stores on this runner.
+# with OCHAIN off and on, and anchoring on a local EVM chain and a local Solana validator. Uses only throwaway stores and chains
+# on these runners.
 on:
   push:
     branches: [work/ochain]
@@ -14,9 +15,14 @@ on:
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/ConditionalHolonPlan.cs'
       - 'ONODE/**/OChain*.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/OASISBootLoader.OChain.cs'
       - 'STAR ODK'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS/src/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/**'
+      - 'Scripts/TestHosts/run-local-ochain-evm-anchor.cjs'
+      - 'Scripts/TestHosts/with-local-agave.sh'
   pull_request:
     branches: [Development]
     paths: *paths
@@ -116,6 +122,12 @@ jobs:
           dotnet test "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests" -c Release
           --filter "FullyQualifiedName~OChainControllerHttpTests" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=api.trx" --results-directory "$RUNNER_TEMP/ochain"
+      - name: Boot loader tests
+        if: ${{ !cancelled() }}
+        run: >-
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" -c Release
+          --filter "FullyQualifiedName~OChainAnchorProviderTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=boot.trx" --results-directory "$RUNNER_TEMP/ochain"
       - name: STAR CLI tests
         if: ${{ !cancelled() }}
         run: >-
@@ -128,7 +140,7 @@ jobs:
           python3 - "$RUNNER_TEMP/ochain" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          for name, least in (("unit", 30), ("integration", 16), ("seal", 1), ("api", 6), ("cli", 15)):
+          for name, least in (("unit", 37), ("integration", 22), ("seal", 1), ("api", 7), ("boot", 4), ("cli", 20)):
               rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
               assert len(rows) >= least and not bad, (name, len(rows), bad)
@@ -144,3 +156,56 @@ jobs:
       - name: Remove the owned MongoDB
         if: ${{ always() }}
         run: docker rm --force --volumes ochain-mongo || true
+
+  anchor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded sibling revisions
+        id: dependencies
+        run: |
+          for key in LIBRARIES_COMMIT HOLOCHAIN_COMMIT; do
+            revision="$(sed -n "s/^$key=//p" Docker/oasis-dependency-versions.env)"
+            [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+            echo "$key=$revision" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the harness
+        run: dotnet build "OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness" -c Release -m:2 -nr:false -p:UseSharedCompilation=false -v:minimal
+      - name: Anchor to a local EVM chain
+        run: |
+          (cd Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS && npm ci --ignore-scripts)
+          node Scripts/TestHosts/run-local-ochain-evm-anchor.cjs
+      - name: Anchor to a local Solana validator
+        if: ${{ !cancelled() }}
+        run: >-
+          bash Scripts/TestHosts/with-local-agave.sh dotnet run --no-build -c Release
+          --project "OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness" -- anchor solana http://127.0.0.1:18899

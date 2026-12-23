@@ -117,7 +117,7 @@ All keys sit under `OASIS`. Each setting has a typed default in its C# class in
 | `SubscriptionConfig`, `UsageVisibility` | Plans, limits, Stripe publishable key, usage warnings. |
 | `OfflineSessionGrants` | Offline grants. Holds the **names** of the env variables that carry the keys. This is the pattern to copy. |
 | `HolonSeal` | Holon tamper seal key and retired keys. |
-| `OChain` | OCHAIN stamps: which holons are covered, replica checks and repair, subtree limit. No secrets. Off by default. |
+| `OChain` | OCHAIN stamps: which holons are covered, replica checks and repair, subtree limit, and `Anchoring` (hourly roots written to test chains). No secrets. Off by default. |
 | `ONET` | Peer network node identity and bootstrap servers. |
 | `Cql`, `NativeImport`, `Sandbox` | CQL read behaviour, native import limits and encryption key, demo sandbox. |
 | `AccessLog`, `VersionPurge`, `Logging`, `ErrorHandling` | Operations. |

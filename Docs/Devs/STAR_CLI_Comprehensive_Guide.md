@@ -233,7 +233,12 @@ Beam in first; the holon must be one your avatar may read. OCHAIN has to be swit
 ochain verify <holonId>                      # the holon, everything below it and its versions
 ochain verify <holonId> --no-subtree --no-history
 ochain verify <holonId> --replicas           # also compare the copies on other providers
+ochain verify <holonId> --anchors            # also look for each version in its hour's anchor
 ochain proof <holonId> --version 3 --root <parentHolonId>
+ochain anchors 2026122310                    # the anchors of one UTC hour
+ochain anchor <anchorId> --check-chains      # confirm one anchor on its chains
+ochain anchor-proof <holonId> --version 3    # prove a version up to a root on a chain
+ochain anchor-now <holonId>                  # Wizard only: each chain charges a fee
 ```
 
 `--web4 <url>` (or `OASIS_WEB4_URL`) picks the WEB4 node. Statuses and proof steps: [OCHAIN API](API%20Documentation/WEB4%20OASIS%20API/OChain-API.md).
