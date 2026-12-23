@@ -48,3 +48,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OCHAT-5 and OCHAT-6 (part): OChat draft PR to Development; 39 tests and the build pass locally.
 - SAND-3 and SAND-4: Web6Site draft PR to main (not tried in a browser).
 - OW-6 finding confirmed, note: the WEB4 add-karma route does not dedupe retries, so an idempotency key from the app alone would not stop a double award. It needs a server change first.
+- OCHAT-2 and OCHAT-4 (part): WEB4 SDK draft PR stacked on #21; 53 messaging tests pass. No bulk key route yet; OCHAT-3 (IndexedDB) open.
