@@ -545,4 +545,7 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Radix: a transfer is reported as completed only when the network says it was committed. A submit that gets no clear answer is reported as pending, with its transaction id.
 - Provider matrix, counted before and after with the same script: 12118/12286 methods done and 168 stubs before, 11939/12175 and 236 stubs after. The 68 new stubs are operations that were counted as done but never worked (Aztec 12, BlockStack 15, Cardano 15, Miden 8, Radix 5, Solana 4, Zcash 9). The total is 111 lower mainly because the old class `BaseOASIS_Legacy`, which nothing used, was removed (109 methods).
 - Tests: new unit tests per provider. Run on the old code they fail as expected (Aztec 7/7, Miden 7/7, Cardano 5/5, Zcash 9/10, Radix 9/9, BlockStack 4/4); two later Radix tests were not run on the old code.
-- Open: the new code is not compiled or tested yet. The build is waiting in the shared one-build queue.
+- HoloOASIS: key pair, account and restore requests are refused with the same code, because its keys stay in the conductor.
+- Radix: transfers now build. The empty message they carried was a type the toolkit refuses, so every transfer failed before it was sent.
+- Result: everything compiles. Local unit tests, passed/total: Aztec 19/19, Miden 17/19, Cardano 47/48, Zcash 58/59, Radix 84/85, BlockStack 61/62, Solana 843/846, BNBChain 7/7, Base 2/2, Fantom 2/2, HoloOASIS 11/13 (2 skipped, they need a running conductor).
+- Open: the other 9 tests need a real chain node and run only in CI, which has not run on this branch yet.
