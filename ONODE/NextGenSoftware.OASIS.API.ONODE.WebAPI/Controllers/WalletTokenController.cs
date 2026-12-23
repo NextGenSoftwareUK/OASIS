@@ -21,6 +21,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
     [ApiController]
     public class WalletTokenController : OASISControllerBase
     {
+        // A missing or unreadable body is the caller's error: 400, and nothing reaches WalletManager.
+        private OASISResult<T> MissingTokenRequest<T>(string operation)
+        {
+            if (Response != null)
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+            return new OASISResult<T> { IsError = true, ErrorCount = 1,
+                Message = $"The request body is required. Please provide a valid {operation} token request." };
+        }
+
         private OASISResult<ITransactionResponse> ForbiddenTokenOperation(string operation)
         {
             Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -72,7 +81,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ICreateTokenResponse>> CreateToken([FromBody] CreateWeb4TokenRequest request)
         {
-            if (request?.CreatedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (request == null)
+                return MissingTokenRequest<ICreateTokenResponse>("create");
+            if (request.CreatedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
             {
                 Response.StatusCode = StatusCodes.Status403Forbidden;
                 return new OASISResult<ICreateTokenResponse> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
@@ -97,6 +108,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ITransactionResponse>> BurnToken([FromBody] BurnWeb4TokenRequest request)
         {
+            if (request == null)
+                return MissingTokenRequest<ITransactionResponse>("burn");
             if (request.BurntByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("burn");
             return await WalletManager.BurnTokenAsync(AvatarId, request);
@@ -119,6 +132,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ITransactionResponse>> LockToken([FromBody] LockWeb4TokenRequest request)
         {
+            if (request == null)
+                return MissingTokenRequest<ITransactionResponse>("lock");
             if (request.LockedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("lock");
             return await WalletManager.LockTokenAsync(AvatarId, request);
@@ -140,6 +155,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<ITransactionResponse>> UnlockToken([FromBody] UnlockWeb4TokenRequest request)
         {
+            if (request == null)
+                return MissingTokenRequest<ITransactionResponse>("unlock");
             if (request.UnlockedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return ForbiddenTokenOperation("unlock");
             return await WalletManager.UnlockTokenAsync(AvatarId, request);

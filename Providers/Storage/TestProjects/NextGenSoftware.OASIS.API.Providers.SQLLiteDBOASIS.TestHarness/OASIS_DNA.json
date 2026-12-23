@@ -1236,6 +1236,9 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
+    },
+    "NFT": {
+      "MaximumNumberToMint": 1024
     }
   }
 }

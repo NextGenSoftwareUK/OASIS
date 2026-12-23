@@ -36,6 +36,15 @@ Status: waiting on David, updated 9 December 2026.
 
 There are seven steps in all: one account password change, key revocations and rotations, GitHub repository settings, and (new, urgent) rotating a database credential and two API keys for the Founders site. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-7. The details stay private, so they are not repeated here. D-7 (the Founders site credential and keys) and D-1 (an account password change) are the most urgent. Please tell the Tech Lead when D-7 is done, because the related code fix is pushed only after it.
 
+## NFT-MINT-RULES-2026-12-22 - NFT mint rules: one DNA key on Railway, and three decisions (B21 (Claude))
+
+Status: added 22 December 2026. The code is on branch `fix/nft-mint-rules` in OASIS, OASIS API Core, ONODE Core, WEB6 and STAR ODK (local, not pushed); work log `Docs/WIP/NFT/NFT_MINT_RULES_WORKLOG.md`.
+
+1. Railway (when the branch ships): add `"NFT": { "MaximumNumberToMint": 1024 }` inside the `OASIS` section of `OASIS_DNA_JSON` for WEB4, WEB5 and WEB6 in every environment. Leaving it out is safe (the code default is 1024, the same as `OLand.MaximumParcelsPerOrder`); adding it keeps Railway in step with the DNA templates.
+2. Decision: minting and reminting through the API now need a Wizard avatar on every surface (REST, gRPC, GraphQL, MCP), the rule `mint-nft` already had. Paid OLAND orders still mint for the buyer. If paying users should mint (for example a paid plan), say which plan and the code adds it in `NFTManager.AdmitMintAsync`. The STAR CLI (single-user process) can still mint for its signed-in avatar with its own accounts.
+3. Decision: OASIS cannot check the SEEDS chain today, so only a Wizard can record a SEEDS transaction. Recording one for any avatar from a chain transaction id would need the SEEDS provider to look the transfer up first. Say if you want that built.
+4. For your information: SEEDS records written before this change carry no record marker and are no longer listed. Collections minted before 22 December 2026 carry no collection address on their OASIS record, so only a Wizard can change their size or mint into them until the record is updated.
+
 ## MFA-LIVE-SETTING-2026-12-13 - Live MFA setting, and the next MCP server release (Security audit 3 (Claude))
 
 Status: step 2 approved by David on 14 December 2026; step 1 (the `SecretKey` confirmation) still waiting on David. The code is on branch `security/mcp-auth-keys` in OASIS, Core, WEB6 and STAR ODK, and on `security/mcp-auth-keys-on-set2` merged onto the search projection set (not pushed).

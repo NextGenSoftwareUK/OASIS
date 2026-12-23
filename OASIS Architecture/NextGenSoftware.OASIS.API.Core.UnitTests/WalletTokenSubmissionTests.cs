@@ -67,9 +67,9 @@ public sealed class WalletTokenSubmissionTests
     [InlineData(true)]
     public async Task LockPreservesAvatarAndSignerWithoutResubmittingReadbackFailure(bool asynchronous)
     {
-        var provider = new Mock<IOASISBlockchainStorageProvider>();
-        provider.As<IOASISIdBoundTokenEscrowProvider>();
-        provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.HashgraphOASIS));
+        // The lock leaves from the locking avatar's proven wallet, signed with that wallet's stored key.
+        using var rig = new UnlockCallerRig(ProviderType.HashgraphOASIS);
+        var provider = rig.Chain;
         var request = new LockWeb4TokenRequest
         {
             ProviderType = new EnumValue<ProviderType>(ProviderType.HashgraphOASIS), LockedByAvatarId = Guid.NewGuid(),
@@ -89,9 +89,8 @@ public sealed class WalletTokenSubmissionTests
         }
         provider.Setup(p => p.LockToken(It.IsAny<ILockWeb3TokenRequest>())).Returns((ILockWeb3TokenRequest r) => Submit(r));
         provider.Setup(p => p.LockTokenAsync(It.IsAny<ILockWeb3TokenRequest>())).Returns((ILockWeb3TokenRequest r) => Task.FromResult(Submit(r)));
-        var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA(); dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
-        var providers = new ProviderManager(null, dna); Assert.True(providers.RegisterProvider(provider.Object));
-        var manager = new WalletManager(null, dna, providers);
+        rig.AddWallet(request.LockedByAvatarId, request.FromWalletAddress, request.FromWalletPrivateKey);
+        var manager = rig.Manager;
         var actual = asynchronous ? await manager.LockTokenAsync(request.LockedByAvatarId, request) : manager.LockToken(request.LockedByAvatarId, request);
         Assert.NotNull(submitted);
         Assert.Equal(request.LockedByAvatarId, submitted.LockedByAvatarId);
