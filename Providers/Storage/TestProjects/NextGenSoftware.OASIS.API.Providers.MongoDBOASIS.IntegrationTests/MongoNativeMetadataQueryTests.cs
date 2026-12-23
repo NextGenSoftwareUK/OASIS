@@ -105,6 +105,14 @@ public sealed class MongoNativeMetadataQueryTests
             Assert.IsFalse(reads.Any(command => command["pipeline"].AsBsonArray[0].AsBsonDocument
                 .GetValue("$match", new BsonDocument()).AsBsonDocument.ElementCount == 0), "The read must never match the whole collection.");
 
+            var byIds = await provider.LoadHolonsByIdsAsync(new[] { child.Id, grandchild.Id, Guid.NewGuid() });
+            Assert.IsFalse(byIds.IsError, byIds.Message);
+            CollectionAssert.AreEquivalent(new[] { "child", "grandchild" }, byIds.Result.Select(row => row.Name).ToArray());
+            var byParents = await provider.LoadHolonsForParentsAsync(new[] { root.Id, child.Id },
+                NextGenSoftware.OASIS.API.Core.Enums.HolonType.All);
+            Assert.IsFalse(byParents.IsError, byParents.Message);
+            CollectionAssert.AreEquivalent(new[] { "child", "sibling", "grandchild" }, byParents.Result.Select(row => row.Name).ToArray());
+
             var shallow = await provider.LoadHolonAsync(root.Id, loadChildren: true, recursive: false, loadChildrenFromProvider: true);
             Assert.IsFalse(shallow.IsError, shallow.Message);
             Assert.AreEqual(2, shallow.Result.Children.Count);
