@@ -179,6 +179,13 @@ jobs:
             dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SqliteNativeDataImportTests'
             if ($LASTEXITCODE) { throw 'SQLite virtual Holon qualification failed.' }
           }
+      - name: Verify avatar saves and profile changes on MongoDB and SQLite
+        shell: pwsh
+        run: |
+          & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner avatar-save-ci -Operation {
+            dotnet test 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~AvatarProfile|FullyQualifiedName~AvatarSaveKeepsCredentials' --logger trx --results-directory TestResults/avatar-save
+            if ($LASTEXITCODE) { throw 'Avatar save qualification failed.' }
+          }
       - name: Verify native entity-selected All on three stores
         # Push to Development qualifies the pushed commit too, so a skipped step can never pass as green.
         if: ${{ inputs.source_ref != '' || github.event_name == 'push' }}

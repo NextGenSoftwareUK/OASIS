@@ -1,10 +1,12 @@
 using FluentAssertions;
+using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.TRONOASIS;
 using NextGenSoftware.Utilities;
@@ -17,10 +19,10 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests;
 
 /// <summary>
 /// An avatar is normally loaded with its secrets hidden. Saving such a copy in HyperDrive V2 must keep the secrets that are
-/// stored. Every check here reads the avatar back from a real SQLite database, new for each test. Wallet keys are made by the
-/// TRON provider, which generates them locally; it is registered but never activated, so nothing contacts a chain.
+/// stored. Every check here reads the avatar back from a real database, new for each test. Wallet keys are made by the TRON
+/// provider, which generates them locally; it is registered but never activated, so nothing contacts a chain.
 /// </summary>
-public sealed class AvatarSaveKeepsCredentialsTests
+public abstract class AvatarSaveKeepsCredentials
 {
     private const ProviderType Chain = ProviderType.TRONOASIS;
 
@@ -124,19 +126,17 @@ public sealed class AvatarSaveKeepsCredentialsTests
         stored.RefreshTokens.Should().ContainSingle().Which.Token.Should().Be(before.RefreshTokens.Single().Token);
     }
 
-    private static async Task WithStoreAsync(Func<Rig, Task> verify)
+    /// <summary>Runs <paramref name="verify"/> on an activated provider with an empty database, and removes the database afterwards.</summary>
+    protected abstract Task WithDatabaseAsync(Func<IOASISStorageProvider, Task> verify);
+
+    private Task WithStoreAsync(Func<Rig, Task> verify) => WithDatabaseAsync(async provider =>
     {
-        var folder = Directory.CreateTempSubdirectory("oasis-avatar-save-secrets-");
-        SQLLiteDBOASIS? provider = null;
         // An avatar saves itself through AvatarManager.Instance, so that has to be the manager of this test's database.
         var instance = typeof(AvatarManager).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static)!;
         object? previous = instance.GetValue(null);
 
         try
         {
-            provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "avatars.db")};Pooling=False");
-            var activated = await provider.ActivateProviderAsync();
-            activated.IsError.Should().BeFalse(activated.Message);
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
                 HyperDriveMode = HyperDriveModes.V2,
@@ -156,17 +156,14 @@ public sealed class AvatarSaveKeepsCredentialsTests
             var avatars = new AvatarManager(provider, dna, runtime);
             instance.SetValue(null, avatars);
             await verify(new Rig(provider, avatars, new WalletManager(provider, dna, runtime, avatars)));
-            await provider.DeActivateProviderAsync();
         }
         finally
         {
             instance.SetValue(null, previous);
-            (provider as IDisposable)?.Dispose();
-            folder.Delete(recursive: true);
         }
-    }
+    });
 
-    private sealed record Rig(SQLLiteDBOASIS Provider, AvatarManager Avatars, WalletManager Wallets)
+    private sealed record Rig(IOASISStorageProvider Provider, AvatarManager Avatars, WalletManager Wallets)
     {
         /// <summary>An avatar as the database holds it, with one wallet OASIS made and every secret that a reply hides.</summary>
         public async Task<(IAvatar Avatar, IProviderWallet Wallet)> SeedAvatarWithWalletAsync()
@@ -200,14 +197,18 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
             // SQLite keeps the wallets of its local wallet store in a table of their own. A network store has them only in the avatar
             // record, which is what an avatar save writes, so the new wallet is put there with the key that was stored for it.
-            var local = await Provider.LoadProviderWalletsForAvatarByIdAsync(avatarId);
-            local.IsError.Should().BeFalse(local.Message);
-            IAvatar record = await StoredAvatarAsync(avatarId);
-            if (!record.ProviderWallets.TryGetValue(Chain, out var wallets))
-                record.ProviderWallets[Chain] = wallets = new List<IProviderWallet>();
-            wallets.Add(local.Result[Chain].Single(x => x.WalletId == created.Result.WalletId));
-            var recorded = await Provider.SaveAvatarAsync(record);
-            recorded.IsError.Should().BeFalse(recorded.Message);
+            if (Provider is IOASISLocalStorageProvider localStore)
+            {
+                var local = await localStore.LoadProviderWalletsForAvatarByIdAsync(avatarId);
+                local.IsError.Should().BeFalse(local.Message);
+                IAvatar record = await StoredAvatarAsync(avatarId);
+                if (!record.ProviderWallets.TryGetValue(Chain, out var wallets))
+                    record.ProviderWallets[Chain] = wallets = new List<IProviderWallet>();
+                wallets.Add(local.Result[Chain].Single(x => x.WalletId == created.Result.WalletId));
+                var recorded = await Provider.SaveAvatarAsync(record);
+                recorded.IsError.Should().BeFalse(recorded.Message);
+            }
+
             return created.Result;
         }
 
@@ -216,6 +217,53 @@ public sealed class AvatarSaveKeepsCredentialsTests
             var stored = await Provider.LoadAvatarAsync(avatarId);
             stored.IsError.Should().BeFalse(stored.Message);
             return stored.Result;
+        }
+    }
+}
+
+public sealed class AvatarSaveKeepsCredentialsTests : AvatarSaveKeepsCredentials
+{
+    protected override async Task WithDatabaseAsync(Func<IOASISStorageProvider, Task> verify)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-avatar-save-");
+        try
+        {
+            using var provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "avatars.db")};Pooling=False");
+            var activated = await provider.ActivateProviderAsync();
+            activated.IsError.Should().BeFalse(activated.Message);
+            await verify(provider);
+            await provider.DeActivateProviderAsync();
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+}
+
+/// <summary>The same checks on MongoDB, which stores the wallets and their encrypted keys in the avatar record. Runs in CI only.</summary>
+public sealed class AvatarSaveKeepsCredentialsMongoTests : AvatarSaveKeepsCredentials
+{
+    private const string OwnedMongo = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+
+    protected override async Task WithDatabaseAsync(Func<IOASISStorageProvider, Task> verify)
+    {
+        if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != OwnedMongo)
+            throw new InvalidOperationException("The owned loopback MongoDB runner is required.");
+
+        string database = "avatar_save_" + Guid.NewGuid().ToString("N");
+        var client = new MongoClient(OwnedMongo);
+        try
+        {
+            var provider = new MongoDBOASIS(OwnedMongo, database);
+            var activated = await provider.ActivateProviderAsync();
+            activated.IsError.Should().BeFalse(activated.Message);
+            await verify(provider);
+            await provider.DeActivateProviderAsync();
+        }
+        finally
+        {
+            await client.DropDatabaseAsync(database);
         }
     }
 }
