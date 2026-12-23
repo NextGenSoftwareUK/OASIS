@@ -25,6 +25,22 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Fact]
+    public void ParkKeyWaitsForSilverWithoutBlockingOrdinaryDoors()
+    {
+        var meta = new Dictionary<string,object>();
+        var silver = Guid.NewGuid();
+        var gold = Guid.NewGuid();
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"OQUAKE","gold",gold));
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"OQUAKE","silver",silver));
+        Assert.NotNull(AvatarManager.RecordDoorSpend(meta,"Our World","gold",gold));
+        Assert.Empty(meta);
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"ODOOM","silver",silver));
+        Assert.Null(AvatarManager.RecordDoorSpend(meta,"Our World","gold",gold));
+        Assert.Equal(silver.ToString("D"),meta["OurWorld.Echoes.Silver"]);
+        Assert.Equal(gold.ToString("D"),meta["OurWorld.Echoes.Gold"]);
+    }
+
+    [Fact]
     public void NestActivityIsBoundedAndReplaySafe()
     {
         var now=DateTime.UtcNow.Date.AddHours(12);
