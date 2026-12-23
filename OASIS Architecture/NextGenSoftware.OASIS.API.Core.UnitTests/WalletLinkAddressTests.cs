@@ -1,5 +1,6 @@
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -59,6 +60,8 @@ public sealed class WalletLinkAddressTests
             .Returns((Guid id, int v) => rig.Avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         provider.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
             .ReturnsAsync((Guid id, int v) => rig.Avatars.TryGetValue(id, out var a) ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
+        provider.Setup(p => p.LoadAvatarByPublicKey(It.IsAny<string>(), It.IsAny<int>()))
+            .Returns((string key, int v) => AvatarPublicKeyOwner.Resolve(rig.Avatars.Values, key));
         provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>()))
             .Returns((string email, int v) => rig.Avatars.Values.FirstOrDefault(a => a.Email == email) is IAvatar a ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         var dna = new OASISDNA();
