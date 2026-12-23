@@ -13,11 +13,13 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 | Tech Lead's review gaps closed in the design and the code (threat model, healing, deletion, hourly lookup) | 4/4 |
 | Stage 2 parts written, not yet compiled (batches, chain writers, schedule, API surfaces) | 4/4 |
 | Stage 2 parts green in CI | 0/4 |
-| "Verify this holon" screens (WEB4 sandbox, OPORTAL) | 0/2 |
+| "Verify this holon" screens written, checked with a stubbed answer only (WEB4 sandbox, OPORTAL) | 2/2 |
+| "Verify this holon" screens proven against the real backend | 0/2 |
 
 ## Open items
 
 - Nothing has been compiled or run yet.
+- The two screens wait for a deployed OCHAIN API: signed-in Playwright runs, Firefox and WebKit, and the review gallery. The WEB4 sandbox has no Playwright spec for its tab yet, because that setup is on `work/sandy-sandbox-visual-gates`.
 - No save timings yet. The harness prints them in CI.
 - Overlap with open pull requests, one or a few lines each: `MongoDBOASIS.Activation.cs` (PRs 727 and 730), `HolonRepository.Part2.cs`, `HolonRepository.Import.cs` and `MongoNativeRecordWriter.cs` (PR 727).
 - PocketBase and ScyllaDB delete with a native flag and do not store a new stamp with it, so a deletion they made is reported as a mismatch.
@@ -34,3 +36,4 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - **23 December 2026.** Closed the Tech Lead's four gaps. A table says what each layer detects. Deletes are stamped, by Core or by the provider that marks the record. A lost stamp is `Suspect`. Replicas that differ are a `Conflict` and are never healed. The hourly lookup has a partial MongoDB index, with a test that reads the query plan. Added the endpoints, gRPC, GraphQL, Postman, npm SDK (29 of 29 tests pass, with the coverage test pointed at these controllers), 2 MCP tools, STAR CLI commands and docs. The API surface check reports no gaps. The C# is not compiled yet.
 - **23 December 2026.** Found by reading: MongoDB, Neo4j and SQLite archives refuse to return more than 32 MB or 1,000 versions, and OCHAIN asked for 64 MB, so every history check would have failed. It now asks for 32 MB and the newest 1,000 versions, and says so when a history is longer.
 - **23 December 2026.** Wrote stage 2. Each finished hour's stamps become one root on each configured test chain. The anchor record is its own claim, so there is no separate claim holon. Added 4 endpoints and `includeAnchors` to REST, gRPC, GraphQL, Postman, the npm SDK (29 of 29 tests pass), 4 MCP tools, the STAR CLI and the docs. CI gets a second job that anchors to a local EVM chain and a local Solana validator. Also found and fixed: a node only registered providers in its replication and failover lists, so an anchor chain would never have been found. The C# is not compiled yet.
+- **23 December 2026.** Wrote the two "Verify a Holon" screens: a tab in the WEB4 sandbox ([draft PR](https://github.com/NextGenSoftwareUK/Web4Site/pull/2)) and an OPORTAL popup ([draft PR](https://github.com/NextGenSoftwareUK/OPORTAL-JS/pull/14)). Both use the same file to put a result into words. With a stubbed answer, both were checked in Chromium at desktop, tablet and phone sizes: no axe violations, no layout faults in OPORTAL and no sideways scrolling in the sandbox. Tests: 7 of 7 for the shared file, and 3 of 3 for the OPORTAL case that needs no sign-in. They stay unmerged until the API is deployed.
