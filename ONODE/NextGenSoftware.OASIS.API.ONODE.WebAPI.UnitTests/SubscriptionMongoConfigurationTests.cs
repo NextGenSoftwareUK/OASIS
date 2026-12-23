@@ -5,52 +5,47 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 public sealed class SubscriptionMongoConfigurationTests
 {
-    private static void UseDna(string connection, string database) =>
-        NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA = new NextGenSoftware.OASIS.API.DNA.OASISDNA
+    [Fact]
+    public void ExplicitConnectionOverridesDnaWithoutReadingIt()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            {
-                StorageProviders = new NextGenSoftware.OASIS.API.DNA.StorageProviderSettings
-                {
-                    MongoDBOASIS = new NextGenSoftware.OASIS.API.DNA.MongoDBOASISProviderSettings { ConnectionString = connection, DBName = database }
-                }
-            }
-        };
+            [SubscriptionMongoConfiguration.ConnectionSetting] = "mongodb://explicit.example/",
+            [SubscriptionMongoConfiguration.DatabaseSetting] = "oasis_subscription_accounting"
+        }).Build();
+        bool dnaRead = false;
+
+        string result = SubscriptionMongoConfiguration.ConnectionString(configuration, _ =>
+        {
+            dnaRead = true;
+            return "mongodb://dna.example/";
+        });
+
+        Assert.Equal("mongodb://explicit.example/", result);
+        Assert.False(dnaRead);
+        Assert.Equal("oasis_subscription_accounting", SubscriptionMongoConfiguration.DatabaseName(configuration));
+    }
 
     [Fact]
-    public void AccountingUsesTheMainDnaConnectionAndDatabase()
+    public void DnaConnectionIsTheCanonicalDefault()
     {
-        UseDna("mongodb://dna.example/", "OASISAPI_DEV");
         var configuration = new ConfigurationBuilder().Build();
 
-        Assert.Equal("mongodb://dna.example/", SubscriptionMongoConfiguration.ConnectionString(configuration));
-        Assert.Equal("OASISAPI_DEV", SubscriptionMongoConfiguration.DatabaseName(configuration));
+        string result = SubscriptionMongoConfiguration.ConnectionString(
+            configuration, _ => "mongodb+srv://dna.example/");
+
+        Assert.Equal("mongodb+srv://dna.example/", result);
     }
 
     [Fact]
-    public void LegacySeparateAccountingSettingsAreIgnored()
+    public void MissingConnectionAndDedicatedDatabaseFailClosed()
     {
-        UseDna("mongodb://dna.example/", "OASISAPI_DEV");
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["SUBSCRIPTION_MONGODB_CONNECTION_STRING"] = "mongodb://elsewhere.example/",
-            ["SUBSCRIPTION_MONGODB_DATABASE"] = "legacy_separate_accounting_database"
-        }).Build();
+        var configuration = new ConfigurationBuilder().Build();
 
-        Assert.Equal("mongodb://dna.example/", SubscriptionMongoConfiguration.ConnectionString(configuration));
-        Assert.Equal("OASISAPI_DEV", SubscriptionMongoConfiguration.DatabaseName(configuration));
-    }
-
-    [Fact]
-    public void MissingMainDatabaseNameFailsClosed()
-    {
-        UseDna("mongodb://dna.example/", null);
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["OASIS_DNA_PATH"] = "does-not-exist.json"
-        }).Build();
-
-        Assert.Throws<InvalidOperationException>(() => SubscriptionMongoConfiguration.DatabaseName(configuration));
+        Assert.Throws<InvalidOperationException>(() =>
+            SubscriptionMongoConfiguration.ConnectionString(configuration, _ => null));
+        Assert.Equal(SubscriptionMongoConfiguration.DefaultDatabase,
+            SubscriptionMongoConfiguration.DatabaseName(configuration));
     }
 
     [Fact]
