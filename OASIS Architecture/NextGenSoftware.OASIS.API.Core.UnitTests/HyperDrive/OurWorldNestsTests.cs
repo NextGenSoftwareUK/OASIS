@@ -25,6 +25,23 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Fact]
+    public void CrossTimePresenceKeepsOnlyEightCurrentChecksOutsideHistory()
+    {
+        var now = DateTime.UtcNow;
+        var actor = Guid.NewGuid();
+        Assert.Equal(KarmaManager.OutdoorId(actor),KarmaManager.OutdoorId(actor));
+        Assert.NotEqual(KarmaManager.OutdoorId(actor),KarmaManager.OutdoorId(Guid.NewGuid()));
+        var checks = Enumerable.Range(1,12).ToDictionary(_=>Guid.NewGuid(),i=>now.AddSeconds(-i));
+        checks.Add(Guid.NewGuid(),now.AddSeconds(1));
+        checks.Add(Guid.NewGuid(),now.AddSeconds(-91));
+        var recent = KarmaManager.RecentChecks(Newtonsoft.Json.JsonConvert.SerializeObject(checks),now);
+        Assert.Equal(8,recent.Count);
+        Assert.All(recent.Values,t=>Assert.InRange(t,now.AddSeconds(-8),now));
+        Assert.DoesNotContain("LastPresenceUtc",Newtonsoft.Json.JsonConvert.SerializeObject(
+            new PlaceVisitRecord{LastPresenceUtc=now}));
+    }
+
+    [Fact]
     public void CrossTimeRecentVisitExpiresWithoutChangingArrival()
     {
         var now = DateTime.UtcNow;

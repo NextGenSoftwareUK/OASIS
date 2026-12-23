@@ -59,7 +59,7 @@ public sealed class PlaceVisitService
                     observation.RescueStegosaurus || observation.WarmEggs ||
                     Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalSeconds)>30)
                     return new(){ IsError=true, Message="Return to the nature area to continue." };
-                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior.Id);
+                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior);
             }
             if (observation.RescueStegosaurus)
             {
