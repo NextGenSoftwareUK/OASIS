@@ -1,4 +1,4 @@
-using NextGenSoftware.OASIS.API.Core.Enums;
+﻿using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -18,6 +18,8 @@ public sealed partial class MessagingSqliteTests
     [InlineData("a2aAgentMessage")]
     [InlineData("a2aAgentTask")]
     [InlineData("a2aProtocolTask")]
+    [InlineData("web6AgentSchedule")]
+    [InlineData("web6AgentScheduleRun")]
     public async Task OrdinarySave_RefusesEveryA2aEntityType(string entityType)
     {
         Assert.True((await _holons.SaveHolonAsync(Record(Guid.NewGuid(), ("oasisEntityType", entityType)), _carol)).IsError);
@@ -36,6 +38,7 @@ public sealed partial class MessagingSqliteTests
     [InlineData("a2aAssignee")]
     [InlineData("HerzId")]
     [InlineData("HerzVoucherId")]
+    [InlineData("Web6JobOwner")]
     [InlineData("web6channelbindingkey")]
     [InlineData("HERZID")]
     public async Task OrdinarySave_RefusesEveryReservedMetaDataKey_WhateverItsCase(string key)
@@ -51,6 +54,8 @@ public sealed partial class MessagingSqliteTests
     [Theory]
     [InlineData(HolonType.OrchestratorAdapter)]
     [InlineData(HolonType.ReasoningAgent)]
+    [InlineData(HolonType.HolonicBraidLibrary)]
+    [InlineData(HolonType.HolonicBraidGraph)]
     public async Task OrdinarySave_RefusesTheReservedHolonTypes(HolonType type)
     {
         var holon = new Holon(type) { Id = Guid.NewGuid(), Name = "adapter" };

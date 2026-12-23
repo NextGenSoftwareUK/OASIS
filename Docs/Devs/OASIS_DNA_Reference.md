@@ -494,6 +494,7 @@ WEB6 is the unified AI gateway — the intelligence layer that routes requests a
 | `PreferOpenServ` | `false` | ✅ | When `true`, always routes through OpenServ aggregator. When `false`, direct provider calls are preferred. |
 | `EnableFAHRN` | `false` | ⚠️ | FAHRN (Federated Adaptive Holonic Routing Network) — the intelligent decomposition and routing engine. Currently disabled. Enable to activate multi-agent problem decomposition. |
 | `EnableHolonicBraid` | `false` | ⚠️ | Holonic Braid — multi-model consensus voting. Currently disabled. Enable to have multiple models vote on answers and pick the best. |
+| `VaultKey` | `""` (set only in the deployed DNA) | 🔑 Required | Key that seals the secrets WEB6 keeps in holon metadata (avatar provider keys, orchestrator adapter tokens and Nostr keys) with AES-256-GCM: the base64 of 32 random bytes. WEB6 refuses to start without it. When empty in the DNA, the `WEB6_VAULT_KEY` environment variable is used. Never commit a value; generate it with a cryptographic random source. Changing it makes every sealed secret unreadable (each must be saved again). |
 
 ### Web6.OpenServ
 
@@ -1577,6 +1578,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Web6.PreferOpenServ` | bool | `false` |
 | `OASIS.Web6.EnableFAHRN` | bool | `false` |
 | `OASIS.Web6.EnableHolonicBraid` | bool | `false` |
+| `OASIS.Web6.VaultKey` | string | `""` |
 | `OASIS.Web6.ApiKeys` | section |  |
 | `OASIS.Web6.ApiKeys.OpenAI` | string | `""` |
 | `OASIS.Web6.ApiKeys.Anthropic` | string | `""` |

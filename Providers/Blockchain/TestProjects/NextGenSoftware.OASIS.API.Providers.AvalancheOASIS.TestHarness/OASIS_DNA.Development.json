@@ -946,6 +946,7 @@
       "PreferOpenServ": false,
       "EnableFAHRN": false,
       "EnableHolonicBraid": false,
+      "VaultKey": "",
       "ApiKeys": {
         "OpenAI": "",
         "Anthropic": "",
