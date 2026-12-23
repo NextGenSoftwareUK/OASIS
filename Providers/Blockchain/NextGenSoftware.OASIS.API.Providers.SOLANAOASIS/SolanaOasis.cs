@@ -50,24 +50,12 @@ public partial class SolanaOASIS : OASISStorageProviderBase, IOASISStorageProvid
 {
     private ISolanaRepository _solanaRepository;
     private ISolanaService _solanaService;
-    private KeyManager _keyManager;
     private WalletManager _walletManager;
     private readonly Account _oasisSolanaAccount;
     private readonly IRpcClient _rpcClient;
     private readonly Uri _rpcEndpoint;
     private readonly System.Net.Http.HttpMessageHandler _nativeFeeReadHandler;
     private readonly Func<string,CancellationToken,Task<Solnet.Rpc.Models.TransactionMetaSlotInfo>> _transactionReader;
-
-    private KeyManager KeyManager
-    {
-        get
-        {
-            _keyManager ??=
-                new KeyManager(ProviderManager.Instance.GetStorageProvider(Core.Enums.ProviderType.SolanaOASIS));
-
-            return _keyManager;
-        }
-    }
 
     private WalletManager WalletManager
     {

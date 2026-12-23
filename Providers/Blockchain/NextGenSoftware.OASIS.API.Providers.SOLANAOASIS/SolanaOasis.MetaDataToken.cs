@@ -78,15 +78,10 @@ public partial class SolanaOASIS
             if(request.MintedByAvatarId==Guid.Empty || request.Amount<=0 || string.IsNullOrWhiteSpace(request.TokenAddress) || string.IsNullOrWhiteSpace(request.ToWalletAddress))
                 throw new ArgumentException("An avatar, existing SPL mint, recipient and positive amount are required.");
             var mint=new PublicKey(request.TokenAddress);var recipient=new PublicKey(request.ToWalletAddress);
-            var keys=ResolveTokenSigningKeys(request.MintedByAvatarId);
-            if(keys.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result,keys.Message,keys.Exception);result.ErrorCode=keys.ErrorCode;return result;
-            }
-            if(keys.Result==null || keys.Result.Count==0 || keys.Result.Any(string.IsNullOrWhiteSpace))
-                throw new InvalidOperationException("SPL minting requires valid authorized avatar signing wallets.");
+            var keys=RequestSigningKeys(request.SigningPrivateKeys);
+            if(keys.Count==0) return SigningKeyRequired<ITransactionResponse>("mint a token");
             List<Solnet.Wallet.PrivateKey> candidates;
-            try {candidates=keys.Result.Distinct(StringComparer.Ordinal).Select(value=>new Solnet.Wallet.PrivateKey(Solnet.Wallet.Utilities.Encoders.Base58.DecodeData(value))).ToList();}
+            try {candidates=keys.Select(value=>new Solnet.Wallet.PrivateKey(Solnet.Wallet.Utilities.Encoders.Base58.DecodeData(value))).ToList();}
             catch(Exception cause) when(cause is ArgumentException or FormatException)
             {throw new System.IO.InvalidDataException("An authorized Solana signing key is malformed.",cause);}
             var state=await ReadLegacyMintAsync(mint);
@@ -119,8 +114,17 @@ public partial class SolanaOASIS
         return result;
     }
 
-    protected virtual OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId)
-        => KeyManager.GetProviderPrivateKeysForAvatarById(avatarId,Core.Enums.ProviderType.SolanaOASIS);
+    // The keys that may sign come only from the request: WalletManager resolves them for the authenticated caller. The provider
+    // never looks up keys from an avatar id.
+    private static List<string> RequestSigningKeys(IReadOnlyList<string> keys)
+        => (keys ?? Array.Empty<string>()).Where(key=>!string.IsNullOrWhiteSpace(key)).Distinct(StringComparer.Ordinal).ToList();
+
+    private static OASISResult<T> SigningKeyRequired<T>(string operation) => new()
+    {
+        IsError=true,ErrorCount=1,ErrorCode=Core.Managers.WalletManager.OwnerKeyRequiredErrorCode,
+        Message=$"SolanaOASIS needs the avatar's signing keys in the request to {operation}. No transaction was submitted."
+    };
+
     public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request)=>BurnTokenAsync(request).GetAwaiter().GetResult();
     public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
     {

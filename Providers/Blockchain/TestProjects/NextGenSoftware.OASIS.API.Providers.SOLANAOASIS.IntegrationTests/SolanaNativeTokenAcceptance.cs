@@ -10,15 +10,6 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.IntegrationTests;
 
 public sealed partial class SOLANAOASISIntegrationTests
 {
-    // Isolates only avatar key lookup; every token instruction/read uses the actual retained validator.
-    private sealed class NativeIssuer : SolanaOASIS
-    {
-        public int KeyLookups;public Guid LastAvatar;
-        public NativeIssuer():base(Environment.GetEnvironmentVariable("SOLANA_RPC_URL")!,Environment.GetEnvironmentVariable("SOLANA_PRIVATE_KEY")!,Environment.GetEnvironmentVariable("SOLANA_PUBLIC_KEY")!){}
-        protected override OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId)
-        {KeyLookups++;LastAvatar=avatarId;return new(){Result=new(){Environment.GetEnvironmentVariable("SOLANA_PRIVATE_KEY")!}};}
-    }
-
     [DataTestMethod][DataRow(false)][DataRow(true)]
     public async Task PublicNativeAndSplTokenOperationsVerifyFinalizedEffectsAndCosts(bool synchronous)
     {
@@ -35,15 +26,16 @@ public sealed partial class SOLANAOASISIntegrationTests
         Assert.IsTrue(mintRent.WasSuccessful);Assert.IsTrue(holderRent.WasSuccessful);
         var intent=new Dictionary<string,object>{{"Avatar",avatar},{"Authority",owner},{"Synchronous",synchronous},{"State","before-create"}};
         void SaveIntent()=>File.WriteAllText(journal,System.Text.Json.JsonSerializer.Serialize(intent));
-        var provider=new NativeIssuer();Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
+        var signingKeys=new List<string>{Environment.GetEnvironmentVariable("SOLANA_PRIVATE_KEY")!};
+        var provider=new SolanaOASIS(Environment.GetEnvironmentVariable("SOLANA_RPC_URL")!,signingKeys[0],owner);Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
         try {
             SaveIntent();
-            var request=new CreateWeb3TokenRequest{CreatedByAvatarId=avatar,AuthorityWalletAddress=owner,Decimals=6,InitialSupply=2.5m,MemoText="owned-native-token-"+avatar.ToString("N")};
+            var request=new CreateWeb3TokenRequest{CreatedByAvatarId=avatar,SigningPrivateKeys=signingKeys,AuthorityWalletAddress=owner,Decimals=6,InitialSupply=2.5m,MemoText="owned-native-token-"+avatar.ToString("N")};
             var created=synchronous?provider.CreateToken(request):await provider.CreateTokenAsync(request);
             Assert.IsFalse(created.IsError,created.Exception?.ToString());Assert.IsTrue(created.IsSaved);
             var mint=created.Result.TokenAddress;var signatures=new List<string>{created.Result.TransactionResult};
             intent["Mint"]=mint;intent["CreateSignature"]=signatures[0];intent["State"]="before-mint";SaveIntent();
-            var mintRequest=new MintWeb3TokenRequest{MintedByAvatarId=avatar,TokenAddress=mint,ToWalletAddress=owner,Amount=1.25m,MemoText="owned-native-mint"};
+            var mintRequest=new MintWeb3TokenRequest{MintedByAvatarId=avatar,SigningPrivateKeys=signingKeys,TokenAddress=mint,ToWalletAddress=owner,Amount=1.25m,MemoText="owned-native-mint"};
             var minted=synchronous?provider.MintToken(mintRequest):await provider.MintTokenAsync(mintRequest);
             Assert.IsFalse(minted.IsError,minted.Exception?.ToString());Assert.IsTrue(minted.IsSaved);signatures.Add(minted.Result.TransactionResult);
             intent["MintSignature"]=signatures[1];intent["State"]="before-burn";SaveIntent();
@@ -82,7 +74,6 @@ public sealed partial class SOLANAOASISIntegrationTests
             ulong fees=0;foreach(var signature in signatures){var transaction=await rpc.GetTransactionAsync(signature,Commitment.Finalized);Assert.IsTrue(transaction.WasSuccessful);Assert.IsNotNull(transaction.Result);Assert.IsNull(transaction.Result.Meta.Error);fees=checked(fees+Convert.ToUInt64(transaction.Result.Meta.Fee));}
             var after=await rpc.GetBalanceAsync(owner,Commitment.Finalized);Assert.IsTrue(after.WasSuccessful);Assert.IsTrue(fees>0);
             var rent=checked(mintRent.Result+2*holderRent.Result);Assert.AreEqual(checked(rent+fees+transferredLamports),checked(before.Result.Value-after.Result.Value));
-            Assert.AreEqual(2,provider.KeyLookups);Assert.AreEqual(avatar,provider.LastAvatar);
             File.WriteAllText(costReport,System.Text.Json.JsonSerializer.Serialize(new{Mint=mint,Recipient=recipient,Signatures=signatures,FeeLamports=fees,RentLamports=rent,TransferredLamports=transferredLamports,TotalDebitLamports=rent+fees+transferredLamports,LocalTestOnly=true}));
             intent["State"]="effects-verified";SaveIntent();File.Delete(journal);
         } finally {await provider.DeActivateProviderAsync();}

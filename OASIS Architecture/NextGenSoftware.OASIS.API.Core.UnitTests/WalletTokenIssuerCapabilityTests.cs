@@ -2,12 +2,9 @@ using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests;
-using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
-using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Responses;
 using NextGenSoftware.OASIS.API.DNA;
-using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
@@ -27,24 +24,6 @@ public sealed class WalletTokenIssuerCapabilityTests
         Assert.Equal("OASIS_TOKEN_ISSUER_CAPABILITY_REQUIRED",result.ErrorCode);
         Assert.IsType<NotSupportedException>(result.Exception);
         provider.VerifyGet(p=>p.ProviderType,Times.AtLeastOnce);provider.VerifyNoOtherCalls();
-    }
-
-    [Theory]
-    [InlineData(false)] [InlineData(true)]
-    public async Task IssuerReceivesAnExactProviderRequest(bool asynchronous)
-    {
-        var issuer=new Mock<IOASISTokenIssuerProvider>();
-        issuer.SetupGet(p=>p.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.SolanaOASIS));
-        ICreateWeb3TokenRequest? seen=null;
-        var created=new OASISResult<ICreateTokenResponse>(new CreateTokenResponse {TokenAddress="owned-mint",TransactionResult="owned-signature"});
-        issuer.Setup(p=>p.CreateTokenAsync(It.IsAny<ICreateWeb3TokenRequest>())).Callback<ICreateWeb3TokenRequest>(r=>seen=r).ReturnsAsync(created);
-        issuer.Setup(p=>p.CreateToken(It.IsAny<ICreateWeb3TokenRequest>())).Callback<ICreateWeb3TokenRequest>(r=>seen=r).Returns(created);
-        var request=Request(ProviderType.SolanaOASIS);
-        var result=asynchronous ? await Manager(issuer.Object).CreateTokenAsync(request):Manager(issuer.Object).CreateToken(request);
-        Assert.Same(created,result);
-        Assert.NotNull(seen);Assert.IsNotAssignableFrom<ICreateWeb4TokenRequest>(seen);
-        Assert.Equal(request.CreatedByAvatarId,seen!.CreatedByAvatarId);Assert.Equal(request.AuthorityWalletAddress,seen.AuthorityWalletAddress);
-        Assert.Equal(request.Decimals,seen.Decimals);Assert.Equal(request.InitialSupply,seen.InitialSupply);Assert.Equal(request.MemoText,seen.MemoText);
     }
 
     [Theory]

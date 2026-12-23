@@ -47,118 +47,37 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 
 public partial class SolanaOASIS
 {
-    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
+    /// <summary>Error code when an operation needs an escrow program that records each lock and Solana has none reviewed.</summary>
+    internal const string EscrowCapabilityRequiredErrorCode = "OASIS_ESCROW_CAPABILITY_REQUIRED";
+
+    // Solana has no reviewed escrow program. A lock must be recorded on chain with its owner and exact amount, and an unlock must
+    // release only that lock, so these refuse before the provider is activated or anything is read, signed or sent.
+    private static OASISResult<T> EscrowCapabilityRequired<T>(string operation) => new()
     {
-        return LockTokenAsync(request).Result;
+        IsError = true, ErrorCount = 1, ErrorCode = EscrowCapabilityRequiredErrorCode,
+        Message = $"SolanaOASIS has no reviewed escrow program, so it cannot {operation}. No transaction was submitted."
+    };
+
+    private static OASISResult<BridgeTransactionResponse> BridgeEscrowRequired(string operation)
+    {
+        var refused = EscrowCapabilityRequired<BridgeTransactionResponse>(operation);
+        refused.Result = new BridgeTransactionResponse
+        {
+            TransactionId = string.Empty,
+            IsSuccessful = false,
+            ErrorMessage = refused.Message,
+            Status = BridgeTransactionStatus.Canceled
+        };
+        return refused;
     }
 
-    public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        string errorMessage = "Error in LockTokenAsync method in SolanaOASIS. Reason: ";
+    public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => EscrowCapabilityRequired<ITransactionResponse>("lock tokens");
 
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Solana provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (_solanaService == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Solana service is not initialized");
-                return result;
-            }
+    public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
 
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress) || 
-                string.IsNullOrWhiteSpace(request.FromWalletPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and from wallet private key are required");
-                return result;
-            }
+    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => EscrowCapabilityRequired<ITransactionResponse>("unlock tokens");
 
-            // Lock token by transferring to bridge pool
-            var bridgePoolAddress = _oasisSolanaAccount.PublicKey.Key;
-            var sendRequest = new SendWeb3TokenRequest
-            {
-                FromTokenAddress = request.TokenAddress,
-                FromWalletPrivateKey = request.FromWalletPrivateKey,
-                ToWalletAddress = bridgePoolAddress,
-                Amount = 1m // Will get actual balance in SendTokenAsync
-            };
-
-            return await SendTokenAsync(sendRequest);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-        return result;
-    }
-
-    public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
-    {
-        return UnlockTokenAsync(request).Result;
-    }
-
-    public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        string errorMessage = "Error in UnlockTokenAsync method in SolanaOASIS. Reason: ";
-
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Solana provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (_solanaService == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Solana service is not initialized");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address is required");
-                return result;
-            }
-
-            // Get recipient address from KeyManager using UnlockedByAvatarId
-            var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager, Core.Enums.ProviderType.SolanaOASIS, request.UnlockedByAvatarId);
-            if (toWalletResult.IsError || string.IsNullOrWhiteSpace(toWalletResult.Result))
-            {
-                OASISErrorHandling.HandleError(ref result, "Could not retrieve wallet address for avatar");
-                return result;
-            }
-
-            // Unlock token by transferring from bridge pool to recipient
-            var bridgePoolPrivateKey = Convert.ToBase64String(_oasisSolanaAccount.PrivateKey.KeyBytes);
-            var sendRequest = new SendWeb3TokenRequest
-            {
-                FromTokenAddress = request.TokenAddress,
-                FromWalletPrivateKey = bridgePoolPrivateKey,
-                ToWalletAddress = toWalletResult.Result,
-                Amount = 1m // Will get actual balance in SendTokenAsync
-            };
-
-            return await SendTokenAsync(sendRequest);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, string.Concat(errorMessage, ex.Message), ex);
-        }
-        return result;
-    }
+    public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
 
     public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
     {
@@ -419,82 +338,9 @@ public partial class SolanaOASIS
         return result;
     }
 
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Solana provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (_solanaService == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Solana service is not initialized");
-                return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Sender account address and private key are required");
-                return result;
-            }
-
-            if (amount <= 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "Amount must be greater than zero");
-                return result;
-            }
-
-            // For bridge withdrawals, we lock the token by transferring to bridge pool
-            // Using LockTokenAsync which handles the locking mechanism
-            var lockRequest = new LockWeb3TokenRequest
-            {
-                FromWalletPrivateKey = senderPrivateKey,
-                FromWalletAddress = senderAccountAddress,
-                TokenAddress = string.Empty // Empty for native SOL
-            };
-
-            var lockResult = await LockTokenAsync(lockRequest);
-            if (lockResult.IsError || lockResult.Result == null)
-            {
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = lockResult.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-                OASISErrorHandling.HandleError(ref result, $"Failed to lock token for withdrawal: {lockResult.Message}");
-                return result;
-            }
-
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = lockResult.Result.TransactionResult ?? string.Empty,
-                IsSuccessful = !lockResult.IsError,
-                Status = BridgeTransactionStatus.Pending
-            };
-            result.IsError = false;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error withdrawing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-        }
-        return result;
-    }
+    // A bridge withdrawal locks the sender's tokens for the destination payout.
+    public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+        => Task.FromResult(BridgeEscrowRequired("lock tokens for a bridge withdrawal"));
 
     public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
     {

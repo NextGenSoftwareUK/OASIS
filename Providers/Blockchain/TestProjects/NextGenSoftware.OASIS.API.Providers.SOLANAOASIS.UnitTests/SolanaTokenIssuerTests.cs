@@ -4,7 +4,6 @@ using Newtonsoft.Json;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Repositories;
-using NextGenSoftware.OASIS.Common;
 using Solnet.Programs;
 using Solnet.Rpc;
 using Solnet.Wallet;
@@ -17,17 +16,17 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests;
 public sealed class SolanaTokenIssuerTests
 {
     [TestMethod]
-    public void SolanaIsATokenIssuer() => Assert.IsInstanceOfType(new IssuerProvider(new Account()),typeof(IOASISTokenIssuerProvider));
+    public void SolanaIsATokenIssuer() => Assert.IsInstanceOfType(Fixture(new Account()).Provider,typeof(IOASISTokenIssuerProvider));
 
     [DataTestMethod]
     [DataRow(false,0)] [DataRow(true,0)] [DataRow(false,1000)] [DataRow(true,1000)]
-    public async Task CreatesMintWithAvatarAuthorityAndVerifiesNativeState(bool synchronous,int supply)
+    public async Task CreatesMintWithTheRequestsAuthorityKeyAndVerifiesNativeState(bool synchronous,int supply)
     {
         var signer=new Account();var fixture=Fixture(signer);var request=Request(signer,6,supply);
         var result=synchronous ? fixture.Provider.CreateToken(request):await fixture.Provider.CreateTokenAsync(request);
 
         Assert.IsFalse(result.IsError,result.Exception?.ToString());
-        Assert.AreEqual(1,fixture.Rpc.Sends);Assert.AreEqual(1,fixture.Provider.KeyLookups);Assert.AreEqual(request.CreatedByAvatarId,fixture.Provider.Avatar);
+        Assert.AreEqual(1,fixture.Rpc.Sends);
         var transaction=Solnet.Rpc.Models.Transaction.Deserialize(fixture.Rpc.Signed!);
         Assert.AreEqual(supply>0 ? 4:2,transaction.Instructions.Count-1,"memo is appended after the token instructions");
         var mint=new PublicKey(fixture.Rpc.CreatedMint!);
@@ -45,7 +44,8 @@ public sealed class SolanaTokenIssuerTests
     public async Task AuthorityMustBeOneOfTheAvatarsWallets()
     {
         var signer=new Account();var fixture=Fixture(signer);
-        var result=await fixture.Provider.CreateTokenAsync(Request(new Account(),6,0));
+        var request=Request(new Account(),6,0);request.SigningPrivateKeys=new List<string>{new Account().PrivateKey.Key,signer.PrivateKey.Key};
+        var result=await fixture.Provider.CreateTokenAsync(request);
         Assert.IsTrue(result.IsError);Assert.IsInstanceOfType(result.Exception,typeof(UnauthorizedAccessException));Assert.AreEqual(0,fixture.Rpc.Calls);
     }
 
@@ -55,16 +55,17 @@ public sealed class SolanaTokenIssuerTests
     {
         var signer=new Account();var fixture=Fixture(signer);
         var result=await fixture.Provider.CreateTokenAsync(Request(signer,decimals,0));
-        Assert.IsTrue(result.IsError);Assert.AreEqual(0,fixture.Rpc.Calls);Assert.AreEqual(0,fixture.Provider.KeyLookups);
+        Assert.IsTrue(result.IsError);Assert.AreEqual(0,fixture.Rpc.Calls);
     }
 
-    [TestMethod]
-    public async Task KeyLookupFailureIsReturnedWithoutRpc()
+    [DataTestMethod]
+    [DataRow("absent")] [DataRow("empty")] [DataRow("blank")]
+    public async Task CreateWithoutTheCreatorsKeysIsRefusedBeforeRpc(string mode)
     {
-        var signer=new Account();var fixture=Fixture(signer);var denied=new UnauthorizedAccessException("owned keys denied");
-        fixture.Provider.Keys=new OASISResult<List<string>>{IsError=true,Exception=denied,ErrorCode="OWNED_KEYS_DENIED",Message="denied"};
-        var result=await fixture.Provider.CreateTokenAsync(Request(signer,6,0));
-        Assert.IsTrue(result.IsError);Assert.AreSame(denied,result.Exception);Assert.AreEqual("OWNED_KEYS_DENIED",result.ErrorCode);Assert.AreEqual(0,fixture.Rpc.Calls);
+        var signer=new Account();var fixture=Fixture(signer);var request=Request(signer,6,0);
+        request.SigningPrivateKeys=mode=="absent" ? null:mode=="empty" ? new List<string>():new List<string>{" "};
+        var result=await fixture.Provider.CreateTokenAsync(request);
+        Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual("OWNER_KEY_REQUIRED",result.ErrorCode,result.Message);Assert.AreEqual(0,fixture.Rpc.Calls);
     }
 
     [DataTestMethod]
@@ -80,19 +81,13 @@ public sealed class SolanaTokenIssuerTests
     }
 
     private static CreateWeb3TokenRequest Request(Account authority,int decimals,decimal supply)
-        =>new(){CreatedByAvatarId=Guid.NewGuid(),AuthorityWalletAddress=authority.PublicKey.Key,Decimals=decimals,InitialSupply=supply,MemoText="owned create memo"};
+        =>new(){CreatedByAvatarId=Guid.NewGuid(),SigningPrivateKeys=new List<string>{new Account().PrivateKey.Key,authority.PrivateKey.Key},AuthorityWalletAddress=authority.PublicKey.Key,Decimals=decimals,InitialSupply=supply,MemoText="owned create memo"};
 
-    private static (IssuerProvider Provider,IssuerRpc Rpc) Fixture(Account signer)
+    private static (SolanaOASIS Provider,IssuerRpc Rpc) Fixture(Account signer)
     {
         var rpc=DispatchProxy.Create<IRpcClient,IssuerRpc>();var proxy=(IssuerRpc)(object)rpc;proxy.Owner=signer.PublicKey;
-        var provider=new IssuerProvider(new Account()){Keys=new OASISResult<List<string>>{Result=new List<string>{new Account().PrivateKey.Key,signer.PrivateKey.Key}}};
+        var unrelated=new Account();var provider=new SolanaOASIS("http://127.0.0.1:1",unrelated.PrivateKey.Key,unrelated.PublicKey.Key);
         typeof(SolanaOASIS).GetField("_rpcClient",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(provider,rpc);return(provider,proxy);
-    }
-
-    private sealed class IssuerProvider(Account unrelated) : SolanaOASIS("http://127.0.0.1:1",unrelated.PrivateKey.Key,unrelated.PublicKey.Key)
-    {
-        public OASISResult<List<string>> Keys=null!;public int KeyLookups;public Guid Avatar;
-        protected override OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId) {KeyLookups++;Avatar=avatarId;return Keys;}
     }
 
     /// <summary>Answers rent exemption and, once the transaction is sent, reports the created mint and holder account.</summary>

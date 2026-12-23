@@ -2,7 +2,6 @@ using System.Reflection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Repositories;
-using NextGenSoftware.OASIS.Common;
 using Solnet.Programs;
 using Solnet.Rpc;
 using Solnet.Wallet;
@@ -18,20 +17,20 @@ public sealed class SolanaSplMintTests
     {
         var signer=new Account();var fixture=Fixture(signer);
         var keys=new List<string>{new Account().PrivateKey.Key,new Account().PrivateKey.Key};keys.Insert(position,signer.PrivateKey.Key);keys.Add(signer.PrivateKey.Key);
-        fixture.Provider.Keys=new OASISResult<List<string>>{Result=keys};var original=keys.ToArray();
-        var result=await fixture.Provider.MintTokenAsync(Request(fixture.Proxy));
+        var original=keys.ToArray();var request=Request(fixture.Proxy,signer);request.SigningPrivateKeys=keys;
+        var result=await fixture.Provider.MintTokenAsync(request);
         Assert.IsFalse(result.IsError,result.Exception?.ToString());Assert.AreEqual(1,fixture.Proxy.Sends);
         Assert.IsTrue(signer.Verify(fixture.Proxy.Signed!.AsSpan(65).ToArray(),fixture.Proxy.Signed.AsSpan(1,64).ToArray()));
-        CollectionAssert.AreEqual(original,keys,"key selection must not mutate returned wallet keys");
+        CollectionAssert.AreEqual(original,keys,"key selection must not mutate the request's keys");
     }
 
     [DataTestMethod]
     [DataRow(false,false)] [DataRow(true,false)] [DataRow(false,true)] [DataRow(true,true)]
-    public async Task CheckedMintUsesResolvedAvatarAuthorityAndVerifiesNativeEffects(bool synchronous,bool createRecipient)
+    public async Task CheckedMintUsesTheRequestsAuthorityKeyAndVerifiesNativeEffects(bool synchronous,bool createRecipient)
     {
         var signer=new Account();var fixture=Fixture(signer);fixture.Proxy.CreateRecipient=createRecipient;fixture.Proxy.DestinationBalance=createRecipient ? 0UL:10_000_000UL;
-        var request=Request(fixture.Proxy);var result=synchronous ? fixture.Provider.MintToken(request):await fixture.Provider.MintTokenAsync(request);
-        Assert.IsFalse(result.IsError,result.Exception?.ToString());Assert.AreEqual(1,fixture.Provider.KeyLookups);Assert.AreEqual(request.MintedByAvatarId,fixture.Provider.Avatar);
+        var request=Request(fixture.Proxy,signer);var result=synchronous ? fixture.Provider.MintToken(request):await fixture.Provider.MintTokenAsync(request);
+        Assert.IsFalse(result.IsError,result.Exception?.ToString());
         Assert.AreEqual(1,fixture.Proxy.Sends);Assert.AreEqual(1,fixture.Proxy.StatusReads);
         var transaction=Solnet.Rpc.Models.Transaction.Deserialize(fixture.Proxy.Signed!);
         Assert.AreEqual(createRecipient ? 3:2,transaction.Instructions.Count);
@@ -46,9 +45,9 @@ public sealed class SolanaSplMintTests
     [DataRow("mint-program")] [DataRow("destination-owner")] [DataRow("supply-overflow")] [DataRow("precision")]
     public async Task InvalidMintCannotBroadcast(string mode)
     {
-        var fixture=Fixture(new Account());fixture.Proxy.Mode=mode;
+        var signer=new Account();var fixture=Fixture(signer);fixture.Proxy.Mode=mode;
         if(mode=="supply-overflow") fixture.Proxy.MintSupply=ulong.MaxValue;
-        var request=Request(fixture.Proxy);if(mode=="precision") request.Amount=0.0000001m;
+        var request=Request(fixture.Proxy,signer);if(mode=="precision") request.Amount=0.0000001m;
         var result=await fixture.Provider.MintTokenAsync(request);
         Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual(0,fixture.Proxy.Sends);
         Assert.IsInstanceOfType(result.Exception,mode=="wrong-authority" || mode=="revoked-authority" ? typeof(UnauthorizedAccessException)
@@ -59,38 +58,41 @@ public sealed class SolanaSplMintTests
     [DataRow("lost-response")] [DataRow("no-mint-effect")] [DataRow("no-recipient-effect")]
     public async Task SubmittedMintUncertaintyRetainsSignatureWithoutReplay(string mode)
     {
-        var fixture=Fixture(new Account());fixture.Proxy.Mode=mode;fixture.Proxy.LostReply=mode=="lost-response";
-        var result=await fixture.Provider.MintTokenAsync(Request(fixture.Proxy));
+        var signer=new Account();var fixture=Fixture(signer);fixture.Proxy.Mode=mode;fixture.Proxy.LostReply=mode=="lost-response";
+        var result=await fixture.Provider.MintTokenAsync(Request(fixture.Proxy,signer));
         Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual(1,fixture.Proxy.Sends);
         var cause=(SolanaTransactionReconciliationException)result.Exception;Assert.AreEqual(Signature(fixture.Proxy),cause.OriginalTransactionId);
         Assert.IsInstanceOfType(cause.InnerException,mode=="lost-response" ? typeof(IOException):typeof(InvalidDataException));
     }
 
     [DataTestMethod]
-    [DataRow("denied")] [DataRow("missing")] [DataRow("malformed")]
-    public async Task KeyLookupErrorsStopBeforeRpc(string mode)
+    [DataRow("absent")] [DataRow("empty")] [DataRow("blank")]
+    public async Task MintWithoutTheMintersKeysIsRefusedBeforeRpc(string mode)
     {
-        var signer=new Account();var fixture=Fixture(signer);var denied=new UnauthorizedAccessException("owned authorization refusal");
-        fixture.Provider.Keys=mode=="denied" ? new OASISResult<List<string>>{IsError=true,Exception=denied,ErrorCode="OWNED_KEYS_DENIED",Message="owned denied"}
-            :new OASISResult<List<string>>{Result=mode=="missing" ? new List<string>():new List<string>{signer.PrivateKey.Key,"not-base58!"}};
-        var result=await fixture.Provider.MintTokenAsync(Request(fixture.Proxy));
-        Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual(0,fixture.Proxy.Calls);
-        if(mode=="denied") {Assert.AreSame(denied,result.Exception);Assert.AreEqual("OWNED_KEYS_DENIED",result.ErrorCode);}
-        else Assert.IsInstanceOfType(result.Exception,mode=="malformed" ? typeof(InvalidDataException):typeof(InvalidOperationException));
+        var signer=new Account();var fixture=Fixture(signer);var request=Request(fixture.Proxy,signer);
+        request.SigningPrivateKeys=mode=="absent" ? null:mode=="empty" ? new List<string>():new List<string>{" "};
+        var result=await fixture.Provider.MintTokenAsync(request);
+        Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual("OWNER_KEY_REQUIRED",result.ErrorCode,result.Message);Assert.AreEqual(0,fixture.Proxy.Calls);
     }
 
-    private static MintWeb3TokenRequest Request(SolanaSplSendTests.SplRpc rpc)=>new(){MintedByAvatarId=Guid.NewGuid(),TokenAddress=rpc.Mint.Key,ToWalletAddress=rpc.Recipient.Key,Amount=1.25m,MemoText="owned mint memo"};
+    [TestMethod]
+    public async Task MalformedMintKeyIsRefusedBeforeRpcAndNeverRepeated()
+    {
+        var signer=new Account();var fixture=Fixture(signer);var request=Request(fixture.Proxy,signer);
+        request.SigningPrivateKeys=new List<string>{signer.PrivateKey.Key,"not-base58!"};
+        var result=await fixture.Provider.MintTokenAsync(request);
+        Assert.IsTrue(result.IsError);Assert.IsNull(result.Result);Assert.AreEqual(0,fixture.Proxy.Calls);
+        Assert.IsInstanceOfType(result.Exception,typeof(InvalidDataException));
+        Assert.IsFalse((result.Message+result.Exception).Contains("not-base58!") || (result.Message+result.Exception).Contains(signer.PrivateKey.Key));
+    }
+
+    private static MintWeb3TokenRequest Request(SolanaSplSendTests.SplRpc rpc,Account minter)=>new(){MintedByAvatarId=Guid.NewGuid(),SigningPrivateKeys=new List<string>{minter.PrivateKey.Key},TokenAddress=rpc.Mint.Key,ToWalletAddress=rpc.Recipient.Key,Amount=1.25m,MemoText="owned mint memo"};
     private static string Signature(SolanaSplSendTests.SplRpc rpc)=>Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(rpc.Signed!.AsSpan(1,64).ToArray());
-    private static (MintProvider Provider,SolanaSplSendTests.SplRpc Proxy) Fixture(Account signer)
+    private static (SolanaOASIS Provider,SolanaSplSendTests.SplRpc Proxy) Fixture(Account signer)
     {
         var rpc=DispatchProxy.Create<IRpcClient,SolanaSplSendTests.SplRpc>();var proxy=(SolanaSplSendTests.SplRpc)(object)rpc;
         proxy.Owner=signer.PublicKey;proxy.Mint=new Account().PublicKey;proxy.Recipient=new Account().PublicKey;proxy.ApplyMint=true;proxy.MintSupply=100_000_000;
-        var provider=new MintProvider(new Account()){Keys=new OASISResult<List<string>>{Result=new List<string>{signer.PrivateKey.Key}}};
+        var unrelated=new Account();var provider=new SolanaOASIS("http://127.0.0.1:1",unrelated.PrivateKey.Key,unrelated.PublicKey.Key);
         typeof(SolanaOASIS).GetField("_rpcClient",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(provider,rpc);return(provider,proxy);
-    }
-    private sealed class MintProvider(Account unrelated) : SolanaOASIS("http://127.0.0.1:1",unrelated.PrivateKey.Key,unrelated.PublicKey.Key)
-    {
-        public OASISResult<List<string>> Keys=null!;public int KeyLookups;public Guid Avatar;
-        protected override OASISResult<List<string>> ResolveTokenSigningKeys(Guid avatarId) {KeyLookups++;Avatar=avatarId;return Keys;}
     }
 }

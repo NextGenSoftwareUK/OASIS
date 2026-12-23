@@ -35,16 +35,11 @@ public partial class SolanaOASIS : IOASISTokenIssuerProvider
                 throw new ArgumentOutOfRangeException(nameof(request.Decimals), "SPL token decimals must be between 0 and 9.");
             var authorityAddress = new PublicKey(request.AuthorityWalletAddress);
 
-            var keys = ResolveTokenSigningKeys(request.CreatedByAvatarId);
-            if (keys.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, keys.Message, keys.Exception);
-                result.ErrorCode = keys.ErrorCode;
-                return result;
-            }
+            var keys = RequestSigningKeys(request.SigningPrivateKeys);
+            if (keys.Count == 0)
+                return SigningKeyRequired<ICreateTokenResponse>("create a token");
             // Only a key that validates against the named authority address may sign; other avatar keys are not tried as substitutes.
-            var authority = (keys.Result ?? new()).Where(key => !string.IsNullOrWhiteSpace(key)).Distinct(StringComparer.Ordinal)
-                .Select(key =>
+            var authority = keys.Select(key =>
                 {
                     try { return ExplicitTokenSigner(key, authorityAddress.Key); }
                     catch (Exception cause) when (cause is ArgumentException or FormatException) { return null; }

@@ -24,13 +24,14 @@ internal sealed class UnlockCallerRig : IDisposable
     internal readonly Mock<IOASISBlockchainStorageProvider> Chain = new();
     internal readonly List<IUnlockWeb3TokenRequest> Submitted = new();
     internal readonly List<IMintWeb3TokenRequest> Minted = new();
+    internal readonly List<ICreateWeb3TokenRequest> Created = new();
     /// <summary>The signing keys each provider call saw, copied while the call ran.</summary>
     internal readonly List<string[]?> KeysSeen = new();
     internal WalletManager Manager { get; }
     internal ProviderType ChainType { get; }
 
     internal UnlockCallerRig(ProviderType chainType = ProviderType.HashgraphOASIS, Func<IUnlockWeb3TokenRequest, OASISResult<ITransactionResponse>>? submit = null,
-        Func<IMintWeb3TokenRequest, OASISResult<ITransactionResponse>>? mint = null)
+        Func<IMintWeb3TokenRequest, OASISResult<ITransactionResponse>>? mint = null, Func<ICreateWeb3TokenRequest, OASISResult<ICreateTokenResponse>>? create = null)
     {
         ChainType = chainType;
         var storage = new Mock<IOASISStorageProvider>();
@@ -53,6 +54,10 @@ internal sealed class UnlockCallerRig : IDisposable
         mint ??= _ => new OASISResult<ITransactionResponse>(new TransactionResponse { TransactionResult = "mint-hash" });
         Chain.Setup(p => p.MintToken(It.IsAny<IMintWeb3TokenRequest>())).Returns((IMintWeb3TokenRequest r) => { Minted.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return mint(r); });
         Chain.Setup(p => p.MintTokenAsync(It.IsAny<IMintWeb3TokenRequest>())).Returns((IMintWeb3TokenRequest r) => { Minted.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return Task.FromResult(mint(r)); });
+        create ??= _ => new OASISResult<ICreateTokenResponse>(new CreateTokenResponse { TokenAddress = "created-token", TransactionResult = "create-hash" });
+        var issuer = Chain.As<IOASISTokenIssuerProvider>();
+        issuer.Setup(p => p.CreateToken(It.IsAny<ICreateWeb3TokenRequest>())).Returns((ICreateWeb3TokenRequest r) => { Created.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return create(r); });
+        issuer.Setup(p => p.CreateTokenAsync(It.IsAny<ICreateWeb3TokenRequest>())).Returns((ICreateWeb3TokenRequest r) => { Created.Add(r); KeysSeen.Add(r.SigningPrivateKeys?.ToArray()); return Task.FromResult(create(r)); });
 
         var dna = new OASISDNA();
         dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
