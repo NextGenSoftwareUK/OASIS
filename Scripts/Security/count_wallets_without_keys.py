@@ -15,6 +15,15 @@ A wallet without a key is put in one of three groups:
   phrase   A recovery phrase is stored but no key. Mostly wallets OASIS made before 28 November 2026; that phrase was
            random and cannot recover the key. A wallet imported from the owner's own phrase looks the same.
   unknown  Neither. Either the owner linked an address OASIS never had the key for, or OASIS made it and lost the key.
+
+Wallets that have a public key but no private key are also counted by where they came from:
+  createdByOasis  A sign-up wallet, a stored recovery phrase, or a name or description. Creating a wallet writes a name or
+                  description; linking one never does.
+  linkedByUser    None of those, so it looks like a public key the owner linked, which never had a private key here.
+The record does not say how a wallet was made, so the split has limits. A linked wallet that was renamed later counts as
+created. A wallet created without a name, or a key pair that OASIS made and linked in one step, counts as linked once its key
+and phrase are gone. Linking a public key never makes it the default, so linkedByUserDefault are the ones most likely to have
+had a key.
 """
 import argparse
 import json
@@ -27,6 +36,7 @@ CONNECTION_VARIABLE = "OASIS_WALLET_COUNT_MONGO"
 SIGN_UP_DESCRIPTION = "Default wallet for chain "  # AvatarManager.PrepareToRegisterAvatar
 MAX_TIME_MS = 60_000
 GROUPS = ("signUp", "phrase", "unknown")
+SOURCES = ("createdByOasis", "linkedByUser", "linkedByUserDefault")
 
 PROVIDER_TYPES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "OASIS Architecture",
                               "NextGenSoftware.OASIS.API.Core", "Enums", "ProviderType.cs")
@@ -49,6 +59,11 @@ def _filled(field):
     return {"$gt": [{"$ifNull": [field, ""]}, ""]}
 
 
+def _written(field):
+    """True for text that was written at all, empty or not. Missing and null are false."""
+    return {"$gt": [{"$ifNull": [field, None]}, None]}
+
+
 def wallet_stages():
     """One row per wallet, holding only the chain and yes/no answers."""
     wallet = "$wallet"
@@ -62,6 +77,8 @@ def wallet_stages():
             "chain": 1,
             "key": _filled(wallet + ".PrivateKey"),
             "phrase": _filled(wallet + ".SecretRecoveryPhrase"),
+            "publicKey": _filled(wallet + ".PublicKey"),
+            "named": {"$or": [_written(wallet + ".Name"), _written(wallet + ".Description")]},
             "signUp": {"$regexMatch": {"input": {"$ifNull": [wallet + ".Description", ""]}, "regex": "^" + SIGN_UP_DESCRIPTION}},
             "isDefault": {"$eq": [wallet + ".IsDefaultWallet", True]},
             "balance": {"$gt": [{"$ifNull": [wallet + ".Balance", 0]}, 0]},
@@ -71,7 +88,7 @@ def wallet_stages():
 
 def wallet_pipeline():
     """How many wallets share each combination of chain and answers."""
-    answers = ("chain", "key", "phrase", "signUp", "isDefault", "balance")
+    answers = ("chain", "key", "phrase", "publicKey", "named", "signUp", "isDefault", "balance")
     return wallet_stages() + [{"$group": {"_id": {name: "$" + name for name in answers}, "count": {"$sum": 1}}}]
 
 
@@ -90,9 +107,14 @@ def group_of(answers):
     return "signUp" if answers["signUp"] else "phrase" if answers["phrase"] else "unknown"
 
 
+def created_by_oasis(answers):
+    return answers["signUp"] or answers["phrase"] or answers["named"]
+
+
 def _empty():
     return {"wallets": 0, "keyStored": 0, "keyMissing": 0,
-            **{group: {"wallets": 0, "default": 0, "withRecordedBalance": 0} for group in GROUPS}}
+            **{group: {"wallets": 0, "default": 0, "withRecordedBalance": 0} for group in GROUPS},
+            "publicKeyOnly": {"wallets": 0, **{source: 0 for source in SOURCES}}}
 
 
 def summarise(rows, names):
@@ -112,6 +134,15 @@ def summarise(rows, names):
             group["wallets"] += count
             group["default"] += count if answers["isDefault"] else 0
             group["withRecordedBalance"] += count if answers["balance"] else 0
+            if not answers["publicKey"]:
+                continue
+            public = target["publicKeyOnly"]
+            public["wallets"] += count
+            if created_by_oasis(answers):
+                public["createdByOasis"] += count
+            else:
+                public["linkedByUser"] += count
+                public["linkedByUserDefault"] += count if answers["isDefault"] else 0
     return total, dict(sorted(chains.items(), key=lambda item: (-item[1]["keyMissing"], item[0])))
 
 
@@ -135,12 +166,15 @@ def count(database):
 
 def render(report):
     avatars, wallets = report["avatars"], report["wallets"]
+    public = wallets["publicKeyOnly"]
     lines = [
         f"Avatars: {avatars['total']}, of which {avatars['withWallets']} have wallets",
         f"Avatars with a wallet that has no key: {avatars['withAWalletWithoutKey']}"
         f" ({avatars['withASignUpOrPhraseWalletWithoutKey']} with a sign-up or phrase wallet,"
         f" {avatars['whoseDefaultWalletHasNoKey']} with one as a default)",
         f"Wallets with a stored key: {wallets['keyStored']}/{wallets['wallets']}",
+        f"Wallets with a public key but no private key: {public['wallets']} ({public['createdByOasis']} created by OASIS,"
+        f" {public['linkedByUser']} linked by the user, {public['linkedByUserDefault']} of those a default)",
         "",
         f"{'Chain':<24}{'Wallets':>9}{'Key':>7}{'No key':>8}{'signUp':>8}{'phrase':>8}{'unknown':>9}{'Default':>9}{'Balance':>9}",
     ]

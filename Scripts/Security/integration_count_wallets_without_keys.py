@@ -48,6 +48,8 @@ AVATARS = [
     avatar((SOLANA, [sign_up("SolanaOASIS", PrivateKey=MARKER), wallet()])),
     # An older wallet with a phrase and no key, and one whose key is an empty string rather than null.
     avatar((ETHEREUM, [wallet(SecretRecoveryPhrase=MARKER), wallet(PrivateKey="", IsDefaultWallet=True)])),
+    # A wallet OASIS made on request that lost its key, once with an empty description, and an address linked without its public key.
+    avatar((SOLANA, [wallet(Name="Savings"), wallet(Description="")]), (ETHEREUM, [wallet(PublicKey=None)])),
     # A chain with an empty list, no wallets at all, and a record from before wallets existed.
     avatar((SOLANA, [])),
     avatar(),
@@ -70,14 +72,15 @@ class CountOnMongo(unittest.TestCase):
     def test_counts(self):
         report = script.count(self.database)
         self.assertEqual(report["avatars"], {
-            "total": 6, "withWallets": 4, "withAWalletWithoutKey": 3,
+            "total": 7, "withWallets": 5, "withAWalletWithoutKey": 4,
             "withASignUpOrPhraseWalletWithoutKey": 2, "whoseDefaultWalletHasNoKey": 2})
         wallets = report["wallets"]
-        self.assertEqual((wallets["wallets"], wallets["keyStored"], wallets["keyMissing"]), (6, 1, 5))
+        self.assertEqual((wallets["wallets"], wallets["keyStored"], wallets["keyMissing"]), (9, 1, 8))
         self.assertEqual(wallets["signUp"], {"wallets": 2, "default": 2, "withRecordedBalance": 1})
         self.assertEqual(wallets["phrase"], {"wallets": 1, "default": 0, "withRecordedBalance": 0})
-        self.assertEqual(wallets["unknown"], {"wallets": 2, "default": 1, "withRecordedBalance": 0})
-        self.assertEqual(sum(chain["wallets"] for chain in report["chains"].values()), 6)
+        self.assertEqual(wallets["unknown"], {"wallets": 5, "default": 1, "withRecordedBalance": 0})
+        self.assertEqual(wallets["publicKeyOnly"], {"wallets": 7, "createdByOasis": 5, "linkedByUser": 2, "linkedByUserDefault": 1})
+        self.assertEqual(sum(chain["wallets"] for chain in report["chains"].values()), 9)
 
     def test_nothing_private_is_returned(self):
         self.assertNotIn(MARKER, json.dumps(script.count(self.database)))
@@ -100,7 +103,8 @@ class CountOnMongo(unittest.TestCase):
         self.assertEqual(json.loads(out), json.loads(json.dumps(script.count(self.database))))
         code, out, err = run(["--database", self.database.name], environ)
         self.assertEqual((code, err), (0, ""))
-        self.assertIn("Wallets with a stored key: 1/6", out)
+        self.assertIn("Wallets with a stored key: 1/9", out)
+        self.assertIn("a public key but no private key: 7 (5 created by OASIS, 2 linked by the user, 1 of those a default)", out)
         self.assertNotIn(MARKER, out)
 
 
