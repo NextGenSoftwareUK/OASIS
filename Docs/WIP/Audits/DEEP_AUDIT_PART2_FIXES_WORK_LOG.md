@@ -35,3 +35,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - PORTAL-8: OPORTAL-JS unused files removed, push runs Chromium only (draft PR to dev).
 - STARNET-4: STARNET#2 (tests and tsc pass locally). SAND-1: OASIS#752 runs the 19 engine tests in CI (115 cases pass); page-script tests and .vercelignore in Web4Site remain.
 - SAND-5: Web4Site#3 (not run in a browser). SAND-3 and SAND-4 wait: the Web6Site clone has uncommitted edits to that page.
+- OW-8 partly on Our-World#23: Native mode removed. Clients still call /star/ignite, because hotspot loading waits on the boot flag; that change needs a Unity run.
