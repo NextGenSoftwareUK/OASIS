@@ -22,6 +22,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - The two screens wait for a deployed OCHAIN API: signed-in Playwright runs, Firefox and WebKit, and the review gallery. The WEB4 sandbox has no Playwright spec for its tab yet, because that setup is on `work/sandy-sandbox-visual-gates`.
 - SQLite save timings differ between the PC and CI, so they are not final. MongoDB timings come from CI.
 - Overlap with open pull requests, one or a few lines each: `MongoDBOASIS.Activation.cs` (PRs 727 and 730), `HolonRepository.Part2.cs`, `HolonRepository.Import.cs` and `MongoNativeRecordWriter.cs` (PR 727).
+- The secret scans on the private repos' pull requests cannot start until the GitHub billing item in ACTIONS-FOR-DAVID (`GITHUB-ACTIONS-BILLING-WEB6-2026-12-06`) is resolved.
 - PocketBase and ScyllaDB delete with a native flag and do not store a new stamp with it, so a deletion they made is reported as a mismatch.
 - SQLite's own soft-delete branch does not stamp. Nothing calls it: the provider always deletes for good there, and Core's soft delete is an ordinary save.
 - The live Railway DNA has no `OASIS.OChain` section. The defaults (off) apply until it is added.
