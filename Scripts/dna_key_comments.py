@@ -90,6 +90,6 @@ def descriptions(dna_dir, key_paths, root='OASISDNA'):
                 break
             desc = prop[1]
             elem, is_dict = _element_type(prop[0])
-            cls, free = (elem if elem in classes else None), is_dict and elem in classes
+            cls, free = (elem if elem in classes else None), is_dict
         out[path] = desc
     return out

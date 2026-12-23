@@ -10,12 +10,19 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// </summary>
     public class StripeSettings
     {
+        /// <summary>Secret key (or secret access key) the Stripe provider authenticates with. Secret: set per environment; never commit a real value.</summary>
         public string SecretKey { get; set; } = "";
+        /// <summary>Stripe publishable key used by the browser.</summary>
         public string PublishableKey { get; set; } = "";
+        /// <summary>Signing secret of the Stripe webhook. Secret: set per environment; never commit a real value.</summary>
         public string WebhookSecret { get; set; } = "";
+        /// <summary>Stripe price id of the Bronze plan.</summary>
         public string PriceBronze { get; set; } = "";
+        /// <summary>Stripe price id of the Silver plan.</summary>
         public string PriceSilver { get; set; } = "";
+        /// <summary>Stripe price id of the Gold plan.</summary>
         public string PriceGold { get; set; } = "";
+        /// <summary>Stripe price id of the Enterprise plan.</summary>
         public string PriceEnterprise { get; set; } = "";
     }
 }

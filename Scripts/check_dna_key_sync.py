@@ -184,8 +184,24 @@ def main(argv):
         current = True
         print(f'wrote key index to {DOC}')
     sources.append(('doc key index', None, None if current else f'{DOC} key index is stale: run --write-doc'))
+    # Every setting needs a description: a comment above its property in the typed DNA classes.
+    paths, leaves = [], []
+    def collect(node, path):
+        for k, v in node.items():
+            q = f'{path}.{k}' if path else k
+            paths.append(q)
+            if isinstance(v, dict):
+                collect(v, q)
+            else:
+                leaves.append(q)
+    collect(load(reference_text), '')
+    described = dna_key_comments.descriptions(os.path.join(ROOT, DNA), paths)
+    undocumented = [p for p in leaves if not described.get(p)]
+    sources.append(('key descriptions', None, None if not undocumented else
+                    f'{len(leaves) - len(undocumented)}/{len(leaves)} settings have a description; add a comment above the property of: ' +
+                    ', '.join(undocumented[:10]) + (' ...' if len(undocumented) > 10 else '')))
     for name, text, error in sources:
-        if name == 'doc key index' and error is None:
+        if name in ('doc key index', 'key descriptions') and error is None:
             in_sync += 1
             print(f'OK    {name}')
             continue

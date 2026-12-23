@@ -24,6 +24,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         //public string OASISVersion { get; set; }
         /// <summary>True in the production deployment's DNA (Railway production sets it). Informational: no code branches on it yet.</summary>
         public bool IsProduction { get; set; } = false;
+        /// <summary>Terms and conditions text or URL shown to avatars at registration.</summary>
         public string Terms { get; set; }
         public LoggingSettings Logging { get; set; }
         public ErrorHandlingSettings ErrorHandling { get; set; }
@@ -65,13 +66,17 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>The id of the OASIS system account. Boot finds that account by its email and sets this every boot, discarding any
         /// value configured here, so leave it empty: a copied id that matches no record is never used.</summary>
         public string OASISSystemAccountId { get; set; }
+        /// <summary>Public base URL of the OASIS API, used to build links such as NFT image and metadata URLs.</summary>
         public string OASISAPIURL { get; set; }
+        /// <summary>Identifier of the OASIS network (ONET) this node belongs to.</summary>
         public string NetworkId { get; set; } = "onet-network";
         /// <summary>Directory where OASIS persists runtime state (quota counters, discovered ONET peers, etc.). Relative paths are resolved against the working directory.</summary>
         public string DataDirectory { get; set; } = "oasis-data";
+        /// <summary>Id of the holon the settings lookup uses; Guid.Empty when unused.</summary>
         public Guid SettingsLookupHolonId { get; set; } = Guid.Empty;
         // Stats caching controls
         public bool StatsCacheEnabled { get; set; } = false;
+        /// <summary>How long, in seconds, cached platform statistics are served before they are recomputed.</summary>
         public int StatsCacheTtlSeconds { get; set; } = 45;
     }
 
@@ -210,6 +215,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int ProviderOfflineDefaultSeconds { get; set; } = 60;
         /// <summary>Shortest and longest time a visitor may take a provider offline for, in seconds, so a demo can never leave one down.</summary>
         public int ProviderOfflineMinimumSeconds { get; set; } = 5;
+        /// <summary>Longest time, in seconds, a sandbox provider may stay offline before it is treated as unavailable.</summary>
         public int ProviderOfflineMaximumSeconds { get; set; } = 120;
 
         /// <summary>The Neo4j label of the demo shop's loyalty members. It must also be listed in Neo4jOASIS.NativeImportLabels for the demo to be readable.</summary>
@@ -248,7 +254,9 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Default AIProviderType (e.g. "Auto", "OpenAI", "Anthropic", "OpenServ") used by /v1/complete when CompletionRequest.Provider is "auto" or not set.</summary>
         public string DefaultProvider { get; set; } = "Auto";
 
+        /// <summary>Base URL of the Ollama server used for local models.</summary>
         public string OllamaBaseUrl { get; set; } = "";
+        /// <summary>Ollama model used for free-tier requests.</summary>
         public string OllamaFreeModel { get; set; } = "";
 
         /// <summary>Default model id used when CompletionRequest.Model is "auto" or not set and the resolved provider is OpenServ.</summary>
@@ -336,18 +344,31 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// </summary>
     public class Web6ApiKeysSettings
     {
+        /// <summary>API key for OpenAI, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string OpenAI { get; set; } = "";
+        /// <summary>API key for Anthropic, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string Anthropic { get; set; } = "";
+        /// <summary>API key for Gemini, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string Gemini { get; set; } = "";
+        /// <summary>API key for Gemini (free tier), used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string GeminiFree { get; set; } = "";
+        /// <summary>API key for OpenRouter, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string OpenRouter { get; set; } = "";
+        /// <summary>API key for Groq, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string Groq { get; set; } = "";
+        /// <summary>API key for Mistral, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string Mistral { get; set; } = "";
+        /// <summary>API key for Cohere, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string Cohere { get; set; } = "";
+        /// <summary>API key for xAI, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string XAI { get; set; } = "";
+        /// <summary>API key for DeepSeek, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string DeepSeek { get; set; } = "";
+        /// <summary>API key for Hugging Face, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string HuggingFace { get; set; } = "";
+        /// <summary>API key for Azure OpenAI, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string AzureOpenAI { get; set; } = "";
+        /// <summary>API key for Stability AI, used by WEB6 AI features. Secret: set per environment; never commit a real value.</summary>
         public string StabilityAI { get; set; } = "";
         /// <summary>OpenServ SERV gateway key — reaches OpenAI, Anthropic, Google, xAI, Qwen, DeepSeek behind one key.</summary>
         public string OpenServ { get; set; } = "";
@@ -438,6 +459,7 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class SecuritySettings
     {
+        /// <summary>When true the email verification token is left out of API responses.</summary>
         public bool HideVerificationToken { get; set; }
         /// <summary>
         /// When true, a username or email counts as free only when the current provider and every provider named in
@@ -446,8 +468,11 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// counts as free. Turn it on only once each of those providers reports a missing avatar as not found.
         /// </summary>
         public bool StrictAvatarAvailabilityCheck { get; set; } = false;
+        /// <summary>When true refresh tokens are left out of avatar responses.</summary>
         public bool HideRefreshTokens { get; set; }
+        /// <summary>Secret used to sign OASIS JWT access tokens. Secret: set per environment; never commit a real value.</summary>
         public string SecretKey { get; set; }
+        /// <summary>Refresh tokens older than this many days are removed.</summary>
         public int RemoveOldRefreshTokensAfterXDays { set; get; }
         /// <summary>JWT (access token) expiration in minutes. Industry standard 5–60; default 15. Used when issuing tokens on authenticate/refresh.</summary>
         public int JwtTokenExpirationMinutes { get; set; } = 15;
@@ -589,10 +614,15 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class ErrorHandlingSettings
     {
+        /// <summary>When true error results include the stack trace.</summary>
         public bool ShowStackTrace { get; set; }
+        /// <summary>When true an error throws an exception as well as returning an error result.</summary>
         public bool ThrowExceptionsOnErrors { get; set; }
+        /// <summary>When true a warning throws an exception as well as returning a warning result.</summary>
         public bool ThrowExceptionsOnWarnings { get; set; }
+        /// <summary>When true every error is written to the log.</summary>
         public bool LogAllErrors { get; set; }
+        /// <summary>When true every warning is written to the log.</summary>
         public bool LogAllWarnings { get; set; }
 
         /// <summary>
@@ -638,6 +668,7 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class LoggingSettings
     {
+        /// <summary>Logging framework the OASIS uses (for example Default or NLog).</summary>
         public string LoggingFramework { get; set; } = "Default";
 
         /// <summary>
@@ -748,8 +779,11 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class EncryptionSettings
     {
+        /// <summary>When true avatar passwords are hashed with BCrypt.</summary>
         public bool BCryptEncryptionEnabled { get; set; }
+        /// <summary>When true avatar passwords are also encrypted with Rijndael-256.</summary>
         public bool Rijndael256EncryptionEnabled { get; set; }
+        /// <summary>Key used for Rijndael-256 password encryption. Secret: set per environment; never commit a real value.</summary>
         public string Rijndael256Key { get; set; }
         /// <summary>Enables AES-256-GCM post-quantum symmetric encryption as the outermost password layer.</summary>
         public bool QuantumEncryptionEnabled { get; set; }

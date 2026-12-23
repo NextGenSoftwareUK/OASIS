@@ -18,7 +18,9 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<string> AvatarTypesThatCannotDisable { get; set; } = new List<string>();
         /// <summary>App ids (X-OASIS-App-Id) whose sign-ins require MFA for every avatar that has enrolled. Empty = all apps.</summary>
         public List<string> Apps { get; set; } = new List<string>();
+        /// <summary>Number of digits in a time-based one-time code.</summary>
         public int CodeDigits { get; set; } = 6;
+        /// <summary>Length in seconds of one time step for time-based one-time codes.</summary>
         public int TimeStepSeconds { get; set; } = 30;
         /// <summary>Accepted clock drift in time-steps either side of now.</summary>
         public int AllowedDriftSteps { get; set; } = 1;
@@ -30,7 +32,9 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int MaxFailedCodes { get; set; } = 5;
         /// <summary>First cool-down in seconds; doubles for each further failure up to MaxCooldownSeconds.</summary>
         public int CooldownSeconds { get; set; } = 60;
+        /// <summary>Longest wait, in seconds, imposed after repeated failed MFA attempts.</summary>
         public int MaxCooldownSeconds { get; set; } = 3600;
+        /// <summary>How many recovery codes are issued when MFA is set up.</summary>
         public int RecoveryCodeCount { get; set; } = 10;
         /// <summary>Days audit events (enrol, confirm, disable, recovery use, failures, resets) are kept. 0 = forever.</summary>
         public int EventRetentionDays { get; set; } = 730;
