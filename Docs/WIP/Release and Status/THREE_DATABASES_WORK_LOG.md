@@ -277,3 +277,7 @@ Open: database time (the code takes a TimeProvider; holons expose no server cloc
 - Old gardens, places and OLAND records are not moved: the new code starts with empty holon stores. No move script and no start-up or release check.
 - The old collections and databases are left exactly as they are; nothing is deleted.
 - Open: `HolonOLandOrderStore.Reverse` once PR 713 lands.
+
+## 2026-12-23 - Single-database check on the split (Claude)
+
+- `Scripts/check_single_mongo_database.py` passes with one entry listed as PENDING: the billing database settings in `SubscriptionMongoConfiguration.cs`, which the split leaves unchanged. The billing pull request removes the settings and the entry; the check fails if a listed file no longer needs listing.

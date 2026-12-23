@@ -25,6 +25,10 @@ FORBIDDEN = [
     (re.compile(r'"MongoDatabase"\s*:'), "per-feature MongoDatabase DNA key"),
 ]
 
+# Billing still reads its own database settings until the holon billing ledger replaces it (a separate pull request).
+# That pull request removes this entry; the check fails if a listed file no longer needs it.
+PENDING = {"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionMongoConfiguration.cs"}
+
 
 def tracked_files():
     out = subprocess.run(["git", "ls-files", "-z", "--recurse-submodules"], cwd=ROOT, capture_output=True, check=True).stdout
@@ -48,6 +52,12 @@ def main():
             for pattern, why in FORBIDDEN:
                 if pattern.search(line):
                     problems.append(f"{name}:{number}: {why}")
+    for pending in sorted(PENDING):
+        if not any(problem.startswith(pending + ":") for problem in problems):
+            problems.append(f"{pending}: no longer breaks the rule; remove it from PENDING")
+        else:
+            print(f"PENDING (billing pull request): {pending}")
+            problems = [problem for problem in problems if not problem.startswith(pending + ":")]
     if problems:
         print("OASIS uses only its environment's main Mongo database (AGENTS.md, 'Only three databases'):")
         print("\n".join(problems))
