@@ -28,10 +28,11 @@ internal sealed class ConditionalHolonStore
         _barrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name)
+    public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name, bool conditionalWrites = true)
     {
         var provider = new Mock<IOASISStorageProvider>();
-        var conditional = provider.As<IConditionalHolonStorageProvider>(); // must precede any use of provider.Object
+        // As<T> must precede any use of provider.Object.
+        var conditional = conditionalWrites ? provider.As<IConditionalHolonStorageProvider>() : null;
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(type);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -42,7 +43,10 @@ internal sealed class ConditionalHolonStore
         provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
                 It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .Returns((Guid id, bool a, bool b, int c, bool d, bool e, int f) => ReadAsync(id, type));
-        conditional.Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()))
+        provider.Setup(p => p.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(),
+                It.IsAny<bool>(), It.IsAny<bool>()))
+            .ReturnsAsync((IHolon holon, bool a, bool b, int c, bool d, bool e) => Overwrite(holon));
+        conditional?.Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ConditionalHolonWriteRequest request, CancellationToken _) => Write(request));
         return provider;
     }
@@ -63,6 +67,12 @@ internal sealed class ConditionalHolonStore
         var holon = StoredRecordJson.Deserialize<Holon>(row.Json);
         CosmicConcurrency.SetProviderRevisionId(holon, type, row.Revision);
         return new OASISResult<IHolon>(holon) { IsLoaded = true };
+    }
+
+    private OASISResult<IHolon> Overwrite(IHolon holon)
+    {
+        lock (_sync) _rows[holon.Id] = (StoredRecordJson.Serialize(holon), Guid.NewGuid());
+        return new OASISResult<IHolon>(holon) { IsSaved = true, SavedCount = 1 };
     }
 
     private OASISResult<IEnumerable<IHolon>> Write(ConditionalHolonWriteRequest request)

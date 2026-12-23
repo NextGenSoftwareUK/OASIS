@@ -17,9 +17,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
     }
 
     /// <summary>
-    /// One counter holon, incremented with a revision-checked update: the write commits only while the stored revision is
-    /// still the one read, so two instances can never issue the same number. There is no in-process fallback; when the
-    /// counter cannot be written, no number is issued.
+    /// One counter holon, incremented through <see cref="HolonManager.UpdateRecordAsync{T}"/>. On a provider with
+    /// revision-checked writes two instances can never issue the same number; on one without, numbers are unique within an
+    /// instance only. When the counter cannot be written, no number is issued.
     /// </summary>
     public sealed class DistributedHerzCounterService : IHerzCounterService
     {
@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
 
         public async Task<int> NextValueAsync()
         {
-            var issued = await _holons().UpdateSystemRecordAsync<int>(CounterHolonId, CounterWriterId, Increment);
+            var issued = await _holons().UpdateRecordAsync<int>(CounterHolonId, CounterWriterId, CounterWriterId, Increment);
             if (issued.IsError)
                 throw new InvalidOperationException($"No HerzID member number could be issued: {issued.Message}", issued.Exception);
             return issued.Result;
