@@ -84,6 +84,8 @@ jobs:
         working-directory: OASIS
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          # The native garden and places tests need the owned replica set; without this they skip.
+          OURWORLD_PLACES_NATIVE_TEST_MONGO_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
           OASIS_OWNED_RECOVERY_REPLICA_URI: mongodb://127.0.0.1:27029/?directConnection=true&serverSelectionTimeoutMS=2000
         run: |
           set -euo pipefail
