@@ -36,6 +36,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
         {
             try
             {
+                if (!Filters.RequireRecentSignInAttribute.IsRecent(context.GetHttpContext().User))
+                    return Task.FromResult(new StringListResponse { IsError = true, Message = Filters.RequireRecentSignInAttribute.Refusal });
+
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return Task.FromResult(new StringListResponse { IsError = true, Message = "Invalid avatar ID." });
                 var result = CreateKeyManager().GetProviderPrivateKeysForAvatarById(avatarId, ProviderType.HoloOASIS);

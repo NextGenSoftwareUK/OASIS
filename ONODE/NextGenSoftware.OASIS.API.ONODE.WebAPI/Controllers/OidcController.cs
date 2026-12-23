@@ -382,7 +382,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return ErrorRedirect(redirect_uri, state, "login_required", "Sign the avatar in to OASIS and send its own access token (not one issued to a client) with this request.");
 
             var lifetime = oidc?.AuthorizationCodeLifetimeSeconds > 0 ? oidc.AuthorizationCodeLifetimeSeconds : 60;
-            var code = CodeStore.Issue(avatar.Id, client.ClientId, redirect_uri, code_challenge, lifetime, OidcScopes.Join(granted), nonce);
+            var code = CodeStore.Issue(avatar.Id, client.ClientId, redirect_uri, code_challenge, lifetime, OidcScopes.Join(granted), nonce,
+                // When the person signed in to the session approving this, not the time of the approval.
+                long.TryParse(User.FindFirst("auth_time")?.Value, out long signedIn) ? DateTimeOffset.FromUnixTimeSeconds(signedIn).UtcDateTime : (DateTime?)null);
             var location = QueryHelpers.AddQueryString(redirect_uri, "code", code);
             if (!string.IsNullOrEmpty(state))
                 location = QueryHelpers.AddQueryString(location, "state", state);
@@ -444,7 +446,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
                 // A new session for the avatar: a new refresh token whose hash is stored. The stored credentials are never returned.
                 var scopeText = OidcScopes.Join(scope);
-                var session = await AvatarManager.IssueSessionAsync(grant.AvatarId, ip, client.ClientId, scopeText);
+                var session = await AvatarManager.IssueSessionAsync(grant.AvatarId, ip, client.ClientId, scopeText,
+                    grant.SignedInUtc);
                 if (session.IsError || !IsSession(session.Result))
                     return BadRequest(new { error = "invalid_grant", error_description = "A session could not be started for the avatar." });
 

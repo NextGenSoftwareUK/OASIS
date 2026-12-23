@@ -761,8 +761,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return r == null || r.IsError || r.Result == null ? Enumerable.Empty<string>() : r.Result;
         }
 
-        public IEnumerable<string> GetHolochainAgentPrivateKeysForAvatar(Guid avatarId)
+        public IEnumerable<string> GetHolochainAgentPrivateKeysForAvatar(Guid avatarId, [Service] IHttpContextAccessor http)
         {
+            if (!Filters.RequireRecentSignInAttribute.IsRecent(http.HttpContext?.User))
+                throw new GraphQLException(Filters.RequireRecentSignInAttribute.Refusal);
             var r = CreateKeyManagerQ().GetProviderPrivateKeysForAvatarById(avatarId, NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS);
             return r == null || r.IsError || r.Result == null ? Enumerable.Empty<string>() : r.Result;
         }

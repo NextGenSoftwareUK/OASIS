@@ -195,6 +195,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 if (!Guid.TryParse(request.Id, out var id))
                     return new OASISGrpcResponse { IsError = true, Message = "Invalid avatar ID format." };
 
+                if (!Filters.RequireRecentSignInAttribute.IsRecent(context.GetHttpContext().User))
+                    return new OASISGrpcResponse { IsError = true, Message = Filters.RequireRecentSignInAttribute.Refusal };
+
                 var result = await AvatarManager.DeleteAvatarAsync(id);
 
                 return new OASISGrpcResponse { IsError = result.IsError, Message = result.Message };

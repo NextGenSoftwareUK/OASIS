@@ -25,6 +25,12 @@ All responses are wrapped in `OASISResult<T>`.
 
 ---
 
+## Private keys need a recent sign-in
+
+Every endpoint that returns a private key answers `401 RECENT_SIGN_IN_REQUIRED` unless the caller signed in within the
+last 10 minutes. A token refresh does not count; sign in again. See "Actions that need a recent sign-in" in
+[Avatar-API.md](Avatar-API.md).
+
 ## Cache & Provider Key Linking
 
 - **Clear key cache**
