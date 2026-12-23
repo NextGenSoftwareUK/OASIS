@@ -225,6 +225,22 @@ namespace NextGenSoftware.OASIS.Web8.Core.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Heartbeat_MarksTheNodeSeen_WithoutSavingIt()
+        {
+            Guid owner = Guid.NewGuid();
+            Guid node = await RegisterAsync(owner, "https://1.1.1.1/beat");
+            var manager = new HolonManager(_store, _dna);
+            var before = (await manager.LoadHolonAsync(node, false)).Result.MetaData["LastSeenUtc"].ToString();
+
+            await Task.Delay(20);
+            Assert.IsFalse((await As(owner).HeartbeatAsync(node)).IsError);
+
+            Assert.AreEqual(before, (await manager.LoadHolonAsync(node, false)).Result.MetaData["LastSeenUtc"].ToString());
+            var seen = (await As(owner).GetNodeAsync(node)).Result.LastSeenUtc;
+            Assert.IsTrue(seen > DateTime.Parse(before, null, System.Globalization.DateTimeStyles.RoundtripKind));
+        }
+
+        [TestMethod]
         public async Task NodeStoredWithoutAnOwner_IsNobodys()
         {
             Guid caller = Guid.NewGuid();
