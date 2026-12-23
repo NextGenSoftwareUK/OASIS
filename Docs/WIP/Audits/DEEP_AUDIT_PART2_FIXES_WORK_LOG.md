@@ -31,3 +31,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OW-10 (30 s timeout on every request; no shared helper or retry button yet) and OW-5 (shared picture cache, one rebuild after typing) added to Our-World#23. Not compiled. The UIManager and NFTFetchController sprite leaks in OW-5 remain.
 - SITE-7 partly: old oasisweb4.com folder (OASIS#751) and the unused Founders image (OASISOmniverseSite#3) deleted. Other sites in the finding (OGEngineSite, trust, Web6Site, NFTMintFrontend) still open.
 - OMNI-11: OASIS-Omniverse-Hub#9 (clan and inventory routes, circuit breaker, hidden tracker). Not compiled. The shipped config still points at localhost.
+- OW-4 partly (portals, vitals HUD, tracker suppression) on Our-World#23; QuestHUDOverlay, SharedSeeds and UnifiedGeoDisplaySystem searches remain, so it is not counted as fixed.
