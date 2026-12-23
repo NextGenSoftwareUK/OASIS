@@ -24,7 +24,7 @@ Starts a new WEB7 symbiosis session. The connection is always voluntary — `con
 | Name | Type | Required | Description |
 |---|---|---|---|
 | `consentGranted` | bool | yes | Must be `true` — enforces the Borg-Free pledge |
-| `retention` | string | no | `Ephemeral` (default) or `Persistent` — Ephemeral wipes all signal data on end |
+| `retention` | string | no | `Ephemeral` (default), `SessionScoped` or `Permanent`. Ephemeral never stores signal-derived data: the latest state is held in memory while the session is active |
 
 **Returns:** Session object with `sessionId`, `state`, and `consentGranted`.
 
@@ -44,7 +44,7 @@ Submits a batch of raw bio-signal samples for an active consenting session. Acce
 ---
 
 #### `web7_end_session`
-Ends a symbiosis session. With Ephemeral retention (the default) all signal-derived data is wiped immediately — no trace left.
+Ends a symbiosis session. With Ephemeral retention (the default) no signal-derived data was ever stored, and the state held in memory is dropped. That state is also dropped after an hour without a signal or when the service restarts, and each service instance holds its own.
 
 **Parameters:**
 | Name | Type | Required | Description |

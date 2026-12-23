@@ -52,9 +52,9 @@ namespace NextGenSoftware.OASIS.Web7.Core.IntegrationTests
             .Select(_ => new BioSignalSample { SignalType = BioSignalType.HRV, Channel = "chest", SampleRateHz = 4, Values = Enumerable.Range(0, values).Select(i => 800.0 + i % 3 * 10).ToList() })
             .ToList();
 
-        private async Task<Guid> StartAsync(Guid owner)
+        private async Task<Guid> StartAsync(Guid owner, NextGenSoftware.OASIS.Web7.Core.Enums.RetentionMode retention = NextGenSoftware.OASIS.Web7.Core.Enums.RetentionMode.Ephemeral)
         {
-            var started = await Sessions(owner).StartSessionAsync(true);
+            var started = await Sessions(owner).StartSessionAsync(true, retention);
             Assert.IsFalse(started.IsError, started.Message);
             Assert.AreEqual(owner, started.Result.AvatarId);
             return started.Result.Id;
@@ -105,7 +105,7 @@ namespace NextGenSoftware.OASIS.Web7.Core.IntegrationTests
         public async Task AuditLog_KeepsTheNewestEntriesAndCountsTheRest()
         {
             Guid owner = Guid.NewGuid();
-            Guid sessionId = await StartAsync(owner);
+            Guid sessionId = await StartAsync(owner, NextGenSoftware.OASIS.Web7.Core.Enums.RetentionMode.Permanent);
 
             for (int i = 0; i < SymbiosisSessionManager.MaxAuditEntries + 10; i++)
                 Assert.IsFalse((await Sessions(owner).SubmitSignalsAsync(sessionId, Samples(1))).IsError);
@@ -114,6 +114,29 @@ namespace NextGenSoftware.OASIS.Web7.Core.IntegrationTests
             Assert.AreEqual(SymbiosisSessionManager.MaxAuditEntries, session.AuditLog.Count);
             Assert.AreEqual(11, session.AuditEntriesDropped);
             StringAssert.Contains(session.AuditLog.Last(), "processed 1 signal sample");
+        }
+
+        [TestMethod]
+        public async Task EphemeralSession_StoresNothingDerivedFromTheSignal()
+        {
+            Guid owner = Guid.NewGuid();
+            Guid sessionId = await StartAsync(owner);
+            var holons = new HolonManager(_store, _dna);
+            int versionBefore = (await holons.LoadHolonAsync(sessionId, false)).Result.Version;
+
+            for (int i = 0; i < 3; i++)
+                Assert.IsFalse((await Sessions(owner).SubmitSignalsAsync(sessionId, Samples(2))).IsError);
+
+            Assert.IsNotNull((await Sessions(owner).GetSessionAsync(sessionId)).Result.LastIntentionState, "The live state is served from memory.");
+            var stored = (await holons.LoadHolonAsync(sessionId, false)).Result;
+            Assert.AreEqual(versionBefore, stored.Version, "Submitting signals must not write the session.");
+            Assert.IsFalse(stored.MetaData.TryGetValue("LastIntentionState", out object held) && held != null);
+
+            Assert.IsFalse((await Sessions(owner).EndSessionAsync(sessionId)).IsError);
+            stored = (await holons.LoadHolonAsync(sessionId, false)).Result;
+            Assert.IsFalse(stored.MetaData.TryGetValue("LastIntentionState", out held) && held != null);
+            StringAssert.Contains(stored.MetaData["AuditLog"].ToString(), "3 signal batch(es) processed in memory, none stored.");
+            Assert.IsNull((await Sessions(owner).GetSessionAsync(sessionId)).Result.LastIntentionState);
         }
 
         [TestMethod]

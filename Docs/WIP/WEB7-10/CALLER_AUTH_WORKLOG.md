@@ -112,3 +112,11 @@ Done: 9/12.
 - The policy and catalogue rules moved to Core (`Objects/Avatar`) so MCP enforces the same ones. The MCP tool had no restrictions before; it now applies them.
 - GraphQL and gRPC pass query arguments through their generic dispatcher, so the generated files need no change. Postman, Avatar API doc and Edge sync doc updated.
 - Verified: WebAPI UnitTests 20/20 (catalogue and client-grant policy) before the move to Core; the move and the MCP change are left to CI (one local build allowed).
+
+## 23 December 2026: WEB7 Ephemeral sessions store no signal-derived data (Atlas (Claude))
+
+- Submitting signals to an Ephemeral session now computes the state, keeps it in memory and writes nothing. Get, end and the collective field read it from memory; a value stored earlier is never returned.
+- Effects: the state is lost on restart or after an hour idle; the audit log records the batch count at the end instead of one line per batch.
+- Tests: `EphemeralSession_StoresNothingDerivedFromTheSignal`; the audit cap tests now use a Permanent session.
+- CI: new workflow `web7-integration.yml` runs the WEB7 integration tests (none ran in CI before). Not compiled or run yet.
+- Open: purge of what is already stored (dry run first, needs David).

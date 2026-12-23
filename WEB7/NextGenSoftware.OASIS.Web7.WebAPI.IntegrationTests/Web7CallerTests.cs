@@ -18,9 +18,9 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
         private const string Symbiosis = "oasis.web7.SymbiosisService";
         private const string Collective = "oasis.web7.CollectiveConsciousnessService";
 
-        private static async Task<Guid> StartSessionAsync(Guid caller)
+        private static async Task<Guid> StartSessionAsync(Guid caller, string retention = "Ephemeral")
         {
-            var (status, body) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions?consentGranted=true&avatarId={caller}", caller, avatarIdHeader: caller);
+            var (status, body) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions?consentGranted=true&retention={retention}&avatarId={caller}", caller, avatarIdHeader: caller);
             Assert.AreEqual(HttpStatusCode.OK, status, body?.ToJsonString());
             return Guid.Parse(body["result"]["id"].GetValue<string>());
         }
@@ -170,7 +170,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
         public async Task Rest_AuditLogKeepsTheNewestEntries()
         {
             Guid owner = Guid.NewGuid();
-            Guid sessionId = await StartSessionAsync(owner);
+            Guid sessionId = await StartSessionAsync(owner, "Permanent");
 
             for (int i = 0; i < 105; i++)
             {

@@ -112,6 +112,16 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             }
 
             IntentionState state = _intentionEngine.ComputeIntentionState(samples);
+
+            // Ephemeral (the default): nothing derived from the signal is stored, not even for a moment, because a storage
+            // provider may keep every saved version of a record.
+            if (session.Retention == Enums.RetentionMode.Ephemeral)
+            {
+                SymbiosisLiveSignals.Record(sessionId, state);
+                result.Result = state;
+                return result;
+            }
+
             session.LastIntentionState = state;
             AddAudit(session, $"processed {samples.Count} signal sample(s).");
 
@@ -145,7 +155,8 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             if (session.Retention == Enums.RetentionMode.Ephemeral)
             {
                 session.LastIntentionState = null;
-                AddAudit(session, "ephemeral retention: all signal-derived data wiped on session end.");
+                long batches = SymbiosisLiveSignals.Remove(sessionId)?.Batches ?? 0;
+                AddAudit(session, $"ephemeral retention: {batches} signal batch(es) processed in memory, none stored.");
             }
 
             if (!await SaveSessionAsync(owned.Result.Holon, session))
@@ -184,7 +195,7 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             if (stored.IsError)
                 CopyError(stored, result);
             else
-                result.Result = ReadSessionFromMetaData(stored.Result);
+                result.Result = ReadCurrentSession(stored.Result);
 
             return result;
         }
@@ -207,7 +218,7 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
                 return result;
             }
 
-            SymbiosisSession session = ReadSessionFromMetaData(stored.Result);
+            SymbiosisSession session = ReadCurrentSession(stored.Result);
 
             if (session.AvatarId == Guid.Empty || session.AvatarId != AvatarId)
             {
@@ -233,6 +244,18 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
             result.Result = loadResult.Result;
             return result;
+        }
+
+        // An Ephemeral session's state comes from memory only: a value stored before this rule is never returned, and the
+        // next save clears it.
+        private static SymbiosisSession ReadCurrentSession(IHolon holon)
+        {
+            SymbiosisSession session = ReadSessionFromMetaData(holon);
+
+            if (session.Retention == Enums.RetentionMode.Ephemeral)
+                session.LastIntentionState = session.IsActive ? SymbiosisLiveSignals.Get(session.Id)?.State : null;
+
+            return session;
         }
 
         private static void NotFound<T>(OASISResult<T> result)
