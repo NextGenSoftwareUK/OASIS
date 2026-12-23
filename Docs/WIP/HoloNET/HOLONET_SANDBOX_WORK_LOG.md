@@ -226,3 +226,12 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - HyperNET PR 8: a zone prepared but never entered now closes itself (not built; Actions billing-blocked).
 - hApp: lock file update for flagged Rust crates running in CI (branch work/cargo-update). `zip` needs a newer major from upstream Holochain.
 - Open: CI runner backlog; automatic reconnect, message decode cost and list paging from the audit; sandbox Firefox/WebKit stage.
+
+## 2026-12-23: Holochain dependency alerts left open (Cosmo, Claude)
+
+Read only; the hApp itself contains none of these (`holochain` is a test dependency of it).
+
+- `zip`: the unpacking code is a Windows-only metrics download that is off unless switched on; not used by anything we host or ship.
+- `quinn-proto`: listed by Holochain only to pin the version; its networking does not use it. Upstream holds it back on purpose (Windows connection regression).
+- `opentelemetry_sdk`: nothing reads the header the flaw needs.
+- None can be updated on our side without forking Holochain. Fuller notes are in the private docs repo.
