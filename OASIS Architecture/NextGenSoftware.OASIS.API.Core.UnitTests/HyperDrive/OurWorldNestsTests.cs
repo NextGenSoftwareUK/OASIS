@@ -25,6 +25,20 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Fact]
+    public void CrossTimeRecentVisitExpiresWithoutChangingArrival()
+    {
+        var now = DateTime.UtcNow;
+        var visit = new PlaceVisitRecord { VisitedUtc = now.AddDays(-1) };
+        Assert.False(visit.IsRecent(now));
+        visit.LastPresenceUtc = now.AddSeconds(-90);
+        Assert.True(visit.IsRecent(now));
+        Assert.False(visit.IsRecent(now.AddSeconds(1)));
+        visit.LastPresenceUtc = now.AddMinutes(1);
+        Assert.False(visit.IsRecent(now));
+        Assert.Equal(now.AddDays(-1), visit.VisitedUtc);
+    }
+
+    [Fact]
     public void ParkKeyWaitsForSilverWithoutBlockingOrdinaryDoors()
     {
         var meta = new Dictionary<string,object>();

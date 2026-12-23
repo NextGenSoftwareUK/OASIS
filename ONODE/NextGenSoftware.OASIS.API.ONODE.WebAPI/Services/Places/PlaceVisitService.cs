@@ -53,6 +53,14 @@ public sealed class PlaceVisitService
             var place=await catalogue.Resolve(observation.PlaceId,
                 prior?.Latitude??observation.Latitude,prior?.Longitude??observation.Longitude,token);
             double distance=WorldscapePlaceCatalogue.DistanceToPlace(place,observation.Latitude,observation.Longitude);
+            if (observation.ConfirmPresence)
+            {
+                if (prior == null || distance > 50 || !PetNest.Habitat(place.Category) ||
+                    observation.RescueStegosaurus || observation.WarmEggs ||
+                    Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalSeconds)>30)
+                    return new(){ IsError=true, Message="Return to the nature area to continue." };
+                return await KarmaManager.Instance.ConfirmPresenceAsync(avatarId, prior.Id);
+            }
             if (observation.RescueStegosaurus)
             {
                 if (!CanRescue(observation,prior,place,distance))
@@ -96,6 +104,7 @@ public sealed class PlaceObservation
     public double Latitude {get;set;}
     public double Longitude {get;set;}
     public bool RescueStegosaurus {get;set;}
+    public bool ConfirmPresence {get;set;}
     public bool WarmEggs {get;set;}
     public DateTime ObservedUtc {get;set;}
 }
