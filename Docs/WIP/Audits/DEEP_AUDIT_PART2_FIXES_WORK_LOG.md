@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 27/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 29/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -30,3 +30,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OW-7: Our-World#23 (stacked on #20; #20 now has Dev merged in). Not compiled: no Unity, and Actions do not start on private repos. Production addresses answer 200. SITE-6: day-long image caching on the three website PRs.
 - OW-10 (30 s timeout on every request; no shared helper or retry button yet) and OW-5 (shared picture cache, one rebuild after typing) added to Our-World#23. Not compiled. The UIManager and NFTFetchController sprite leaks in OW-5 remain.
 - SITE-7 partly: old oasisweb4.com folder (OASIS#751) and the unused Founders image (OASISOmniverseSite#3) deleted. Other sites in the finding (OGEngineSite, trust, Web6Site, NFTMintFrontend) still open.
+- OMNI-11: OASIS-Omniverse-Hub#9 (clan and inventory routes, circuit breaker, hidden tracker). Not compiled. The shipped config still points at localhost.
