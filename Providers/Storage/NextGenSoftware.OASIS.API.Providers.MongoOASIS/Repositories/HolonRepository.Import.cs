@@ -259,7 +259,7 @@ public partial class HolonRepository
                     if (replica == null && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
                         MongoHolonSeal.Apply(body, original, MongoHolonSeal.Owner(holon.CreatedByAvatarId));
                     if (original != null)
-                        MongoNativeHolonHistory.Stage(body, original);
+                        MongoNativeHolonHistory.Stage(body, original, holon.MetaData);
                 }
                 // Validate the actual BSON representation before any native mutation or receipt.
                 if(replica!=null)

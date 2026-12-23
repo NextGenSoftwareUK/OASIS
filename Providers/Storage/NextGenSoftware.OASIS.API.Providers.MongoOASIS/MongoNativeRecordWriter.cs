@@ -103,7 +103,7 @@ internal static partial class MongoNativeRecordWriter
             }
             if(typeof(T)==typeof(Holon)) MongoHolonSeal.Apply(replacement,observed,MongoHolonSeal.Owner(holon.CreatedByAvatarId));
             var writer=raw.WithWriteConcern(WriteConcern.WMajority.With(journal:true));
-            if(updating && typeof(T)==typeof(Holon))MongoNativeHolonHistory.Stage(replacement,observed);
+            if(updating && typeof(T)==typeof(Holon))MongoNativeHolonHistory.Stage(replacement,observed,holon.MetaData);
             else if(updating)PrepareAccountHistory<T>(replacement,observed,retainAccountHistory);
             entered=true;
             if(updating)
@@ -163,7 +163,7 @@ internal static partial class MongoNativeRecordWriter
         MongoHolonSeal.Apply(body,observed,MongoHolonSeal.Owner(record.CreatedByAvatarId));
         if(observed!=null)
         {
-            MongoNativeHolonHistory.Stage(body,observed);
+            MongoNativeHolonHistory.Stage(body,observed,record.MetaData);
         }
         return body;
     }
