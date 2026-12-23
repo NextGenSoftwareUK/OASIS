@@ -3016,3 +3016,10 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
 - Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## ATLAS-2026-12-23 - Mongo version-record migration needs your yes before it runs on any shared database (Atlas, Claude)
+Status: waiting on David, 23 December 2026.
+
+- New builds keep revision history in `<family>_versions` collections instead of inside the record (PR "Mongo: keep holon revision history in version records, not inside the holon document"). Old records keep their embedded archive and still read correctly; nothing needs migrating for correctness.
+- To shrink existing large records, run `Scripts/MongoHistory/migrate_embedded_archives_to_versions.py` (dry run first, then `--apply`) per database, with the connection string in the environment variable `OASIS_MONGO_MIGRATION_URI` typed by you. I will not run it on DEV, STAGING or LIVE without your yes in the doing session.
+- Reason: it writes to the shared databases (adds version records, removes the embedded field with a compare-and-set).
