@@ -435,7 +435,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public async Task<OASISResult<IWeb4NFT>> MintNftAsync(Models.NFT.MintNFTTransactionRequest request)
         {
             if (Avatar?.AvatarType.Value != AvatarType.Wizard)
-                return new OASISResult<IWeb4NFT>() { IsError = true, Message = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." };
+                return new OASISResult<IWeb4NFT>() { IsError = true, Message = NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWriteAttribute.MintingRefusal };
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "NFT mint request body is required." };
 
@@ -613,7 +613,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await NFTManager.PlaceWeb4GeoNFTAsync(placeRequest, Core.Enums.ResponseFormatType.SimpleText);
         }
 
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite]
         [HttpPost]
         [Route("mint-and-place-geo-nft")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> MintAndPlaceGeoNFTAsync(Models.NFT.MintAndPlaceGeoSpatialNFTRequest request)
@@ -748,7 +748,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="request">The remint request containing NFT details.</param>
         /// <returns>OASIS result containing the reminted NFT or error information.</returns>
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite]
         [HttpPost]
         [Route("remint-nft")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
@@ -1039,7 +1039,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Creates an on-chain collection NFT (Metaplex standard) and sets its collection size.
         /// Required for Phantom wallet to display minted NFTs under the Collections tab via the Helius DAS API.
         /// </summary>
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite]
         [HttpPost]
         [Route("mint-on-chain-collection-nft")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]

@@ -24,12 +24,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             Refuse(NodeRoutingGuard.Check(context.GetHttpContext(), provider, global));
         }
 
-        private static void Refuse(ApiSurfaceAuthorization.Decision decision)
+        private static void Refuse(ApiSurfaceAuthorization.Decision decision, string? method = null)
         {
             if (decision == ApiSurfaceAuthorization.Decision.Allowed) return;
             throw new RpcException(new Status(
                 decision == ApiSurfaceAuthorization.Decision.Unauthenticated ? StatusCode.Unauthenticated : StatusCode.PermissionDenied,
-                ApiSurfaceAuthorization.Message(decision)));
+                ApiSurfaceAuthorization.Message(decision, method)));
         }
 
         private static void Authorize(ServerCallContext context)
@@ -39,7 +39,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             var decision = ApiSurfaceAuthorization.AvatarGrpcMethods.Contains(context.Method)
                 ? ApiSurfaceAuthorization.RequireAvatar(http)
                 : ApiSurfaceAuthorization.RequireWizard(http);
-            Refuse(decision);
+            Refuse(decision, context.Method);
         }
 
         public override Task<TResponse> UnaryServerHandler<TRequest, TResponse>(TRequest request, ServerCallContext context,

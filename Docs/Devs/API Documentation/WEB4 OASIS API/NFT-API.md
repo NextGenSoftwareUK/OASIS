@@ -50,11 +50,13 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Send NFT**
   - `POST /api/nft/send-nft`
+  - Wizard avatars only.
   - Body: `NFTWalletTransactionRequest`
   - Calls `NFTManager.SendNFTAsync(avatarId, ISendWeb4NFTRequest)`
 
 - **Mint Web4 NFT**
   - `POST /api/nft/mint-nft`
+  - Wizard avatars only.
   - Body: `MintNFTTransactionRequest`
   - Calls `NFTManager.MintNftAsync(IMintWeb4NFTRequest, ...)`
   - **Recipient rule** (web4, geo and collection mints all use it):
@@ -66,6 +68,7 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Remint NFT**
   - `POST /api/nft/remint-nft`
+  - **Wizard avatars only** (403 otherwise): the node's own key can pay for this.
   - Body: `RemintWeb4NFTRequest`
   - Calls `NFTManager.RemintNftAsync(IRemintWeb4NFTRequest, ...)`
 
@@ -130,11 +133,17 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Mint & Place GeoNFT in one step**
   - `POST /api/nft/mint-and-place-geo-nft`
+  - **Wizard avatars only** (403 otherwise): the node's own key can pay for this.
+  - To publish an NFT you already own, use `place-geo-nft`.
   - Body: `MintAndPlaceGeoSpatialNFTRequest`
 
 ---
 
 ## Collections & Search
+
+- **Mint into an on-chain collection**
+  - `POST /api/nft/mint-on-chain-collection-nft`
+  - **Wizard avatars only** (403 otherwise): the node's own key can pay for this.
 
 - **Create Web4 NFT Collection**
   - `POST /api/nft/create-web4-nft-collection`

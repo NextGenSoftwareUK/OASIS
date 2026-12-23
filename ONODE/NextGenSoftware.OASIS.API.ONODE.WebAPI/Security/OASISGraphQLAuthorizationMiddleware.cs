@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
                 if (decision != ApiSurfaceAuthorization.Decision.Allowed)
                 {
                     context.ReportError(ErrorBuilder.New()
-                        .SetMessage(ApiSurfaceAuthorization.Message(decision))
+                        .SetMessage(ApiSurfaceAuthorization.Message(decision, fieldName))
                         .SetCode(decision == ApiSurfaceAuthorization.Decision.Unauthenticated ? "AUTH_NOT_AUTHENTICATED" : "AUTH_NOT_AUTHORIZED")
                         .SetPath(context.Path)
                         .Build());

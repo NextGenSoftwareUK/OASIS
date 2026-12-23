@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Minting and sending from this server's wallet need a Wizard account.")]
     public class SolanaController : OASISControllerBase
     {
         private readonly ISolanaService _solanaService;
