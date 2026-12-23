@@ -255,7 +255,7 @@ static void D3Doom_LoadJson(const char* path) {
 
 static void D3Doom_SaveJson(const char* path) {
     if (!path || !path[0]) return;
-    FILE* f = fopen(path, "w");
+    FILE* f = oglib_fopen_private(path);
     if (!f) return;
 
     char uname[128] = {};

@@ -827,7 +827,7 @@ static bool ODOOM_LoadJsonConfig(const char* json_path) {
 }
 
 static bool ODOOM_SaveJsonConfig(const char* json_path) {
-	FILE* f = fopen(json_path, "w");
+	FILE* f = oglib_fopen_private(json_path);
 	if (!f) return false;
 	const char* star_url = (const char*)odoom_ogengine_url;
 	const char* oasis_url = (const char*)odoom_oasis_api_url;
@@ -3508,10 +3508,6 @@ static std::string ToStarItemName(const char* className) {
 	return out.empty() ? "Item" : out;
 }
 
-static bool IsMockAnorakCredentials(const std::string& username, const std::string& password) {
-	return EqualsNoCase(TrimAscii(username), "anorak") && TrimAscii(password) == "test!";
-}
-
 static const char* StarAuthSourceLabel(void) {
 	if (!g_star_override_username.empty() || !g_star_override_password.empty() ||
 		!g_star_override_jwt.empty() || !g_star_override_api_key.empty() || !g_star_override_avatar_id.empty()) {
@@ -4925,26 +4921,6 @@ CCMD(star)
 		}
 		const bool applyFaceThisLogin = oasis_star_beam_face && !noFaceThisLogin;
 		g_star_face_suppressed_for_session = noFaceThisLogin;
-
-		// Temporary local mock path (no STAR API call):
-		// username=anorak password=test! enables custom HUD face.
-		if (IsMockAnorakCredentials(g_star_override_username, g_star_override_password)) {
-			g_star_initialized = true;
-			ODOOM_ResetCrossGameBeamTransferState();
-			g_star_frames_since_beamin = 0;
-			g_star_logged_runtime_auth_failure = false;
-			g_star_logged_missing_auth_config = false;
-			g_star_effective_username = "anorak";
-			odoom_star_username = "anorak";
-			StarApplyBeamFacePreference();
-			if (!applyFaceThisLogin) {
-				g_star_show_anorak_face = false;
-				oasis_star_anorak_face = false;
-			}
-			Printf("Beam-in successful (mock). Welcome, anorak.\n");
-			Printf("\n");
-			return;
-		}
 
 		if (StarInitialized() && !hasRuntimeCredentials && !usingJwt) {
 			Printf("You are already beamed in. Use 'star beamout' first if you want to switch account.\n");

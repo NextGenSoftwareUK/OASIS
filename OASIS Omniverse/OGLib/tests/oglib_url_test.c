@@ -1,5 +1,9 @@
 /* Built and run by .github/workflows/oglib-tests.yml. Exits non-zero on the first wrong answer. */
 #include "../oglib_url.h"
+#include "../oglib_json.h"
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 
 static int failures = 0;
 
@@ -53,6 +57,24 @@ int main(void)
 
     memset(long_url + strlen(long_url), 'a', OGLIB_URL_MAX);
     expect(long_url, 0);
+
+    {
+        FILE* session = oglib_fopen_private("oglib_session_test.json");
+        if (!session) {
+            printf("FAIL could not write the session file\n");
+            ++failures;
+        } else {
+            fclose(session);
+#ifndef _WIN32
+            struct stat info;
+            if (stat("oglib_session_test.json", &info) != 0 || (info.st_mode & 0777) != 0600) {
+                printf("FAIL the session file is readable by others\n");
+                ++failures;
+            }
+#endif
+            remove("oglib_session_test.json");
+        }
+    }
 
     printf("%s\n", failures ? "oglib_url tests FAILED" : "oglib_url tests passed");
     return failures ? 1 : 0;

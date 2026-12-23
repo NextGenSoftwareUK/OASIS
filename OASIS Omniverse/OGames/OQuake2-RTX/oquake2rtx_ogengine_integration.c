@@ -499,7 +499,7 @@ static void OQ2RTX_SaveStarConfigToFile(void) {
     if (g_json_config_path[0]) Q2RTX_Q_strlcpy(path, g_json_config_path, sizeof(path));
     else if (!OQ2RTX_FindConfigFile("oasisstar.json", path, sizeof(path)))
         Q2RTX_Q_strlcpy(path, "oasisstar.json", sizeof(path));
-    f = fopen(path, "w"); if (!f) return;
+    f = oglib_fopen_private(path); if (!f) return;
     fprintf(f, "{\n");
     oglib_edge_save_json(f, &g_edge_settings);
     fprintf(f, "  \"ogengine_url\": \"%s\"", g_ogengine_url);

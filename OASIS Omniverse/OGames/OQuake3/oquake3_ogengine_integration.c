@@ -527,7 +527,7 @@ static void OQ3_SaveStarConfigToFile(const char* path)
     if (!cur_user[0] && g_oq3_saved_username[0])
         Q3_Q_strlcpy(cur_user, g_oq3_saved_username, sizeof(cur_user));
 
-    f = fopen(path, "w");
+    f = oglib_fopen_private(path);
     if (!f) {
         Q3_Com_Printf("[OQuake3-STAR] Failed to save config: %s\n", path);
         return;

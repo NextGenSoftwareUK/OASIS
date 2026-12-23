@@ -10,8 +10,11 @@
 #ifndef OGLIB_JSON_H
 #define OGLIB_JSON_H
 
-#include <string.h>
 #include <stdio.h>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+#include <string.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -99,5 +102,17 @@ static inline int oglib_json_write_kv(char* buf, size_t buf_size,
 #ifdef __cplusplus
 }
 #endif
+
+/* Opens a file that holds the saved session for writing. Outside Windows only its owner can read it; on Windows it keeps
+ * the permissions of its folder. */
+static inline FILE* oglib_fopen_private(const char* path)
+{
+    FILE* file = fopen(path, "w");
+#ifndef _WIN32
+    if (file)
+        fchmod(fileno(file), S_IRUSR | S_IWUSR);
+#endif
+    return file;
+}
 
 #endif /* OGLIB_JSON_H */

@@ -652,7 +652,7 @@ static void OQ2_SaveStarConfigToFile(void) {
     else if (!OQ2_FindConfigFile("oasisstar.json", path, sizeof(path)))
         Q2_Q_strlcpy(path, "oasisstar.json", sizeof(path));
 
-    f = fopen(path, "w");
+    f = oglib_fopen_private(path);
     if (!f) return;
     fprintf(f, "{\n");
     oglib_edge_save_json(f, &g_edge_settings);

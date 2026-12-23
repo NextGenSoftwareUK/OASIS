@@ -207,7 +207,7 @@ int oglib_config_save(const char* path, const star_config_t* cfg,
                           oglib_config_ext_fn ext, void* ext_user)
 {
     if (!path || !cfg) return 0;
-    FILE* f = fopen(path, "w");
+    FILE* f = oglib_fopen_private(path);
     if (!f) return 0;
 
     fprintf(f, "{\n");
