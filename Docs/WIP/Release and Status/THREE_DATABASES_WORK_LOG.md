@@ -133,3 +133,22 @@ Unverified until CI: the new commands-per-request numbers in the profiler output
 
 ## 2026-12-23 - Pending requirement from security PR 716 (H1), from the Tech Lead
 When this branch meets PR 716, `HolonOLandOrderStore` must implement `IOLandOrderStore.Reverse(id, from, to, releaseParcels, token)` (reference: `MongoOLandOrderStore.Reverse` at a600ad28ca on fix/billing-and-orders, line ~156). Parcel claims are kept when `OLandOrder.HoldsMintedToken(order.MintState)` is true (submitting, minted, needs_reconciliation), so a refund or dispute never frees a parcel whose token exists. Needs a native (real holon) test in `OLandHolonOrderStoreNativeTests`. Not done yet: PR 716 is not in this branch, so the interface does not have `Reverse` here.
+
+## 2026-12-23 - Benchmark result, commit 68ee6ed993 (CI run 51169572298, 1,000 requests per side, local Mongo 8 replica set)
+Replica-set tests (run 51169572300) and gitleaks (51169572374) passed. The benchmark ran to completion and FAILED the budget.
+
+| Metric | Old raw Mongo | New holon ledger | Difference | Budget | Result |
+|---|---|---|---|---|---|
+| Request p50 (ms) | 13.93 | 94.94 | +81.01 | n/a | n/a |
+| Request p95 (ms) | 18.98 | 123.01 | +104.03 | < 5.0 added | FAIL |
+| Request p99 (ms) | 22.19 | 143.03 | +120.84 | n/a | n/a |
+| Authorize p95 (ms) | 8.00 | 58.96 | +50.96 | n/a | n/a |
+| Start p95 (ms) | 3.79 | 18.06 | +14.27 | n/a | n/a |
+| Settle p95 (ms) | 7.20 | 47.80 | +40.61 | n/a | n/a |
+| Storage per 10,000 records, data + indexes | 1.64 MiB | 364.73 MiB | x222 | < x2.0 | FAIL |
+| Storage per 10,000 records, uncompressed | 73.91 MiB | 1585.67 MiB | x21.5 | n/a | n/a |
+| Reconciler, 50 accounts (s) | 0.53 | 28.95 | x54.5 | none set | n/a |
+
+Progress vs earlier runs: no collection scans left, latency is flat with record count (was 412/622 ms p50/p95 and growing), commands per request 144 -> 100 (authorize 46, start 19, settle 35).
+Where the rest goes: per request about 36 KB on disk, of which CosmicWriteReceipt 18.5 KB (every unit stores its result JSON, 3 units per request) and Holon 16.5 KB (about 4 holons, each carrying the document JSON plus projected metadata). Latency is about 100 commands per request, each a round trip; 5 ms added is not reachable by trimming commands alone.
+Options for the Tech Lead (all keep holons, none uses raw collections): (1) fold authorize, start and settle into fewer units of work (usage batching: one transaction per billed request, receipts per request instead of per phase); (2) slim write receipts for ledger kinds (no ResultJson, fingerprint only) and drop the duplicate projected metadata for high-volume kinds (UsageEvents, UsageAudit); (3) reconcile from a per-month summary holon instead of streaming every event; (4) agree a realistic budget for a holon ledger (for example 25 ms added p95, 10x storage) if David accepts the cost of the red line.
