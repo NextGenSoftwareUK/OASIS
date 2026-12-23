@@ -62,3 +62,7 @@ including joined and unioned records, so existing documents cost nothing extra b
 `OASIS.StorageProviders.MongoDBOASIS.RevisionHistoryVersionsToKeep` (default `0`): how many earlier versions of each record are
 kept in `<family>_versions`. `0` keeps every version and deletes nothing. A value above 0 deletes older version records as new
 ones are written; sealed records always keep all versions. It does not trim archives still embedded in older documents.
+
+## Current-version-only holons
+A holon whose metadata has `oasis_revision_history=current-only` (Core `HolonRevisionHistory`) gets no new version record.
+History it already has is kept. Normal holons keep every version.

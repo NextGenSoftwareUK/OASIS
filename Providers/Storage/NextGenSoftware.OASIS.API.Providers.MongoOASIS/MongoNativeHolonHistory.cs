@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -138,9 +139,8 @@ internal static class MongoNativeHolonHistory
     }
 
 
-    // retainHistory=false is the seam for the per-record "current-only" opt-out (metadata oasis_revision_history, ledger kinds;
-    // Core HolonRevisionHistory is not on Development yet): identity and forward-only checks still run, an existing embedded
-    // archive is carried forward unchanged and no version record is written.
+    // A holon that asks for current-version-only storage (Core HolonRevisionHistory, metadata oasis_revision_history)
+    // gets no new version record: identity and forward-only checks still run, and history that already exists stays.
     internal static bool Stage<T>(BsonDocument replacement,BsonDocument observed,
         Func<BsonDocument,T> decode,Func<string,T> decodeLegacy,bool retainHistory=true) where T:IHolonBase
     {
@@ -154,7 +154,7 @@ internal static class MongoNativeHolonHistory
         if(records.Any(record=>record.Version>proposed.Version))
             throw new InvalidDataException("Mongo replacement would move logical history backwards.");
         if(observed.TryGetValue(Field,out var archive))replacement[Field]=archive.DeepClone();else replacement.Remove(Field);
-        if(!retainHistory)return false;
+        if(!retainHistory || HolonRevisionHistory.IsCurrentOnly(proposed.MetaData))return false;
         var snapshot=observed.DeepClone().AsBsonDocument;snapshot.Remove(Field);snapshot.Remove(MongoHolonVersionStore.PendingField);
         if(!observed.TryGetValue("_id",out var key))throw new InvalidDataException("Mongo record has no native identity.");
         MongoHolonVersionStore.Attach(replacement,MongoHolonVersionStore.NewEntry(snapshot,key,observedCurrent.Version));

@@ -119,6 +119,25 @@ public class MongoVersionRecordsIntegrationTests
         await _provider.DeleteHolonAsync(id);
     }
 
+    [TestMethod]
+    public async Task CurrentOnlyHolon_WritesNoVersionRecords_AndKeepsTheOnesItAlreadyHad()
+    {
+        var id = Guid.NewGuid();
+        var name = $"OASIS current only {Guid.NewGuid():N}";
+        for (var version = 1; version <= 2; version++)
+            Assert.IsFalse((await _provider.SaveHolonAsync(new Holon { Id = id, Name = name, Description = $"v{version}", Version = version })).IsError);
+        var key = (await Raw("Holon").Find(HolonFilter(id)).SingleAsync())["_id"];
+        for (var version = 3; version <= 6; version++)
+        {
+            var next = new Holon { Id = id, Name = name, Description = $"v{version}", Version = version };
+            next.MetaData[HolonRevisionHistory.MetadataKey] = HolonRevisionHistory.CurrentOnly;
+            Assert.IsFalse((await _provider.SaveHolonAsync(next)).IsError);
+        }
+        Assert.AreEqual(1, await Raw("Holon_versions").CountDocumentsAsync(new BsonDocument("Key", key)), "only the version from before the switch");
+        Assert.AreEqual("v6", (await _provider.LoadHolonAsync(id, loadChildren: false)).Result.Description);
+        await _provider.DeleteHolonAsync(id);
+    }
+
     // Server-measured bytes returned to the provider by the reads of one load.
     private async Task<long> LoadReplyBytes(Guid id)
     {
