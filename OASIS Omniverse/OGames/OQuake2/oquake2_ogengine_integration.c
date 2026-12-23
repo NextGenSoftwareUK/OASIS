@@ -23,6 +23,7 @@
 
 #include "oquake2_ogengine_integration.h"
 #include "ogengine_sync.h"
+#include "oglib_url.h"
 #include "oglib_edge.h"
 
 /* Offline sync (edge) settings, persisted in oasisstar.json — same as OQuake. */
@@ -335,14 +336,7 @@ static void OQ2_SetToastMessage(const char* msg) {
 /* Opens a URL/file in the OS default handler (browser, media player, etc.) */
 static void oasis_open_url(const char *url)
 {
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    (void)oglib_open_url(url);
 }
 
 /* Q2 game-DLL spawn functions (defined in g_utils.c / g_spawn.c) */

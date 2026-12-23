@@ -46,7 +46,7 @@ if (-not (Test-Path $OasisDst)) { New-Item -ItemType Directory -Path $OasisDst |
 foreach ($f in @("ogengine.h", "ogengine_sync.h", "ogengine_sync.c")) {
     Copy-Item (Join-Path $StarDir $f) $OasisDst -Force
 }
-foreach ($f in @("oglib_game.h", "oglib_config.h", "oglib_edge.h", "oglib_json.h", "oglib_str.h")) {
+foreach ($f in @("oglib_game.h", "oglib_config.h", "oglib_edge.h", "oglib_json.h", "oglib_str.h", "oglib_url.h")) {
     Copy-Item (Join-Path $OGLibDir $f) $OasisDst -Force
 }
 

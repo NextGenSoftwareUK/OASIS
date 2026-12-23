@@ -117,6 +117,7 @@ extern "C" void ogengine_sync_inventory_deliver_result(ogengine_item_list_t* lis
 static void StarLogInfo(const char* fmt, ...);
 
 /* Mandatory native exports are linked from the matching OGEngineClient import library. */
+#include "oglib_url.h"
 #include "oglib.h"
 #include "oglib_edge.h"
 #include <atomic>
@@ -4485,14 +4486,7 @@ static bool StarInitialized(void) {
 
 static void oasis_open_url(const char *url)
 {
-	if (!url || !url[0]) return;
-#ifdef _WIN32
-	{ char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-	{ char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-	{ char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    (void)oglib_open_url(url);
 }
 
 /** Set toast message for ZScript (same as inventory popup "at max" feedback). */

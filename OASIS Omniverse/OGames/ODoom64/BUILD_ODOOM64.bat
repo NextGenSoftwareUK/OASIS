@@ -29,7 +29,7 @@ if not exist "%DOOM64_SRC%\src\engine\oasis" mkdir "%DOOM64_SRC%\src\engine\oasi
 copy /Y "%HERE%odoom64_ogengine_integration.c" "%DOOM64_SRC%\src\engine\" >nul
 copy /Y "%HERE%odoom64_ogengine_integration.h" "%DOOM64_SRC%\src\engine\" >nul
 for %%F in (ogengine.h ogengine_sync.h ogengine_sync.c) do copy /Y "%OGENGINECLIENT%\%%F" "%DOOM64_SRC%\src\engine\oasis\" >nul
-for %%F in (oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h) do copy /Y "%OGLIB%\%%F" "%DOOM64_SRC%\src\engine\oasis\" >nul
+for %%F in (oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h oglib_url.h) do copy /Y "%OGLIB%\%%F" "%DOOM64_SRC%\src\engine\oasis\" >nul
 
 set "MSBUILD="
 for /f "usebackq tokens=*" %%I in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe`) do set "MSBUILD=%%I"

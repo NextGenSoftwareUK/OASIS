@@ -92,6 +92,7 @@ ogengine_result_t ogengine_send_item_to_clan(const char* clan_name_or_target, co
 #endif
 
 /* Mandatory native exports are linked from the matching OGEngineClient import library. */
+#include "oglib_url.h"
 #include "oglib.h"
 #include "oglib_edge.h"
 
@@ -1078,19 +1079,7 @@ static void OQ_SetToastMessage(const char* msg) {
 
 static void oasis_open_url(const char *url)
 {
-    char command[512];
-    int status;
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    snprintf(command, sizeof(command), "start \"\" \"%s\"", url);
-#elif defined(__APPLE__)
-    snprintf(command, sizeof(command), "open \"%s\"", url);
-#else
-    snprintf(command, sizeof(command), "xdg-open \"%s\" &", url);
-#endif
-    status = system(command);
-    if (status != 0)
-        Con_Printf("OQuake: opening browser failed (status %d).\n", status);
+    (void)oglib_open_url(url);
 }
 
 static void OQ_UseHealth_f(void) {

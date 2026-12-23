@@ -80,7 +80,8 @@ $OGLibFiles = @(
     "oglib_config.h",
     "oglib_beamin.h",
     "oglib_log.h",
-    "oglib_edge.h"
+    "oglib_edge.h",
+    "oglib_url.h"
 )
 foreach ($f in $OGLibFiles) {
     $src = Join-Path $OGLibSrc $f

@@ -40,6 +40,7 @@
 /* OGLib: session forwarders + JSON-driven monster table (single-TU impl) */
 #define OGLIB_SESSION_IMPL
 #define OGLIB_MONSTER_IMPL
+#include "OGLib/oglib_url.h"
 #include "OGLib/oglib.h"
 #include "OGLib/oglib_edge.h"
 
@@ -82,14 +83,7 @@ static char g_d3doom3_quest_descs[D3DOOM3_QUEST_MAX][128];
 
 static void oasis_open_url(const char *url)
 {
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    { char _cmd[512]; idStr::snPrintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-    { char _cmd[512]; idStr::snPrintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-    { char _cmd[512]; idStr::snPrintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    (void)oglib_open_url(url);
 }
 extern idCVarSystem *cvarSystem;
 
