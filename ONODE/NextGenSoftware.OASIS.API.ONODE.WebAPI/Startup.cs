@@ -149,7 +149,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                     NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(x.JsonSerializerOptions);
                     Helpers.AvatarSecretJsonContracts.Configure(x.JsonSerializerOptions);
                 });
-            services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
+            // Only the assembly that holds profiles: scanning every loaded provider assembly slows each cold start.
+            services.AddAutoMapper(_ => { }, typeof(Helpers.AutoMapperProfile).Assembly);
             services.AddSwaggerGen(c =>
             {
                 // Resolve conflicting actions (e.g. two controllers sharing the same route prefix)
