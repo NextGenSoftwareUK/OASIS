@@ -235,3 +235,5 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - `quinn-proto`: listed by Holochain only to pin the version; its networking does not use it. Upstream holds it back on purpose (Windows connection regression).
 - `opentelemetry_sdk`: nothing reads the header the flaw needs.
 - None can be updated on our side without forking Holochain. Fuller notes are in the private docs repo.
+
+- **23 December, hosted HoloOASIS conductor offline (draft, Cosmo (Claude)):** OASIS PR 773 (and STAR-ODK PR 55 for the DNA templates) make the conductor WEB4 starts use a bootstrap and relay server on the same computer, with a new DNA key `HoloOASIS.HostedConductorNetwork` (`Offline` default). CI proof added; result pending. Not merged or deployed.
