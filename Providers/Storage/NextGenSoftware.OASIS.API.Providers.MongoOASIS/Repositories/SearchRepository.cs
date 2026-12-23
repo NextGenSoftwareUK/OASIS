@@ -80,8 +80,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 if(currentGroupType!=HolonType.All)
                     filter &= Builders<T>.Filter.Eq("HolonType",currentGroupType);
                 if(version>0)return await ReadHistoricalSearchMatchesAsync(collection,filter,version,synchronous,historicalDocuments).ConfigureAwait(false);
-                return synchronous ? collection.Find(filter).ToList()
-                    : await collection.Find(filter).ToListAsync().ConfigureAwait(false);
+                return synchronous ? collection.FindLive(filter).ToList()
+                    : await collection.FindLive(filter).ToListAsync().ConfigureAwait(false);
             }
             OASISResult<ISearchResults> result = new OASISResult<ISearchResults>();
             List<Avatar> avatars = new List<Avatar>();

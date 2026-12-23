@@ -656,6 +656,14 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      - name: MongoDB revision archive migration tests
+        if: matrix.backend.name == 'MongoDB'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mongo-migration"
+          "$RUNNER_TEMP/mongo-migration/bin/pip" install --quiet pymongo==4.10.1
+          OASIS_MONGO_MIGRATION_TEST_URI=mongodb://127.0.0.1:27017 \
+            "$RUNNER_TEMP/mongo-migration/bin/python" -m unittest discover -s Scripts/MongoHistory -p "test_*.py"
+
       - name: Backend logs on failure
         if: failure()
         run: docker logs oasis-backend || true

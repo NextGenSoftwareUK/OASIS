@@ -35,11 +35,11 @@ public partial class MongoDBOASIS
                 var filter=children&&fromProvider?FilterDefinition<NativeHolon>.Empty:nativeFilter;
                 List<BsonDocument> documents;
                 if(children&&fromProvider)documents=await concreteRepository.ReadCapturedHolonDocumentsAsync(filter,10000,
-                    concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
+                    concreteSource:identity=>concreteSource=identity,includeHistory:version>0).ConfigureAwait(false);
                 else
                 {
                     var document=await concreteRepository.ReadCapturedPointHolonDocumentAsync(filter,
-                        concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
+                        concreteSource:identity=>concreteSource=identity,includeHistory:version>0).ConfigureAwait(false);
                     documents=document==null?new List<BsonDocument>():new List<BsonDocument>{document};
                 }
                 var observations=documents.Select(document=>(Document:document,Native:BsonSerializer.Deserialize<NativeHolon>(document))).ToList();

@@ -88,7 +88,7 @@ public partial class HolonRepository
             }
             if(command.EntityComposition!=null)
                 await ValidateNativeEntityStagesAsync(command.EntityComposition,session,options,token,concreteOwner).ConfigureAwait(false);
-            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(command.Pipeline),options(),token).ConfigureAwait(false);
+            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(MongoRevisionArchiveProjection.Without(command.Pipeline)),options(),token).ConfigureAwait(false);
             var rows = new List<TRow>(); long bytes = 0;
             while (await cursor.MoveNextAsync(token).ConfigureAwait(false))
                 foreach (var document in cursor.Current)

@@ -26,6 +26,26 @@ internal static class MongoHolonVersionStore
     internal const string PendingField = "$oasisPendingVersion";
     private static readonly ConcurrentDictionary<string, bool> Indexed = new(StringComparer.Ordinal);
 
+    // Per database, from OASIS DNA (RevisionHistoryVersionsToKeep). Absent or 0 keeps every version.
+    private static readonly ConcurrentDictionary<string, int> Retention = new(StringComparer.Ordinal);
+
+    internal static void SetRetention(string databaseName, int versionsToKeep)
+    {
+        if (versionsToKeep < 0) throw new ArgumentOutOfRangeException(nameof(versionsToKeep), "RevisionHistoryVersionsToKeep cannot be negative.");
+        Retention[databaseName] = versionsToKeep;
+    }
+
+    /// <summary>The filter for version records that fall outside the retention of this write, or null when nothing may be removed.</summary>
+    internal static BsonDocument Expired(string databaseName, BsonDocument entry)
+    {
+        if (!Retention.TryGetValue(databaseName, out var keep) || keep == 0) return null;
+        // A sealed chain is verified from its first version, so none of it may be removed.
+        if (entry["bson"].AsBsonDocument.Contains(MongoHolonSeal.SealField)) return null;
+        var newestExpired = entry["Version"].AsInt32 - keep;
+        return newestExpired < 0 ? null
+            : new BsonDocument { { "Key", entry["Key"] }, { "Version", new BsonDocument("$lte", newestExpired) } };
+    }
+
     internal static string VersionsName(string familyCollection) => familyCollection + Suffix;
 
     internal static IMongoCollection<BsonDocument> For(IMongoCollection<BsonDocument> family)
@@ -78,6 +98,10 @@ internal static class MongoHolonVersionStore
         var written = session != null ? await versions.ReplaceOneAsync(session, filter, entry, options, token).ConfigureAwait(false)
             : await versions.ReplaceOneAsync(filter, entry, options, token).ConfigureAwait(false);
         if (!written.IsAcknowledged) throw new System.IO.InvalidDataException("Mongo version record was not acknowledged.");
+        var expired = Expired(family.Database.DatabaseNamespace.DatabaseName, entry);
+        if (expired == null) return;
+        if (session != null) await versions.DeleteManyAsync(session, expired, cancellationToken: token).ConfigureAwait(false);
+        else await versions.DeleteManyAsync(expired, token).ConfigureAwait(false);
     }
 
     /// <summary>Writes already-taken pending version records (bulk import transactions), idempotent by _id.</summary>
@@ -92,6 +116,8 @@ internal static class MongoHolonVersionStore
             var filter = new BsonDocument("_id", entry["_id"]);
             var written = await versions.ReplaceOneAsync(session, filter, entry, new ReplaceOptions { IsUpsert = true }, token).ConfigureAwait(false);
             if (!written.IsAcknowledged) throw new System.IO.InvalidDataException("Mongo version record was not acknowledged.");
+            var expired = Expired(family.Database.DatabaseNamespace.DatabaseName, entry);
+            if (expired != null) await versions.DeleteManyAsync(session, expired, cancellationToken: token).ConfigureAwait(false);
         }
     }
 
@@ -105,6 +131,10 @@ internal static class MongoHolonVersionStore
         var options = new ReplaceOptions { IsUpsert = true };
         var written = session != null ? versions.ReplaceOne(session, filter, entry, options, token) : versions.ReplaceOne(filter, entry, options, token);
         if (!written.IsAcknowledged) throw new System.IO.InvalidDataException("Mongo version record was not acknowledged.");
+        var expired = Expired(family.Database.DatabaseNamespace.DatabaseName, entry);
+        if (expired == null) return;
+        if (session != null) versions.DeleteMany(session, expired, cancellationToken: token);
+        else versions.DeleteMany(expired, token);
     }
 
     /// <summary>Every version record of the given native record keys, grouped by key.</summary>

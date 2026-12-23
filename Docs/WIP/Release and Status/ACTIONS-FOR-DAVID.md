@@ -3023,3 +3023,5 @@ Status: waiting on David, 23 December 2026.
 - New builds keep revision history in `<family>_versions` collections instead of inside the record (PR "Mongo: keep holon revision history in version records, not inside the holon document"). Old records keep their embedded archive and still read correctly; nothing needs migrating for correctness.
 - To shrink existing large records, run `Scripts/MongoHistory/migrate_embedded_archives_to_versions.py` (dry run first, then `--apply`) per database, with the connection string in the environment variable `OASIS_MONGO_MIGRATION_URI` typed by you. I will not run it on DEV, STAGING or LIVE without your yes in the doing session.
 - Reason: it writes to the shared databases (adds version records, removes the embedded field with a compare-and-set).
+
+- 2026-12-23, Atlas (Claude), PR 727: new DNA key `OASIS.StorageProviders.MongoDBOASIS.RevisionHistoryVersionsToKeep` (default `0` = keep every version). Railway needs no change for the default. **Decision for David:** how many old versions to keep (the audit recommends 50, and all versions of sealed holons); setting it above 0 deletes older version records.

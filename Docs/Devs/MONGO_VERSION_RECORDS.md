@@ -53,3 +53,12 @@ Offline checks of the planning logic: `python -m unittest discover -s Scripts/Mo
 
 - Unit: `MongoNativeHolonHistoryTests`, `MongoNativeAccountHistoryTests`, `MongoHistoricalSearchTests` (bounded document after 2000 staged saves, tamper checks, idempotent ids, legacy carry-forward, opt-out seam).
 - Real MongoDB (CI): `MongoVersionRecordsIntegrationTests` (400 saves keep the document bounded and every version readable; a legacy embedded archive still reads and a new save does not grow it).
+
+## Reads and the old embedded archive
+Every read that does not ask for a version excludes `OasisHolonRevisionArchive` on the server (`MongoRevisionArchiveProjection`),
+including joined and unioned records, so existing documents cost nothing extra before they are migrated.
+
+## Retention (OASIS DNA)
+`OASIS.StorageProviders.MongoDBOASIS.RevisionHistoryVersionsToKeep` (default `0`): how many earlier versions of each record are
+kept in `<family>_versions`. `0` keeps every version and deletes nothing. A value above 0 deletes older version records as new
+ones are written; sealed records always keep all versions. It does not trim archives still embedded in older documents.

@@ -57,8 +57,8 @@ public partial class AvatarRepository
             try
             {
                 var retainHistory=_retainAccountHistory();
-                var avatars=await _dbContext.Avatar.Find(session,row=>row.HolonId==mutation.AvatarId).Limit(2).ToListAsync(cancellationToken).ConfigureAwait(false);
-                var details=await _dbContext.AvatarDetail.Find(session,row=>row.HolonId==mutation.AvatarId).Limit(2).ToListAsync(cancellationToken).ConfigureAwait(false);
+                var avatars=await _dbContext.Avatar.FindLive(session,row=>row.HolonId==mutation.AvatarId).Limit(2).ToListAsync(cancellationToken).ConfigureAwait(false);
+                var details=await _dbContext.AvatarDetail.FindLive(session,row=>row.HolonId==mutation.AvatarId).Limit(2).ToListAsync(cancellationToken).ConfigureAwait(false);
                 if(avatars.Count>1 || details.Count>1)throw new StorageIdentityAmbiguousException();
                 if(avatars.Count!=1 || details.Count!=1)
                     throw new ProfileRefusal(AvatarProfileErrors.NotFound,"Both existing profile records are required.");
@@ -121,8 +121,8 @@ public partial class AvatarRepository
                 }
                 // Read the canonical proposal inside the same snapshot. No caller
                 // snapshot or game/security/session field is ever copied back.
-                avatar=await _dbContext.Avatar.Find(session,row=>row.HolonId==mutation.AvatarId).SingleAsync(cancellationToken).ConfigureAwait(false);
-                detail=await _dbContext.AvatarDetail.Find(session,row=>row.HolonId==mutation.AvatarId).SingleAsync(cancellationToken).ConfigureAwait(false);
+                avatar=await _dbContext.Avatar.FindLive(session,row=>row.HolonId==mutation.AvatarId).SingleAsync(cancellationToken).ConfigureAwait(false);
+                detail=await _dbContext.AvatarDetail.FindLive(session,row=>row.HolonId==mutation.AvatarId).SingleAsync(cancellationToken).ConfigureAwait(false);
                 if(avatar.Username!=detail.Username || avatar.Email!=detail.Email)
                     throw new ProfileRefusal(AvatarProfileErrors.Conflict,"The account profile identities are inconsistent.");
                 var snapshot=new AvatarProfileSnapshot(avatar.HolonId,avatar.Title,avatar.FirstName,avatar.LastName,

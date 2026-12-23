@@ -14,7 +14,7 @@ public partial class SearchRepository
     {
         // Project only current nondeleted links, across types: a matching descendant may
         // be reached through an ancestor excluded by the eventual group's type predicate.
-        var query=_dbContext.Holon.Find(HolonRepository.BuildHolonTypeFilter(HolonType.All))
+        var query=_dbContext.Holon.FindLive(HolonRepository.BuildHolonTypeFilter(HolonType.All))
             .Project(row=>new {Id=row.HolonId,Parent=row.ParentHolonId});
         var links=synchronous ? query.ToList():await query.ToListAsync().ConfigureAwait(false);
         var children=links.ToLookup(row=>row.Parent);

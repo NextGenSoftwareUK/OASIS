@@ -251,12 +251,12 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 {
                     //return await _dbContext.Holon.FindAsync(_ => true).Result.ToListAsync();
                     FilterDefinition<Holon> filter = Builders<Holon>.Filter.Where(x => x.DeletedDate == DateTime.MinValue);
-                    return await _dbContext.Holon.FindAsync(filter).Result.ToListAsync();
+                    return await _dbContext.Holon.FindLiveAsync(filter).Result.ToListAsync();
                 }
                 else
                 {
                     FilterDefinition<Holon> filter = Builders<Holon>.Filter.Where(x => x.HolonType == holonType && x.DeletedDate == DateTime.MinValue);
-                    return await _dbContext.Holon.FindAsync(filter).Result.ToListAsync();
+                    return await _dbContext.Holon.FindLiveAsync(filter).Result.ToListAsync();
                 }
             }
             catch
@@ -273,12 +273,12 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 {
                     //return await _dbContext.Holon.FindAsync(_ => true).Result.ToListAsync();
                     FilterDefinition<Holon> filter = Builders<Holon>.Filter.Where(x => x.DeletedDate == DateTime.MinValue);
-                    return _dbContext.Holon.Find(filter).ToList();
+                    return _dbContext.Holon.FindLive(filter).ToList();
                 }
                 else
                 {
                     FilterDefinition<Holon> filter = Builders<Holon>.Filter.Where(x => x.HolonType == holonType && x.DeletedDate == DateTime.MinValue);
-                    return _dbContext.Holon.Find(filter).ToList();
+                    return _dbContext.Holon.FindLive(filter).ToList();
                 }
             }
             catch (Exception ex)
@@ -291,7 +291,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         {
             try
             {
-                return await _dbContext.Holon.FindAsync(BuildFilterForGetHolonsForParent(id, holonType)).Result.ToListAsync();
+                return await _dbContext.Holon.FindLiveAsync(BuildFilterForGetHolonsForParent(id, holonType)).Result.ToListAsync();
             }
             catch
             {
@@ -303,7 +303,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         {
             try
             {
-                return _dbContext.Holon.Find(BuildFilterForGetHolonsForParent(id, holonType)).ToList();
+                return _dbContext.Holon.FindLive(BuildFilterForGetHolonsForParent(id, holonType)).ToList();
             }
             catch
             {
@@ -319,7 +319,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 //return await _dbContext.Holon.FindAsync(BuildFilterForGetHolonsForParent(providerKey, holonType)).Result.ToListAsync();
-                result.Result = await _dbContext.Holon.FindAsync(BuildFilterForGetHolonsForParent(providerKey, holonType)).Result.ToListAsync();
+                result.Result = await _dbContext.Holon.FindLiveAsync(BuildFilterForGetHolonsForParent(providerKey, holonType)).Result.ToListAsync();
 
             }
             catch (Exception ex)
@@ -337,7 +337,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
 
             try
             {
-                result.Result = await _dbContext.Holon.FindAsync(BuildFilterForGetHolonsForParent(providerKey, holonType)).Result.ToListAsync();
+                result.Result = await _dbContext.Holon.FindLiveAsync(BuildFilterForGetHolonsForParent(providerKey, holonType)).Result.ToListAsync();
             }
             catch (Exception ex)
             {

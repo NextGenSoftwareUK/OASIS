@@ -167,7 +167,8 @@
       "MongoDBOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "",
-
+
+        "RevisionHistoryVersionsToKeep": 0,
         "DBName": "OASISAPI_DEV",
         "NativeImportDBName": ""
       },

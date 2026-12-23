@@ -32,7 +32,7 @@ public class MongoVersionRecordsIntegrationTests
     [TestMethod]
     public async Task HolonSavedManyTimes_DocumentStaysBounded_AndEveryVersionStaysReadable()
     {
-        const int saves = 400;
+        const int saves = 1000;
         var id = Guid.NewGuid();
         var holon = new Holon { Id = id, Name = $"OASIS version records {Guid.NewGuid():N}", Description = "v1", Version = 1 };
         Assert.IsFalse((await _provider.SaveHolonAsync(holon)).IsError);
@@ -90,6 +90,51 @@ public class MongoVersionRecordsIntegrationTests
             Assert.AreEqual($"v{version}", loaded.Result.Description);
         }
         await _provider.DeleteHolonAsync(id);
+    }
+
+    [TestMethod]
+    public async Task HolonSavedAThousandTimes_LoadsTheSameNumberOfBytesAsOneSavedOnce()
+    {
+        var id = Guid.NewGuid();
+        var name = $"OASIS load bytes {Guid.NewGuid():N}";
+        Assert.IsFalse((await _provider.SaveHolonAsync(new Holon { Id = id, Name = name, Description = "v0001", Version = 1 })).IsError);
+        var once = await LoadReplyBytes(id);
+        for (var version = 2; version <= 1000; version++)
+            Assert.IsFalse((await _provider.SaveHolonAsync(new Holon { Id = id, Name = name, Description = $"v{version:D4}", Version = version })).IsError);
+        var thousand = await LoadReplyBytes(id);
+        Assert.IsTrue(Math.Abs(thousand - once) < 512, $"a load returned {once} bytes after 1 save and {thousand} after 1000");
+
+        // A record written by an earlier build still carries its history inside; a load must not transfer it.
+        var holons = Raw("Holon");
+        var document = await holons.Find(HolonFilter(id)).SingleAsync();
+        var rows = await Raw("Holon_versions").Find(new BsonDocument("Key", document["_id"])).ToListAsync();
+        var embedded = new BsonDocument
+        {
+            { "schema", 2 },
+            { "records", new BsonArray(rows.OrderBy(row => row["Version"].ToInt32()).Select(row => new BsonDocument { { "bson", row["bson"] }, { "sha256", row["sha256"] } })) }
+        };
+        await holons.UpdateOneAsync(new BsonDocument("_id", document["_id"]), new BsonDocument("$set", new BsonDocument("OasisHolonRevisionArchive", embedded)));
+        var legacy = await LoadReplyBytes(id);
+        Assert.IsTrue(Math.Abs(legacy - once) < 512, $"a load returned {once} bytes without an archive and {legacy} with 999 archived versions inside the record");
+        await _provider.DeleteHolonAsync(id);
+    }
+
+    // Server-measured bytes returned to the provider by the reads of one load.
+    private async Task<long> LoadReplyBytes(Guid id)
+    {
+        var profile = _database.GetCollection<BsonDocument>("system.profile");
+        await _database.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
+        await _database.DropCollectionAsync("system.profile");
+        await _database.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
+        try
+        {
+            var loaded = await _provider.LoadHolonAsync(id, loadChildren: false);
+            Assert.IsFalse(loaded.IsError, loaded.Message);
+        }
+        finally { await _database.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0)); }
+        var reads = await profile.Find(new BsonDocument("ns", _database.DatabaseNamespace.DatabaseName + ".Holon")).ToListAsync();
+        Assert.IsTrue(reads.Count > 0, "the profiler recorded no read of the Holon collection");
+        return reads.Sum(row => row["responseLength"].ToInt64());
     }
 
     private IMongoCollection<BsonDocument> Raw(string name) => _database.GetCollection<BsonDocument>(name);

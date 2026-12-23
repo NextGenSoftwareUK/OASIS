@@ -221,6 +221,9 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string DBName { get; set; }
         /// <summary>Database on the same deployment holding other applications' data for native import; must differ from DBName.</summary>
         public string NativeImportDBName { get; set; }
+        /// <summary>How many earlier versions of each record MongoDB keeps in its "_versions" collection. 0 (the default) keeps every
+        /// version and deletes nothing. A value above 0 deletes older version records as new ones are written; sealed records keep all.</summary>
+        public int RevisionHistoryVersionsToKeep { get; set; } = 0;
     }
 
     public class EOSIOASISProviderSettings : ProviderSettingsBase
