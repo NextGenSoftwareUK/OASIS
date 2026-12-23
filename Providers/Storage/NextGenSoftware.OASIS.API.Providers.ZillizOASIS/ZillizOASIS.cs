@@ -604,7 +604,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
                 }
                 if (softDelete)
                 {
-                    holon.DeletedDate = DateTime.UtcNow;
+                    holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                     await UpsertDocAsync(CollHolons, key, holon);
                 }
                 else

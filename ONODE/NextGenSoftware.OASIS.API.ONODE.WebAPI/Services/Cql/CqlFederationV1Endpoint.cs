@@ -191,7 +191,8 @@ public static partial class CqlV1Endpoint
                 if (!policies.TryGetValue(copy.Provider, out var access) || !access.CanRead(copy.Row))
                     throw new CqlV1Projection.Rejected("CQL_VISIBILITY_VIOLATION");
                 return new { provider = copy.Provider.ToString(),
-                    row = CqlV1Projection.Create(new[] { copy.Row }, access, request.Source.IncludeMetadata, null, deadline.Token).Single() };
+                    row = CqlV1Projection.Create(new[] { copy.Row }, access, request.Source.IncludeMetadata, null, deadline.Token,
+                        includeProofs: request.Source.IncludeProofs).Single() };
             }
             var rows = result.Result.Rows.Select(row => new
             {

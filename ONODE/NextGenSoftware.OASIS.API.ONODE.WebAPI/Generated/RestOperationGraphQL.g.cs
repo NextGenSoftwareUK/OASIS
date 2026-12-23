@@ -1149,6 +1149,21 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
     }
 
     [ExtendObjectType(OperationTypeNames.Query)]
+    public sealed class RestOChainQuery
+    {
+        [GraphQLName("oChainGetProof")]
+        public Task<RestOperationResult> OChainGetProof([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/ochain/proof/{holonId}/{version}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("oChainVerify")]
+        public Task<RestOperationResult> OChainVerify([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/ochain/verify/{holonId}") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+    }
+
+    [ExtendObjectType(OperationTypeNames.Query)]
     public sealed class RestOLandQuery
     {
         [GraphQLName("oLandCheckoutReturn")]
@@ -3708,6 +3723,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
                 .AddTypeExtension<RestMessagingQuery>()
                 .AddTypeExtension<RestNativeDataQuery>()
                 .AddTypeExtension<RestNftQuery>()
+                .AddTypeExtension<RestOChainQuery>()
                 .AddTypeExtension<RestOLandQuery>()
                 .AddTypeExtension<RestProviderQuery>()
                 .AddTypeExtension<RestSandboxQuery>()

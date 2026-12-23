@@ -496,7 +496,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS
             try
             {
                 var loaded = await LoadHolonAsync(id, loadChildren: false); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"CouchbaseOASIS: Holon '{id}' not found."); result.ErrorCode = loaded.ErrorCode; return result; }
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 var coll = await GetCollectionAsync("holons");
                 await coll.UpsertAsync(id.ToString(), new { id = id.ToString(), parentHolonId = holon.ParentHolonId.ToString(), holonType = (int)holon.HolonType, isDeleted = true, dataJson = Ser(holon) });
                 result.Result = holon; result.IsError = false; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"CouchbaseOASIS: Holon '{id}' soft-deleted.";

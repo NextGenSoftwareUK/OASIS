@@ -562,7 +562,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                 }
                 var holon = Des<Holon>(doc.DataJson)
                     ?? throw new InvalidDataException("RavenDB holon data is missing.");
-                holon.DeletedDate = DateTime.UtcNow;
+                holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 doc.IsDeleted = true;
                 doc.DataJson = Ser(holon);
                 await session.SaveChangesAsync();

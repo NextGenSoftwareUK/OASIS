@@ -557,7 +557,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS
                 holon = Des<Holon>(rec.DataJson) ?? throw new InvalidDataException($"Stored holon '{id}' could not be read.");
                 if (softDelete)
                 {
-                    holon.DeletedDate = DateTime.UtcNow;
+                    holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                     var saved = await SaveHolonAsync(holon, saveChildren: false);
                     if (saved.IsError || !saved.IsSaved) { OASISErrorHandling.HandleError(ref result, saved.Message); return (result, null); }
                 }

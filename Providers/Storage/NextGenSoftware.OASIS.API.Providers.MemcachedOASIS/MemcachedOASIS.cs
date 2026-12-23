@@ -511,7 +511,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MemcachedOASIS
                 }
                 if (softDelete)
                 {
-                    holon.DeletedDate = DateTime.UtcNow;
+                    holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                     await SetAsync(key, holon);
                 }
                 else

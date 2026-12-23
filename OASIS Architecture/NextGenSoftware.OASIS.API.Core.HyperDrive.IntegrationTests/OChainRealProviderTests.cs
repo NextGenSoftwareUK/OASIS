@@ -32,7 +32,9 @@ public sealed class OChainStores : IAsyncLifetime
     {
         if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != Uri)
             throw new InvalidOperationException("The owned loopback MongoDB runner is required.");
-        Mongo = new MongoDBOASIS(Uri, _database);
+        // The window index is created when the provider is activated on a node that has OCHAIN on.
+        Mongo = new MongoDBOASIS(Uri, _database, new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            { StorageProviders = new StorageProviderSettings(), OChain = new OChainSettings { Enabled = true } } });
         Sqlite = new SQLLiteDBOASIS(SqliteConnectionString);
         foreach (var provider in new IOASISStorageProvider[] { Mongo, Sqlite })
         {
@@ -48,6 +50,36 @@ public sealed class OChainStores : IAsyncLifetime
         Sqlite.Dispose();
         await _client.DropDatabaseAsync(_database);
         _directory.Delete(true);
+    }
+
+    /// <summary>Removes a stored holon's stamp behind the provider's back.</summary>
+    public async Task RemoveStampAsync(Guid id, string name)
+    {
+        var changed = await _client.GetDatabase(_database).GetCollection<BsonDocument>("Holon").UpdateOneAsync(Builders<BsonDocument>.Filter.Eq("Name", name),
+            Builders<BsonDocument>.Update.Unset("MetaData." + OChainStamp.MetadataKey).Unset("MetaData." + OChainStamp.WindowKey));
+        Assert.Equal(1, changed.ModifiedCount);
+        Assert.Equal(OChainCheck.NoStamp, OChainStamper.Check((await Mongo.LoadHolonAsync(id, loadChildren: false)).Result));
+    }
+
+    /// <summary>Marks a stored holon as not deleted behind the provider's back.</summary>
+    public async Task UndeleteAsync(string name)
+    {
+        var changed = await _client.GetDatabase(_database).GetCollection<BsonDocument>("Holon").UpdateOneAsync(Builders<BsonDocument>.Filter.Eq("Name", name),
+            Builders<BsonDocument>.Update.Set("DeletedDate", DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc)));
+        Assert.Equal(1, changed.ModifiedCount);
+    }
+
+    /// <summary>Runs a read with the MongoDB profiler on and returns the plan and work of each find on the holons.</summary>
+    public async Task<List<BsonDocument>> ProfileFindsAsync(Func<Task> read)
+    {
+        var database = _client.GetDatabase(_database);
+        await database.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
+        try { await read(); }
+        finally { await database.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0)); }
+        var found = await database.GetCollection<BsonDocument>("system.profile")
+            .Find(new BsonDocument { { "ns", _database + ".Holon" }, { "op", "query" } }).ToListAsync();
+        await database.DropCollectionAsync("system.profile");
+        return found;
     }
 
     public IOASISStorageProvider Provider(ProviderType type) => type == ProviderType.MongoDBOASIS ? Mongo : Sqlite;
@@ -267,5 +299,114 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         var verified = await VerifyAsync(manager, parent.Id);
         Assert.True(verified.Status == OChainStatus.Verified, verified.Message);
         Assert.Equal(1, verified.CheckedHolons);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task ADeletionIsPartOfTheHistoryOnBothDeletePaths(ProviderType provider)
+    {
+        var manager = _stores.Manager(provider, On());
+        var ordinary = New("ordinary"); await SaveAsync(manager, ordinary);
+        var removed = await manager.DeleteHolonAsync(ordinary.Id, _avatar, softDelete: true);
+        Assert.False(removed.IsError, removed.Message);
+        var conditional = New("conditional"); await SaveAsync(manager, conditional);
+        // Here the provider marks the record deleted inside its own transaction.
+        var checkedDelete = await manager.DeleteHolonAsync(await LoadAsync(manager, conditional.Id), _avatar, new CosmicWriteOptions(Guid.NewGuid()), softDelete: true, providerType: provider);
+        Assert.False(checkedDelete.IsError, checkedDelete.ErrorCode + " " + checkedDelete.Message);
+        foreach (var id in new[] { ordinary.Id, conditional.Id })
+        {
+            var stored = (await _stores.Provider(provider).LoadHolonAsync(id, loadChildren: false)).Result;
+            Assert.NotNull(stored);
+            Assert.NotEqual(DateTime.MinValue, stored.DeletedDate);
+            Assert.Equal(OChainCheck.Intact, OChainStamper.Check(stored));
+            Assert.True(OChainStamp.TryRead(stored.MetaData, out var stamp));
+            Assert.Equal(2, stamp.Sequence);
+        }
+    }
+
+    [Fact]
+    public async Task AHolonBroughtBackInTheDatabaseIsBroken()
+    {
+        var manager = _stores.Manager(ProviderType.MongoDBOASIS, On());
+        var holon = New("undeleted"); await SaveAsync(manager, holon);
+        Assert.False((await manager.DeleteHolonAsync(holon.Id, _avatar, softDelete: true)).IsError);
+        await _stores.UndeleteAsync(holon.Name);
+        Assert.Equal(OChainStatus.Broken, (await VerifyAsync(manager, holon.Id)).Status);
+    }
+
+    [Fact]
+    public async Task ARemovedStampIsSuspectForTheHolonAndForItsParent()
+    {
+        var manager = _stores.Manager(ProviderType.MongoDBOASIS, On());
+        var parent = New("parent"); await SaveAsync(manager, parent);
+        var child = New("child", parent.Id); await SaveAsync(manager, child);
+        var loaded = await LoadAsync(manager, child.Id); loaded.Description = "second"; await SaveAsync(manager, loaded);
+        await _stores.RemoveStampAsync(child.Id, child.Name);
+        Assert.Equal(OChainStatus.Suspect, (await VerifyAsync(manager, child.Id)).Status);
+        var above = await VerifyAsync(manager, parent.Id);
+        Assert.Equal(OChainStatus.Suspect, above.Status);
+        Assert.Equal(new[] { parent.Id, child.Id }, above.FirstMismatch.Path);
+    }
+
+    [Fact]
+    public async Task ReplicasThatDifferAreReportedAndNeverHealed()
+    {
+        // The two stores are written apart, as after a split: same holon, same sequence, different content, both intact.
+        var id = Guid.NewGuid();
+        var names = new Dictionary<ProviderType, string>();
+        foreach (var type in new[] { ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS })
+        {
+            var holon = New("split"); holon.Id = id; names[type] = holon.Name;
+            await SaveAsync(_stores.Manager(type, On()), holon);
+        }
+        var both = _stores.Manager(ProviderType.MongoDBOASIS, On(), both: true);
+        var compared = await both.VerifyOChainAsync(id, includeReplicas: true);
+        Assert.False(compared.IsError, compared.Message);
+        Assert.Equal(OChainStatus.Conflict, compared.Result.Status);
+        Assert.Equal(OChainReplicaState.Conflict, Assert.Single(compared.Result.Replicas).State);
+        Assert.Null(compared.Result.TrustedProvider);
+
+        // Tampering with one of them must not let the other, unrelated version overwrite it.
+        await _stores.TamperAsync(ProviderType.MongoDBOASIS, id, names[ProviderType.MongoDBOASIS], "tampered " + id);
+        var read = await both.LoadHolonAsync(id, loadChildren: false, providerType: ProviderType.MongoDBOASIS);
+        Assert.False(read.IsError, read.Message);
+        Assert.Contains(read.InnerMessages, message => message.Contains(OChainException.ConflictCode));
+        Assert.Equal("tampered " + id, (await _stores.Mongo.LoadHolonAsync(id, loadChildren: false)).Result.Name);
+    }
+
+    [Fact]
+    public async Task IdenticalReplicasCompareAsTheSame()
+    {
+        var both = _stores.Manager(ProviderType.MongoDBOASIS, On(), both: true);
+        var holon = New("same"); await SaveAsync(both, holon);
+        var compared = await both.VerifyOChainAsync(holon.Id, includeReplicas: true);
+        Assert.Equal(OChainStatus.Verified, compared.Result.Status);
+        Assert.Equal(OChainReplicaState.Same, Assert.Single(compared.Result.Replicas).State);
+    }
+
+    [Fact]
+    public async Task TheHourlyLookupUsesTheWindowIndex()
+    {
+        // Unstamped holons must cost the lookup nothing.
+        var off = _stores.Manager(ProviderType.MongoDBOASIS, new OChainSettings());
+        for (var index = 0; index < 50; index++) await SaveAsync(off, New("unstamped"));
+        var holon = New("window"); await SaveAsync(_stores.Manager(ProviderType.MongoDBOASIS, On()), holon);
+        var stored = (await _stores.Mongo.LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        var window = (string)stored.MetaData[OChainStamp.WindowKey];
+        var found = new List<IHolon>();
+        var finds = await _stores.ProfileFindsAsync(async () =>
+        {
+            var loaded = await _stores.Mongo.LoadHolonsByMetaDataAsync(OChainStamp.WindowKey, window, HolonType.All, loadChildren: false);
+            Assert.False(loaded.IsError, loaded.Message);
+            found.AddRange(loaded.Result);
+        });
+        Assert.Contains(found, item => item.Id == holon.Id);
+        var lookup = Assert.Single(finds, item => item.ToJson().Contains(OChainStamp.WindowKey));
+        Assert.Contains("IXSCAN", lookup["planSummary"].AsString);
+        Assert.Contains(OChainStamp.WindowKey, lookup["planSummary"].AsString);
+        // Every document read carries this hour's stamp, so the work follows the changes and not the size of the collection.
+        Assert.True(lookup["docsExamined"].ToInt64() <= lookup["keysExamined"].ToInt64(), lookup.ToJson());
+        Assert.True(lookup["docsExamined"].ToInt64() < 50 + found.Count, lookup.ToJson());
     }
 }

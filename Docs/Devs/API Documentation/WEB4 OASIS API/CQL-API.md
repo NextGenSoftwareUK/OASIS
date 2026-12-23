@@ -109,6 +109,12 @@ The bounded SQL-like named federation can include an admitted SQLServerDBOASIS s
 
 Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-header source the native key is the logical Id GUID. An account profile uses its advertised account-address metadata field. Sandy (GPT) [Owned header browser CI](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49198727782)
 
+## OCHAIN proofs
+
+Set `includeProofs` to `true` in `POST /api/data/query-cql`, in a named federation source, or beside `query` or `question` in the `/sql` and `/ask` requests. Each row then carries `oChain`: `status` (`Intact`, `Mismatch` or `NoStamp`) and, when it is `Intact`, a `proof` of that version. The check reads nothing more from the database.
+
+Only queries that return whole holons can carry proofs, such as `SELECT * FROM MongoDBOASIS`. Selected columns, totals and joins return `CQL_PROOFS_UNSUPPORTED`, and indexed sources refuse the option. For a proof up to a subtree root use the [OCHAIN API](OChain-API.md).
+
 ## STAR CLI
 
 `star cql variants`, `star cql example`, `star cql run <variant> --file query.json [--web4 <url>] [--idempotency-key <key>]`.

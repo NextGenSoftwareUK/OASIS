@@ -464,7 +464,7 @@ if (existing != null) {{
             try
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError || loaded.Result == null) { OASISErrorHandling.HandleError(ref result, $"FaunaOASIS: Holon '{id}' not found."); return result; }
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 RequireWrite(await FqlAsync($"oasis_holons.where(.id_field == {FqlStr(id.ToString())}).first()?.update({{ is_deleted: true, data_json: {FqlStr(Ser(holon))} }})").ConfigureAwait(false), id, Ser(holon));
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.IsError = false; result.Message = $"FaunaOASIS: Holon '{id}' soft-deleted.";
             }

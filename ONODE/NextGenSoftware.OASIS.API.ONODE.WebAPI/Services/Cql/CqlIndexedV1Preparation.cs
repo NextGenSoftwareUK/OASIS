@@ -86,6 +86,7 @@ public sealed class CqlIndexedV1Preparation
             var alias=request.Alias;var lag=request.MaximumLagSlots;var age=request.MaximumHeadAgeSeconds;
             var query=CqlRequestCapture.Capture(request.Query);
             var columns=CqlRequestCapture.CaptureColumns(request.Columns);
+            if(query.IncludeProofs)throw new ArgumentException("OCHAIN proofs are not available from an indexed source.");
             if(columns!=null&&query.IncludeMetadata)throw new ArgumentException("Selected columns cannot request the entity metadata envelope.");
             if(string.IsNullOrEmpty(alias)||alias.Length>64||alias.Any(c=>!(c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '-' or '_' or '.'))
                 ||query.Provider!=null||query.Graph!=null||query.Take is <1 or >100)

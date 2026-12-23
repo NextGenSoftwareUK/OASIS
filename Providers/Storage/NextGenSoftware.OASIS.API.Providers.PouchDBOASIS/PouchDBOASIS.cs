@@ -512,7 +512,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS
             {
                 var h = await GetDocAsync<Holon>(DbHolons, id.ToString());
                 if (h == null) { OASISErrorHandling.HandleError(ref result, $"PouchDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
-                if (softDelete) { h.DeletedDate = DateTime.UtcNow; var saved = await SaveHolonAsync(h, saveChildren: false); if (saved.IsError || !saved.IsSaved) { OASISErrorHandling.HandleError(ref result, saved.Message); return result; } }
+                if (softDelete) { h.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(h); var saved = await SaveHolonAsync(h, saveChildren: false); if (saved.IsError || !saved.IsSaved) { OASISErrorHandling.HandleError(ref result, saved.Message); return result; } }
                 else { await NativeDeleteAsync(DbHolons, id.ToString()); }
                 result.Result = true; result.IsError = false; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"PouchDBOASIS: Holon '{id}' deleted.";
             }

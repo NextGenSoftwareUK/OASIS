@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Holons.OChain;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -90,7 +91,7 @@ public static partial class CqlV1Endpoint
                 provider = selected.ToString(),
                 count = rows.Count,
                 rows = CqlV1Projection.Create(rows,query.ReadAccess,request.IncludeMetadata,
-                    query.GraphOptions,deadline.Token)
+                    query.GraphOptions,deadline.Token,includeProofs:request.IncludeProofs)
             }) { IsLoaded = true };
             return JsonResponse(response);
         }
@@ -198,9 +199,13 @@ internal static class CqlV1Projection
         public object Metadata { get; }
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<Row> Children { get; }
+        /// <summary>OCHAIN status and proof of this row's version; only when the request asks for proofs.</summary>
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+        public OChainRowProof OChain { get; }
 
-        internal Row(IHolon source,bool metadata,Guid parent,IReadOnlyList<Row> children)
+        internal Row(IHolon source,bool metadata,Guid parent,IReadOnlyList<Row> children,bool proofs=false)
         {
+            OChain=proofs?OChainProofs.ForRow(source):null;
             Id=source.Id;Name=source.Name;Description=source.Description;Version=source.Version;
             IsPublic=source.IsPublic;IsActive=source.IsActive;CreatedByAvatarId=source.CreatedByAvatarId;
             ParentHolonId=parent;Metadata=metadata?source.MetaData:null;Children=children;
@@ -215,7 +220,7 @@ internal static class CqlV1Projection
 
     internal static IReadOnlyList<Row> Create(IReadOnlyList<IHolon> roots,CosmicQueryReadAccess access,
         bool includeMetadata,CosmicQueryGraphOptions graph,CancellationToken cancellation=default,
-        bool preserveRootOccurrences=false)
+        bool preserveRootOccurrences=false,bool includeProofs=false)
     {
         cancellation.ThrowIfCancellationRequested();
         if(roots==null || access==null)throw new Rejected("CQL_VISIBILITY_VIOLATION");
@@ -249,7 +254,7 @@ internal static class CqlV1Projection
             var output=graph==null?null:new List<Row>();
             // A graph root's inaccessible ancestor is not part of the selected view.
             var parent=graph==null?source.ParentHolonId:frame.Parent;
-            var row=new Row(source,includeMetadata,parent,output?.AsReadOnly());
+            var row=new Row(source,includeMetadata,parent,output?.AsReadOnly(),includeProofs);
             if(!access.CanRead(row.Id,row.IsPublic,row.CreatedByAvatarId))throw new Rejected("CQL_VISIBILITY_VIOLATION");
             frame.Output.Add(row);
             if(graph==null)continue;

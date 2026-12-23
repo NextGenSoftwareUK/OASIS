@@ -655,7 +655,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS
             try
             {
                 var loaded = await LoadHolonAsync(id, loadChildren: false); if (loaded.IsError || loaded.Result == null) return loaded;
-                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
+                var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow; NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(holon);
                 await UpsertObjectAsync("OasisHolon", id.ToString(), new Dictionary<string, object?> { ["parentHolonId"] = holon.ParentHolonId.ToString(), ["holonType"] = (int)holon.HolonType, ["isDeleted"] = true, ["dataJson"] = Ser(holon) });
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"WeaviateOASIS: Holon '{id}' soft-deleted.";
             }

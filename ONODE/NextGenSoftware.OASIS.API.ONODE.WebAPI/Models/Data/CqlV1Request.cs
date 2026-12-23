@@ -33,6 +33,9 @@ public sealed class CqlV1Request
     // Explicit execution budget for the leaf endpoint; federation has its own global budget.
     public int MaximumDurationMilliseconds { get; set; } = 5000;
     public bool IncludeMetadata { get; set; }
+    /// <summary>Adds each row's OCHAIN status and, when it is intact, a proof of that version.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IncludeProofs { get; set; }
     public CqlV1Graph? Graph { get; set; }
 }
 

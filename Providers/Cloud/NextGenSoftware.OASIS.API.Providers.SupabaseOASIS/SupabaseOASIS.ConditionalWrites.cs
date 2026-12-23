@@ -118,6 +118,7 @@ public partial class SupabaseOASIS : IConditionalHolonStorageProvider
                     record.IsActive = false;
                     record.DeletedDate = now;
                     record.DeletedByAvatarId = plan.ActorId;
+                    NextGenSoftware.OASIS.API.Core.Holons.OChain.OChainStamper.StampDeletion(record);
                 }
                 record.ProviderUniqueStorageKey ??= new();
                 record.ProviderUniqueStorageKey[ReplicaAuthority] = record.Id.ToString("D");

@@ -122,11 +122,90 @@ public class OChainTests
     }
 
     [Fact]
-    public void ASoftDeleteIsNotTampering()
+    public void ADeletionIsStampedAndMarkingOrUnmarkingOneInTheDatabaseIsFound()
     {
         var holon = Stamped(New("a"));
         holon.IsActive = false; holon.DeletedDate = DateTime.UtcNow;
+        OChainStamper.Check(holon).Should().Be(OChainCheck.Mismatch, "nothing stamped this deletion");
+        holon.DeletedByAvatarId = Guid.NewGuid();
+        OChainStamper.StampDeletion(holon);
         OChainStamper.Check(holon).Should().Be(OChainCheck.Intact);
+        OChainStamp.TryRead(holon.MetaData, out var deletion).Should().BeTrue();
+        deletion.Sequence.Should().Be(2);
+        deletion.By.Should().Be(holon.DeletedByAvatarId);
+        holon.DeletedDate = holon.DeletedDate.AddDays(1);
+        OChainStamper.Check(holon).Should().Be(OChainCheck.Intact, "providers choose the date, so only the fact is covered");
+        OChainStamper.StampDeletion(holon);
+        OChainStamp.TryRead(holon.MetaData, out var again).Should().BeTrue();
+        again.Sequence.Should().Be(2, "deleting it again changes nothing");
+        holon.DeletedDate = DateTime.MinValue;
+        OChainStamper.Check(holon).Should().Be(OChainCheck.Mismatch, "it was brought back in the database");
+    }
+
+    [Fact]
+    public void ADeletionNeverSignsOffTamperingAndNeverStartsAHistory()
+    {
+        var tampered = Stamped(New("a"));
+        tampered.Name = "changed in the database"; tampered.DeletedDate = DateTime.UtcNow;
+        OChainStamper.StampDeletion(tampered);
+        OChainStamper.Check(tampered).Should().Be(OChainCheck.Mismatch);
+        var plain = New("b"); plain.DeletedDate = DateTime.UtcNow;
+        OChainStamper.StampDeletion(plain);
+        OChainStamper.Check(plain).Should().Be(OChainCheck.NoStamp);
+    }
+
+    [Fact]
+    public void AStampThatAnEarlierVersionHadMakesTheHolonSuspect()
+    {
+        var one = Stamped(New("one")); var two = NextOf(one, "two");
+        var removed = New("two", version: 3); removed.Id = one.Id;
+        var lost = History(removed, one, two);
+        lost.Status.Should().Be(OChainStatus.Suspect);
+        lost.FirstMismatch.Version.Should().Be(3);
+
+        var restarted = New("three", version: 4); restarted.Id = one.Id; Stamped(restarted);
+        History(restarted, one, two).Status.Should().Be(OChainStatus.Suspect, "a new start hides the stamped versions before it");
+        History(restarted, one, two, removed).FirstMismatch.Version.Should().Be(3);
+
+        var before = New("before", version: 1); before.Id = one.Id; one.Version = 2; two.Version = 3;
+        History(two, before, one).Status.Should().Be(OChainStatus.Verified, "versions saved before OCHAIN was on are expected");
+        var plain = New("plain", version: 2); plain.Id = before.Id;
+        History(plain, before).Status.Should().Be(OChainStatus.Unprotected);
+    }
+
+    [Fact]
+    public void ReplicasAreComparedByTheirLinksNotByWhichIsNewer()
+    {
+        var one = Stamped(New("one")); var two = NextOf(one, "two"); var three = NextOf(two, "three"); var other = NextOf(one, "other"); var later = NextOf(other, "later");
+        OChainReplicaState Compare(IHolon mine, IHolon theirs, IHolon[]? mineBefore = null, IHolon[]? theirsBefore = null)
+            => OChainVerifier.Compare(mine, mineBefore, theirs, theirsBefore);
+        Compare(two, two).Should().Be(OChainReplicaState.Same);
+        Compare(two, one).Should().Be(OChainReplicaState.Behind);
+        Compare(one, two).Should().Be(OChainReplicaState.Ahead);
+        Compare(three, one, new[] { one, two }).Should().Be(OChainReplicaState.Behind);
+        Compare(one, three, null, new[] { one, two }).Should().Be(OChainReplicaState.Ahead);
+        Compare(two, other).Should().Be(OChainReplicaState.Conflict, "both match their stamps at the same sequence");
+        Compare(two, later, new[] { one }, new[] { one, other }).Should().Be(OChainReplicaState.Conflict, "a later sequence that does not link back proves nothing");
+        Compare(two, null!).Should().Be(OChainReplicaState.Missing);
+        var bare = New("two"); bare.Id = two.Id;
+        Compare(two, bare).Should().Be(OChainReplicaState.StampMissing);
+        Compare(bare, two).Should().Be(OChainReplicaState.OnlyThisHasStamp);
+        two.Name = "changed";
+        Compare(one, two).Should().Be(OChainReplicaState.Broken);
+    }
+
+    [Fact]
+    public void OnlyTheVersionABrokenCopyNamesOrItsSuccessorMayReplaceIt()
+    {
+        var one = Stamped(New("one")); var two = NextOf(one, "two"); var three = NextOf(two, "three"); var other = NextOf(one, "other");
+        OChainStamp.TryRead(two.MetaData, out var claimed).Should().BeTrue();
+        OChainVerifier.MayRepair(claimed, two).Should().BeTrue();
+        OChainVerifier.MayRepair(claimed, three).Should().BeTrue();
+        OChainVerifier.MayRepair(claimed, one).Should().BeFalse("it is older");
+        OChainVerifier.MayRepair(claimed, other).Should().BeFalse("it is another version with the same sequence");
+        OChainVerifier.MayRepair(null!, two).Should().BeFalse("an unreadable stamp names nothing");
+        two.Name = "changed";
+        OChainVerifier.MayRepair(claimed, two).Should().BeFalse();
     }
 
     [Fact]
