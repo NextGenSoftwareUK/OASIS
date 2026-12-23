@@ -27,7 +27,7 @@ public class ManagersUnitTests
 
     // The provider an operation runs on: the one the caller names, or else the one the manager was built with.
     private static ProviderType ProviderFor(object manager, ProviderType requested)
-        => (ProviderType)typeof(OASISManager)
+        => (ProviderType)typeof(NextGenSoftware.OASIS.API.Core.Managers.OASISManager)
             .GetMethod("ResolveProviderType", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(manager, new object[] { requested })!;
 
