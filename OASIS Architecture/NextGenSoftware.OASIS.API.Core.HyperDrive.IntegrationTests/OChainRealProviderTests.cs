@@ -117,7 +117,7 @@ public sealed class OChainStores : IAsyncLifetime
             await using var connection = new SqliteConnection(SqliteConnectionString);
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = "UPDATE Holon SET Name=$to, PersistentValueJson=json_set(PersistentValueJson,'$.Name',$to) WHERE upper(Id)=upper($id)";
+            command.CommandText = "UPDATE Holon SET Name=$to WHERE upper(Id)=upper($id)";
             command.Parameters.AddWithValue("$to", to);
             command.Parameters.AddWithValue("$id", id.ToString());
             Assert.Equal(1, await command.ExecuteNonQueryAsync());

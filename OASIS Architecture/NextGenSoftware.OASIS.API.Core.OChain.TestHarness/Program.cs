@@ -83,7 +83,7 @@ try
         {
             await raw.OpenAsync();
             await using var command = raw.CreateCommand();
-            command.CommandText = "UPDATE Holon SET Name='forged', PersistentValueJson=json_set(PersistentValueJson,'$.Name','forged') WHERE upper(Id)=upper($id)";
+            command.CommandText = "UPDATE Holon SET Name='forged' WHERE upper(Id)=upper($id)";
             command.Parameters.AddWithValue("$id", target.Id.ToString());
             Check("one row was changed", await command.ExecuteNonQueryAsync() == 1);
         }

@@ -20,7 +20,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 
 - Only the harness, Core and five providers have been compiled. No test has run yet.
 - The two screens wait for a deployed OCHAIN API: signed-in Playwright runs, Firefox and WebKit, and the review gallery. The WEB4 sandbox has no Playwright spec for its tab yet, because that setup is on `work/sandy-sandbox-visual-gates`.
-- No save timings yet. The harness prints them in CI.
+- Save timings are from one SQLite run on a shared PC. MongoDB timings come from CI.
 - Overlap with open pull requests, one or a few lines each: `MongoDBOASIS.Activation.cs` (PRs 727 and 730), `HolonRepository.Part2.cs`, `HolonRepository.Import.cs` and `MongoNativeRecordWriter.cs` (PR 727).
 - PocketBase and ScyllaDB delete with a native flag and do not store a new stamp with it, so a deletion they made is reported as a mismatch.
 - SQLite's own soft-delete branch does not stamp. Nothing calls it: the provider always deletes for good there, and Core's soft delete is an ordinary save.
@@ -40,3 +40,4 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - **23 December 2026.** Found by reading: a holon with versions from before OCHAIN was on came back as `Verified`, although those versions cannot be checked. It is now `Partial`, as the API docs say, and the unit test that expected `Verified` is corrected. Not compiled yet.
 - **23 December 2026.** Read the save path, provider edits, API controller and anchor service by hand and found no new faults. Added an integration test that two replicas still hold the same stamp after a soft delete. The conditional delete path is checked by reading only: the primary stamps it once and the stored record is copied. Still waiting for a local build slot and for CI runners, so nothing is compiled yet.
 - **23 December 2026.** First compile: the harness, Core and the MongoDB, SQLite, Solana, Ethereum and Web3Core providers build with 0 errors on David's PC. The unit tests and the harness run are queued.
+- **23 December 2026.** First harness run, on SQLite: a tree of 13 holons verifies and a leaf is proved against the root. Save times, median of 5 rounds of 300: insert 27.960 ms off, 28.973 ms on (+1.013 ms); update 26.488 ms off, 30.220 ms on (+3.731 ms). Metadata text grows from 340 to 563 characters. The PC was shared with other agents, so treat these as a first reading. The tamper check failed because its SQL wrote `Name` into a JSON column that may not hold it, and SQLite refused to read the row; the SQL is fixed in the harness and the integration test. The unit tests did not compile: a missing `using` in the boot loader, now fixed. The integration test project compiles.
