@@ -1119,3 +1119,7 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 2026-12-23. Browser run 51282757484 ended cancelled before any result and was dispatched again. Accounting run 51286544638 is still queued. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
 
 - 2026-12-23. Audit batches 11 and 12 (OASIS#733, #736, WEB6#72, Core#57) compiled and tested locally on the integration line: WEB6 386/386, Core chat and stats 13/13, Telegram unit 6/6, WEB8 unit 7/7 and integration 12/12, WEB7-10 API tests 59/59. Retention of receipts and outbox rows and the Telegram Mongo test are still open. PR 683 runs wait for the Tech Lead before redispatch. Sandy (Claude)
+
+## 2026-12-23 - Sandy (Claude): stores open for saving
+
+In progress on Core branch `feat/data-api-write-stores`: more database stores can be enrolled for saving, sandbox demo avatars keep the three demo stores, and saves that would use a fee-bearing chain are limited to Wizard avatars. Tests are building; a draft PR follows. It rebases on the avatar-store port before review. No live setting changed.
