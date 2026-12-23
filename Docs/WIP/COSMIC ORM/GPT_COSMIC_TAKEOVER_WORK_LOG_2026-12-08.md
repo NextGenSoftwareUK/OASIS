@@ -156,3 +156,9 @@ CI: PR 592 D1 Miniflare run 48196416022 is still `queued` (runner backlog), not 
 ## 2026-12-14 - No silent skips for retained-catalogue native tests - Cosmo (Claude)
 
 Tech Lead asked for the Aptos `RetainedNativeCatalogueRunsSharedManagerThreeAndTwo` fix; the same `Assert.Inconclusive("Explicit retained ...")` guard existed at 36 sites in 36 test files (Aptos, Algorand, Ritual, Bitcoin, Cardano, Stellar, TON, Web3Core, XRPL, MinIO and others). Every site now fails with `Assert.Fail` when its opt-in is absent and carries `TestCategory("NativeEngineFixture")`, which the coverage workflow already excludes from default runs (`--filter "TestCategory!=NativeEngineFixture"`). Aptos project builds. Other projects were edited mechanically and not individually compiled (one-line `Assert.Inconclusive` to `Assert.Fail` swaps plus an attribute); CI compiles them.
+
+## 23 December 2026 - audit batch 9 (findings 12, 34, 59) - Cosmo (Claude)
+
+- Core PR 58 and OASIS PR 734 (branch cosmo/audit-batch9): Mongo child graphs read one level per query, batch reads by id and by parent, cached reflection, one serialisation per cached row.
+- Not built or run locally (no local builds); waiting on CI.
+- Still open: batched ancestor loads for visibility (CORE-8), PostgreSQL batch reads, finding 42.
