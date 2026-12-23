@@ -4545,12 +4545,12 @@ static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size
     for (i = 0; i < list->count; i++) {
         const char* n = list->items[i].name;
         if (!n || !n[0]) continue;
-        if (OQ_ItemNameContains(required_key_name, "silver") && q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0) {
+        if (OQ_ItemNameContains(required_key_name, "silver") && (q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0 || q_strcasecmp(n, "Silver Key") == 0)) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
         }
-        if (OQ_ItemNameContains(required_key_name, "gold") && q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0) {
+        if (OQ_ItemNameContains(required_key_name, "gold") && (q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0 || q_strcasecmp(n, "Gold Key") == 0)) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
@@ -4567,7 +4567,9 @@ int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* require
         return 0;
     if (!OQ_FindKeyForDoor(required_key_name, actual_name, sizeof(actual_name)))
         return 0;
-    ogengine_sync_use_item_start(actual_name, door_targetname && door_targetname[0] ? door_targetname : "quake_door", OQ_OnUseItemDone, NULL);
+    const char* context = OQ_ItemNameContains(required_key_name, "silver") ?
+        "oquake_door_silver" : "oquake_door_gold";
+    ogengine_sync_use_item_start(actual_name, context, OQ_OnUseItemDone, NULL);
     return 1;
 }
 

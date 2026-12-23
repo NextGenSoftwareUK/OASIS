@@ -39,6 +39,23 @@ public sealed class PlacesGrpcService : PlacesService.PlacesServiceBase
             SourceApp = request.HasSourceApp ? request.SourceApp : "Our World"
         }, context.CancellationToken));
 
+    public override Task<PlacesResult> IncubateEgg(IncubateEggRequest request, ServerCallContext context)
+        => Execute(context, actor => NextGenSoftware.OASIS.API.Core.Managers.EggsManager.Instance.IncubateAsync(actor,Guid.TryParse(request.EggId,out var eggId) ? eggId : Guid.Empty));
+
+    public override Task<PlacesResult> PetCare(PetCareRequest request, ServerCallContext context)
+        => Execute(context, actor => NextGenSoftware.OASIS.API.Core.Managers.EggsManager.Instance.CareAsync(actor,new NextGenSoftware.OASIS.API.Core.Managers.SanctuaryCommand {
+                OperationId=Guid.TryParse(request.OperationId,out var op)?op:Guid.Empty,
+                Revision=request.Revision,Action=request.Action,
+                PetId=Guid.TryParse(request.PetId,out var pet)?pet:Guid.Empty,Choice=request.Choice
+            }));
+
+    public override Task<PlacesResult> PetArena(PetArenaRequest request, ServerCallContext context)
+        => Execute(context, actor => NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager.PlayAsync(actor,new NextGenSoftware.OASIS.API.Core.Managers.ArenaCommand {
+                OperationId=Guid.TryParse(request.OperationId,out var op)?op:Guid.Empty,
+                Revision=request.Revision,Action=request.Action,
+                SessionId=Guid.TryParse(request.SessionId,out var session)?session:Guid.Empty,Team=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(request.Team,x=>Guid.TryParse(x,out var parsed)?parsed:Guid.Empty))
+            }));
+
     public override Task<PlacesResult> CrossTime(CrossTimeRequest request, ServerCallContext context)
         => Execute(context, actor => NextGenSoftware.OASIS.API.Core.Managers.CrossTimeManager.PlayAsync(actor,new NextGenSoftware.OASIS.API.Core.Managers.CrossTimeCommand {
                 SessionId=Guid.TryParse(request.SessionId,out var id)?id:Guid.Empty,

@@ -37,6 +37,16 @@ public sealed class PlaceVisitService
                 Math.Abs((DateTime.UtcNow-observation.ObservedUtc).TotalMinutes)>2)
                 return new(){IsError=true,Message="A fresh location observation is required."};
             WorldscapePlaceCatalogue.ValidateCoordinates(observation.Latitude,observation.Longitude);
+            // Ley contact is a warming observation only. It cannot create a visit,
+            // award place Karma, or unlock outdoor-only activities.
+            if(observation.WarmEggs && !observation.RescueStegosaurus && observation.PlaceId=="our-world:ley")
+            {
+                if(!StoryLeyLines.Contains(observation.Latitude,observation.Longitude))
+                    return new(){IsError=true,Message="The ley line is out of range."};
+                var warmed=await EggsManager.Instance.WarmNestsAsync(avatarId,true);
+                if(warmed.IsError || !warmed.Result) return new(){IsError=true,Message="Could not warm eggs."};
+                return new(){Result=new PlaceVisitRecord{Id=observation.Id,PlaceId=observation.PlaceId,Category="LeyLine",VisitedUtc=DateTime.UtcNow}};
+            }
             var active = await KarmaManager.Instance.GetActivePlaceVisitsAsync(avatarId);
             if(active.IsError)return new(){IsError=true,Message=active.Message};
             var prior=active.Result.SingleOrDefault(p=>p.PlaceId==observation.PlaceId);

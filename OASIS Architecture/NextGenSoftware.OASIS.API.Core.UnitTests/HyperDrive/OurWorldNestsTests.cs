@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Serialization;
 using FluentAssertions;
 using Moq;
 using System.IdentityModel.Tokens.Jwt;
@@ -23,6 +24,38 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed partial class HyperDriveProviderExecutionTests
 {
+    [Fact]
+    public void NestBonusesRequireContinuousPresence()
+    {
+        var now=DateTime.UtcNow;
+        var nest=new PetNest { ReadyUtc=now.AddHours(1) };
+        nest.Warm(now,true);
+        nest.Warm(now.AddSeconds(30),true);
+        nest.Warm(now.AddMinutes(5),true);
+        Assert.Equal(now.AddMinutes(59),nest.ReadyUtc);
+        Assert.Equal(3,PetNest.Capacity(0));
+        Assert.Equal(6,PetNest.Capacity(50));
+        Assert.Equal(0,PetNest.Shelf(0));
+        Assert.Equal(6,PetNest.Shelf(1));
+    }
+
+    [Fact]
+    public void ProjectionUsesEvolutionAndNeverDrainsPastZero()
+    {
+        var match=new HarmonyArenaManager.Match {Mode="Practice",Begun=true};
+        match.Players.Add(new HarmonyArenaManager.Side {Elements=new[]{"Fire"},Evolutions=new[]{"Inferno"}});
+        HarmonyArenaManager.Move(match,0,"Pulse");
+        Assert.Equal(78,match.Target);
+        match.Target=1;
+        HarmonyArenaManager.Move(match,0,"Pulse");
+        Assert.True(match.Finished);
+        Assert.Equal(0,match.Target);
+        var pet=new Pet {Level=99};
+        PetProgress.Award(pet,500);
+        Assert.Equal("Ascended",PetProgress.Stage(pet.Level));
+        Assert.Equal(100,pet.Level);
+    }
+
     [Fact]
     public void CrossTimeDoesNotExposeLocationOrAllowExpiredTurns()
     {
@@ -107,20 +140,33 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task OurWorldNestUsesActiveVisitsAndHatchesOnlyOnce()
     {
         var avatarId = Guid.NewGuid();
-        IHolon stored = new Holon { MetaData = new Dictionary<string, object>() };
+        var stored = new Dictionary<Guid,string>();
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
-        provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
-        provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
-            .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
-            {
-                stored = holon;
-                return new OASISResult<IHolon>(holon) { IsSaved = true };
-            });
+        Holon Decode(string json)=>StoredRecordJson.DeserializeStored<Holon>(json);
+        OASISResult<IHolon> Read(Guid id)=>stored.TryGetValue(id,out var json)
+            ?new OASISResult<IHolon>(Decode(json)) {IsLoaded=true}
+            :new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound};
+        OASISResult<IHolon> Save(IHolon row,bool children)
+        {
+            Assert.Equal(!stored.ContainsKey(row.Id),children);
+            stored[row.Id]=StoredRecordJson.Serialize(row);
+            return new OASISResult<IHolon>(Decode(stored[row.Id])) {IsSaved=true,SavedCount=1};
+        }
+        provider.Setup(value=>value.LoadHolon(It.IsAny<Guid>(),false,true,0,true,false,0))
+            .Returns((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
+        provider.Setup(value=>value.LoadHolonAsync(It.IsAny<Guid>(),false,true,0,true,false,0))
+            .ReturnsAsync((Guid id,bool a,bool b,int c,bool d,bool e,int f)=>Read(id));
+        foreach(var children in new[] {false,true})
+        {
+            provider.Setup(value=>value.SaveHolon(It.IsAny<IHolon>(),children,true,0,true,false))
+                .Returns((IHolon row,bool a,bool b,int c,bool d,bool e)=>Save(row,a));
+            provider.Setup(value=>value.SaveHolonAsync(It.IsAny<IHolon>(),children,true,0,true,false))
+                .ReturnsAsync((IHolon row,bool a,bool b,int c,bool d,bool e)=>Save(row,a));
+        }
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
         providerManager.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
 
@@ -130,7 +176,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var saved = await settings.SaveSettingsAsync(avatarId,"karma",new Dictionary<string,object> {
             ["placeVisits.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits),
             ["activePlaces.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits.Select(v=>v.PlaceId)) });
-        saved.Result.Should().BeTrue();
+        saved.Result.Should().BeTrue("the visit should persist. Provider response {0}", saved.Message);
         EggsManager Restart() => new EggsManager(null,dna,providerManager);
         Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,
             EggType.Bronze,"Egg",visit,"Our World Nest",EggDiscoveryMethod.OurWorldNest);

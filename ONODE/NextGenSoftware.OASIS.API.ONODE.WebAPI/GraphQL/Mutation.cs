@@ -22,6 +22,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 {
     public class Mutation
     {
+        [GraphQLName("incubateEgg")]
+        public async Task<PlacesGraphQlResult> IncubateEgg(Guid eggId,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await NextGenSoftware.OASIS.API.Core.Managers.EggsManager.Instance.IncubateAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),eggId));
+
+        [GraphQLName("petCare")]
+        public async Task<PlacesGraphQlResult> PetCare(NextGenSoftware.OASIS.API.Core.Managers.SanctuaryCommand command,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await NextGenSoftware.OASIS.API.Core.Managers.EggsManager.Instance.CareAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));
+
+        [GraphQLName("petArena")]
+        public async Task<PlacesGraphQlResult> PetArena(NextGenSoftware.OASIS.API.Core.Managers.ArenaCommand command,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await NextGenSoftware.OASIS.API.Core.Managers.HarmonyArenaManager.PlayAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));
+
         [GraphQLName("crossTime")]
         public async Task<PlacesGraphQlResult> CrossTime(CrossTimeCommand command,[Service] IHttpContextAccessor http)
             => PlacesGraphQlResult.From(await CrossTimeManager.PlayAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));

@@ -45,6 +45,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public Task<OASISResult<Egg>> HatchEgg(Guid eggId) =>
             EggsManager.Instance.HatchEggAsync(AvatarId, eggId);
 
+        [Authorize]
+        [HttpPost("incubate/{eggId:guid}")]
+        public Task<OASISResult<Egg>> Incubate(Guid eggId) =>
+            EggsManager.Instance.IncubateAsync(AvatarId,eggId);
+
+        [Authorize]
+        [HttpPost("~/api/pets/care")]
+        public Task<OASISResult<Pet>> Care([FromBody] SanctuaryCommand command) =>
+            EggsManager.Instance.CareAsync(AvatarId,command);
+
+        [Authorize]
+        [HttpPost("~/api/pets/arena")]
+        public Task<OASISResult<ArenaView>> Arena([FromBody] ArenaCommand command) =>
+            HarmonyArenaManager.PlayAsync(AvatarId,command);
+
         private static async Task<OASISResult<List<T>>> ReadList<T>(Func<Task<OASISResult<List<T>>>> read, string label)
         {
             try
