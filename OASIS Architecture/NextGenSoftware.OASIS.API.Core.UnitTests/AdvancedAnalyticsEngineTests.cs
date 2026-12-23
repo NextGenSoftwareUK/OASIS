@@ -95,16 +95,16 @@ public class AdvancedAnalyticsEngineTests
     }
 
     [Fact]
-    public async Task RecordAnalyticsData_KeepsOnlyTheLastTenThousandPoints()
+    public async Task RecordAnalyticsData_KeepsOnlyTheMostRecentPoints()
     {
         var engine = NewEngine();
         var now = DateTime.UtcNow;
-        for (var i = 0; i < 10005; i++)
-            engine.RecordAnalyticsData(ProviderType.MongoDBOASIS, Point(ProviderType.MongoDBOASIS, now.AddSeconds(-10005 + i)));
+        for (var i = 0; i < AdvancedAnalyticsEngine.MaximumPointsPerProvider + 5; i++)
+            engine.RecordAnalyticsData(ProviderType.MongoDBOASIS, Point(ProviderType.MongoDBOASIS, now.AddSeconds(-AdvancedAnalyticsEngine.MaximumPointsPerProvider - 5 + i)));
 
         var report = await engine.GetAnalyticsReportAsync(ProviderType.MongoDBOASIS, TimeRange.Last24Hours);
 
-        Assert.Equal(10000, Assert.Single(report.ProviderAnalytics).TotalRequests);
+        Assert.Equal(AdvancedAnalyticsEngine.MaximumPointsPerProvider, Assert.Single(report.ProviderAnalytics).TotalRequests);
     }
 
     [Fact]
