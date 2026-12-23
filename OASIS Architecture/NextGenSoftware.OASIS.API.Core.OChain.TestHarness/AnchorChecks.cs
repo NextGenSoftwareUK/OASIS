@@ -40,7 +40,7 @@ internal static class AnchorChecks
 
         var folder = Directory.CreateTempSubdirectory("oasis-ochain-anchor-");
         string Database(string name) => $"Data Source={Path.Combine(folder.FullName, name)};Pooling=False";
-        var store = new SQLLiteDBOASIS(Database("main.db"));
+        var store = new SQLLiteDBOASIS(Database("main.db")) { IsVersionControlEnabled = true }; // Earlier versions are proved below.
         try
         {
             Console.WriteLine("Connecting to the local " + args[0] + " chain...");

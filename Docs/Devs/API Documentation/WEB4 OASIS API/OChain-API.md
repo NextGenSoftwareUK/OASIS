@@ -43,6 +43,8 @@ A stamp has no secret key. It finds corruption and careless edits, but someone w
 
 `version` 0 is the current version.
 
+An earlier version can only be checked or proved if the storage provider still has it. MongoDB always keeps earlier versions. SQLite and most other providers do so only when `IsVersionControlEnabled` is on for them, and it is off by default. A version that is not stored returns 404 with `OCHAIN_HISTORY_UNAVAILABLE`. When a verify call checks saved versions, `result.historyStartsAtSequence` gives the oldest stamp it found.
+
 | Query | Default | Meaning |
 |---|---|---|
 | `rootHolonId` | the holon itself | A holon above it. The proof then ends at that holon's subtree root. |

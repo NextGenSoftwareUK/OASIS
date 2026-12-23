@@ -35,7 +35,7 @@ public sealed class OChainStores : IAsyncLifetime
         // The window index is created when the provider is activated on a node that has OCHAIN on.
         Mongo = new MongoDBOASIS(Uri, _database, new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             { StorageProviders = new StorageProviderSettings(), OChain = new OChainSettings { Enabled = true } } });
-        Sqlite = new SQLLiteDBOASIS(SqliteConnectionString);
+        Sqlite = new SQLLiteDBOASIS(SqliteConnectionString) { IsVersionControlEnabled = true }; // MongoDB always keeps earlier versions.
         foreach (var provider in new IOASISStorageProvider[] { Mongo, Sqlite })
         {
             var activated = await provider.ActivateProviderAsync();
@@ -65,7 +65,8 @@ public sealed class OChainStores : IAsyncLifetime
     public async Task UndeleteAsync(string name)
     {
         var changed = await _client.GetDatabase(_database).GetCollection<BsonDocument>("Holon").UpdateOneAsync(Builders<BsonDocument>.Filter.Eq("Name", name),
-            Builders<BsonDocument>.Update.Set("DeletedDate", DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc)));
+            Builders<BsonDocument>.Update.Set("DeletedDate", DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc))
+                .Unset("DeletedDateExactUtcTicks")); // The provider itself refuses a date that contradicts its exact ticks.
         Assert.Equal(1, changed.ModifiedCount);
     }
 
@@ -77,7 +78,7 @@ public sealed class OChainStores : IAsyncLifetime
         try { await read(); }
         finally { await database.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0)); }
         var found = await database.GetCollection<BsonDocument>("system.profile")
-            .Find(new BsonDocument { { "ns", _database + ".Holon" }, { "op", "query" } }).ToListAsync();
+            .Find(new BsonDocument { { "ns", _database + ".Holon" }, { "op", new BsonDocument("$in", new BsonArray { "query", "command" }) } }).ToListAsync();
         await database.DropCollectionAsync("system.profile");
         return found;
     }
@@ -185,6 +186,8 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         // A caller that sends a fresh object without the stamp must not restart the history.
         var blind = New("history");
         blind.Id = holon.Id;
+        var stored = await LoadAsync(manager, holon.Id);
+        blind.IsNewHolon = false; blind.Version = stored.Version; blind.VersionId = stored.VersionId;
         await SaveAsync(manager, blind);
 
         var verified = await VerifyAsync(manager, holon.Id);
@@ -231,6 +234,23 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
     }
 
     [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task ATreeAboveTheLimitIsRefusedAndNeverCutShort(ProviderType provider)
+    {
+        var manager = _stores.Manager(provider, On());
+        var root = New("limited"); await SaveAsync(manager, root);
+        var branch = New("branch", root.Id); await SaveAsync(manager, branch);
+        for (var leaf = 0; leaf < 2; leaf++) await SaveAsync(manager, New("leaf " + leaf, branch.Id));
+
+        OChainSettings Limit(int holons) { var settings = On(); settings.MaxSubtreeHolons = holons; return settings; }
+        var whole = await VerifyAsync(_stores.Manager(provider, Limit(4)), root.Id);
+        Assert.Equal(4, whole.CheckedHolons);
+        foreach (var limit in new[] { 1, 2, 3 })
+            Assert.Equal(OChainException.TooLargeCode, (await _stores.Manager(provider, Limit(limit)).VerifyOChainAsync(root.Id)).ErrorCode);
+    }
+
+    [Theory]
     [InlineData(ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS)]
     [InlineData(ProviderType.SQLLiteDBOASIS, ProviderType.MongoDBOASIS)]
     public async Task ABrokenReplicaIsSkippedAndRepairedFromTheGoodOne(ProviderType broken, ProviderType good)
@@ -257,8 +277,21 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         OChainStamp.TryRead(repaired.Result.MetaData, out var repairedStamp);
         OChainStamp.TryRead(read.Result.MetaData, out var goodStamp);
         Assert.Equal(goodStamp.Commitment, repairedStamp.Commitment);
-        var history = await VerifyAsync(_stores.Manager(broken, On()), holon.Id);
+        var alone = _stores.Manager(broken, On());
+        var history = await VerifyAsync(alone, holon.Id);
         Assert.True(history.Status == OChainStatus.Verified, history.Message);
+
+        // The broken record stays in the archive beside the repaired one, and neither blocks the history that follows.
+        var next = await LoadAsync(alone, holon.Id);
+        var repairedVersion = next.Version;
+        next.Description = "after the repair";
+        await SaveAsync(alone, next);
+        history = await VerifyAsync(alone, holon.Id);
+        Assert.True(history.Status == OChainStatus.Verified, history.Message);
+        Assert.Equal(2, history.Sequence);
+        var proof = await alone.GetHolonProofAsync(holon.Id, repairedVersion);
+        Assert.False(proof.IsError, proof.Message);
+        Assert.True(OChainProofs.Verify(proof.Result));
     }
 
     [Theory]

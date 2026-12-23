@@ -148,6 +148,30 @@ try
         foreach (var update in new[] { false, true })
             Check((update ? "an update" : "an insert") + " runs no extra SQL command with OCHAIN on", counted[(false, update)] > 0 && counted[(true, update)] <= counted[(false, update)],
                 $"off {counted[(false, update)]}, on {counted[(true, update)]}");
+
+        Console.WriteLine("Repairing a changed holon, then saving it again...");
+        ((SQLLiteDBOASIS)provider).IsVersionControlEnabled = true;
+        var kept = New("kept");
+        await on.SaveHolonAsync(kept, avatar, saveChildren: false);
+        var good = (await provider.LoadHolonAsync(kept.Id, loadChildren: false)).Result;
+        await using (var raw = new SqliteConnection(connection))
+        {
+            await raw.OpenAsync();
+            await using var command = raw.CreateCommand();
+            command.CommandText = "UPDATE Holon SET Name='forged' WHERE upper(Id)=upper($id)";
+            command.Parameters.AddWithValue("$id", kept.Id.ToString());
+            await command.ExecuteNonQueryAsync();
+        }
+        Check("the change is found", (await on.VerifyOChainAsync(kept.Id)).Result?.Status == OChainStatus.Broken);
+        var repaired = await provider.SaveHolonAsync(good, saveChildren: false, recursive: false);
+        var read = (await provider.LoadHolonAsync(kept.Id, loadChildren: false)).Result;
+        Check("the good record replaces the changed one", !repaired.IsError && read?.Name == good.Name, repaired.Message + " " + read?.Name);
+        read!.Description = "after the repair";
+        var saved2 = await on.SaveHolonAsync(read, avatar, saveChildren: false);
+        var after = await on.VerifyOChainAsync(kept.Id);
+        Check("the history continues after the repair", !saved2.IsError && after.Result?.Status == OChainStatus.Verified && after.Result.Sequence == 2, saved2.Message + " " + after.Message);
+        var first = await on.GetHolonProofAsync(kept.Id, good.Version);
+        Check("the repaired version is proved", !first.IsError && OChainProofs.Verify(first.Result) && first.Result.Root == after.Result?.Root, first.Message);
     }
 }
 finally

@@ -163,6 +163,8 @@ Never covered: current-only holons, and OCHAIN's own anchor and claim records. W
 
 - **Version records:** the stamp is part of the holon's metadata, so it is archived with each version whether versions sit inside the document (today) or in separate records (PR 727). History is read through the existing provider interfaces, so OCHAIN does not depend on either layout.
 - **Existing holons** are never stamped in the background. That would certify content that may already have been changed. The chain starts at the next save, and earlier versions are reported as unprotected.
+- **Earlier versions can only be checked or proved if the provider keeps them.** MongoDB always does. SQLite and most others do only with `IsVersionControlEnabled`, which is off by default. Without it the current version is still verified, and `HistoryStartsAtSequence` says where the stored history begins.
+- **Reading a tree:** one query for each level, by the stored parent id, never from the children saved inside a parent's record, because those can miss holons that were saved on their own. MongoDB gets an index on the parent id on a node that has OCHAIN on. Other providers than MongoDB and SQLite are read one parent at a time.
 - **Pruned or purged history:** missing oldest versions are reported as "history starts at sequence N". A gap in the middle, a missing stamp after a stamped version, or a history that starts again is `Suspect`.
 - **Two saves at the same moment** on a provider without a revision check can both follow the same version. That is reported as a fork, not as tampering. MongoDB re-links the stamp inside its compare-and-swap, so it does not fork.
 - **Existing keyed seals (used by Piper) do not change.** They keep their fields, keys, switches and verification. MongoDB makes the keyed seal after the OCHAIN stamp, so on a holon with both, the seal also covers the stamp.
@@ -172,6 +174,7 @@ Never covered: current-only holons, and OCHAIN's own anchor and claim records. W
 
 - When OCHAIN is enabled, HyperDrive checks the stamp of every stamped holon it reads. The check is CPU only. A mismatch gives `OCHAIN_REPLICA_BROKEN`, and the read moves to the next provider.
 - HyperDrive repairs a broken copy only from a good copy that is the very version the broken copy's stamp names, or the direct successor of it (`seq` one higher and `prev` equal to it). It writes once and reports the repair in the result.
+- After a repair the broken record stays in the version archive beside the good one. History checks and proofs use the good one, and a broken record with an intact twin is not a break.
 - Any other good copy may belong to a different history. HyperDrive then changes nothing and reports `OCHAIN_REPLICA_CONFLICT`.
 - **Two copies that both match their stamps but differ** at the same `seq`, or where the later one does not link back to the other, are a conflict. Nothing is ever healed from either. `includeReplicas` on the verify call reports it, and names a trusted provider only when exactly one copy has a valid keyed seal. From stage 2 an anchor can decide it too.
 - A holon that also has a keyed version seal may refuse the repair write, because the seal protects its history. The repair is then reported as failed and the broken copy stays out of use.
