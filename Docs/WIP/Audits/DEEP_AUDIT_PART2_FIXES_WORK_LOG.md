@@ -40,3 +40,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - STARNET-5: CI workflow added to STARNET#2 (the browser tests from the lumen branch are not merged). OCHAT-5 and OCHAT-6 partly: OChat branch fix/deep-audit-b8-ochat, tests queued.
 - Count correction: of batch 8 today only PORTAL-6 is fully fixed; PORTAL-3, PORTAL-5 and STARNET-5 are partial and not counted.
 - SDK-4 and SDK-7: MCP draft PR to OASIS-WEB6 main; server build and 14 tests pass. No installer checksum, because releases publish none.
+- Core#63 idempotency tests pass locally (3/3), completing the local run the Tech Lead asked for.
