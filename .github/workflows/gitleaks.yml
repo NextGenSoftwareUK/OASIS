@@ -26,6 +26,11 @@ env:
   # than rewritten. Set 'true' once each historic finding is rotated and listed in .gitleaksignore.
   HISTORY_GATE: 'false'
 
+concurrency:
+  # Never cancelled: every run has its own group.
+  group: gitleaks-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   gitleaks:
     runs-on: ubuntu-latest
