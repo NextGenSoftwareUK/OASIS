@@ -26,6 +26,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
     {
         private static readonly TimeSpan Poll = TimeSpan.FromSeconds(15);
         private const int MaximumRoundsPerTarget = 20;
+        private const int MaximumPurgedPerPass = 500;
+        private static readonly TimeSpan PurgeInterval = TimeSpan.FromHours(1);
+        private readonly Dictionary<ProviderType,DateTime> _lastPurge = new();
+        /// <summary>StorageProviders.ReplicationHistoryRetentionDays; 0 keeps history.</summary>
+        internal Func<int> RetentionDays { get; set; } =
+            () => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.StorageProviders?.ReplicationHistoryRetentionDays ?? 0;
         private readonly ILogger<HolonReplicationDeliveryHostedService> _logger;
         private readonly Func<ProviderManager> _providers;
         private readonly Func<bool> _isReady;
@@ -102,6 +108,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             }
         }
 
+        private async Task PurgeHistoryAsync(ProviderType source, object outbox, CancellationToken cancellationToken)
+        {
+            var days = RetentionDays();
+            if (days <= 0 || outbox is not IHolonReplicationOutboxRetention retention) return;
+            var now = DateTime.UtcNow;
+            if (_lastPurge.TryGetValue(source, out var last) && now - last < PurgeInterval) return;
+            var purged = await retention.PurgeConfirmedAsync(now.AddDays(-days), MaximumPurgedPerPass, cancellationToken);
+            if (purged.IsError) { _logger.LogWarning("Replication history purge for {Source} failed: {Message}", source, purged.Message); return; }
+            // A full batch means more is waiting, so the next pass carries on straight away.
+            if (purged.Result < MaximumPurgedPerPass) _lastPurge[source] = now;
+            if (purged.Result > 0) _logger.LogInformation("Removed {Count} confirmed replication operations from {Source}.", purged.Result, source);
+        }
+
         private readonly HashSet<NextGenSoftware.OASIS.API.Core.Enums.ProviderType> _unavailableSources = new();
 
         /// <summary>
@@ -148,6 +167,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 var outbox=outboxSource.GetBoundHolonReplicationOutbox(sourceStorage);
                 if(outbox.IsError || outbox.Result is not IHolonReplicationRouteInventoryOutbox inventory)
                 {_logger.LogWarning("Replication source {Source} has no verified route inventory: {Message}",sourceType,outbox.Message);continue;}
+                await PurgeHistoryAsync(sourceType,outbox.Result,cancellationToken);
                 var policy=_authorization.BindingIdentity;
                 var olderRoutes=new Dictionary<string,HolonReplicationRouteBinding>(StringComparer.Ordinal);
                 var olderDiscovered=false;

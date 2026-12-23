@@ -677,3 +677,10 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Done: time limit per provider and per request (reads fail over; hung writes are reported as uncertain and not replayed); no replication snapshot without a replica target; telemetry in bounded queues that the status endpoints read; usage counters written in batches; findings 37, 60, 61.
 - Open: ordinary saves still replicate during the request (only atomic enrolled writes use the outbox, so moving them needs outbox support on every replicating provider). The synchronous `RouteRequest` path has no time limit, and a provider that blocks before its first `await` cannot be interrupted.
 - Open: the DNA templates set `ProviderMethodCallTimeOutSeconds` to 99, so reads fail over after 99 s, not the C# default of 10 s. No DNA value was changed.
+
+## 2026-12-23 — Ordinary saves through the outbox, and replication history retention (Warp (Claude))
+
+- `StorageProviders.ReplicateHolonSavesThroughOutbox` (off): ordinary holon saves commit a delivery row per replica with the write; `OASISRequestContext.WaitForReplication` keeps a caller's replication inline.
+- `StorageProviders.ReplicationHistoryRetentionDays` (0, keep): the delivery worker removes operations every target confirmed, after that many days, on MongoDB, SQLite and Neo4j. Pending, blocked and failed deliveries (535/543 included) are never removed. No run against live data.
+- Both keys are in all DNA copies, both at their off values. Railway `OASIS_DNA_JSON` needs no change until one is turned on.
+- Open: compile and tests in progress; the Mongo and Neo4j paths need real-engine runs in CI before either switch is turned on. Avatar saves have no atomic outbox and still replicate during the request.

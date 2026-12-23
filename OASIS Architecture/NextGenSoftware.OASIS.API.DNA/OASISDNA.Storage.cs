@@ -12,6 +12,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         //public bool LogSwitchingProvidersToFile { get; set; } = true;
         public bool LogSwitchingProviders { get; set; } = true;
         public int ProviderMethodCallTimeOutSeconds { get; set; } = 10;
+        /// <summary>Off by default. On: ordinary holon saves commit a delivery row per replica with the write and the
+        /// outbox worker replicates them, instead of replicating during the request. Every auto-replicating provider
+        /// must support atomic enrolment, otherwise the save fails. Such saves do not fail over.</summary>
+        public bool ReplicateHolonSavesThroughOutbox { get; set; }
+        /// <summary>Days a fully confirmed replication operation (its delivery rows and source write receipt) is kept.
+        /// 0, the default, keeps them for ever. Pending, blocked and failed deliveries are never removed.</summary>
+        public int ReplicationHistoryRetentionDays { get; set; }
         /// <summary>Seconds a sign-in may wait for the login scope and for its avatar lookup before it fails fast, so one slow provider cannot hang or queue every login.</summary>
         public int AvatarLoginTimeoutSeconds { get; set; } = 10;
         public int ActivateProviderTimeOutSeconds { get; set; } = 10;

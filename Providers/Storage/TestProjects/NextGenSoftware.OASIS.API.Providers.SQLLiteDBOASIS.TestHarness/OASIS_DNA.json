@@ -175,6 +175,8 @@
     "StorageProviders": {
       "LogSwitchingProviders": true,
       "ProviderMethodCallTimeOutSeconds": 99,
+      "ReplicateHolonSavesThroughOutbox": false,
+      "ReplicationHistoryRetentionDays": 0,
       "AvatarLoginTimeoutSeconds": 10,
       "ActivateProviderTimeOutSeconds": 10,
       "DectivateProviderTimeOutSeconds": 10,
