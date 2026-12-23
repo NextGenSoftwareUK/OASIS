@@ -29,6 +29,7 @@ public partial class MongoDBOASIS
                 holons.EnsurePrimaryOutboxIndexes();
                 holons.EnsureLookupIndexes();
                 avatars.EnsurePublicIdentityIndexes();
+                avatars.EnsureLookupIndexes();
             }
             else
             {
@@ -36,6 +37,7 @@ public partial class MongoDBOASIS
                 await holons.EnsurePrimaryOutboxIndexesAsync().ConfigureAwait(false);
                 await holons.EnsureLookupIndexesAsync().ConfigureAwait(false);
                 await avatars.EnsurePublicIdentityIndexesAsync().ConfigureAwait(false);
+                await avatars.EnsureLookupIndexesAsync().ConfigureAwait(false);
             }
             await holons.UpgradeCqlMembershipAsync().ConfigureAwait(false);
             Database=database;

@@ -22,11 +22,28 @@ public partial class HolonRepository
     private static CreateIndexModel<BsonDocument> UniqueKeyHolderIndex()
         => new(Builders<BsonDocument>.IndexKeys.Ascending("HolonId").Ascending("Scope"), new CreateIndexOptions { Name = UniqueKeyHolderIndexName });
 
+    // Children of a parent, the holons an avatar owns and all holons of one type. Not unique.
+    private static CreateIndexModel<BsonDocument>[] RelationLookupIndexes()
+        => new[]
+        {
+            Lookup("oasis_holon_parent_v1", "ParentHolonId", "DeletedDate", "HolonType"),
+            Lookup("oasis_holon_owner_v1", "CreatedByAvatarId", "DeletedDate", "HolonType"),
+            Lookup("oasis_holon_type_v1", "HolonType", "DeletedDate")
+        };
+
+    private static CreateIndexModel<BsonDocument> Lookup(string name, params string[] fields)
+    {
+        var keys = new BsonDocument();
+        foreach (var field in fields) keys.Add(field, 1);
+        return new CreateIndexModel<BsonDocument>(keys, new CreateIndexOptions { Name = name });
+    }
+
     internal void EnsureLookupIndexes()
     {
         var database = _dbContext.MongoDB;
         database.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName).Indexes.CreateOne(LogicalIdentityLookupIndex());
         database.GetCollection<BsonDocument>("CosmicUniqueKey").Indexes.CreateOne(UniqueKeyHolderIndex());
+        database.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName).Indexes.CreateMany(RelationLookupIndexes());
     }
 
     internal async Task EnsureLookupIndexesAsync()
@@ -34,5 +51,6 @@ public partial class HolonRepository
         var database = _dbContext.MongoDB;
         await database.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName).Indexes.CreateOneAsync(LogicalIdentityLookupIndex()).ConfigureAwait(false);
         await database.GetCollection<BsonDocument>("CosmicUniqueKey").Indexes.CreateOneAsync(UniqueKeyHolderIndex()).ConfigureAwait(false);
+        await database.GetCollection<BsonDocument>(MongoDbContext.HolonCollectionName).Indexes.CreateManyAsync(RelationLookupIndexes()).ConfigureAwait(false);
     }
 }
