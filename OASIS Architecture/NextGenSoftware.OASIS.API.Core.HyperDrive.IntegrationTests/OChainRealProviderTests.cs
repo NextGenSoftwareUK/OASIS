@@ -386,6 +386,23 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
     }
 
     [Fact]
+    public async Task ReplicasStayTheSameAfterASoftDelete()
+    {
+        // A salt is random, so a replica that stamped the deletion itself would look like a different version.
+        var both = _stores.Manager(ProviderType.MongoDBOASIS, On(), both: true);
+        var holon = New("deleted on both"); await SaveAsync(both, holon);
+        var removed = await both.DeleteHolonAsync(holon.Id, _avatar, softDelete: true);
+        Assert.False(removed.IsError, removed.Message);
+        foreach (var type in new[] { ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS })
+            Assert.NotEqual(DateTime.MinValue, (await _stores.Provider(type).LoadHolonAsync(holon.Id, loadChildren: false)).Result.DeletedDate);
+        var compared = await both.VerifyOChainAsync(holon.Id, includeReplicas: true);
+        Assert.False(compared.IsError, compared.Message);
+        Assert.Equal(OChainStatus.Verified, compared.Result.Status);
+        Assert.Equal(2, compared.Result.Sequence);
+        Assert.Equal(OChainReplicaState.Same, Assert.Single(compared.Result.Replicas).State);
+    }
+
+    [Fact]
     public async Task TheHourlyLookupUsesTheWindowIndex()
     {
         // Unstamped holons must cost the lookup nothing.
