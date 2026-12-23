@@ -122,14 +122,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             {
                 filter = Builders<Holon>.Filter.And(
                 Builders<Holon>.Filter.Where(p => p.ParentHolonId == id),
-                Builders<Holon>.Filter.Where(p => p.HolonType == holonType));
-                Builders<Holon>.Filter.Where(p => p.DeletedDate == DateTime.MinValue);
+                Builders<Holon>.Filter.Where(p => p.HolonType == holonType),
+                Builders<Holon>.Filter.Where(p => p.DeletedDate == DateTime.MinValue));
             }
             else
             {
                 filter = Builders<Holon>.Filter.And(
-                Builders<Holon>.Filter.Where(p => p.ParentHolonId == id));
-                Builders<Holon>.Filter.Where(p => p.DeletedDate == DateTime.MinValue);
+                Builders<Holon>.Filter.Where(p => p.ParentHolonId == id),
+                Builders<Holon>.Filter.Where(p => p.DeletedDate == DateTime.MinValue));
             }
 
             return filter;
