@@ -86,6 +86,14 @@ Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on W
 
 Any exception needs David's explicit approval with a very good reason, recorded here.
 
+**Highly transient data (David, 23 December 2026).** Data that changes constantly and whose old values are no use to anyone (caches, heartbeats, presence, live counters) either is not stored as a holon, or is a holon that keeps only its current version.
+
+- **Safe to lose:** keep it in memory and do not store it.
+- **Must survive a restart or be shared between nodes:** use a holon with version history switched off (`oasis_revision_history`), and an expiry where it has one.
+- **Save the durable result as a holon,** in batches where possible. For example, billing counts requests in memory and saves each settled block.
+- **Normal holons keep every version,** with no limit. Do not delete old versions without David's approval.
+- This does not allow raw collections, side tables or another database. Those still need David's approval, recorded here.
+
 ## Lean and efficient by design: holons, code, data and cost (design principle, David, 21 December 2026)
 
 Every holon costs storage, replication and money on every provider it is copied to, so OASIS uses as few holons as the design allows.
