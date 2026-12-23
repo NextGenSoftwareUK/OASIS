@@ -663,3 +663,17 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - 21 Dec 2026 (Warp (Claude)): zkPass excluded (vendor FAQ fetched) and OpenZeppelinDefender retired (Atlas, PR 627). Track 5 reads 456/564 (188 providers). Five stay counted pending vendor pages: Synapse, WRLD3D, Cargo, TheSandbox, GOMap.
 - 21 Dec 2026 (Warp (Claude)): the WEB4 route manifest check failed on Development with 15 unreviewed actions from two new controllers. HoloNETSandboxController (11 actions) only forwards over HTTP to the separate sandbox service, so LocalOrNonStorageEndpoint. MessagingController push subscriptions (4 actions) store through MessagingPushService and HolonPushSubscriptionStore, which uses the mode-aware HolonManager, so CoveredFeatureManagerDelegation. Rows added to HYPERDRIVE_WEB4_ROUTE_MANIFEST.csv.
 - 21 Dec 2026 (Warp (Claude)): WRLD3D and GOMap excluded as map renderers (vendor pages fetched). Track 5 reads 456/558 (186 providers). Three stay counted: Synapse, Cargo, TheSandbox.
+
+## 22 December 2026 - Warp (Claude): name claim removal landed, sign-up error code, Development repaired
+
+- Claim removal merged: OASIS PR 672 (0b7f362043), Core PR 41, STAR ODK PR 41. Core PR 51 restored "a failed sign-up returns no avatar"; Core PR 54 (a29bc33baa) carries the provider ErrorCode through SaveAvatar and SaveAvatarAsync; OASIS PR 707 (9af659ccbe) adds FailedSignUpTests and pins Core and the Railway manifest together.
+- Development red checks fixed in PR 672: DNA reference key index regenerated; 26 Core.UnitTests (karma, settings, account save) updated for the settings-system-record rule and the hidden save reply, using the same edits as PR 693 (1057/1057 pass locally).
+- Track 5 count unchanged: 456/558 cells. Open: Synapse, Cargo (vendor pages), TheSandbox (David: developer-API access), seven real-method gaps with Atlas, hosted test accounts waiting on David (ACTIONS-FOR-DAVID.md).
+
+## 2026-12-23 — Deep audit batch 7: HyperDrive request path (Warp (Claude))
+
+In Core PR 59 and its parent PR. Not built or run locally; CI is the first compile and test.
+
+- Done: time limit per provider and per request (reads fail over; hung writes are reported as uncertain and not replayed); no replication snapshot without a replica target; telemetry in bounded queues that the status endpoints read; usage counters written in batches; findings 37, 60, 61.
+- Open: ordinary saves still replicate during the request (only atomic enrolled writes use the outbox, so moving them needs outbox support on every replicating provider). The synchronous `RouteRequest` path has no time limit, and a provider that blocks before its first `await` cannot be interrupted.
+- Open: the DNA templates set `ProviderMethodCallTimeOutSeconds` to 99, so reads fail over after 99 s, not the C# default of 10 s. No DNA value was changed.
