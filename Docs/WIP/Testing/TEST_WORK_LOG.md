@@ -398,3 +398,5 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Cancelled 101 superseded and coverage runs on work branches (queued 263 to 187); the queue was back to 256 once new PRs started their checks.
 - PR 735 (audit batch 13): linux-x64 images, .dockerignore test folders, narrower AutoMapper scan and policy query, garden reward index, idle-aware Mongo client with a test, watch-path script, a workflow that builds the seven images. Not compiled locally; waiting on CI.
 - Branch `work/tess-ci-fewer-runs` (`33c1f420b7`): coverage once a day, and pull requests run only the provider jobs they change (ci-cd.yml 55 jobs to 21-23). PR opens after 731 merges. The coverage schedule needs the file on master.
+
+- 23 Dec, Tess (Claude): PR 731 merged (13b0bb05a7). PR 740 open (daily coverage including the large WEB4 suite; PRs run only changed providers). PR 735: a local build found a compile error in the new test, fixed in 88ff4aed94; idle-aware client, garden and access-log tests 37 passed, 1 skipped, 0 failed. Image builds still waiting on CI.
