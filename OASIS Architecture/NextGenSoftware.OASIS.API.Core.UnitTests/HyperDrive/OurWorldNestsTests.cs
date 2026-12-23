@@ -54,6 +54,26 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void OurWorldTournamentShellNeedsDistinctHelpersAndSurvivesReplays()
+    {
+        var now=new DateTime(2026,12,21,12,0,0,DateTimeKind.Utc);
+        var a=new TournamentParticipant {AvatarId=Guid.NewGuid(),Score=2};
+        var b=new TournamentParticipant {AvatarId=Guid.NewGuid(),Score=1};
+        var c=new TournamentParticipant {AvatarId=Guid.NewGuid()};
+        var t=new Tournament {CompetitionType=CompetitionType.EggCollection, Status=TournamentStatus.Active,
+            StartDate=now.AddDays(-1),EndDate=now.AddDays(1),Participants=new(){a,b,c,a}};
+        bool Sync()=>CompetitionManager.ProjectEggEvents(new[]{t},a.AvatarId,Array.Empty<Egg>(),now);
+        Assert.False(Sync());
+        Assert.Equal(2,CompetitionManager.EggCard(t,a.AvatarId,now).Helpers);
+        c.Score=1;
+        Assert.True(Sync());
+        Assert.False(Sync());
+        foreach(var p in t.Participants)
+            Assert.Equal("Aurora",CompetitionManager.EggCard(t,p.AvatarId,now).Shell);
+        Assert.Null(CompetitionManager.EggCard(t,Guid.NewGuid(),now).Shell);
+    }
+
+    [Fact]
     public void OurWorldTournamentScoresArePrivateBoundedAndReplaySafe()
     {
         var now=DateTime.UtcNow;
