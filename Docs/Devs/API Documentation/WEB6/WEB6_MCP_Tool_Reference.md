@@ -928,6 +928,24 @@ Resets an avatar's password using a valid token from the `web4_avatar_forgot_pas
 
 ---
 
+#### `web4_avatar_change_email`
+Starts an email change for the signed-in avatar. Needs the current password. The new address receives a one-time code (valid 1 hour). The reply is the same whether or not the address is already in use.
+**Parameters:** `currentPassword` (string), `newEmail` (string)
+
+---
+
+#### `web4_avatar_confirm_email_change`
+Confirms the pending email change with the code mailed to the new address. The code works once and expires after 1 hour.
+**Parameters:** `code` (string)
+
+---
+
+#### `web4_avatar_change_password`
+Changes the signed-in avatar's password. Needs the current password and a sign-in no older than 10 minutes. Signs out every earlier session.
+**Parameters:** `currentPassword` (string), `newPassword` (string, at least 6 characters)
+
+---
+
 #### `web4_avatar_load_detail_by_id`
 Loads the detailed avatar profile (AvatarDetail) by GUID id.
 **Parameters:** `avatarId` (string, GUID)
