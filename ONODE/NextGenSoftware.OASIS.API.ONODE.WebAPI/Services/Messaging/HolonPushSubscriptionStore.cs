@@ -14,8 +14,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging
     /// <summary>Keeps push subscriptions as holons on the active storage providers, found by an owner meta key.</summary>
     public sealed class HolonPushSubscriptionStore : IPushSubscriptionStore
     {
-        internal const string EntityTypeKey = "oasisEntityType";
-        internal const string EntityValue = "messagingPushSubscription";
+        internal const string EntityTypeKey = OwnedRecordTypes.EntityTypeKey;
+        internal const string EntityValue = OwnedRecordTypes.MessagingPushSubscription;
         internal const string PayloadKey = "messagingPushSubscriptionPayload";
         internal const string OwnerPrefix = "messagingPushSubscriptionOwner:";
 
@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging
             holon.MetaData[EntityTypeKey] = EntityValue;
             holon.MetaData[OwnerPrefix + s.AvatarId] = "1";
             holon.MetaData[PayloadKey] = JsonConvert.SerializeObject(s);
-            var save = await _holons.SaveHolonAsync(holon, s.AvatarId);
+            var save = await _holons.SaveSystemRecordAsync(holon, s.AvatarId);
             if (save == null || save.IsError)
             {
                 OASISErrorHandling.HandleError(ref result, $"Could not save the push subscription: {save?.Message}", save?.Exception);
@@ -73,7 +73,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Messaging
                 OASISErrorHandling.HandleError(ref result, $"Push subscription {subscriptionId} was not found.");
                 return result;
             }
-            var delete = await _holons.DeleteHolonAsync(subscriptionId, avatarId);
+            var delete = await _holons.DeleteSystemRecordAsync(subscriptionId, avatarId);
             if (delete == null || delete.IsError)
             {
                 OASISErrorHandling.HandleError(ref result, $"Could not delete the push subscription: {delete?.Message}", delete?.Exception);
