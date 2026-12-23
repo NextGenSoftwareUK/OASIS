@@ -22,10 +22,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 {
     public class Mutation
     {
+        [GraphQLName("crossTime")]
+        public async Task<PlacesGraphQlResult> CrossTime(CrossTimeCommand command,[Service] IHttpContextAccessor http)
+            => PlacesGraphQlResult.From(await CrossTimeManager.PlayAsync(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),command));
+
         [GraphQLName("observePlace")]
         public async Task<PlacesGraphQlResult> ObservePlace(Guid id, string placeId, double latitude, double longitude,
             DateTime observedUtc, [Service] PlaceVisitService places, [Service] IHttpContextAccessor http,
-            CancellationToken token, string sourceApp = "Our World")
+            CancellationToken token, string sourceApp = "Our World", bool warmEggs=false, bool rescueStegosaurus=false)
             => PlacesGraphQlResult.From(await places.Observe(Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext),
                 new PlaceObservation
                 {
@@ -34,6 +38,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                     Latitude = latitude,
                     Longitude = longitude,
                     ObservedUtc = observedUtc,
+                    WarmEggs=warmEggs, RescueStegosaurus=rescueStegosaurus,
                     SourceApp = sourceApp
                 }, token));
 

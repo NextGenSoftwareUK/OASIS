@@ -34,8 +34,18 @@ public sealed class PlacesGrpcService : PlacesService.PlacesServiceBase
             Latitude = request.Latitude,
             Longitude = request.Longitude,
             ObservedUtc = ReadTimestamp(request.ObservedUtc),
+            WarmEggs = request.WarmEggs,
+            RescueStegosaurus = request.RescueStegosaurus,
             SourceApp = request.HasSourceApp ? request.SourceApp : "Our World"
         }, context.CancellationToken));
+
+    public override Task<PlacesResult> CrossTime(CrossTimeRequest request, ServerCallContext context)
+        => Execute(context, actor => NextGenSoftware.OASIS.API.Core.Managers.CrossTimeManager.PlayAsync(actor,new NextGenSoftware.OASIS.API.Core.Managers.CrossTimeCommand {
+                SessionId=Guid.TryParse(request.SessionId,out var id)?id:Guid.Empty,
+                OperationId=Guid.TryParse(request.OperationId,out var op)?op:Guid.Empty,
+                Revision=request.Revision, Action=request.Action,
+                VisitId=Guid.TryParse(request.VisitId,out var visit)?visit:Guid.Empty
+            }));
 
     private static DateTime ReadTimestamp(Timestamp timestamp)
     {

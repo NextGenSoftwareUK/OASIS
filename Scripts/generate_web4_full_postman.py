@@ -141,6 +141,7 @@ EXAMPLE_BODIES = {
         "schemaVersion": 1, "mode": "Hybrid", "readCache": "Memory",
         "maximumCacheBytes": 16777216, "maximumCacheAgeSeconds": 120, "materializeOnExplicitSave": False,
     },
+    "/api/places/cross-time": {"sessionId":"{{crossTimeSessionId}}","action":"Read","revision":0,"operationId":"{{$guid}}"},
     "/api/places/observe": {"id":"{{$guid}}","placeId":"{{placeId}}","latitude":0,"longitude":0,"observedUtc":"{{$isoTimestamp}}","sourceApp":"Our World"},
     "/api/Search": {"searchOnlyForCurrentAvatar": True,"recursive": False,"searchGroups":[{"kind":"text","searchQuery":"walk","holonType":"All","searchHolons": True,"searchAvatars": False,"holonSearchParams":{"searchAllFields": False,"name": True,"description": True,"metaData": False}}]},
     "/api/map/search": {"query": "cafe", "type": "Custom", "latitude": 46.98, "longitude": 8.25, "radiusKm": 5},

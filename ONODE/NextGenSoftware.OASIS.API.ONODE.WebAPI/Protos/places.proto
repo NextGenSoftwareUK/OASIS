@@ -5,7 +5,16 @@ package oasis.web4;
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
+message CrossTimeRequest {
+  string session_id = 1;
+  string operation_id = 2;
+  int32 revision = 3;
+  string action = 4;
+  string visit_id = 5;
+}
+
 service PlacesService {
+  rpc CrossTime(CrossTimeRequest) returns (PlacesResult);
   rpc Nearby(PlacesNearbyRequest) returns (PlacesResult);
   rpc Presence(google.protobuf.Empty) returns (PlacesResult);
   rpc Visits(PlacesVisitsRequest) returns (PlacesResult);
@@ -30,6 +39,8 @@ message PlacesObservationRequest {
   double longitude = 4;
   google.protobuf.Timestamp observed_utc = 5;
   optional string source_app = 6;
+  bool warm_eggs = 7;
+  bool rescue_stegosaurus = 8;
 }
 
 message PlacesResult {
