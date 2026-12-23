@@ -408,7 +408,8 @@ public sealed class WalletKeyStorageTests
     {
         Rig rig = LosesKeys();
         var pair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
-        var watched = new ProviderWallet { WalletId = Guid.NewGuid(), ProviderType = Chain, WalletAddress = pair.WalletAddressLegacy };
+        string address = NextGenSoftware.OASIS.API.Core.Helpers.Crypto.ChainAddress.FromPrivateKey(Chain, pair.PrivateKey, NBitcoin.Network.Main).Address;
+        var watched = new ProviderWallet { WalletId = Guid.NewGuid(), ProviderType = Chain, WalletAddress = address };
         Avatar avatar = rig.Seed(watched);
 
         var linked = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, Chain, pair.PrivateKey);
@@ -417,7 +418,7 @@ public sealed class WalletKeyStorageTests
         Assert.Equal(NotStored, linked.ErrorCode);
         IProviderWallet stored = Assert.Single(rig.Store.Wallets(avatar.Id));
         Assert.Equal(watched.WalletId, stored.WalletId);
-        Assert.Equal(pair.WalletAddressLegacy, stored.WalletAddress);
+        Assert.Equal(address, stored.WalletAddress);
         Assert.True(string.IsNullOrEmpty(stored.PublicKey));
         Assert.True(string.IsNullOrEmpty(stored.SecretRecoveryPhrase));
         Assert.False(stored.IsDefaultWallet);

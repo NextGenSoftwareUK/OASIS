@@ -181,6 +181,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_karma_get_weightings` | WEB4: gets the configured weighting for one positive or negative karma type through the authenticated WEB4 API. |
 | `web4_key_base58_check_decode` | WEB4 Keys: decodes a Base58Check-encoded string to raw bytes. |
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
+| `web4_key_create_wallet_link_challenge` | WEB4 Keys: first step to prove a wallet of the signed-in avatar without its private key. Returns the exact text to sign in the wallet's own app and a nonce that works once, for five minutes. providerType is a ProviderType enum (any EVM chain, SolanaOASIS, TRONOASIS or BitcoinOASIS). |
 | `web4_key_create` | WEB4 Keys: creates a new key record for your avatar. avatarId must be your own avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
 | `web4_key_delete` | WEB4 Keys: soft-deletes one of your key records by its GUID id. avatarId must be your own avatar's GUID; any other key id answers "Key not found." and nothing is deleted. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
@@ -216,6 +217,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_key_link_wallet_address_by_email` | WEB4 Keys: links a provider wallet address to an avatar by email address. |
 | `web4_key_link_wallet_address_by_id` | WEB4 Keys: links a provider wallet address to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_wallet_address_by_username` | WEB4 Keys: links a provider wallet address to an avatar by username. |
+| `web4_key_link_wallet_with_signature` | WEB4 Keys: second step to prove a wallet: links it to the signed-in avatar from the nonce and the signature made over the text of web4_key_create_wallet_link_challenge. OASIS cannot sign with a wallet linked this way. |
 | `web4_key_list_all` | WEB4 Keys: lists your key records. avatarId must be your own avatar's GUID. Returns id, name, type, createdAt, isActive for each key. |
 | `web4_key_update` | WEB4 Keys: updates one of your key records. avatarId must be your own avatar's GUID; keyId is the GUID of your key record (any other id answers "Key not found."). keyName and keyType are the new values. |
 | `web4_level_calculate` | WEB4: calculates the OASIS level for a given karma value. |

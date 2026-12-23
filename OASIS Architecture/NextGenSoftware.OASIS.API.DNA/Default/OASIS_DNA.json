@@ -126,6 +126,7 @@
         "QueueLimit": 0
       },
       "TrustedProxyNetworks": [ "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128" ],
+      "WalletLinkOrigins": ["https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one", "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"],
       "Mfa": {
         "Enabled": false,
         "Issuer": "OASIS",

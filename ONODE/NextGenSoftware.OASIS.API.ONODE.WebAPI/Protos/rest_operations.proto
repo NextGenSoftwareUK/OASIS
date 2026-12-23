@@ -272,6 +272,8 @@ service RestKeysService {
   rpc LinkProviderWalletAddressToAvatarByEmail (RestRequest) returns (RestResponse);
   rpc LinkProviderWalletAddressToAvatarById (RestRequest) returns (RestResponse);
   rpc LinkProviderWalletAddressToAvatarByUsername (RestRequest) returns (RestResponse);
+  rpc LinkWalletWithSignature (RestRequest) returns (RestResponse);
+  rpc CreateWalletLinkChallenge (RestRequest) returns (RestResponse);
   rpc UpdateKey (RestRequest) returns (RestResponse);
 }
 

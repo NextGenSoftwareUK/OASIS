@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers.Crypto;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -7,6 +8,7 @@ using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.TRONOASIS;
 using NextGenSoftware.Utilities;
 using Rijndael256;
 using RandomNumberGenerator = System.Security.Cryptography.RandomNumberGenerator;
@@ -58,12 +60,12 @@ public sealed class KeyManagerWalletOwnershipTests
         var owner = await fixture.SeedAvatarAsync();
 
         var generated = fixture.Keys.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(
-            owner, ProviderType.EthereumOASIS, showPublicKey: true, showPrivateKey: false);
+            owner, ProviderType.TRONOASIS, showPublicKey: true, showPrivateKey: false);
 
         generated.IsError.Should().BeFalse(generated.Message);
         generated.Result.PublicKey.Should().NotBeNullOrWhiteSpace();
         generated.Result.PrivateKey.Should().BeNull("the private key was not asked for");
-        var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.EthereumOASIS];
+        var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.TRONOASIS];
         var wallet = stored.Should().ContainSingle("one generated key pair is one wallet").Subject;
         wallet.PublicKey.Should().Be(generated.Result.PublicKey);
         wallet.PrivateKey.Should().NotBeNullOrWhiteSpace();
@@ -194,14 +196,14 @@ public sealed class KeyManagerWalletOwnershipTests
 
         linked.IsError.Should().BeFalse(linked.Message);
         linked.Result.WalletId.Should().NotBe(watchOnly.WalletId, "a private key always makes a new wallet");
-        linked.Result.PublicKey.Should().Be(imported.PublicKey, "the public key is derived from the private key");
-        linked.Result.WalletAddress.Should().Be(imported.WalletAddressLegacy);
+        linked.Result.WalletAddress.Should().Be(EvmAddress(imported), "the address is derived from the private key");
+        linked.Result.PublicKey.Should().Be(EvmAddress(imported), "the Ethereum providers store the address as the public key");
         var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.EthereumOASIS];
         stored.Single(w => w.WalletId == watchOnly.WalletId).IsDefaultWallet.Should().BeFalse();
         var provenWallet = stored.Single(w => w.WalletId == linked.Result.WalletId);
         provenWallet.IsDefaultWallet.Should().BeTrue();
         provenWallet.PrivateKey.Should().NotBeNullOrWhiteSpace().And.NotBe(imported.PrivateKey, "private keys are stored encrypted");
-        fixture.Keys.GetAvatarIdForProviderPublicKey(imported.PublicKey).Result.Should().Be(owner);
+        fixture.Keys.GetAvatarIdForProviderPublicKey(EvmAddress(imported)).Result.Should().Be(owner);
     });
 
     private const string NotProvenDefaultCode = "WALLET_NOT_PROVEN";
@@ -294,7 +296,7 @@ public sealed class KeyManagerWalletOwnershipTests
         var linked = fixture.Wallets.ImportWalletUsingPrivateKeyByEmail(email, imported.PrivateKey, ProviderType.EthereumOASIS);
 
         linked.IsError.Should().BeFalse(linked.Message);
-        linked.Result.WalletAddress.Should().Be(imported.WalletAddressLegacy);
+        linked.Result.WalletAddress.Should().Be(EvmAddress(imported));
         var stored = (await fixture.StoredWalletsAsync(owner))[ProviderType.EthereumOASIS];
         stored.Should().ContainSingle(w => w.WalletId == linked.Result.WalletId);
     });
@@ -401,7 +403,7 @@ public sealed class KeyManagerWalletOwnershipTests
         var linked = fixture.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, owner, ProviderType.EthereumOASIS, pair.PrivateKey);
 
         linked.IsError.Should().BeFalse(linked.Message);
-        fixture.Keys.GetAvatarIdForProviderPublicKey(pair.PublicKey).Result.Should().Be(owner);
+        fixture.Keys.GetAvatarIdForProviderPublicKey(EvmAddress(pair)).Result.Should().Be(owner);
     });
 
     [Fact]
@@ -419,12 +421,15 @@ public sealed class KeyManagerWalletOwnershipTests
         refused.ErrorCode.Should().Be("WALLET_KEY_ALREADY_LINKED");
         refused.Message.Should().NotContain(pair.PrivateKey).And.NotContain(owner.ToString()).And.NotContain(Username(owner));
         (await fixture.StoredWalletsAsync(second)).Values.SelectMany(w => w).Should().BeEmpty();
-        fixture.Keys.GetAvatarIdForProviderPublicKey(pair.PublicKey).Result.Should().Be(owner);
+        fixture.Keys.GetAvatarIdForProviderPublicKey(EvmAddress(pair)).Result.Should().Be(owner);
     });
+
+    /// <summary>The Ethereum address of a key pair. KeyHelper's own address is a Bitcoin script, as older wallets hold.</summary>
+    private static string EvmAddress(IKeyPairAndWallet pair) => ChainAddress.FromPrivateKey(ProviderType.EthereumOASIS, pair.PrivateKey, NBitcoin.Network.Main).Address;
 
     internal static string Username(Guid id) => "key-owner-" + id.ToString("N");
 
-    internal static async Task WithKeysAsync(Func<Fixture, Task> verify)
+    internal static async Task WithKeysAsync(Func<Fixture, Task> verify, string mode = HyperDriveModes.V2, string recordIdKey = Fixture.RecordIdKey)
     {
         var folder = Directory.CreateTempSubdirectory("oasis-key-ownership-");
         try
@@ -435,21 +440,23 @@ public sealed class KeyManagerWalletOwnershipTests
             var encryptionKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
-                HyperDriveMode = HyperDriveModes.V2,
+                HyperDriveMode = mode,
                 StorageProviders = new StorageProviderSettings(),
                 Security = new SecuritySettings
                 {
+                    RecordIdKey = recordIdKey,
                     OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = encryptionKey }
                 }
             } };
             var runtime = new ProviderManager(null, dna)
                 { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
             runtime.RegisterProvider(provider);
+            runtime.RegisterProvider(new TRONOASIS("http://127.0.0.1:9", "nile", "0xcd8690dc"));
             runtime.SetAndActivateCurrentStorageProvider(provider).IsError.Should().BeFalse();
             var avatars = new AvatarManager(provider, dna, runtime);
             var wallets = new WalletManager(provider, dna, runtime, avatars);
             var keys = new KeyManager(provider, dna, runtime, avatars, wallets);
-            await verify(new Fixture(provider, keys, avatars, wallets, encryptionKey));
+            await verify(new Fixture(provider, keys, avatars, wallets, encryptionKey, runtime));
             await provider.DeActivateProviderAsync();
         }
         finally
@@ -458,8 +465,10 @@ public sealed class KeyManagerWalletOwnershipTests
         }
     }
 
-    internal sealed record Fixture(SQLLiteDBOASIS Provider, KeyManager Keys, AvatarManager Avatars, WalletManager Wallets, string EncryptionKey)
+    internal sealed record Fixture(SQLLiteDBOASIS Provider, KeyManager Keys, AvatarManager Avatars, WalletManager Wallets, string EncryptionKey, ProviderManager Providers)
     {
+        internal const string RecordIdKey = "record ids of this test only";
+
         public ProviderWallet ProvenWallet(ProviderType chain, out IKeyPairAndWallet pair)
         {
             pair = KeyHelper.GenerateKeyValuePairAndWalletAddress();

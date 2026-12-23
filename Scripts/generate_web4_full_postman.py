@@ -187,6 +187,11 @@ EXAMPLE_BODIES["/api/v1/bridge/viewing-keys/audit"] = {
     "transactionId": "{{transactionId}}", "viewingKey": "{{viewingKey}}", "sourceChain": "ZcashOASIS",
     "destinationChain": "AztecOASIS", "destinationAddress": "{{destinationAddress}}", "notes": ""}
 
+# Proving a wallet: ask for the text, sign exactly that text in the wallet app, send the signature. No key is sent.
+EXAMPLE_BODIES["/api/Keys/wallet-link-challenge"] = {
+    "providerType": "EthereumOASIS", "walletAddress": "{{yourEthereumAddress}}", "origin": "https://oasisomniverse.one"}
+EXAMPLE_BODIES["/api/Keys/link-wallet-with-signature"] = {"nonce": "{{walletLinkNonce}}", "signature": "{{walletSignature}}"}
+
 # Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
 EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
 # A social provider's access token travels only in the JSON body. Set socialProviderAccessToken in a local environment.
@@ -200,6 +205,14 @@ SOCIAL_LIST_DESCRIPTION = ("Lists the current avatar's social providers. Access 
 WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, "
                        "and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.")
 
+WALLET_LINK_DESCRIPTIONS = {
+    ("POST", "/api/keys/wallet-link-challenge"): (
+        "Returns the text to sign and its nonce. Sign result.message exactly as it is: personal_sign on EVM chains, signMessage on "
+        "Solana, signMessageV2 on TRON, a signed message on Bitcoin. The text works once, for the signed-in avatar, for 5 minutes."),
+    ("POST", "/api/keys/link-wallet-with-signature"): (
+        "Checks the signature and links the wallet as proven. Never send a private key or recovery phrase here. A used or expired "
+        "nonce is refused: ask for a new text."),
+}
 PRIVATE_KEY_IMPORT_DESCRIPTION = ("Send the private key only in this JSON body. A request that carries key in the query string "
                                   "is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.")
 WEB6_PINNED_BRAID_DESCRIPTION = ("Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. "
@@ -328,6 +341,8 @@ def build():
                 request["description"] = PRIVATE_KEY_IMPORT_DESCRIPTION
             if verb == "POST" and path.lower() in ("/api/keys/get-private-wifi", "/api/keys/decode-private-wif", "/api/keys/base58-check-decode"):
                 request["description"] = WIF_KEY_DESCRIPTION
+            if key in WALLET_LINK_DESCRIPTIONS:
+                request["description"] = WALLET_LINK_DESCRIPTIONS[key]
             if verb == "PUT" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/wallet/{walletid}"):
                 request["description"] = WALLET_UPDATE_DESCRIPTION
             if key == ("POST", "/api/social/register-social-provider"):

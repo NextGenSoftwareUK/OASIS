@@ -307,6 +307,8 @@ POST   /api/keys/link-provider-public-key-to-avatar-by-username      # Link prov
 POST   /api/keys/link-provider-public-key-to-avatar-by-email         # Link provider public key by email
 POST   /api/keys/link-provider-private-key-to-avatar-by-id           # Link provider private key by ID
 POST   /api/keys/link-provider-private-key-to-avatar-by-username     # Link provider private key by username
+POST   /api/keys/wallet-link-challenge                               # Get the text to sign to prove a wallet (works once, 5 minutes)
+POST   /api/keys/link-wallet-with-signature                          # Link a wallet as proven with its signature (no private key)
 POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id        # Generate keypair & link (ID)
 POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username  # Generate keypair & link (username)
 POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email     # Generate keypair & link (email)

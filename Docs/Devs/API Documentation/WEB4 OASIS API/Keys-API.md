@@ -60,6 +60,58 @@ The two private-key link routes take the key only in the JSON body (`providerKey
 the query string, as `providerKey` or under any private-key, WIF or recovery-phrase name, is refused with HTTP 400 and
 error code `PRIVATE_KEY_IN_URL`.
 
+**The address belongs to the chain.** The address of a wallet linked by private key is worked out from the key, by the chain's own rule:
+
+| Chain | Private key | Address |
+|---|---|---|
+| Ethereum and every EVM chain | 64 hex characters (with or without `0x`) or WIF | `0x…`, EIP-55 letter case |
+| TRON | 64 hex characters or WIF | `T…` |
+| Bitcoin | WIF or 64 hex characters | `1…`, with the `3…` address in `walletAddressSegwitP2SH`, for the network in the DNA |
+| Solana | The base58 secret key | base58 public key |
+
+A private key for any other chain, or one that cannot be read, is refused with `WALLET_KEY_FORMAT_UNSUPPORTED`. A public key linked **without** an address follows the same table; for EOSIO, Telos, SEEDS and Holochain the account name or agent id is the address. For any other chain give the address as well, or the link is refused with `WALLET_ADDRESS_REQUIRED`.
+
+### Prove a wallet by signing
+
+Links a wallet the owner keeps in their own wallet app. OASIS never sees the private key.
+
+1. `POST /api/keys/wallet-link-challenge`
+   - Body: `{ "providerType": "EthereumOASIS", "walletAddress": "0x…" }`. In a browser the site comes from the `Origin` header; a server may send `origin`.
+   - Returns `{ providerType, walletAddress, message, nonce, expiresAt }`.
+2. The owner signs `message`, exactly as given, in the wallet app.
+3. `POST /api/keys/link-wallet-with-signature`
+   - Body: `{ "nonce": "…", "signature": "…" }`
+   - Returns the wallet.
+
+| Chain | Sign with | Signature format |
+|---|---|---|
+| Ethereum and every EVM chain | `personal_sign` (EIP-191) | hex, 65 bytes |
+| Solana | `signMessage` | base58, base64 or hex |
+| TRON | `signMessageV2` | hex, 65 bytes |
+| Bitcoin (`1…`, `3…`, `bc1q…`) | Sign message (BIP-137) | base64 |
+
+- Both routes act for the signed-in avatar only. A Wizard cannot prove a wallet for someone else.
+- The nonce works once and for five minutes. An avatar has one open request; a new one replaces it.
+- A watch-only wallet the avatar already has for the address keeps its id, and everything else about it, and gets the proof.
+- A proven wallet identifies its avatar in public-key lookups and may be made the default. It becomes the default by itself only when the chain has no default.
+- OASIS cannot sign with it: a send, burn or lock from it needs a key in the request, or is refused with `WALLET_ADDRESS_ONLY_CANNOT_SIGN`.
+- Existing wallets are not changed. One that was never proven stays watch-only, keeps receiving, and can be proven at any time.
+
+| Error code | Meaning |
+|---|---|
+| `WALLET_PROOF_UNSUPPORTED` | OASIS cannot check a signature for this chain or kind of address yet (contract wallets, `bc1p…`). Link it as watch-only. |
+| `WALLET_ADDRESS_INVALID` | Not an address of that chain. |
+| `WALLET_LINK_ORIGIN_NOT_ALLOWED` | The site is not in the DNA list `OASIS.Security.WalletLinkOrigins`. |
+| `WALLET_LINK_NOT_CONFIGURED` | The server has no `OASIS.Security.RecordIdKey` in its DNA, so it cannot keep the request safely. |
+| `WALLET_PROOF_CHALLENGE_NOT_FOUND` | No open request with this nonce; a newer one may have replaced it. |
+| `WALLET_PROOF_CHALLENGE_USED` | The nonce was already used. |
+| `WALLET_PROOF_CHALLENGE_EXPIRED` | More than five minutes have passed. |
+| `WALLET_PROOF_INVALID` | The signature is not from this address over this text. |
+| `WALLET_KEY_ALREADY_LINKED` | Another avatar has already proven this key. |
+| `WALLET_PROOF_NOT_STORED` | The storage provider did not keep the proof, so the wallet stays watch-only. |
+
+The same two operations are in gRPC and GraphQL (generated from the REST routes), in the WEB6 MCP tools `web4_key_create_wallet_link_challenge` and `web4_key_link_wallet_with_signature`, and in the STAR CLI (`keys link signature`).
+
 - **Link provider wallet address to avatar (by ID, username or email)**
   - `POST /api/keys/link-provider-wallet-address-to-avatar-by-id`
   - `POST /api/keys/link-provider-wallet-address-to-avatar-by-username`
@@ -87,9 +139,9 @@ The six generate-and-link routes below take these flags in the body (all `false`
 |---|---|---|
 | `showPublicKey` | The public key | The avatar's owner or a Wizard |
 | `showPrivateKey` | The private key | The avatar's owner only |
-| `showSecretRecoveryWords` | The recovery words | The avatar's owner only |
+| `showSecretRecoveryWords` | Nothing. The chain providers make a key, not recovery words, so there are none to show | |
 
-The two `link-provider-private-key-to-avatar-by-id` and `-by-username` routes follow the same rule for `showPrivateKey` and `showSecretRecoveryWords`. When a Wizard acts for another avatar, those two flags are ignored and the values are left out.
+The two `link-provider-private-key-to-avatar-by-id` and `-by-username` routes follow the same rule for `showPrivateKey`. When a Wizard acts for another avatar, that flag is ignored and the key is left out.
 
 ### The private key must be stored first
 

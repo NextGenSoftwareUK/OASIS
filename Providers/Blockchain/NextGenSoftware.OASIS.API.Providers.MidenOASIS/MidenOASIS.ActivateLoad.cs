@@ -167,6 +167,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
         // operation that would move tokens refuses. Creating a private note alone moves nothing.
         internal const string UnsupportedReason = "OASIS cannot sign for a Miden account yet.";
 
+        // A Miden account id comes from the account's code, storage and seed, not from a key alone.
+        internal const string MakeAccount = "make a Miden account";
+        internal const string RestoreAccount = "restore a Miden account";
+
         private static OASISResult<T> Unsupported<T>(string operation) => UnsupportedProviderOperation.Refuse<T>(nameof(MidenOASIS), operation, UnsupportedReason);
 
         public Task<OASISResult<string>> MintOnMidenAsync(string midenAddress, decimal amount, string zcashTxHash, string viewingKey)
@@ -200,45 +204,11 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
             }
         }
 
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
-        {
-            var result = new OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>();
-            try
-            {
-                if (!IsProviderActivated || _bridgeService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden provider is not activated");
-                    return result;
-                }
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
+            => Task.FromResult(Unsupported<(string PublicKey, string PrivateKey, string SeedPhrase)>(MakeAccount));
 
-                return await _bridgeService.CreateAccountAsync(token);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error creating account: {ex.Message}", ex);
-                return result;
-            }
-        }
-
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
-        {
-            var result = new OASISResult<(string PublicKey, string PrivateKey)>();
-            try
-            {
-                if (!IsProviderActivated || _bridgeService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden provider is not activated");
-                    return result;
-                }
-
-                return await _bridgeService.RestoreAccountAsync(seedPhrase, token);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error restoring account: {ex.Message}", ex);
-                return result;
-            }
-        }
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
+            => Task.FromResult(Unsupported<(string PublicKey, string PrivateKey)>(RestoreAccount));
 
         public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
             => _bridgeService.WithdrawAsync(amount, senderAccountAddress, senderPrivateKey);

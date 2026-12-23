@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums;
 using NextGenSoftware.OASIS.API.Providers.TestSupport;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services.Aztec;
 using NextGenSoftware.OASIS.API.Providers.AztecOASIS.Models;
 
@@ -66,5 +67,16 @@ public class AztecTransferTests
         Assert.IsTrue(status.IsError, status.Message);
         Assert.AreEqual(UnsupportedTransferChecks.ErrorCode, status.ErrorCode);
         Assert.AreEqual(BridgeTransactionStatus.NotFound, status.Result);
+    }
+
+    /// <summary>A made-up address would receive funds that nobody can ever move.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task AnAccountTheChainWouldNotKnowIsNeverReturned(bool activated)
+    {
+        using var node = new RecordingEndpoint(Reply);
+        var provider = new AztecOASIS(node.Url) { IsProviderActivated = activated };
+        Assert.AreEqual("", UnsupportedTransferChecks.Problems("Aztec", await UnsupportedTransferChecks.KeyPairCalls(provider), node.Requests.Count));
     }
 }

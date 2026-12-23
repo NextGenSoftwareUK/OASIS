@@ -1,6 +1,7 @@
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Helpers.Crypto;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -70,6 +71,13 @@ public sealed class WalletLinkAddressTests
         dna.OASIS.Security.OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = new string('k', 32) };
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(provider.Object);
+        var chain = new Mock<IOASISBlockchainStorageProvider>();
+        chain.SetupAllProperties();
+        chain.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SolanaOASIS);
+        chain.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
+        chain.Object.ProviderName = "link-address-chain";
+        chain.Setup(p => p.GenerateKeyPair()).Returns(() => new OASISResult<IKeyPairAndWallet>(KeyHelper.GenerateKeyValuePairAndWalletAddress()));
+        providers.RegisterProvider(chain.Object);
         Assert.False(providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError);
         rig.Keys = new KeyManager(null, dna, providers);
         rig.Wallets = new WalletManager(null, dna, providers);
@@ -185,6 +193,9 @@ public sealed class WalletLinkAddressTests
     // A secp256k1 test key in compressed WIF (base58) form, which the private-key link reads.
     private const string PrivateKeyWif = "KxGfQqFtnmVkPnoVtt28kYushSWNFjrPfgZbmdmuebiuy7WeCrH2";
 
+    // A Solana secret key made from the public example key of the web3.js documentation. It holds nothing.
+    private const string SolanaSecretKey = "2XAnC1UuoiLJxbjCq2YxSWfyGSLTGtSCqNpGpMgspYeFh35r4CCqCLNGZA7N1LoyxoXnXXyCwcqkQud8pa5QriQC";
+
     // ImportWalletUsingPrivateKeyByEmail must look the avatar up by email (it used the username lookup).
     [Fact]
     public void ImportingAPrivateKeyByEmailLinksAKeyedWalletToTheAvatarWithThatEmail()
@@ -192,7 +203,7 @@ public sealed class WalletLinkAddressTests
         var rig = NewRig();
         var avatar = NewAvatar(rig);
 
-        var result = rig.Wallets.ImportWalletUsingPrivateKeyByEmail(avatar.Email, PrivateKeyWif, ProviderType.SolanaOASIS);
+        var result = rig.Wallets.ImportWalletUsingPrivateKeyByEmail(avatar.Email, SolanaSecretKey, ProviderType.SolanaOASIS);
 
         Assert.False(result.IsError, result.Message);
         var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
@@ -206,7 +217,7 @@ public sealed class WalletLinkAddressTests
         var rig = NewRig();
         var avatar = NewAvatar(rig);
 
-        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.SolanaOASIS, PrivateKeyWif, linkedOnBehalfOfAnotherAvatar: true);
+        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.SolanaOASIS, SolanaSecretKey, linkedOnBehalfOfAnotherAvatar: true);
 
         Assert.False(result.IsError, result.Message);
         var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
@@ -220,7 +231,7 @@ public sealed class WalletLinkAddressTests
         var rig = NewRig();
         var avatar = NewAvatar(rig);
 
-        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.SolanaOASIS, PrivateKeyWif);
+        var result = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.SolanaOASIS, SolanaSecretKey);
 
         Assert.False(result.IsError, result.Message);
         var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]);
@@ -408,12 +419,12 @@ public sealed class WalletLinkAddressTests
         // SendBoundNFTAsync and SendBoundTokenAsync both resolve their signer through this single method.
     }
 
-    // The address OASIS derives from PrivateKeyWif (the form a private-key link stores as the wallet address). A provider
-    // with no fixed address format is used, so the derived form can first be linked by address.
+    // The Ethereum address of PrivateKeyWif, and the public key as the Ethereum providers store it.
     private static (string PublicKey, string Address) DerivedIdentity()
     {
-        Assert.True(KeyManager.TryDeriveSecp256k1Identity(PrivateKeyWif, out string publicKey, out string address, out _));
-        return (publicKey, address);
+        ChainIdentity identity = ChainAddress.FromPrivateKey(ProviderType.EthereumOASIS, PrivateKeyWif, NBitcoin.Network.Main);
+        Assert.StartsWith("0x", identity.Address);
+        return (identity.PublicKey, identity.Address);
     }
 
     // The owner links an address watch-only first and proves control later by linking the key for it: the watch-only
@@ -530,7 +541,7 @@ public sealed class WalletLinkAddressTests
         var rig = NewRig();
         var avatar = NewAvatar(rig);
 
-        var imported = rig.Wallets.ImportWalletUsingPrivateKeyById(avatar.Id, PrivateKeyWif, ProviderType.SolanaOASIS, linkedOnBehalfOfAnotherAvatar: true);
+        var imported = rig.Wallets.ImportWalletUsingPrivateKeyById(avatar.Id, SolanaSecretKey, ProviderType.SolanaOASIS, linkedOnBehalfOfAnotherAvatar: true);
 
         Assert.False(imported.IsError, imported.Message);
         Assert.False(Assert.Single(avatar.ProviderWallets[ProviderType.SolanaOASIS]).IsDefaultWallet);

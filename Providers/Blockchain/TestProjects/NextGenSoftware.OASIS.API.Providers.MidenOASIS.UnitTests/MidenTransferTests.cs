@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers.Bridge.Enums;
 using NextGenSoftware.OASIS.API.Providers.TestSupport;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS.UnitTests;
 
@@ -62,5 +63,21 @@ public class MidenTransferTests
             Assert.AreEqual(UnsupportedTransferChecks.ErrorCode, status.ErrorCode);
             Assert.AreEqual(BridgeTransactionStatus.NotFound, status.Result);
         }
+    }
+
+    /// <summary>A made-up address would receive funds that nobody can ever move.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task AnAccountTheChainWouldNotKnowIsNeverReturned(bool activated)
+    {
+        using var node = new RecordingEndpoint("{\"publicKey\":\"public\",\"privateKey\":\"private\",\"seedPhrase\":\"seed\"}");
+        using var provider = new MidenOASIS(node.Url) { IsProviderActivated = activated };
+        var outcomes = await UnsupportedTransferChecks.KeyPairCalls(provider);
+        foreach (var created in new[] { await provider.CreateAccountAsync(), await provider.GetBridgeService().CreateAccountAsync() })
+            outcomes.Add(UnsupportedTransferChecks.Read("CreateAccount", new OASISResult<object> { IsError = created.IsError, ErrorCode = created.ErrorCode, Message = created.Message, Result = created.Result.PrivateKey }));
+        foreach (var restored in new[] { await provider.RestoreAccountAsync(UnsupportedTransferChecks.OwnerKey), await provider.GetBridgeService().RestoreAccountAsync(UnsupportedTransferChecks.OwnerKey) })
+            outcomes.Add(UnsupportedTransferChecks.Read("RestoreAccount", new OASISResult<object> { IsError = restored.IsError, ErrorCode = restored.ErrorCode, Message = restored.Message, Result = restored.Result.PrivateKey }));
+        Assert.AreEqual("", UnsupportedTransferChecks.Problems("Miden", outcomes, node.Requests.Count));
     }
 }

@@ -35,63 +35,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
     public partial class MidenOASIS
     {
 
-        public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
-        {
-            return GenerateKeyPairAsync().Result;
-        }
+        public OASISResult<IKeyPairAndWallet> GenerateKeyPair() => Unsupported<IKeyPairAndWallet>(MakeAccount);
 
-        public async Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync()
-        {
-            var result = new OASISResult<IKeyPairAndWallet>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Generate key pair: use KeyHelper (IKeyPairAndWallet from Utilities via KeyManager/Core); API could be used with a matching DTO if needed
-                var keyPair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
-                if (keyPair != null)
-                {
-                    result.Result = keyPair;
-                    result.IsError = false;
-                    result.Message = "Key pair generated successfully for Miden";
-                }
-                else
-                {
-                    OASISErrorHandling.HandleError(ref result, "Failed to generate key pair from Miden");
-                }
-            }
-            catch (Exception ex)
-            {
-                // Fallback: Use KeyHelper if API call fails
-                try
-                {
-                    var keyPair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
-                    if (keyPair != null)
-                    {
-                        result.Result = keyPair;
-                        result.IsError = false;
-                        result.Message = "Key pair generated successfully using KeyHelper (fallback)";
-                    }
-                    else
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Error generating key pair: {ex.Message}", ex);
-                    }
-                }
-                catch
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error generating key pair: {ex.Message}", ex);
-                }
-            }
-            return result;
-        }
+        public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
 
     }
 }

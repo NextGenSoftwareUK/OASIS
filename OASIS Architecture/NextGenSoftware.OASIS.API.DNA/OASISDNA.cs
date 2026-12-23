@@ -509,7 +509,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool HideRefreshTokens { get; set; } = true;
         public string SecretKey { get; set; }
         /// <summary>
-        /// The secret that fixes server-made record ids (for example an avatar's map visit score record). It is its own key, never the
+        /// The secret that fixes server-made record ids (for example an avatar's map visit score record or its wallet link request). It is its own key, never the
         /// JWT <see cref="SecretKey"/>: rotating the JWT key must not change record ids (that would orphan every record and reset the
         /// daily and season caps). Rotate it only with a migration. Empty means features that need it refuse to record. Default empty.
         /// </summary>
@@ -554,6 +554,18 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> TrustedProxyNetworks { get; set; } = new List<string>(DefaultTrustedProxyNetworks);
+        /// <summary>
+        /// Sites (scheme, host and optional port, no path) that may ask an avatar to prove a wallet by signing. The site is named in the text
+        /// the owner signs, so a wallet app can warn when another site is asking. A request from a site that is not listed is refused; one
+        /// that names no site (the CLI, a server) uses the first. Default: the OASIS sites.
+        /// </summary>
+        // Replaced, not appended: a configured list is the whole list, so a deployment can leave out any default.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> WalletLinkOrigins { get; set; } = new List<string>
+        {
+            "https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one",
+            "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"
+        };
         /// <summary>The default of <see cref="TrustedProxyNetworks"/>: RFC 1918, carrier-grade NAT, unique local IPv6 and loopback.</summary>
         public static readonly IReadOnlyList<string> DefaultTrustedProxyNetworks = new[]
         {

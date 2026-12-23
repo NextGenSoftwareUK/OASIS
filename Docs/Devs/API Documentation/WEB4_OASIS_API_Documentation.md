@@ -531,6 +531,8 @@ POST /api/keys/link-provider-public-key-to-avatar-by-username
 POST /api/keys/link-provider-public-key-to-avatar-by-email
 POST /api/keys/link-provider-private-key-to-avatar-by-id
 POST /api/keys/link-provider-private-key-to-avatar-by-username
+POST /api/keys/wallet-link-challenge
+POST /api/keys/link-wallet-with-signature
 ```
 
 #### **Key Generation**

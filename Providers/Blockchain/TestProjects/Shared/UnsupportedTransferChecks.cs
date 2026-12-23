@@ -54,6 +54,12 @@ internal static class UnsupportedTransferChecks
         return outcomes;
     }
 
+    internal static async Task<List<TransferOutcome>> KeyPairCalls(IOASISBlockchainStorageProvider provider) => new()
+    {
+        Read("GenerateKeyPair", await provider.GenerateKeyPairAsync()),
+        Read("GenerateKeyPair (sync)", provider.GenerateKeyPair())
+    };
+
     internal static async Task<List<TransferOutcome>> BridgeCalls(IOASISBlockchainStorageProvider provider) => new()
     {
         Read("Withdraw", await provider.WithdrawAsync(1m, "sender", OwnerKey)),

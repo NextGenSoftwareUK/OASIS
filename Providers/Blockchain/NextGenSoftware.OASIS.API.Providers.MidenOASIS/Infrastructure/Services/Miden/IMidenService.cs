@@ -13,8 +13,6 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS.Infrastructure.Services
         Task<PrivateNote> NullifyNoteAsync(string noteId, STARKProof proof);
 
         Task<OASISResult<decimal>> GetAccountBalanceAsync(string accountAddress);
-        Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync();
-        Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase);
     }
 }
 

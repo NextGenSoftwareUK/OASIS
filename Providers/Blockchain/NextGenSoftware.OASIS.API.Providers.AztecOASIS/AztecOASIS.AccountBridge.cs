@@ -121,19 +121,8 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS
                     return result;
                 }
 
-                // Create new Aztec account
-                // Real Aztec implementation: Generate cryptographic key pairs using Nethereum SDK (secp256k1)
-                var ecKey = EthECKey.GenerateKey();
-                var privateKey = ecKey.GetPrivateKeyAsBytes().ToHex();
-                var publicKey = ecKey.GetPublicAddress();
-                
-                // Generate seed phrase from private key (simplified - in production use BIP39)
-                var seedPhrase = Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(privateKey)).Substring(0, Math.Min(64, privateKey.Length));
-                
-                result.Result = (publicKey, privateKey, seedPhrase);
-                result.IsError = false;
-                result.Message = "Aztec account created successfully using Nethereum SDK (secp256k1).";
-                return result;
+                // The Aztec wallet program creates the account contract and returns its address and secret key.
+                return await _bridgeService.CreateAccountAsync(token);
             }
             catch (Exception ex)
             {
@@ -162,31 +151,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS
                     return result;
                 }
 
-                // Aztec account restoration from seed phrase using BIP39
-                // Convert seed phrase to private key using BIP39 derivation
-                if (string.IsNullOrWhiteSpace(seedPhrase))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Seed phrase cannot be empty");
-                    return result;
-                }
-
-                // Use Nethereum to derive key from seed phrase (BIP39)
-                // Note: This is a simplified implementation - in production use proper BIP39 library
-                var seedBytes = System.Text.Encoding.UTF8.GetBytes(seedPhrase);
-                using (var sha256 = System.Security.Cryptography.SHA256.Create())
-                {
-                    var hash = sha256.ComputeHash(seedBytes);
-                    var privateKey = Convert.ToHexString(hash);
-                    
-                    // Derive public key from private key using secp256k1
-                    var ethECKey = new EthECKey(privateKey);
-                    var publicKey = ethECKey.GetPublicAddress();
-                    
-                    result.Result = (publicKey, privateKey);
-                    result.IsError = false;
-                    result.Message = "Aztec account restored successfully from seed phrase using BIP39 derivation";
-                    return result;
-                }
+                return await _bridgeService.RestoreAccountAsync(seedPhrase, token);
             }
             catch (Exception ex)
             {

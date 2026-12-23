@@ -49,29 +49,11 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS.Infrastructure.Services
             return result;
         }
 
-        public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
-        {
-            var result = new OASISResult<(string, string, string)>();
-            try
-            {
-                var createResult = await _midenService.CreateAccountAsync();
-                result.Result = createResult.Result;
-                result.IsError = createResult.IsError;
-                result.Message = createResult.Message;
-            }
-            catch (Exception ex)
-            {
-                result.IsError = true;
-                result.Message = ex.Message;
-                result.Exception = ex;
-            }
-            return result;
-        }
+        public Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
+            => Task.FromResult(UnsupportedProviderOperation.Refuse<(string PublicKey, string PrivateKey, string SeedPhrase)>(nameof(MidenOASIS), MidenOASIS.MakeAccount, MidenOASIS.UnsupportedReason));
 
         public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
-        {
-            return _midenService.RestoreAccountAsync(seedPhrase);
-        }
+            => Task.FromResult(UnsupportedProviderOperation.Refuse<(string PublicKey, string PrivateKey)>(nameof(MidenOASIS), MidenOASIS.RestoreAccount, MidenOASIS.UnsupportedReason));
 
         public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
             => Task.FromResult(UnsupportedBridge("withdraw tokens to a bridge"));

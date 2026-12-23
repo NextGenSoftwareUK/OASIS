@@ -107,6 +107,15 @@ The shared native key contract returns keys/address, not a recovery mnemonic. Ne
 
 Billable requests require their operation identity (`Idempotency-Key`) on every verb; current SDK clients supply one per operation. A REST error can omit its null `result`. Check `isError` before using a returned wallet.
 
+Every wallet in a reply has two extra entries in `metaData`, worked out for that reply and never stored:
+
+| Entry | Meaning |
+|---|---|
+| `chainAddress` | The address to send to. It is `walletAddress`, except for some older wallets that hold a Bitcoin script there; theirs is worked out from the public key. |
+| `controlProven` | `true` when the owner has proven the wallet: OASIS holds its private key, or the owner signed with it (see [Keys API](Keys-API.md#prove-a-wallet-by-signing)). `false` means watch-only. |
+
+A send to an avatar, or from one of its wallets, uses `chainAddress`.
+
 All provider wallets are returned as:
 
 ```csharp

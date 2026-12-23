@@ -413,7 +413,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return RejectNftSend("The authenticated avatar has no wallet on the selected NFT provider.");
 
             var sender = providerWallets.Find(wallet =>
-                wallet.AvatarId == actorId && string.Equals(wallet.WalletAddress, fromAddress, StringComparison.Ordinal));
+                wallet.AvatarId == actorId && walletManager.IsAddressOf(wallet, fromAddress));
             if (sender == null)
                 return RejectNftSend("Select a sender wallet owned by the authenticated avatar.");
 
@@ -423,7 +423,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     showOnlyDefaultWallet: true, providerType: toProvider);
                 if (recipient?.IsError != false || string.IsNullOrWhiteSpace(recipient.Result?.WalletAddress))
                     return RejectNftSend("The recipient avatar has no default wallet on this provider.");
-                toAddress = recipient.Result.WalletAddress;
+                toAddress = walletManager.AddressOf(recipient.Result);
             }
 
             var providers = ProviderManager.Instance;

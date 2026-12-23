@@ -497,6 +497,10 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/link-provider-wallet-address-to-avatar-by-id") }, request, context);
         public override Task<RestResponse> LinkProviderWalletAddressToAvatarByUsername(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/link-provider-wallet-address-to-avatar-by-username") }, request, context);
+        public override Task<RestResponse> LinkWalletWithSignature(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/link-wallet-with-signature") }, request, context);
+        public override Task<RestResponse> CreateWalletLinkChallenge(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/wallet-link-challenge") }, request, context);
         public override Task<RestResponse> UpdateKey(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("PUT", "/api/Keys/{keyId}") }, request, context);
     }

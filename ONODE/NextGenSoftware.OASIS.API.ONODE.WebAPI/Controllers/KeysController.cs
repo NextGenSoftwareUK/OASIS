@@ -131,7 +131,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a
+        /// Links a private key: OASIS derives the public key and address from the key (EVM, TRON and Bitcoin: hex or WIF; Solana: base58) and stores a
         /// proven wallet, which public-key lookups resolve to. The avatar's own watch-only wallet for exactly the derived address
         /// is upgraded in place; otherwise a new wallet is added. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a
         /// key is never attached to a wallet the caller names. ShowPrivateKey and
@@ -153,7 +153,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a
+        /// Links a private key: OASIS derives the public key and address from the key (EVM, TRON and Bitcoin: hex or WIF; Solana: base58) and stores a
         /// proven wallet, which public-key lookups resolve to. The avatar's own watch-only wallet for exactly the derived address
         /// is upgraded in place; otherwise a new wallet is added. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a
         /// key is never attached to a wallet the caller names. ShowPrivateKey and
@@ -172,6 +172,34 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return KeyManager.LinkProviderPrivateKeyToAvatarByUsername(linkProviderPrivateKeyToAvatarParams.WalletId, linkProviderPrivateKeyToAvatarParams.AvatarUsername, providerTypeToLinkTo, linkProviderPrivateKeyToAvatarParams.ProviderKey, linkProviderPrivateKeyToAvatarParams.ShowPrivateKey && linkProviderPrivateKeyToAvatarParams.AvatarUsername == Avatar?.Username, linkProviderPrivateKeyToAvatarParams.ShowSecretRecoveryWords && linkProviderPrivateKeyToAvatarParams.AvatarUsername == Avatar?.Username, linkedOnBehalfOfAnotherAvatar: linkProviderPrivateKeyToAvatarParams.AvatarUsername != Avatar?.Username);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+        }
+
+        /// <summary>
+        /// First step to prove a wallet without giving OASIS its private key: returns a text to sign in the wallet's own app, with a nonce that
+        /// works once and for five minutes. A new request replaces the avatar's last one. For EVM chains, Solana, TRON and Bitcoin; any other is
+        /// refused with ErrorCode WALLET_PROOF_UNSUPPORTED and can still be linked as watch-only. Always for the signed-in avatar itself.
+        /// </summary>
+        [Authorize]
+        [HttpPost("wallet-link-challenge")]
+        public async Task<OASISResult<WalletLinkChallenge>> CreateWalletLinkChallenge(WalletLinkChallengeRequest request)
+        {
+            if (!Enum.TryParse(request?.ProviderType, true, out ProviderType providerType) || !Enum.IsDefined(providerType))
+                return new OASISResult<WalletLinkChallenge>() { IsError = true, Message = $"The given ProviderType param {request?.ProviderType} is invalid. Valid values include: {EnumHelper.GetEnumValues(typeof(ProviderType), EnumHelperListType.ItemsSeperatedByComma)}" };
+
+            string origin = string.IsNullOrWhiteSpace(request.Origin) ? Request.Headers.Origin.ToString() : request.Origin;
+            return await KeyManager.CreateWalletLinkChallengeAsync(AvatarId, providerType, request.WalletAddress, origin);
+        }
+
+        /// <summary>
+        /// Second step: checks the signature over the text from wallet-link-challenge and links the wallet to the signed-in avatar as proven. A
+        /// watch-only wallet the avatar already has for the address keeps its id and gets the proof. OASIS cannot sign with the wallet, so it
+        /// becomes the default only when the chain has none.
+        /// </summary>
+        [Authorize]
+        [HttpPost("link-wallet-with-signature")]
+        public async Task<OASISResult<IProviderWallet>> LinkWalletWithSignature(LinkWalletWithSignatureRequest request)
+        {
+            return await KeyManager.LinkWalletWithSignatureAsync(AvatarId, request?.Nonce, request?.Signature);
         }
 
         /// <summary>

@@ -140,6 +140,14 @@
         "fc00::/7",
         "127.0.0.0/8",
         "::1/128"
+      ],
+      "WalletLinkOrigins": [
+        "https://oasisomniverse.one",
+        "https://www.oasisomniverse.one",
+        "https://web4.oasisomniverse.one",
+        "https://sandbox.oasisomniverse.one",
+        "https://oportal.oasisomniverse.one",
+        "https://oasisweb4.one"
       ]
     },
     "Terms": "Please be kind and respectful to everyone including animals and nature and work hard to co-create a better world for all! Enjoy your stay! :)",

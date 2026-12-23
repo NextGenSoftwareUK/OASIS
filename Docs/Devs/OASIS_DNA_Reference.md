@@ -102,6 +102,8 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 | `RateLimiting.WindowSegments` | `6` | ✅ | Sliding window subdivisions (smoother than fixed window). 6 segments × 10 sec each. |
 | `RateLimiting.QueueLimit` | `0` | ✅ | Requests beyond the limit are queued up to this count. `0` = reject immediately (429). |
 | `TrustedProxyNetworks` | `["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128"]` | ✅ | CIDR networks whose connections may set the client address and scheme with `X-Forwarded-For` and `X-Forwarded-Proto` (only the right-most `X-Forwarded-For` entry is used). From any other address both headers are ignored, so callers cannot pick the address that rate limits, sign-in records, MFA records and the access log see. `X-Forwarded-Host` is never honoured. Used by WEB4 to WEB10 and the STAR WebAPI through one shared helper, read when the host starts. The default is the private ranges, carrier-grade NAT (`100.64.0.0/10`) and loopback: Railway's edge proxy reaches each service from a private address, and these ranges are not routable from the internet, so a public caller cannot appear to come from them. An empty list trusts no proxy. An entry that is not a CIDR stops the host at start-up. Narrow it to Railway's actual edge range once confirmed (see ACTIONS-FOR-DAVID). |
+| `WalletLinkOrigins` | `["https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one", "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"]` | ✅ | Sites (scheme, host and optional port) that may ask an avatar to prove a wallet by signing (`POST /api/keys/wallet-link-challenge`). The site is named in the text the owner signs, so a wallet app can warn when another site is asking. A site that is not listed is refused with `WALLET_LINK_ORIGIN_NOT_ALLOWED`; a request that names no site (the CLI, a server) uses the first one. `http` is accepted for this machine only. The list is replaced, not added to. |
+| `RecordIdKey` | `""` | ✅ | A long random secret that fixes the ids of records only the server may create (map visits and scores, wallet link requests), so nobody else can work an id out and write there first. Its own key, never the JWT `SecretKey`. The same on every ONODE of a deployment. Changing it orphans those records. Empty: those features refuse with a clear error. |
 
 ---
 
@@ -847,6 +849,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.Security.RateLimiting.WindowSegments` | number | `6` |
 | `OASIS.Security.RateLimiting.QueueLimit` | number | `0` |
 | `OASIS.Security.TrustedProxyNetworks` | list | `["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64...` |
+| `OASIS.Security.WalletLinkOrigins` | list | `["https://oasisomniverse.one", "https://www.oasisomniverse...` |
 | `OASIS.Security.Mfa` | section |  |
 | `OASIS.Security.Mfa.Enabled` | bool | `false` |
 | `OASIS.Security.Mfa.Issuer` | string | `"OASIS"` |

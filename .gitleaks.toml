@@ -43,6 +43,13 @@ regexTarget = "match"
 regexes = ['''0x(?:59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d|5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a)''']
 
 [[rules.allowlists]]
+description = "Wallet address tests: the web3.js documentation's example key (public, also in Solana form), its Bitcoin address, and a throwaway WIF test key"
+condition = "AND"
+paths = ['''^OASIS Architecture[/\\]NextGenSoftware\.OASIS\.API\.Core\.UnitTests[/\\](?:ChainAddressAndSignatureTests|WalletLinkAddressTests)\.cs$''']
+regexTarget = "secret"
+regexes = ['''^(?:4c0883a69102937d6231471b5dbb6204fe5129617082792ae468d01a3f362318|2XAnC1UuoiLJxbjCq2YxSWfyGSLTGtSCqNpGpMgspYeFh35r4CCqCLNGZA7N1LoyxoXnXXyCwcqkQud8pa5QriQC|KxGfQqFtnmVkPnoVtt28kYushSWNFjrPfgZbmdmuebiuy7WeCrH2|1FB3WSwtExGLQUmNp4AQF66tAwAQp6igW3)$''']
+
+[[rules.allowlists]]
 description = "rippled standalone genesis master seed (public, documented by XRPL)"
 condition = "AND"
 paths = ['''^Providers[/\\]Blockchain[/\\]TestProjects[/\\]NextGenSoftware\.OASIS\.API\.Providers\.XRPLOASIS\.IntegrationTests[/\\]XrplNativeDataTests\.cs$''']

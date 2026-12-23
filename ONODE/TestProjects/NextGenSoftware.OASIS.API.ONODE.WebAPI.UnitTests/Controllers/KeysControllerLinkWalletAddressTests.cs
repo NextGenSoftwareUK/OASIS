@@ -61,6 +61,7 @@ public sealed class KeysControllerLinkWalletAddressTests
         dna.OASIS.Security.OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = new string('k', 32) };
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(provider.Object);
+        providers.RegisterProvider(Solana());
         providers.SetAndActivateCurrentStorageProvider(provider.Object);
         var keyManager = (KeyManager)Activator.CreateInstance(typeof(KeyManager), BindingFlags.NonPublic | BindingFlags.Instance, null,
             new object?[] { null, dna, providers, null, null }, null)!;
@@ -68,6 +69,18 @@ public sealed class KeysControllerLinkWalletAddressTests
         controller.HttpContext.Items["Avatar"] = caller;
         typeof(KeysController).GetField("_keyManager", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(controller, keyManager);
         return controller;
+    }
+
+    // A chain makes its own keys, so the chain has to be registered before a wallet can be generated for it.
+    private static IOASISStorageProvider Solana()
+    {
+        var chain = new Mock<IOASISBlockchainStorageProvider>();
+        chain.SetupAllProperties();
+        chain.Setup(p => p.GenerateKeyPair()).Returns(() => new OASISResult<IKeyPairAndWallet>(KeyHelper.GenerateKeyValuePairAndWalletAddress()));
+        chain.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SolanaOASIS);
+        chain.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
+        chain.Object.ProviderName = "keys-controller-test-chain";
+        return chain.Object;
     }
 
     private static CoreAvatar Caller(AvatarType type) => new CoreAvatar { Id = Guid.NewGuid(), Username = "caller", Email = "caller@example.test", AvatarType = new EnumValue<AvatarType>(type) };
@@ -181,7 +194,8 @@ public sealed class KeysControllerLinkWalletAddressTests
         "id", "username", "email", "with-wallet-address-by-id", "with-wallet-address-by-username", "with-wallet-address-by-email"
     };
 
-    // Each flag adds exactly the value it names; the address is always there.
+    // Each flag adds exactly the value it names; the address is always there. The chains give no recovery words, so that flag adds none:
+    // words that cannot bring the wallet back must not be shown as if they could.
     [Theory]
     [MemberData(nameof(GenerateRoutes))]
     public void EachFlagAddsOnlyTheValueItNames(string route)
@@ -196,7 +210,7 @@ public sealed class KeysControllerLinkWalletAddressTests
             Assert.False(string.IsNullOrEmpty(result.Result.WalletAddress));
             Assert.Equal(publicKey, !string.IsNullOrEmpty(result.Result.PublicKey));
             Assert.Equal(privateKey, !string.IsNullOrEmpty(result.Result.PrivateKey));
-            Assert.Equal(words, !string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase));
+            Assert.True(string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase));
         }
     }
 
@@ -233,7 +247,7 @@ public sealed class KeysControllerLinkWalletAddressTests
 
         Assert.False(result.IsError, result.Message);
         Assert.Equal(callerIsOwner, !string.IsNullOrEmpty(result.Result.PrivateKey));
-        Assert.Equal(callerIsOwner, !string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase));
+        Assert.True(string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase), "a linked key comes with no recovery words");
     }
 
     [Fact]

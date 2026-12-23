@@ -59,4 +59,30 @@ public class ZcashTransferTests
             Assert.AreEqual(expected ?? BridgeTransactionStatus.NotFound, status.Result);
         }
     }
+
+    /// <summary>The account is the address the node made, with the spending key that controls it.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ANewAccountIsTheNodesAddressWithItsOwnSpendingKey(bool keyExported)
+    {
+        using var node = new RecordingEndpoint((_, body) =>
+            body.Contains("z_getnewaddress") ? "{\"result\":\"zs1address\"}" :
+            body.Contains("z_exportviewingkey") ? "{\"result\":\"viewing-key\"}" :
+            body.Contains("z_exportkey") && keyExported ? "{\"result\":\"spending-key\"}" :
+            "{\"error\":{\"message\":\"refused\"}}");
+        var provider = new ZcashOASIS(node.Url, "user", "password") { IsProviderActivated = true };
+
+        var created = await provider.CreateAccountAsync();
+
+        Assert.AreEqual(!keyExported, created.IsError, created.Message);
+        Assert.AreEqual(keyExported ? "zs1address" : null, created.Result.PublicKey);
+        Assert.AreEqual(keyExported ? "spending-key" : null, created.Result.PrivateKey);
+        Assert.AreEqual(keyExported ? "" : null, created.Result.SeedPhrase);
+        Assert.IsFalse(created.Message?.Contains("spending-key") == true, "The spending key is in the message.");
+
+        var requests = node.Requests.Count;
+        Assert.IsTrue((await provider.RestoreAccountAsync("synthetic recovery phrase")).IsError);
+        Assert.AreEqual(requests, node.Requests.Count);
+    }
 }

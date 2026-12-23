@@ -460,6 +460,7 @@ karma list                      # Display karma thresholds
 keys link privateKey [walletId] [privateKey] # Link private key to wallet
 keys link publicKey [walletId] [publicKey]  # Link public key to wallet
 keys link genKeyPair [walletId]             # Generate and link key pair
+keys link signature                         # Prove a wallet by signing a text in its own app
 keys generateKeyPair                        # Generate key pair
 keys clearCache                             # Clear cache
 keys get provideruniquestoragekey {providerType} # Get provider unique storage key

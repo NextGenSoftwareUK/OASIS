@@ -204,7 +204,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
                 if (string.IsNullOrEmpty(publicKey) || string.IsNullOrEmpty(privateKey))
                 {
                     result.IsError = true;
-                    result.Message = $"Could not parse create-account output. Raw output: {output}";
+                    result.Message = "aztec-wallet create-account finished, but its output has no address and secret key.";
                     return result;
                 }
 
@@ -253,7 +253,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
                 if (string.IsNullOrEmpty(publicKey))
                 {
                     result.IsError = true;
-                    result.Message = $"Could not parse restore output. Raw output: {output}";
+                    result.Message = "aztec-wallet restore finished, but its output has no address.";
                     return result;
                 }
 

@@ -68,117 +68,25 @@ namespace NextGenSoftware.OASIS.API.Providers.ZcashOASIS
             }
         }
 
+        /// <summary>A new Sapling address from the node, as PublicKey, with the spending key that controls it. There is no seed phrase.</summary>
         public async Task<OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>> CreateAccountAsync(CancellationToken token = default)
         {
             var result = new OASISResult<(string PublicKey, string PrivateKey, string SeedPhrase)>();
-            try
+            var created = await GenerateKeyPairAsync();
+            if (created.IsError || created.Result == null)
             {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_rpcClient == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Zcash RPC client is not initialized");
-                    return result;
-                }
-
-                // Create new Zcash account using RPC client
-                // Real Zcash implementation: Generate new address using RPC
-                var addressResult = await _rpcClient.GetNewAddressAsync("sapling");
-                if (addressResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error generating Zcash address: {addressResult.Message}");
-                    return result;
-                }
-
-                // Generate key pair for the account
-                var keyPair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
-                if (keyPair != null)
-                {
-                    keyPair.WalletAddressLegacy = addressResult.Result;
-                    // Note: Private key would need to be retrieved separately using z_exportkey RPC call
-                    // For now, generate a seed phrase from the key pair
-                    var seedPhrase = Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(keyPair.PrivateKey)).Substring(0, 64);
-                    
-                    result.Result = (keyPair.PublicKey, keyPair.PrivateKey, seedPhrase);
-                    result.IsError = false;
-                    result.Message = "Zcash account created successfully. Note: Private key retrieval requires additional RPC call (z_exportkey).";
-                }
-                else
-                {
-                    OASISErrorHandling.HandleError(ref result, "Failed to generate key pair for Zcash account");
-                }
+                OASISErrorHandling.HandleError(ref result, $"Error creating a Zcash account: {created.Message}", created.Exception);
                 return result;
             }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error creating account: {ex.Message}", ex);
-                return result;
-            }
+
+            result.Result = (created.Result.WalletAddressLegacy, created.Result.PrivateKey, string.Empty);
+            result.Message = "Zcash account created with its spending key. It has no seed phrase, so keep the spending key safe.";
+            return result;
         }
 
-        public async Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
-        {
-            var result = new OASISResult<(string PublicKey, string PrivateKey)>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_rpcClient == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Zcash RPC client is not initialized");
-                    return result;
-                }
-
-                // Zcash doesn't support seed phrase restoration in the same way as other chains
-                // This would need to be implemented based on Zcash's specific account restoration mechanism
-                if (string.IsNullOrWhiteSpace(seedPhrase))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Seed phrase is required");
-                    return result;
-                }
-
-                // Restore Zcash account from seed phrase
-                byte[] privateKeyBytes;
-                
-                if (seedPhrase.Length == 64 && System.Text.RegularExpressions.Regex.IsMatch(seedPhrase, "^[0-9a-fA-F]+$"))
-                {
-                    // Treat as hex private key
-                    privateKeyBytes = Convert.FromHexString(seedPhrase);
-                }
-                else
-                {
-                    // Derive from BIP39 seed phrase
-                    var seed = DeriveZcashSeedFromMnemonic(seedPhrase);
-                    privateKeyBytes = seed.Take(32).ToArray();
-                }
-                
-                var publicKey = Convert.ToHexString(privateKeyBytes).ToLower();
-                
-                result.Result = (publicKey, Convert.ToHexString(privateKeyBytes).ToLower());
-                result.IsError = false;
-                result.Message = "Zcash account restored successfully from seed phrase";
-                return result;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error restoring account: {ex.Message}", ex);
-                return result;
-            }
-        }
+        /// <summary>A seed phrase is not enough: the node restores an account from its spending key (z_importkey) and scans the chain for it.</summary>
+        public Task<OASISResult<(string PublicKey, string PrivateKey)>> RestoreAccountAsync(string seedPhrase, CancellationToken token = default)
+            => Task.FromResult(Unsupported<(string PublicKey, string PrivateKey)>("restore an account from a seed phrase"));
 
         public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
             => Task.FromResult(UnsupportedBridge("withdraw tokens to a bridge"));
@@ -397,20 +305,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ZcashOASIS
 
             // Do not build AvatarDetail from Avatar; return null if separate detail not found
             return null;
-        }
-
-        /// <summary>
-        /// Derive seed from BIP39 mnemonic phrase
-        /// </summary>
-        private byte[] DeriveZcashSeedFromMnemonic(string mnemonic)
-        {
-            // In production, use proper BIP39 seed derivation (PBKDF2 with 2048 iterations)
-            // For now, use a simplified hash-based approach
-            using (var sha256 = System.Security.Cryptography.SHA256.Create())
-            {
-                var mnemonicBytes = System.Text.Encoding.UTF8.GetBytes(mnemonic);
-                return sha256.ComputeHash(sha256.ComputeHash(mnemonicBytes));
-            }
         }
 
     }

@@ -175,114 +175,14 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS
             return result;
         }
 
-        public OASISResult<IKeyPairAndWallet> GenerateKeyPair()
-        {
-            return GenerateKeyPairAsync().Result;
-        }
+        // An Aztec address belongs to an account contract, so a key pair on its own has no address to receive at.
+        public OASISResult<IKeyPairAndWallet> GenerateKeyPair() => Unsupported<IKeyPairAndWallet>("make a wallet from a key pair");
 
-        public async Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync()
-        {
-            // Call the overloaded version with null request
-            return await GenerateKeyPairAsync(null);
-        }
+        public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync() => Task.FromResult(GenerateKeyPair());
 
-        public OASISResult<IKeyPairAndWallet> GenerateKeyPair(IGetWeb3WalletBalanceRequest request)
-        {
-            return GenerateKeyPairAsync(request).Result;
-        }
+        public OASISResult<IKeyPairAndWallet> GenerateKeyPair(IGetWeb3WalletBalanceRequest request) => GenerateKeyPair();
 
-        public async Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync(IGetWeb3WalletBalanceRequest request)
-        {
-            var result = new OASISResult<IKeyPairAndWallet>();
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                // Generate Aztec-specific key pair using Nethereum SDK (production-ready)
-                // Aztec uses secp256k1 elliptic curve (same as Ethereum), so we can use Nethereum
-                var ecKey = EthECKey.GenerateKey();
-                var privateKey = ecKey.GetPrivateKeyAsBytes().ToHex();
-                var publicKey = ecKey.GetPublicAddress();
-                
-                // Aztec addresses are derived from public keys (similar to Ethereum)
-                var aztecAddress = publicKey;
-                
-                // Create key pair structure
-                var keyPair = KeyHelper.GenerateKeyValuePairAndWalletAddress();
-                if (keyPair != null)
-                {
-                    keyPair.PrivateKey = privateKey;
-                    keyPair.PublicKey = publicKey;
-                    keyPair.WalletAddressLegacy = aztecAddress;
-                }
-
-                result.Result = keyPair;
-                result.IsError = false;
-                result.Message = "Aztec key pair generated successfully using Nethereum SDK (secp256k1).";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error generating Aztec key pair: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// Derives Aztec public key from private key using secp256k1 (same curve as Ethereum).
-        /// Uses Nethereum's secp256k1 implementation to perform real ECDSA public key derivation.
-        /// </summary>
-        private string DeriveAztecPublicKey(byte[] privateKeyBytes)
-        {
-            try
-            {
-                // Use Nethereum's EthECKey to derive the real secp256k1 public key from the private key.
-                var ethKey = new EthECKey(privateKeyBytes, true);
-
-                // Get uncompressed public key bytes without the 0x04 prefix.
-                // Aztec typically expects a 64-byte (128 hex chars) x||y concatenated public key.
-                var publicKeyBytes = ethKey.GetPubKeyNoPrefix();
-                var publicKeyHex = publicKeyBytes.ToHex(false).ToLowerInvariant();
-
-                return publicKeyHex;
-            }
-            catch
-            {
-                // As a last resort, fall back to a deterministic hash-based value so callers still receive a stable key.
-                var hash = System.Security.Cryptography.SHA256.HashData(privateKeyBytes);
-                return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
-            }
-        }
-
-        /// <summary>
-        /// Derives Aztec address from public key
-        /// NOTE: This method is no longer used - we now use Nethereum SDK directly
-        /// </summary>
-        [Obsolete("Use Nethereum.Signer.EthECKey.GetPublicAddress() instead")]
-        private string DeriveAztecAddress(string publicKey)
-        {
-            // Aztec addresses are derived from public keys
-            // Typically, this involves hashing the public key and taking a portion
-            try
-            {
-                var publicKeyBytes = System.Text.Encoding.UTF8.GetBytes(publicKey);
-                using (var sha256 = System.Security.Cryptography.SHA256.Create())
-                {
-                    var hash = sha256.ComputeHash(publicKeyBytes);
-                    // Take first 20 bytes for address (similar to Ethereum)
-                    var addressBytes = new byte[20];
-                    Array.Copy(hash, addressBytes, 20);
-                    return "0x" + BitConverter.ToString(addressBytes).Replace("-", "").ToLowerInvariant();
-                }
-            }
-            catch
-            {
-                // Fallback: use public key as address
-                return publicKey.Length >= 40 ? "0x" + publicKey.Substring(0, 40) : "0x" + publicKey.PadRight(40, '0');
-            }
-        }
-
-
+        public Task<OASISResult<IKeyPairAndWallet>> GenerateKeyPairAsync(IGetWeb3WalletBalanceRequest request) => Task.FromResult(GenerateKeyPair());
 
         public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
