@@ -112,7 +112,7 @@ internal static partial class MongoNativeRecordWriter
                 if(!replaced.IsAcknowledged) throw new InvalidDataException("Mongo record update was not acknowledged.");
                 if(replaced.MatchedCount==0)
                 {
-                    var conflict=new StorageLifecycleConflictException("Mongo record changed after observation; no replacement was written.");
+                    var conflict=new StorageLifecycleConflictException(ChangedAfterObservation);
                     return new OASISResult<T> {IsError=true,ErrorCode=StorageLifecycleConflictException.ErrorCode,Exception=conflict,Message=conflict.Message};
                 }
             }
@@ -134,6 +134,8 @@ internal static partial class MongoNativeRecordWriter
                 Message="Mongo record save failed."};
         }
     }
+    internal const string ChangedAfterObservation="Mongo record changed after observation; no replacement was written.";
+
     internal static void RotateHolonRevision(Holon record)
     {
         record.ProviderRevisionId = Guid.NewGuid();
