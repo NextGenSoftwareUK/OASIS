@@ -186,6 +186,14 @@ jobs:
           done
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
             --filter "FullyQualifiedName~SandboxSubscriptionNativeTests" --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage"
+      - name: Run the record ownership and saved secret tests (SQLite)
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
+            --filter "FullyQualifiedName~MessagingSqliteTests|FullyQualifiedName~AvatarSaveKeepsCredentialsTests|FullyQualifiedName~KeyManagerWalletOwnershipTests" \
+            --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage"
       - name: Per-project coverage table and no-drop gate
         if: ${{ !cancelled() }}
         working-directory: OASIS
