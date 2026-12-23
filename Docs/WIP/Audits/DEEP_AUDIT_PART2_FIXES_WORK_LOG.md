@@ -24,3 +24,5 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Websites: Node tests pass locally; pages not viewed in a browser.
 - The app restart zeroed `OPORTAL-JS/.git/config` and some freshly written files in this session's worktree. The config was rebuilt from the existing branches and the files restored from the pushed commit.
 - Batch 4: SDK-1, 2, 3, 5, 6, 11 and 12 are on SDK draft PRs, Node tests passing locally (the WEB4 messaging test has not run). SDK-9 needs a published shared package, which this work may not publish. SDK-7 and SDK-4 wait for the MCP test run.
+- SAND-7: dead developer-portal files deleted (OASIS#751). SDK-13: WEB4 types now cover every method (SDK#22) and the WEB6 README examples call real methods (WEB6 SDK PR); package weight and the other READMEs are still open.
+- The app restart also zeroed a tracking ref in the Web6Site clone; repaired by fetching. The clone has uncommitted sandbox edits that are not ours, so SAND-3 and SAND-4 are waiting on their owner.
