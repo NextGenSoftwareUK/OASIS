@@ -73,107 +73,17 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS.Infrastructure.Services
             return _midenService.RestoreAccountAsync(seedPhrase);
         }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                // For bridge withdrawals, we lock the note on Miden
-                var lockResult = await _midenService.LockOnMidenAsync(
-                    senderAccountAddress ?? _bridgePoolAddress,
-                    amount,
-                    senderAccountAddress // Destination address on the target chain
-                );
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+            => Task.FromResult(UnsupportedBridge("withdraw tokens to a bridge"));
 
-                if (lockResult.IsError)
-                {
-                    result.IsError = true;
-                    result.Message = $"Miden lock failed: {lockResult.Message}";
-                    return result;
-                }
+        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
+            => Task.FromResult(UnsupportedBridge("deposit tokens from a bridge"));
 
-                result.Result = new BridgeTransactionResponse(
-                    lockResult.Result,
-                    lockResult.Result,
-                    true,
-                    "Miden withdrawal (lock) initiated",
-                    BridgeTransactionStatus.Pending
-                );
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                result.IsError = true;
-                result.Message = ex.Message;
-                result.Exception = ex;
-            }
-            return result;
-        }
+        public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
+            => Task.FromResult(UnsupportedProviderOperation.RefuseStatus(nameof(MidenOASIS), "It submits no transfers, and reads no receipts from a Miden node."));
 
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                // For bridge deposits, we create a private note on Miden
-                // This is typically called after a Zcash lock is verified
-                var noteResult = await _midenService.CreatePrivateNoteAsync(
-                    amount,
-                    receiverAccountAddress,
-                    "ZEC", // Asset ID for Zcash
-                    "Bridge deposit from Zcash"
-                );
-
-                if (noteResult == null)
-                {
-                    result.IsError = true;
-                    result.Message = "Failed to create private note on Miden";
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse(
-                    noteResult.NoteId,
-                    noteResult.NoteId,
-                    true,
-                    "Miden deposit (private note) created",
-                    BridgeTransactionStatus.Completed
-                );
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                result.IsError = true;
-                result.Message = ex.Message;
-                result.Exception = ex;
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
-        {
-            var result = new OASISResult<BridgeTransactionStatus>();
-            try
-            {
-                // Assume completed if a hash is present; full status querying requires a live Miden node.
-                if (!string.IsNullOrWhiteSpace(transactionHash))
-                {
-                    result.Result = BridgeTransactionStatus.Completed;
-                    result.IsError = false;
-                }
-                else
-                {
-                    result.IsError = true;
-                    result.Message = "Transaction hash is required";
-                }
-            }
-            catch (Exception ex)
-            {
-                result.IsError = true;
-                result.Message = ex.Message;
-                result.Exception = ex;
-            }
-            return result;
-        }
+        private static OASISResult<BridgeTransactionResponse> UnsupportedBridge(string operation)
+            => UnsupportedProviderOperation.RefuseBridge(nameof(MidenOASIS), operation, MidenOASIS.UnsupportedReason);
     }
 }
 

@@ -66,10 +66,8 @@
 | review | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AxelarOASIS/AxelarOASIS.cs` | Id is present but write primitive needs manual integration review |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AztecOASIS/AztecOASIS.SaveHolons.cs` | does not reference public IHolon.Id |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BasechainOASIS/BasechainOASIS.cs` | does not reference public IHolon.Id |
-| append-only | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BaseOASIS/BaseOASIS.SaveDeleteSearch.cs` | writes an immutable remote record; requires provider-specific versioning contract |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BitcoinOASIS/BitcoinOASIS.AvatarDetail.cs` | does not reference public IHolon.Id |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BlockStackOASIS/BlockStackOASIS.SaveHolonExport.cs` | branches on a lifecycle/provider-key field |
-| append-only | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.BNBChainOASIS/BNBChainOASIS_Legacy.SaveHolon.cs` | writes an immutable remote record; requires provider-specific versioning contract |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CardanoOASIS/CardanoOASIS.SaveHolonDelete.cs` | branches on a lifecycle/provider-key field |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.CeramicOASIS/CeramicOASIS.cs` | does not reference public IHolon.Id |
 | review | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS/ChainLinkOASIS.HolonOps.cs` | Id is present but write primitive needs manual integration review |
@@ -77,7 +75,6 @@
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ElrondOASIS/ElrondOASIS.AvatarDetail.cs` | does not reference public IHolon.Id |
 | public-id write | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EOSIOOASIS.LoadHolons.cs` | source uses Id as, or passes Id into, the storage write |
 | review | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EthereumOASIS/EthereumOASIS.SaveAvatarLoad.cs` | Id is present but write primitive needs manual integration review |
-| append-only | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FantomOASIS/FantomOASIS_Legacy.SaveDeleteHolon.cs` | writes an immutable remote record; requires provider-specific versioning contract |
 | review | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FhenixOASIS/FhenixOASIS.cs` | Id is present but write primitive needs manual integration review |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FilecoinOASIS/FilecoinOASIS.cs` | does not reference public IHolon.Id |
 | review | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.HashgraphOASIS/HashgraphOASIS.LoadHolons.cs` | Id is present but write primitive needs manual integration review |
@@ -99,4 +96,4 @@
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.XRPLOASIS/XRPLOASIS.cs` | does not reference public IHolon.Id |
 | divergent | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.ZcashOASIS/ZcashOASIS.LoadHolons.cs` | does not reference public IHolon.Id |
 
-append-only: 7, divergent: 37, public-id write: 35, review: 19
+append-only: 4, divergent: 37, public-id write: 35, review: 19

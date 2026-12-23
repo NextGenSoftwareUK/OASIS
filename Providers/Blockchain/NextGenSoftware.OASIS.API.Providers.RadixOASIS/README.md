@@ -5,7 +5,7 @@
 The **RadixOASIS Provider** is a WEB4 OASIS API provider that enables seamless integration with the Radix blockchain network. This provider supports:
 
 - ✅ Native Radix blockchain operations
-- ✅ Cross-chain bridge capabilities (SOL ↔ XRD)
+- ✅ Bridge adapter for the OASIS bridge (orders are refused until a bridge proof verifier exists, see below)
 - ✅ Account creation and management
 - ✅ Balance checking and transactions
 - ✅ Smart contract interactions
@@ -20,10 +20,8 @@ The **RadixOASIS Provider** is a WEB4 OASIS API provider that enables seamless i
 - Transaction manifest creation and execution
 
 ### Bridge Operations
-- Cross-chain asset transfers
-- Exchange rate integration
-- Atomic swap capabilities
-- Transaction rollback support
+- XRD withdrawals signed with the sender's own key
+- Transaction status read from the ledger
 
 ### Account Management
 - Create new Radix accounts with seed phrases
@@ -78,30 +76,42 @@ if (!balance.IsError)
 ### Making a Transfer
 
 ```csharp
-var transferResult = await radixProvider.DepositAsync(
-    amount: 10.0m,
-    receiverAccountAddress: "receiver_address"
-);
+var transferResult = await radixProvider.SendTokenAsync(new SendWeb3TokenRequest
+{
+    FromWalletAddress = "sender_address",
+    ToWalletAddress = "receiver_address",
+    OwnerPrivateKey = senderPrivateKey, // must control the sender address
+    Amount = 10.0m
+});
 ```
+
+The transfer is signed with the sender's own key, never with the provider's. A missing key is refused with `OWNER_KEY_REQUIRED`,
+and a key that does not control the sender address is refused before anything is sent. A successful result means the transfer was
+submitted; it is final only when `GetTransactionStatusAsync` reports `Completed`. Tokens other than XRD, and minting, burning,
+locking and unlocking, are refused with `PROVIDER_OPERATION_NOT_SUPPORTED`.
 
 ## Bridge Operations
 
-The RadixOASIS provider integrates with the OASIS Bridge Manager for cross-chain operations:
+RadixOASIS implements `IOASISBridge`, so `BridgeManager` can use it for XRD. Orders go through `BridgeManager`, never straight to
+the provider:
 
 ```csharp
-var bridgeManager = new CrossChainBridgeManager(solanaProvider, radixProvider);
-
-var orderRequest = new CreateBridgeOrderRequest
+var order = await BridgeManager.Instance.CreateBridgeOrderAsync(new CreateBridgeOrderRequest
 {
     FromToken = "SOL",
     ToToken = "XRD",
     Amount = 1.5m,
+    FromAddress = "the avatar's own Solana address",
     DestinationAddress = "radix_address",
-    UserId = userId
-};
-
-var order = await bridgeManager.CreateBridgeOrderAsync(orderRequest);
+    UserId = avatarId,
+    ProofPayload = proof,
+    ProofType = "..."
+});
 ```
+
+An order is refused unless both chains have a bridge, the source transaction's proof is verified and the ordering avatar owns the
+sending wallet. No proof verifier exists yet, so every order is currently refused with `BRIDGE_PROOF_REQUIRED` or
+`BRIDGE_PROOF_VERIFIER_UNAVAILABLE` and nothing is moved.
 
 ## Core storage (OasisKeyValueStore component)
 
@@ -200,10 +210,8 @@ RadixOASIS (Provider)
 
 ## Cross-Chain Support
 
-This provider works seamlessly with:
-- **SolanaOASIS**: For SOL ↔ XRD bridges
-- **EthereumOASIS**: For ETH ↔ XRD bridges (future)
-- **Other OASIS Providers**: Via the unified bridge interface
+Other OASIS chains are reached through `BridgeManager` and the shared `IOASISBridge` interface, under the conditions in "Bridge
+Operations".
 
 ## License
 

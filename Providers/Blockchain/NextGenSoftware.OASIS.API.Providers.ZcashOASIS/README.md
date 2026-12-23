@@ -7,7 +7,7 @@ Zcash blockchain provider for OASIS with support for shielded transactions, view
 - ✅ Shielded transaction support
 - ✅ Viewing key generation (for auditability)
 - ✅ Partial notes (for enhanced privacy)
-- ✅ Cross-chain bridge operations
+- ❌ Cross-chain bridge operations and token sends: refused, see "What is refused" below
 - ✅ Zcash RPC integration
 - ✅ Testnet and mainnet support
 
@@ -25,12 +25,7 @@ Add to `OASIS_DNA.json`:
       "ConnectionString": "http://localhost:8232",
       "RPCUser": "user",
       "RPCPassword": "password",
-      "Network": "testnet",
-      "BridgeAddresses": {
-        "Aztec": "zt1...",
-        "Miden": "zt1...",
-        "Solana": "zt1..."
-      }
+      "Network": "testnet"
     }
   }
 }
@@ -41,9 +36,6 @@ Add to `OASIS_DNA.json`:
 - `ZCASH_RPC_URL` - Zcash RPC endpoint (default: http://localhost:8232)
 - `ZCASH_RPC_USER` - RPC username
 - `ZCASH_RPC_PASSWORD` - RPC password
-- `ZCASH_AZTEC_BRIDGE_ADDRESS` - Bridge address for Aztec
-- `ZCASH_MIDEN_BRIDGE_ADDRESS` - Bridge address for Miden
-- `ZCASH_SOLANA_BRIDGE_ADDRESS` - Bridge address for Solana
 
 ## Usage
 
@@ -73,16 +65,14 @@ var viewingKey = await provider.GenerateViewingKeyAsync("zt1...");
 var partialNote = await provider.CreatePartialNoteAsync(1.0m, 3); // Split into 3 parts
 ```
 
-### Lock ZEC for Bridge
+## What is refused
 
-```csharp
-var txId = await provider.LockZECForBridgeAsync(
-    1.0m,              // amount
-    "Aztec",           // destination chain
-    "aztec_address",   // destination address
-    "viewing_key"      // optional viewing key
-);
-```
+Sending, minting, burning, locking and unlocking tokens, and bridge withdrawals and deposits, return an error with code
+`PROVIDER_OPERATION_NOT_SUPPORTED` and send nothing. The Zcash node signs with its own wallet, so it cannot sign with the
+caller's key, and Zcash has no bridge escrow. `LockZECForBridgeAsync` is refused the same way.
+
+`GetTransactionStatusAsync` reports what the node knows: `Completed` from 10 confirmations, `Pending` below that,
+`Canceled` when the transaction conflicts with the chain, and an error when the node does not know the transaction.
 
 ## Zypherpunk Hackathon
 

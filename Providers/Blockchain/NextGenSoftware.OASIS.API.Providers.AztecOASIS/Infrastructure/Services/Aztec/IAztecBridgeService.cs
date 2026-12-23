@@ -5,7 +5,6 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
 {
     public interface IAztecBridgeService
     {
-        Task<AztecTransaction> DepositFromZcashAsync(decimal amount, string zcashTxId, PrivateNote aztecNote);
         Task<AztecTransaction> WithdrawToZcashAsync(PrivateNote note, AztecProof proof, string destinationAddress);
         Task<AztecTransaction> SyncBridgeEventAsync(string eventId);
     }

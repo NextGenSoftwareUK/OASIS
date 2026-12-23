@@ -163,114 +163,20 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
             return result;
         }
 
-        // Bridge operations for Zcash ↔ Miden
-        public async Task<OASISResult<string>> MintOnMidenAsync(string midenAddress, decimal amount, string zcashTxHash, string viewingKey)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
+        // A token transfer on Miden is a transaction proven with the owner's account key. OASIS holds no Miden account key, so every
+        // operation that would move tokens refuses. Creating a private note alone moves nothing.
+        internal const string UnsupportedReason = "OASIS cannot sign for a Miden account yet.";
 
-                var mintResult = await _midenService.MintOnMidenAsync(midenAddress, amount, zcashTxHash, viewingKey);
-                if (mintResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, mintResult.Message);
-                    return result;
-                }
-                result.Result = mintResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
+        private static OASISResult<T> Unsupported<T>(string operation) => UnsupportedProviderOperation.Refuse<T>(nameof(MidenOASIS), operation, UnsupportedReason);
 
-        public async Task<OASISResult<string>> LockOnMidenAsync(string midenAddress, decimal amount, string zcashAddress)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
+        public Task<OASISResult<string>> MintOnMidenAsync(string midenAddress, decimal amount, string zcashTxHash, string viewingKey)
+            => Task.FromResult(Unsupported<string>("mint against an unverified Zcash transaction"));
 
-                var lockResult = await _midenService.LockOnMidenAsync(midenAddress, amount, zcashAddress);
-                if (lockResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, lockResult.Message);
-                    return result;
-                }
-                result.Result = lockResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<string>> LockOnMidenAsync(string midenAddress, decimal amount, string zcashAddress)
+            => Task.FromResult(Unsupported<string>("lock tokens for Zcash"));
 
-        public async Task<OASISResult<string>> ReleaseFromMidenAsync(string midenAddress, decimal amount, string zcashAddress)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
-
-                var releaseResult = await _midenService.ReleaseFromMidenAsync(midenAddress, amount, zcashAddress);
-                if (releaseResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, releaseResult.Message);
-                    return result;
-                }
-                result.Result = releaseResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<string>> ReleaseFromMidenAsync(string midenAddress, decimal amount, string zcashAddress)
+            => Task.FromResult(Unsupported<string>("release tokens to Zcash"));
 
         // For now, implementing minimal set for bridge functionality
 
@@ -334,123 +240,17 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
             }
         }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated || _bridgeService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden provider is not activated");
-                    return result;
-                }
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+            => _bridgeService.WithdrawAsync(amount, senderAccountAddress, senderPrivateKey);
 
-                return await _bridgeService.WithdrawAsync(amount, senderAccountAddress, senderPrivateKey);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error withdrawing: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-                return result;
-            }
-        }
+        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
+            => _bridgeService.DepositAsync(amount, receiverAccountAddress);
 
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated || _bridgeService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden provider is not activated");
-                    return result;
-                }
+        public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
+            => _bridgeService.GetTransactionStatusAsync(transactionHash, token);
 
-                return await _bridgeService.DepositAsync(amount, receiverAccountAddress);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error depositing: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-                return result;
-            }
-        }
+        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request) => Unsupported<ITransactionResponse>("send a token");
 
-        public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
-        {
-            var result = new OASISResult<BridgeTransactionStatus>();
-            try
-            {
-                if (!IsProviderActivated || _bridgeService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden provider is not activated");
-                    return result;
-                }
-
-                return await _bridgeService.GetTransactionStatusAsync(transactionHash, token);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error getting transaction status: {ex.Message}", ex);
-                return result;
-            }
-        }
-
-        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request)
-        {
-            return SendTokenAsync(request).Result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
-
-                // Miden uses private notes for token transfers
-                // Create a private note for the recipient
-                var privateNote = await _midenService.CreatePrivateNoteAsync(
-                    request.Amount,
-                    request.ToWalletAddress,
-                    request.FromTokenAddress, // assetId
-                    request.MemoText);
-
-                result.Result.TransactionResult = privateNote?.NoteId ?? string.Empty;
-                result.IsError = false;
-                result.Message = "Token sent successfully on Miden.";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending token: {ex.Message}", ex);
-            }
-            return result;
-        }
-
+        public Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request) => Task.FromResult(SendToken(request));
     }
 }

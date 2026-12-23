@@ -17,4 +17,7 @@
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
   <ItemGroup><Compile Include="../../../../Examples/CosmicCqlDemo/NativeKeySetWalkthrough.cs" Link="Demo/NativeKeySetWalkthrough.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\UnsupportedTransferChecks.cs" Link="UnsupportedTransferChecks.cs" />
+  </ItemGroup>
 </Project>

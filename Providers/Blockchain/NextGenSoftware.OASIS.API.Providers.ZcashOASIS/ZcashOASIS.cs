@@ -39,23 +39,22 @@ namespace NextGenSoftware.OASIS.API.Providers.ZcashOASIS
     public partial class ZcashOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISBlockchainStorageProvider, IOASISNETProvider
     {
         private readonly IZcashService _zcashService;
-        private readonly IZcashBridgeService _zcashBridgeService;
+        private readonly ZcashBridgeService _zcashBridgeService;
         private readonly ZcashRPCClient _rpcClient;
         private readonly string _network; // "mainnet", "testnet" or "regtest"
-        private readonly string _burnAddress; // Shielded address to send tokens to when "burning"
 
         /// <param name="rpcUrl">zcashd JSON-RPC endpoint (defaults to ZCASH_RPC_URL).</param>
         /// <param name="storageAddress">Transparent address, held by the node wallet, that authors storage commitments.</param>
         /// <param name="kuboApi">Kubo HTTP API that holds the encrypted record envelopes.</param>
         /// <param name="encryptionKey">32-byte record encryption key; envelopes are compressed then encrypted.</param>
         public ZcashOASIS(string rpcUrl = null, string rpcUser = null, string rpcPassword = null, string network = "testnet",
-            string burnAddress = null, string storageAddress = null, string kuboApi = null, byte[] encryptionKey = null)
+            string storageAddress = null, string kuboApi = null, byte[] encryptionKey = null)
             : this(new ZcashRPCClient(ResolveRpcUrl(rpcUrl), ResolveRpcUser(rpcUser), ResolveRpcPassword(rpcPassword)),
-                ResolveRpcUrl(rpcUrl), ResolveRpcUser(rpcUser), ResolveRpcPassword(rpcPassword), network, burnAddress,
+                ResolveRpcUrl(rpcUrl), ResolveRpcUser(rpcUser), ResolveRpcPassword(rpcPassword), network,
                 storageAddress, kuboApi, encryptionKey) { }
 
         private ZcashOASIS(ZcashRPCClient rpcClient, string rpcUrl, string rpcUser, string rpcPassword, string network,
-            string burnAddress, string storageAddress, string kuboApi, byte[] encryptionKey)
+            string storageAddress, string kuboApi, byte[] encryptionKey)
             : base(CreateBackend(rpcUrl, rpcUser, rpcPassword, storageAddress, kuboApi, encryptionKey))
         {
             this.ProviderName = nameof(ZcashOASIS);
@@ -71,8 +70,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ZcashOASIS
             _rpcClient = rpcClient;
             _zcashService = new ZcashService(_rpcClient);
             _zcashBridgeService = new ZcashBridgeService(_rpcClient);
-            // Unspendable shielded burn address (all-zero payment address in Sapling format)
-            _burnAddress = burnAddress ?? Environment.GetEnvironmentVariable("ZCASH_BURN_ADDRESS") ?? "zs1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
         }
 
         /// <summary>Transparent address that authors this provider's storage commitments, when storage is configured.</summary>

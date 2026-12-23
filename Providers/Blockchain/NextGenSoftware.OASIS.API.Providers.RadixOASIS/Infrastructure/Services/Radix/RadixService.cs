@@ -178,35 +178,39 @@ public sealed class RadixService : IRadixService
     }
 
     /// <summary>
-    /// Withdraws a specified amount from an account.
+    /// Withdraws a specified amount from the sender's account to the configured bridge account.
     /// </summary>
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(
-        decimal amount,
-        string senderAccountAddress,
-        string senderPrivateKey)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        
-        try
-        {
-            if (senderAccountAddress == _config.AccountAddress)
-            {
-                result.IsError = true;
-                result.Message = "Cannot withdraw to the same account (self-transaction not allowed)";
-                return result;
-            }
+    public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+        => TransferAsync(amount, senderAccountAddress, senderPrivateKey, _config.AccountAddress);
 
-            return await ExecuteTransactionAsync(
-                RadixBridgeHelper.GetPrivateKeyFromHex(senderPrivateKey),
-                _config.AccountAddress,
-                amount);
-        }
-        catch (Exception ex)
+    /// <inheritdoc/>
+    public async Task<OASISResult<BridgeTransactionResponse>> TransferAsync(decimal amount, string senderAccountAddress, string senderPrivateKey,
+        string receiverAccountAddress)
+    {
+        PrivateKey? sender = null;
+        try { sender = RadixBridgeHelper.GetPrivateKeyFromHex(senderPrivateKey); }
+        catch (Exception) { /* Refused below. The cause is not reported because it can describe the key. */ }
+
+        using (sender)
         {
-            OASISErrorHandling.HandleError<BridgeTransactionResponse>(ref result,
-                $"Error during withdrawal: {ex.Message}", ex);
-            return result;
+            if (sender == null || RadixBridgeHelper.AccountAddress(sender, _config.NetworkId) != senderAccountAddress)
+                return NotSubmitted("The private key does not control the sender's Radix account.");
+
+            if (senderAccountAddress == receiverAccountAddress)
+                return NotSubmitted("The sender and the receiver are the same Radix account.");
+
+            return await ExecuteTransactionAsync(sender, receiverAccountAddress, amount);
         }
+    }
+
+    private static OASISResult<BridgeTransactionResponse> NotSubmitted(string reason)
+    {
+        var message = $"{reason} Nothing was submitted.";
+        return new OASISResult<BridgeTransactionResponse>
+        {
+            IsError = true, ErrorCount = 1, Message = message,
+            Result = new BridgeTransactionResponse(string.Empty, null, false, message, BridgeTransactionStatus.Canceled)
+        };
     }
 
     /// <summary>
@@ -251,6 +255,9 @@ public sealed class RadixService : IRadixService
         var result = new OASISResult<BridgeTransactionResponse>();
         const int fee = 10;
         
+        if (amount <= 0)
+            return NotSubmitted("The amount must be greater than zero.");
+
         try
         {
             Address senderAddress = RadixEngineToolkitUniffiMethods.DerivePreallocatedAccountAddressFromPublicKey(
@@ -304,7 +311,10 @@ public sealed class RadixService : IRadixService
             manifest.StaticallyValidate(_config.NetworkId);
 
             // Get current epoch for transaction header window
-            ulong currentEpoch = (await _httpClient.GetConstructionMetadataAsync(_config))?.CurrentEpoch ?? 0;
+            var metadata = await _httpClient.GetConstructionMetadataAsync(_config);
+            if (metadata == null)
+                return NotSubmitted("The Radix Gateway did not report the current epoch.");
+            ulong currentEpoch = metadata.CurrentEpoch;
 
             // Build the signed + notarized transaction (notaryIsSignatory = true means no extra signatures needed)
             var header = new TransactionHeaderV1(
@@ -334,32 +344,21 @@ public sealed class RadixService : IRadixService
             // Gateway API submit (the Gateway doesn't serve the Core API /core/lts/transaction/submit). Previous call:
             //var response = await HttpClientHelper.PostAsync<object, TransactionSubmitResponse>(
             //    _httpClient, $"{_config.HostUri}/core/lts/transaction/submit", submitData);
-            var response = new OASISResult<TransactionSubmitResponse>();
+            var transactionHash = notarizedTransaction.IntentHash().AsStr();
             try
             {
                 await GatewayPostAsync("/transaction/submit",
                     new System.Text.Json.Nodes.JsonObject { ["notarized_transaction_hex"] = payloadHex });
-                response.Result = new TransactionSubmitResponse { TransactionHash = notarizedTransaction.IntentHash().AsStr() };
+                result.Result = new BridgeTransactionResponse(transactionHash, transactionHash, true, null, BridgeTransactionStatus.Pending);
             }
             catch (Exception submitError)
             {
-                response.IsError = true;
-                response.Message = submitError.Message;
+                // The signed transaction left this process, so the ledger can still commit it until its epoch window closes.
+                OASISErrorHandling.HandleError<BridgeTransactionResponse>(ref result,
+                    $"The Radix Gateway did not confirm that it accepted transaction {transactionHash}, so its outcome is not known. " +
+                    $"Check its status before sending again. {submitError.Message}", submitError);
+                result.Result = new BridgeTransactionResponse(transactionHash, null, false, result.Message, BridgeTransactionStatus.Pending);
             }
-
-            var transactionHash = notarizedTransaction.IntentHash().AsStr();
-
-            result.Result = new BridgeTransactionResponse(
-                transactionHash,
-                response.Result?.TransactionHash,
-                response.Result != null && !response.IsError,
-                response.IsError ? response.Message : null,
-                response.Result != null && !response.IsError
-                    ? BridgeTransactionStatus.Completed
-                    : BridgeTransactionStatus.Canceled
-            );
-            result.IsError = response.IsError;
-            result.Message = response.IsError ? response.Message : null;
         }
         catch (Exception ex)
         {
@@ -391,7 +390,7 @@ public sealed class RadixService : IRadixService
                 "CommittedSuccess" => BridgeTransactionStatus.Completed,
                 "CommittedFailure" => BridgeTransactionStatus.Canceled,
                 "PermanentlyRejected" => BridgeTransactionStatus.Canceled,
-                "LikelyButNotCertainRejection" => BridgeTransactionStatus.Canceled,
+                "LikelyButNotCertainRejection" => BridgeTransactionStatus.Pending,
                 "Pending" => BridgeTransactionStatus.Pending,
                 "CommitPendingOutcomeUnknown" => BridgeTransactionStatus.Pending,
                 _ => BridgeTransactionStatus.NotFound

@@ -31,218 +31,33 @@ namespace NextGenSoftware.OASIS.API.Providers.ZcashOASIS
     public partial class ZcashOASIS
     {
 
-        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request)
-        {
-            return SendTokenAsync(request).Result;
-        }
+        // zcashd signs with its own wallet, which belongs to the operator and not to an avatar. A transfer made for a caller would spend
+        // the operator's funds, so every operation that would move tokens refuses.
+        internal const string UnsupportedReason = "The node's wallet belongs to the operator, and OASIS cannot sign with an avatar's own Zcash key yet.";
 
-        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (string.IsNullOrEmpty(request.FromWalletAddress) || string.IsNullOrEmpty(request.ToWalletAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "FromWalletAddress and ToWalletAddress are required");
-                return result;
-            }
+        private static OASISResult<T> Unsupported<T>(string operation) => UnsupportedProviderOperation.Refuse<T>(nameof(ZcashOASIS), operation, UnsupportedReason);
 
-            // Zcash uses shielded transactions for privacy
-            // Send ZEC using z_sendmany RPC call
-            var sendResult = await _rpcClient.SendShieldedTransactionAsync(
-                request.FromWalletAddress,
-                request.ToWalletAddress,
-                request.Amount,
-                request.MemoText);
+        private static OASISResult<BridgeTransactionResponse> UnsupportedBridge(string operation) => UnsupportedProviderOperation.RefuseBridge(nameof(ZcashOASIS), operation, UnsupportedReason);
 
-            if (sendResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending Zcash transaction: {sendResult.Message}");
-                return result;
-            }
+        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request) => Unsupported<ITransactionResponse>("send a token");
 
-            result.Result = new TransactionResponse
-            {
-                TransactionResult = sendResult.Result // Operation ID from z_sendmany
-            };
-            result.IsError = false;
-            result.Message = "Token sent successfully on Zcash blockchain";
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request) => Task.FromResult(SendToken(request));
 
-        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request)
-        {
-            return MintTokenAsync(request).Result;
-        }
+        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => Unsupported<ITransactionResponse>("mint a token");
 
-        public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            // ZEC is minted exclusively through proof-of-work mining; programmatic minting is not supported.
-            // Zcash Sapling Asset Protocol (ZSA) is in development but not yet production-ready.
-            OASISErrorHandling.HandleError(ref result, "MintToken is not supported on Zcash. ZEC is minted through mining only. Custom shielded assets (ZSA) are not yet production-ready.");
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => Task.FromResult(MintToken(request));
 
-        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request)
-        {
-            return BurnTokenAsync(request).Result;
-        }
+        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => Unsupported<ITransactionResponse>("burn a token");
 
-        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            // Burn by sending to the configured unspendable shielded address
-            var burnAddress = _burnAddress;
-            
-            if (string.IsNullOrEmpty(request.TokenAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address is required");
-                return result;
-            }
+        public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request) => Task.FromResult(BurnToken(request));
 
-            // Send to burn address using shielded transaction
-            var burnResult = await _rpcClient.SendShieldedTransactionAsync(
-                request.OwnerPrivateKey, // Would derive address from private key in production
-                burnAddress,
-                1m, // Burn amount (would come from request in production)
-                "Burn transaction");
+        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => Unsupported<ITransactionResponse>("lock a token");
 
-            if (burnResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error burning token: {burnResult.Message}");
-                return result;
-            }
+        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
 
-            result.Result = new TransactionResponse
-            {
-                TransactionResult = burnResult.Result
-            };
-            result.IsError = false;
-            result.Message = "Token burned successfully on Zcash blockchain";
-            return result;
-        }
+        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => Unsupported<ITransactionResponse>("unlock a token");
 
-        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
-        {
-            return LockTokenAsync(request).Result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (string.IsNullOrEmpty(request.TokenAddress) || string.IsNullOrEmpty(request.FromWalletPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address and from wallet private key are required");
-                return result;
-            }
-
-            // Lock token by sending to bridge pool address
-            var bridgePoolAddress = "zcBridgePool..."; // Bridge pool address (would be configured)
-            var senderAddress = bridgePoolAddress; // Would derive from private key in production
-            
-            var lockResult = await _rpcClient.SendShieldedTransactionAsync(
-                senderAddress,
-                bridgePoolAddress,
-                1m, // Lock amount (would come from request in production)
-                "Lock for bridge");
-
-            if (lockResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error locking token: {lockResult.Message}");
-                return result;
-            }
-
-            result.Result = new TransactionResponse
-            {
-                TransactionResult = lockResult.Result
-            };
-            result.IsError = false;
-            result.Message = "Token locked successfully on Zcash blockchain";
-            return result;
-        }
-
-        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
-        {
-            return UnlockTokenAsync(request).Result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (string.IsNullOrEmpty(request.TokenAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Token address is required");
-                return result;
-            }
-
-            // Unlock token by sending from bridge pool to recipient
-            var bridgePoolAddress = "zcBridgePool..."; // Bridge pool address (would be configured)
-            var recipientAddress = bridgePoolAddress; // Would get from UnlockedByAvatarId in production
-            
-            var unlockResult = await _rpcClient.SendShieldedTransactionAsync(
-                bridgePoolAddress,
-                recipientAddress,
-                1m, // Unlock amount (would come from request in production)
-                "Unlock from bridge");
-
-            if (unlockResult.IsError)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error unlocking token: {unlockResult.Message}");
-                return result;
-            }
-
-            result.Result = new TransactionResponse
-            {
-                TransactionResult = unlockResult.Result
-            };
-            result.IsError = false;
-            result.Message = "Token unlocked successfully on Zcash blockchain";
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
 
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
         {

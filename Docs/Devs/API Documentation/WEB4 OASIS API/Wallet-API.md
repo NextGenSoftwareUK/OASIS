@@ -65,7 +65,27 @@ On the EVM providers (Ethereum, Arbitrum, Avalanche, Optimism and the shared Web
 - **NFT mints on the legacy Arbitrum and Avalanche providers** are refused with `OASIS_MINTER_SIGNED_MINT_UNSUPPORTED` before any chain call. Their NFT contracts mint only for the contract owner (the provider's configured account), and that key never mints on an avatar's behalf.
 - **Holon and avatar saves** on the legacy Arbitrum and Avalanche providers are storage writes paid by the provider: the configured account sends them, and the record names the avatar in its data. An avatar's wallet never has to fund or sign a storage write.
 - **Token and NFT lock and unlock** on providers without an escrow contract return `OASIS_ESCROW_CAPABILITY_REQUIRED`; they no longer move funds from a hot wallet. NFT bridge withdrawals and deposits on those providers (Arbitrum, Avalanche, Optimism, Ethereum, and the Web3Core withdrawal) are refused the same way, with a `Canceled` bridge result. A blank escrow release key is refused with `OWNER_KEY_REQUIRED`.
+- **Chains that cannot do an operation say so.** Aztec, Miden, Cardano, Zcash and BlockStack (Stacks) refuse token and bridge operations they cannot sign with the caller's own key, or cannot carry out at all, with `PROVIDER_OPERATION_NOT_SUPPORTED`; nothing is sent. Radix sends XRD with the sender's own key and refuses other tokens, minting, burning, locking and unlocking.
+- **Linking a public key** that another avatar has proved it controls is refused with `WALLET_KEY_ALREADY_LINKED`.
 - **Results report the chain outcome.** A transaction whose receipt status is not 1 (reverted) returns `IsError` with `NATIVE_TRANSACTION_REVERTED`, including storage writes and bridge withdrawals and deposits.
+
+### Bridge orders
+
+`POST /api/v1/bridge/orders` and `POST /api/v1/bridge/orders/private` place an order for the signed-in avatar; a `userId` in the body is ignored. Send `fromToken`, `toToken`, `amount`, `fromAddress`, `destinationAddress`, `proofPayload` and `proofType`. GraphQL (`createBridgeOrder`, `createPrivateBridgeOrder`), gRPC (`BridgeService`) and the MCP tools (`web4_bridge_create_order`, `web4_bridge_create_private_order`) take the same fields and apply the same checks.
+
+Every check runs before anything is sent. A refused order returns HTTP 400 with `errorCode`:
+
+| Code | Meaning |
+|---|---|
+| `BRIDGE_PAIR_NOT_SUPPORTED` | The bridge has no provider for one of the two tokens. |
+| `BRIDGE_PROOF_REQUIRED` | `proofPayload` or `proofType` is missing. |
+| `BRIDGE_PROOF_VERIFIER_UNAVAILABLE` | No verifier for bridge proofs is configured. |
+| `BRIDGE_SOURCE_KEY_REQUIRED` | The signed-in avatar has no wallet that controls `fromAddress`. |
+| `BRIDGE_SOURCE_FAILED` | The source chain rejected the withdrawal. The destination was not paid. |
+| `BRIDGE_SOURCE_NOT_CONFIRMED` | The source transaction is not confirmed. The destination was not paid; keep the transaction id. |
+| `BRIDGE_DESTINATION_FAILED`, `BRIDGE_DESTINATION_NOT_CONFIRMED` | The source moved but the payout failed or is not confirmed. The order needs reconciling by its transaction ids. |
+
+No proof verifier exists yet, so every order is refused with one of the two proof codes, and `GET /api/v1/bridge/networks` reports every network as `unavailable`. `GET /api/v1/bridge/orders/{orderId}/check-balance` returns HTTP 404 for an order it cannot find.
 
 ---
 

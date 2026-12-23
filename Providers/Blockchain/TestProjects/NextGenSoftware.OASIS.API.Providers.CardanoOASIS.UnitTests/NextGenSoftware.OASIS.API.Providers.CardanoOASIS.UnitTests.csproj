@@ -19,4 +19,7 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.CardanoOASIS\NextGenSoftware.OASIS.API.Providers.CardanoOASIS.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\UnsupportedTransferChecks.cs" Link="UnsupportedTransferChecks.cs" />
+  </ItemGroup>
 </Project>

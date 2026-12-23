@@ -131,12 +131,13 @@ internal static class Program
         decimal amount = 0.1m; // Small test amount
         
         WriteInfo($"Sending {amount} XRD to {recipientAddress}...");
-        var sendResult = await radixOASIS.SendTransactionAsync(
-            fromWalletAddress: TestData.AccountAddress,
-            toWalletAddress: recipientAddress,
-            amount: amount,
-            memoText: "Test transaction from RadixOASIS TestHarness"
-        );
+        var sendResult = await radixOASIS.SendTokenAsync(new NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests.SendWeb3TokenRequest
+        {
+            FromWalletAddress = TestData.AccountAddress,
+            ToWalletAddress = recipientAddress,
+            Amount = amount,
+            OwnerPrivateKey = TestData.PrivateKey
+        });
         
         if (sendResult.IsError)
         {
@@ -144,7 +145,7 @@ internal static class Program
             return;
         }
         
-        WriteSuccess("Transaction sent successfully!");
+        WriteSuccess("Transaction submitted. It is final once the ledger commits it.");
         WriteColored("Transaction Hash", sendResult.Result?.TransactionResult ?? "Unknown", ConsoleColor.Green);
         
         await radixOASIS.DeActivateProviderAsync();

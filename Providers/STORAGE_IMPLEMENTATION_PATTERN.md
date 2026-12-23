@@ -142,7 +142,7 @@ Each blockchain provider needs:
 ### ✅ Has Smart Contracts
 - EthereumOASIS - Uses NextGenSoftwareOASIS contract
 - AvalancheOASIS - Uses AvalancheContractHelper
-- BaseOASIS - Uses BaseContractHelper
+- BaseOASIS - Uses the shared Web3Core contract (Web3CoreOASISBaseProvider)
 - ArbitrumOASIS - Has OASISStorage.sol
 - SOLANAOASIS - Has OASISStorage.sol program
 - EOSIOOASIS - Has C++ contract

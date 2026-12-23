@@ -115,67 +115,11 @@ namespace NextGenSoftware.OASIS.API.Providers.ZcashOASIS
         }
 
         // Bridge operations
-        public async Task<OASISResult<string>> LockZECForBridgeAsync(
-            decimal amount,
-            string destinationChain,
-            string destinationAddress,
-            string viewingKey = null)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
+        public Task<OASISResult<string>> LockZECForBridgeAsync(decimal amount, string destinationChain, string destinationAddress, string viewingKey = null)
+            => Task.FromResult(Unsupported<string>("lock ZEC for a bridge"));
 
-                var txId = await _zcashBridgeService.LockZECForBridgeAsync(amount, destinationChain, destinationAddress, viewingKey);
-                result.Result = txId;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<string>> ReleaseZECAsync(string lockTxHash, decimal amount, string destinationAddress)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Zcash provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                var releaseResult = await _zcashBridgeService.ReleaseZECAsync(lockTxHash, amount, destinationAddress);
-                if (releaseResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, releaseResult.Message);
-                    return result;
-                }
-
-                result.Result = releaseResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<string>> ReleaseZECAsync(string lockTxHash, decimal amount, string destinationAddress)
+            => Task.FromResult(Unsupported<string>("release ZEC against an unverified lock"));
 
         // Required abstract method implementations (simplified for MVP)
         // These will be implemented with full functionality as needed

@@ -34,197 +34,21 @@ namespace NextGenSoftware.OASIS.API.Providers.MidenOASIS
 {
     public partial class MidenOASIS
     {
-        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request)
-        {
-            return MintTokenAsync(request).Result;
-        }
+        public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request) => Unsupported<ITransactionResponse>("mint a token");
 
-        public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
+        public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => Task.FromResult(MintToken(request));
 
-                // Minting on Miden creates a new private note
-                // Get properties from MetaData as they're not directly on the interface
-                var amount = request.MetaData != null && request.MetaData.ContainsKey("Amount") 
-                    ? Convert.ToDecimal(request.MetaData["Amount"]) : 0m;
-                var mintToWalletAddress = request.MetaData != null && request.MetaData.ContainsKey("MintToWalletAddress")
-                    ? request.MetaData["MintToWalletAddress"]?.ToString() : string.Empty;
-                var tokenAddress = request.MetaData != null && request.MetaData.ContainsKey("TokenAddress")
-                    ? request.MetaData["TokenAddress"]?.ToString() : string.Empty;
+        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request) => Unsupported<ITransactionResponse>("burn a token");
 
-                var privateNote = await _midenService.CreatePrivateNoteAsync(
-                    amount,
-                    mintToWalletAddress,
-                    tokenAddress, // assetId
-                    "Minted token");
+        public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request) => Task.FromResult(BurnToken(request));
 
-                result.Result.TransactionResult = privateNote?.NoteId ?? string.Empty;
-                result.IsError = false;
-                result.Message = "Token minted successfully on Miden.";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error minting token: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request) => Unsupported<ITransactionResponse>("lock a token");
 
-        public OASISResult<ITransactionResponse> BurnToken(IBurnWeb3TokenRequest request)
-        {
-            return BurnTokenAsync(request).Result;
-        }
+        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => Task.FromResult(LockToken(request));
 
-        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
+        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request) => Unsupported<ITransactionResponse>("unlock a token");
 
-                // Burning on Miden involves nullifying a private note
-                // This requires a STARK proof - simplified implementation
-                OASISErrorHandling.HandleError(ref result, "Token burning on Miden requires STARK proof generation, which is not yet fully implemented");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error burning token: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-        public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
-        {
-            return LockTokenAsync(request).Result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
-
-                // Lock one NFT/token by creating a private note in the bridge pool
-                var bridgePoolAddress = _bridgeService.GetBridgePoolAddress();
-                var fromWalletAddress = request.FromWalletAddress ?? string.Empty;
-                var amount = 1m; // One NFT/token per request
-
-                var lockResult = await _midenService.LockOnMidenAsync(
-                    bridgePoolAddress,
-                    amount,
-                    fromWalletAddress);
-
-                if (lockResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error locking token: {lockResult.Message}");
-                    return result;
-                }
-
-                result.Result.TransactionResult = lockResult.Result;
-                result.IsError = false;
-                result.Message = "Token locked successfully on Miden.";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error locking token: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-        public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
-        {
-            return UnlockTokenAsync(request).Result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Miden provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_midenService == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Miden service is not initialized");
-                    return result;
-                }
-
-                // Resolve the avatar's Miden wallet address via KeyManager
-                var keysResult = KeyManager.Instance.GetProviderPublicKeysForAvatarById(request.UnlockedByAvatarId, Core.Enums.ProviderType.MidenOASIS);
-                if (keysResult.IsError || keysResult.Result == null || keysResult.Result.Count == 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Could not resolve Miden wallet address for avatar {request.UnlockedByAvatarId}");
-                    return result;
-                }
-
-                var midenAddress = keysResult.Result[0];
-                var releaseResult = await ReleaseFromMidenAsync(midenAddress, 1m, request.TokenAddress);
-                if (releaseResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to unlock token on Miden: {releaseResult.Message}", releaseResult.Exception);
-                    return result;
-                }
-
-                result.Result = new Web3NFTTransactionResponse { TransactionResult = releaseResult.Result };
-                result.IsError = false;
-                result.Message = "Token unlocked (released) from Miden bridge pool successfully";
-                return result;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error unlocking token: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => Task.FromResult(UnlockToken(request));
 
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request)
         {

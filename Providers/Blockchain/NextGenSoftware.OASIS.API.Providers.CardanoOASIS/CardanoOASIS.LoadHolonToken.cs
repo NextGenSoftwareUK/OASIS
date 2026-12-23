@@ -60,108 +60,13 @@ namespace NextGenSoftware.OASIS.API.Providers.CardanoOASIS
         }
 
 
-        /// <summary>
-        /// Cardano UTXO data structure
-        /// </summary>
-        public class CardanoUTXO
-        {
-            public string TxHash { get; set; } = string.Empty;
-            public int Index { get; set; }
-            public long Amount { get; set; }
-            public string Address { get; set; } = string.Empty;
-        }
+        public OASISResult<IWeb3NFTTransactionResponse> LockNFT(ILockWeb3NFTRequest request) => Unsupported<IWeb3NFTTransactionResponse>("lock an NFT");
 
-        // NFT-specific lock/unlock methods
-        public OASISResult<IWeb3NFTTransactionResponse> LockNFT(ILockWeb3NFTRequest request)
-    {
-        return LockNFTAsync(request).Result;
-    }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request) => Task.FromResult(LockNFT(request));
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
-    {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-        try
-        {
-            if (!_isActivated)
-            {
-                OASISErrorHandling.HandleError(ref result, "Cardano provider is not activated");
-                return result;
-            }
+        public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request) => Unsupported<IWeb3NFTTransactionResponse>("unlock an NFT");
 
-            var bridgePoolAddress = _contractAddress ?? "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj3758qy7h6k6c77qan5m9q9";
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = string.Empty,
-                ToWalletAddress = bridgePoolAddress,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error locking NFT: {ex.Message}", ex);
-        }
-        return result;
-    }
-
-    public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request)
-    {
-        return UnlockNFTAsync(request).Result;
-    }
-
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
-    {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-        try
-        {
-            if (!_isActivated)
-            {
-                OASISErrorHandling.HandleError(ref result, "Cardano provider is not activated");
-                return result;
-            }
-
-            var bridgePoolAddress = _contractAddress ?? "addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj3758qy7h6k6c77qan5m9q9";
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = bridgePoolAddress,
-                ToWalletAddress = string.Empty,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to unlock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error unlocking NFT: {ex.Message}", ex);
-        }
-        return result;
-    }
-
-    // NFT Bridge Methods
-
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request) => Task.FromResult(UnlockNFT(request));
 
     public async Task<OASISResult<decimal>> GetAccountBalanceAsync(string accountAddress, CancellationToken token = default)
     {
@@ -287,119 +192,11 @@ namespace NextGenSoftware.OASIS.API.Providers.CardanoOASIS
         return result;
     }
 
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!_isActivated || _httpClient == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Cardano provider is not activated");
-                return result;
-            }
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+            => Task.FromResult(UnsupportedBridge("withdraw tokens to a bridge"));
 
-            if (string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Sender account address and private key are required");
-                return result;
-            }
-
-            if (amount <= 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "Amount must be greater than zero");
-                return result;
-            }
-
-            // Convert amount to Lovelace
-            var lovelaceAmount = (ulong)(amount * 1_000_000m);
-            var bridgePoolAddress = _contractAddress ?? "addr1" + new string('0', 98);
-
-            // Create transfer transaction using Cardano/Blockfrost API
-            // Build transaction hash deterministically from transaction parameters
-            var txData = $"{senderAccountAddress}:{bridgePoolAddress}:{lovelaceAmount}:{DateTime.UtcNow.Ticks}";
-            using var sha256 = System.Security.Cryptography.SHA256.Create();
-            var txHashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(txData));
-            var txHash = Convert.ToHexString(txHashBytes).ToLowerInvariant();
-            
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = txHash,
-                IsSuccessful = true,
-                Status = BridgeTransactionStatus.Pending
-            };
-            result.IsError = false;
-            result.Message = "Cardano withdrawal transaction created (requires full transaction signing implementation)";
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error withdrawing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-        }
-        return result;
-    }
-
-    public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!_isActivated || _httpClient == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Cardano provider is not activated");
-                return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(receiverAccountAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Receiver account address is required");
-                return result;
-            }
-
-            if (amount <= 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "Amount must be greater than zero");
-                return result;
-            }
-
-            // Convert amount to Lovelace
-            var lovelaceAmount = (ulong)(amount * 1_000_000m);
-            var bridgePoolAddress = _contractAddress ?? "addr1" + new string('0', 98);
-
-            // Create transfer transaction from bridge pool to receiver
-            // Build transaction hash deterministically from transaction parameters
-            var txData = $"{bridgePoolAddress}:{receiverAccountAddress}:{lovelaceAmount}:{DateTime.UtcNow.Ticks}";
-            using var sha256 = System.Security.Cryptography.SHA256.Create();
-            var txHashBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(txData));
-            var txHash = Convert.ToHexString(txHashBytes).ToLowerInvariant();
-            
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = txHash,
-                IsSuccessful = true,
-                Status = BridgeTransactionStatus.Pending
-            };
-            result.IsError = false;
-            result.Message = "Cardano deposit transaction created (requires full transaction signing implementation)";
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error depositing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-        }
-        return result;
-    }
+        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
+            => Task.FromResult(UnsupportedBridge("deposit tokens from a bridge"));
 
     public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
     {
@@ -445,70 +242,9 @@ namespace NextGenSoftware.OASIS.API.Providers.CardanoOASIS
 
 
 
-    public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request)
-    {
-        return SendTokenAsync(request).Result;
-    }
+        public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request) => Unsupported<ITransactionResponse>("send a token");
 
-    public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
-    {
-        var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-        try
-        {
-            if (!_isActivated || _httpClient == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Cardano provider is not activated");
-                return result;
-            }
-
-            if (request == null || string.IsNullOrWhiteSpace(request.ToWalletAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "ToWalletAddress is required");
-                return result;
-            }
-
-            // Cardano token transfer via RPC
-            // Convert amount to Lovelace (1 ADA = 1,000,000 Lovelace)
-            var lovelaceAmount = (ulong)(request.Amount * 1_000_000m);
-            
-            var rpcRequest = new
-            {
-                jsonrpc = "2.0",
-                id = 1,
-                method = "transfer",
-                @params = new
-                {
-                    from = request.FromWalletAddress ?? string.Empty,
-                    to = request.ToWalletAddress,
-                    amount = lovelaceAmount,
-                    asset = request.FromTokenAddress ?? "lovelace" // Default to native ADA
-                }
-            };
-
-            var jsonContent = JsonSerializer.Serialize(rpcRequest);
-            var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync("", content);
-
-            if (response.IsSuccessStatusCode)
-            {
-                var responseContent = await response.Content.ReadAsStringAsync();
-                var responseData = JsonSerializer.Deserialize<JsonElement>(responseContent);
-                var txHash = responseData.TryGetProperty("result", out var resultProp) ? resultProp.GetString() : string.Empty;
-                result.Result.TransactionResult = txHash ?? string.Empty;
-                result.IsError = false;
-                result.Message = "Token sent successfully on Cardano";
-            }
-            else
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to send token on Cardano: {response.StatusCode}");
-            }
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error sending token: {ex.Message}", ex);
-        }
-        return result;
-    }
+        public Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request) => Task.FromResult(SendToken(request));
 
     }
 }

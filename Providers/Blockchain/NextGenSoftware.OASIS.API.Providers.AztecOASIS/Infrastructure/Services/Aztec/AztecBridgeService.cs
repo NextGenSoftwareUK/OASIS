@@ -121,107 +121,14 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
             return result;
         }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (string.IsNullOrWhiteSpace(_bridgeContractAddress))
-                {
-                    result.IsError = true;
-                    result.Message = "AztecOASIS BridgeContractAddress is not set in OASISDNA. Deploy the Aztec bridge contract and set StorageProviders.AztecOASIS.BridgeContractAddress in OASISDNA.json.";
-                    return result;
-                }
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+            => Task.FromResult(UnsupportedBridge("withdraw tokens to a bridge"));
 
-                // Restore the sender account in the CLI wallet so it can sign the transaction.
-                var restoreResult = await RestoreAccountAsync(senderPrivateKey);
-                if (restoreResult.IsError)
-                {
-                    result.IsError = true;
-                    result.Message = $"Failed to load sender account into CLI wallet: {restoreResult.Message}";
-                    return result;
-                }
-                var accountAlias = $"oasis_sender_{senderAccountAddress[..Math.Min(8, senderAccountAddress.Length)]}";
+        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
+            => Task.FromResult(UnsupportedBridge("deposit tokens from a bridge"));
 
-                var txResult = await _cliService.SendTransactionAsync(
-                    accountAlias: accountAlias,
-                    contractAddress: _bridgeContractAddress,
-                    functionName: "withdraw",
-                    functionArgs: new object[] { senderAccountAddress, amount.ToString() }
-                );
-
-                if (txResult.IsError)
-                {
-                    result.IsError = true;
-                    result.Message = $"Failed to submit withdrawal transaction: {txResult.Message}";
-                    return result;
-                }
-
-                var txHash = txResult.Result;
-                await StoreBridgeEventAsync("withdraw", senderAccountAddress, null, txHash);
-
-                result.Result = new BridgeTransactionResponse(
-                    txHash,
-                    txHash,
-                    true,
-                    "Aztec withdrawal transaction submitted",
-                    BridgeTransactionStatus.Pending);
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                result.IsError = true;
-                result.Message = $"Error in withdrawal: {ex.Message}";
-                result.Exception = ex;
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (string.IsNullOrWhiteSpace(_bridgeContractAddress))
-                {
-                    result.IsError = true;
-                    result.Message = "AztecOASIS BridgeContractAddress is not set in OASISDNA. Deploy the Aztec bridge contract and set StorageProviders.AztecOASIS.BridgeContractAddress in OASISDNA.json.";
-                    return result;
-                }
-
-                var txResult = await _cliService.SendTransactionAsync(
-                    accountAlias: _operatorAccountAlias,
-                    contractAddress: _bridgeContractAddress,
-                    functionName: "deposit",
-                    functionArgs: new object[] { receiverAccountAddress, amount.ToString() }
-                );
-
-                if (txResult.IsError)
-                {
-                    result.IsError = true;
-                    result.Message = $"Failed to submit deposit transaction: {txResult.Message}";
-                    return result;
-                }
-
-                var txHash = txResult.Result;
-                await StoreBridgeEventAsync("deposit", receiverAccountAddress, null, txHash);
-
-                result.Result = new BridgeTransactionResponse(
-                    txHash,
-                    txHash,
-                    true,
-                    "Aztec deposit transaction submitted",
-                    BridgeTransactionStatus.Pending);
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                result.IsError = true;
-                result.Message = $"Error in deposit: {ex.Message}";
-                result.Exception = ex;
-            }
-            return result;
-        }
+        private static OASISResult<BridgeTransactionResponse> UnsupportedBridge(string operation)
+            => UnsupportedProviderOperation.RefuseBridge(nameof(AztecOASIS), operation, AztecOASIS.UnsupportedReason);
 
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
         {
@@ -264,26 +171,6 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
         #endregion
 
         #region Bridge Helpers
-
-        public async Task<AztecTransaction> DepositFromZcashAsync(decimal amount, string zcashTxId, PrivateNote aztecNote)
-        {
-            var payload = new
-            {
-                amount,
-                zcashTxId,
-                noteId = aztecNote.NoteId,
-                owner = aztecNote.OwnerPublicKey
-            };
-
-            var response = await _apiClient.PostAsync<AztecTransaction>("/bridge/deposit", payload);
-            if (response.IsError)
-            {
-                throw new Exception($"Aztec deposit failed: {response.Message}");
-            }
-
-            await StoreBridgeEventAsync("deposit", zcashTxId, aztecNote.NoteId, response.Result.TransactionId);
-            return response.Result;
-        }
 
         public async Task<AztecTransaction> WithdrawToZcashAsync(PrivateNote note, AztecProof proof, string destinationAddress)
         {

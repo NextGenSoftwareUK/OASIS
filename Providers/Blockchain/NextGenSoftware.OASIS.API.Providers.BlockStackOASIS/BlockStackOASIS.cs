@@ -41,20 +41,19 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
     public partial class BlockStackOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISBlockchainStorageProvider, IOASISNETProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar
     {
         private readonly BlockStackClient _blockStackClient;
-        private readonly string _contractAddress;
 
         /// <summary>Unconfigured provider: storage and Gaia NFT paths fail explicitly until a hub, bucket key and record
         /// encryption key are supplied.</summary>
-        public BlockStackOASIS(string contractAddress = null)
-            : this(new BlockStackClient(), null, contractAddress) { }
+        public BlockStackOASIS()
+            : this(new BlockStackClient(), null) { }
 
         /// <param name="gaiaHubUrl">Gaia hub write endpoint, for example https://hub.blockstack.org.</param>
         /// <param name="bucketPrivateKeyHex">secp256k1 key that owns the Gaia bucket; it signs every hub auth token.</param>
         /// <param name="encryptionKey">32-byte record encryption key: Gaia reads are public, so records are stored encrypted.</param>
-        public BlockStackOASIS(string gaiaHubUrl, string bucketPrivateKeyHex, byte[] encryptionKey, string contractAddress = null)
-            : this(new BlockStackClient(gaiaHubUrl, bucketPrivateKeyHex), encryptionKey ?? throw new ArgumentNullException(nameof(encryptionKey)), contractAddress) { }
+        public BlockStackOASIS(string gaiaHubUrl, string bucketPrivateKeyHex, byte[] encryptionKey)
+            : this(new BlockStackClient(gaiaHubUrl, bucketPrivateKeyHex), encryptionKey ?? throw new ArgumentNullException(nameof(encryptionKey))) { }
 
-        private BlockStackOASIS(BlockStackClient client, byte[] encryptionKey, string contractAddress)
+        private BlockStackOASIS(BlockStackClient client, byte[] encryptionKey)
             : base(encryptionKey == null
                 ? new UnconfiguredGaiaBackend()
                 : new NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.PrivateKeyValueBackend(new GaiaHubKeyValueBackend(client), encryptionKey, compress: true))
@@ -68,7 +67,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
             this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.SmartContract));
             this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage));
             _blockStackClient = client;
-            _contractAddress = contractAddress ?? Environment.GetEnvironmentVariable("BLOCKSTACK_CONTRACT_ADDRESS") ?? "SP000000000000000000002Q6VF78";
         }
 
         /// <summary>Gaia bucket address that holds this provider's records.</summary>

@@ -19,4 +19,7 @@
   <ItemGroup>
     <None Include="Fixtures\aztec-cli-argv.mjs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\UnsupportedTransferChecks.cs" Link="UnsupportedTransferChecks.cs" />
+  </ItemGroup>
 </Project>

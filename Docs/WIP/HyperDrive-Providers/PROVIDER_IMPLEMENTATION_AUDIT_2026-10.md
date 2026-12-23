@@ -48,7 +48,6 @@ These can leak keys, move the wrong amount, or send funds to wrong addresses.
 | AptosOASIS | `AptosOASIS.LockBalance.cs:99, 186`, `SendTransToken.cs:472, 561` | Lock/unlock/mint/burn hard-code amount `"1"` instead of the requested amount |
 | AptosOASIS | key derivation | "Simplified" BIP39 word list and hash-based seed derivation instead of BIP39/PBKDF2 + Ed25519 |
 | Ethereum, Arbitrum, Web3Core (and every EVM chain inheriting it), Hashgraph, NEAR, EOSIO, Aztec, Holo | `*Token*.cs` | Mint/burn/lock/unlock use `amount = 1m` instead of the request |
-| BNBChainOASIS | `BNBChainOASIS_Legacy.Bridge.cs:190` | ABI function selector computed with `string.GetHashCode()` instead of Keccak-256 — every encoded call is wrong |
 | CardanoOASIS | address helpers | "Simplified bech32" encoding — invalid or wrong addresses |
 | BlockStackOASIS | `GetTransNFT.cs:151` | Stacks address built by string substitution (`"SP" + address.Substring(1)`) instead of c32check |
 | BlockStackOASIS | `BlockStackClient.cs:54` | Returns hard-coded users `"user1", "user2", "user3"` |

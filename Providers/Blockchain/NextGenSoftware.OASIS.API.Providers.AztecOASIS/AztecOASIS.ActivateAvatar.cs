@@ -88,23 +88,8 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS
             return result;
         }
 
-        public async Task<OASISResult<AztecTransaction>> DepositFromZcashAsync(decimal amount, string zcashTxId, PrivateNote aztecNote)
-        {
-            var result = new OASISResult<AztecTransaction>();
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                result.Result = await _bridgeService.DepositFromZcashAsync(amount, zcashTxId, aztecNote);
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<AztecTransaction>> DepositFromZcashAsync(decimal amount, string zcashTxId, PrivateNote aztecNote)
+            => Task.FromResult(Unsupported<AztecTransaction>("deposit from an unverified Zcash transaction"));
 
         public async Task<OASISResult<AztecTransaction>> WithdrawToZcashAsync(PrivateNote note, AztecProof proof, string destinationAddress)
         {
@@ -125,84 +110,16 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS
         }
 
         // Stablecoin operations
-        public async Task<OASISResult<string>> MintStablecoinAsync(string aztecAddress, decimal amount, string zcashTxHash, string viewingKey)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
+        public Task<OASISResult<string>> MintStablecoinAsync(string aztecAddress, decimal amount, string zcashTxHash, string viewingKey)
+            => Task.FromResult(Unsupported<string>("mint a stablecoin"));
 
-                var mintResult = await _aztecService.MintStablecoinAsync(aztecAddress, amount, zcashTxHash, viewingKey);
-                result.Result = mintResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<string>> BurnStablecoinAsync(string aztecAddress, decimal amount, string positionId)
+            => Task.FromResult(Unsupported<string>("burn a stablecoin"));
 
-        public async Task<OASISResult<string>> BurnStablecoinAsync(string aztecAddress, decimal amount, string positionId)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
+        public Task<OASISResult<string>> DeployToYieldStrategyAsync(string aztecAddress, decimal amount, string strategy)
+            => Task.FromResult(Unsupported<string>("deploy to a yield strategy"));
 
-                var burnResult = await _aztecService.BurnStablecoinAsync(aztecAddress, amount, positionId);
-                result.Result = burnResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<string>> DeployToYieldStrategyAsync(string aztecAddress, decimal amount, string strategy)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                var deployResult = await _aztecService.DeployToYieldStrategyAsync(aztecAddress, amount, strategy);
-                result.Result = deployResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<string>> SeizeCollateralAsync(string aztecAddress, decimal amount)
-        {
-            var result = new OASISResult<string>();
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                var seizeResult = await _aztecService.SeizeCollateralAsync(aztecAddress, amount);
-                result.Result = seizeResult.Result;
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, ex.Message, ex);
-            }
-            return result;
-        }
-
-
-
-
+        public Task<OASISResult<string>> SeizeCollateralAsync(string aztecAddress, decimal amount)
+            => Task.FromResult(Unsupported<string>("seize collateral"));
     }
 }

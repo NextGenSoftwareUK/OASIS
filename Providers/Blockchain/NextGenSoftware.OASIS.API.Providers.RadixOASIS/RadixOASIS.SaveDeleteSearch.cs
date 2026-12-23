@@ -119,106 +119,15 @@ public partial class RadixOASIS
         }
     }
 
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Radix provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (_radixService == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Radix service is not initialized");
-                return result;
-            }
+    // The bridge signs through RadixService and needs no storage, so these do not activate the storage backend.
+    public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
+        => _radixService.WithdrawAsync(amount, senderAccountAddress, senderPrivateKey);
 
-            return await _radixService.WithdrawAsync(amount, senderAccountAddress, senderPrivateKey);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error withdrawing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-            return result;
-        }
-    }
+    public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
+        => _radixService.DepositAsync(amount, receiverAccountAddress);
 
-    public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Radix provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (_radixService == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Radix service is not initialized");
-                return result;
-            }
-
-            return await _radixService.DepositAsync(amount, receiverAccountAddress);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error depositing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-            return result;
-        }
-    }
-
-    public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
-    {
-        var result = new OASISResult<BridgeTransactionStatus>();
-        try
-        {
-            if (!IsProviderActivated)
-            {
-                var activateResult = await ActivateProviderAsync();
-                if (activateResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to activate Radix provider: {activateResult.Message}");
-                    return result;
-                }
-            }
-            if (_radixService == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Radix service is not initialized");
-                return result;
-            }
-
-            return await _radixService.GetTransactionStatusAsync(transactionHash, token);
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error getting transaction status: {ex.Message}", ex);
-            return result;
-        }
-    }
+    public Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
+        => _radixService.GetTransactionStatusAsync(transactionHash, token);
 
     public OASISResult<IEnumerable<IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
     {

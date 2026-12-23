@@ -14,6 +14,12 @@ public interface IRadixService : IOASISBridge
         RadixNetworkType networkType, CancellationToken token = default);
 
     /// <summary>
+    /// Sends XRD from the sender's own account. The key must control the sender's address; the submitted transfer is pending until the
+    /// ledger commits it.
+    /// </summary>
+    Task<OASISResult<BridgeTransactionResponse>> TransferAsync(decimal amount, string senderAccountAddress, string senderPrivateKey, string receiverAccountAddress);
+
+    /// <summary>
     /// Gets the current chain state
     /// </summary>
     Task<OASISResult<Infrastructure.Entities.DTOs.Oracle.RadixChainState>> GetChainStateAsync(CancellationToken token = default);
