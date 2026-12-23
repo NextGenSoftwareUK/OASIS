@@ -1117,3 +1117,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 - 2026-12-23. WEB4 desktop functional stage 0/6 approved. The [image for the ledger-recursion fix](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51234945382) built. The [browser rerun](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51282757484) is dispatched and not yet read. The accounting integration test, including the new check that ledger writes are not metered, now runs on every relevant push to Development and the track branch. Sandy (Claude)
 
 - 2026-12-23. Browser run 51282757484 ended cancelled before any result and was dispatched again. Accounting run 51286544638 is still queued. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
+
+- 2026-12-23. Audit batches 11 and 12 (OASIS#733, #736, WEB6#72, Core#57) compiled and tested locally on the integration line: WEB6 386/386, Core chat and stats 13/13, Telegram unit 6/6, WEB8 unit 7/7 and integration 12/12, WEB7-10 API tests 59/59. Retention of receipts and outbox rows and the Telegram Mongo test are still open. PR 683 runs wait for the Tech Lead before redispatch. Sandy (Claude)
