@@ -117,3 +117,10 @@ Tests: WEB6 Core unit tests 380/380 and MCP tool tests 723/723 pass; WEB6 API in
 
 - Added `LegacyScheduleCopy` (WEB6 host) and `Scripts/Migrations/copy_web6_schedules.sh`: copies schedule definitions from the old Mongo collection `web6_agent_schedules` into holons, ids kept, already-copied schedules skipped, old collection only read, dry run unless `--apply`. Run history (`web6_agent_schedule_runs`) is not copied. The host builds. The copy itself has not been run or tested against a real store (needs the old database and a booted OASIS; CI or David's yes). Entry added to ACTIONS-FOR-DAVID (WEB6-SCHEDULE-COPY-2026-12-22).
 
+## 23 December 2026 - real-store schedule lease run locally (Atlas (Claude))
+
+- CI is stalled, so the Mongo-backed schedule tests ran on this PC against a labelled, disposable MongoDB 7 replica set in Docker (container `atlas-claude-realstore-mongo`, port 27418; not the shared Atlas cluster). `dotnet run --project WEB6/NextGenSoftware.OASIS.Web6.UsageProtocol.Tests` with `SUBSCRIPTION_TEST_MONGODB_URI` pointing at it.
+- First run FAILED: 16 concurrent lease claims hit a Mongo write conflict on the per-record migration gate; the provider returned `COSMIC_CONCURRENT_WRITE` (aborted before commit, nothing written) and `UpdateSystemRecordAsync` only retried on `COSMIC_CONCURRENCY_CONFLICT`, so the claim surfaced as an error.
+- Fix (Core): `UpdateSystemRecordAsync` also retries on `COSMIC_CONCURRENT_WRITE`. `HolonAgentScheduleStore` now passes the underlying exception on when it throws, so the cause is no longer lost.
+- Second run PASSED: 2183 pricing/reservation/identity/concurrency/scope assertions and 71 delegated-execution and scheduler assertions, including 16 concurrent claims yielding one lease.
+- Every owner of `UpdateSystemRecordAsync` (Messaging settings, COSMIC records, GeoHotSpot trigger state, geo/score records) benefits once the Core change is merged into their branches.
