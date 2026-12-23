@@ -16,20 +16,18 @@ Install: `npm install -g @oasisomniverse/mcp-server` or `dotnet tool install -g 
 ## Singularity Aggregation tool
 
 #### `web9_get_unified_status`
-Probes WEB4–WEB8 in parallel and returns one unified status report. This is the Singularity Layer made literal: real cross-service health aggregation and live metric collection in a single call.
+Probes WEB4–WEB8 in parallel and returns one unified status report: whether each layer answered and how long it took. Reports are cached for 15 seconds, and concurrent calls share one probe.
 
 **Parameters:** None.
 
-**Returns:** `UnifiedStatus` object containing:
+**Returns:** `UnifiedStatusReport` object containing:
 | Field | Description |
 |---|---|
-| `web4Status` | ONODE/OASIS API health (latency, error rate, avatar count) |
-| `web5Status` | STAR ODK/STARNET health (holons, missions, quests online) |
-| `web6Status` | AI API health (providers live, FAHRN agents registered, memory holons) |
-| `web7Status` | Symbiosis layer health (active sessions, spaces) |
-| `web8Status` | Galactic mesh health (nodes online, liveness window, routing status) |
-| `overallHealth` | Composite wellness score 0–100 |
-| `timestamp` | UTC timestamp of the aggregation |
+| `layers` | One entry per layer (WEB4 to WEB8): `layerName`, `isReachable`, `responseTimeMs`, `metrics` (currently empty), `error` (`"Not reachable."` when the layer did not answer, otherwise empty) and `checkedUtc`. Layer URLs are not included. |
+| `allLayersHealthy` | True when every layer answered |
+| `healthyLayerCount` | Number of layers that answered |
+| `totalLayerCount` | Number of layers probed |
+| `generatedUtc` | UTC time the report was produced |
 
 ---
 

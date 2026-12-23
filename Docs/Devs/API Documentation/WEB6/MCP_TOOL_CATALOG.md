@@ -32,7 +32,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_delete` | WEB4: deletes (soft-deletes by default) an avatar by id. |
 | `web4_avatar_delete_by_email` | WEB4: deletes (soft-deletes) an avatar by email address. |
 | `web4_avatar_delete_by_username` | WEB4: deletes (soft-deletes) an avatar by username. |
-| `web4_avatar_forgot_password` | WEB4: triggers the forgot-password email flow for the given avatar email address. |
+| `web4_avatar_forgot_password` | WEB4: requests a password-reset email for the given avatar email address. The reply is the same whether or not an avatar uses that email, and repeat requests within 2 minutes send nothing new. returnUrl, when given, must be an approved reset page (exact URL, no query or fragment); the emailed link works for 1 hour. |
 | `web4_avatar_get_portrait_by_email` | WEB4: retrieves an avatar's portrait image by email address. |
 | `web4_avatar_get_portrait_by_id` | WEB4: retrieves an avatar's portrait image by GUID id. |
 | `web4_avatar_get_portrait_by_username` | WEB4: retrieves an avatar's portrait image by username. |
@@ -63,7 +63,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_register` | WEB4: registers a new OASIS avatar. Anyone can register a User avatar; only an authenticated Wizard can register a Wizard avatar. |
 | `web4_avatar_remove_karma` | WEB4: removes karma from an avatar. karmaType is KarmaTypeNegative (e.g. 'Hacking'), sourceType is KarmaSourceType. |
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
-| `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token issued by web4_avatar_forgot_password. |
+| `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token from the web4_avatar_forgot_password email (the token works once, for 1 hour). The token is the proof: oldPassword is optional and ignored. newPassword must be at least 6 characters. A successful reset signs out every earlier session. |
 | `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
 | `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
 | `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, etc.). The session's IpAddress is your connection's address; a value in requestJson is ignored. |
@@ -81,7 +81,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_update_detail_by_id` | WEB4: updates editable AvatarDetail fields for an avatar by GUID id. avatarDetailJson is a JSON object with any of: Address, Town, County, Country, Postcode, Mobile, Landline, DOB, Portrait, Model3D, UmaJson, Description, FavouriteColour, STARCLIColour (a Wizard may also set Email and Username). Any other field is refused: karma, XP, achievements, inventory and the rest change only through their own tools. |
 | `web4_avatar_update_detail_by_username` | WEB4: updates editable AvatarDetail fields for an avatar by username. avatarDetailJson is a JSON object with any of: Address, Town, County, Country, Postcode, Mobile, Landline, DOB, Portrait, Model3D, UmaJson, Description, FavouriteColour, STARCLIColour (a Wizard may also set Email and Username). Any other field is refused: karma, XP, achievements, inventory and the rest change only through their own tools. |
 | `web4_avatar_upload_portrait` | WEB4: uploads or replaces an avatar portrait. Provide at least one of avatarId, username, or email. imageBase64 is the base-64-encoded image bytes. |
-| `web4_avatar_validate_reset_token` | WEB4: validates a password-reset token (checks it has not expired or been used). |
+| `web4_avatar_validate_reset_token` | WEB4: validates a password-reset token from the reset email (checks it has not expired, been used or been replaced). Any unusable token gets the same fixed message. |
 | `web4_avatar_verify_email` | WEB4: verifies an avatar's email address using the token sent after registration. |
 | `web4_biometric_status` | WEB4: gets the authenticated avatar's biometric enrollment status (biometricEnrolled, voiceEnrolled, requireForLogin, requireForSensitiveOps, voiceServiceAvailable). |
 | `web4_biometric_voice_delete` | WEB4: deletes the authenticated avatar's enrolled voice profile from Azure and clears the VoiceprintId. |
@@ -182,6 +182,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_key_base58_check_decode` | WEB4 Keys: decodes a Base58Check-encoded string to raw bytes. |
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
 | `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
+| `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
 | `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words. |
@@ -274,22 +275,22 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_onet_broadcast_message` | WEB4/ONET: broadcasts a message to all connected P2P nodes. |
 | `web4_onet_connect_node` | WEB4/ONET: connects to a specific P2P node by nodeId and nodeAddress (host:port). |
 | `web4_onet_disconnect_node` | WEB4/ONET: disconnects from a specific P2P node. |
-| `web4_onet_get_config` | WEB4/ONET: retrieves this node's ONET configuration (Wizard only). NodePrivateKey and ONETApiKey are always returned empty. |
+| `web4_onet_get_config` | WEB4/ONET: retrieves this node's ONET configuration (Wizard only). NodePrivateKey, ONETApiKey and BootstrapApiKey are always returned empty. |
 | `web4_onet_get_network_nodes` | WEB4/ONET: lists nodes currently connected to the P2P network. |
 | `web4_onet_get_network_stats` | WEB4/ONET: retrieves P2P network statistics (bandwidth, message counts, etc.). |
 | `web4_onet_get_network_status` | WEB4/ONET: gets the current P2P network status (online/offline, peer count). |
 | `web4_onet_get_network_topology` | WEB4/ONET: retrieves the P2P network topology graph. |
-| `web4_onet_register_node` | WEB4/ONET: registers a community ONODE's public key with the bootstrap server. nodeAddress is optional. |
+| `web4_onet_register_node` | WEB4/ONET: registers a community ONODE's public key with the bootstrap server (Wizard, or any caller when the server sets AllowOpenNodeRegistration). nodeAddress is optional: it needs the node's own fresh signature, so a node registers its address itself. |
 | `web4_onet_start_network` | WEB4/ONET: starts the P2P network. |
 | `web4_onet_stop_network` | WEB4/ONET: stops the P2P network. |
-| `web4_onet_update_config` | WEB4/ONET: updates operator-editable ONET settings (Wizard only). onetConfigJson is an ONETConfig JSON object; node identity keys cannot be changed and ONETApiKey is only replaced when non-empty. |
+| `web4_onet_update_config` | WEB4/ONET: updates operator-editable ONET settings (Wizard only). onetConfigJson is an ONETConfig JSON object; node identity keys cannot be changed, and ONETApiKey and BootstrapApiKey are only replaced when non-empty. AllowOpenNodeRegistration lets nodes register a key without X-ONET-API-Key. |
 | `web4_onode_disable_provider` | WEB4/ONODE: disables a storage provider by providerType string. |
 | `web4_onode_enable_provider` | WEB4/ONODE: enables a storage provider by providerType string via the ONODEService supervisor. |
 | `web4_onode_get_active_nodes` | WEB4/ONODE: lists all ONODE instances that have reported state within the last 5 minutes. |
 | `web4_onode_get_audit_log` | WEB4/ONODE: retrieves the ONODE audit log. Optional nodeId filter and limit (default 200). |
 | `web4_onode_get_config` | WEB4/ONODE: retrieves the current ONODE configuration dictionary. |
 | `web4_onode_get_info` | WEB4/ONODE: gets detailed ONODE information. |
-| `web4_onode_get_logs` | WEB4/ONODE: retrieves recent ONODE log lines. lines defaults to 100. |
+| `web4_onode_get_logs` | WEB4/ONODE: retrieves recent ONODE log lines (Wizard only). lines defaults to 100; the node keeps only its newest 1000 lines, each at most 2048 characters. |
 | `web4_onode_get_metrics` | WEB4/ONODE: gets performance metrics for this ONODE (CPU, memory, throughput). |
 | `web4_onode_get_peers` | WEB4/ONODE: lists all peers connected to this ONODE. |
 | `web4_onode_get_providers` | WEB4/ONODE: lists all configured OASIS storage providers and their enabled state from OASISDNA.json. |
@@ -298,7 +299,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_onode_restart` | WEB4/ONODE: restarts the ONODE. |
 | `web4_onode_start` | WEB4/ONODE: starts the ONODE. |
 | `web4_onode_stop` | WEB4/ONODE: stops the ONODE. |
-| `web4_onode_update_config` | WEB4/ONODE: updates the ONODE configuration. configJson is a JSON object of key/value pairs. |
+| `web4_onode_update_config` | WEB4/ONODE: updates the ONODE configuration (Wizard only). configJson is a JSON object of key/value pairs; the configuration holds at most 256 keys. |
 | `web4_places_nearby` | WEB4: finds nearby real places by catalogue category and WGS84 coordinates for the authenticated avatar. |
 | `web4_places_observe` | WEB4: applies one fresh UTC place observation to the authenticated avatar. Reuse the observation ID for retries; sourceApp is a caller-reported label. |
 | `web4_places_presence` | WEB4: reads the authenticated avatar's active place visits across apps. |
@@ -343,8 +344,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_settings_update_system` | WEB4: updates system settings for an avatar. settingsJson is a JSON object with the system key-value pairs to update. |
 | `web4_share_holon` | WEB4: shares a holon you created with one or more avatars by recording their IDs in the holon's SHARED_AVATAR_IDS metadata key. avatarIds is a comma-separated list of avatar GUIDs. Only the holon's creator (or a Wizard) can share it. |
 | `web4_social_get_feed` | WEB4: retrieves the aggregated social-media feed from all registered providers for an avatar. |
-| `web4_social_get_registered_providers` | WEB4: lists all social-media providers registered for an avatar. |
-| `web4_social_register_provider` | WEB4: registers a social-media provider (e.g. 'Twitter', 'Facebook') for an avatar with an access token. settingsJson is an optional JSON object with extra provider settings. |
+| `web4_social_get_registered_providers` | WEB4: lists all social-media providers registered for an avatar. Access tokens are never returned: accessToken is "********" when one is stored. |
+| `web4_social_register_provider` | WEB4: registers a social-media provider (e.g. 'Twitter', 'Facebook') for an avatar with an access token. settingsJson is an optional JSON object with extra provider settings. Registering the same provider again replaces the earlier registration. |
 | `web4_social_share_holon` | WEB4: shares a holon to social media. providerIdsJson is an optional JSON array of provider id strings to share to; omit to share to all registered providers. |
 | `web4_stats_achievement_stats` | WEB4 Stats: gets achievement statistics for an avatar by GUID id. |
 | `web4_stats_get_avatar` | WEB4: gets comprehensive statistics for an avatar (karma, achievements, NFTs, gifts, etc.). |
@@ -529,26 +530,26 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 |---|---|
 | `web7_api_call` | WEB7: calls one REST route listed by web7_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
 | `web7_api_routes` | WEB7: lists the REST routes that web7_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web7 tool fits. |
-| `web7_create_space` | WEB7: creates a collective consciousness space - a shared intention field where multiple consenting sessions co-create. |
+| `web7_create_space` | WEB7: creates a collective consciousness space owned by the caller - a shared intention field where multiple consenting sessions co-create. |
 | `web7_end_session` | WEB7: ends a session instantly - with Ephemeral retention (the default), all signal-derived data is wiped immediately, leaving no trace. |
-| `web7_get_aggregate_field` | WEB7: recomputes and returns the aggregate (mean) intention field across every participating session in a collective consciousness space - never any individual's raw signal. |
-| `web7_get_session` | WEB7: gets a symbiosis session's current state, including its last computed intention state. |
-| `web7_join_space` | WEB7: joins a consenting symbiosis session to a collective consciousness space. |
-| `web7_start_session` | WEB7: starts a new symbiosis session. consentGranted must be explicitly true - the connection is always voluntary. |
+| `web7_get_aggregate_field` | WEB7: recomputes and returns the aggregate (mean) intention field across every participating session in a collective consciousness space the caller created or joined - never any individual's raw signal. |
+| `web7_get_session` | WEB7: gets one of the caller's own symbiosis sessions, including its last computed intention state. |
+| `web7_join_space` | WEB7: joins one of the caller's own consenting symbiosis sessions to a collective consciousness space. |
+| `web7_start_session` | WEB7: starts a new symbiosis session owned by the signed-in caller. consentGranted must be explicitly true - the connection is always voluntary. |
 | `web7_submit_signals` | WEB7: submits a batch of raw bio-signal samples (EEG/HRV/GSR/EyeTracking/VocalHarmonics) for an active, consenting session and returns the freshly computed intention state (focus, arousal, emotional valence, cognitive load) via real FFT/HRV/GSR DSP. Rejects any channel name implying an invasive/implanted source (Borg-Free pledge). |
 
 ## WEB8 commands (10)
 
 | Command | Description |
 |---|---|
-| `web8_add_link` | WEB8: declares a bidirectional weighted link (mesh edge) between two nodes, carrying its latency for shortest-path routing. |
+| `web8_add_link` | WEB8: declares a weighted link (mesh edge) from the caller's node A to node B, carrying its latency (greater than 0, at most 60000 ms) for shortest-path routing; the reverse link is added when the caller also owns node B. |
 | `web8_api_call` | WEB8: calls one REST route listed by web8_api_routes, as the authenticated caller. route is the template exactly as listed; pathParametersJson and queryJson are JSON objects; bodyJson is the request body. Prefer a dedicated tool when one exists. |
 | `web8_api_routes` | WEB8: lists the REST routes that web8_api_call can call. filter matches the verb or path, e.g. 'POST' or a resource name. Use this when no dedicated web8 tool fits. |
 | `web8_compute_route` | WEB8: computes the shortest (lowest cumulative latency) path between two nodes via Dijkstra's algorithm, excluding any node outside the liveness window (self-healing). |
-| `web8_get_nodes` | WEB8: lists every node currently registered in the mesh. |
-| `web8_heartbeat` | WEB8: records a heartbeat for a node, keeping it inside the liveness window so routing continues to consider it healthy. |
-| `web8_register_node` | WEB8: registers a node in the mesh - any externally-reachable system that can accept a relayed message at an HTTP endpoint. |
-| `web8_send_message` | WEB8: routes and relays a message hop-by-hop to its destination via real HTTP forwarding, self-healing around any failed/stale node by excluding it and recomputing the route. |
+| `web8_get_nodes` | WEB8: lists every node currently registered in the mesh; other owners' nodes come without endpoint URL and owner id. |
+| `web8_heartbeat` | WEB8: records a heartbeat for one of the caller's nodes, keeping it inside the liveness window so routing continues to consider it healthy. |
+| `web8_register_node` | WEB8: registers a node owned by the caller in the mesh - any externally-reachable system that can accept a relayed message at an https endpoint on a public host. |
+| `web8_send_message` | WEB8: routes and relays a message from one of the caller's nodes hop-by-hop to its destination via real HTTP forwarding, self-healing around any failed/stale node by excluding it and recomputing the route. |
 | `web8_translate_inbound` | WEB8 protocol bridge: translates an external system's raw payload (Json, FormUrlEncoded or PlainText) into the unified MeshMessage envelope. |
 | `web8_translate_outbound` | WEB8 protocol bridge: translates a MeshMessage's payload back into a target external wire format (Json, FormUrlEncoded or PlainText). |
 

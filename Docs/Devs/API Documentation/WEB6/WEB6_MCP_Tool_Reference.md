@@ -911,20 +911,20 @@ Verifies an avatar's email address using the token sent after registration.
 ---
 
 #### `web4_avatar_forgot_password`
-Triggers the forgot-password email flow for the given avatar email address.
+Requests a password-reset email for the given avatar email address. The reply is the same whether or not an avatar uses that email, and repeat requests within 2 minutes send nothing new. `returnUrl`, when given, must be an approved reset page (exact URL, no query or fragment); the emailed link works for 1 hour.
 **Parameters:** `email` (string), `returnUrl` (string, optional)
 
 ---
 
 #### `web4_avatar_validate_reset_token`
-Validates a password-reset token (checks it has not expired or been used).
+Validates a password-reset token from the reset email (checks it has not expired, been used or been replaced). Any unusable token gets the same fixed message.
 **Parameters:** `token` (string)
 
 ---
 
 #### `web4_avatar_reset_password`
-Resets an avatar's password using a valid token issued by `web4_avatar_forgot_password`.
-**Parameters:** `token` (string), `oldPassword` (string), `newPassword` (string)
+Resets an avatar's password using a valid token from the `web4_avatar_forgot_password` email (the token works once, for 1 hour). The token is the proof: `oldPassword` is optional and ignored. `newPassword` must be at least 6 characters. A successful reset signs out every earlier session.
+**Parameters:** `token` (string), `newPassword` (string), `oldPassword` (string, optional, ignored)
 
 ---
 
@@ -1089,7 +1089,7 @@ Retrieves the aggregated social-media feed from all registered providers for an 
 ---
 
 #### `web4_social_register_provider`
-Registers a social-media provider (e.g. `Twitter`, `Facebook`) for an avatar with an access token.
+Registers a social-media provider (e.g. `Twitter`, `Facebook`) for an avatar with an access token. Registering the same provider again replaces the earlier registration.
 **Parameters:** `avatarId` (GUID), `providerName` (string), `accessToken` (string), `settingsJson` (JSON object string, optional)
 
 ---
@@ -1101,7 +1101,7 @@ Shares a holon to social media. `providerIdsJson` is an optional JSON array of p
 ---
 
 #### `web4_social_get_registered_providers`
-Lists all social-media providers registered for an avatar.
+Lists all social-media providers registered for an avatar. Access tokens are never returned: `accessToken` is `"********"` when one is stored.
 **Parameters:** `avatarId` (string, GUID)
 
 ---

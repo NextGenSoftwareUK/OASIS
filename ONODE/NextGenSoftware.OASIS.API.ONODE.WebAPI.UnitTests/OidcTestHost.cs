@@ -33,6 +33,20 @@ internal sealed class OidcTestHost : IDisposable
     public const string OtherRegistered = "https://other.example/callback";
     public const string PublicRegistered = "https://mobile.example/cb";
     public const string Issuer = "https://oasis.test";
+    public const string TestKid = "oidc-test-key";
+
+    /// <summary>The RSA key every test host signs with, generated in memory once per test run (never stored).</summary>
+    public static readonly string TestKeyPem = NewKeyPem(2048);
+
+    public static string NewKeyPem(int bits)
+    {
+        using var rsa = RSA.Create(bits);
+        return rsa.ExportPkcs8PrivateKeyPem();
+    }
+
+    /// <summary>A PKCE verifier and its S256 challenge (RFC 7636 appendix B). Every client sends one.</summary>
+    public const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    public const string Challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("oasis-oidc-");
     private readonly OASISDNA? _previousBootDna = Boot.OASISDNA;
@@ -66,6 +80,7 @@ internal sealed class OidcTestHost : IDisposable
             {
                 Enabled = true,
                 Issuer = Issuer,
+                SigningKeys = new List<OidcSigningKeySettings> { new() { Kid = TestKid, PrivateKeyPem = TestKeyPem } },
                 Clients = new List<OidcClientSettings>
                 {
                     new() { ClientId = ConfidentialId, Name = "Web app", ClientSecretSha256 = Sha256(ConfidentialSecret), RedirectUris = new() { Registered, RegisteredWithQuery } },

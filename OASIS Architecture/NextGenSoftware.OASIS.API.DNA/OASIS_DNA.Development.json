@@ -58,9 +58,9 @@
     "Security": {
       "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
-      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
+      "RecordIdKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,
       "RefreshTokenExpirationDays": 7,
@@ -100,7 +100,9 @@
         "Issuer": "",
         "ProviderName": "OASIS",
         "AuthorizationCodeLifetimeSeconds": 60,
-        "Clients": []
+        "HubOrigins": [],
+        "Clients": [],
+        "SigningKeys": []
       },
       "HerzId": {
         "Enabled": false,
@@ -146,7 +148,16 @@
         "MaxCooldownSeconds": 3600,
         "RecoveryCodeCount": 10,
         "EventRetentionDays": 730
-      }
+      },
+      "TrustedProxyNetworks": [
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "100.64.0.0/10",
+        "fc00::/7",
+        "127.0.0.0/8",
+        "::1/128"
+      ]
     },
     "Email": {
       "EmailFrom": "",
@@ -157,7 +168,7 @@
       "DisableAllEmails": true,
       "SendVerificationEmail": true,
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
-      "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
+      "PasswordResetReturnHosts": ["https://oportal.oasisomniverse.one/reset-password.html", "https://dev.oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"],
       "ResendKey": ""
     },
     "ONODE": {
@@ -790,6 +801,17 @@
       "EscalationRules": []
     },
     "SubscriptionConfig": {
+      "AllowedReturnOrigins": [
+        "https://oasisomniverse.one",
+        "https://www.oasisomniverse.one",
+        "https://web4.oasisomniverse.one",
+        "https://sandbox.oasisomniverse.one",
+        "https://oportal.oasisomniverse.one",
+        "https://oasisweb4.one",
+        "https://dev.oportal.oasisomniverse.one",
+        "http://localhost:3000",
+        "http://localhost:5173"
+      ],
       "PlanType": "Free",
       "MaxReplicationsPerMonth": 100,
       "MaxFailoversPerMonth": 10,
@@ -875,6 +897,8 @@
       "AdvertisedAddress": "",
       "InstanceId": "",
       "ONETApiKey": "",
+      "AllowOpenNodeRegistration": false,
+      "BootstrapApiKey": "",
       "EnableHyperDriveSyncHost": false,
       "RemotelyAdvertisedProviderTypes": [],
       "CapabilityRegistryNodeIds": [],
@@ -1031,7 +1055,8 @@
         "DefaultTtlSeconds": 3600,
         "SimilarityThreshold": 0.95,
         "MaxEntries": 1000
-      }
+      },
+      "Web6BaseUrl": "https://dev.api.web6.oasisomniverse.one"
     },
     "OfflineSessionGrants": {
       "Enabled": false,
@@ -1305,6 +1330,15 @@
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
     },
-    "IsProduction": false
+    "NFT": {
+      "MaximumNumberToMint": 1024
+    },
+    "IsProduction": false,
+    "Competition": {
+      "MaxScoreGainPerDay": 500
+    },
+    "Web8": {
+      "AllowDevelopmentMeshEndpoints": false
+    }
   }
 }

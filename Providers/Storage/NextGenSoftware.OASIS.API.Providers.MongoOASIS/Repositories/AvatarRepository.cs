@@ -21,7 +21,6 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         private MongoDbContext _dbContext;
         private readonly Func<bool> _retainAccountHistory;
         private readonly Func<TimeSpan> _accountReadTimeout;
-        private readonly Func<bool> _uniqueAvatarNames;
 
         public void EnsurePublicIdentityIndexes()
         {
@@ -39,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 Builders<AvatarDetail>.IndexKeys.Ascending(x => x.HolonId), new CreateIndexOptions { Unique = true, Name = "oasis_avatar_detail_public_identity" }));
         }
 
-        public AvatarRepository(MongoDbContext dbContext,Func<bool> retainAccountHistory=null,Func<TimeSpan> accountReadTimeout=null,Func<bool> uniqueAvatarNames=null)
+        public AvatarRepository(MongoDbContext dbContext,Func<bool> retainAccountHistory=null,Func<TimeSpan> accountReadTimeout=null)
         {
             SerializerRegister.GetInstance().RegisterGuidBsonSerializer();
             SerializerRegister.GetInstance().RegisterMetaDataDictionarySerializer();
@@ -47,19 +46,16 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             _dbContext = dbContext;
             _retainAccountHistory=retainAccountHistory ?? (()=>false);
             _accountReadTimeout=accountReadTimeout ?? (()=>TimeSpan.FromSeconds(10));
-            _uniqueAvatarNames=uniqueAvatarNames ?? (()=>false);
         }
 
         public Task<OASISResult<Avatar>> AddAsync(Avatar avatar)
-            => _uniqueAvatarNames() ? SaveClaimingNamesAsync(avatar,false)
-             : MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,false,retainAccountHistory:_retainAccountHistory());
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,false,retainAccountHistory:_retainAccountHistory());
 
         public Task<OASISResult<AvatarDetail>> AddAsync(AvatarDetail avatar)
             => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,false,false,retainAccountHistory:_retainAccountHistory());
 
         public OASISResult<Avatar> Add(Avatar avatar)
-            => _uniqueAvatarNames() ? SaveClaimingNamesAsync(avatar,false).GetAwaiter().GetResult()
-             : MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,false,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
 
         public OASISResult<AvatarDetail> Add(AvatarDetail avatar)
             => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,false,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
@@ -266,8 +262,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         }
 
         public Task<OASISResult<Avatar>> UpdateAsync(Avatar avatar)
-            => _uniqueAvatarNames() ? SaveClaimingNamesAsync(avatar,true)
-             : MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,false,retainAccountHistory:_retainAccountHistory());
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,false,retainAccountHistory:_retainAccountHistory());
 
         public Task<OASISResult<AvatarDetail>> UpdateAsync(AvatarDetail avatar)
             => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,false,retainAccountHistory:_retainAccountHistory());
@@ -421,14 +416,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         }
 
         public OASISResult<Avatar> Update(Avatar avatar)
-            => _uniqueAvatarNames() ? SaveClaimingNamesAsync(avatar,true).GetAwaiter().GetResult()
-             : MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
+            => MongoNativeRecordWriter.SaveAsync(_dbContext.Avatar,avatar,true,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
 
         public OASISResult<AvatarDetail> Update(AvatarDetail avatar)
             => MongoNativeRecordWriter.SaveAsync(_dbContext.AvatarDetail,avatar,true,true,retainAccountHistory:_retainAccountHistory()).GetAwaiter().GetResult();
 
-        public Task<OASISResult<bool>> DeleteAsync(Guid id, bool softDelete = true) => DeleteGraphAsync(id, softDelete, false);
-        public Task<OASISResult<bool>> DeleteDetailAsync(Guid id, bool softDelete = true) => DeleteGraphAsync(id, softDelete, true);
+        public Task<OASISResult<bool>> DeleteAsync(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.RunAsync(() => DeleteGraphAsync(id, softDelete, false));
+        public Task<OASISResult<bool>> DeleteDetailAsync(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.RunAsync(() => DeleteGraphAsync(id, softDelete, true));
 
         private async Task<OASISResult<bool>> DeleteGraphAsync(Guid id, bool softDelete, bool detailOnly)
         {
@@ -486,7 +480,6 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         else
                         {
                             var avatarWrite = await _dbContext.Avatar.DeleteOneAsync(session, x => x.HolonId == id);
-                            await NameClaims.DeleteManyAsync(session, ClaimsOwnedBy(id));
                             var detailWrite = await _dbContext.AvatarDetail.DeleteOneAsync(session, x => x.HolonId == id);
                             if (!avatarWrite.IsAcknowledged || avatarWrite.DeletedCount != 1 || !detailWrite.IsAcknowledged)
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
@@ -523,8 +516,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             return result;
         }
 
-        public OASISResult<bool> Delete(Guid id, bool softDelete = true) => DeleteGraph(id, softDelete, false);
-        public OASISResult<bool> DeleteDetail(Guid id, bool softDelete = true) => DeleteGraph(id, softDelete, true);
+        public OASISResult<bool> Delete(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.Run(() => DeleteGraph(id, softDelete, false));
+        public OASISResult<bool> DeleteDetail(Guid id, bool softDelete = true) => MongoTransactionRetryByResult.Run(() => DeleteGraph(id, softDelete, true));
 
         private OASISResult<bool> DeleteGraph(Guid id, bool softDelete, bool detailOnly)
         {
@@ -582,7 +575,6 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         else
                         {
                             var avatarWrite = _dbContext.Avatar.DeleteOne(session, x => x.HolonId == id);
-                            NameClaims.DeleteMany(session, ClaimsOwnedBy(id));
                             var detailWrite = _dbContext.AvatarDetail.DeleteOne(session, x => x.HolonId == id);
                             if (!avatarWrite.IsAcknowledged || avatarWrite.DeletedCount != 1 || !detailWrite.IsAcknowledged)
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");

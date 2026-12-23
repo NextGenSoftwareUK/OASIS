@@ -21,6 +21,7 @@ using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Providers.TelegramOASIS.Models;
 using Achievement = NextGenSoftware.OASIS.API.Providers.TelegramOASIS.Models.Achievement;
+using NextGenSoftware.OASIS.API.Core.Objects;
 
 namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
 {
@@ -148,9 +149,11 @@ namespace NextGenSoftware.OASIS.API.Providers.TelegramOASIS
 
         #region Required OASIS Storage Provider Methods
 
-        private static BsonDocument AvatarToBson(IAvatar avatar)
+        /// <summary>The document saved for an avatar in the Telegram store, which is outside the OASIS databases: the
+        /// avatar's storage record, never the avatar with its credentials.</summary>
+        internal static BsonDocument AvatarToBson(IAvatar avatar)
         {
-            var json = System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions { WriteIndented = false });
+            var json = System.Text.Json.JsonSerializer.Serialize(AvatarStorageRecord.From(avatar), new JsonSerializerOptions { WriteIndented = false });
             var doc = BsonDocument.Parse(json);
             doc["_id"] = avatar.Id.ToString();
             return doc;

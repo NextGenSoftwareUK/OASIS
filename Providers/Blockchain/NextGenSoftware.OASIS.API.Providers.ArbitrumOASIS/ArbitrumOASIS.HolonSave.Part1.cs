@@ -191,6 +191,10 @@ public sealed partial class ArbitrumOASIS
         return result;
     }
 
+    /// <summary>The info field of the avatar record written to the chain contract. A chain record is public and
+    /// permanent, so it holds only the avatar's storage record (no password hash, tokens or wallets).</summary>
+    internal static string AvatarRecordInfo(IAvatar avatar) => JsonConvert.SerializeObject(AvatarStorageRecord.From(avatar));
+
     public override async Task<OASISResult<IAvatar>> SaveAvatarAsync(IAvatar avatar)
     {
         ArgumentNullException.ThrowIfNull(avatar);
@@ -200,7 +204,7 @@ public sealed partial class ArbitrumOASIS
 
         try
         {
-            string avatarInfo = JsonConvert.SerializeObject(avatar);
+            string avatarInfo = AvatarRecordInfo(avatar);
             int avatarEntityId = HashUtility.GetNumericHash(avatar.Id.ToString());
             string avatarId = avatar.AvatarId.ToString();
 

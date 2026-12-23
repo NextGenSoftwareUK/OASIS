@@ -60,6 +60,10 @@ The WEB6 OASIS AI API is the Intelligence Layer that supercharges every applicat
 [WEB6 User Guide →](WEB6/WEB6_User_Guide.md)
 [WEB6 Leela AI Integration Guide →](WEB6/WEB6-Leela-AI-Integration-Guide.md)
 
+### Signing in to WEB7–WEB10
+
+WEB7, WEB8, WEB9 and WEB10 use the WEB4 avatar JWT on every REST, GraphQL and gRPC call (`Authorization: Bearer <token>`). Only `/` and `/health` (and the Swagger pages) answer without a token. Each call acts as the signed-in avatar: no avatar id is taken from a header, query value, request field or argument. WEB7 sessions and spaces and WEB8 nodes belong to the avatar that created them, and other avatars cannot read or change them. The older GraphQL `avatarId` arguments are still accepted but ignored, and gRPC request field 1 (`avatar_id`) is reserved.
+
 ### WEB7 — Symbiosis Layer *(Live — 7 MCP tools)*
 
 The WEB7 Symbiosis Layer bridges biological and digital intelligence through bio-signal and neural interface integration. 7 MCP tools are live now; the full REST API surface is in active development.
@@ -90,8 +94,7 @@ The WEB8 Galactic Mesh layer extends the OASIS network beyond planetary infrastr
 The WEB9 Singularity Layer provides a unified status interface across the entire OASIS stack — a single endpoint that surfaces the operational state of every layer from WEB4 through WEB10.
 
 - **Unified Stack Status** - Single MCP tool returns live health across all OASIS layers
-- **Cross-Layer Observability** - Aggregated metrics, error rates, and latency from every service
-- **Singularity Health Score** - Composite wellness score for the full OASIS ecosystem
+- **Cross-Layer Observability** - Reachability and response time of WEB4–WEB8, cached for 15 seconds
 
 [View WEB9 MCP Tool Reference →](WEB9/WEB9_MCP_Tool_Reference.md)
 

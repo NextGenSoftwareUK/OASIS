@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
@@ -762,6 +762,41 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Authorize]
+        /// <summary>The first metadata key a caller may not write: keys starting "oasis_" belong to the server (session cut-off, linked accounts, reset state).</summary>
+        public static string? ReservedMetaDataKey(IDictionary<string, object>? metaData)
+            => metaData?.Keys.FirstOrDefault(key => key != null && key.StartsWith("oasis_", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Applies the request to the avatar; returns the reason it was refused, or null when it was applied.</summary>
+        private string? ApplyProfileUpdate(IAvatar existingAvatar, UpdateRequest avatar)
+        {
+            if (ReservedMetaDataKey(avatar.MetaData) is string reserved)
+                return $"The metadata key '{reserved}' is reserved.";
+            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
+            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
+            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
+            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
+            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
+            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
+            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
+            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
+            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
+            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
+            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
+            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
+            {
+                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
+                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
+            }
+            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
+            {
+                if (existingAvatar.MetaData == null)
+                    existingAvatar.MetaData = new Dictionary<string, object>();
+                foreach (var kvp in avatar.MetaData)
+                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
+            }
+            return null;
+        }
+
         [HttpPost("update-by-id/{id}")]
         public async Task<OASISHttpResponseMessage<IAvatar>> Update(UpdateRequest avatar, Guid id)
         {
@@ -788,30 +823,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
-            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
-            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
-            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
-            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
-            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
-            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
-            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
-            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
-            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
-            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
-            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
-            {
-                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
-                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
-            }
-            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
-            {
-                if (existingAvatar.MetaData == null)
-                    existingAvatar.MetaData = new Dictionary<string, object>();
-                foreach (var kvp in avatar.MetaData)
-                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
-            }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
+            // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => ApplyProfileUpdate(current, avatar)));
         }
 
         [Authorize]
@@ -849,30 +863,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
-            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
-            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
-            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
-            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
-            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
-            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
-            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
-            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
-            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
-            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
-            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
-            {
-                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
-                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
-            }
-            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
-            {
-                if (existingAvatar.MetaData == null)
-                    existingAvatar.MetaData = new Dictionary<string, object>();
-                foreach (var kvp in avatar.MetaData)
-                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
-            }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
+            // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => ApplyProfileUpdate(current, avatar)));
         }
 
         [Authorize]
@@ -910,30 +903,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (emailCheck.Result)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar>() { IsError = true, Message = $"Email '{avatar.Email}' is already registered to another account." }, HttpStatusCode.Conflict);
             }
-            if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
-            if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
-            if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
-            if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
-            if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
-            if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
-            if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
-            if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;
-            if (avatar.AcceptTerms.HasValue) existingAvatar.AcceptTerms = avatar.AcceptTerms.Value;
-            if (avatar.IsActive.HasValue) existingAvatar.IsActive = avatar.IsActive.Value;
-            if (!string.IsNullOrEmpty(avatar.AvatarType) && Avatar.AvatarType.Value == AvatarType.Wizard)
-            {
-                if (Enum.TryParse<AvatarType>(avatar.AvatarType, out var avatarType))
-                    existingAvatar.AvatarType = new EnumValue<AvatarType>(avatarType);
-            }
-            if (avatar.MetaData != null && avatar.MetaData.Count > 0)
-            {
-                if (existingAvatar.MetaData == null)
-                    existingAvatar.MetaData = new Dictionary<string, object>();
-                foreach (var kvp in avatar.MetaData)
-                    existingAvatar.MetaData[kvp.Key] = kvp.Value;
-            }
-            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.SaveAvatarAsync(existingAvatar));
+            // The change is applied to a fresh copy of the account, so a profile form built from an older view cannot undo a newer password,
+            // session or setting change; if another request saves first the update reloads and re-applies (see AvatarManager.UpdateAvatarAsync).
+            return HttpResponseHelper.FormatResponse(await Program.AvatarManager.UpdateAvatarAsync(existingAvatar.Id, current => ApplyProfileUpdate(current, avatar)));
         }
 
         [Authorize]
@@ -1087,7 +1059,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IInventoryItem>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISHttpResponseMessage<IInventoryItem>> AddItemToAvatarInventory([FromBody] InventoryItem inventoryItem)
+        public async Task<OASISHttpResponseMessage<IInventoryItem>> AddItemToAvatarInventory([FromBody] InventoryItem inventoryItem, [FromQuery] Guid catalogueItemId = default)
         {
             try
             {
@@ -1095,6 +1067,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = "AvatarId is required but was not found. Please authenticate or provide X-Avatar-Id header." }, HttpStatusCode.BadRequest);
                 if (inventoryItem == null)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = "The request body is required. Please provide a valid Inventory Item object with Name, Description, and optional HolonSubType." }, HttpStatusCode.BadRequest);
+                if (catalogueItemId != Guid.Empty)
+                    return HttpResponseHelper.FormatResponse(await AddCatalogueItemToAvatarInventoryAsync(inventoryItem, catalogueItemId));
+                string refusedField = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(inventoryItem.NftId, inventoryItem.GeoNFTId, inventoryItem.Rarity, 0m, inventoryItem.Quantity, inventoryItem.Properties?.Keys);
+                if (refusedField != null)
+                    return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, ErrorCode = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.ErrorCode, Message = refusedField }, HttpStatusCode.BadRequest);
                 if (inventoryItem.HolonType == HolonType.None)
                     inventoryItem.HolonType = HolonType.InventoryItem;
                 var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem);
@@ -1104,6 +1081,46 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = $"Error adding item to inventory: {ex.Message}", Exception = ex }, HttpStatusCode.InternalServerError);
             }
+        }
+
+        /// <summary>
+        /// Grants a STARNET inventory catalogue item: every field comes from the catalogue, the body supplies only Quantity (and
+        /// Stack). A body that carries any other field is refused.
+        /// </summary>
+        private async Task<OASISResult<IInventoryItem>> AddCatalogueItemToAvatarInventoryAsync(InventoryItem body, Guid catalogueItemId)
+        {
+            var result = new OASISResult<IInventoryItem>();
+            string callerField = InventoryCatalogueGrant.FirstCallerField(body.Name, body.Description,
+                body.Image2D != null && body.Image2D.Length > 0, body.Image2DURI?.ToString(),
+                body.Object3D != null && body.Object3D.Length > 0, body.Object3DURI?.ToString(),
+                body.GameSource, body.NftId, body.GeoNFTId, body.Rarity, body.MaxQuantity, body.Weight,
+                body.IsUsable, body.IsTradeable, 0m, null, body.Properties?.Keys);
+            if (callerField != null)
+            {
+                result.IsError = true; result.ErrorCode = InventoryCatalogueGrant.FieldsRefusedErrorCode;
+                result.Message = InventoryCatalogueGrant.FieldsRefused(callerField);
+                return result;
+            }
+            if (NextGenSoftware.OASIS.STAR.DNA.STARDNAManager.STARDNA == null)
+            {
+                var dna = NextGenSoftware.OASIS.STAR.DNA.STARDNAManager.LoadDNA();
+                if (dna == null || dna.IsError || dna.Result == null)
+                {
+                    result.IsError = true; result.Message = dna?.Message ?? "STAR DNA could not be loaded.";
+                    return result;
+                }
+            }
+            var catalogue = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.InventoryItemManager(
+                    ProviderManager.Instance.CurrentStorageProvider, AvatarId, NextGenSoftware.OASIS.STAR.DNA.STARDNAManager.STARDNA, NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA)
+                .LoadAsync(AvatarId, catalogueItemId);
+            InventoryItem item = InventoryCatalogueGrant.Derive(catalogue?.IsError == false ? catalogue.Result : null,
+                Guid.NewGuid(), body.Quantity, body.Stack, out string errorCode, out string error);
+            if (item == null)
+            {
+                result.IsError = true; result.ErrorCode = errorCode; result.Message = error;
+                return result;
+            }
+            return await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, item);
         }
 
         [HttpPut("inventory/{itemId}")]

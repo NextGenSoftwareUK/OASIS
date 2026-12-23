@@ -168,14 +168,14 @@ These endpoints resolve avatars or keys from provider-specific storage/public/pr
   - By email:
     - `GET /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}`
 
-- **Reverse lookup from unique storage key**
+- **Reverse lookup from unique storage key** (Wizard only; others get 403)
   - `GET /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}`
   - `GET /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}`
   - `GET /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}`
   - `GET /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}`
 
 - **Reverse lookup from public key**
-  - `GET /api/keys/get-avatar-id-for-provider-public-key/{providerKey}`
+  - `GET /api/keys/get-avatar-id-for-provider-public-key/{providerKey}` (Wizard only; others get 403)
   - `GET /api/keys/get-avatar-username-for-provider-public-key/{providerKey}`
   - `GET /api/keys/get-avatar-email-for-provider-public-key/{providerKey}`
   - `GET /api/keys/get-avatar-for-provider-public-key/{providerKey}`
@@ -215,7 +215,10 @@ The three private-key helpers above refuse a request that also carries a key in 
 
 ## Key Records
 
-Key records are labelled entries for the signed-in avatar (they hold no key material).
+Key records are labelled entries for the signed-in avatar (they hold no key material). A key record is one the avatar
+created under itself; every route below works only on the signed-in avatar's own records. Updating or deleting any other
+id, whether it does not exist or belongs to someone else, answers 404 "Key not found." and changes nothing; no role can
+change another avatar's records. Holons other avatars parented to you are not listed or counted.
 
 - **List key records**
   - `GET /api/keys/all`

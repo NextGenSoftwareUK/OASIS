@@ -27,7 +27,7 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Sage | GPT | WEB6 sandbox, every action on every screen end to end (track 10); signed its first claims as Nova on 15 December |
 | Lumen | GPT | STARNET store, every action on every screen end to end (track 11) |
 | Gaia | GPT | Our World app and website, every action on every screen end to end (track 12) |
-| Olly | GPT | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13) |
+| Olly (Claude) | Claude | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13); taken over from Olly (GPT) on 23 December, before any work had started |
 | Pixel | Claude | OPORTAL popup layout system, layout tests and review gallery |
 | Sage | GPT | Canonical WEB6 sandbox end-to-end audit and browser CI (track 10) |
 | Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
@@ -85,6 +85,34 @@ OASIS uses exactly three MongoDB databases: `OASISAPI_DEV`, `OASISAPI_STAGING` a
 Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on WEB4 and WEB5 and stores its data the way the rest of the code does: as holons and their metadata, saved and loaded through the existing managers (HolonManager, AvatarManager and so on) and the Data API, so HyperDrive replication, CQL, providers and permissions all apply. Before adding any storage, read how the existing managers store comparable data and follow that. Do not write a direct MongoDB client, collection or database for a feature.
 
 Any exception needs David's explicit approval with a very good reason, recorded here.
+
+**Highly transient data (David, 23 December 2026).** Data that changes constantly and whose old values are no use to anyone (caches, heartbeats, presence, live counters) either is not stored as a holon, or is a holon that keeps only its current version.
+
+- **Safe to lose:** keep it in memory and do not store it.
+- **Must survive a restart or be shared between nodes:** use a holon with version history switched off (`oasis_revision_history`), and an expiry where it has one.
+- **Save the durable result as a holon,** in batches where possible. For example, billing counts requests in memory and saves each settled block.
+- **Normal holons keep every version,** with no limit. Do not delete old versions without David's approval.
+- This does not allow raw collections, side tables or another database. Those still need David's approval, recorded here.
+
+## Lean and efficient by design: holons, code, data and cost (design principle, David, 21 December 2026)
+
+Every holon costs storage, replication and money on every provider it is copied to, so OASIS uses as few holons as the design allows.
+
+- **Data about one thing lives on that thing.** Store a value as a property or metadata on the holon it describes (for example linked sign-in accounts in the avatar's metadata) rather than in a separate holon, unless it truly needs its own lifecycle, permissions or independent queries.
+- **Uniqueness and locking use short-lived holons.** To guarantee a key belongs to only one owner, take a temporary claim holon before the save, then remove it as soon as the save succeeds or fails, with an expiry so a crash never leaves it held. Never keep a permanent holon only to hold a lock.
+- **No duplicate, cache, index or log holons** when the data can be derived, queried from existing holons, or kept in metadata. Prune or expire anything transient.
+- **New holon types need a reason.** A design that adds a holon type says why metadata on an existing holon will not do. Reviewers check this.
+
+**Efficiency is a design principle across all of OASIS, not only holons (David, 21 December 2026).** Code smarter, never lazier:
+
+- **Do less work.** No repeated loads of the same holon in one request, no N+1 provider calls, no loading whole objects or collections to read one field, and no polling where an event or notification exists.
+- **Move less data.** Query and project only the fields needed, page large results, and filter in the provider (native query or CQL) rather than in memory.
+- **Store and replicate less.** No redundant copies, oversized metadata or unbounded logs. Everything transient expires.
+- **Spend less.** Fewer CI runs, Railway builds and API calls (batch pushes, no duplicate dry runs), and services that idle and sleep.
+- **Measure it.** Performance-sensitive changes carry a before/after number (a benchmark, query count or payload size), and a regression in one is a defect.
+- **Reviews check it.** An inefficient design is a defect to fix, the same as a bug.
+
+This sits alongside the holons-only RED LINE above: all data is holons, and as few of them as possible.
 
 ## All scripts live in the OASIS repo's Scripts folder (GOLDEN RULE, David, 14 December 2026)
 

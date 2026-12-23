@@ -17,6 +17,7 @@
    "WEB4 GET *{decryptprivatekeys}*": "can return decrypted private keys; MCP uses the wallet tools, which never decrypt them",
    "WEB4 * *private-wif*": "converts private keys to and from WIF; private keys stay out of MCP",
    "WEB4 * /oauth/authorize*": "issues an authorization code for the caller; token issuance stays with the REST API",
+   "WEB4 GET /oauth/authorize/client": "what the OASIS sign-in hub shows the avatar before it approves a sign-in; it belongs to the hub page, not to agents",
    "WEB4 * /oauth/token*": "exchanges a code or refresh token for new tokens; token issuance stays with the REST API",
    "WEB4 POST /api/avatar/mfa/*": "turns the second sign-in step on or off and returns its secret and recovery codes; owner only, through the REST API",
    "WEB5 POST /api/star/ignite*": "signs in with a password; MCP callers are already signed in by their bearer token",
