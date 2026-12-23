@@ -253,3 +253,9 @@ Run on this PC against a labelled local Mongo 8.0.15 replica set in Docker (cont
 | Commands per billed request | n/a | 83 (authorize 40, start 14, settle 29) |
 
 Result: storage within budget. Latency OVER budget (added p95 about 4.8x the old path; +1007 ms here, and the CI-scale estimate is roughly 4.8 x 19 ms, so about +70 ms against the +25 ms budget). Top cost: CosmicWriteReceipt (16.6 KB per write, 15.5 MB of the 24 MB on disk) and 83 commands per request. Open: the raw-counter option goes to David via the Tech Lead; no further reductions built (R1/R2 declined, R5 parked).
+
+## 2026-12-23 - Billing block leases, first build (Claude, side session; branch claude/billing-block-leases)
+
+Design approved with changes by the Tech Lead: BILLING_BLOCK_LEASE_DESIGN.md. Built so far, not wired into any request: sizing, recall, clock-margin and count-once rules; lease entries on the month bucket; settlement as one unit of work writing one settlement holon; unit and replica-set tests (run by our-world-holons-native.yml).
+
+Open: database time (the code takes a TimeProvider; holons expose no server clock, so this needs Core support), in-memory authorize/start/settle, fence read and recall, shutdown settle, DNA switch in every DNA copy, reconciler reading settlements, size and command measurements, version-record check (needs #727), Opus review.

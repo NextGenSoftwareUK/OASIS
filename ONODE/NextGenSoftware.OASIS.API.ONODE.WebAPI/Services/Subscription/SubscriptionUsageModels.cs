@@ -146,6 +146,35 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         /// <summary>Day counters of this month by yyyy-MM-dd; null in a logical day view. Only days with activity are present.</summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public SortedDictionary<string, SubscriptionUsageDay> Days { get; set; }
+        /// <summary>Requests out on billing block leases, one entry per node; null when none are out.</summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public SortedDictionary<string, UsageBlockLease> Leases { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public long LeaseSequence { get; set; }
+    }
+
+    /// <summary>One node's lease on a month bucket.</summary>
+    public sealed class UsageBlockLease
+    {
+        public long Sequence { get; set; }
+        public int Size { get; set; }
+        /// <summary>The UTC day the block was leased on (yyyy-MM-dd); it is settled into that day.</summary>
+        public string Day { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+    }
+
+    public sealed record BlockLeaseOperation(string OperationId, DateTime AtUtc, string Endpoint, string ConsumingService, string Outcome);
+
+    /// <summary>The operations of one settled block. Written once.</summary>
+    public sealed class UsageBlockSettlement
+    {
+        public string Id { get; set; }
+        public string UserId { get; set; }
+        public string Period { get; set; }
+        public string NodeId { get; set; }
+        public long Sequence { get; set; }
+        public DateTime SettledAtUtc { get; set; }
+        public List<BlockLeaseOperation> Operations { get; set; }
     }
 
     /// <summary>The logical buckets of a stored month bucket: the month itself, then one day bucket per entry of

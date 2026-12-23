@@ -1,0 +1,68 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using FluentAssertions;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
+using Xunit;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
+
+public sealed class BlockLeaseLedgerNativeTests
+{
+    private const string User = "22222222-2222-2222-2222-222222222222";
+
+    private static BlockLeaseOperation[] Operations(params string[] ids)
+        => ids.Select(id => new BlockLeaseOperation(id, DateTime.UtcNow, "/api/holons", "web4", "succeeded")).ToArray();
+
+    private static Task<SubscriptionUsageBucket> Bucket(TestLedger ledger)
+        => ledger.Get(LedgerKinds.UsageBuckets, BlockLeaseLedger.BucketId(User, DateTime.UtcNow));
+
+    [OurWorldNativeFact]
+    public async Task ASettledBlockCountsOnceAndARetryChangesNothing()
+    {
+        await using var ledger = await TestLedger.Create("lease_settle");
+        var leases = new BlockLeaseLedger(ledger.Store, TimeProvider.System);
+        var at = DateTime.UtcNow;
+        var lease = await leases.AcquireAsync(User, "a", 10_000, 10_000, default);
+        lease.Size.Should().Be(100);
+
+        (await leases.SettleAsync(User, "a", lease.Sequence, at, Operations("1", "2", "2"), default)).Should().Be(2);
+        (await leases.SettleAsync(User, "a", lease.Sequence, at, Operations("1", "2"), default)).Should().Be(2);
+
+        var bucket = await Bucket(ledger);
+        bucket.Requests.Should().Be(2);
+        bucket.Leases.Should().BeNull();
+        (await ledger.Count(LedgerKinds.UsageBlockSettlements)).Should().Be(1);
+    }
+
+    [OurWorldNativeFact]
+    public async Task TheSameOperationOnTwoNodesCountsOnce()
+    {
+        await using var ledger = await TestLedger.Create("lease_twice");
+        var leases = new BlockLeaseLedger(ledger.Store, TimeProvider.System);
+        var at = DateTime.UtcNow;
+        var first = await leases.AcquireAsync(User, "a", 10_000, 10_000, default);
+        var second = await leases.AcquireAsync(User, "b", 10_000, 10_000, default);
+
+        var counted = await Task.WhenAll(
+            leases.SettleAsync(User, "a", first.Sequence, at, Operations("shared", "a1"), default),
+            leases.SettleAsync(User, "b", second.Sequence, at, Operations("shared", "b1"), default));
+
+        counted.Sum().Should().Be(3);
+        (await Bucket(ledger)).Requests.Should().Be(3);
+    }
+
+    [OurWorldNativeFact]
+    public async Task NodesRacingForTheLastAllowanceCannotTakeMoreThanIsLeft()
+    {
+        await using var ledger = await TestLedger.Create("lease_race");
+        var leases = new BlockLeaseLedger(ledger.Store, TimeProvider.System);
+
+        var granted = await Task.WhenAll(Enumerable.Range(0, 6).Select(node => leases.AcquireAsync(User, "n" + node, 2, 2, default)));
+
+        granted.Sum(x => x.Size).Should().Be(2);
+        granted.Where(x => x.Size == 0).Should().OnlyContain(x => x.Decision == BlockLeaseDecision.Recall);
+    }
+}

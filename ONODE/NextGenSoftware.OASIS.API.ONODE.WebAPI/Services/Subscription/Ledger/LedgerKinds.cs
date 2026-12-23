@@ -25,6 +25,11 @@ public static partial class LedgerKinds
         x => x.Id,
         (f, x) => f.Text("UserId", x.UserId).Text("PeriodType", x.PeriodType).Text("Period", x.Period));
 
+    /// <summary>A settled billing block. Key: Id = subject:period:node:sequence, so a retried settlement cannot count twice.</summary>
+    public static readonly LedgerKind<UsageBlockSettlement> UsageBlockSettlements = new("subscription_usage_block_settlements",
+        x => x.Id,
+        (f, x) => f.Text("UserId", x.UserId).Text("Period", x.Period).Time("SettledAtUtc", x.SettledAtUtc));
+
     /// <summary>Append-only audit entry. Key: Id.</summary>
     public static readonly LedgerKind<SubscriptionUsageAuditEntry> UsageAudit = new("subscription_usage_audit",
         x => x.Id,
@@ -60,7 +65,7 @@ public static partial class LedgerKinds
     /// collections; the external-receipt and reconciliation kinds are declared by name here so the gate covers them).</summary>
     public static readonly ILedgerKind[] ProtectedFromEmptyInitialization =
     {
-        UsageEvents, UsageBuckets, UsageAudit, UsageReceipts, Subscriptions, Orders, BillingAudit,
+        UsageEvents, UsageBuckets, UsageAudit, UsageReceipts, UsageBlockSettlements, Subscriptions, Orders, BillingAudit,
         new LedgerKindName("subscription_usage_external_receipts"), new LedgerKindName("subscription_usage_reconciliation")
     };
 }
