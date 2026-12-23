@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 32/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 33/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -34,3 +34,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OW-4 partly (portals, vitals HUD, tracker suppression) on Our-World#23; QuestHUDOverlay, SharedSeeds and UnifiedGeoDisplaySystem searches remain, so it is not counted as fixed.
 - PORTAL-8: OPORTAL-JS unused files removed, push runs Chromium only (draft PR to dev).
 - STARNET-4: STARNET#2 (tests and tsc pass locally). SAND-1: OASIS#752 runs the 19 engine tests in CI (115 cases pass); page-script tests and .vercelignore in Web4Site remain.
+- SAND-5: Web4Site#3 (not run in a browser). SAND-3 and SAND-4 wait: the Web6Site clone has uncommitted edits to that page.
