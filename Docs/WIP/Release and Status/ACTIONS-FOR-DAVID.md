@@ -3241,10 +3241,10 @@ Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): b
 
 ## WALLET-CHECKS-2026-12-23 - Review the wallet change at sign-up, and add one setting (Deep audit (Claude, Opus 5.6))
 
-Status: waiting on David, 23 December 2026. Local branch `fix/wallet-checks` (parent, Core, WEB6, STAR ODK, the web4-api SDK and the two docs sites), not pushed. It merges after PR 713. Background is in the private audit report.
+Status: waiting on David, 23 December 2026. Branch `fix/wallet-checks`, pushed on 23 December for backup and CI (parent, Core, WEB6). STAR ODK, the web4-api SDK and the two docs sites are still local. It merges after PR 713. Background is in the private audit report.
 
 1. **Review the sign-up change before any merge.** Sign-up will keep a new wallet only when its private key has been read back from storage. Otherwise sign-up still succeeds without that wallet, and the response says which chains were left out. On a server whose stores are not given private keys, new avatars start with no wallets and link their own.
-2. **Say yes to pushing the branches and opening the pull requests**, once PR 713 is merged. (The Holochain hotfix that was listed here is live on production WEB4 since 23 December.)
+2. **Say yes to a draft pull request from `fix/wallet-checks` to `Development`.** It stays a draft until PR 713 is merged and `Development` is merged into it. The Tech Lead asked for it on 23 December; it waits because pull requests for these branches need David's own yes. (The Holochain hotfix that was listed here is live on production WEB4 since 23 December.)
 3. ~~Check `OASIS.HyperDriveMode` on production.~~ Answered on 23 December: V2 on WEB4 dev, staging and production, so new wallet keys are stored there.
 4. ~~Decide whether to run the read-only count of wallets without a stored key.~~ Decided on 23 December: not needed now, because nobody is using OASIS yet. The script stays in `Scripts/Security/count_wallets_without_keys.py` and has not been run.
 5. **When the branch deploys, add `OASIS.Security.WalletLinkOrigins`** to the WEB4 `OASIS_DNA_JSON`: the sites that may ask a user to prove a wallet by signing. The default is used when it is missing: `["https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one", "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"]`. On dev, use the dev site addresses.
