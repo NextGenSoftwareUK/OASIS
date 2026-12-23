@@ -259,3 +259,9 @@ Result: storage within budget. Latency OVER budget (added p95 about 4.8x the old
 Design approved with changes by the Tech Lead: BILLING_BLOCK_LEASE_DESIGN.md. Built so far, not wired into any request: sizing, recall, clock-margin and count-once rules; lease entries on the month bucket; settlement as one unit of work writing one settlement holon; unit and replica-set tests (run by our-world-holons-native.yml).
 
 Open: database time (the code takes a TimeProvider; holons expose no server clock, so this needs Core support), in-memory authorize/start/settle, fence read and recall, shutdown settle, DNA switch in every DNA copy, reconciler reading settlements, size and command measurements, version-record check (needs #727), Opus review.
+
+## 2026-12-23: block leases, second build (Claude, branch claude/billing-block-leases)
+
+- Done, not yet compiled or run (CI only): database time (new Core capability `IStorageServerClockProvider`, Core branch `feat/storage-server-clock` 1d4d512; Mongo implementation); in-memory counting with fence check, recall, idle sweep and settle on shutdown; DNA switch `OASIS.BillingBlockLeases.Enabled` (off) in 25 DNA copies including the STAR ODK templates (branch `feat/billing-block-leases-dna`); reconciler counts block settlements; benchmark has leased busy, quiet and mixed runs and gates on the leased targets (the per-operation figures are still reported).
+- Railway: nothing to change while the switch is off (absent means off). To turn on later, set `OASIS.BillingBlockLeases.Enabled` to `true` in `OASIS_DNA_JSON`.
+- Open: CI results; the version-record check (needs #727); receipt-expiry figures (expiry is not switched on, pending review); Opus review before merge; merge the Core and STAR ODK branches with the PR.

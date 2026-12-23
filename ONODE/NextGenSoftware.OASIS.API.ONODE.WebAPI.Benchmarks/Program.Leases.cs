@@ -8,6 +8,8 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases;
 using New = NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NewReconciliation = NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.SubscriptionReconciliation;
 
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks;
+
 /// <summary>The billed request with block leases on, measured per traffic shape on its own fresh database.</summary>
 public static partial class Program
 {
