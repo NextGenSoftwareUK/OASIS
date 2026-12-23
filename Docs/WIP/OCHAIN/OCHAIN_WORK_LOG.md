@@ -18,7 +18,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 
 ## Open items
 
-- Nothing has been compiled or run yet.
+- Only the harness, Core and five providers have been compiled. No test has run yet.
 - The two screens wait for a deployed OCHAIN API: signed-in Playwright runs, Firefox and WebKit, and the review gallery. The WEB4 sandbox has no Playwright spec for its tab yet, because that setup is on `work/sandy-sandbox-visual-gates`.
 - No save timings yet. The harness prints them in CI.
 - Overlap with open pull requests, one or a few lines each: `MongoDBOASIS.Activation.cs` (PRs 727 and 730), `HolonRepository.Part2.cs`, `HolonRepository.Import.cs` and `MongoNativeRecordWriter.cs` (PR 727).
@@ -39,3 +39,4 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - **23 December 2026.** Wrote the two "Verify a Holon" screens: a tab in the WEB4 sandbox ([draft PR](https://github.com/NextGenSoftwareUK/Web4Site/pull/2)) and an OPORTAL popup ([draft PR](https://github.com/NextGenSoftwareUK/OPORTAL-JS/pull/14)). Both use the same file to put a result into words. With a stubbed answer, both were checked in Chromium at desktop, tablet and phone sizes: no axe violations, no layout faults in OPORTAL and no sideways scrolling in the sandbox. Tests: 7 of 7 for the shared file, and 3 of 3 for the OPORTAL case that needs no sign-in. They stay unmerged until the API is deployed.
 - **23 December 2026.** Found by reading: a holon with versions from before OCHAIN was on came back as `Verified`, although those versions cannot be checked. It is now `Partial`, as the API docs say, and the unit test that expected `Verified` is corrected. Not compiled yet.
 - **23 December 2026.** Read the save path, provider edits, API controller and anchor service by hand and found no new faults. Added an integration test that two replicas still hold the same stamp after a soft delete. The conditional delete path is checked by reading only: the primary stamps it once and the stored record is copied. Still waiting for a local build slot and for CI runners, so nothing is compiled yet.
+- **23 December 2026.** First compile: the harness, Core and the MongoDB, SQLite, Solana, Ethereum and Web3Core providers build with 0 errors on David's PC. The unit tests and the harness run are queued.
