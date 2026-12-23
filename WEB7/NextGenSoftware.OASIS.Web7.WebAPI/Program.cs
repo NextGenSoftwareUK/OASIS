@@ -166,9 +166,9 @@ app.Use(async (context, next) =>
 });
 
 app.UseRouting();
-app.UseMiddleware<NextGenSoftware.OASIS.Web7.WebAPI.Middleware.JwtMiddleware>();
+app.UseMiddleware<NextGenSoftware.OASIS.WebHost.JwtMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.Web7.WebAPI.Middleware.ApiKeyMiddleware>();
+app.UseMiddleware<NextGenSoftware.OASIS.WebHost.ApiKeyMiddleware>();
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();

@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 
-namespace NextGenSoftware.OASIS.Web8.WebAPI.Middleware
+namespace NextGenSoftware.OASIS.WebHost
 {
     public class ApiKeyMiddleware
     {
