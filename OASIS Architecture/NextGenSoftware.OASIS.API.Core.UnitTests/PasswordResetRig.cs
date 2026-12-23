@@ -169,7 +169,21 @@ internal sealed class PasswordResetRig
         provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar avatar) => rig.Save(avatar));
         provider.Setup(p => p.SaveAvatarDetail(It.IsAny<IAvatarDetail>())).Returns((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
         provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>())).ReturnsAsync((IAvatarDetail d) => new OASISResult<IAvatarDetail>(d) { IsSaved = true });
+        provider.Setup(p => p.DeleteAvatar(It.IsAny<Guid>(), It.IsAny<bool>())).Returns((Guid id, bool _) => rig.MarkDeleted(a => a.Id == id));
+        provider.Setup(p => p.DeleteAvatarAsync(It.IsAny<Guid>(), It.IsAny<bool>())).ReturnsAsync((Guid id, bool _) => rig.MarkDeleted(a => a.Id == id));
+        provider.Setup(p => p.DeleteAvatarByUsername(It.IsAny<string>(), It.IsAny<bool>())).Returns((string name, bool _) => rig.MarkDeleted(a => a.Username == name));
+        provider.Setup(p => p.DeleteAvatarByUsernameAsync(It.IsAny<string>(), It.IsAny<bool>())).ReturnsAsync((string name, bool _) => rig.MarkDeleted(a => a.Username == name));
         return provider.Object;
+    }
+
+    private OASISResult<bool> MarkDeleted(Func<IAvatar, bool> predicate)
+    {
+        lock (_store)
+        {
+            var matches = _store.Values.Where(predicate).ToList();
+            matches.ForEach(a => a.DeletedDate = DateTime.UtcNow);
+            return new OASISResult<bool>(matches.Count > 0) { IsSaved = matches.Count > 0 };
+        }
     }
 
     /// <summary>A copy of the stored avatar.</summary>

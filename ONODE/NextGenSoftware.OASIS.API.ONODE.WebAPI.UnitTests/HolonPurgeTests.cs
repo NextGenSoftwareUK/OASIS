@@ -210,6 +210,17 @@ public class HolonPurgeTests
     }
 
     [Fact]
+    public async Task ARecordKeptByOasisCannotBePurgedByItsCreator()
+    {
+        var r = new Rig();
+        var gift = r.Add(versions: 2, deleted: false);
+        gift.MetaData = new Dictionary<string, object> { ["oasisEntityType"] = "gift" };
+        var result = await r.Purge(gift.Id, live: true);
+        Assert.Equal(HolonPurgeStatus.Forbidden, result.Status);
+        Assert.Equal(0, r.Backend.PurgeCalls);
+    }
+
+    [Fact]
     public async Task ALiveHolonIsRefusedUnlessAllowLiveIsPassed()
     {
         var r = new Rig();
