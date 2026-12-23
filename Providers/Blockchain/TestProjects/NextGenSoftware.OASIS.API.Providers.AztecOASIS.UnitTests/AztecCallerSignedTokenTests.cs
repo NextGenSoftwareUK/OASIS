@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.UnitTests
     public class AztecCallerSignedTokenTests
     {
         [TestMethod]
-        public async Task BurnLockAndUnlockAreRefusedWithoutReachingTheService()
+        public async Task TokenOperationsAreRefusedWithoutReachingTheService()
         {
             var provider = AztecOASISTestFactory.Create();
 
@@ -17,7 +17,10 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.UnitTests
             var locked = await provider.LockTokenAsync(new LockWeb3TokenRequest { TokenAddress = "token" });
             var unlocked = await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest { TokenAddress = "token" });
 
-            foreach (var result in new[] { burnt, locked, unlocked })
+            var minted = await provider.MintTokenAsync(null!);
+            var sent = await provider.SendTokenAsync(null!);
+
+            foreach (var result in new[] { burnt, locked, unlocked, minted, sent })
             {
                 Assert.IsTrue(result.IsError);
                 StringAssert.Contains(result.Message, "not supported");
