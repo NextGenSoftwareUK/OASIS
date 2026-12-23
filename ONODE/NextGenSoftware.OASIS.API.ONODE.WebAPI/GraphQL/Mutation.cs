@@ -629,9 +629,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return new SeedsManager(result.Result, avatarId);
         }
 
-        public async Task<SeedTransaction?> SaveSeedTransaction(Guid avatarId, string avatarUsername, int amount, string memo)
+        public async Task<SeedTransaction?> SaveSeedTransaction(Guid avatarId, string avatarUsername, int amount, string memo, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext)
         {
-            var manager = CreateSeedsManager(avatarId);
+            var manager = CreateSeedsManager(Helpers.AuthenticatedRequestAvatar.RequireId(httpContext.HttpContext));
             var result = await manager.SaveSeedTransactionAsync(avatarId, avatarUsername, amount, memo);
             return result.IsError ? null : result.Result;
         }

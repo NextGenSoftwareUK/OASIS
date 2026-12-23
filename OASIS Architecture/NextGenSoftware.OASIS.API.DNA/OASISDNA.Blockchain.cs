@@ -407,10 +407,25 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool AutoRegisterOnBootstrap { get; set; } = true;
 
         /// <summary>
-        /// Shared secret required in the X-ONET-API-Key header for POST /onet/nodes/register.
-        /// If empty, the check is skipped (open registration). Set a strong random value in production.
+        /// Shared secret a caller sends in the X-ONET-API-Key header of POST /onet/nodes/register to register a node
+        /// key and a NodeAddress this server will connect to. Empty means no caller can present a key; then only a
+        /// Wizard, or a node whose address host is one of BootstrapServers, may register an address. Set a strong
+        /// random value on bootstrap servers.
         /// </summary>
         public string ONETApiKey { get; set; } = "";
+
+        /// <summary>
+        /// Lets any caller register a node public key (without a NodeAddress) through POST /onet/nodes/register, so
+        /// community nodes can authenticate their signed peer-exchange requests. Off by default: registration then
+        /// needs ONETApiKey or a Wizard. Registering a NodeAddress always needs ONETApiKey, a Wizard or a bootstrap host.
+        /// </summary>
+        public bool AllowOpenNodeRegistration { get; set; } = false;
+
+        /// <summary>
+        /// Sent as X-ONET-API-Key when this node registers with each of BootstrapServers (their ONETApiKey). Only with a
+        /// key does this node send its AdvertisedAddress; without one it registers its public key only.
+        /// </summary>
+        public string BootstrapApiKey { get; set; } = "";
 
         /// <summary>
         /// Starts the authenticated ONET application channel and hosts HyperDrive synchronization on this

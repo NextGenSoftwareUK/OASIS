@@ -3167,3 +3167,27 @@ What I need from you (agents never read production logs):
 5. Also new: every host now refuses to start when no DNA is loaded or when `TrustedProxyNetworks` is written as `null` (use `[]` to trust no proxy, or remove the key to use the defaults).
 
 Also new in the same branch (no action needed unless you want a different value): `OASIS.Web6.Web6BaseUrl` (where WEB4's CQL ask route sends drafts; default the live WEB6 URL, the dev DNA uses the dev URL) and `OASIS.Competition.MaxScoreGainPerDay` (default 500). Exact Railway values are in the [work log](../Pipeline/PIPELINE_AND_REALTIME_FIXES_WORKLOG.md).
+
+## ONET-NODE-REGISTRATION-2026-12-21 - ONET node registration settings in the live DNA (B25b fix builder (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on local branch `fix/onode-core-managers` (not pushed or merged yet). Do this when that branch is deployed.
+
+`POST /api/v1/onet/nodes/register` no longer accepts anonymous registrations by default. A caller now needs the server's `X-ONET-API-Key` or a Wizard sign-in; an anonymous key-only registration (no node address) works only when `OASIS.ONET.AllowOpenNodeRegistration` is `true`. Community nodes register with the bootstrap server this way when they start, so the bootstrap server must allow it or they stop registering.
+
+On the WEB4 service in Railway, edit `OASIS_DNA_JSON`, dev first and then production:
+
+1. `OASIS.ONET.AllowOpenNodeRegistration`: set to `true` on the bootstrap server (the WEB4 service that community nodes list in `BootstrapServers`, today `https://api.web4.oasisomniverse.one`) so community nodes keep registering their keys as they do now. Leave it `false` (the default) everywhere else.
+2. `OASIS.ONET.ONETApiKey`: if it is empty on the bootstrap server, set a long random value (for example 32 random bytes as hex). Nodes that also register their address need it.
+3. `OASIS.ONET.BootstrapApiKey`: on a node you run that should register its address with the bootstrap server, set this to the bootstrap server's `ONETApiKey`. Leave it empty on the bootstrap server itself.
+
+Never send the key values to an agent or put them in chat or files. Without step 1, community nodes get 401 from the bootstrap server; nothing else breaks.
+
+## MISSION-COMPLETION-RULE-2026-12-21 - Can a mission with no quests be completed? (B25b fix builder (Claude))
+
+Status: DECIDED 22 December 2026 (recorded decision, section 3 of the audit report): a mission with no linked quests cannot be completed, because there is nothing to complete and completing it would award score for nothing. No action needed from David unless he wants a different rule. Nothing is blocked; the code is on local branch `fix/onode-core-managers` (not pushed or merged yet).
+
+`MissionManager.CompleteMissionAsync` (STAR `POST /api/missions/{id}/complete` and the MCP tool `web5_mission_complete`) now decides completion from what is stored: every quest linked to the mission (by `ParentMissionId`, created by the mission's owner) must be complete, and a mission with no linked quests cannot be completed. Before, any caller could mark any mission complete and put itself on the leaderboard.
+
+The current rule is: no linked quests means the mission cannot be completed. If missions without quests should still be completable (for example a "visit this place" mission), say which check should count as done instead, and the rule will be added. Otherwise no action is needed.
+
+Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): because only a mission's author can complete it, a mission leaderboard can list at most its author, so multiplayer missions cannot work until quest progress is recorded per player by the server. Quest completion itself is still the caller's word. This is a design decision (record per-player quest progress on the server), not a quick fix; say if you want it scheduled.

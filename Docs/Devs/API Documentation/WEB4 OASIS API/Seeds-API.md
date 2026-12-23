@@ -34,6 +34,9 @@ OASISResult<SeedTransaction> SaveSeedTransaction(...)
 OASISResult<IEnumerable<SeedTransaction>> LoadSeedTransactionsForAvatar(...)
 ```
 
+**Who may read.** A `SeedsManager` returns an avatar's transactions only to that avatar, or to a Wizard (by its stored
+role); any other request is refused with error code `OWNERSHIP_FORBIDDEN`. Only a Wizard can record a transaction.
+
 ### Record a SEEDS transaction for an avatar
 
 ```http

@@ -474,6 +474,11 @@ ONET is the OASIS peer-to-peer network that allows ONODE instances to discover a
 | `TcpPort` | `38470` | ✅ | Port for direct node-to-node TCP connections. Must be open in firewall/Railway. |
 | `EnableMDNS` | `true` | ✅ | Local network discovery via mDNS (useful on LAN, no effect in Railway/cloud). |
 | `AutoRegisterOnBootstrap` | `true` | ✅ | Automatically announces this node to bootstrap servers on startup. |
+| `AdvertisedAddress` | `""` | ✅ | Externally reachable `host:port` of this node's ONET TCP listener. Sent to bootstrap servers only together with `BootstrapApiKey`. |
+| `ONETApiKey` | `""` | 🔒 | Secret a caller sends as `X-ONET-API-Key` on `POST /api/v1/onet/nodes/register`. With it a caller may register a node key and a `NodeAddress` (which this server connects to and enrols as a peer). Empty means no caller can present a key. Set a strong random value on bootstrap servers. Never returned by `GET /api/v1/onet/config`. |
+| `AllowOpenNodeRegistration` | `false` | 🔒 | When `true`, any caller may register a node public key without a `NodeAddress`, so community nodes can sign their peer-exchange requests. When `false`, registration needs `ONETApiKey` or a Wizard. A `NodeAddress` always needs `ONETApiKey` or a Wizard; it must be a public host, it is resolved once and the resolved address is used, the node must answer there with the key matching its id (otherwise nothing is registered), and the reply never says why a connection failed. Each caller address may register at most 8 nodes and the route accepts 4096 in total per process. |
+| `BootstrapApiKey` | `""` | 🔒 | Sent as `X-ONET-API-Key` when this node registers with each of `BootstrapServers` (their `ONETApiKey`). Only with it does this node send `AdvertisedAddress`; without it the node registers its key only and shares its address through signed ONET peer exchange. Never returned by `GET /api/v1/onet/config`. |
+| `InstanceId` | `""` | ✅ | Stable id of this deployment, used to persist the ONET identity and peers through the storage provider. Falls back to `RAILWAY_SERVICE_ID`. |
 | `EnableHyperDriveSyncHost` | `false` | 🔧 | Hosts authenticated HyperDrive v3 synchronization over ONET. Enable only when the default provider implements the hosted sync and durable peer-binding contracts. |
 | `RemotelyAdvertisedProviderTypes` | `[]` | 🔒 | Explicit allow-list of `ProviderType` names eligible for signed ONET capability advertisements. A listed provider is emitted only while registered and activated, and is suppressed when HyperDrive measurements exceed the health error-rate policy; empty advertises no provider routing capability. |
 | `CapabilityRegistryNodeIds` | `[]` | 🔒 | Authenticated peer ONET node IDs from which a Full ONODE pulls independently signed capability leases. This node's own `NodeId` is invalid because the quorum counts peer responses only. Empty disables server-to-server registry reconciliation. |
@@ -1488,6 +1493,8 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.ONET.AdvertisedAddress` | string | `""` |
 | `OASIS.ONET.InstanceId` | string | `""` |
 | `OASIS.ONET.ONETApiKey` | string | `""` |
+| `OASIS.ONET.AllowOpenNodeRegistration` | bool | `false` |
+| `OASIS.ONET.BootstrapApiKey` | string | `""` |
 | `OASIS.ONET.EnableHyperDriveSyncHost` | bool | `false` |
 | `OASIS.ONET.RemotelyAdvertisedProviderTypes` | list | `[]` |
 | `OASIS.ONET.CapabilityRegistryNodeIds` | list | `[]` |

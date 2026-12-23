@@ -83,6 +83,33 @@ public sealed class StarnetPackageInstallTests : IDisposable
         Assert.True(File.Exists(Path.Combine(folder, "app.txt")), "the package was not installed in its own folder");
     }
 
+    // A normal avatar installing an item somebody else published: the install counter is raised on the author's record,
+    // and nothing else on that record changes.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnotherAvatarInstallingAPublishedItemRaisesOnlyItsInstallCounter(bool sync)
+    {
+        var (id, package) = await PublishAsync("shared-item");
+        var stranger = Guid.NewGuid();
+        var strangerManager = StarnetTestManagers.OAPPManager(stranger, _holons, out _, out _);
+        var before = Newtonsoft.Json.Linq.JObject.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(_holons[id].MetaData));
+        string installRoot = At("i", "stranger");
+
+        var installed = sync
+            ? strangerManager.Install(stranger, package, installRoot, true, null, false, ProviderType.Default)
+            : await strangerManager.InstallAsync(stranger, package, installRoot, true, null, false, ProviderType.Default);
+
+        AssertInstalledInside(installed, installRoot);
+        var stored = _holons[id];
+        Assert.Equal(_avatar, stored.CreatedByAvatarId);
+        var dnaBefore = JObject.Parse((string)before[strangerManager.STARNETDNAJSONName]!);
+        var dnaAfter = JObject.Parse((string)stored.MetaData[strangerManager.STARNETDNAJSONName]);
+        Assert.Equal((int?)dnaBefore["Installs"] + 1, (int?)dnaAfter["Installs"]);
+        dnaBefore.Remove("Installs"); dnaAfter.Remove("Installs");
+        Assert.True(JToken.DeepEquals(dnaBefore, dnaAfter), "the install changed more than its counter");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
