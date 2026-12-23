@@ -45,8 +45,10 @@ public partial class MongoDBOASIS
                 var observations=documents.Select(document=>(Document:document,Native:BsonSerializer.Deserialize<NativeHolon>(document))).ToList();
                 if(observations.GroupBy(row=>row.Native.HolonId).Any(group=>group.Count()>1))throw new StorageIdentityAmbiguousException();
                 var selected=observations.SingleOrDefault(row=>id.HasValue?row.Native.HolonId==id.Value:row.Native.Id==key);
+                var historyVersions=selected.Document!=null && version>0
+                    ?await MongoHolonVersionStore.LoadOneAsync(Database.MongoDB.GetCollection<BsonDocument>(Database.Holon.CollectionNamespace.CollectionName),selected.Document["_id"]).ConfigureAwait(false):null;
                 root=selected.Document==null?null:version>0
-                    ?MongoNativeHolonHistory.Read(selected.Document,selectedVersion:version).SingleOrDefault()
+                    ?MongoNativeHolonHistory.Read(selected.Document,selectedVersion:version,versions:historyVersions).SingleOrDefault()
                     :DataHelper.ConvertMongoEntityToOASISHolon(selected.Native,false);
                 records=children&&fromProvider?observations.Select(row=>DataHelper.ConvertMongoEntityToOASISHolon(row.Native,false)).ToList():new List<IHolon>();
                 if(root!=null){records.RemoveAll(row=>row.Id==root.Id);records.Add(root);}

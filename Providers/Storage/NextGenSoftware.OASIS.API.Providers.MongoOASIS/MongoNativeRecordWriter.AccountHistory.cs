@@ -14,12 +14,12 @@ internal static partial class MongoNativeRecordWriter
     internal static void PrepareAccountHistory<T>(BsonDocument replacement,BsonDocument observed,bool retain) where T:HolonBase
     {
         if(typeof(T)==typeof(Avatar))
-            PrepareProjectedAccountHistory(replacement,observed,retain,MongoNativeAccountHistory.ReadAvatar,MongoNativeAccountHistory.StageAvatar);
+            PrepareProjectedAccountHistory(replacement,observed,retain,document=>MongoNativeAccountHistory.ReadAvatar(document,null,MongoHolonVersionStore.PeekPending(document)),MongoNativeAccountHistory.StageAvatar);
         else if(typeof(T)==typeof(AvatarDetail))
-            PrepareProjectedAccountHistory(replacement,observed,retain,MongoNativeAccountHistory.ReadDetail,MongoNativeAccountHistory.StageDetail);
+            PrepareProjectedAccountHistory(replacement,observed,retain,document=>MongoNativeAccountHistory.ReadDetail(document,MongoHolonVersionStore.PeekPending(document)),MongoNativeAccountHistory.StageDetail);
     }
     private static void PrepareProjectedAccountHistory<T>(BsonDocument replacement,BsonDocument observed,bool retain,
-        Func<BsonDocument,IReadOnlyList<T>> read,Action<BsonDocument,BsonDocument> stage) where T:IHolonBase
+        Func<BsonDocument,IReadOnlyList<T>> read,Func<BsonDocument,BsonDocument,bool> stage) where T:IHolonBase
     {
         if(!retain && !replacement.Contains(MongoNativeHolonHistory.Field))return;
         var before=read(observed);var after=read(replacement);

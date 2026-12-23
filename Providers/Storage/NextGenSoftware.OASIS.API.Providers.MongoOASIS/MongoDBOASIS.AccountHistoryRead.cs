@@ -29,7 +29,7 @@ public partial class MongoDBOASIS
 
     private async Task<OASISResult<IEnumerable<T>>> ReadAccountHistoryRowsAsync<TNative,T>(int version,
         AccountHistorySelector selector,Guid id,string value,FilterDefinition<TNative> identity,
-        Func<BsonDocument,IReadOnlyList<T>> decode,Func<T,bool> matches,bool synchronous)
+        Func<BsonDocument,IEnumerable<BsonDocument>,IReadOnlyList<T>> decode,Func<T,bool> matches,bool synchronous)
         where T:IHolonBase
     {
         try
@@ -49,8 +49,15 @@ public partial class MongoDBOASIS
                 if(filter.ElementCount!=1 || filter.GetElement(0).Name.StartsWith("$",StringComparison.Ordinal))
                     throw new InvalidDataException("The native account alias filter is inconsistent.");
                 var field=filter.GetElement(0);
+                var renamed=Database.MongoDB.GetCollection<BsonDocument>(typed.CollectionNamespace.CollectionName,typed.Settings);
+                // Version records of earlier revisions that carried the alias: their owners match too.
+                var aliasKeys=new BsonArray();
+                var aliasQuery=new BsonDocument("bson."+field.Name,field.Value);
+                var versionRows=MongoHolonVersionStore.For(renamed).Find(aliasQuery).Project(new BsonDocument{{"Key",1}});
+                foreach(var row in synchronous?versionRows.ToList():await versionRows.ToListAsync().ConfigureAwait(false))aliasKeys.Add(row["Key"]);
                 filter=new BsonDocument("$or",new BsonArray {filter,
-                    new BsonDocument(MongoNativeHolonHistory.Field+".records.bson."+field.Name,field.Value)});
+                    new BsonDocument(MongoNativeHolonHistory.Field+".records.bson."+field.Name,field.Value),
+                    new BsonDocument("_id",new BsonDocument("$in",aliasKeys))});
             }
             var raw=Database.MongoDB.GetCollection<BsonDocument>(typed.CollectionNamespace.CollectionName,typed.Settings);
             using var cursor=synchronous?raw.FindSync(filter):await raw.FindAsync(filter).ConfigureAwait(false);
@@ -58,7 +65,9 @@ public partial class MongoDBOASIS
             while(synchronous?cursor.MoveNext():await cursor.MoveNextAsync().ConfigureAwait(false))
                 foreach(var document in cursor.Current)
                 {
-                    var history=decode(document);
+                    var rows=synchronous?MongoHolonVersionStore.Load(raw,new[]{document["_id"]})[document["_id"]]
+                        :(await MongoHolonVersionStore.LoadAsync(raw,new[]{document["_id"]}).ConfigureAwait(false))[document["_id"]];
+                    var history=decode(document,rows);
                     if(history.Count==0)throw new InvalidDataException("Mongo account history is empty.");
                     if(!identities.Add(history[0].Id))throw new StorageIdentityAmbiguousException();
                     var record=history.SingleOrDefault(row=>row.Version==version);
@@ -77,7 +86,7 @@ public partial class MongoDBOASIS
             AccountHistorySelector.Username=>filters.Eq(row=>row.Username,value),
             AccountHistorySelector.Email=>filters.Eq(row=>row.Email,value),
             AccountHistorySelector.ProviderKey=>filters.Eq(row=>row.Id,value),_=>filters.Empty};
-        return ReadAccountHistoryRowsAsync(version,selector,id,value,identity,MongoNativeAccountHistory.ReadAvatar,
+        return ReadAccountHistoryRowsAsync(version,selector,id,value,identity,(document,versions)=>MongoNativeAccountHistory.ReadAvatar(document,null,versions),
             row=>selector==AccountHistorySelector.Username?row.Username==value:selector!=AccountHistorySelector.Email || row.Email==value,synchronous);
     }
 
@@ -88,7 +97,7 @@ public partial class MongoDBOASIS
         var identity=selector switch {AccountHistorySelector.Id=>filters.Eq(row=>row.HolonId,id),
             AccountHistorySelector.Username=>filters.Eq(row=>row.Username,value),
             AccountHistorySelector.Email=>filters.Eq(row=>row.Email,value),_=>filters.Empty};
-        return ReadAccountHistoryRowsAsync(version,selector,id,value,identity,MongoNativeAccountHistory.ReadDetail,
+        return ReadAccountHistoryRowsAsync(version,selector,id,value,identity,(document,versions)=>MongoNativeAccountHistory.ReadDetail(document,versions),
             row=>selector==AccountHistorySelector.Username?row.Username==value:selector!=AccountHistorySelector.Email || row.Email==value,synchronous);
     }
 

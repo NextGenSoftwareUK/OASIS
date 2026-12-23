@@ -48,24 +48,24 @@ internal static class MongoNativeAccountHistory
     internal static IReadOnlyList<IAvatar> ReadAvatar(BsonDocument document)
         =>ReadAvatar(document,selectedVersion:null);
 
-    internal static IReadOnlyList<IAvatar> ReadAvatar(BsonDocument document,int? selectedVersion)
+    internal static IReadOnlyList<IAvatar> ReadAvatar(BsonDocument document,int? selectedVersion,IEnumerable<BsonDocument> versions=null)
     {
         ValidatePhysicalArchive(document);
-        return MongoNativeHolonHistory.Read(document,Avatar,UndefinedLegacy<IAvatar>,selectedVersion:selectedVersion);
+        return MongoNativeHolonHistory.Read(document,Avatar,UndefinedLegacy<IAvatar>,selectedVersion:selectedVersion,versions:versions);
     }
-    internal static IReadOnlyList<IAvatarDetail> ReadDetail(BsonDocument document)
+    internal static IReadOnlyList<IAvatarDetail> ReadDetail(BsonDocument document,IEnumerable<BsonDocument> versions=null)
     {
         ValidatePhysicalArchive(document);
-        return MongoNativeHolonHistory.Read(document,Detail,UndefinedLegacy<IAvatarDetail>);
+        return MongoNativeHolonHistory.Read(document,Detail,UndefinedLegacy<IAvatarDetail>,versions:versions);
     }
-    internal static void StageAvatar(BsonDocument replacement,BsonDocument observed)
+    internal static bool StageAvatar(BsonDocument replacement,BsonDocument observed)
     {
         ValidateReplacement(replacement,observed);
-        MongoNativeHolonHistory.Stage(replacement,observed,Avatar,UndefinedLegacy<IAvatar>);
+        return MongoNativeHolonHistory.Stage(replacement,observed,Avatar,UndefinedLegacy<IAvatar>);
     }
-    internal static void StageDetail(BsonDocument replacement,BsonDocument observed)
+    internal static bool StageDetail(BsonDocument replacement,BsonDocument observed)
     {
         ValidateReplacement(replacement,observed);
-        MongoNativeHolonHistory.Stage(replacement,observed,Detail,UndefinedLegacy<IAvatarDetail>);
+        return MongoNativeHolonHistory.Stage(replacement,observed,Detail,UndefinedLegacy<IAvatarDetail>);
     }
 }

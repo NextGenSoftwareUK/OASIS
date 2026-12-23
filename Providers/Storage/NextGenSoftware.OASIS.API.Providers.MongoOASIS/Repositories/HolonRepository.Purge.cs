@@ -20,7 +20,8 @@ public partial class HolonRepository
         return typed.Database.GetCollection<BsonDocument>(typed.CollectionNamespace.CollectionName, typed.Settings);
     }
 
-    // A holon is one document: the current version plus the embedded archive of every earlier version.
+    // A holon is its current document plus every earlier version: version records (sibling collection) and, for records
+    // written by earlier builds, the embedded archive.
     internal static int CountStoredVersions(BsonDocument document)
     {
         var count = 1;
@@ -43,7 +44,8 @@ public partial class HolonRepository
         {
             Id = holonId, Exists = true, Holon = holon, CreatedByAvatarId = holon.CreatedByAvatarId,
             IsDeleted = holon.DeletedDate != DateTime.MinValue, DeletedDate = holon.DeletedDate,
-            VersionCount = CountStoredVersions(rows[0])
+            VersionCount = CountStoredVersions(rows[0]) + (int)await MongoHolonVersionStore.For(RawHolons())
+                .CountDocumentsAsync(new BsonDocument("Key", rows[0]["_id"]), cancellationToken: cancellationToken).ConfigureAwait(false)
         };
     }
 
@@ -61,7 +63,11 @@ public partial class HolonRepository
         foreach (var id in ids)
         {
             var deleted = await raw.FindOneAndDeleteAsync(new BsonDocument("_id", id), cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (deleted != null) removed += CountStoredVersions(deleted);
+            if (deleted != null)
+            {
+                removed += CountStoredVersions(deleted);
+                removed += (int)await MongoHolonVersionStore.DeleteAsync(raw, id, null, cancellationToken).ConfigureAwait(false);
+            }
         }
         return new HolonPurgeStoreOutcome
         {

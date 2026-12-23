@@ -130,6 +130,7 @@ public partial class HolonRepository
                 // A baseline must establish absence before any other mutation won it.
                 await FenceReplicaInitializationAsync(session, entries.Select(row=>row.HolonId), replica?.IsInitialBaseline==true, cancellation).ConfigureAwait(false);
                 var staged=new List<(BsonDocument Body,bool New)>();
+                var pendingVersions=new List<BsonDocument>();
                 var bodies=new Dictionary<Guid,BsonDocument>();
                 var observations=new Dictionary<Guid,BsonDocument>();
                 var observedEntities=new Dictionary<Guid,Holon>();
@@ -255,8 +256,8 @@ public partial class HolonRepository
                     observations.TryGetValue(holon.HolonId, out var original);
                     if (replica == null && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
                         MongoHolonSeal.Apply(body, original, MongoHolonSeal.Owner(holon.CreatedByAvatarId));
-                    if (original != null)
-                        MongoNativeHolonHistory.Stage(body, original);
+                    if (original != null && MongoNativeHolonHistory.Stage(body, original))
+                        pendingVersions.Add(MongoHolonVersionStore.TakePending(body));
                 }
                 // Validate the actual BSON representation before any native mutation or receipt.
                 if(replica!=null)
@@ -277,6 +278,8 @@ public partial class HolonRepository
                         Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)));
                 }
                 cancellation.ThrowIfCancellationRequested();
+                // Version records first (idempotent by _id, same transaction as the replacements).
+                await MongoHolonVersionStore.FlushEntriesAsync(raw,pendingVersions,session,cancellation).ConfigureAwait(false);
                 foreach(var entry in staged)
                 {
                     mutationsStarted=true;
@@ -285,6 +288,7 @@ public partial class HolonRepository
                     {
                         var deleted=await raw.DeleteOneAsync(session,new BsonDocument("_id",entry.Body["_id"]),cancellationToken:cancellation).ConfigureAwait(false);
                         if(!deleted.IsAcknowledged || deleted.DeletedCount!=1) throw new InvalidOperationException("Conditional deletion was not acknowledged.");
+                        await MongoHolonVersionStore.DeleteAsync(raw,entry.Body["_id"],session,cancellation).ConfigureAwait(false);
                     }
                     else if(entry.New) await raw.InsertOneAsync(session,entry.Body,cancellationToken:cancellation).ConfigureAwait(false);
                     else

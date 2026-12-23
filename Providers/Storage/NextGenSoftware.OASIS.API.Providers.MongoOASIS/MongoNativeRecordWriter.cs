@@ -105,6 +105,13 @@ internal static partial class MongoNativeRecordWriter
             var writer=raw.WithWriteConcern(WriteConcern.WMajority.With(journal:true));
             if(updating && typeof(T)==typeof(Holon))MongoNativeHolonHistory.Stage(replacement,observed);
             else if(updating)PrepareAccountHistory<T>(replacement,observed,retainAccountHistory);
+            // The version record is written first (idempotent by _id); a lost compare-and-set below leaves at most a
+            // duplicate of a still-current revision, which readers tolerate. A failure here changes nothing.
+            if(updating)
+            {
+                if(synchronous)MongoHolonVersionStore.Flush(raw,replacement);
+                else await MongoHolonVersionStore.FlushAsync(raw,replacement).ConfigureAwait(false);
+            }
             entered=true;
             if(updating)
             {

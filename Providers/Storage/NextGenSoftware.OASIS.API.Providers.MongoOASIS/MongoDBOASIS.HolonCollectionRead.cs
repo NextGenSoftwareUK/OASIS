@@ -55,7 +55,8 @@ public partial class MongoDBOASIS
             if(version>0)
             {
                 var documents=await nativeOwner.ReadDocumentsAsync(FilterDefinition<NativeHolon>.Empty).ConfigureAwait(false);
-                var candidates=documents.SelectMany(document=>MongoNativeHolonHistory.Read(document,selectedVersion:version)).ToList();
+                var versionLookup=await MongoHolonVersionStore.LoadAsync(Database.MongoDB.GetCollection<BsonDocument>(Database.Holon.CollectionNamespace.CollectionName),documents.Select(document=>document["_id"])).ConfigureAwait(false);
+                var candidates=documents.SelectMany(document=>MongoNativeHolonHistory.Read(document,selectedVersion:version,versions:versionLookup[document["_id"]])).ToList();
                 if(candidates.GroupBy(row=>row.Id).Any(group=>group.Count()>1))throw new StorageIdentityAmbiguousException();
                 candidates=candidates.Where(row=>row.DeletedDate==DateTime.MinValue && (type==HolonType.All || row.HolonType==type)
                     && (!parent.HasValue || row.ParentHolonId==parent.Value)).ToList();

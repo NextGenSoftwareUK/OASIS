@@ -14,6 +14,8 @@ public partial class MongoDBOASIS : IHolonSealVerifier
         var document = await _holonRepository.GetRawHolonDocumentAsync(holonId).ConfigureAwait(false);
         if (document == null)
             return new HolonSealVerification { HolonId = holonId, Status = HolonSealStatus.Unavailable, Message = "Holon not found." };
-        return HolonSealing.VerifyChain(holonId, MongoHolonSeal.Entries(document), policy);
+        var versions = await MongoHolonVersionStore.LoadOneAsync(
+            Database.MongoDB.GetCollection<MongoDB.Bson.BsonDocument>(Database.Holon.CollectionNamespace.CollectionName), document["_id"]).ConfigureAwait(false);
+        return HolonSealing.VerifyChain(holonId, MongoHolonSeal.Entries(document, versions), policy);
     }
 }

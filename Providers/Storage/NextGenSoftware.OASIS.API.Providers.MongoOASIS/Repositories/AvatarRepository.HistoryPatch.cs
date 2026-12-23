@@ -46,6 +46,8 @@ public partial class AvatarRepository
             .Set(row=>row.PreviousVersionId,prior.VersionId).Set(row=>row.VersionId,nextVersionId??Guid.NewGuid());
         ApplyNativeSet(collection,body,version);
         MongoNativeRecordWriter.PrepareAccountHistory<T>(body,observed,retainHistory);
+        if(synchronous)MongoHolonVersionStore.Flush(raw,body,session,cancellationToken);
+        else await MongoHolonVersionStore.FlushAsync(raw,body,session,cancellationToken).ConfigureAwait(false);
         var changed=synchronous?raw.ReplaceOne(session,identity,body,cancellationToken:cancellationToken):await raw.ReplaceOneAsync(session,identity,body,cancellationToken:cancellationToken).ConfigureAwait(false);
         if(!changed.IsAcknowledged || changed.MatchedCount!=1)throw new InvalidOperationException("The versioned account lifecycle replacement was not acknowledged.");
     }

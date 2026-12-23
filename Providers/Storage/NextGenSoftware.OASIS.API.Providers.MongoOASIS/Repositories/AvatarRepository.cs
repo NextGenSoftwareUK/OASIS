@@ -452,6 +452,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         {
                             var write = await _dbContext.AvatarDetail.DeleteOneAsync(session, x => x.Id == detail.Id);
                             if (!write.IsAcknowledged || write.DeletedCount != 1) throw new InvalidOperationException("Detail hard deletion was not acknowledged.");
+                            await DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detail.Id);
                         }
                     }
                     else
@@ -479,10 +480,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         }
                         else
                         {
+                            var detailKey = (await _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).FirstOrDefaultAsync())?.Id;
                             var avatarWrite = await _dbContext.Avatar.DeleteOneAsync(session, x => x.HolonId == id);
                             var detailWrite = await _dbContext.AvatarDetail.DeleteOneAsync(session, x => x.HolonId == id);
                             if (!avatarWrite.IsAcknowledged || avatarWrite.DeletedCount != 1 || !detailWrite.IsAcknowledged)
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
+                            await DeleteVersionRecordsAsync(session, _dbContext.Avatar, avatar.Id);
+                            await DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detailKey);
                         }
                     }
                     commitAttempted = true;
@@ -547,6 +551,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         {
                             var write = _dbContext.AvatarDetail.DeleteOne(session, x => x.Id == detail.Id);
                             if (!write.IsAcknowledged || write.DeletedCount != 1) throw new InvalidOperationException("Detail hard deletion was not acknowledged.");
+                            DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detail.Id).GetAwaiter().GetResult();
                         }
                     }
                     else
@@ -574,10 +579,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         }
                         else
                         {
+                            var detailKey = _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).FirstOrDefault()?.Id;
                             var avatarWrite = _dbContext.Avatar.DeleteOne(session, x => x.HolonId == id);
                             var detailWrite = _dbContext.AvatarDetail.DeleteOne(session, x => x.HolonId == id);
                             if (!avatarWrite.IsAcknowledged || avatarWrite.DeletedCount != 1 || !detailWrite.IsAcknowledged)
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
+                            DeleteVersionRecordsAsync(session, _dbContext.Avatar, avatar.Id).GetAwaiter().GetResult();
+                            DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detailKey).GetAwaiter().GetResult();
                         }
                     }
                     commitAttempted = true;
@@ -693,6 +701,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 OASISErrorHandling.HandleError(ref result, "MongoDB avatar deletion selector failed.", ex);
                 return result;
             }
+        }
+
+        // Permanent deletion removes the account's whole history, including its version records.
+        private static Task DeleteVersionRecordsAsync<TNative>(IClientSessionHandle session, IMongoCollection<TNative> family, string nativeId)
+        {
+            if (string.IsNullOrEmpty(nativeId) || !ObjectId.TryParse(nativeId, out var key)) return Task.CompletedTask;
+            var raw = family.Database.GetCollection<BsonDocument>(family.CollectionNamespace.CollectionName, family.Settings);
+            return MongoHolonVersionStore.DeleteAsync(raw, key, session);
         }
     }
 }

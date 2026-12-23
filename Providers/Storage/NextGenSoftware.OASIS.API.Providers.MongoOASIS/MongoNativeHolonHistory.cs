@@ -13,7 +13,9 @@ using NativeHolon=NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Entities.Holo
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-// The enclosing record's BSON CAS/transaction commits this archive with its replacement.
+// History lives in version records (MongoHolonVersionStore), one per archived revision, written BEFORE the
+// record's own compare-and-set replace (idempotent by _id). A record may still hold an embedded archive written by
+// earlier builds: it is read as before, carried forward unchanged and never extended (migration moves it out).
 // Versions remain caller-owned; provider revision IDs are not logical version numbers.
 internal static class MongoNativeHolonHistory
 {
@@ -27,16 +29,25 @@ internal static class MongoNativeHolonHistory
         return current;
     }
 
-    internal static IReadOnlyList<IHolon> Read(BsonDocument document,bool requireUniqueLogicalVersions=true,int? selectedVersion=null)
-        =>Read(document,Current,StoredRecordJson.DeserializeStoredHolon,requireUniqueLogicalVersions,selectedVersion);
+    internal static IReadOnlyList<IHolon> Read(BsonDocument document,bool requireUniqueLogicalVersions=true,int? selectedVersion=null,IEnumerable<BsonDocument> versions=null)
+        =>Read(document,Current,StoredRecordJson.DeserializeStoredHolon,requireUniqueLogicalVersions,selectedVersion,versions);
 
     // Share archive validation/staging across native families without converting
     // account records into holons (IAvatar only implements IHolonBase).
+    // "versions" are the record's version records from the sibling collection; the embedded archive is the legacy form.
     internal static IReadOnlyList<T> Read<T>(BsonDocument document,Func<BsonDocument,T> decode,
-        Func<string,T> decodeLegacy,bool requireUniqueLogicalVersions=true,int? selectedVersion=null) where T:IHolonBase
+        Func<string,T> decodeLegacy,bool requireUniqueLogicalVersions=true,int? selectedVersion=null,IEnumerable<BsonDocument> versions=null) where T:IHolonBase
     {
+        if(document.Contains(MongoHolonVersionStore.PendingField)){document=document.DeepClone().AsBsonDocument;document.Remove(MongoHolonVersionStore.PendingField);}
         var current=Validate(decode(document));
         var records=new List<T>();
+        var seen=new HashSet<string>(StringComparer.Ordinal);
+        void Check(T record)
+        {
+            if(record==null || record.Id!=current.Id || record.Version<0 || record.Version>current.Version)
+                throw new InvalidDataException("Mongo archived holon identity/version differs from its record.");
+            records.Add(record);
+        }
         if(document.TryGetValue(Field,out var value))
         {
             if(!value.IsBsonDocument || value.AsBsonDocument.ElementCount!=2
@@ -48,25 +59,37 @@ internal static class MongoNativeHolonHistory
                 if(!entry.IsBsonDocument || entry.AsBsonDocument.ElementCount!=2
                     || !entry.AsBsonDocument.TryGetValue("sha256",out var digest) || !digest.IsString)
                     throw new InvalidDataException("Mongo archived holon checksum or envelope is invalid.");
-                T record;
+                seen.Add(digest.AsString);
                 if(entry.AsBsonDocument.TryGetValue("bson",out var snapshot))
                 {
                     if(schema.AsInt32!=2 || !snapshot.IsBsonDocument || snapshot.AsBsonDocument.Contains(Field)
                         || Convert.ToHexString(SHA256.HashData(snapshot.AsBsonDocument.ToBson()))!=digest.AsString)
                         throw new InvalidDataException("Mongo archived BSON snapshot checksum or envelope is invalid.");
-                    record=Validate(decode(snapshot.AsBsonDocument));
+                    Check(Validate(decode(snapshot.AsBsonDocument)));
                 }
                 else if(entry.AsBsonDocument.TryGetValue("json",out var json) && json.IsString)
                 {
                     // Explicit earlier format: preserve its raw JSON, never guess BSON date types.
                     if(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json.AsString)))!=digest.AsString)
                         throw new InvalidDataException("Mongo archived JSON snapshot checksum is invalid.");
-                    record=decodeLegacy(json.AsString);
+                    Check(decodeLegacy(json.AsString));
                 }
                 else throw new InvalidDataException("Unknown Mongo archived snapshot format.");
-                if(record==null || record.Id!=current.Id || record.Version<0 || record.Version>current.Version)
-                    throw new InvalidDataException("Mongo archived holon identity/version differs from its record.");
-                records.Add(record);
+            }
+        }
+        if(versions!=null)
+        {
+            document.TryGetValue("_id",out var key);
+            foreach(var row in versions)
+            {
+                if(!row.TryGetValue("sha256",out var digest) || !digest.IsString || !row.TryGetValue("bson",out var snapshot) || !snapshot.IsBsonDocument
+                    || !row.TryGetValue("Key",out var rowKey) || key==null || rowKey!=key
+                    || snapshot.AsBsonDocument.Contains(Field)
+                    || !snapshot.AsBsonDocument.TryGetValue("_id",out var snapshotKey) || snapshotKey!=key
+                    || Convert.ToHexString(SHA256.HashData(snapshot.AsBsonDocument.ToBson()))!=digest.AsString)
+                    throw new InvalidDataException("Mongo version record checksum, key or envelope is invalid.");
+                if(!seen.Add(digest.AsString))continue; // a record being migrated may exist in both forms
+                Check(Validate(decode(snapshot.AsBsonDocument)));
             }
         }
         records.Add(current);
@@ -102,8 +125,10 @@ internal static class MongoNativeHolonHistory
         return (new BsonDocument{{"schema",archive["schema"].AsInt32},{"records",kept}},pruned.Distinct().OrderBy(version=>version).ToArray(),bytes);
     }
 
-    internal static void Stage(BsonDocument replacement,BsonDocument observed)
-        =>Stage(replacement,observed,Current,StoredRecordJson.DeserializeStoredHolon);
+    /// <summary>Stages the observed record's history on the replacement. Returns true when a version record is pending
+    /// (attached to the replacement; the writer MUST call MongoHolonVersionStore.Flush(Async) before its replace).</summary>
+    internal static bool Stage(BsonDocument replacement,BsonDocument observed,bool retainHistory=true)
+        =>Stage(replacement,observed,Current,StoredRecordJson.DeserializeStoredHolon,retainHistory);
 
     private static T Validate<T>(T record) where T:IHolonBase
     {
@@ -112,20 +137,27 @@ internal static class MongoNativeHolonHistory
         return record;
     }
 
-    internal static void Stage<T>(BsonDocument replacement,BsonDocument observed,
-        Func<BsonDocument,T> decode,Func<string,T> decodeLegacy) where T:IHolonBase
+
+    // retainHistory=false is the seam for the per-record "current-only" opt-out (metadata oasis_revision_history, ledger kinds;
+    // Core HolonRevisionHistory is not on Development yet): identity and forward-only checks still run, an existing embedded
+    // archive is carried forward unchanged and no version record is written.
+    internal static bool Stage<T>(BsonDocument replacement,BsonDocument observed,
+        Func<BsonDocument,T> decode,Func<string,T> decodeLegacy,bool retainHistory=true) where T:IHolonBase
     {
-        // Validate existing evidence before allowing any replacement to overwrite it.
+        // Validate the observed record and its embedded evidence before allowing any replacement to overwrite it.
+        // Archived revisions never exceed the current one (Read enforces it), so current <= proposed bounds all history.
         var records=Read(observed,decode,decodeLegacy,requireUniqueLogicalVersions:false);
         var proposed=Validate(decode(replacement));
-        if(proposed.Id!=records[0].Id)
+        var observedCurrent=records[records.Count-1];
+        if(proposed.Id!=observedCurrent.Id)
             throw new InvalidDataException("Mongo replacement changed the archived public identity.");
         if(records.Any(record=>record.Version>proposed.Version))
             throw new InvalidDataException("Mongo replacement would move logical history backwards.");
-        // Retain earlier immutable entries byte-for-byte; do not reserialize them through JSON.
-        var entries=observed.TryGetValue(Field,out var archive)?archive["records"].AsBsonArray.DeepClone().AsBsonArray:new BsonArray();
-        var snapshot=observed.DeepClone().AsBsonDocument;snapshot.Remove(Field);
-        entries.Add(new BsonDocument{{"bson",snapshot},{"sha256",Convert.ToHexString(SHA256.HashData(snapshot.ToBson()))}});
-        replacement[Field]=new BsonDocument{{"schema",2},{"records",entries}};
+        if(observed.TryGetValue(Field,out var archive))replacement[Field]=archive.DeepClone();else replacement.Remove(Field);
+        if(!retainHistory)return false;
+        var snapshot=observed.DeepClone().AsBsonDocument;snapshot.Remove(Field);snapshot.Remove(MongoHolonVersionStore.PendingField);
+        if(!observed.TryGetValue("_id",out var key))throw new InvalidDataException("Mongo record has no native identity.");
+        MongoHolonVersionStore.Attach(replacement,MongoHolonVersionStore.NewEntry(snapshot,key,observedCurrent.Version));
+        return true;
     }
 }

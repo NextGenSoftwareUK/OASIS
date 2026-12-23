@@ -37,6 +37,7 @@ public partial class MongoDBOASIS
         var body=MongoNativeRecordWriter.SerializePayload(collection,detail);
         MongoNativeRecordWriter.RetainUnknownFields<AvatarDetail>(body,observed);
         MongoNativeRecordWriter.PrepareAccountHistory<AvatarDetail>(body,observed,retainHistory);
+        await MongoHolonVersionStore.FlushAsync(raw,body,session,token).ConfigureAwait(false);
         var replaced=await raw.ReplaceOneAsync(session,identity,body,cancellationToken:token).ConfigureAwait(false);
         if(!replaced.IsAcknowledged || replaced.MatchedCount!=1)
             throw new InvalidDataException("The gameplay account replacement was not acknowledged.");

@@ -207,7 +207,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 }
                 var collection=Database.MongoDB.GetCollection<BsonDocument>(Database.Holon.CollectionNamespace.CollectionName);
                 var documents=await collection.Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
-                var records=documents.SelectMany(document=>MongoNativeHolonHistory.Read(document)).ToArray();
+                var versionLookup=await MongoHolonVersionStore.LoadAsync(collection,documents.Select(document=>document["_id"])).ConfigureAwait(false);
+                var records=documents.SelectMany(document=>MongoNativeHolonHistory.Read(document,versions:versionLookup[document["_id"]])).ToArray();
                 if(records.GroupBy(row=>(row.Id,row.Version)).Any(group=>group.Count()>1))
                     throw new StorageIdentityAmbiguousException();
                 var selected=records.Where(row=>(version==-1 || row.Version==version) && row.DeletedDate==DateTime.MinValue).ToList();

@@ -117,14 +117,23 @@ internal static class MongoHolonSeal
     }
 
     /// <summary>Every stored version of one holon document: the archived snapshots (byte for byte) and the current one.</summary>
-    internal static IReadOnlyList<HolonSealEntry> Entries(BsonDocument current)
+    internal static IReadOnlyList<HolonSealEntry> Entries(BsonDocument current, IEnumerable<BsonDocument> versions = null)
     {
         var entries = new List<HolonSealEntry>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         if (current.TryGetValue(MongoNativeHolonHistory.Field, out var archive) && archive.IsBsonDocument
             && archive.AsBsonDocument.TryGetValue("records", out var records) && records.IsBsonArray)
             foreach (var entry in records.AsBsonArray)
                 if (entry.IsBsonDocument && entry.AsBsonDocument.TryGetValue("bson", out var snapshot) && snapshot.IsBsonDocument)
+                {
+                    if (entry.AsBsonDocument.TryGetValue("sha256", out var digest) && digest.IsString) seen.Add(digest.AsString);
                     entries.Add(ToEntry(snapshot.AsBsonDocument));
+                }
+        if (versions != null)
+            foreach (var row in versions.OrderBy(version => version["Version"].ToInt32()))
+                if (row.TryGetValue("bson", out var archived) && archived.IsBsonDocument
+                    && row.TryGetValue("sha256", out var rowDigest) && rowDigest.IsString && seen.Add(rowDigest.AsString))
+                    entries.Add(ToEntry(archived.AsBsonDocument));
         entries.Add(ToEntry(current));
         return entries;
     }
