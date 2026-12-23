@@ -230,7 +230,7 @@
       },
       "MongoDBOASIS": {
         "ConnectionMode": "External",
-        "LocalAddress": "",
+        "LocalAddress": "",
         "RevisionHistoryVersionsToKeep": 0,
         "DBName": "OASISAPI_DEV",
         "ConnectionString": "mongodb://localhost:27017",
