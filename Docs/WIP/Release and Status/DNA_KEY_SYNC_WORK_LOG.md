@@ -160,3 +160,9 @@ changed. Rules and tooling: `Docs/Devs/OASIS_DNA_Reference.md`, section "Keeping
   WEB5-WEB10 (+113 each), 2 parts each, no redeploy, read back OK, existing values unchanged. Final dry run: dev 7/7,
   staging 7/7, production 7/7 already complete (21/21). Services pick the keys up at next deploy (images join parts: #618 is on master).
   Scratch backups deleted.
+- 23 Dec: local tests run for the five open PRs (CI was stalled), results posted as comments: 640 key check 24/24; 648 Qea 4/4 +
+  DNA 23/23; 650 DNA 24/24; 668 Blockscout 10/10; 691 node 7/7. Build outputs cleaned. Disk/memory then ran short, so no more local builds.
+- 23 Dec: documentation of each key. Every setting now has a description from a comment above its property in the typed DNA
+  classes: 1011/1011 (was 264/1011). The key index in OASIS_DNA_Reference.md has a Description column and a documented count;
+  check_dna_key_sync.py now fails when a key has none (PR 728, branch work/dna-key-docs). Not built locally (comments only); CI
+  runs the DNA tests. Railway DNA: staging and production full key set and the reset-hosts key written 21/21 on 22 Dec.
