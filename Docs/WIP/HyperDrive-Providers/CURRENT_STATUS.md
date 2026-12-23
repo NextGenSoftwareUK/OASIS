@@ -685,3 +685,10 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Both keys are in all DNA copies, both at their off values. Railway `OASIS_DNA_JSON` needs no change until one is turned on.
 - Code is in PR 737 / Core PR 59 / STAR ODK PR 53, not yet merged. Projects compile and the SQLite retention test passes.
 - Open: the Mongo and Neo4j paths need real-engine runs in CI before either switch is turned on. Avatar saves have no atomic outbox and still replicate during the request.
+
+## 2026-12-23 — Deep audit batch 14, first part (Warp (Claude))
+
+- PR 760 (with Core PR 69 and ONODE.Core PR 34): removed the four unused `_Legacy` providers, commented-out and superseded files and committed logs/patches; STAR WebUI out of the solutions with a CI check; boot log noise gone; avatar session figures now come from persisted credentials.
+- Kept despite the audit: the Synchronization project compiles four files from Core's folder, and `VoterRow` had only one definition.
+- Core unit tests: 5,885 passed, 5 skipped; the one failure is the new test below.
+- Open: empty catches (finding 53) and shipping stubs (56). On the default "Free" plan, V2 failover skips MongoDB in the operator's own list (confirmed by test); fix waits for the audit session's avatar-store branch.
