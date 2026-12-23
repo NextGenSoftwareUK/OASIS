@@ -63,13 +63,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             var database = client.GetDatabase(databaseName);
             _database = database;
             InitializeBillingIndexes();
-            StampLegacyGrantCharges();
             InitializeGrantIndexes();
             InitializePlatformExposureIndexes();
             _events = database.GetCollection<UsageEventDocument>("subscription_usage_events");
             _buckets = database.GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
             _audit = database.GetCollection<SubscriptionUsageAuditEntry>("subscription_usage_audit");
             _receipts = database.GetCollection<BsonDocument>("subscription_usage_receipts");
+            StampLegacyGrantCharges();
             EnsureSubscriptionIndexes(_events, new[] {
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.OperationId), new CreateIndexOptions { Unique = true, Name = "ux_operation_id" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_user_authorized" }),
