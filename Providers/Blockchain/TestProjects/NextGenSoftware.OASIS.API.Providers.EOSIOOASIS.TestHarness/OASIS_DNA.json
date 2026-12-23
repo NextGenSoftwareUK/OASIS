@@ -108,7 +108,9 @@
         "ProviderName": "OASIS",
         "Enabled": false,
         "AuthorizationCodeLifetimeSeconds": 60,
-        "Clients": []
+        "HubOrigins": [],
+        "Clients": [],
+        "SigningKeys": []
       },
       "HerzId": {
         "Enabled": false,

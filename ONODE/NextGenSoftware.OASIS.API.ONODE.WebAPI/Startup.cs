@@ -61,6 +61,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
 
         internal const string DevelopmentSessionCookieOrigin = "https://sandbox.web4.oasisomniverse.one";
 
+        /// <summary>The CORS services: the browser policies of <see cref="ConfigureBrowserCors"/> and the named policy of the OASIS
+        /// sign-in hub endpoints (<see cref="Services.Oidc.OidcHubOrigins.CorsPolicyName"/>), built from OASIS.Security.Oidc.HubOrigins.</summary>
+        internal static void AddBrowserCors(IServiceCollection services, System.Collections.Generic.IEnumerable<string> oidcHubOrigins)
+            => services.AddCors(options => Services.Oidc.OidcHubOrigins.AddPolicy(options, oidcHubOrigins));
+
         internal static void ConfigureBrowserCors(IApplicationBuilder app,
             NextGenSoftware.OASIS.API.DNA.SandboxSettings sandbox, Func<string, string> environment = null)
         {
@@ -78,8 +83,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 context.Response.Headers.AppendCommaSeparatedValues("Vary", "Origin");
                 await next();
             });
-            app.UseWhen(CookieOrigin, branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
-            app.UseWhen(context => !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
+            // An endpoint that names its own CORS policy ([EnableCors("name")], [DisableCors]) gets exactly that policy, chosen by the
+            // routed endpoint, never by the path text: /oauth/authorize answers with an authorisation code, so only the OASIS sign-in
+            // hub may read it from a browser (Services.Oidc.OidcHubOrigins.CorsPolicyName), whatever the case or trailing slash of the
+            // path. Routing runs first, so a preflight resolves to the same endpoint as the request it announces. Every other endpoint,
+            // including one with an unnamed [EnableCors()], keeps the global policies below.
+            static bool EndpointCors(HttpContext context)
+                => context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Cors.Infrastructure.ICorsMetadata>() switch
+                {
+                    Microsoft.AspNetCore.Cors.Infrastructure.IDisableCorsAttribute => true,
+                    Microsoft.AspNetCore.Cors.Infrastructure.ICorsPolicyMetadata => true,
+                    Microsoft.AspNetCore.Cors.Infrastructure.IEnableCorsAttribute named => named.PolicyName != null,
+                    _ => false,
+                };
+            app.UseWhen(EndpointCors, branch => branch.UseCors());
+            app.UseWhen(context => !EndpointCors(context) && CookieOrigin(context), branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
+            app.UseWhen(context => !EndpointCors(context) && !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
         }
 
         private string VERSION
@@ -142,7 +161,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 client.BaseAddress = new Uri("http://127.0.0.1:8765/");
                 client.Timeout = TimeSpan.FromSeconds(5);
             });
-            services.AddCors();
+            AddBrowserCors(services, dnaLoadResult.Result.OASIS?.Security?.Oidc?.HubOrigins);
             // Add exception filter with configuration
             services.AddControllers(x =>
             {
@@ -989,6 +1008,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                     LoggingManager.Log("OIDC: no client is registered in OASIS.Security.Oidc.Clients, so /oauth/authorize and /oauth/token refuse every request.", LogType.Warning);
                 foreach (var problem in NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc.OidcClientRegistry.Validate(oidcSettings))
                     LoggingManager.Log("OIDC CLIENT SETTINGS: " + problem, LogType.Error);
+                foreach (var problem in NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc.OidcHubOrigins.Validate(oidcSettings))
+                    LoggingManager.Log("OIDC HUB ORIGINS: " + problem, LogType.Error);
             }
 
             // Wire up the DID challenge nonce store based on OASISDNA config

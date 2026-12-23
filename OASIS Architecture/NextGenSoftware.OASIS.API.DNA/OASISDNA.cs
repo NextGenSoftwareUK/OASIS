@@ -569,7 +569,7 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class OidcSettings
     {
-        /// <summary>Base URL of this OASIS instance as published to OIDC clients (e.g. "https://oasisomniverse.one"). Auto-detected from request host when empty.</summary>
+        /// <summary>Base URL of this OASIS instance as published to OIDC clients (e.g. "https://api.web4.oasisomniverse.one"): the issuer of every OIDC token and the base of the discovery document. Required when Enabled is true: the OAuth endpoints answer a configuration error while it is empty, and it is never taken from the request (its Host and X-Forwarded-Host headers are set by the client or a proxy). An absolute https URL (http only on a loopback host) with no query or fragment.</summary>
         public string Issuer { get; set; } = "";
         /// <summary>Display name returned in the OIDC discovery document.</summary>
         public string ProviderName { get; set; } = "OASIS";
@@ -577,8 +577,31 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool Enabled { get; set; } = false;
         /// <summary>Seconds an authorisation code stays valid after /oauth/authorize issues it. A code works once, for the client and redirect URI it was issued to. Default 60.</summary>
         public int AuthorizationCodeLifetimeSeconds { get; set; } = 60;
+        /// <summary>The origins of the OASIS sign-in hub page(s) that may call /oauth/authorize from a browser with fetch and read the answer. Only these origins get CORS headers on that endpoint, and only a request from one of them that prefers application/json gets the JSON answer; every other request gets the normal 302. A client application's own origin never does, because the answer carries an authorisation code. Exact origins (scheme, host and port, https or http on a loopback host, no path or trailing slash). Default: none, so no browser origin can read the answer; the real hub origin goes in each deployment's DNA once the hub is live. Use a dedicated origin for the hub (for example a sign-in subdomain with a strict CSP and no third-party scripts): every script on a hub origin can read codes.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> HubOrigins { get; set; } = new System.Collections.Generic.List<string>();
         /// <summary>The OAuth clients allowed to use this OASIS instance as their sign-in. A client that is not listed here is refused, and a redirect URI is only used when it equals one of the client's RedirectUris exactly. Default: none, so nothing can sign in through /oauth/authorize until a client is registered.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public System.Collections.Generic.List<OidcClientSettings> Clients { get; set; } = new System.Collections.Generic.List<OidcClientSettings>();
+        /// <summary>The RSA keys that sign ID tokens and OAuth access tokens (RS256), published without their private parts at /oauth/jwks. Required when Enabled is true: with no usable key the OAuth endpoints answer a configuration error (no key is generated and nothing falls back to the shared secret). Each key is at least 2048 bits. The newest key whose NotBefore has passed signs; every key not yet past RetireAfter is published and accepted, so a new key can be published before it signs and an old one kept until its tokens expire. Default: none. Create a key with Scripts/Oidc/new_oidc_signing_key.py and set its PEM with Scripts/Security/rotate_dna_secret.py, never in a committed file.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<OidcSigningKeySettings> SigningKeys { get; set; } = new System.Collections.Generic.List<OidcSigningKeySettings>();
+    }
+
+    /// <summary>One RSA key that signs OIDC tokens (see OidcSettings.SigningKeys).</summary>
+    public class OidcSigningKeySettings
+    {
+        /// <summary>The key id (kid) in the token header and the key set. Unique, and never reused for another key.</summary>
+        public string Kid { get; set; } = "";
+        /// <summary>The RSA private key in PEM form (PKCS#8 "PRIVATE KEY" or PKCS#1 "RSA PRIVATE KEY"), at least 2048 bits. A secret: set it in the deployment's DNA only.</summary>
+        public string PrivateKeyPem { get; set; } = "";
+        /// <summary>UTC time from which the key may sign (null: now). Publish a new key with a later NotBefore so clients have its public part before it signs.</summary>
+        public System.DateTime? NotBefore { get; set; }
+        /// <summary>UTC time after which the key is neither published nor accepted (null: never). Keep an old key until the tokens it signed have expired.</summary>
+        public System.DateTime? RetireAfter { get; set; }
     }
 
     /// <summary>One registered OAuth client (an application that signs avatars in through this OASIS instance).</summary>
@@ -591,7 +614,16 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Lower-case hex SHA-256 of the client secret for a confidential client (a server-side application). Leave empty for a public client (a browser or mobile application), which must use PKCE with the S256 method. Store only the hash here; the secret itself stays with the application.</summary>
         public string ClientSecretSha256 { get; set; } = "";
         /// <summary>The redirect URIs this client may use, compared character for character (scheme, host, port, path and query). Absolute URIs without a fragment; http only for localhost.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public System.Collections.Generic.List<string> RedirectUris { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>The scopes this client may be granted (default openid, profile and email). It gets the requested scopes that are
+        /// listed here; a request naming none of them, or a scope the server does not know, is refused. Add herzid for the HerzID
+        /// claims. oasis_api gives the client the avatar's full WEB4 session token (wallets included), so list it only for a
+        /// first-party application; without it the access token only works at /oauth/userinfo.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> AllowedScopes { get; set; } = new System.Collections.Generic.List<string> { "openid", "profile", "email" };
     }
 
     public class HerzIdSettings

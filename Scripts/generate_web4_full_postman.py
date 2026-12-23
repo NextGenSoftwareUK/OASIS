@@ -238,6 +238,39 @@ PASSWORD_RESET_DESCRIPTIONS = {
         "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). "
         "newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions."),
 }
+# The OAuth endpoints: what a client (or the sign-in hub) sends, since the request is not JSON and the bearer is the avatar's.
+OIDC_AUTHORIZE_QUERY = ("?response_type=code&client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email"
+                        "&state={{$guid}}&nonce={{$guid}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256")
+OIDC_REQUESTS = {
+    ("GET", "/oauth/authorize"): {
+        "query": OIDC_AUTHORIZE_QUERY, "bearer": "{{bearerToken}}",
+        "description": (
+            "Called with the avatar's own WEB4 session token (bearerToken), by the client's backend or by the OASIS sign-in hub. "
+            "Every client sends PKCE (S256). Answers 302 to the registered redirect_uri with code and state (or error and state). "
+            "Only an Origin listed in OASIS.Security.Oidc.HubOrigins with Accept preferring application/json gets "
+            "{ \"redirect_url\": ... } instead; only those origins get CORS headers here. Scopes are limited to the client's AllowedScopes."),
+    },
+    ("GET", "/oauth/authorize/client"): {
+        "query": "?client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email", "bearer": "{{bearerToken}}",
+        "description": (
+            "What the sign-in hub shows before the avatar approves: { client_id, client_name, redirect_origin, scopes }. Same checks "
+            "as /oauth/authorize and the avatar's own WEB4 session token; no code is issued. Errors are JSON with the authorize "
+            "error codes (400 unauthorized_client, invalid_request, invalid_scope; 401 login_required). Hub origins only for CORS."),
+    },
+    ("POST", "/oauth/token"): {
+        "form": [("grant_type", "authorization_code"), ("code", "{{oidcCode}}"), ("redirect_uri", "{{oidcRedirectUri}}"),
+                 ("code_verifier", "{{pkceVerifier}}"), ("client_id", "{{oidcClientId}}"), ("client_secret", "{{oidcClientSecret}}")],
+        "description": (
+            "Form-encoded. Exchanges a code (with its PKCE verifier) or a refresh_token (grant_type=refresh_token, optional scope to "
+            "narrow it). The access token is the avatar's WEB4 session token only when the client was granted oasis_api; otherwise "
+            "only /oauth/userinfo accepts it. With openid the code exchange also returns an RS256 id_token; verify it with the keys "
+            "from /oauth/jwks. The refresh token works only for the client it was issued to."),
+    },
+    ("GET", "/oauth/userinfo"): {
+        "bearer": "{{oidcAccessToken}}",
+        "description": "Send the access_token from /oauth/token (oidcAccessToken). Returns the claims of the granted scopes; needs openid.",
+    },
+}
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
 CHECKOUT_PROVIDER_ROUTES = {
     ("GET", "/api/subscription/checkout/session/{sessionid}"),
@@ -296,7 +329,17 @@ def build():
                     request["description"] = reset_description
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
-            if verb in ("POST", "PUT", "PATCH"):
+            oidc = OIDC_REQUESTS.get(key)
+            if oidc:
+                request["description"] = oidc["description"]
+                if oidc.get("query"):
+                    request["url"] = pm_url(path) + oidc["query"]
+                if oidc.get("bearer"):
+                    headers.append({"key": "Authorization", "value": "Bearer " + oidc["bearer"]})
+                if oidc.get("form"):
+                    headers[0] = {"key": "Content-Type", "value": "application/x-www-form-urlencoded"}
+                    request["body"] = {"mode": "urlencoded", "urlencoded": [{"key": k, "value": v} for k, v in oidc["form"]]}
+            if verb in ("POST", "PUT", "PATCH") and "body" not in request:
                 request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()
             items.append({"name": f"{label}  [{verb} {path}]", "request": request})
@@ -327,6 +370,13 @@ def build():
         "variable": [
             {"key": "web4BaseUrl", "value": "https://dev.api.web4.oasisomniverse.one"},
             {"key": "bearerToken", "value": ""},
+            {"key": "oidcClientId", "value": ""},
+            {"key": "oidcClientSecret", "value": ""},
+            {"key": "oidcRedirectUri", "value": ""},
+            {"key": "pkceVerifier", "value": ""},
+            {"key": "pkceChallenge", "value": ""},
+            {"key": "oidcCode", "value": ""},
+            {"key": "oidcAccessToken", "value": ""},
         ],
         "item": folders,
     }, total
