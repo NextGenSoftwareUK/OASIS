@@ -326,7 +326,7 @@ public sealed class RadixService : IRadixService
                 notaryIsSignatory: true,
                 tipPercentage: 0);
 
-            using IntentV1 intent = new(header, manifest, new MessageV1());
+            using IntentV1 intent = new(header, manifest, new MessageV1.None());
             using SignedTransactionIntentV1 signedIntent = new(intent, Array.Empty<SignatureWithPublicKeyV1>());
             var notarySignature = sender.SignToSignature(signedIntent.SignedIntentHash().AsHash());
             using NotarizedTransactionV1 notarizedTransaction = new(signedIntent, notarySignature);
