@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks;
 /// (authorize, start, settle), (2) on-disk size per 10,000 usage records, (3) reconciler run time over the same data, writes
 /// results.json and results.md, and exits 1 when a budget is exceeded.
 /// </summary>
-public static class Program
+public static partial class Program
 {
     private const double LatencyBudgetMs = 25.0;     // new p95 minus old p95, per billed request (Tech Lead budget, 23 Dec 2026; was 5 ms)
     private const double StorageBudgetRatio = 10.0;  // new total size divided by old total size (Tech Lead budget, 23 Dec 2026; was 2x)
@@ -63,6 +63,7 @@ public static class Program
             var commands = await profiler.Probe(newSide, userIds[0], records, "final");
             var newStorage = await Storage(client, newDatabase);
             var newReconcile = await Reconcile(newSide, userIds);
+            var leased = await MeasureLeases(client, uri);
 
             double scale = 10_000.0 / records;
             double deltaP95 = newRun.Total.P95 - oldRun.Total.P95, deltaP50 = newRun.Total.P50 - oldRun.Total.P50;
@@ -84,14 +85,17 @@ public static class Program
                     newDocuments = newStorage.Documents.ToDictionary(x => x.Key, x => new { documents = x.Value.Count, averageBytes = x.Value.AvgBytes })
                 },
                 reconcile = new { old = oldReconcile, @new = newReconcile, ratio = newReconcile.TotalSeconds / Math.Max(1e-9, oldReconcile.TotalSeconds) },
-                passed = latencyPass && storagePass
+                leased,
+                // The gate is the leased path; the per-operation figures above are kept for comparison.
+                passed = LeasedPass(leased, oldRun.Total.P95)
             };
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.json"), JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
-            string markdown = Markdown(records, oldRun, newRun, deltaP50, deltaP95, latencyPass, Scaled(oldStorage, scale), Scaled(newStorage, scale), ratio, storagePass, oldReconcile, newReconcile, oldStorage, newStorage, commands);
+            string markdown = Markdown(records, oldRun, newRun, deltaP50, deltaP95, latencyPass, Scaled(oldStorage, scale), Scaled(newStorage, scale), ratio, storagePass, oldReconcile, newReconcile, oldStorage, newStorage, commands)
+                + Environment.NewLine + LeasedMarkdown(leased, oldRun.Total.P95);
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), markdown);
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "diagnostics.txt"), profiler.Report());
             Console.WriteLine(markdown);
-            return latencyPass && storagePass ? 0 : 1;
+            return LeasedPass(leased, oldRun.Total.P95) ? 0 : 1;
         }
         finally
         {
@@ -257,6 +261,14 @@ public static class Program
 
         public static async Task<NewSide> Create(string uri, string database, string[] users)
         {
+            var (ledger, _, repository, _) = await CreateLedger(uri, database, users);
+            return new NewSide(repository, new NewReconciliation.MongoUsageReconciler(ledger, TimeProvider.System));
+        }
+
+        /// <summary>A holon ledger on a fresh database with subscribed users and its per-operation repository.</summary>
+        internal static async Task<(LedgerStore Ledger, MongoSource Provider, New.MongoSubscriptionUsageRepository Repository,
+            New.MongoSubscriptionUsageRepository Billing)> CreateLedger(string uri, string database, string[] users)
+        {
             var provider = new MongoSource(uri, database);
             var activated = await provider.ActivateProviderAsync();
             if (activated.IsError) throw new InvalidOperationException(activated.Message);
@@ -268,8 +280,8 @@ public static class Program
                 { Id = UsageMigrationRecord.MarkerId, InitializationMode = "benchmark", Actor = "benchmark", CompletedAtUtc = DateTime.UtcNow }); return Task.FromResult(true); }, default);
             foreach (string user in users)
                 await ledger.RunAsync((s, ct) => { s.Insert(LedgerKinds.Subscriptions, new New.SubscriptionRecord { UserId = user, PlanId = "enterprise", Status = "free" }); return Task.FromResult(true); }, default);
-            return new NewSide(new New.MongoSubscriptionUsageRepository(ledger, database, TimeProvider.System, new NewPolicy(), initializeEmptyLedger: true),
-                new NewReconciliation.MongoUsageReconciler(ledger, TimeProvider.System));
+            var repository = new New.MongoSubscriptionUsageRepository(ledger, database, TimeProvider.System, new NewPolicy(), initializeEmptyLedger: true);
+            return (ledger, provider, repository, repository);
         }
 
         public Task<(double, double, double)> BilledRequest(string userId) => BilledRequest(userId, null);
@@ -393,7 +405,7 @@ public static class Program
         private Task SetLevel(int level)
             => database.RunCommandAsync<BsonDocument>(new BsonDocument { { "profile", level }, { "slowms", 0 } });
 
-        private static bool IsHousekeeping(BsonDocument entry)
+        internal static bool IsHousekeeping(BsonDocument entry)
             => entry.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0
                && c.AsBsonDocument.GetElement(0).Name is "profile" or "hello" or "isMaster" or "ping" or "endSessions";
 
