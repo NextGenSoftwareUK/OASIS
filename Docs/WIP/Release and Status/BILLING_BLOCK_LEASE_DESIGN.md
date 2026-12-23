@@ -64,4 +64,4 @@ So before expiry is safe: admission must consult the lineage fence, and expiry m
 
 ## CI proof
 
-Against a CI MongoDB: commands and uncompressed `dataSize` per request (busy, quiet, and the stated mix, before and after expiry); p95 added latency; two nodes racing for the last headroom; recall instead of a false refusal; the same operation id on two nodes counted once; a skewed node clock and the 30 s margins; fence change mid-block; node killed mid-block; shutdown settles; reconciler balanced after each.
+Against a CI MongoDB: commands and uncompressed `dataSize` per request (busy, quiet, and the stated mix, before and after expiry); p95 added latency; two nodes racing for the last headroom; recall instead of a false refusal; the same operation id on two nodes counted once; a skewed node clock and the 30 s margins; fence change mid-block; node killed mid-block; shutdown settles; reconciler balanced after each. Also: 1,000 settled blocks create no version records for the month bucket (AGENTS.md, "Only three databases": highly transient data is either not a holon or keeps only its current version; settlements are written once).
