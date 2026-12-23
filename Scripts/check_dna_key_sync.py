@@ -17,6 +17,8 @@ valid JSON(C). Railway copies are read as OASIS_DNA_JSON joined with OASIS_DNA_J
 Values are parsed only to walk the tree; nothing but key paths and counts is ever printed.
 """
 import json, os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dna_key_comments
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 DNA = 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA'
@@ -110,9 +112,13 @@ def doc_index(reference_text):
                 shown = shown if len(shown) <= 60 else shown[:57] + '...'
             rows.append((p, kind, '`' + shown.replace('|', '\\|').replace('`', "'") + '`' if shown and not shown.startswith('(') else shown))
     walk(load(reference_text), '')
-    lines = [DOC_BEGIN, '', f'{len(rows)} keys. Type `section` is an object holding the keys below it.', '',
-             '| Key | Type | Default |', '|---|---|---|']
-    lines += [f'| `{p}` | {t} | {d} |' for p, t, d in rows]
+    desc = dna_key_comments.descriptions(os.path.join(ROOT, DNA), [r[0] for r in rows])
+    done = sum(1 for p, t, _ in rows if t != 'section' and desc.get(p))
+    leaves = sum(1 for _, t, _ in rows if t != 'section')
+    lines = [DOC_BEGIN, '', f'{len(rows)} keys. Type `section` is an object holding the keys below it. '
+             f'Descriptions come from the comment above each property in the typed DNA classes: {done}/{leaves} settings documented.', '',
+             '| Key | Type | Default | Description |', '|---|---|---|---|']
+    lines += [f'| `{p}` | {t} | {d} | {desc.get(p, "").replace("|", chr(92) + "|")} |' for p, t, d in rows]
     return '\n'.join(lines + ['', DOC_END])
 
 
