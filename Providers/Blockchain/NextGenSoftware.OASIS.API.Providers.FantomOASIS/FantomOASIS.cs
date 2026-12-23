@@ -131,62 +131,6 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS
         public string Metadata { get; set; }
     }
 
-    /// <summary>
-    /// Legacy Fantom provider implementation using a chain-specific contract and custom Nethereum logic.
-    /// This class is kept only for reference and backward compatibility and is no longer used by OASIS at runtime.
-    /// The new FantomOASIS provider below delegates all logic to the shared Web3CoreOASISBaseProvider and generic Web3Core contract.
-    /// </summary>
-    public partial class FantomOASIS_Legacy : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider
-    {
-        private readonly HttpClient _httpClient;
-        private readonly string _rpcEndpoint;
-        private readonly string _chainId;
-        private readonly string _privateKey;
-        private readonly string _contractAddress;
-        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
-        private WalletManager _walletManager;
-        private Web3 _web3Client;
-        private Account _account;
-        private Contract _contract;
-
-        public WalletManager WalletManager
-        {
-            get
-            {
-                if (_walletManager == null)
-                    _walletManager = new WalletManager(this, OASISDNA);
-                return _walletManager;
-            }
-            set => _walletManager = value;
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the legacy FantomOASIS provider.
-        /// </summary>
-        /// <param name="rpcEndpoint">Fantom RPC endpoint URL</param>
-        /// <param name="chainId">Fantom chain ID (250 for mainnet, 4002 for testnet)</param>
-        /// <param name="privateKey">Private key for signing transactions</param>
-        public FantomOASIS_Legacy(string rpcEndpoint = "https://rpc.ftm.tools", string chainId = "250", string privateKey = "", string contractAddress = "0x0000000000000000000000000000000000000000")
-        {
-            this.ProviderName = "FantomOASIS";
-            this.ProviderDescription = "Fantom Provider - High-performance EVM-compatible blockchain";
-            this.ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.FantomOASIS);
-            this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Blockchain));
-            this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.EVMBlockchain));
-            this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.NFT));
-            this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.SmartContract));
-            this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage));
-
-            _rpcEndpoint = rpcEndpoint ?? throw new ArgumentNullException(nameof(rpcEndpoint));
-            _chainId = chainId ?? throw new ArgumentNullException(nameof(chainId));
-            _privateKey = privateKey;
-            _contractAddress = contractAddress;
-            _httpClient = new HttpClient
-            {
-                BaseAddress = new Uri(_rpcEndpoint)
-            };
-        }
-    }
 
     public sealed class FantomOASIS : Web3CoreOASISBaseProvider,
         IOASISDBStorageProvider,

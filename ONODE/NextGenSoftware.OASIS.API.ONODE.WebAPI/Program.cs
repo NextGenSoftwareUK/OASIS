@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.Logging;
 using System.Threading.Tasks;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
@@ -43,30 +44,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 // Normally code is simpler if you just pass the provider into the manager constructor like SearchManager does, it is just one instance that is disposed of again once the request has been serviced...
                 if (_avatarManager == null)
                 {
-                    Console.WriteLine($"[OASIS BOOT] IsOASISBooted={OASISBootLoader.OASISBootLoader.IsOASISBooted} IsOASISBooting={OASISBootLoader.OASISBootLoader.IsOASISBooting}");
-                    Console.WriteLine($"[OASIS BOOT] OASISDNAPath={OASISBootLoader.OASISBootLoader.OASISDNAPath}");
-                    Console.WriteLine($"[OASIS BOOT] DNA file exists at path: {System.IO.File.Exists(OASISBootLoader.OASISBootLoader.OASISDNAPath)}");
-                    Console.WriteLine($"[OASIS BOOT] CWD={System.IO.Directory.GetCurrentDirectory()} BaseDir={AppDomain.CurrentDomain.BaseDirectory}");
-
                     OASISResult<IOASISStorageProvider> result = Task.Run(OASISBootLoader.OASISBootLoader.GetAndActivateDefaultStorageProviderAsync).Result;
 
-                    Console.WriteLine($"[OASIS BOOT] GetAndActivateDefaultStorageProvider: IsError={result.IsError} Provider={result.Result?.ProviderType.Name ?? "null"} Message={result.Message}");
-                    Console.WriteLine($"[OASIS BOOT] OASISDNA loaded: {OASISBootLoader.OASISBootLoader.OASISDNA != null}");
-
-                    if (OASISBootLoader.OASISBootLoader.OASISDNA != null)
-                    {
-                        var providers = OASISBootLoader.OASISBootLoader.OASISDNA.OASIS?.StorageProviders;
-                        Console.WriteLine($"[OASIS BOOT] AutoFailOverProviders={providers?.AutoFailOverProviders}");
-                        Console.WriteLine($"[OASIS BOOT] AutoFailOverEnabled={providers?.AutoFailOverEnabled}");
-                        var mongoConn = OASISBootLoader.OASISBootLoader.OASISDNA.OASIS?.StorageProviders?.MongoDBOASIS?.ConnectionString;
-                        Console.WriteLine($"[OASIS BOOT] MongoDB ConnectionString set: {!string.IsNullOrEmpty(mongoConn)}");
-                    }
-
-                    var failOverList = NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.GetProviderAutoFailOverList();
-                    Console.WriteLine($"[OASIS BOOT] Active AutoFailOverList count: {failOverList?.Count ?? 0}");
-                    if (failOverList != null)
-                        foreach (var p in failOverList)
-                            Console.WriteLine($"[OASIS BOOT]   Provider in list: {p.Name}");
+                    LoggingManager.Log($"Default storage provider: {result.Result?.ProviderType.Name ?? "none"}, IsError: {result.IsError}. {result.Message}", LogType.Debug);
 
                     if (result.IsError)
                         OASISErrorHandling.HandleError(ref result, string.Concat("Error calling OASISDNAManager.GetAndActivateDefaultStorageProvider(). Error details: ", result.Message));

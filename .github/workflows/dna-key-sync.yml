@@ -16,6 +16,8 @@ on:
       - 'Docker/entrypoint*.sh'
       - 'Scripts/test_docker_entrypoint_dna.py'
       - '.github/workflows/dna-key-sync.yml'
+      - '*.sln'
+      - 'Scripts/check_retired_projects.py'
   pull_request:
     paths:
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
@@ -26,6 +28,8 @@ on:
       - 'Docker/entrypoint*.sh'
       - 'Scripts/test_docker_entrypoint_dna.py'
       - '.github/workflows/dna-key-sync.yml'
+      - '*.sln'
+      - 'Scripts/check_retired_projects.py'
   workflow_dispatch:
 
 permissions:
@@ -55,3 +59,5 @@ jobs:
         run: python3 Scripts/check_dna_key_sync.py --require-submodules --list
       - name: Entrypoints join split DNA and export it whole
         run: python3 -B -m unittest discover -s Scripts -p test_docker_entrypoint_dna.py -v
+      - name: Retired projects stay out of the solutions
+        run: python3 Scripts/check_retired_projects.py

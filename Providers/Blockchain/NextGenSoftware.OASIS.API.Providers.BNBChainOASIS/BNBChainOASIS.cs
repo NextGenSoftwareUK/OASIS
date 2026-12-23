@@ -50,59 +50,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BNBChainOASIS
     }
     /// <summary>
 
-    public partial class BNBChainOASIS_Legacy : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider
-    {
-        private readonly HttpClient _httpClient;
-        private readonly string _rpcEndpoint;
-        private readonly string _chainId;
-        private readonly string _privateKey;
-        private readonly string _contractAddress;
-        private bool _isActivated { get => IsProviderActivated; set => IsProviderActivated = value; }
-        private WalletManager _walletManager;
-        private Web3 _web3Client;
-        private Account _account;
-        private Contract _contract;
-
-        public WalletManager WalletManager
-        {
-            get
-            {
-                if (_walletManager == null)
-                    _walletManager = new WalletManager(this, OASISDNA);
-                return _walletManager;
-            }
-            set => _walletManager = value;
-        }
-
-        /// <summary>
-        /// Initializes a new instance of the BNBChainOASIS provider
-        /// </summary>
-        /// <param name="rpcEndpoint">BNB Chain RPC endpoint URL</param>
-        /// <param name="chainId">BNB Chain ID (56 for mainnet, 97 for testnet)</param>
-        /// <param name="privateKey">Private key for signing transactions</param>
-        public BNBChainOASIS_Legacy(string rpcEndpoint = "https://bsc-dataseed.binance.org", string chainId = "56", string privateKey = "", string contractAddress = "0x0000000000000000000000000000000000000000")
-        {
-            this.ProviderName = "BNBChainOASIS";
-            this.ProviderDescription = "BNB Chain Provider - Binance Smart Chain EVM-compatible blockchain";
-            this.ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.BNBChainOASIS);
-            //this.ProviderCategory = new(Core.Enums.ProviderCategory.StorageAndNetwork);
-            //this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Blockchain));
-            //this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.NFT));
-            //this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.SmartContract));
-            //this.ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Storage));
-
-            _rpcEndpoint = rpcEndpoint ?? throw new ArgumentNullException(nameof(rpcEndpoint));
-            _chainId = chainId ?? throw new ArgumentNullException(nameof(chainId));
-            _privateKey = privateKey;
-            _contractAddress = contractAddress;
-            _httpClient = new HttpClient
-            {
-                BaseAddress = new Uri(_rpcEndpoint)
-            };
-        }
-
-
-    }
 
     /// All Avatar, AvatarDetail, and Holon operations are handled by the base provider.
     /// </summary>
