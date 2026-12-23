@@ -371,6 +371,10 @@ Authorization: Bearer YOUR_TOKEN
 **Parameters:**
 - `avatarId` (string): Avatar UUID
 
+### Avatar types at registration
+
+`POST /api/avatar/register` (and the gRPC `Register` and MCP `web4_avatar_register` calls) creates a `User` avatar for anyone. Only an authenticated Wizard can register a `Wizard` avatar: send the Wizard's bearer token with `"avatarType": "Wizard"`. The GraphQL `register` mutation always creates a `User` avatar. The Wizard role is read from storage, never taken from the request. No API can register a `System` avatar; the OASIS creates its own system account at boot. A refused type returns error code `AVATAR_REGISTRATION_TYPE_FORBIDDEN` and nothing is saved.
+
 ### Registering without a verification email (development test accounts only)
 
 `POST /api/avatar/register` accepts `"suppressVerificationEmail": true`. It is honoured only in these cases; everywhere else it is silently ignored, so the verification email is sent and no token is returned:
@@ -381,9 +385,31 @@ Authorization: Bearer YOUR_TOKEN
   2. the server is **positively identified as a development server**: `OASIS_ENVIRONMENT` is `development` or `dev`, or `ASPNETCORE_ENVIRONMENT` is `Development`, or Railway's `RAILWAY_ENVIRONMENT_NAME` is `development` or `dev`. `OASIS_ENVIRONMENT` or `RAILWAY_ENVIRONMENT_NAME` set to `production`, `prod` or `live` always wins and means live. With no such signal the server counts as live (fail closed);
   3. the registering email's domain ends in **`.invalid`** (the reserved TLD that can never receive mail), for example `staff1@piper.invalid`. Look-alikes such as `a@b.invalid.com`, `a.invalid@b.com` and address lists are refused.
 
-The gRPC `Register` call follows the same rule (it has no Wizard exception). Server-internal sandbox registrations are unaffected.
+The gRPC `Register` call follows the same rule, including the Wizard case, and reads the same operator switch. Server-internal sandbox registrations are unaffected.
 
-**What you get back.** When the email is suppressed (or the server cannot send one), the register response `result` carries `verificationToken`; when an email is sent, the token is never returned. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
+**What you get back.** The register response carries the new avatar's `verificationToken` only when the caller may verify it without the emailed link: a **Wizard** caller, or a request whose `suppressVerificationEmail` was honoured as above. It is the avatar's own `verificationToken` property, at `result.result.verificationToken` (the same property every avatar has; the API hides it, together with the password hash, refresh tokens and wallet private keys, from every avatar it returns except this one case):
+
+```json
+{
+  "result": {
+    "isError": false,
+    "isSaved": true,
+    "message": "Avatar Created Successfully. No verification email was sent, so the verificationToken is returned here - POST it to /api/avatar/verify-email to activate the avatar before logging in.",
+    "result": {
+      "id": "6f1c2a4e-0000-0000-0000-000000000000",
+      "username": "piper_test_slp_01",
+      "email": "slp01@piper.invalid",
+      "verificationToken": "C0FFEE..."
+    }
+  }
+}
+```
+
+(Avatar fields shortened.) In every other case the key is left out: the avatar verifies through the emailed link. If the server could not send that email, the response `message` says so (and still carries no token). The token is never written in any other avatar response (load, search, update, authenticate and the rest). In gRPC, `Register` returns an `AvatarResponse` like every other avatar call; the token is the avatar's own `verification_token` field (field 13 of `AvatarMessage`), which follows the same rule and is empty in every other response. Complete verification with `GET /api/avatar/verify-email?token=...` (or `POST /api/avatar/verify-email` with `{ "token": "..." }`); the avatar can then authenticate as normal.
+
+**GraphQL.** The `register` mutation follows the same rule: the `verificationToken` field of the returned `Avatar` is set only when the caller is a Wizard (GraphQL has no `suppressVerificationEmail` option, so that is never a reason). The `Avatar` type has no `password`, `resetToken` or `refreshTokens` field. The `Avatar` type lists its fields explicitly (profile, DID, HerzID, wallets without keys, the issued tokens, `mfaRequired` and `mfaChallengeToken`); holon internals, provider keys, metadata and voiceprint ids are not fields.
+
+**GraphQL account operations.** `register`, `authenticate`, `authenticateMfa`, `verifyEmail`, `forgotPassword` and `resetPassword` need no token, and one HTTP request carries at most one of them: a second one in the same request (an alias or another field) is refused with error code `ACCOUNT_OPERATION_LIMIT`, so each costs one request against the per-IP rate limit, as on REST. Request batching is off, and requests are limited to a selection depth of 16 (introspection excepted), 512 fields, 20000 syntax nodes and 40000 tokens, with cost limits of 1000. Sign-in on REST, GraphQL and gRPC records the client address that the edge proxy reported.
 
 **Worked example: creating many test accounts (PIPER does this).** PIPER creates test staff accounts for each role so its admin screens can be tested without mailboxes. On the dev server:
 
@@ -400,7 +426,7 @@ Content-Type: application/json
 }
 ```
 
-The response `result.verificationToken` is the token. Then:
+The response `result.result.verificationToken` is the token. Then:
 
 ```http
 GET /api/avatar/verify-email?token=THE_TOKEN
@@ -963,7 +989,9 @@ An optional second sign-in step using an authenticator app (TOTP, 6-digit codes)
 1. `POST /api/avatar/authenticate` (password) - for an avatar WITHOUT MFA nothing changes. For an avatar with MFA the reply has no `jwtToken` or `refreshToken`; instead `result.metaData` holds `mfaRequired: true` and a single-use `mfaChallengeToken` (valid 5 minutes by default).
 2. `POST /api/avatar/authenticate-mfa` with `{ "challengeToken": "...", "code": "123456" }` (or `"recoveryCode": "ABCDE-FGHIJ"`). On success the reply is the normal signed-in avatar with the JWT and refresh token.
 
-The same second step applies to `authenticate-did`. gRPC `Authenticate` cannot complete a second step, so it refuses MFA avatars with an error. `refresh-token` and `authenticate-token` still work from a session that already passed MFA. Resetting a password does NOT remove MFA.
+Over GraphQL the same two steps are the `authenticate` mutation (an avatar with MFA comes back with `mfaRequired: true` and `mfaChallengeToken`, without tokens) and then `authenticateMfa(challengeToken: "...", code: "123456")` (or `recoveryCode`), which returns the signed-in avatar with `jwtToken` and `refreshToken`.
+
+The same second step applies to `authenticate-did`. It is enforced in OASIS Core's sign-in (`AvatarManager`), before any token is issued, so no host that signs avatars in (WEB4, WEB5 STAR, WEB6, the STAR CLI) can issue tokens without it. If MFA is on in the DNA but the MFA store cannot be checked, the sign-in is refused rather than let through without the step. Hosts that cannot ask for the code refuse an MFA avatar with an error instead: gRPC `Authenticate` and STAR beam-in (the STAR CLI). The hosted MCP has no sign-in tool, and the `oasis-mcp` proxy cannot answer a second step, so an avatar with MFA uses `OASIS_BEARER_TOKEN` there. `refresh-token` and `authenticate-token` still work from a session that already passed MFA. Resetting a password does NOT remove MFA.
 
 ### Management endpoints (signed in)
 
@@ -984,7 +1012,7 @@ The same second step applies to `authenticate-did`. gRPC `Authenticate` cannot c
 | Enabled | false | Master switch. Off = no sign-in path asks for a second step and the store is never touched. |
 | Issuer | OASIS | Name shown in the authenticator app. |
 | AvatarTypesThatCannotDisable | [] | e.g. ["Wizard"]: these must use an administrator reset. |
-| Apps | [] | App ids (`X-OASIS-App-Id`) whose sign-ins ask for the second step; empty = all. |
+| Apps | [] | App ids whose sign-ins ask for the second step; empty = all. When set, only a sign-in from a listed app that proves its identity (`X-OASIS-App-Id` with its matching `X-OASIS-App-Key`) is scoped to those apps; a request with no verified app, or a header alone, always gets the second step, so a client cannot skip it by leaving out or changing the header. |
 | CodeDigits / TimeStepSeconds / AllowedDriftSteps | 6 / 30 / 1 | TOTP parameters. |
 | ChallengeTtlSeconds | 300 | How long a sign-in challenge lasts. |
 | MaxChallengeAttempts | 5 | Wrong codes before a challenge is destroyed. |
@@ -995,8 +1023,50 @@ The same second step applies to `authenticate-did`. gRPC `Authenticate` cannot c
 ### Security notes
 
 - State lives in the MongoDBOASIS database named in the DNA (collections `AvatarMfa`, `AvatarMfaChallenges`, `AvatarMfaEvents`), not on the avatar, so API users cannot read or edit it. The TOTP secret is AES-GCM encrypted with a key derived from `Security.SecretKey`; recovery codes are stored as hashes; codes, secrets and challenge tokens are never logged.
-- A code cannot be reused (replay protection), a challenge is single use, and wrong codes trigger a per-challenge limit and a per-avatar cool-down.
+- Setting up an authenticator needs `Security.SecretKey` in the DNA: without it `mfa/enrol` returns 400 and nothing is stored. Changing the key later makes the stored secrets unreadable, so those avatars then need an administrator reset.
+- A code cannot be reused (replay protection), a challenge is single use, and wrong codes trigger a per-challenge limit and a per-avatar cool-down. The store claims each code and recovery code once, so two sign-ins sent at the same time cannot both use it, and every wrong code counts toward the cool-down.
 - Not covered: someone with direct database access plus the DNA secret key could read secrets; a lost device and lost recovery codes need an administrator reset. Disabling currently needs a signed-in session plus a code (no extra password prompt).
+
+## Credentials in avatar responses, and refresh tokens
+
+Every avatar the API writes as JSON (REST, the gRPC and GraphQL replays, and the MCP tools) follows one contract, whoever
+reads it, the avatar themselves and Wizards included:
+
+- never the password hash, the reset or verification token, or the stored refresh credentials (`refreshTokens`);
+- never a wallet private key or recovery phrase, encrypted or not. Avatar reads list wallets with their public keys and
+  addresses only; the owner gets their own keys only from the wallet key routes (see Wallet-API);
+- the `jwtToken` and `refreshToken` only on the response of the call that issued them: `authenticate`,
+  `authenticate-mfa`, `authenticate-did` and `refresh-token`. Get-by-id, get-all-avatars and every other read leave them
+  out.
+
+Refresh tokens are stored only as a one-way hash (SHA-256, stored with the prefix `h1-`). The client keeps the token it was
+given, in the `refreshToken` cookie or from the sign-in response, and sends it to `refresh-token` or `revoke-token`; OASIS
+hashes it to find the session. Each refresh revokes the token it used and issues a new one (rotation on use). gRPC
+`Authenticate` returns the same refresh token as REST.
+
+After an upgrade from a version that stored refresh tokens in plain text, those stored tokens no longer match: each user
+signs in again once their current JWT expires.
+
+## Password reset
+
+Three public routes (no session or API key needed), on `AvatarAuthController`. gRPC (`RestAvatarAuthService`), GraphQL (`forgotPassword(email, returnUrl)`, `resetPassword(token, newPassword, oldPassword)` with `returnUrl` and `oldPassword` optional) and the MCP tools (`web4_avatar_forgot_password`, `web4_avatar_validate_reset_token`, `web4_avatar_reset_password`) behave the same way, because the rules live in `AvatarManager`.
+
+| Route | Body | Reply |
+|---|---|---|
+| POST /api/avatar/forgot-password | `{"email": "...", "returnUrl": "https://oportal.oasisomniverse.one/reset-password.html"}` (`returnUrl` optional) | Always `If an avatar is registered with that email address, password reset instructions have been sent to it.` |
+| POST /api/avatar/validate-reset-token | `{"token": "..."}` | `Valid token`, or an error with the fixed message `The password reset token is invalid or has expired.` |
+| POST /api/avatar/reset-password | `{"token": "...", "newPassword": "...", "confirmNewPassword": "..."}` | `Password reset successful, you can now login`, or an error |
+
+- **Same reply for every email.** Forgot-password answers before it looks the account up, so the reply and its timing do not show whether the account exists. The lookup, token save and email run afterwards; their failures (and provider names) are logged on the server only.
+- **Return address.** `returnUrl` must be an exact page from the DNA setting `Email.PasswordResetReturnHosts` (https, host and path; no user info, port, query or fragment; the path written exactly as listed, with no `.` or `..` segments, percent-escapes or empty segments). Anything else is refused with an error. The emailed link is that page plus `?token=<token>`.
+- **Default page.** Without `returnUrl` the link goes to `/reset-password.html` on the site in `Email.OASISWebSiteURL` (scheme and host only; the live portal when the setting or the whole Email section is missing). That site must be plain https with no port or user info; otherwise no email is sent, the server logs the configuration error, and the reply is unchanged.
+- **Load.** One client address may make 5 forgot-password requests a minute on the REST route; more get HTTP 429. Each server works on at most 32 forgot-password requests at once, and one email address takes one place between them however often it is requested. A request beyond the 32 is dropped (and counted), logged without the email address, and gets the same reply. A request holds its place for at most 2 minutes, and a server that is stopping waits up to 20 seconds for the requests in progress, so a redeploy does not lose emails that were already answered as sent. In HyperDrive Legacy mode the work runs on the storage provider of the request (the current provider when the request names none); in V2 it follows HyperDrive's own routing for both issuing and redeeming the token.
+- **Token.** Only the SHA-256 hash of the token is stored; the token itself is only in the email. It works once, for 1 hour. A new request within 2 minutes of the last one sends nothing new (worked out from the token's own expiry, read as UTC); a later request replaces the token. Any password or email change on the avatar cancels a pending token. The token hash and its expiry are server-only: no update or save route (REST update, GraphQL `updateAvatar`, the MCP update and save tools, or an avatar rebuilt from a reply) can set, replace or clear them directly, and replies and search results never carry them. The session cutoff the server writes into the avatar's metadata (`oasis_session_revoked_before_utc`) is protected the same way.
+- **Reset.** The token is the proof of ownership: `oldPassword` is not checked (it is ignored if sent). `newPassword` must be at least 6 characters on every surface. A successful reset ends every earlier session.
+
+## Concurrent changes to an account
+
+A profile update (`update-by-id`, `update-by-email`, `update-by-username`, GraphQL `updateAvatar`, `update-settings`) is applied to a fresh copy of the account, so it cannot undo a newer password, session, key or setting change made by another request. On Mongo, SQLite and Neo4j a save made from an older revision is refused; the server then loads the account again and re-applies the change, up to 3 times. If the account keeps changing, the reply is an error with code `AVATAR_SAVE_CONFLICT` ("The account was changed by another request. Load it again and retry."); the caller retries. Other storage providers do not compare revisions, so there the last writer wins.
 
 ## Data history settings (sealed history and version purge)
 
@@ -1009,3 +1079,22 @@ Both are opt-in, off by default, and apply to the signed-in avatar's own data.
 ## Navigation
 
 **← Previous:** [ONET API](ONET-API.md) | **Next:** [Missions API](../WEB5%20STAR%20API/Missions-API.md) →
+
+## Adding an item to the inventory
+
+`POST /api/avatar/inventory`
+
+Plain items: send the item's fields (name, description, gameSource, itemType, quantity and so on). `nftId`, `geoNFTId`, `rarity`
+and a value are refused (`INVENTORY_CLIENT_FIELD_REFUSED`), and `quantity` must be 0 to 1000. NFT-backed items come through GeoNFT
+collection.
+
+Catalogue items: add `?catalogueItemId={guid}` to grant a STARNET inventory catalogue item. The server takes every field from
+the catalogue; the body carries only `quantity` (0 to 1000) and `stack`.
+
+| Error code | Meaning |
+|---|---|
+| `INVENTORY_CATALOGUE_FIELDS_REFUSED` | the body carried a field other than quantity or stack |
+| `INVENTORY_CATALOGUE_ITEM_NOT_FOUND` | no such catalogue item |
+| `INVENTORY_CATALOGUE_ITEM_NFT_BACKED` | the catalogue item is NFT-backed |
+
+The hosted-sync `star.inventory-item.v1` command accepts the same optional `catalogueItemId`, with the same rules.

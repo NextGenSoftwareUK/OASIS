@@ -14,6 +14,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
     public class AvatarGrpcService : AvatarService.AvatarServiceBase
     {
         private static AvatarManager AvatarManager => Program.AvatarManager;
+        private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
+
+        public AvatarGrpcService(Microsoft.Extensions.Configuration.IConfiguration configuration)
+        {
+            _configuration = configuration;
+        }
 
         public override async Task<AvatarResponse> Register(RegisterAvatarRequest request, ServerCallContext context)
         {
@@ -21,26 +27,47 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 await ActivateProviderIfSpecifiedAsync(request.ProviderType, request.SetGlobally);
 
-                // Only a Wizard may choose the type of a new avatar, as in the REST route.
-                var avatarType = Security.NodeRoutingGuard.IsWizard(context.GetHttpContext())
-                    ? ParseEnum(request.AvatarType, AvatarType.User) : AvatarType.User;
+                // The same rules as the REST route: only a Wizard may choose the type of a new avatar, and suppressing the
+                // verification email is honoured for a Wizard or a permitted programmatic signup (ProgrammaticVerificationPolicy).
+                bool callerIsWizard = Security.NodeRoutingGuard.IsWizard(context.GetHttpContext());
+                var avatarType = callerIsWizard ? ParseEnum(request.AvatarType, AvatarType.User) : AvatarType.User;
+                bool suppressVerificationEmail = Services.ProgrammaticVerificationPolicy.ShouldSuppress(
+                    request.SuppressVerificationEmail, callerIsWizard, request.Email,
+                    Services.ProgrammaticVerificationPolicy.OperatorEnabled(_configuration));
 
-                var result = await AvatarManager.RegisterAsync(
-                    request.Title,
-                    request.FirstName,
-                    request.LastName,
-                    request.Email,
-                    request.Password,
-                    request.Username,
-                    avatarType,
-                    OASISType.OASISAPIgRPC,
-                    suppressVerificationEmail: Services.ProgrammaticVerificationPolicy.ShouldSuppress(
-                        request.SuppressVerificationEmail, false, request.Email,
-                        bool.TryParse(Environment.GetEnvironmentVariable("OASIS_ALLOW_PROGRAMMATIC_VERIFICATION"), out var allowed) && allowed));
+                // Any type other than User goes through Core's admin path with the authenticated caller, whose stored
+                // Wizard role Core checks again.
+                var result = avatarType == AvatarType.User
+                    ? await AvatarManager.RegisterAsync(
+                        request.Title,
+                        request.FirstName,
+                        request.LastName,
+                        request.Email,
+                        request.Password,
+                        request.Username,
+                        avatarType,
+                        OASISType.OASISAPIgRPC,
+                        callerIsWizard: callerIsWizard,
+                        suppressVerificationEmail: suppressVerificationEmail)
+                    : await AvatarManager.RegisterAvatarAsWizardAsync(
+                        Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()),
+                        request.Title,
+                        request.FirstName,
+                        request.LastName,
+                        request.Email,
+                        request.Password,
+                        request.Username,
+                        avatarType,
+                        OASISType.OASISAPIgRPC,
+                        suppressVerificationEmail: suppressVerificationEmail);
 
-                return result.IsError
-                    ? new AvatarResponse { IsError = true, Message = result.Message }
-                    : new AvatarResponse { Avatar = MapAvatar(result.Result) };
+                // The same reply as REST: the token is in the avatar's own verification_token only when the caller may have it.
+                var registered = Services.ProgrammaticVerificationPolicy.RegistrationReply(AvatarManager, result,
+                    Services.ProgrammaticVerificationPolicy.MayReceiveVerificationToken(callerIsWizard, suppressVerificationEmail));
+
+                return registered.IsError || registered.Result == null
+                    ? new AvatarResponse { IsError = true, Message = registered.Message ?? string.Empty }
+                    : new AvatarResponse { Message = registered.Message ?? string.Empty, Avatar = MapAvatar(registered.Result) };
             }
             catch (Exception ex)
             {
@@ -54,7 +81,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 await ActivateProviderIfSpecifiedAsync(request.ProviderType, request.SetGlobally);
 
-                var result = await AvatarManager.AuthenticateAsync(request.Username, request.Password, "gRPC");
+                var result = await AvatarManager.AuthenticateAsync(request.Username, request.Password, Security.ClientAddress.Of(context.GetHttpContext()));
 
                 if (result.IsError)
                     return new AuthenticateAvatarResponse { IsError = true, Message = result.Message };
@@ -67,7 +94,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 {
                     Avatar = MapAvatar(result.Result),
                     JwtToken = result.Result?.JwtToken ?? string.Empty,
-                    RefreshToken = result.Result?.RefreshTokens?.LastOrDefault()?.Token ?? string.Empty
+                    // The token the client presents later; the avatar keeps only its hash.
+                    RefreshToken = result.Result?.RefreshToken ?? string.Empty
                 };
             }
             catch (Exception ex)
@@ -298,7 +326,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 CreatedDate = avatar.CreatedDate != default
                     ? Timestamp.FromDateTime(avatar.CreatedDate.ToUniversalTime()) : null,
                 ModifiedDate = avatar.ModifiedDate != default
-                    ? Timestamp.FromDateTime(avatar.ModifiedDate.ToUniversalTime()) : null
+                    ? Timestamp.FromDateTime(avatar.ModifiedDate.ToUniversalTime()) : null,
+                // Core hides the token from every avatar it returns, so only the register reply can carry one.
+                VerificationToken = avatar.VerificationToken ?? string.Empty
             };
         }
 

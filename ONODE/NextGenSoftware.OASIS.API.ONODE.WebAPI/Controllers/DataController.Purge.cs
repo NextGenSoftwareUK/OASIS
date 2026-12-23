@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private HolonPurgeCaller PurgeCaller() => new HolonPurgeCaller
         {
             AvatarId = AvatarId,
-            AppId = Request.Headers.TryGetValue("X-OASIS-App-Id", out var app) ? app.ToString() : null
+            AppId = NextGenSoftware.OASIS.API.Core.OASISRequestContext.AppId // verified app only (VerifiedAppIdentityMiddleware)
         };
 
         private static HttpStatusCode PurgeHttpStatus(HolonPurgeStatus status)

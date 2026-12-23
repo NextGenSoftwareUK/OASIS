@@ -107,7 +107,7 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task AnAvatarWithAllItsSecretsIsSavedWithoutReadingTheStoredOne(bool sync)
+    public async Task AnAvatarWithAllItsSecretsReadsTheStoredOneOnlyForItsResetState(bool sync)
     {
         var rig = new Rig();
         Avatar stored = rig.Seed();
@@ -117,8 +117,25 @@ public sealed class AvatarSaveKeepsCredentialsTests
         var saved = await rig.SaveAsync(full, sync);
 
         Assert.False(saved.IsError, saved.Message);
-        Assert.Equal(0, rig.Loads);
+        // One read: every ordinary save takes the pending password reset from the stored avatar.
+        Assert.Equal(1, rig.Loads);
         Assert.Equal("a-new-encrypted-key", rig.Stored[stored.Id].ProviderWallets[Chain].Single().PrivateKey);
+    }
+
+    [Theory]
+    [MemberData(nameof(SyncAndAsync))]
+    public async Task AnEmailChangeFromASessionCopyEndsThePendingPasswordReset(bool sync)
+    {
+        var rig = new Rig();
+        Avatar stored = rig.Seed();
+        IAvatar session = rig.Avatars.HideAuthDetails(Rig.Copy(stored), hideVerificationToken: false, hideRefreshTokens: false);
+        session.Email = "moved." + session.Email;
+
+        var saved = await rig.SaveAsync(session, sync);
+
+        Assert.False(saved.IsError, saved.Message);
+        Assert.Null(rig.Stored[stored.Id].ResetToken);
+        Assert.Null(rig.Stored[stored.Id].ResetTokenExpires);
     }
 
     private static void AssertSameSecrets(IAvatar expected, IAvatar actual)

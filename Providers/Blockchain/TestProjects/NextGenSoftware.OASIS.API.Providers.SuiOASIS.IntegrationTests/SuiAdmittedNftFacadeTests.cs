@@ -275,13 +275,13 @@ public class SuiAdmittedNftFacadeTests
                     Assert.AreEqual(0.000001m,await Balance(owner,ownerAddress));
                     var locking=new LockWeb4TokenRequest{LockedByAvatarId=walletAvatar,LockId=depositGuid,Amount=0.000000123m,TokenAddress=coinType,
                         EscrowContractAddress=escrowObjectId,FromWalletAddress=ownerAddress,ProviderType=new(Core.Enums.ProviderType.SuiOASIS)};
-                    var locked=await Owned(owner,ownerAddress,"lock",()=>Task.FromResult(walletManager!.LockToken(locking)));
+                    var locked=await Owned(owner,ownerAddress,"lock",()=>Task.FromResult(walletManager!.LockToken(walletAvatar,locking)));
                     Assert.AreEqual(depositGuid,((SuiIdBoundEscrowResponse)locked.Result).LockId);Assert.AreEqual(0.000000877m,await Balance(owner,ownerAddress));
                     Assert.AreEqual(0.000000123m,await Balance(owner,ownerAddress,true));Assert.AreEqual(0m,await Balance(owner,recipientAddress,true));
                     var active=await ReadSdk("tokenEscrowGet",new{depositId,escrowObjectId});Assert.AreEqual("123",active.GetProperty("funds").GetString());
                     var unlocking=new UnlockWeb4TokenRequest{UnlockedByAvatarId=walletAvatar,LockId=depositGuid,TokenAddress=coinType,
                         EscrowContractAddress=escrowObjectId,ProviderType=new(Core.Enums.ProviderType.SuiOASIS)};
-                    await Owned(owner,ownerAddress,"unlock",()=>walletManager!.UnlockTokenAsync(unlocking));
+                    await Owned(owner,ownerAddress,"unlock",()=>walletManager!.UnlockTokenAsync(walletAvatar,unlocking));
                     Assert.AreEqual(0.000001m,await Balance(owner,ownerAddress));
                     Assert.AreEqual(0m,await Balance(owner,ownerAddress,true));
                     var released=await ReadSdk("tokenEscrowGet",new{depositId,escrowObjectId});Assert.IsTrue(released.GetProperty("released").GetBoolean());Assert.AreEqual("0",released.GetProperty("funds").GetString());

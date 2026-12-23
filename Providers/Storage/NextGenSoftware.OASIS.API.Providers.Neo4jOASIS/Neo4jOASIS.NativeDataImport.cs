@@ -25,7 +25,10 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
     {
         private static readonly Regex LabelPattern = new Regex("^[A-Za-z_][A-Za-z0-9_]{0,99}$", RegexOptions.CultureInvariant);
         private static readonly string[] ConnectionSettings = { "uri", "username", "password", "database", "labels" };
-        private static readonly string[] AllowedSchemes = { "bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc" };
+        // Direct (bolt) connections only: a routing scheme (neo4j://) lets the server answer with a routing table naming other
+        // hosts, which the driver would then contact. bolt+ssc accepts any certificate, so it is only for private development hosts.
+        private static readonly string[] AllowedSchemes = { "bolt", "bolt+s" };
+        private static readonly string[] PrivateOnlySchemes = { "bolt+ssc" };
 
         /// <summary>Comma-separated labels other applications own that native import may read from the OASIS database (DNA Neo4jOASIS.NativeImportLabels).</summary>
         public string NativeImportLabels { get; set; }
@@ -56,9 +59,10 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 result.Result = sources;
                 result.Message = $"{sources.Count} node labels in Neo4j.";
             }
-            catch (NativeConnectionRefusedException cause)
+            catch (Exception cause) when (NativeConnectionGuard.IsRefusal(cause))
             {
-                OASISErrorHandling.HandleError(ref result, Redact(connection, cause.Message));
+                // The driver may wrap a refusal raised while it resolved the host for a connection.
+                OASISErrorHandling.HandleError(ref result, Redact(connection, NativeConnectionGuard.Explain(cause)));
                 result.ErrorCode = "NATIVE_IMPORT_CONNECTION_REFUSED";
             }
             catch (Exception cause) when (cause is Neo4jException or InvalidOperationException)
@@ -88,9 +92,10 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                     row["fields"].As<IDictionary<string, object>>().ToDictionary(field => field.Key, field => ToScalar(field.Value), StringComparer.Ordinal))).ToList();
                 result.Result = new NativeRecordPage(page, rows.Count > pageSize ? page[^1].NativeKey : null);
             }
-            catch (NativeConnectionRefusedException cause)
+            catch (Exception cause) when (NativeConnectionGuard.IsRefusal(cause))
             {
-                OASISErrorHandling.HandleError(ref result, Redact(connection, cause.Message));
+                // The driver may wrap a refusal raised while it resolved the host for a connection.
+                OASISErrorHandling.HandleError(ref result, Redact(connection, NativeConnectionGuard.Explain(cause)));
                 result.ErrorCode = "NATIVE_IMPORT_CONNECTION_REFUSED";
             }
             catch (Exception cause) when (cause is Neo4jException or InvalidOperationException or ArgumentException)
@@ -201,7 +206,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 result.IsLoaded = true;
                 return result;
             }
-            catch (NativeConnectionRefusedException)
+            catch (Exception cause) when (NativeConnectionGuard.IsRefusal(cause))
             {
                 return Error("NATIVE_IMPORT_CONNECTION_REFUSED", "The native Neo4j connection cannot be used.");
             }
@@ -291,6 +296,9 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
             var (uri, username, password, database, _) = ParseConnection(connection);
             await NativeConnectionGuard.EnsurePublicHostAsync(uri.Host, cancellationToken);
             var driver = GraphDatabase.Driver(uri, AuthTokens.Basic(username, password), config => config
+                // Every connection resolves the host through the guard and connects only to the checked addresses, so the name
+                // cannot answer differently once the check above has passed. The name is still used for TLS.
+                .WithHostAddressResolver(NativeConnectionGuard.ResolvePublicAsync)
                 .WithConnectionTimeout(NativeImportOptions.ConnectTimeout)
                 .WithMaxConnectionPoolSize(2)
                 .WithMaxTransactionRetryTime(NativeImportOptions.ConnectTimeout));
@@ -313,9 +321,11 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
         private static (Uri Uri, string Username, string Password, string Database, string Labels) ParseConnection(NativeConnection connection)
         {
             connection.RequireOnly(ConnectionSettings);
-            if (!Uri.TryCreate(connection.Require("uri"), UriKind.Absolute, out var uri) || !AllowedSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase)
+            if (!Uri.TryCreate(connection.Require("uri"), UriKind.Absolute, out var uri)
+                || !(AllowedSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase)
+                    || NativeConnectionGuard.AllowPrivate && PrivateOnlySchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase))
                 || string.IsNullOrEmpty(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo))
-                throw new NativeConnectionRefusedException("The Neo4j uri must look like neo4j+s://host:7687 (bolt, bolt+s, bolt+ssc, neo4j, neo4j+s or neo4j+ssc) without credentials in it.");
+                throw new NativeConnectionRefusedException("The Neo4j uri must look like bolt+s://host:7687 (bolt or bolt+s, a direct connection) without credentials in it.");
             return (uri, connection.Require("username"), connection.Require("password"), connection.Optional("database"), connection.Optional("labels"));
         }
 

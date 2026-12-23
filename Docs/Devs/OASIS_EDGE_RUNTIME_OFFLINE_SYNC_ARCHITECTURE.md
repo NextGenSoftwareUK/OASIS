@@ -761,7 +761,7 @@ This prevents ONET from becoming a second synchronization engine.
 
    Canonical command payloads are JSON: `star.quest-progress.v1` carries `gameSource`, optional
    `activeObjectiveId`, and the existing progress delta fields; `star.inventory-item.v1` carries the Core
-   `InventoryItem` shape; `star.geonft-collection.v1` carries `CollectGeoNFTRequest` and targets the source GeoNFT id.
+   `InventoryItem` shape (or, with an optional `catalogueItemId`, only `quantity` and `stack`; the server derives the rest from the catalogue); `star.geonft-collection.v1` carries `CollectGeoNFTRequest` and targets the source GeoNFT id.
    In all three cases the authenticated avatar,
    target entity id and idempotency operation id come from the synchronization envelope, overriding client identity
    fields. Quest reward grants derive stable child operation ids, so replay after a partial worker failure cannot

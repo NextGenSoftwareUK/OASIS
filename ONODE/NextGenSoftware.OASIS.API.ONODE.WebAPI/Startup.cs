@@ -40,6 +40,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
         internal static void ConfigureMvcFilters(Microsoft.AspNetCore.Mvc.MvcOptions options)
             => options.Filters.Add(new Filters.NodeRoutingAuthorizationFilter());
 
+        /// <summary>The JSON the REST API writes. Tests use this too, so they check exactly what clients receive.</summary>
+        internal static void ConfigureApiJson(System.Text.Json.JsonSerializerOptions options)
+        {
+            options.IgnoreNullValues = true;
+            options.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+            options.Converters.Add(new ISTARNETDNAJsonConverter());
+            options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
+            Helpers.HolonJsonContracts.Configure(options);
+            Helpers.WalletJsonContracts.Configure(options);
+            NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(options);
+            Helpers.AvatarSecretJsonContracts.Configure(options);
+        }
+
         internal const string SessionCookieOrigin = "https://web4.oasisomniverse.one";
 
         internal static CorsPolicyBuilder ConfigureSessionCookieCorsPolicy(CorsPolicyBuilder policy)
@@ -47,6 +60,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 .WithExposedHeaders("X-OASIS-Operation-Id", "X-OASIS-CQL-Path", "X-OASIS-CQL-Text", "X-OASIS-CQL-Scalar-Alias", "X-OASIS-CQL-Parse-Ms");
 
         internal const string DevelopmentSessionCookieOrigin = "https://sandbox.web4.oasisomniverse.one";
+
+        /// <summary>The CORS services: the browser policies of <see cref="ConfigureBrowserCors"/> and the named policy of the OASIS
+        /// sign-in hub endpoints (<see cref="Services.Oidc.OidcHubOrigins.CorsPolicyName"/>), built from OASIS.Security.Oidc.HubOrigins.</summary>
+        internal static void AddBrowserCors(IServiceCollection services, System.Collections.Generic.IEnumerable<string> oidcHubOrigins)
+            => services.AddCors(options => Services.Oidc.OidcHubOrigins.AddPolicy(options, oidcHubOrigins));
 
         internal static void ConfigureBrowserCors(IApplicationBuilder app,
             NextGenSoftware.OASIS.API.DNA.SandboxSettings sandbox, Func<string, string> environment = null)
@@ -65,8 +83,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 context.Response.Headers.AppendCommaSeparatedValues("Vary", "Origin");
                 await next();
             });
-            app.UseWhen(CookieOrigin, branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
-            app.UseWhen(context => !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
+            // An endpoint that names its own CORS policy ([EnableCors("name")], [DisableCors]) gets exactly that policy, chosen by the
+            // routed endpoint, never by the path text: /oauth/authorize answers with an authorisation code, so only the OASIS sign-in
+            // hub may read it from a browser (Services.Oidc.OidcHubOrigins.CorsPolicyName), whatever the case or trailing slash of the
+            // path. Routing runs first, so a preflight resolves to the same endpoint as the request it announces. Every other endpoint,
+            // including one with an unnamed [EnableCors()], keeps the global policies below.
+            static bool EndpointCors(HttpContext context)
+                => context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Cors.Infrastructure.ICorsMetadata>() switch
+                {
+                    Microsoft.AspNetCore.Cors.Infrastructure.IDisableCorsAttribute => true,
+                    Microsoft.AspNetCore.Cors.Infrastructure.ICorsPolicyMetadata => true,
+                    Microsoft.AspNetCore.Cors.Infrastructure.IEnableCorsAttribute named => named.PolicyName != null,
+                    _ => false,
+                };
+            app.UseWhen(EndpointCors, branch => branch.UseCors());
+            app.UseWhen(context => !EndpointCors(context) && CookieOrigin(context), branch => branch.UseCors(policy => ConfigureSessionCookieCorsPolicy(policy).WithOrigins(cookieOrigins)));
+            app.UseWhen(context => !EndpointCors(context) && !CookieOrigin(context), branch => branch.UseCors(ConfigureCorsPolicy));
         }
 
         private string VERSION
@@ -129,7 +161,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 client.BaseAddress = new Uri("http://127.0.0.1:8765/");
                 client.Timeout = TimeSpan.FromSeconds(5);
             });
-            services.AddCors();
+            AddBrowserCors(services, dnaLoadResult.Result.OASIS?.Security?.Oidc?.HubOrigins);
             // Add exception filter with configuration
             services.AddControllers(x =>
             {
@@ -139,16 +171,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 x.Filters.Add(new Filters.TestDataResponseFilter());
                 ConfigureMvcFilters(x);
             })
-                .AddJsonOptions(x =>
-                {
-                    x.JsonSerializerOptions.IgnoreNullValues = true;
-                    x.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
-                    x.JsonSerializerOptions.Converters.Add(new ISTARNETDNAJsonConverter());
-                    x.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true));
-                    Helpers.HolonJsonContracts.Configure(x.JsonSerializerOptions);
-                    NextGenSoftware.OASIS.API.Core.Objects.Search.SearchJsonContracts.Configure(x.JsonSerializerOptions);
-                    Helpers.AvatarSecretJsonContracts.Configure(x.JsonSerializerOptions);
-                });
+                .AddJsonOptions(x => ConfigureApiJson(x.JsonSerializerOptions));
             services.AddAutoMapper(_ => { }, AppDomain.CurrentDomain.GetAssemblies());
             services.AddSwaggerGen(c =>
             {
@@ -436,7 +459,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // services.Configure<AppSettings>(Configuration.GetSection("AppSettings"));
 
             // configure DI for application services
-            // services.AddScoped<IAvatarService, AvatarService>(); // AvatarService is being phased out
             //services.AddScoped<IEmailService, EmailService>();
             //services.AddScoped<ISolanaService, SolanaService>(); //TODO: Not sure we need this? Want to remove this along with all other services ASAP! Use Managers in OASIS.API.Core and OASIS.API.ONODE.Core instead!
             //services.AddScoped<ICargoService, CargoService>();
@@ -489,8 +511,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 dna => new NextGenSoftware.OASIS.API.Core.Managers.HolonManager(null, dna, NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance),
                 provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.OChain.OChainAnchorHostedService>>()));
             services.AddScoped<Services.AccessLog.AccessLogFilter>();
-            services.AddSingleton(_ => new Services.Mfa.MfaService(() => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security?.Mfa,
-                new Services.Mfa.MongoMfaStore(() => OASISBootLoader.OASISBootLoader.OASISDNA), OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security?.SecretKey));
+            // The second sign-in step lives in Core (AvatarManager applies it for every host); the MFA endpoints use the same service.
+            services.AddSingleton(_ => NextGenSoftware.OASIS.API.Core.Security.Mfa.AvatarSecondFactor.Service);
             NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.ConfiguredHolonReplicationRegistration.AddConfiguredCosmicHolonReplicationFromServices(
                 services, Configuration["COSMIC_HOLON_REPLICATION_JSON"], provider =>
                     new NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicationProviderResolver(
@@ -888,7 +910,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                     if (cfg == null || !cfg.Enabled)
                         return RateLimitPartition.GetNoLimiter("no-limit");
 
-                    var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var clientIp = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context) ?? "unknown";
                     return RateLimitPartition.GetSlidingWindowLimiter(clientIp,
                         _ => new SlidingWindowRateLimiterOptions
                         {
@@ -899,6 +921,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                             QueueLimit       = cfg.QueueLimit
                         });
                 });
+
+                // Forgot-password starts account work after the reply, so one client address gets only a few a minute.
+                options.AddPolicy(Security.ForgotPasswordRateLimit.PolicyName, Security.ForgotPasswordRateLimit.Partition);
 
                 options.OnRejected = async (ctx, token) =>
                 {
@@ -915,6 +940,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             services.AddGraphQLServer()
                 .DisableIntrospection(false)
+                .AddWeb4RequestLimits()
                 .AddType(new HotChocolate.Types.AnyType("JSON"))
                 .BindRuntimeType<System.Collections.Generic.Dictionary<string, object>>("JSON")
                 .AddQueryType<Query>()
@@ -948,22 +974,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         //public void Configure(IApplicationBuilder app, IWebHostEnvironment env, DataContext context)
-        internal static Microsoft.AspNetCore.Builder.ForwardedHeadersOptions CreateForwardedHeadersOptions()
-        {
-            var options = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
-            {
-                ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
-                                 | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
-                                 | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost
-            };
-            // Railway edge addresses vary. Empty collection initializers do not remove
-            // ASP.NET's default loopback trust entries; explicitly clear both lists.
-            // This preserves the existing edge-trust policy; the service must stay behind its proxy.
-            options.KnownNetworks.Clear();
-            options.KnownProxies.Clear();
-            return options;
-        }
-
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             // First, so a generated gRPC/GraphQL operation runs through every middleware below.
@@ -973,7 +983,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // Railway terminates TLS at its edge and forwards plain HTTP, so without this UseHttpsRedirection
             // saw scheme=http and 301-redirected https://.../graphql to http://.../graphql (a downgrade).
             // Must run before UseHttpsRedirection/UseRouting so Request.Scheme is already corrected.
-            app.UseForwardedHeaders(CreateForwardedHeadersOptions());
+            // Only from the proxy networks in OASIS.Security.TrustedProxyNetworks; X-Forwarded-Host is never honoured.
+            NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 
             // Fail loudly at startup when outbound email is not configured - a stale/blank Resend key
@@ -991,6 +1002,18 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             catch (Exception emailCfgEx)
             {
                 LoggingManager.Log($"Could not validate email configuration at startup: {emailCfgEx.Message}", LogType.Error);
+            }
+
+            // OAuth sign-in serves only registered clients and usable redirect URIs; say at startup what it will refuse.
+            var oidcSettings = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.Oidc;
+            if (oidcSettings?.Enabled == true)
+            {
+                if (oidcSettings.Clients == null || oidcSettings.Clients.Count == 0)
+                    LoggingManager.Log("OIDC: no client is registered in OASIS.Security.Oidc.Clients, so /oauth/authorize and /oauth/token refuse every request.", LogType.Warning);
+                foreach (var problem in NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc.OidcClientRegistry.Validate(oidcSettings))
+                    LoggingManager.Log("OIDC CLIENT SETTINGS: " + problem, LogType.Error);
+                foreach (var problem in NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc.OidcHubOrigins.Validate(oidcSettings))
+                    LoggingManager.Log("OIDC HUB ORIGINS: " + problem, LogType.Error);
             }
 
             // Wire up the DID challenge nonce store based on OASISDNA config
@@ -1053,8 +1076,12 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // WebSocket support — used by OPORTAL in local mode for real-time state push
             app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
 
-            // WebSocket endpoint: GET /ws/messaging?ticket=... (real-time messaging push)
-            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
+            // Each request gets its own file scope: the managers may use only the temporary folders that request made.
+            app.Use(async (context, next) =>
+            {
+                using (NextGenSoftware.OASIS.API.ONODE.Core.Managers.ServerFiles.BeginRequest())
+                    await next();
+            });
 
             app.UseRouting();
             //app.UseSession();
@@ -1066,11 +1093,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             //app.UseCors(MyAllowSpecificOrigins);
 
             // Rate limiting: per-IP sliding window, config via OASISDNA.OASIS.Security.RateLimiting
-            // Second sign-in step hook (does nothing unless OASIS.Security.Mfa.Enabled is true).
-            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.SecondFactorGate = (avatar, ip) =>
-                Services.Mfa.MfaGate.Create(app.ApplicationServices.GetRequiredService<Services.Mfa.MfaService>(),
-                    app.ApplicationServices.GetRequiredService<Microsoft.AspNetCore.Http.IHttpContextAccessor>())(avatar, ip);
-
             app.UseMiddleware<RequestTimingMiddleware>();
             app.UseRateLimiter();
 
@@ -1083,17 +1105,19 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
-            // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
-            app.Use(async (context, next) =>
-            {
-                if (context.Request.Headers.TryGetValue("X-OASIS-App-Id", out var sealAppId)) NextGenSoftware.OASIS.API.Core.Holons.HolonSealing.CurrentAppId = sealAppId.ToString();
-                await next();
-            });
+            // The calling app is its VERIFIED id (id and key checked against the app accounts), never the bare header a client
+            // can set. Resolved once here; the second sign-in step, sealed history, purge scheduling, the access log and the
+            // purge audit all read it from OASISRequestContext.AppId.
+            app.UseMiddleware<VerifiedAppIdentityMiddleware>();
             app.UseMiddleware<OASISMiddleware>();
             app.UseMiddleware<ErrorHandlerMiddleware>();
-            // API key gate: disabled by default (OASISDNA.OASIS.Security.RequireApiKey = false)
-            // Set RequireApiKey = true and ApiKey (or OASIS_API_KEY env var) to lock down to known clients
-            //app.UseMiddleware<ApiKeyMiddleware>();
+            // API key gate, shared by every host: off unless OASISDNA.OASIS.Security.RequireApiKey is true and a key is set
+            // (Security.ApiKey, or the OASIS_API_KEY environment variable, which wins).
+            NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, Web4ApiKeyGatePaths.Paths);
+            NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
+            // Messaging socket upgrades (/ws/messaging?ticket=...) run after the rate limiter, so a ticket holder is limited like
+            // any other caller; the ticket, not a bearer header, authenticates them, so this stays before JwtMiddleware.
+            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
             app.UseMiddleware<JwtMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
