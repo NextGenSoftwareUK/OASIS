@@ -265,7 +265,6 @@ OASIS Omniverse/
 │   ├── DarkRadiant/                 ← ODOOM3, ODOOM3-BFG (idTech4) — repo: C:\Source\ODOOM3-Editor
 │   ├── TrenchBroom/                 ← OQuake, OQuake2 (Quake BSP) — repo: C:\Source\OQuakeEditor
 │   └── UltimateDoomBuilder/         ← ODOOM, OHeretic, OHexen, OStrife, ODoom64 — repo: C:\Source\UltimateDoomBuilder
-├── NativeWrapper/                   ← Deprecated; reference only. Use OGEngineClient.
 ├── OGLib/                           ← Header-only C utility library (monster table, session, config)
 │   └── oglib.h
 ├── OGames/                          ← All 23 game integration folders

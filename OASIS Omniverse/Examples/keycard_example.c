@@ -5,7 +5,7 @@
  * between Doom and Quake using the STAR API.
  */
 
-#include "../NativeWrapper/ogengine.h"
+#include "../OGEngineClient/ogengine.h"
 #include <stdio.h>
 #include <stdlib.h>
 
