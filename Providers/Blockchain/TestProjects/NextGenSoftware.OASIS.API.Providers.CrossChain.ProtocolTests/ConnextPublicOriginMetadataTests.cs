@@ -94,12 +94,12 @@ public class ConnextPublicOriginMetadataTests
         var rejectedDelete = await source.DeleteHolonAsync(Guid.NewGuid());
         Assert.AreEqual("CQL_READ_ONLY_SOURCE", rejectedDelete.ErrorCode);
     }
-    [TestMethod]
+    // QualifiedCatalogue: needs OASIS_CONNEXT_NATIVE_CQL_SOURCE (a qualified public origin catalogue JSON) supplied by the qualification workflow.
+    [TestMethod, TestCategory("QualifiedCatalogue")]
     public async Task QualifiedOriginCatalogueExecutesNativeCql()
     {
         var json = Environment.GetEnvironmentVariable("OASIS_CONNEXT_NATIVE_CQL_SOURCE");
-        if (string.IsNullOrWhiteSpace(json))
-            Assert.Inconclusive("An explicitly qualified Connext origin catalogue is required.");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(json), "An explicitly qualified Connext origin catalogue is required.");
 
         using var source = ConnextProvider.FromPublicQueryConfiguration(json);
         using var document = JsonDocument.Parse(json);

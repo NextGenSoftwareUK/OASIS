@@ -1,0 +1,11 @@
+{
+  "_comment": "Components whose tests live in a test project with a different name. Key: component project name. Value: kind -> test project names (exact csproj names). Each entry must say why in 'why'.",
+  "NextGenSoftware.OASIS.Edge.ONET.Runtime": {
+    "unit": ["NextGenSoftware.OASIS.Edge.Runtime.UnitTests"],
+    "why": "OASISEdgeOnetRuntimeTests.cs lives in the Edge runtime unit project, which already references the ONET runtime."
+  },
+  "NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge": {
+    "unit": ["NextGenSoftware.OASIS.Edge.Runtime.UnitTests"],
+    "why": "OASISEdgeNativeEndpointTests.cs lives in the Edge runtime unit project, which already references the Edge native endpoint."
+  }
+}

@@ -10,7 +10,8 @@ namespace NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests.Integrati
 [TestClass]
 public class DeBridgeNativeOrderTests
 {
-    [TestMethod]
+    // LiveNetwork: reads the real public API and is only run on GitHub Actions (GITHUB_ACTIONS=true).
+    [TestMethod, TestCategory("LiveNetwork")]
     public async Task ImportsExactDlnOrdersAndProjectsLosslessTokenAmounts()
     {
         Assert.AreEqual("true", Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
