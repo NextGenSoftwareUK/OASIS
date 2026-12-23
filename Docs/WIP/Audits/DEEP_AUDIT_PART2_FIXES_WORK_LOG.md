@@ -46,3 +46,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OMNI-3 and OMNI-5 partly on OGEngineClient branch fix/deep-audit-b10-freeze: quest tracking saves in the background and the top-level quest text is cached; tests queued.
 - SITE-7 mostly: unused files removed on draft PRs (OGEngineSite#2, trust#3, NFTMintFrontend#2; OASISOmniverseSite#3 and OASIS#751 earlier), and Web6Site has a main-into-Development PR. Open: Web6Site whitepaper-pdf.html.
 - OCHAT-5 and OCHAT-6 (part): OChat draft PR to Development; 39 tests and the build pass locally.
+- SAND-3 and SAND-4: Web6Site draft PR to main (not tried in a browser).
