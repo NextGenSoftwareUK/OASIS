@@ -14,6 +14,7 @@ NOT_IN_SOLUTION = {
     "External Libs/": "vendored extras that nothing references (Docs/Devs/VENDORED_LIBRARIES.md)",
     "OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble/": "needs a mobile workload; built by the Edge release",
     "Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS/EOSNewYork.EOSCore/": "its sources are compiled directly into the EOSIO provider",
+    "Scripts/TestHosts/Fixtures/GoMapSandboxSeed/": "builds only against references exported from the pinned sandbox image",
     "ONODE/NextGenSoftware.OASIS.API.ONODE.Core.TestHarness/": "same project name as the copy under ONODE/TestProjects, pending merge",
     "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/": "same project name as the copy under ONODE/TestProjects, pending merge",
     "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness/": "same project name as the copy under ONODE/TestProjects, pending merge",
