@@ -1,0 +1,84 @@
+using FluentAssertions;
+using Moq;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.GeoSpatialNFT;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
+
+namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
+
+public sealed class GeoNftCollectionConcurrencyTests
+{
+    private static (AvatarManager Manager, Mock<IOASISStorageProvider> Provider) Instance(
+        ConditionalHolonStore store, params AvatarDetail[] avatars)
+    {
+        var provider = store.NewProvider(ProviderType.MongoDBOASIS, "geonft-collection");
+        foreach (var avatar in avatars)
+            provider.Setup(p => p.LoadAvatarDetailAsync(avatar.Id, 0))
+                .ReturnsAsync(() => new OASISResult<IAvatarDetail>(avatar));
+        provider.Setup(p => p.LoadAllAvatarDetailsAsync(0))
+            .ReturnsAsync(() => new OASISResult<IEnumerable<IAvatarDetail>>(avatars));
+        provider.Setup(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()))
+            .ReturnsAsync((IAvatarDetail saved) => new OASISResult<IAvatarDetail>(saved));
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
+            HyperDriveMode = HyperDriveModes.Legacy,
+            StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5 } } };
+        return (new AvatarManager(provider.Object, dna, new ProviderManager(null, dna)), provider);
+    }
+
+    private static IWeb4GeoSpatialNFT Nft(Guid id, int globalLimit)
+    {
+        var nft = new Mock<IWeb4GeoSpatialNFT>();
+        nft.SetupGet(n => n.Id).Returns(id);
+        nft.SetupGet(n => n.PermSpawn).Returns(true);
+        nft.SetupGet(n => n.AllowOtherPlayersToAlsoCollect).Returns(true);
+        nft.SetupGet(n => n.GlobalSpawnQuantity).Returns(globalLimit);
+        nft.SetupGet(n => n.PlayerSpawnQuantity).Returns(10);
+        return nft.Object;
+    }
+
+    private static AvatarDetail Player() => new()
+        { Id = Guid.NewGuid(), Inventory = new List<IInventoryItem>(), MetaData = new Dictionary<string, object>() };
+
+    private static InventoryItem Item(Guid nftId) => new() { GeoNFTId = nftId, Quantity = 1, Stack = true };
+
+    [Fact]
+    public async Task TwoInstancesCannotBothCollectTheLastOne()
+    {
+        var store = new ConditionalHolonStore();
+        var first = Player(); var second = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 1);
+        var (one, _) = Instance(store, first, second);
+        var (two, _) = Instance(store, first, second);
+        // The record exists and nothing is collected yet, so both collects decide on the same version.
+        (await one.GetGeoNFTCollectionStatusesAsync(first.Id, new[] { nft })).Result!.Single().CanCollect.Should().BeTrue();
+        store.RaceTheNextReads(2);
+
+        var results = await Task.WhenAll(
+            one.CollectGeoNFTInventoryAsync(first.Id, nft, Item(nftId)),
+            two.CollectGeoNFTInventoryAsync(second.Id, nft, Item(nftId)));
+
+        results.Count(r => !r.IsError).Should().Be(1, string.Join(" | ", results.Select(r => r.Message)));
+        (first.Inventory.Count + second.Inventory.Count).Should().Be(1);
+        store.Conflicts.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AvatarDetailsAreReadOnceWhenTheRecordIsCreatedAndNeverAfter()
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nftId = Guid.NewGuid(); var nft = Nft(nftId, 10);
+        var (manager, provider) = Instance(store, player);
+
+        (await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId))).IsError.Should().BeFalse();
+        (await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nftId))).IsError.Should().BeFalse();
+        var status = await manager.GetGeoNFTCollectionStatusesAsync(player.Id, new[] { nft });
+
+        status.Result!.Single().GlobalCollectionCount.Should().Be(2);
+        player.Inventory.Single().Quantity.Should().Be(2);
+        provider.Verify(p => p.LoadAllAvatarDetailsAsync(0), Times.Once);
+    }
+}
