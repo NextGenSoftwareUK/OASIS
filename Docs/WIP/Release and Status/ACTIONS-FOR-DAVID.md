@@ -3066,3 +3066,9 @@ Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-calle
    `"Web8": { "AllowDevelopmentMeshEndpoints": false }`
    If a `Web8` section already exists, add only the `AllowDevelopmentMeshEndpoints` key. `false` is also the built-in default, so a service that misses the key still behaves correctly; the key keeps the live DNA in step with the templates. Never set it to `true` on Railway: it lets WEB8 nodes register and relay to plain http and private addresses, which is meant only for a developer's own machine.
 2. Decision: a service credential for the WEB9 status metrics. WEB9 used to add node and agent counts from WEB8 `/v1/mesh/nodes` and WEB6 `/v1/reasoning-network/agents` to its status report, but those listings now need a signed-in avatar and WEB9 has no identity of its own, so the counts were dropped (the report keeps reachability and response time). To bring them back, WEB9 needs a read-only service identity that WEB6 and WEB8 accept, for example a service avatar whose token is held in WEB9's DNA, or a shared service key checked by WEB6 and WEB8 for these two read-only count routes. Reply with the option you want; nothing else is blocked on it.
+
+## SDK4-ROUTE-CHECK-SECRET-2026-12-23 - Secret for the WEB4 npm SDK route coverage test (Atlas (Claude))
+
+- Context: the SDK test that compares `endpoints.json` with the OASIS controllers was always skipped in CI. It now always runs and CI checks OASIS out; one route constant is in the private API Core repo.
+- Step: in GitHub, repository NextGenSoftwareUK/OASIS-API-Javascipt-Package-WEB4, Settings, Secrets and variables, Actions: add `PRIVATE_SUBMODULE_PAT` (the same read token the OASIS repo uses). Do it before merging branch `feat/inventory-catalogue-item`; without it the SDK workflow (and so the npm publish) fails with a message naming the secret. Never put the token in chat or files.
+- Status: open, 2026-12-23.
