@@ -2565,7 +2565,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         });
 
         result.IsError.Should().BeTrue();
-        result.Message.Should().Contain("proof verification failed");
+        result.Message.Should().Contain("could not be proven");
         sourceNft.Verify(x => x.WithdrawNFTAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
     }
 

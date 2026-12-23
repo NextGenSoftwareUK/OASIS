@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs;
 using NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
@@ -29,7 +31,26 @@ public sealed class BridgeOrderCallerTests : IDisposable
     private readonly NFTTestWorld _world = new();
     private readonly Guid _caller = Guid.NewGuid();
 
-    public BridgeOrderCallerTests() => BridgeManagerInstance.SetValue(null, new BridgeManager(_world.Provider, _world.Dna));
+    // A well-formed order without a proof of its source transaction, so the bridge itself refuses it.
+    private const string Destination = "account_tdx_2_destination";
+    private const string Refusal = "BRIDGE_PROOF_REQUIRED";
+
+    public BridgeOrderCallerTests()
+    {
+        // The two chains of the orders below, which cannot bridge because neither proves its transactions.
+        var chains = new ProviderManager(null, _world.Dna);
+        foreach (var type in new[] { ProviderType.SolanaOASIS, ProviderType.RadixOASIS })
+        {
+            var chain = new Mock<IOASISBlockchainStorageProvider>();
+            chain.SetupAllProperties();
+            chain.Object.ProviderType = new EnumValue<ProviderType>(type);
+            chain.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Blockchain);
+            chain.Object.ProviderName = $"bridge-order-{type}";
+            Assert.True(chains.RegisterProvider(chain.Object));
+        }
+
+        BridgeManagerInstance.SetValue(null, new BridgeManager(_world.Provider, _world.Dna, chains));
+    }
 
     public void Dispose()
     {
@@ -55,7 +76,7 @@ public sealed class BridgeOrderCallerTests : IDisposable
 
     private static CreateBridgeOrderRequest OrderFor(Guid avatarId) => new()
     {
-        FromToken = "SOL", ToToken = "XRD", Amount = 1, FromAddress = "from", DestinationAddress = "to", UserId = avatarId
+        FromToken = "SOL", ToToken = "XRD", Amount = 1, FromAddress = "from", DestinationAddress = Destination, UserId = avatarId
     };
 
     private static JsonElement Body(IActionResult result) => JsonSerializer.SerializeToElement(((ObjectResult)result).Value);
@@ -71,7 +92,7 @@ public sealed class BridgeOrderCallerTests : IDisposable
 
         Assert.Equal(_caller, request.UserId);
         Assert.IsType<BadRequestObjectResult>(response);
-        Assert.StartsWith("BRIDGE_", Body(response).GetProperty("errorCode").GetString());
+        Assert.Equal(Refusal, Body(response).GetProperty("errorCode").GetString());
     }
 
     [Fact]
@@ -111,23 +132,23 @@ public sealed class BridgeOrderCallerTests : IDisposable
         var accessor = new HttpContextAccessor { HttpContext = SignedIn() };
 
         var refused = await Assert.ThrowsAsync<GraphQLException>(() => isPrivate
-            ? new Mutation().CreatePrivateBridgeOrder(accessor, "SOL", "XRD", 1, "from", "to")
-            : new Mutation().CreateBridgeOrder(accessor, "SOL", "XRD", 1, "from", "to"));
+            ? new Mutation().CreatePrivateBridgeOrder(accessor, "SOL", "XRD", 1, "from", Destination)
+            : new Mutation().CreateBridgeOrder(accessor, "SOL", "XRD", 1, "from", Destination));
 
-        Assert.StartsWith("BRIDGE_", Assert.Single(refused.Errors).Code);
+        Assert.Equal(Refusal, Assert.Single(refused.Errors).Code);
     }
 
     [Fact]
     public async Task A_graphql_order_without_a_signed_in_avatar_is_refused()
         => await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new Mutation().CreateBridgeOrder(new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, "SOL", "XRD", 1, "from", "to"));
+            new Mutation().CreateBridgeOrder(new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, "SOL", "XRD", 1, "from", Destination));
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task A_grpc_order_needs_a_signed_in_avatar_and_its_refusal_carries_a_code(bool isPrivate)
     {
-        var request = new Grpc.CreateBridgeOrderRequest { FromToken = "SOL", ToToken = "XRD", Amount = 1, FromAddress = "from", DestinationAddress = "to" };
+        var request = new Grpc.CreateBridgeOrderRequest { FromToken = "SOL", ToToken = "XRD", Amount = 1, FromAddress = "from", DestinationAddress = Destination };
         var service = new BridgeGrpcService();
         Task<Grpc.JsonResponse> Place(HttpContext http)
         {
@@ -141,6 +162,6 @@ public sealed class BridgeOrderCallerTests : IDisposable
         Assert.True(anonymous.IsError);
         Assert.Contains("authenticated request avatar", anonymous.Message, StringComparison.OrdinalIgnoreCase);
         Assert.True(refused.IsError);
-        Assert.StartsWith("BRIDGE_", JsonDocument.Parse(refused.Json).RootElement.GetProperty("ErrorCode").GetString());
+        Assert.Equal(Refusal, JsonDocument.Parse(refused.Json).RootElement.GetProperty("ErrorCode").GetString());
     }
 }

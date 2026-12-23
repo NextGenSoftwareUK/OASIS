@@ -54,6 +54,8 @@ public sealed class ProviderWalletDispatchTests
             var other=new ProviderWallet{WalletId=Guid.NewGuid(),AvatarId=AvatarId,ProviderType=ProviderType.SuiOASIS,
                 WalletAddress="other-default",PublicKey="other-public",IsDefaultWallet=true,PrivateKey="unrelated-invalid-ciphertext"};
             Wallets=new Dictionary<ProviderType,List<IProviderWallet>>{[ProviderType.SuiOASIS]=new(){other,Stored}};
+            // An avatar the store does not know has no wallets.
+            Local.Setup(x=>x.LoadProviderWalletsForAvatarByIdAsync(It.IsAny<Guid>())).ReturnsAsync(()=>new(new Dictionary<ProviderType,List<IProviderWallet>>()));
             Local.Setup(x=>x.LoadProviderWalletsForAvatarById(AvatarId)).Returns(()=>new(Wallets));
             Local.Setup(x=>x.LoadProviderWalletsForAvatarByIdAsync(AvatarId)).ReturnsAsync(()=>new(Wallets));
             Chain.SetupGet(x=>x.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.SuiOASIS));
@@ -368,12 +370,38 @@ public sealed class ProviderWalletDispatchTests
             WalletAddress="watched",PublicKey="watched-public"});
         var keys=new WalletBridgeSourceKeys(f.Manager);
         var avatar=owner?f.AvatarId:Guid.NewGuid();
-        foreach(var result in new[]{await keys.GetTokenSourceKeyAsync(avatar,token,address),
-            await keys.GetNFTSourceKeyAsync(avatar,token=="SUI"?ProviderType.SuiOASIS:ProviderType.None,address)})
+        var actor=OASISRequestContext.CurrentAvatar;
+        try
         {
-            Assert.Equal(found,!result.IsError);
-            Assert.Equal(found?"synthetic-bound-key":null,result.Result);
+            OASISRequestContext.CurrentAvatar=new Avatar{Id=avatar};
+            foreach(var result in new[]{await keys.GetTokenSourceKeyAsync(avatar,token,address),
+                await keys.GetNFTSourceKeyAsync(avatar,token=="SUI"?ProviderType.SuiOASIS:ProviderType.None,address)})
+            {
+                Assert.Equal(found,!result.IsError);
+                Assert.Equal(found?"synthetic-bound-key":null,result.Result);
+            }
         }
+        finally{OASISRequestContext.CurrentAvatar=actor;}
+    }
+
+    // An order that names an avatar other than the signed-in one never reaches that avatar's key.
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public async Task TheBridgeNeverFindsAKeyForACallerWhoIsNotTheOrderingAvatar(bool signedIn)
+    {
+        var f=new Fixture();
+        var keys=new WalletBridgeSourceKeys(f.Manager);
+        var actor=OASISRequestContext.CurrentAvatar;
+        try
+        {
+            OASISRequestContext.CurrentAvatar=signedIn?new Avatar{Id=Guid.NewGuid()}:null;
+            foreach(var result in new[]{await keys.GetTokenSourceKeyAsync(f.AvatarId,"SUI","sender"),
+                await keys.GetNFTSourceKeyAsync(f.AvatarId,ProviderType.SuiOASIS,"sender")})
+            {
+                Assert.True(result.IsError);
+                Assert.Null(result.Result);
+            }
+        }
+        finally{OASISRequestContext.CurrentAvatar=actor;}
     }
 
     [Theory][InlineData("error")][InlineData("null")][InlineData("empty")][InlineData("throw")]
