@@ -7,6 +7,8 @@ on:
     paths:
       - "Providers/Cloud/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS/**"
       - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.UnitTests/GooglePublicMetadataTests.cs"
+      - "Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.UnitTests/GooglePublicCSharpDemoTests.cs"
+      - "Examples/CosmicCqlDemo/**"
       - ".github/workflows/gcs-public-native-cql.yml"
 
 permissions:
@@ -49,7 +51,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Pin three public objects and run the anonymous SDK CQL test
+      - name: Pin three public objects, then run the anonymous SDK CQL test and the published walkthrough
         working-directory: OASIS
         shell: bash
         run: |
@@ -57,18 +59,18 @@ jobs:
           bucket=gcp-public-data-landsat
           catalogue="$RUNNER_TEMP/gcs-public-source.json"
           curl -fsS "https://storage.googleapis.com/storage/v1/b/$bucket/o?maxResults=3&prefix=LC08/01/001/002/&fields=items(name)" \
-            | jq --arg bucket "$bucket" --arg owner "$(cat /proc/sys/kernel/random/uuid)" '{bucket:$bucket, owner:$owner, keys:[.items[].name]} | select((.keys|length)==3)' > "$catalogue"
+            | jq --arg bucket "$bucket" --arg owner "$(cat /proc/sys/kernel/random/uuid)" '{schema:1, bucket:$bucket, owner:$owner, keys:[.items[].name]} | select((.keys|length)==3)' > "$catalogue"
           [[ -s "$catalogue" ]] || { echo "bucket listing did not return three objects" >&2; exit 1; }
           cat "$catalogue"
           export OASIS_GCS_PUBLIC_SOURCE="$catalogue"
           project=Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS.UnitTests
-          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "TestCategory=GcsPublicNative" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=gcs.trx"
+          dotnet test "$project" -m:2 -nr:false -p:UseSharedCompilation=false --filter "TestCategory=GcsPublicNative|TestCategory=GooglePublicCSharpDemoNative" --results-directory "$RUNNER_TEMP/results" --logger "trx;LogFileName=gcs.trx"
           python3 - "$RUNNER_TEMP/results/gcs.trx" <<'PY'
           import sys, xml.etree.ElementTree as ET
           root = ET.parse(sys.argv[1])
           c = root.find(".//{*}Counters").attrib
           outcomes = [r.get("outcome") for r in root.iter("{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}UnitTestResult")]
-          if c["total"] != "1" or c["passed"] != "1" or outcomes != ["Passed"]:
-              raise SystemExit(f"Expected the GCS native test to pass, not skip: {c} {outcomes}")
+          if c["total"] != "2" or c["passed"] != "2" or outcomes != ["Passed", "Passed"]:
+              raise SystemExit(f"Expected both GCS native tests to pass, not skip: {c} {outcomes}")
           print("GCS native CQL passed")
           PY

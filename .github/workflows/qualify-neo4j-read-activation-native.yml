@@ -56,17 +56,17 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Verify one real cold-enrollment query and nonrepair refusal
+      - name: Verify a real cold-enrollment query, nonrepair refusal and concrete locators
         working-directory: OASIS
         shell: pwsh
         env:
           OASIS_NEO4J_READ_ACTIVATION_URI: bolt://127.0.0.1:17687
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner neo4j-cold-read-native-ci -Operation {
-            dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~ColdReadEnrollmentQueriesExistingHolonAndRefusesLegacyWithoutRepair' --results-directory TestResults/NeoColdReadActivation --logger 'trx;LogFileName=native.trx'
+            dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~ColdReadEnrollmentQueriesExistingHolonAndRefusesLegacyWithoutRepair|FullyQualifiedName~ConcreteLocatorsAreVerifiedThroughTheirPayloadProjection' --results-directory TestResults/NeoColdReadActivation --logger 'trx;LogFileName=native.trx'
             if ($LASTEXITCODE) { throw 'Native cold CQL enrollment failed' }
             [xml]$report = Get-Content TestResults/NeoColdReadActivation/native.trx
-            if ($report.TestRun.ResultSummary.Counters.passed -ne '1' -or $report.TestRun.ResultSummary.Counters.total -ne '1' -or $report.TestRun.ResultSummary.Counters.notExecuted -ne '0') { throw 'Exactly one real native journey must pass' }
+            if ($report.TestRun.ResultSummary.Counters.passed -ne '2' -or $report.TestRun.ResultSummary.Counters.total -ne '2' -or $report.TestRun.ResultSummary.Counters.notExecuted -ne '0') { throw 'Both real native journeys must pass' }
           }
       - uses: actions/upload-artifact@v7
         if: always()
