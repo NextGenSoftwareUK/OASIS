@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
@@ -105,6 +106,13 @@ internal static class MongoNativeHolonHistory
     internal static void Stage(BsonDocument replacement,BsonDocument observed)
         =>Stage(replacement,observed,Current,StoredRecordJson.DeserializeStoredHolon);
 
+    /// <summary>Stages the archive for a holon save, or, when the holon's metadata asks for current-version-only storage
+    /// (<see cref="HolonRevisionHistory"/>), keeps the archive it already has unchanged and adds no snapshot of the
+    /// version being replaced. The same identity and forward-only version checks apply either way.</summary>
+    internal static void Stage(BsonDocument replacement,BsonDocument observed,IDictionary<string,object> metaData)
+        =>Stage(replacement,observed,Current,StoredRecordJson.DeserializeStoredHolon,
+            archiveReplaced:!HolonRevisionHistory.IsCurrentOnly(metaData));
+
     private static T Validate<T>(T record) where T:IHolonBase
     {
         if(record is null || record.Id==Guid.Empty || record.Version<0)
@@ -113,7 +121,7 @@ internal static class MongoNativeHolonHistory
     }
 
     internal static void Stage<T>(BsonDocument replacement,BsonDocument observed,
-        Func<BsonDocument,T> decode,Func<string,T> decodeLegacy) where T:IHolonBase
+        Func<BsonDocument,T> decode,Func<string,T> decodeLegacy,bool archiveReplaced=true) where T:IHolonBase
     {
         // Validate existing evidence before allowing any replacement to overwrite it.
         var records=Read(observed,decode,decodeLegacy,requireUniqueLogicalVersions:false);
@@ -124,6 +132,12 @@ internal static class MongoNativeHolonHistory
             throw new InvalidDataException("Mongo replacement would move logical history backwards.");
         // Retain earlier immutable entries byte-for-byte; do not reserialize them through JSON.
         var entries=observed.TryGetValue(Field,out var archive)?archive["records"].AsBsonArray.DeepClone().AsBsonArray:new BsonArray();
+        if(!archiveReplaced)
+        {
+            // Current-version-only holon: no snapshot of the replaced version. Evidence that already exists stays as it was.
+            if(observed.TryGetValue(Field,out var existing))replacement[Field]=existing.DeepClone();
+            return;
+        }
         var snapshot=observed.DeepClone().AsBsonDocument;snapshot.Remove(Field);
         entries.Add(new BsonDocument{{"bson",snapshot},{"sha256",Convert.ToHexString(SHA256.HashData(snapshot.ToBson()))}});
         replacement[Field]=new BsonDocument{{"schema",2},{"records",entries}};

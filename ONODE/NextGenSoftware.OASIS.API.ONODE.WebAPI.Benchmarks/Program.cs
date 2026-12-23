@@ -78,7 +78,9 @@ public static class Program
                 {
                     old = Scaled(oldStorage, scale), @new = Scaled(newStorage, scale), unit = "bytes per 10,000 usage records",
                     ratioTotalSize = ratio, pass = storagePass,
-                    oldCollections = oldStorage.Collections, newCollections = newStorage.Collections
+                    oldCollections = oldStorage.Collections, newCollections = newStorage.Collections,
+                    oldDocuments = oldStorage.Documents.ToDictionary(x => x.Key, x => new { documents = x.Value.Count, averageBytes = x.Value.AvgBytes }),
+                    newDocuments = newStorage.Documents.ToDictionary(x => x.Key, x => new { documents = x.Value.Count, averageBytes = x.Value.AvgBytes })
                 },
                 reconcile = new { old = oldReconcile, @new = newReconcile, ratio = newReconcile.TotalSeconds / Math.Max(1e-9, oldReconcile.TotalSeconds) },
                 passed = latencyPass && storagePass
@@ -101,7 +103,8 @@ public static class Program
 
     private sealed record Percentiles(double P50, double P95, double P99, double Mean, double Max);
     private sealed record LatencyRun(int Requests, Percentiles Total, Percentiles Authorize, Percentiles Start, Percentiles Settle);
-    private sealed record StorageSize(long DataSize, long StorageBytes, long IndexSize, long TotalSize, long Objects, Dictionary<string, long> Collections);
+    private sealed record StorageSize(long DataSize, long StorageBytes, long IndexSize, long TotalSize, long Objects, Dictionary<string, long> Collections,
+        Dictionary<string, (long Count, long AvgBytes)> Documents);
     private sealed record ReconcileRun(int Accounts, double TotalSeconds, double MeanMs, int Findings);
 
     private interface IBillingSide
@@ -144,14 +147,16 @@ public static class Program
         var stats = await db.RunCommandAsync<BsonDocument>(new BsonDocument { { "dbStats", 1 }, { "scale", 1 } });
         long Long(string name) => stats.TryGetValue(name, out var v) && v.IsNumeric ? v.ToInt64() : 0;
         var collections = new Dictionary<string, long>();
+        var documents = new Dictionary<string, (long Count, long AvgBytes)>();
         foreach (string name in await (await db.ListCollectionNamesAsync()).ToListAsync())
         {
             var c = await db.RunCommandAsync<BsonDocument>(new BsonDocument { { "collStats", name } });
             long size(string n) => c.TryGetValue(n, out var v) && v.IsNumeric ? v.ToInt64() : 0;
             collections[name] = size("storageSize") + size("totalIndexSize");
+            documents[name] = (size("count"), size("avgObjSize"));
         }
         long storage = Long("storageSize"), index = Long("indexSize");
-        return new StorageSize(Long("dataSize"), storage, index, storage + index, Long("objects"), collections);
+        return new StorageSize(Long("dataSize"), storage, index, storage + index, Long("objects"), collections, documents);
     }
 
     private static object Scaled(StorageSize s, double scale) => new
@@ -438,10 +443,10 @@ public static class Program
         sb.AppendLine();
         sb.AppendLine("On-disk size by collection after the run (bytes, storage plus indexes):");
         sb.AppendLine();
-        sb.AppendLine("| Side | Collection | Bytes |");
-        sb.AppendLine("|---|---|---|");
-        foreach (var c in oldS.Collections.OrderByDescending(x => x.Value).Take(8)) sb.AppendLine($"| old | {c.Key} | {c.Value} |");
-        foreach (var c in newS.Collections.OrderByDescending(x => x.Value).Take(8)) sb.AppendLine($"| new | {c.Key} | {c.Value} |");
+        sb.AppendLine("| Side | Collection | Bytes (storage plus indexes) | Documents | Average bytes per document (uncompressed) |");
+        sb.AppendLine("|---|---|---|---|---|");
+        foreach (var c in oldS.Collections.OrderByDescending(x => x.Value).Take(8)) sb.AppendLine($"| old | {c.Key} | {c.Value} | {oldS.Documents[c.Key].Count} | {oldS.Documents[c.Key].AvgBytes} |");
+        foreach (var c in newS.Collections.OrderByDescending(x => x.Value).Take(8)) sb.AppendLine($"| new | {c.Key} | {c.Value} | {newS.Documents[c.Key].Count} | {newS.Documents[c.Key].AvgBytes} |");
         sb.AppendLine();
         sb.AppendLine(latencyPass && storagePass ? "**Within budget.**" : "**OVER BUDGET.** See Docs/WIP/Release and Status/THREE_DATABASES_WORK_LOG.md (holon billing benchmark) for the Core-side fixes.");
         return sb.ToString();

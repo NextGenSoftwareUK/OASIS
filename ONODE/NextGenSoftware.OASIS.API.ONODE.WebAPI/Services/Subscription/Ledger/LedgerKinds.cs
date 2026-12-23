@@ -13,8 +13,8 @@ public static partial class LedgerKinds
     public static readonly LedgerKind<SubscriptionUsageEvent> UsageEvents = new("subscription_usage_events",
         x => x.OperationId,
         (f, x) => f.Text("OperationId", x.OperationId).Text("UserId", x.UserId).Text("Status", x.Status)
-            .Text("ConsumingService", x.ConsumingService).Text("PooledAppId", x.PooledAppId).Text("AppId", x.AppId)
-            .Text("GrantId", x.GrantId).Text("BillingStatementId", x.BillingStatementId).Text("AppBillingStatementId", x.AppBillingStatementId)
+            .Text("PooledAppId", x.PooledAppId).Text("AppId", x.AppId)
+            .Text("BillingStatementId", x.BillingStatementId).Text("AppBillingStatementId", x.AppBillingStatementId)
             .Time("AuthorizedAtUtc", x.AuthorizedAtUtc).Time("ExpiresAtUtc", x.ExpiresAtUtc).Time("SettledAtUtc", x.SettledAtUtc)
             .Text("PaidOveragePricingVersion", x.PaidOveragePricingVersion).Number("SettledSequence", x.SettledSequence)
             .Flag("PersonalOverageCharge", x.SettledRequestOverageUsd > 0 || x.SettledAiOverageUsd > 0 || x.PersonalAiCorrectionUsd > 0)
@@ -23,18 +23,18 @@ public static partial class LedgerKinds
     /// <summary>Calendar bucket (month or day) of one subject. Key: Id = subject:type:period.</summary>
     public static readonly LedgerKind<SubscriptionUsageBucket> UsageBuckets = new("subscription_usage_buckets",
         x => x.Id,
-        (f, x) => f.Text("UserId", x.UserId).Text("PeriodType", x.PeriodType).Text("Period", x.Period).Time("UpdatedAtUtc", x.UpdatedAtUtc));
+        (f, x) => f.Text("UserId", x.UserId).Text("PeriodType", x.PeriodType).Text("Period", x.Period));
 
     /// <summary>Append-only audit entry. Key: Id.</summary>
     public static readonly LedgerKind<SubscriptionUsageAuditEntry> UsageAudit = new("subscription_usage_audit",
         x => x.Id,
-        (f, x) => f.Text("Id", x.Id).Text("UserId", x.UserId).Text("OperationId", x.OperationId).Text("Kind", x.Kind).Text("Month", x.Month).Text("Day", x.Day)
-            .Text("CorrectionKind", x.CorrectionKind).Text("Provider", x.Provider).Text("ProviderRequestId", x.ProviderRequestId)
+        (f, x) => f.Text("Id", x.Id).Text("UserId", x.UserId).Text("OperationId", x.OperationId).Text("Kind", x.Kind).Text("Month", x.Month)
             .Time("OccurredAtUtc", x.OccurredAtUtc));
 
-    /// <summary>Provider receipt claim. Key: Id = SHA-256 of [provider, providerRequestId].</summary>
+    /// <summary>Provider receipt claim. Key: Id = SHA-256 of [provider, providerRequestId]. Only ever read by key (nothing filters or
+    /// orders by one of its fields), so it projects nothing and the document is stored once.</summary>
     public static readonly LedgerKind<UsageReceiptRecord> UsageReceipts = new("subscription_usage_receipts",
-        x => x.Id, (f, x) => f.Text("OperationId", x.OperationId).Text("UserId", x.UserId));
+        x => x.Id);
 
     /// <summary>Opening-balance marker, plan and batches. Key: Id.</summary>
     public static readonly LedgerKind<UsageMigrationRecord> UsageMigrations = new("subscription_usage_migrations", x => x.Id);

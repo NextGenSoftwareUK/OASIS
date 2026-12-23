@@ -80,6 +80,10 @@ public sealed class LedgerKind<T> : ILedgerKind where T : class
     internal void Write(Holon holon, T value)
     {
         holon.MetaData ??= new Dictionary<string, object>();
+        // A ledger record replaces a raw collection row, which never carried an archive of its earlier saves. Counters and
+        // subscription records are rewritten on every request, so an archive would grow with each one (and a hot record would
+        // eventually hit the document size limit). The record keeps its current version only.
+        holon.MetaData[HolonRevisionHistory.MetadataKey] = HolonRevisionHistory.CurrentOnly;
         project?.Invoke(new LedgerFields(holon), value);
         holon.MetaData[DocumentKey] = JsonSerializer.Serialize(value, Json);
     }
