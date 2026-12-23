@@ -51,8 +51,8 @@
       screenshots: [],
       videoUrl: 'https://youtube.com/watch?v=star-cli-demo',
       githubUrl: 'https://github.com/oasis/star-cli',
-      documentationUrl: 'https://docs.oasis.network/star-cli',
-      supportUrl: 'https://support.oasis.network/star-cli',
+      documentationUrl: 'https://oasisomniverse.one',
+      supportUrl: 'https://oasisomniverse.one',
     },
     {
       id: '2',
@@ -85,8 +85,8 @@
       screenshots: [],
       videoUrl: 'https://youtube.com/watch?v=avatar-sso-demo',
       githubUrl: 'https://github.com/oasis/avatar-sso-sdk',
-      documentationUrl: 'https://docs.oasis.network/avatar-sso',
-      supportUrl: 'https://support.oasis.network/avatar-sso',
+      documentationUrl: 'https://oasisomniverse.one',
+      supportUrl: 'https://oasisomniverse.one',
     },
     {
       id: '3',
@@ -114,8 +114,8 @@
       screenshots: [],
       videoUrl: 'https://youtube.com/watch?v=postman-oasis-api',
       githubUrl: 'https://github.com/oasis/api-postman-collection',
-      documentationUrl: 'https://docs.oasis.network/api/postman',
-      supportUrl: 'https://support.oasis.network/api',
+      documentationUrl: 'https://oasisomniverse.one',
+      supportUrl: 'https://oasisomniverse.one',
     },
     {
       id: '4',
@@ -143,8 +143,8 @@
       screenshots: [],
       videoUrl: 'https://youtube.com/watch?v=getting-started-oasis',
       githubUrl: 'https://github.com/oasis/getting-started-guide',
-      documentationUrl: 'https://docs.oasis.network/getting-started',
-      supportUrl: 'https://support.oasis.network/getting-started',
+      documentationUrl: 'https://oasisomniverse.one',
+      supportUrl: 'https://oasisomniverse.one',
     },
     {
       id: '5',
@@ -172,8 +172,8 @@
       screenshots: [],
       videoUrl: 'https://youtube.com/watch?v=social-media-tutorial',
       githubUrl: 'https://github.com/oasis/social-media-tutorial',
-      documentationUrl: 'https://docs.oasis.network/tutorials/social-media',
-      supportUrl: 'https://support.oasis.network/tutorials',
+      documentationUrl: 'https://oasisomniverse.one',
+      supportUrl: 'https://oasisomniverse.one',
     },
     {
       id: '6',
@@ -201,8 +201,8 @@
       screenshots: [],
       videoUrl: 'https://youtube.com/watch?v=enterprise-case-study',
       githubUrl: 'https://github.com/oasis/enterprise-examples',
-      documentationUrl: 'https://docs.oasis.network/case-studies/enterprise',
-      supportUrl: 'https://support.oasis.network/enterprise',
+      documentationUrl: 'https://oasisomniverse.one',
+      supportUrl: 'https://oasisomniverse.one',
     },
   ];
 
