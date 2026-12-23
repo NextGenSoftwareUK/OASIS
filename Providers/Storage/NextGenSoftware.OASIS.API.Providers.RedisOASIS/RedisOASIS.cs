@@ -46,6 +46,9 @@ public partial class RedisOASIS : KeyValueStorageProviderBase, IDisposable
     public override async Task<OASISResult<bool>> ActivateProviderAsync()
     {
         var result=await base.ActivateProviderAsync().ConfigureAwait(false);
+        if(!result.IsError && _search!=null)
+            try{await EnsureSearchAsync().ConfigureAwait(false);}
+            catch(Exception cause){result=new OASISResult<bool>(false);OASISErrorHandling.HandleError(ref result,"Redis search index activation failed.",cause);}
         if(result.IsError && _owner!=null)
             try{await _owner.CloseAsync().ConfigureAwait(false);}
             catch(Exception cleanup){OASISErrorHandling.HandleError(ref result,"Redis activation failed and connection cleanup also failed.",new AggregateException(result.Exception??new InvalidOperationException(result.Message),cleanup));}

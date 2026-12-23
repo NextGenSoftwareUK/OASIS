@@ -2,38 +2,28 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using StackExchange.Redis;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 
 namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 
 /// <summary>One reusable SDK connection per provider instance; no command backlog/replay policy.</summary>
 internal sealed class RedisConnectionOwner : IDisposable
 {
-    private readonly ConfigurationOptions _options;
-    private readonly SemaphoreSlim _lifecycle=new(1,1);
-    private ConnectionMultiplexer? _client;
-    private bool _disposed;
+    private readonly IdleAwareRedis _connection;
 
     public RedisConnectionOwner(string configuration)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configuration);
-        _options=ConfigurationOptions.Parse(configuration);
-        _options.AbortOnConnectFail=true;_options.ConnectRetry=0;_options.BacklogPolicy=BacklogPolicy.FailFast;
+        var options = ConfigurationOptions.Parse(configuration);
+        options.AbortOnConnectFail = true;
+        options.ConnectRetry = 0;
+        options.BacklogPolicy = BacklogPolicy.FailFast;
+        _connection = new IdleAwareRedis(options);
     }
 
-    private async Task<ConnectionMultiplexer> ClientAsync()
-    {
-        await _lifecycle.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            ObjectDisposedException.ThrowIf(_disposed,this);
-            _client??=await ConnectionMultiplexer.ConnectAsync(_options).ConfigureAwait(false);
-            return _client;
-        }
-        finally{_lifecycle.Release();}
-    }
+    private Task<ConnectionMultiplexer> ClientAsync() => _connection.GetConnectionAsync();
 
     public async Task<IDatabase> DatabaseAsync()=>(await ClientAsync().ConfigureAwait(false)).GetDatabase();
     public async Task<IReadOnlyList<IServer>> PrimariesAsync()
@@ -52,20 +42,7 @@ internal sealed class RedisConnectionOwner : IDisposable
                     throw new InvalidOperationException("REDIS_LEGACY_LAYOUT_REVIEW_REQUIRED: legacy record/index keys exist. Preserve them and review migration; no alternate reader or automatic conversion is used.");
     }
 
-    public Task CloseAsync()=>CloseAsync(false);
-    private async Task CloseAsync(bool permanent)
-    {
-        await _lifecycle.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            if(permanent)_disposed=true;
-            var client=_client;_client=null;
-            if(client!=null)
-                try{await client.CloseAsync(allowCommandsToComplete:true).ConfigureAwait(false);}
-                finally{client.Dispose();}
-        }
-        finally{_lifecycle.Release();}
-    }
+    public Task CloseAsync() => _connection.DisconnectAsync();
 
-    public void Dispose()=>CloseAsync(true).GetAwaiter().GetResult();
+    public void Dispose() => _connection.Dispose();
 }

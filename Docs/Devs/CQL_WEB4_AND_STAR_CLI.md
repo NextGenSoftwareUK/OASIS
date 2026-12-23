@@ -82,6 +82,8 @@ With `"execute": false` both routes only compile and return `{ sql, path, body, 
 catalogue (`GET /api/data/query-cql/providers`) gives each public row example its SQL-like form in `text`. The
 WEB4 sandbox page uses these server routes. For reviewed public examples, WEB4 checks the draft against the selected provider and the published example keys before execution.
 
+A focused federated ID lookup takes `pointLookupProviders` with two to eight distinct ready providers. Give the question one record GUID. The API checks that the draft preserves that exact ID and all selected sources. Use the focused scope by itself. Sandy (GPT)
+
 `X-OASIS-CQL-Parse-Ms` is the server time spent compiling the text. The scripts are parsed once per process.
 
 `X-OASIS-CQL-Scalar-Alias` carries the `AS` name of a scalar result. Errors: 400 `CQL_SQL_INVALID`, 422
@@ -166,3 +168,5 @@ example of the headers and body the endpoint expects.
 
 - Native import (holonizing existing provider data): `NATIVE_DATA_IMPORT.md`.
 - STAR CLI command reference: `STAR_CLI_Implemented_Commands.md`.
+
+The [provider-by-provider browser evidence](../WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) links exact probes for the separate routing, typed CQL, SQL and WEB6 Ask paths. Sandy (GPT)

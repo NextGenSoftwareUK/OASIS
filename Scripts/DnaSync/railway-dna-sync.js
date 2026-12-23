@@ -69,7 +69,10 @@ function split(text) {
   return parts;
 }
 
-for (const service of SERVICES.filter(s => !only || s === only)) {
+// --service takes the full name or its first word (WEB5); a name that matches nothing is an error, not a no-op.
+const selected = SERVICES.filter(s => !only || s === only || s.split(' ')[0] === only);
+if (!selected.length) throw new Error(`--service ${only} matches none of: ${SERVICES.join(', ')}`);
+for (const service of selected) {
   const v = vars(service);
   if (v.OASIS_DNA_JSON === undefined) throw new Error(`${service}: OASIS_DNA_JSON is not set`);
   const oldNames = partNames(v);

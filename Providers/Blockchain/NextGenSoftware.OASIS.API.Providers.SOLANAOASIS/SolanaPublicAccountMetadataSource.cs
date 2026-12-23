@@ -173,6 +173,75 @@ public sealed class SolanaPublicAccountMetadataSource : KeyValueStorageProviderB
             foreach (var entry in value.EnumerateArray()) Unique(entry);
     }
 
+    private static async Task<JsonElement> RpcAsync(HttpClient client, Uri rpc, string method, object[] parameters, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var request = new HttpRequestMessage(HttpMethod.Post, rpc) {
+            Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = parameters }) };
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        await using var stream = await response.Content.ReadAsStreamAsync(token);
+        using var body = new MemoryStream(); var buffer = new byte[8192]; int count;
+        while ((count = await stream.ReadAsync(buffer.AsMemory(), token)) != 0)
+        {
+            if (body.Length + count > 65536) throw new InvalidDataException("Native metadata response exceeds 64KiB.");
+            body.Write(buffer, 0, count);
+        }
+        using var document = JsonDocument.Parse(body.ToArray(), new JsonDocumentOptions { MaxDepth = 16 });
+        Unique(document.RootElement);
+        var root = document.RootElement;
+        if (root.GetProperty("jsonrpc").GetString() != "2.0" || root.GetProperty("id").GetInt32() != 1 ||
+            root.TryGetProperty("error", out _)) throw new InvalidDataException("Native RPC envelope failed validation.");
+        token.ThrowIfCancellationRequested();
+        return root.GetProperty("result").Clone();
+    }
+
+    /// <summary>Read exact finalized Solana metadata without downloading account bodies.</summary>
+    public static async Task<IReadOnlyList<NativeRecord>> ReadFinalizedNativeRecordsAsync(
+        HttpClient client, Uri rpc, string genesis, string sourceName, IReadOnlyList<string> keys, CancellationToken token)
+    {
+        if (keys == null || keys.Count is < 1 or > 8 || keys.Distinct(StringComparer.Ordinal).Count() != keys.Count)
+            throw new ArgumentException("One to eight unique public accounts required.", nameof(keys));
+        foreach (var key in keys) Address(key);
+        return await ReadNativeRecordsAsync(client, rpc, genesis, sourceName, keys, token);
+    }
+
+    private static async Task<IReadOnlyList<NativeRecord>> ReadNativeRecordsAsync(
+        HttpClient client, Uri rpc, string genesis, string sourceName, IReadOnlyList<string> keys, CancellationToken token)
+    {
+        var identity = await RpcAsync(client, rpc, "getGenesisHash", Array.Empty<object>(), token);
+        if (identity.GetString() != genesis) throw new InvalidDataException("Native cluster identity differs from the pinned source.");
+        var result = await RpcAsync(client, rpc, "getMultipleAccounts", new object[] { keys.ToArray(), new {
+            encoding = "base64", commitment = "finalized", dataSlice = new { offset = 0, length = 0 } } }, token);
+        var slot = result.GetProperty("context").GetProperty("slot").GetUInt64();
+        var values = result.GetProperty("value");
+        if (values.GetArrayLength() != keys.Count) throw new InvalidDataException("Native account selection is incomplete.");
+        var rows = new List<NativeRecord>();
+        for (var index = 0; index < keys.Count; index++)
+        {
+            var value = values[index];
+            if (value.ValueKind == JsonValueKind.Null) continue; // Authoritative absence in the complete native response.
+            var data = value.GetProperty("data");
+            if (data.ValueKind != JsonValueKind.Array || data.GetArrayLength() != 2 ||
+                data[0].GetString() != "" || data[1].GetString() != "base64")
+                throw new InvalidDataException("Metadata-only RPC must return no account data.");
+            var nativeOwner = value.GetProperty("owner").GetString(); Address(nativeOwner);
+            string Number(string name) => value.GetProperty(name).GetUInt64().ToString(CultureInfo.InvariantCulture);
+            var fields = new Dictionary<string, object> {
+                ["name"] = "Solana account " + keys[index],
+                ["description"] = "Public finalized Solana account metadata. Account data is not downloaded.",
+                [AddressMetadata] = keys[index], ["SolanaGenesisHash"] = genesis,
+                ["SolanaSlot"] = slot.ToString(CultureInfo.InvariantCulture), ["SolanaCommitment"] = "finalized",
+                ["SolanaAccountOwner"] = nativeOwner, ["SolanaLamports"] = Number("lamports"),
+                ["SolanaRentEpoch"] = Number("rentEpoch"), ["SolanaAccountSpace"] = Number("space"),
+                ["SolanaExecutable"] = value.GetProperty("executable").GetBoolean()
+            };
+            rows.Add(new NativeRecord(sourceName, keys[index], fields));
+        }
+        token.ThrowIfCancellationRequested();
+        return rows.AsReadOnly();
+    }
+
     internal sealed class AccountsBackend : IKeyValueBackend, IDisposable
     {
         private readonly HttpClient client;
@@ -201,64 +270,19 @@ public sealed class SolanaPublicAccountMetadataSource : KeyValueStorageProviderB
                 NativeRecordHolonMapper.StableHolonId(owner, PType.SolanaOASIS, sourceName, key).ToString("N"), key => key);
         }
 
-        private async Task<JsonElement> RpcAsync(string method, object[] parameters, CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            using var request = new HttpRequestMessage(HttpMethod.Post, rpc) {
-                Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1, method, @params = parameters }) };
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync(token);
-            using var body = new MemoryStream(); var buffer = new byte[8192]; int count;
-            while ((count = await stream.ReadAsync(buffer.AsMemory(), token)) != 0)
-            {
-                if (body.Length + count > 65536) throw new InvalidDataException("Native metadata response exceeds 64KiB.");
-                body.Write(buffer, 0, count);
-            }
-            using var document = JsonDocument.Parse(body.ToArray(), new JsonDocumentOptions { MaxDepth = 16 });
-            Unique(document.RootElement);
-            var root = document.RootElement;
-            if (root.GetProperty("jsonrpc").GetString() != "2.0" || root.GetProperty("id").GetInt32() != 1 ||
-                root.TryGetProperty("error", out _)) throw new InvalidDataException("Native RPC envelope failed validation.");
-            token.ThrowIfCancellationRequested();
-            return root.GetProperty("result").Clone();
-        }
-
         public async Task<IReadOnlyList<IHolon>> ReadAsync(IReadOnlyList<string> keys, CancellationToken token)
         {
-            var identity = await RpcAsync("getGenesisHash", Array.Empty<object>(), token);
-            if (identity.GetString() != genesis) throw new InvalidDataException("Native cluster identity differs from the pinned source.");
-            var result = await RpcAsync("getMultipleAccounts", new object[] { keys.ToArray(), new {
-                encoding = "base64", commitment = "finalized", dataSlice = new { offset = 0, length = 0 } } }, token);
-            var slot = result.GetProperty("context").GetProperty("slot").GetUInt64();
-            var values = result.GetProperty("value");
-            if (values.GetArrayLength() != keys.Count) throw new InvalidDataException("Native account selection is incomplete.");
-            var rows = new List<IHolon>();
-            for (var index = 0; index < keys.Count; index++)
+            var records = await ReadNativeRecordsAsync(client, rpc, genesis, sourceName, keys, token);
+            var rows = new List<IHolon>(records.Count);
+            foreach (var record in records)
             {
-                var value = values[index];
-                if (value.ValueKind == JsonValueKind.Null) continue; // Authoritative absence in the complete native response.
-                var data = value.GetProperty("data");
-                if (data.ValueKind != JsonValueKind.Array || data.GetArrayLength() != 2 ||
-                    data[0].GetString() != "" || data[1].GetString() != "base64")
-                    throw new InvalidDataException("Metadata-only RPC must return no account data.");
-                var nativeOwner = value.GetProperty("owner").GetString(); Address(nativeOwner);
-                string Number(string name) => value.GetProperty(name).GetUInt64().ToString(CultureInfo.InvariantCulture);
-                var fields = new Dictionary<string, object> {
-                    ["name"] = "Solana account " + keys[index],
-                    ["description"] = "Public finalized Solana account metadata. Account data is not downloaded.",
-                    [AddressMetadata] = keys[index], ["SolanaGenesisHash"] = genesis,
-                    ["SolanaSlot"] = slot.ToString(CultureInfo.InvariantCulture), ["SolanaCommitment"] = "finalized",
-                    ["SolanaAccountOwner"] = nativeOwner, ["SolanaLamports"] = Number("lamports"),
-                    ["SolanaRentEpoch"] = Number("rentEpoch"), ["SolanaAccountSpace"] = Number("space"),
-                    ["SolanaExecutable"] = value.GetProperty("executable").GetBoolean()
-                };
                 var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.SolanaOASIS,
-                    new NativeRecord(sourceName, keys[index], fields), NativeDataMapping.ForSource(sourceName));
+                    record, NativeDataMapping.ForSource(sourceName));
                 if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
                 var row = mapped.Result;
                 row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
-                row.ProviderUniqueStorageKey[PType.SolanaOASIS] = keys[index]; rows.Add(row);
+                row.ProviderUniqueStorageKey[PType.SolanaOASIS] = record.NativeKey;
+                rows.Add(row);
             }
             token.ThrowIfCancellationRequested();
             return rows.AsReadOnly();

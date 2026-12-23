@@ -14,6 +14,7 @@ public sealed class PimlicoPublicNativeTests
 {
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod, TestCategory("NativePimlicoPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task LivePublicRecordsRunIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_PIMLICO_PUBLIC_SOURCE")

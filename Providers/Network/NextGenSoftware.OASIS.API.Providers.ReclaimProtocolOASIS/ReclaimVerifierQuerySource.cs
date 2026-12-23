@@ -22,7 +22,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS;
 public sealed class ReclaimVerifierQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "reclaim-verifier";
+    internal const string Source = "reclaim-verifier";
     private const string Probe = "base";
     private sealed record Deployment(Uri Rpc, string ChainId, string Genesis, string Contract, string Semaphore);
 
@@ -88,6 +88,42 @@ public sealed class ReclaimVerifierQuerySource : KeyValueStorageProviderBase, IC
         backend.Dispose();
     }
 
+    internal static bool IsReviewedNetwork(string network) => Reviewed.ContainsKey(network);
+    internal static string NativeEndpoint(string network) => Reviewed[network].Rpc.AbsoluteUri;
+
+    internal static async Task<NativeRecord> ReadNativeVerifierAsync(ReviewedEvmReadClient client, string network, CancellationToken token)
+    {
+        var deployment = Reviewed[network];
+        await client.VerifyChainAsync(deployment.Rpc, deployment.ChainId, deployment.Genesis, token);
+        var block = await client.ReadFinalizedBlockAsync(deployment.Rpc, token);
+        Task<string> Read(string selector) => client.ReadAbiWordAsync(deployment.Rpc, deployment.Contract, selector, block, token);
+        var words = await Task.WhenAll(Read("0x76671808"), Read("0x289989fd"), Read("0xf7da2ac9"));
+        if (words[2].AsSpan(2, 24).ContainsAnyExcept('0') ||
+            !words[2].AsSpan(26).SequenceEqual(deployment.Semaphore.AsSpan(2)))
+            throw new InvalidDataException("The Reclaim verifier's Semaphore address differs from the reviewed deployment.");
+
+        return new NativeRecord(Source, network, new Dictionary<string, object>
+        {
+            ["name"] = network,
+            ["ReclaimVerifier"] = deployment.Contract,
+            ["ReclaimEvmChainId"] = deployment.ChainId,
+            ["ReclaimSemaphore"] = deployment.Semaphore,
+            ["ReclaimCurrentEpoch"] = ReadUInt32(words[0]),
+            ["ReclaimEpochDurationSeconds"] = ReadUInt32(words[1]),
+            ["ReclaimBlockNumber"] = block.Number,
+            ["ReclaimBlockHash"] = block.Hash
+        });
+    }
+
+    private static long ReadUInt32(string word)
+    {
+        if (word.AsSpan(2, 56).ContainsAnyExcept('0') ||
+            !uint.TryParse(word.AsSpan(58), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value))
+            throw new InvalidDataException("The Reclaim verifier must return a canonical ABI uint32.");
+
+        return value;
+    }
+
     private sealed class VerifierBackend : IKeyValueBackend, IDisposable
     {
         private readonly Guid owner;
@@ -106,26 +142,7 @@ public sealed class ReclaimVerifierQuerySource : KeyValueStorageProviderBase, IC
             if (!networks.TryGetValue(id, out var network))
                 throw new InvalidDataException("The selected ID is outside the reviewed Reclaim verifier catalogue.");
 
-            var deployment = Reviewed[network];
-            await client.VerifyChainAsync(deployment.Rpc, deployment.ChainId, deployment.Genesis, token);
-            var block = await client.ReadFinalizedBlockAsync(deployment.Rpc, token);
-            Task<string> Read(string selector) => client.ReadAbiWordAsync(deployment.Rpc, deployment.Contract, selector, block, token);
-            var words = await Task.WhenAll(Read("0x76671808"), Read("0x289989fd"), Read("0xf7da2ac9"));
-            if (words[2].AsSpan(2, 24).ContainsAnyExcept('0') ||
-                !words[2].AsSpan(26).SequenceEqual(deployment.Semaphore.AsSpan(2)))
-                throw new InvalidDataException("The Reclaim verifier's Semaphore address differs from the reviewed deployment.");
-
-            var record = new NativeRecord(Source, network, new Dictionary<string, object>
-            {
-                ["name"] = network,
-                ["ReclaimVerifier"] = deployment.Contract,
-                ["ReclaimEvmChainId"] = deployment.ChainId,
-                ["ReclaimSemaphore"] = deployment.Semaphore,
-                ["ReclaimCurrentEpoch"] = ReadUInt32(words[0]),
-                ["ReclaimEpochDurationSeconds"] = ReadUInt32(words[1]),
-                ["ReclaimBlockNumber"] = block.Number,
-                ["ReclaimBlockHash"] = block.Hash
-            });
+            var record = await ReadNativeVerifierAsync(client, network, token);
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.ReclaimProtocolOASIS, record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.Message);
             var row = mapped.Result;
@@ -135,15 +152,6 @@ public sealed class ReclaimVerifierQuerySource : KeyValueStorageProviderBase, IC
             row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[PType.ReclaimProtocolOASIS] = network;
             return StoredRecordJson.Serialize<IHolon>(row);
-        }
-
-        private static long ReadUInt32(string word)
-        {
-            if (word.AsSpan(2, 56).ContainsAnyExcept('0') ||
-                !uint.TryParse(word.AsSpan(58), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value))
-                throw new InvalidDataException("The Reclaim verifier must return a canonical ABI uint32.");
-
-            return value;
         }
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();

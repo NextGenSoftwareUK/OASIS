@@ -10,6 +10,7 @@ public sealed class DecentralandPublicNativeTests
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod]
     [TestCategory("NativeDecentralandPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task ReviewedParcelScenesRunIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_DECENTRALAND_PUBLIC_SOURCE")

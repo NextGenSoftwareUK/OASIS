@@ -37,6 +37,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     runs-on: windows-latest
@@ -46,12 +49,23 @@ jobs:
       id-token: write
 
     steps:
+      - name: Check the version inputs
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.release_version }}
+          BASE_VERSION: ${{ inputs.base_version }}
+        run: |
+          for v in "$RELEASE_VERSION" "$BASE_VERSION"; do
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Not a package version: '$v'" >&2; exit 1; }
+          done
+
       - name: Checkout OASIS
         uses: actions/checkout@v4
         with:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout holochain-client-csharp
         uses: actions/checkout@v4
@@ -61,6 +75,7 @@ jobs:
           path: holochain-client-csharp
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Checkout NextGenSoftware-Libraries
         uses: actions/checkout@v4
@@ -124,7 +139,7 @@ jobs:
         id: nuget_login
         if: inputs.publish
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
 
@@ -144,17 +159,32 @@ jobs:
           }
           if ($pushFailed -gt 0) { exit 1 }
 
+  release:
+    needs: publish
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    # Only this job can write: it creates the GitHub release and attaches the packages built above.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: oasis-nupkgs
+          path: assets
+
       - name: GitHub release with the packages attached
-        if: inputs.publish
-        shell: pwsh
-        working-directory: OASIS
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RELEASE_VERSION: ${{ inputs.release_version }}
+          BASE_VERSION: ${{ inputs.base_version }}
         run: |
-          $tag = "oasis-packages-v$env:RELEASE_VERSION"
-          $list = (Get-ChildItem ..\nupkgs\*.nupkg | ForEach-Object { "- $($_.BaseName)" }) -join "`n"
-          $notes = "OASIS NuGet packages $env:RELEASE_VERSION (selected set; every other OASIS dependency stays at the published ${{ inputs.base_version }}).`n`n$list`n`nEach .nupkg is attached, plus a .zip of its assemblies."
-          gh release view $tag 2>$null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag --target $env:GITHUB_SHA --title "OASIS packages $env:RELEASE_VERSION" --notes $notes }
-          gh release upload $tag (Get-ChildItem ..\assets\*).FullName --clobber
+          set -euo pipefail
+          tag="oasis-packages-v$RELEASE_VERSION"
+          list=$(for p in assets/*.nupkg; do echo "- $(basename "$p" .nupkg)"; done)
+          notes=$(printf 'OASIS NuGet packages %s (selected set; every other OASIS dependency stays at the published %s).\n\n%s\n\nEach .nupkg is attached, plus a .zip of its assemblies.' "$RELEASE_VERSION" "$BASE_VERSION" "$list")
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "OASIS packages $RELEASE_VERSION" --notes "$notes"
+          fi
+          gh release upload "$tag" assets/* --clobber

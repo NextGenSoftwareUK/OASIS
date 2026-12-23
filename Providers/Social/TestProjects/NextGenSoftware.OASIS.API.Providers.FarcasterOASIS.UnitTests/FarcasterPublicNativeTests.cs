@@ -14,6 +14,7 @@ public sealed class FarcasterPublicNativeTests
 {
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod, TestCategory("NativeFarcasterPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task LivePublicRecordsRunIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_FARCASTER_PUBLIC_SOURCE")

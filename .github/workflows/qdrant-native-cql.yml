@@ -7,10 +7,13 @@ on:
       PRIVATE_SUBMODULE_PAT:
         required: true
   push:
-    branches: [Development, work/cosmic-cql-ton-public]
+    branches: [work/cosmic-cql-ton-public, work/mira-track4]
     paths:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.QdrantOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests/QdrantCqlNativeTests.cs"
+      - "Providers/Shared/TestSupport/LinuxMongoDemoEnvironmentTests.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests/QdrantMongoCqlNativeTests.cs"
+      - "Scripts/TestHosts/run-cosmic-vector-mongo-ci.sh"
       - "Scripts/TestHosts/Create-CosmicQdrantEnvironment.py"
       - ".github/workflows/qdrant-native-cql.yml"
 
@@ -91,3 +94,5 @@ jobs:
           PY
           done
           test -f "$state/demo-seed.json" && test -f "$state/source-snapshot.json"
+          bash Scripts/TestHosts/run-cosmic-vector-mongo-ci.sh "$project" QdrantMongoCqlNativeTests
+          test ! -e "$state/mongo.pending.json"

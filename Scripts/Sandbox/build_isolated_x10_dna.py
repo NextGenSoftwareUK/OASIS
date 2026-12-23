@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[2]
 def isolated(default_dna, sqlite, neo4j_password):
     dna = build(default_dna)
     oasis = dna["OASIS"]
-    oasis["HyperDriveMode"] = "OASISHyperDrive2"
     oasis["OASISAPIURL"] = "http://127.0.0.1:5080"
     storage = oasis["StorageProviders"]
     storage["MongoDBOASIS"]["ConnectionString"] = "mongodb://127.0.0.1:27017/?replicaSet=x10"

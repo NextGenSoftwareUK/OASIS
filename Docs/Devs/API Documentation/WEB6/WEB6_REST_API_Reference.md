@@ -151,6 +151,12 @@ The `model` field drives provider routing: `claude-*` → Anthropic, `gpt-*` / `
 
 ---
 
+### Pinning a BRAID graph
+
+Fetch `GET /v1/holonic-braid/graph/{taskType}` and pass the returned ID, version and task type in `requiredBraidGraph` when calling `/v1/complete`, `/v1/complete/stream` or `/v1/complete/tool-result`. A pinned request bypasses the semantic cache. WEB6 returns HTTP 409 with `BRAID_GRAPH_NOT_APPLIED` before dispatch when the selected graph has changed, is unavailable or cannot fit in full.
+
+A successful provider completion returns `result.appliedBraidGraph` with `graphId`, `version` and `taskType`. In SSE it appears as `AppliedBraidGraph` on the terminal event. Compare the receipt to the fetched graph before treating the solve as verified. gRPC uses the same identity in `required_braid_graph` and `applied_braid_graph`. The GraphQL `complete` mutation uses `requiredBraidGraph` and `appliedBraidGraph`, and MCP `web6_complete` uses the same completion request and result models.
+
 ### POST `/v1/complete/stream`
 
 Streaming SSE completion. Same request body as `/v1/complete`. Returns `text/event-stream`.
@@ -538,19 +544,19 @@ List or remove your linked chat identities.
 
 ### GET `/v1/holonic-braid/graph/{taskType}`
 
-Get the shared Mermaid reasoning graph for a task type, if one has been stored.
+Read the shared Mermaid reasoning graph for a task type. Inspection does not increment `timesReused`. The same read-only behavior applies to the gRPC graph query, the GraphQL `holonicBraidGraph` field and the `web6_braid_find_graph` MCP tool. A missing graph returns HTTP 404.
 
 **Response:**
 ```json
 {
   "result": {
-    "id": "graph-abc",
+    "id": "57c0a592-70cb-4404-af3d-58f66615b84e",
     "taskType": "architecture",
     "mermaidDiagram": "graph TD\n  A[Understand requirements]...",
     "generatedByModel": "gpt-4o",
-    "accuracyScore": 0.91,
+    "avgSolverAccuracy": 0.91,
     "version": 4,
-    "solverCount": 23
+    "timesReused": 23
   }
 }
 ```
@@ -644,7 +650,7 @@ For `TimeLimited`, also pass `"expiresUtc": "2026-12-31T00:00:00Z"`.
 
 ### POST `/v1/holonic-memory/holons/{holonId}/documents`
 
-Bulk document ingestion with semantic deduplication. Chunks the document, embeds each chunk, compares against existing holon items (cosine similarity ≥ 0.98 = duplicate), and stores only genuinely new chunks in a single holon save. Every chunk is embedded, so ingestion is billed as metered embedding calls; if any chunk cannot be embedded the request fails and nothing is stored. Use this instead of looping `POST /memory` yourself.
+Bulk document ingestion with semantic deduplication. Chunks the document, embeds each chunk, compares against existing holon items (cosine similarity ≥ 0.98 = duplicate), and stores only genuinely new chunks in child shard holons of the target holon (at most 64 chunks each, so a corpus never outgrows a storage record). Ingesting an existing `documentName` replaces that document. One request may make two embedding calls on metered WEB6, so send documents larger than about 100 KB in parts. Every chunk is embedded, so ingestion is billed as metered embedding calls; if any chunk cannot be embedded the request fails and nothing is stored. Use this instead of looping `POST /memory` yourself.
 
 **Request body:**
 ```json
@@ -668,6 +674,7 @@ Bulk document ingestion with semantic deduplication. Chunks the document, embeds
 | `tags` | string[] | [] | Applied to every chunk; documentName is auto-added |
 | `retentionPolicy` | enum | `Persistent` | `Ephemeral` / `Session` / `Persistent` / `TimeLimited` |
 | `expiresUtc` | datetime? | null | Required for `TimeLimited` policy |
+| `embeddingProvider` | string | `auto` | Embedding provider for the chunks. Search with the same one. `openai` (`text-embedding-3-small`, Bronze and above) is the priced option on metered WEB6 |
 
 **Response:**
 ```json
@@ -684,6 +691,26 @@ Bulk document ingestion with semantic deduplication. Chunks the document, embeds
 ```
 
 `deduplicatedChunks` is the count of chunks skipped because a near-identical item already existed in the holon. `chunkFieldNames` includes the existing fieldName for those chunks (not a new entry).
+
+---
+
+### GET `/v1/holonic-memory/holons/{holonId}/documents`
+
+Lists the documents ingested into a holon.
+
+**Response:** array of `{ "documentName", "totalChunks", "shards" }`.
+
+---
+
+### DELETE `/v1/holonic-memory/holons/{holonId}/documents/{documentName}`
+
+Deletes one document and its shard holons. Chunks that other documents were deduplicated against are kept and handed to one of those documents.
+
+**Response:** boolean, `false` when there is no document of that name.
+
+Also available as GraphQL `holonMemoryDocuments` / `deleteHolonMemoryDocument`, gRPC `MemoryService.ListDocuments` / `DeleteDocument`, and the MCP tools `web6_memory_list_documents` / `web6_memory_delete_document`.
+
+**Access:** every holonic memory operation, on every protocol, only works on holons the signed-in avatar created (the Earth holon is readable by all). Another avatar's holon is reported as not found.
 
 ---
 
@@ -820,13 +847,13 @@ Delete a specific memory from an external provider.
 
 ### GET `/v1/orchestrators`
 
-List all registered orchestrator adapters.
+List your own registered orchestrator adapters.
 
 ---
 
 ### POST `/v1/orchestrators`
 
-Register an orchestrator adapter.
+Register an orchestrator adapter, owned by you.
 
 **Request body:**
 ```json
@@ -844,7 +871,7 @@ Register an orchestrator adapter.
 
 ### POST `/v1/orchestrators/invoke`
 
-Invoke a registered orchestrator adapter.
+Invoke one of your own registered orchestrator adapters. Any other id is refused before a request is made.
 
 **Request body:**
 ```json
@@ -975,14 +1002,14 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `resolveDid(did)` | Resolve a W3C DID |
 | `externalMemoryProviders` | List configured external memory providers |
 | `fahrnBudgetEstimate(taskType, mode, agentCount)` | Cost/token estimate for a dispatch |
-| `holonicBraidGraph(taskType)` | Retrieve a cached Mermaid reasoning graph |
+| `holonicBraidGraph(taskType)` | Read the cached graph without incrementing reuse |
 | `earthHolon` | Get (or create) the root Earth holon |
 | `searchHolonMemory(holonId, query, topK)` | Keyword search within a holon (no AI provider call) |
 | `semanticSearchHolonMemory(holonId, query, topK, provider)` | Semantic search within a holon (one metered embedding call) |
 | `storedKeyProviders(avatarId)` | List providers that have a stored key |
 | `classifyTask(text)` | ML.NET in-process task classification |
 | `analyseSentiment(text)` | ML.NET sentiment analysis |
-| `orchestratorAdapters` | List registered orchestrator adapters |
+| `orchestratorAdapters` | List your own registered orchestrator adapters |
 | `agentSkill(agentId, category)` | Get a FAHRN agent's skill document |
 | `providerStatus(refresh)` | Live health + latency for all AI providers |
 | `usageSummary(avatarId)` | Token and spend summary for an avatar |

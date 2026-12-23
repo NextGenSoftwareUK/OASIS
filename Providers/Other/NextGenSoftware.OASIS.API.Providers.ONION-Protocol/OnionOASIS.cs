@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ONION_Protocol
             ProviderCapabilities.Add(new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.Network));
         }
 
-        internal static IKeyValueBackend CreateBackend(string onionServiceUrl, string serviceToken, byte[] encryptionKey, string torSocksHost, int torSocksPort)
+        internal static PrivateKeyValueBackend CreateBackend(string onionServiceUrl, string serviceToken, byte[] encryptionKey, string torSocksHost, int torSocksPort, int? maximumResponseBytes = null)
         {
             if (encryptionKey == null || encryptionKey.Length != 32)
                 throw new ArgumentException("Onion storage requires an explicit 32-byte record encryption key.", nameof(encryptionKey));
@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ONION_Protocol
             // socks5:// sends the hostname to Tor unresolved, so the .onion name never reaches a DNS resolver.
             var tor = new SocketsHttpHandler { Proxy = new WebProxy($"socks5://{torSocksHost}:{torSocksPort}"), UseProxy = true, AllowAutoRedirect = false };
             return new PrivateKeyValueBackend(
-                new StorageServiceKeyValueBackend(onionServiceUrl, serviceToken, "onion storage service", "/orbitdb/", tor),
+                new StorageServiceKeyValueBackend(onionServiceUrl, serviceToken, "onion storage service", "/orbitdb/", tor, maximumResponseBytes),
                 encryptionKey, compress: true);
         }
     }

@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
 
-  const providers = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS', 'HoloOASIS', 'SolanaOASIS', 'EthereumOASIS', 'PolygonOASIS', 'ArbitrumOASIS', 'NEAROASIS', 'EOSIOOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'ActivityPubOASIS', 'CosmosBlockChainOASIS', 'PolkadotOASIS', 'TONOASIS', 'HashgraphOASIS', 'TRONOASIS', 'NostrOASIS', 'AxelarOASIS', 'BitcoinOASIS', 'XRPLOASIS', 'StellarOASIS', 'CardanoOASIS', 'BNBChainOASIS', 'AvalancheOASIS', 'BaseOASIS', 'OptimismOASIS', 'SuiOASIS', 'AptosOASIS', 'StarknetOASIS', 'FantomOASIS', 'AlgorandOASIS', 'FilecoinOASIS', 'ZcashOASIS', 'RadixOASIS'];
+  const providers = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS', 'SQLServerDBOASIS', 'HoloOASIS', 'SolanaOASIS', 'EthereumOASIS', 'PolygonOASIS', 'ArbitrumOASIS', 'NEAROASIS', 'EOSIOOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'ActivityPubOASIS', 'CosmosBlockChainOASIS', 'PolkadotOASIS', 'TONOASIS', 'HashgraphOASIS', 'TRONOASIS', 'NostrOASIS', 'AxelarOASIS', 'BitcoinOASIS', 'XRPLOASIS', 'StellarOASIS', 'CardanoOASIS', 'BNBChainOASIS', 'AvalancheOASIS', 'BaseOASIS', 'OptimismOASIS', 'SuiOASIS', 'AptosOASIS', 'StarknetOASIS', 'FantomOASIS', 'AlgorandOASIS', 'FilecoinOASIS', 'ZcashOASIS', 'RadixOASIS'];
+  const dualModeHeaders = new Set(["PolygonOASIS", "ArbitrumOASIS"]);
   const utcDateParts = Object.freeze({
     YEAR:'UtcYear', MONTH:'UtcMonth', DAY:'UtcDay', DAYOFYEAR:'UtcDayOfYear',
     HOUR:'UtcHour', MINUTE:'UtcMinute', SECOND:'UtcSecond'
@@ -82,13 +83,15 @@
     const profiles = Object.create(null);
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
-      if (!source.available || !source.queryOnly || providers.includes(provider) ||
+      if (!source.available || !source.queryOnly ||
+          (providers.includes(provider) && !dualModeHeaders.has(provider)) ||
           !/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider) || ['Default', 'None'].includes(provider)) continue;
       if (!textKeyProfile) {
         if (source.examples?.some(example => isPublicIdentityExample(source, example)))
           profiles[provider] = { key: 'Id', scalar: 'Guid', maximumKeys: 40 };
         continue;
       }
+      if (providers.includes(provider)) continue;
       const { metadataKey, maximumKeyCharacters, maximumSetKeys } = textKeyProfile;
       if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(metadataKey ?? '') ||
           !Number.isInteger(maximumKeyCharacters) || maximumKeyCharacters < 1 || maximumKeyCharacters > 512 ||
@@ -113,7 +116,9 @@
   function compileQuery(text, discoveredProfiles = {}, parameters = {}, cteScope = Object.create(null), compileDepth = 0) {
     if (compileDepth > 8) throw new Error('Nested selected queries exceed eight levels.');
     const keyProfiles = { ...discoveredProfiles, ...accountProfiles };
-    const selectableProviders = [...providers, ...Object.keys(discoveredProfiles)];
+    for (const provider of dualModeHeaders)
+      if (discoveredProfiles[provider]?.scalar === 'Guid') keyProfiles[provider] = discoveredProfiles[provider];
+    const selectableProviders = [...new Set([...providers, ...Object.keys(discoveredProfiles)])];
     if (typeof text !== 'string' || text.length > 4096) throw new Error('Enter a query of up to 4,096 characters.');
     const lexer = /\s+|--[^\r\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|"(?:[^"]|"")*"|@[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|<=|>=|<>|!=|[(),.*=<>;]/gy;
     if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters))
@@ -1705,7 +1710,8 @@
     if (operation && selected.length > 1) throw new Error('Scalar queries require a single provider.');
     const [provider] = selected;
     const holo = selected.includes('HoloOASIS');
-    const identityProviders = selected.filter(provider => discoveredProfiles[provider]?.scalar === 'Guid');
+    const identityProfiles = { ...discoveredProfiles, SQLServerDBOASIS: { scalar: 'Guid', maximumKeys: 100 } };
+    const identityProviders = selected.filter(provider => identityProfiles[provider]?.scalar === 'Guid');
     const accountProviders = selected.filter(provider => Object.hasOwn(keyProfiles, provider) &&
       keyProfiles[provider].scalar !== 'Guid');
     const nativeKeys = new Set(accountProviders.map(name => keyProfiles[name].key));
@@ -2171,7 +2177,7 @@
       const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
       if (operation || body.orderBy !== 'None' || relationships.length || body.virtualMappingId || body.where ||
           body.filters.length !== 1 || body.anyOf?.length || !Array.isArray(values) || !values.length ||
-          values.length > Math.min(...identityProviders.map(name => discoveredProfiles[name].maximumKeys)) ||
+          values.length > Math.min(...identityProviders.map(name => identityProfiles[name].maximumKeys)) ||
           filter.field !== 'Id' || filter.scalar !== 'Guid' ||
           new Set(values.map(value => value.toLowerCase())).size !== values.length)
         throw new Error('These sources require one bounded Id equality or IN filter, without ORDER BY or aggregation.');
@@ -2227,7 +2233,8 @@
   }
 
   function publicExample(provider, request, discoveredProfiles = {}) {
-    const profile = accountProfiles[provider] ?? discoveredProfiles[provider];
+    const profile = dualModeHeaders.has(provider) && discoveredProfiles[provider]?.scalar === 'Guid'
+      ? discoveredProfiles[provider] : accountProfiles[provider] ?? discoveredProfiles[provider];
     const [filter] = request?.filters ?? [];
     const values = filter?.operator === 'Equal' ? [filter.value] : filter?.operator === 'In' ? filter.value : null;
     if (request?.provider !== provider || request.filters?.length !== 1 || !values ||

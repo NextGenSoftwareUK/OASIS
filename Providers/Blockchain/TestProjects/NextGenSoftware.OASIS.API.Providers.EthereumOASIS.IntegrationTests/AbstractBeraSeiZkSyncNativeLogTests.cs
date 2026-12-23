@@ -16,7 +16,7 @@ public class AbstractBeraSeiZkSyncNativeLogTests
     [DataRow("BerachainOASIS", "https://rpc.berachain.com/", "0x6969696969696969696969696969696969696969", 80094L, 29720386L,
         "0x60575ed4f0604c0de5415d76fdb32e11c606510d7e1c0f18a94c7115431a97a6", "0x9f3a9f2d603db358424dc1f2ab1284bafc0d7ed7337e3edb3adc86e143dfdb75:1",
         "0x9f3a9f2d603db358424dc1f2ab1284bafc0d7ed7337e3edb3adc86e143dfdb75:2", 2L, 11)]
-    [DataRow("SeiOASIS", "https://evm-rpc.sei-apis.com/", "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392", 1329L, 247040006L,
+    [DataRow("SeiOASIS", "https://1329.rpc.thirdweb.com/", "0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392", 1329L, 247040006L,
         "0xdedb9f1e799ca5c71802176706edf27688c95e91bdd29655a0fa6b62b68f9d33", "0x9a53d3b3949ade564bb48816d1a5372f34a57b1059a8bc3875d13dd04821bdd6:8",
         "0x9a53d3b3949ade564bb48816d1a5372f34a57b1059a8bc3875d13dd04821bdd6:12", 12L, 2)]
     [DataRow("ZkSyncOASIS", "https://mainnet.era.zksync.io/", "0x5aea5775959fbc2557cc8789bc1bf90a239d9a91", 324L, 73212353L,

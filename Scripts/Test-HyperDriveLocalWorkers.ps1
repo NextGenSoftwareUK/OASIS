@@ -15,7 +15,7 @@ try {
     $env:OASIS_LOCAL_WORKER_SOAK_REPORT=Join-Path $evidence 'local-worker-soak.json'
     $arguments=@('test',(Join-Path $root 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj'),
         '--no-restore','--filter','FullyQualifiedName~HyperDriveLocalMongoSoakTests',
-        '/m:2','/nr:false','/p:UseSharedCompilation=false','-v:q','-clp:ErrorsOnly')
+        '/m:2','/nr:false','/p:UseSharedCompilation=false','/p:RunRequiresSetting=true','-v:q','-clp:ErrorsOnly')
     if($ReuseBuiltDependencies){$arguments+='/p:BuildProjectReferences=false'}
     & dotnet @arguments *> (Join-Path $evidence 'local-worker-soak-tests.log')
     $code=$LASTEXITCODE

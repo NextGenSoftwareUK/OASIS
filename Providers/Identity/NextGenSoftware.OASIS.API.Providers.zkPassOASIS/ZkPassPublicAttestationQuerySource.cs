@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.Providers.zkPassOASIS;
 public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Endpoint = "https://eth-sepolia.blockscout.com/api/v2/transactions/";
+    internal const string Endpoint = "https://eth-sepolia.blockscout.com/api/v2/transactions/";
     private const string Contract = "0x8c18c0436a8d6ea44c87bf5853f8d11b55cf0302";
     private const string Allocator = "0x19a567b3b212a5b35ba0e3b600fbed5c2ee9083d";
     private const string Schema = "f054300026574202926df30f80482551";
@@ -60,6 +60,23 @@ public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQ
     private async Task<string> ReadAsync(Guid key, CancellationToken cancellationToken)
     {
         var hash = transactions[key];
+        var record = await ReadNativeAttestationAsync(client, verifier, hash, cancellationToken);
+        var holon = new Holon
+        {
+            Id = key, Name = (string)record.Fields["name"],
+            CreatedByAvatarId = owner, IsPublic = true, IsActive = true
+        };
+        holon.ProviderUniqueStorageKey[QueryProviderType] = hash;
+        foreach (var field in record.Fields.Where(field => field.Key != "name"))
+            holon.MetaData[field.Key] = field.Value;
+        return StoredRecordJson.Serialize<IHolon>(holon);
+    }
+
+    internal const string Source = "zkpass-sepolia-attestations";
+
+    internal static async Task<NativeRecord> ReadNativeAttestationAsync(HttpClient client, zkPassOASIS verifier,
+        string hash, CancellationToken cancellationToken)
+    {
         using var response = await client.GetAsync(Endpoint + hash, cancellationToken);
         response.EnsureSuccessStatusCode();
         using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync(cancellationToken));
@@ -85,17 +102,14 @@ public sealed class ZkPassPublicAttestationQuerySource : OASISProvider, ICosmicQ
         if (verified.IsError || !verified.Result)
             throw new InvalidDataException("The native zkPass attestation failed allocator or validator verification.");
 
-        var holon = new Holon
+        return new NativeRecord(Source, hash, new Dictionary<string, object>(StringComparer.Ordinal)
         {
-            Id = key, Name = "Verified zkPass attestation at Sepolia block " + block,
-            CreatedByAvatarId = owner, IsPublic = true, IsActive = true
-        };
-        holon.ProviderUniqueStorageKey[QueryProviderType] = hash;
-        holon.MetaData["ZkPassAttestationTransaction"] = hash;
-        holon.MetaData["ZkPassAttestationContract"] = Contract;
-        holon.MetaData["ZkPassAttestationBlock"] = block;
-        holon.MetaData["ZkPassSignatureVerified"] = true;
-        return StoredRecordJson.Serialize<IHolon>(holon);
+            ["name"] = "Verified zkPass attestation at Sepolia block " + block,
+            ["ZkPassAttestationTransaction"] = hash,
+            ["ZkPassAttestationContract"] = Contract,
+            ["ZkPassAttestationBlock"] = block,
+            ["ZkPassSignatureVerified"] = true
+        });
     }
 
     public async Task<OASISResult<bool>> ActivateQuerySourceAsync(CancellationToken cancellationToken)

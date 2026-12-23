@@ -4,6 +4,8 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
+      - 'Core'
+      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/filecoin-native-data.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.FilecoinOASIS/LotusNativeMessageReader.cs'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.FilecoinOASIS.IntegrationTests/LotusNativeMessageTests.cs'
@@ -50,7 +52,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Verify Filecoin execution receipts and message CIDs on mainnet Lotus
+      - name: Verify Filecoin messages against canonical finalized Lotus receipts
         run: |
           fixture="$(mktemp -d "$RUNNER_TEMP/filecoin-track4.XXXXXXXX")"
           cleanup() {

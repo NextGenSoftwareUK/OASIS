@@ -28,7 +28,7 @@ public sealed class CivicNetworkQuerySource : KeyValueStorageProviderBase,
 {
     public const string GenesisHash = "0xa9c28ce2141b56c474f1dc504bee9b01eb1bd7d1a507580d5519d4437a97de1b";
     public const string GatewayToken = "0xf65b6396df6b7e2d8a6270e3ab6c7bb08baef22e";
-    private const string Source = "civic/polygon/network";
+    internal const string Source = "civic/polygon/network";
     private readonly NetworkBackend backend;
     private readonly BoundedPublicKeyValueQuery query;
 
@@ -87,9 +87,39 @@ public sealed class CivicNetworkQuerySource : KeyValueStorageProviderBase,
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
+    internal static Uri Endpoint { get; } = new("https://polygon-bor-rpc.publicnode.com/");
+
+    internal static async Task<NativeRecord> ReadNativeNetworkAsync(ReviewedEvmReadClient client, int network, CancellationToken token)
+    {
+        await client.VerifyChainAsync(Endpoint, "0x89", GenesisHash, token);
+        var at = await client.ReadFinalizedBlockAsync(Endpoint, token);
+        await client.VerifyCanonicalBlockAsync(Endpoint, at, token);
+        var gatewayCode = await client.ReadDeployedCodeAsync(Endpoint, GatewayToken, at, token);
+        var key = network.ToString(CultureInfo.InvariantCulture);
+        var networkName = await client.ReadAbiStringAsync(Endpoint, GatewayToken,
+            "0x95ea5717" + network.ToString("x64", CultureInfo.InvariantCulture), at, 128, token);
+        if (networkName != ReviewedNetworkName(network))
+            throw new InvalidDataException("The network name differs from the reviewed public catalogue.");
+        var fields = new Dictionary<string, object>
+        {
+            ["name"] = "Civic network " + key + " at " + at.Number,
+            ["CivicNetworkId"] = key,
+            ["CivicChainId"] = "137",
+            ["CivicGenesisHash"] = GenesisHash,
+            ["CivicBlockNumber"] = at.Number,
+            ["CivicBlockHash"] = at.Hash,
+            ["CivicGatewayToken"] = GatewayToken,
+            ["CivicNetworkName"] = networkName,
+            ["CivicGatewayCodeSha256"] = CodeHash(gatewayCode)
+        };
+        return new NativeRecord(Source, key, fields);
+    }
+
+    private static string CodeHash(string code) =>
+        Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(code[2..])));
+
     private sealed class NetworkBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://polygon-bor-rpc.publicnode.com/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, int> networks;
         private readonly ReviewedEvmReadClient client;
@@ -112,38 +142,16 @@ public sealed class CivicNetworkQuerySource : KeyValueStorageProviderBase,
         {
             if (!networks.TryGetValue(id, out var network))
                 throw new InvalidDataException("The ID is outside the configured Civic network catalogue.");
-            await client.VerifyChainAsync(Endpoint, "0x89", GenesisHash, token);
-            var at = await client.ReadFinalizedBlockAsync(Endpoint, token);
-            await client.VerifyCanonicalBlockAsync(Endpoint, at, token);
-            var gatewayCode = await client.ReadDeployedCodeAsync(Endpoint, GatewayToken, at, token);
-            var key = network.ToString(CultureInfo.InvariantCulture);
-            var networkName = await client.ReadAbiStringAsync(Endpoint, GatewayToken,
-                "0x95ea5717" + network.ToString("x64", CultureInfo.InvariantCulture), at, 128, token);
-            if (networkName != ReviewedNetworkName(network))
-                throw new InvalidDataException("The network name differs from the reviewed public catalogue.");
-            var fields = new Dictionary<string, object>
-            {
-                ["name"] = "Civic network " + key + " at " + at.Number,
-                ["CivicNetworkId"] = key,
-                ["CivicChainId"] = "137",
-                ["CivicGenesisHash"] = GenesisHash,
-                ["CivicBlockNumber"] = at.Number,
-                ["CivicBlockHash"] = at.Hash,
-                ["CivicGatewayToken"] = GatewayToken,
-                ["CivicNetworkName"] = networkName,
-                ["CivicGatewayCodeSha256"] = CodeHash(gatewayCode)
-            };
+            var record = await ReadNativeNetworkAsync(client, network, token);
+            var key = record.NativeKey;
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.CivicOASIS,
-                new NativeRecord(Source, key, fields), NativeDataMapping.ForSource(Source));
+                record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var row = mapped.Result;
             row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[PType.CivicOASIS] = key;
             return StoredRecordJson.Serialize<IHolon>(row);
         }
-
-        private static string CodeHash(string code) =>
-            Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(code[2..])));
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();
         public Task<string> GetAsync(string key, CancellationToken cancellationToken = default) =>

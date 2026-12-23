@@ -7,15 +7,20 @@ on:
       - 'Images/Diagrams/**.mmd'
       - '.github/workflows/render-mermaid.yml'
 
+permissions:
+  contents: read
+
 jobs:
+  # Rendering runs npm packages and a headless browser, so it gets a read-only token and keeps no
+  # credentials. The commit job below runs no third-party code and is the only one that can write.
   render:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.ref_name }}
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -23,12 +28,35 @@ jobs:
           node-version: '20'
 
       - name: Install Mermaid CLI
-        run: npm i -g @mermaid-js/mermaid-cli
+        run: npm i -g @mermaid-js/mermaid-cli@12.2.0
 
       - name: Render diagrams
         shell: pwsh
         run: |
           ./Images/Diagrams/render-diagrams.ps1 -InputDir Images/Diagrams -OutDir Images/Diagrams
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mermaid-svgs
+          path: Images/Diagrams/*.svg
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mermaid-svgs
+          path: Images/Diagrams
 
       - name: Commit SVGs
         run: |
@@ -41,5 +69,3 @@ jobs:
             git commit -m "chore(diagrams): auto-render Mermaid SVGs"
             git push
           fi
-
-

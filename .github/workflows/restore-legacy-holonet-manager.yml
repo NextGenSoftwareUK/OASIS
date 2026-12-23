@@ -17,7 +17,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: public-holonet-manager-v3.1.0
@@ -26,6 +26,10 @@ concurrency:
 jobs:
   restore:
     runs-on: ubuntu-latest
+    # The release is created in this repository with GITHUB_TOKEN; PRIVATE_SUBMODULE_PAT only reads the
+    # private HoloNET-Manager source.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,7 +50,7 @@ jobs:
       - name: Publish the original Windows MSI
         if: inputs.publish
         env:
-          GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           cat > release-notes.md <<'EOF'
           ## HoloNET Manager v3.1.0 for Windows
@@ -60,6 +64,6 @@ jobs:
           - The [HoloNET documentation](https://docs.holonet.oasisomniverse.one/) covers current HoloNET packages and conductor setup.
           EOF
           gh release create holonet-manager-v3.1.0 dist/HoloNET-Manager-v3.1.0.msi dist/SHA256SUMS \
-            --repo NextGenSoftwareUK/OASIS --latest=false \
+            --repo "$GITHUB_REPOSITORY" --latest=false \
             --title 'HoloNET Manager v3.1.0' \
             --notes-file release-notes.md

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
@@ -37,54 +39,48 @@ internal sealed class RitualPublicBlockReader : IDisposable
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(45));
         var token = deadline.Token;
-        var aggregate = 0;
-
-        async Task<JsonElement> Rpc(string method, object[] parameters)
+        var calls = new List<(string Method, object[] Parameters)>(heights.Count + 2)
         {
-            const int requestId = 1;
-            using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
-            {
-                Content = new StringContent(
-                    JsonSerializer.Serialize(new { jsonrpc = "2.0", id = requestId, method, @params = parameters }),
-                    Encoding.UTF8, "application/json")
-            };
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
-            response.EnsureSuccessStatusCode();
-            await using var body = await response.Content.ReadAsStreamAsync(token);
-            using var bounded = new MemoryStream();
-            var buffer = new byte[4096];
-            int count;
-            while ((count = await body.ReadAsync(buffer, token)) != 0)
-            {
-                aggregate += count;
-                if (bounded.Length + count > 262144 || aggregate > 1048576)
-                    throw new InvalidDataException("Ritual RPC response budget exceeded.");
-                bounded.Write(buffer, 0, count);
-            }
-            using var document = JsonDocument.Parse(bounded.ToArray(), new JsonDocumentOptions { MaxDepth = 32 });
-            var root = document.RootElement;
+            ("eth_chainId", Array.Empty<object>()),
+            ("eth_getBlockByNumber", new object[] { "0x0", false })
+        };
+        foreach (var height in heights)
+            calls.Add(("eth_getBlockByNumber", new object[] { $"0x{height:x}", false }));
+
+        using var document = await ReadBatchAsync(calls, token);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Array || root.GetArrayLength() != calls.Count)
+            throw new InvalidDataException("Ritual RPC batch response count mismatch.");
+        var results = new JsonElement[calls.Count];
+        foreach (var envelope in root.EnumerateArray())
+        {
             var fields = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var field in root.EnumerateObject())
+            foreach (var field in envelope.EnumerateObject())
                 if (!fields.Add(field.Name)) throw new InvalidDataException("Duplicate RPC envelope field.");
-            if (root.GetProperty("jsonrpc").GetString() != "2.0" || root.GetProperty("id").GetInt32() != requestId)
+            if (Encoding.UTF8.GetByteCount(envelope.GetRawText()) > 262144)
+                throw new InvalidDataException("Ritual RPC response budget exceeded.");
+            var id = envelope.GetProperty("id");
+            if (envelope.GetProperty("jsonrpc").GetString() != "2.0" || !id.TryGetInt32(out var responseId) ||
+                responseId < 1 || responseId > results.Length || results[responseId - 1].ValueKind != JsonValueKind.Undefined)
                 throw new InvalidDataException("Ritual RPC envelope mismatch.");
-            if (root.TryGetProperty("error", out _))
+            if (envelope.TryGetProperty("error", out _))
                 throw new InvalidDataException("Ritual RPC returned an error.");
-            return root.GetProperty("result").Clone();
+            results[responseId - 1] = envelope.GetProperty("result");
         }
 
-        if ((await Rpc("eth_chainId", Array.Empty<object>())).GetString() != "0x310")
+        if (results[0].GetString() != "0x310")
             throw new InvalidDataException("Ritual chain ID 784 is required.");
-        var genesis = await Rpc("eth_getBlockByNumber", new object[] { "0x0", false });
+        var genesis = results[1];
         if (genesis.GetProperty("number").GetString() != "0x0" ||
             genesis.GetProperty("hash").GetString() != GenesisHash)
             throw new InvalidDataException("Ritual genesis identity mismatch.");
 
         var records = new List<Observation>(heights.Count);
-        foreach (var height in heights)
+        for (var index = 0; index < heights.Count; index++)
         {
+            var height = heights[index];
             var key = $"0x{height:x}";
-            var block = await Rpc("eth_getBlockByNumber", new object[] { key, false });
+            var block = results[index + 2];
             var hash = block.GetProperty("hash").GetString();
             var timestamp = block.GetProperty("timestamp").GetString();
             if (block.GetProperty("number").GetString() != key || !Hex(hash, 64) ||
@@ -96,6 +92,58 @@ internal sealed class RitualPublicBlockReader : IDisposable
             records.Add(new Observation(height, hash!, timestamp));
         }
         return records.AsReadOnly();
+    }
+
+    private async Task<JsonDocument> ReadBatchAsync(IReadOnlyList<(string Method, object[] Parameters)> calls, CancellationToken token)
+    {
+        var payload = JsonSerializer.Serialize(calls.Select((call, index) => new
+        {
+            jsonrpc = "2.0",
+            id = index + 1,
+            method = call.Method,
+            @params = call.Parameters
+        }));
+
+        // Each catalogue read needs a fresh chain check and exact block headers. Send them in one RPC batch.
+        using var response = await SendBatchAsync(payload, token);
+        response.EnsureSuccessStatusCode();
+        await using var body = await response.Content.ReadAsStreamAsync(token);
+        using var bounded = new MemoryStream();
+        var buffer = new byte[4096];
+        int count;
+        while ((count = await body.ReadAsync(buffer, token)) != 0)
+        {
+            if (bounded.Length + count > 1048576)
+                throw new InvalidDataException("Ritual RPC response budget exceeded.");
+            bounded.Write(buffer, 0, count);
+        }
+        bounded.Position = 0;
+        return JsonDocument.Parse(bounded, new JsonDocumentOptions { MaxDepth = 32 });
+    }
+
+    private async Task<HttpResponseMessage> SendBatchAsync(string payload, CancellationToken token)
+    {
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            };
+            return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        }
+
+        var response = await SendAsync();
+        if (response.StatusCode != HttpStatusCode.TooManyRequests)
+            return response;
+
+        var retryAfter = response.Headers.RetryAfter;
+        var delay = retryAfter?.Delta ?? (retryAfter?.Date - DateTimeOffset.UtcNow) ?? TimeSpan.FromSeconds(2);
+        if (delay > TimeSpan.FromSeconds(12))
+            return response;
+
+        response.Dispose();
+        await Task.Delay(delay > TimeSpan.Zero ? delay : TimeSpan.FromSeconds(1), token);
+        return await SendAsync();
     }
 
     public void Dispose() => client.Dispose();

@@ -20,6 +20,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // -------------------------
         // Failover Management
         // -------------------------
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("failover/triggers")]
         public ActionResult<OASISResult<FailoverTriggerConfig>> CreateFailoverTrigger([FromBody] FailoverTriggerConfig trigger)
         {
@@ -39,6 +40,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("failover/triggers/{id}")]
         public ActionResult<OASISResult<FailoverTriggerConfig>> UpdateFailoverTrigger(string id, [FromBody] FailoverTriggerConfig trigger)
         {
@@ -64,6 +66,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpDelete("failover/triggers/{id}")]
         public ActionResult<OASISResult<bool>> DeleteFailoverTrigger(string id)
         {
@@ -94,6 +97,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("failover/provider-rules")]
         public ActionResult<OASISResult<ProviderFailoverRuleConfig>> UpdateProviderFailoverRule([FromBody] ProviderFailoverRuleConfig rule)
         {
@@ -128,6 +132,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("failover/escalation-rules")]
         public ActionResult<OASISResult<EscalationRuleConfig>> UpdateEscalationRule([FromBody] EscalationRuleConfig rule)
         {
@@ -166,6 +171,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("subscription/usage-alerts")]
         public ActionResult<OASISResult<UsageAlertConfig>> CreateUsageAlert([FromBody] UsageAlertConfig alert)
         {
@@ -185,6 +191,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("subscription/usage-alerts/{id}")]
         public ActionResult<OASISResult<UsageAlertConfig>> UpdateUsageAlert(string id, [FromBody] UsageAlertConfig alert)
         {
@@ -207,6 +214,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpDelete("subscription/usage-alerts/{id}")]
         public ActionResult<OASISResult<bool>> DeleteUsageAlert(string id)
         {
@@ -237,6 +245,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPost("subscription/quota-notifications")]
         public ActionResult<OASISResult<QuotaNotificationConfig>> CreateQuotaNotification([FromBody] QuotaNotificationConfig notification)
         {
@@ -256,6 +265,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpPut("subscription/quota-notifications/{id}")]
         public ActionResult<OASISResult<QuotaNotificationConfig>> UpdateQuotaNotification(string id, [FromBody] QuotaNotificationConfig notification)
         {
@@ -278,6 +288,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
+        [Authorize(AvatarType.Wizard)]
         [HttpDelete("subscription/quota-notifications/{id}")]
         public ActionResult<OASISResult<bool>> DeleteQuotaNotification(string id)
         {

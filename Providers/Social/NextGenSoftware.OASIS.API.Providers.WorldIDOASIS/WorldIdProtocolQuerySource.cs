@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS;
 public sealed class WorldIdProtocolQuerySource : KeyValueStorageProviderBase, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "world-id-v4-protocol/world-chain";
+    private const string Source = WorldIdNativeComponentReader.Source;
     private const string Probe = "registry";
     private readonly ComponentBackend backend;
 

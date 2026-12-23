@@ -1,0 +1,267 @@
+name: Qualify public sources and private MongoDB copies over WEB4 HTTP
+on:
+  push:
+    branches: [work/sandy-track9]
+    paths:
+      - '.github/workflows/qualify-sandbox-public-web4.yml'
+      - 'Scripts/TestHosts/Prepare-SolidWeb4CiFixture.py'
+      - 'Providers/Shared/TestSupport/NativeProtocolMongoAcceptance.cs'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests/SolidCqlNativeTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: Hedera
+            test_kind: public-accounts
+            report: HederaPublicSourceCandidateCurrent
+          - provider: Eosio
+            test_kind: public-accounts
+            report: EosioPublicSourceCurrent
+          - provider: Ton
+            test_kind: public-accounts
+            report: TonPublicSourceCandidateCurrent
+          - provider: Solid
+            test_kind: protocol
+            report: SolidWeb4Current
+          - provider: Ipfs
+            test_kind: protocol
+            report: IpfsWeb4Current
+          - provider: ActivityPub
+            test_kind: protocol
+            report: ActivityPubWeb4Current
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Validate exact dependency pins
+        id: dependency
+        working-directory: OASIS
+        run: |
+          python3 -B Scripts/validate_railway_dependency_manifest.py --require-gitlinks
+          grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Start isolated MongoDB replica
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name sandbox-public-cql-mongo --publish 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          ready() { docker exec sandbox-public-cql-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
+          for attempt in {1..45}; do
+            if ready 'db.adminCommand({ping:1})'; then break; fi
+            sleep 1
+          done
+          ready 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          for attempt in {1..45}; do
+            if ready 'if (!db.hello().isWritablePrimary) quit(1)'; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify public accounts and private MongoDB copies through loopback WEB4 HTTP
+        if: matrix.test_kind == 'public-accounts'
+        working-directory: OASIS
+        shell: bash
+        env:
+          COSMIC_REPLICA_REPAIR_NATIVE: owned-local-27029
+          PROVIDER: ${{ matrix.provider }}
+          REPORT_DIRECTORY: TestResults/${{ matrix.report }}
+        run: |
+          set -euo pipefail
+          profile="LocalState/COSMIC/Hosted${PROVIDER}PublicSourceCurrent"
+          fixture="LocalState/COSMIC/${PROVIDER}MongoHttpCurrent"
+          mkdir -p "$profile" "$REPORT_DIRECTORY"
+          owner="$(cat /proc/sys/kernel/random/uuid)"
+          case "$PROVIDER" in
+            Hedera)
+              jq -n --arg owner "$owner" '{
+                schema: 1, mirrorUrl: "https://mainnet.mirrornode.hedera.com/api/v1/",
+                network: "mainnet", consistency: "LatestIndexed",
+                accounts: ["0.0.2", "0.0.3", "0.0.98"], sourceOwner: $owner
+              }' > "$profile/source.json"
+              ;;
+            Eosio)
+              jq -n --arg owner "$owner" '{
+                schema: 1, apiUrl: "https://vaulta.greymass.com/",
+                chainId: "aca376f206b8fc25a6ed44dbdc66547c36c6c33e3a119ffbeaef943642f0e906",
+                accounts: ["eosio", "eosio.token", "eosio.msig"], sourceOwner: $owner
+              }' > "$profile/source.json"
+              ;;
+            Ton)
+              jq -n --arg owner "$owner" '{
+                schema: 1, restUrl: "https://toncenter.com/api/v2/", globalId: -239,
+                blocks: [
+                  {seqno: 102765318, fileHash: "fm6uQx6+r+QPcjvxtYiKq2RYdJ14If7BcskBcBGpFAY=", rootHash: "Y9wDd3pZpST/McLYMsPERk6s7WO6+p19kJ36oNcBOc8="},
+                  {seqno: 102765319, fileHash: "8rGzd/bbQwbuEk76O1OyobR3vZoBnR6GWVbx4AZkLRc=", rootHash: "gzkgCwmATjDXVh41RK0tjESsu0V+EG0ApXxQe6zsOP4="},
+                  {seqno: 102765320, fileHash: "Y2mAEz86fWZD6YToEZrMbPnTg9aB0ZTRqX+RFwJVjKk=", rootHash: "Xhj82aH+7pa4qHMEe2NCR2/O0gzJy/nAL/VrYi0cLTU="}
+                ], sourceOwner: $owner
+              }' > "$profile/source.json"
+              ;;
+            *) exit 1 ;;
+          esac
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false \
+            --filter "FullyQualifiedName~Cql${PROVIDER}MongoNativeTests.Native${PROVIDER}MetadataAndPrivateMongoCopiesProduceThreeTwoFiveFourOverHttp" \
+            --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+          python3 -B - "$REPORT_DIRECTORY/web4.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse(sys.argv[1])
+          counters = root.find(".//{*}Counters")
+          assert counters is not None and all(
+              counters.get(key) == "1" for key in ("total", "executed", "passed")
+          ), "Exactly one native test must execute and pass"
+          PY
+          jq -e '.databaseAbsent == true' "$fixture/fixture.cleaned.json"
+      - name: Verify an isolated protocol source and MongoDB through WEB4 HTTP
+        if: matrix.test_kind == 'protocol'
+        working-directory: OASIS
+        shell: bash
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          REPORT_DIRECTORY: TestResults/${{ matrix.report }}
+        run: |
+          set -euo pipefail
+          umask 077
+          case "$PROVIDER" in
+            Solid)
+              PROTOCOL=SOLIDOASIS
+              docker run --detach --init --name sandbox-solid-css \
+                --publish 127.0.0.1:13000:13000 \
+                solidproject/community-server@sha256:125727897fde6e2225239a0748bf47d8fa559cac065d5694dc10f6428799e9f2 \
+                -c @css:config/file.json -f /data -b http://localhost:13000/ -p 13000 -l warn
+              solid_ready=false
+              for attempt in {1..30}; do
+                if [[ "$(docker inspect --format '{{.State.Running}}' sandbox-solid-css)" != true ]]; then
+                  break
+                fi
+                if curl --fail --silent --max-time 3 -H 'Accept: application/json' \
+                  http://localhost:13000/.account/ >/dev/null; then
+                  solid_ready=true
+                  break
+                fi
+                sleep 1
+              done
+              if [[ "$solid_ready" != true ]]; then
+                docker logs --tail 80 sandbox-solid-css
+                exit 1
+              fi
+              python3 -B Scripts/TestHosts/Prepare-SolidWeb4CiFixture.py
+              export OASIS_SOLID_CI_WORK="$RUNNER_TEMP/oasis-solid-web4"
+              export OASIS_PROTOCOL_MONGO_ROOT="$OASIS_SOLID_CI_WORK"
+              mkdir -p "$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent" "$REPORT_DIRECTORY"
+              dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLIDOASIS.IntegrationTests \
+                -m:2 -nr:false -p:UseSharedCompilation=false \
+                --filter 'FullyQualifiedName~SolidCqlNativeTests.ActualPrivatePodCollectionReturnsSelectedEncryptedResources' \
+                --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+              ;;
+            Ipfs)
+              PROTOCOL=IPFSOASIS
+              export OASIS_PROTOCOL_MONGO_ROOT="$RUNNER_TEMP/oasis-ipfs-web4"
+              mkdir -p "$OASIS_PROTOCOL_MONGO_ROOT/repo" "$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent" "$REPORT_DIRECTORY"
+              docker run --detach --name sandbox-ipfs-kubo --publish 127.0.0.1:18547:5001 ipfs/kubo:v0.33.2 daemon --offline
+              curl --fail --silent --show-error --retry 40 --retry-all-errors --retry-delay 1 --retry-max-time 45 \
+                --max-time 5 -X POST http://127.0.0.1:18547/api/v0/version >/dev/null
+              docker cp sandbox-ipfs-kubo:/data/ipfs/config "$OASIS_PROTOCOL_MONGO_ROOT/repo/config"
+              export IPFS_PATH="$OASIS_PROTOCOL_MONGO_ROOT/repo" OASIS_IPFS_TEST_RPC=http://127.0.0.1:18547
+              export OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+              echo "::add-mask::$OASIS_IPFS_STORAGE_ENCRYPTION_KEY"
+              dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.UnitTests \
+                -m:2 -nr:false -p:UseSharedCompilation=false \
+                --filter 'FullyQualifiedName~IPFSCqlNativeTests.ActualKuboCollectionSelectsSeveralEncryptedRecords' \
+                --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+              ;;
+            ActivityPub)
+              PROTOCOL=ActivityPubOASIS
+              export OASIS_ACTIVITYPUB_PUBLIC_LIVE=1
+              export OASIS_PROTOCOL_MONGO_ROOT="$RUNNER_TEMP/oasis-activitypub-web4"
+              mkdir -p "$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent" "$REPORT_DIRECTORY"
+              dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ActivityPubOASIS.IntegrationTests \
+                -m:2 -nr:false -p:UseSharedCompilation=false \
+                --filter 'FullyQualifiedName~PublicMastodonKeySetTests.NativeBatchFiltersSeveralExistingPublicStatusesWithoutPointFanout' \
+                --results-directory "$REPORT_DIRECTORY" --logger 'trx;LogFileName=web4.trx'
+              ;;
+            *) exit 1 ;;
+          esac
+          python3 -B - "$REPORT_DIRECTORY/web4.trx" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          counters = ET.parse(sys.argv[1]).find(".//{*}Counters")
+          assert counters is not None and all(
+              counters.get(key) == "1" for key in ("total", "executed", "passed")
+          ), "Exactly one protocol native test must execute and pass"
+          PY
+          if [[ "$PROVIDER" != ActivityPub ]]; then
+            jq -e '.phase == "complete" and (.ownedIds | length) == 3' \
+              "$OASIS_PROTOCOL_MONGO_ROOT/cql-keyset-complete.json" > "$REPORT_DIRECTORY/protocol-cleanup.json"
+          fi
+          report="$OASIS_PROTOCOL_MONGO_ROOT/TestResults/DemoBreadthCurrent/native-mongo-$PROTOCOL-federation.json"
+          jq -e '.observedRows == 5 and .mongoRows == 2 and .protocolRows == 3 and .privateCopiesVerified and .exactCleanupVerified' "$report"
+          cp -- "$report" "$REPORT_DIRECTORY/protocol-mongo-native-summary.json"
+      - name: Remove the runner-owned SOLID server and private fixture
+        if: always() && matrix.provider == 'Solid'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm --force --volumes sandbox-solid-css || ! docker container inspect sandbox-solid-css >/dev/null 2>&1
+          : "${RUNNER_TEMP:?}"
+          rm -rf -- "$RUNNER_TEMP/oasis-solid-web4"
+          test ! -e "$RUNNER_TEMP/oasis-solid-web4"
+      - name: Remove runner-owned Kubo and its fixture
+        if: always() && matrix.provider == 'Ipfs'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker rm --force --volumes sandbox-ipfs-kubo || ! docker container inspect sandbox-ipfs-kubo >/dev/null 2>&1
+          : "${RUNNER_TEMP:?}"
+          rm -rf -- "$RUNNER_TEMP/oasis-ipfs-web4"
+          test ! -e "$RUNNER_TEMP/oasis-ipfs-web4"
+      - name: Remove the ActivityPub runner fixture
+        if: always() && matrix.provider == 'ActivityPub'
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${RUNNER_TEMP:?}"
+          rm -rf -- "$RUNNER_TEMP/oasis-activitypub-web4"
+          test ! -e "$RUNNER_TEMP/oasis-activitypub-web4"
+      - name: Remove owned ephemeral MongoDB replica
+        if: always()
+        run: docker rm --force --volumes sandbox-public-cql-mongo || ! docker container inspect sandbox-public-cql-mongo >/dev/null 2>&1
+      - name: Retain compact qualification reports
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.provider }}-web4-cql
+          path: |
+            OASIS/TestResults/${{ matrix.report }}/web4.trx
+            OASIS/TestResults/${{ matrix.report }}/*-mongo-native-summary.json
+            OASIS/TestResults/${{ matrix.report }}/protocol-cleanup.json
+            OASIS/LocalState/COSMIC/${{ matrix.provider }}MongoHttpCurrent/fixture.cleaned.json
+          if-no-files-found: error
+          retention-days: 30

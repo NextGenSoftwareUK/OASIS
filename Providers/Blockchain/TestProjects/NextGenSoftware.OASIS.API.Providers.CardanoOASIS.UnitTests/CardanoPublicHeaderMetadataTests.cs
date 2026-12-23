@@ -139,12 +139,12 @@ public sealed class CardanoPublicHeaderMetadataTests
         Assert.ThrowsException<ArgumentException>(() => new CardanoPublicHeaderMetadataSource(client,
             new Uri("https://example.invalid/"), Keys, Guid.NewGuid()));
     }
-    [TestMethod]
+    [TestMethod, TestCategory("NativeEngineFixture")]
     [TestCategory("NativeCardanoPublic")]
     public async Task RetainedNativeCatalogueReturnsThreeAndFilteredTwoInRequestedOrder()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_CARDANO_PUBLIC_SOURCE");
-        if (string.IsNullOrEmpty(path)) Assert.Inconclusive("Explicit retained source catalogue required.");
+        if (string.IsNullOrEmpty(path)) Assert.Fail("Explicit retained source catalogue required. Set the opt-in and run the NativeEngineFixture category.");
         string json = await File.ReadAllTextAsync(path!);
         using var configuration = JsonDocument.Parse(json);
         var keys = configuration.RootElement.GetProperty("blockHashes").EnumerateArray().Select(row => row.GetString()!).ToArray();

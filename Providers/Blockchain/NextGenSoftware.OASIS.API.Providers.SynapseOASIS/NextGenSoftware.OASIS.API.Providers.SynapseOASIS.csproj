@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
     <ProjectReference Include="..\..\Shared\NextGenSoftware.OASIS.Providers.Shared.CrossChain\NextGenSoftware.OASIS.Providers.Shared.CrossChain.csproj" />
     <ProjectReference Include="..\..\Shared\NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage\NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.csproj" />
+    <Compile Include="../../Shared/NativeImport/NativeScanQuery.cs" Link="NativeImport/NativeScanQuery.cs" />
   </ItemGroup>
 
   <ItemGroup>

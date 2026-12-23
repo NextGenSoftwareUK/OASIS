@@ -629,6 +629,22 @@ Semantic search over all memory items in a holon. Embeds the query once and rank
 
 ---
 
+#### `web6_memory_list_documents`
+List the documents ingested into a holon you own.
+
+**Parameters:** `holonId` (string, GUID)
+
+**Returns:** Array of `{ documentName, totalChunks, shards }`.
+
+#### `web6_memory_delete_document`
+Delete one ingested document and its shard holons.
+
+**Parameters:** `holonId` (string, GUID), `documentName` (string)
+
+**Returns:** `false` when there is no document of that name.
+
+---
+
 ### External Memory Provider Tools
 
 #### `web6_memory_external_search`
@@ -697,7 +713,7 @@ Chunk a document, embed each chunk, and store only semantically unique chunks in
 ### Orchestrator Tools
 
 #### `web6_orchestrator_register`
-Register an external agent/orchestrator endpoint.
+Register an external agent/orchestrator endpoint, owned by you.
 
 **Parameters:** `config` (OrchestratorAdapterConfig), `avatarId` (string, optional)
 
@@ -706,14 +722,14 @@ Register an external agent/orchestrator endpoint.
 ---
 
 #### `web6_orchestrator_list`
-List all registered orchestrator adapters.
+List your own registered orchestrator adapters.
 
 **Parameters:** `avatarId` (string, optional)
 
 ---
 
 #### `web6_orchestrator_invoke`
-Invoke a registered adapter with a problem.
+Invoke one of your own registered adapters with a problem.
 
 **Parameters:** `request` (OrchestratorInvokeRequest — `adapterId`, `problem`, `avatarId`), `avatarId` (string, optional)
 

@@ -35,6 +35,6 @@
     <None Update="README.md"><PackagePath>\</PackagePath><Pack>True</Pack></None>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../NextGenSoftware.OASIS.API.Providers.MinIOOASIS/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.csproj" />
+    <ProjectReference Include="../../Shared/NextGenSoftware.OASIS.Providers.Shared.S3/NextGenSoftware.OASIS.Providers.Shared.S3.csproj" />
   </ItemGroup>
 </Project>

@@ -692,19 +692,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
 
+        /// <summary>
+        /// Searches as the signed-in avatar, through the same caller boundary as <c>api/search</c>: only holons the caller may
+        /// read, and other avatars as public directory entries. Results never carry tokens, password hashes or key material.
+        /// </summary>
         [Authorize]
         [HttpPost("search")]
         public async Task<OASISHttpResponseMessage<ISearchResults>> SearchAvatar(SearchParams searchParams)
         {
-            return HttpResponseHelper.FormatResponse(await SearchManager.Instance.SearchAsync(searchParams));
+            return HttpResponseHelper.FormatResponse(await AuthenticatedSearchExecution.ExecuteAsync(HttpContext, searchParams));
         }
 
         [Authorize]
         [HttpPost("search/{providerType}/{setGlobally}")]
         public async Task<OASISHttpResponseMessage<ISearchResults>> SearchAvatar(SearchParams searchParams, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
-            return await SearchAvatar(searchParams);
+            return HttpResponseHelper.FormatResponse(await AuthenticatedSearchExecution.ExecuteAsync(HttpContext, searchParams, providerType, setGlobally));
         }
 
         [Authorize]

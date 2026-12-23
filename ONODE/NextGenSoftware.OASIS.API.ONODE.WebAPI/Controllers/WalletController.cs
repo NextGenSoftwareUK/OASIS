@@ -242,7 +242,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Save provider wallets for an avatar by ID.
+        ///     Save provider wallets for an avatar by ID. The list replaces the stored list.
+        ///     Private keys and recovery phrases of existing wallets are always kept from the stored copy (the request
+        ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
+        ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
+        ///     watch-only and may not carry a private key. Use the keys API to link a private key.
         /// </summary>
         /// <param name="id">The avatar ID.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -261,11 +265,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletAvatar(id))
                 return RejectWalletAccess<bool>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SaveProviderWalletsForAvatarByIdAsync(id, wallets, providerType);
+            return await WalletManager.SaveCallerProviderWalletsForAvatarByIdAsync(id, wallets, providerType);
         }
 
         /// <summary>
-        ///     Save provider wallets for an avatar by username.
+        ///     Save provider wallets for an avatar by username. The list replaces the stored list.
+        ///     Private keys and recovery phrases of existing wallets are always kept from the stored copy (the request
+        ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
+        ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
+        ///     watch-only and may not carry a private key. Use the keys API to link a private key.
         /// </summary>
         /// <param name="username">The avatar username.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -284,11 +292,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletAccess<bool>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SaveProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
+            return await WalletManager.SaveCallerProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
         }
 
         /// <summary>
-        ///     Save provider wallets for an avatar by email.
+        ///     Save provider wallets for an avatar by email. The list replaces the stored list.
+        ///     Private keys and recovery phrases of existing wallets are always kept from the stored copy (the request
+        ///     cannot set or replace them); a wallet OASIS holds the private key for keeps its address, public key and
+        ///     chain (a change is refused with ErrorCode WALLET_REWRITE_REFUSED); a new wallet in the list is
+        ///     watch-only and may not carry a private key. Use the keys API to link a private key.
         /// </summary>
         /// <param name="email">The avatar email.</param>
         /// <param name="wallets">The wallets to save.</param>
@@ -307,7 +319,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletAccess<bool>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SaveProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
+            return await WalletManager.SaveCallerProviderWalletsForAvatarByIdAsync(AvatarId, wallets, providerType);
         }
 
         /// <summary>

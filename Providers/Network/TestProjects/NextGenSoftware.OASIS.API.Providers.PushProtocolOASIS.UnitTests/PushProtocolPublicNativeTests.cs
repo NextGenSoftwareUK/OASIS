@@ -15,6 +15,7 @@ public sealed class PushProtocolPublicNativeTests
     // The retained catalogue is mandatory: a missing variable fails the test instead of skipping it.
     [TestMethod]
     [TestCategory("NativePushProtocolPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsIdentityLookupThreeAndTwo()
     {
         string path = Environment.GetEnvironmentVariable("COSMIC_PUSHPROTOCOL_PUBLIC_SOURCE")

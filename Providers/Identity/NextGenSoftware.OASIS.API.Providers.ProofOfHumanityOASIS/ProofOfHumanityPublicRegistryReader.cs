@@ -24,7 +24,7 @@ internal sealed class ProofOfHumanityPublicRegistryReader : IDisposable
         if (transport == null)
         {
             var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-            guarded.UseProxy = false;
+            guarded.UseProxy = NativeConnectionGuard.AllowPrivate;
             guarded.UseCookies = false;
             transport = guarded;
         }
@@ -34,7 +34,11 @@ internal sealed class ProofOfHumanityPublicRegistryReader : IDisposable
 
     internal static bool IsCanonicalAddress(string? value) => IsHex(value, 40);
 
-    public async Task<IReadOnlyList<Snapshot>> ReadAsync(IReadOnlyList<string> addresses, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<Snapshot>> ReadAsync(IReadOnlyList<string> addresses, CancellationToken cancellationToken) =>
+        ReadAsync(addresses, null, cancellationToken);
+
+    internal async Task<IReadOnlyList<Snapshot>> ReadAsync(IReadOnlyList<string> addresses,
+        IReadOnlyDictionary<string, long>? finalizedHeights, CancellationToken cancellationToken)
     {
         if (addresses.Count is < 1 or > 8 || addresses.Any(address => !IsCanonicalAddress(address)) ||
             addresses.Distinct(StringComparer.Ordinal).Count() != addresses.Count)
@@ -43,10 +47,11 @@ internal sealed class ProofOfHumanityPublicRegistryReader : IDisposable
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));
         return await Task.WhenAll(ProofOfHumanityOASIS.MainnetDeployments.Select(
-            deployment => ReadChainAsync(deployment, addresses, deadline.Token)));
+            deployment => ReadChainAsync(deployment, addresses, finalizedHeights, deadline.Token)));
     }
 
-    private async Task<Snapshot> ReadChainAsync(PohDeployment deployment, IReadOnlyList<string> addresses, CancellationToken token)
+    private async Task<Snapshot> ReadChainAsync(PohDeployment deployment, IReadOnlyList<string> addresses,
+        IReadOnlyDictionary<string, long>? finalizedHeights, CancellationToken token)
     {
         var chainId = deployment.Chain switch
         {
@@ -58,6 +63,18 @@ internal sealed class ProofOfHumanityPublicRegistryReader : IDisposable
         if (observed.GetString() != chainId)
             throw new InvalidDataException("The Proof of Humanity endpoint differs from its reviewed mainnet.");
         var header = await CallAsync(deployment.RpcUrl, "eth_getBlockByNumber", new object[] { "finalized", false }, 262144, token);
+        if (finalizedHeights != null)
+        {
+            var height = finalizedHeights[deployment.Chain];
+            var finalized = header.GetProperty("number").GetString();
+            if (finalized is null || !ulong.TryParse(finalized.AsSpan(2), System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture, out var finalizedHeight) || (ulong)height > finalizedHeight)
+                throw new InvalidDataException("The requested registry height is beyond the finalized chain.");
+            var tag = FormattableString.Invariant($"0x{height:x}");
+            header = await CallAsync(deployment.RpcUrl, "eth_getBlockByNumber", new object[] { tag, false }, 262144, token);
+            if (header.GetProperty("number").GetString() != tag)
+                throw new InvalidDataException("The registry endpoint returned a different block height.");
+        }
         var hash = header.GetProperty("hash").GetString();
         var number = header.GetProperty("number").GetString();
         if (header.EnumerateObject().Count(field => field.Name is "hash" or "number") != 2 ||

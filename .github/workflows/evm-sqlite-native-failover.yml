@@ -76,7 +76,7 @@ jobs:
           export OASIS_WEB3CORE_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
           export WEB3CORE_NATIVE_FIXTURE="$PWD/TestResults/Web3CoreCurrent/web3-storage.json"
           npm ci --prefix "$contract_root" --no-audit --no-fund
-          node Scripts/TestHosts/compile-web3core-storage.cjs --storage-only
+          node Scripts/TestHosts/compile-web3core-storage.cjs
           (cd "$contract_root"; exec node node_modules/hardhat/internal/cli/cli.js node --hostname 127.0.0.1 --port 18545) >"$fixture/hardhat.log" 2>&1 &
           chain_pid=$!
           chain_ready() {
@@ -94,13 +94,13 @@ jobs:
           pwsh -NoProfile -Command '
             ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-EvmSqliteFailover -Operation {
               $project = "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests"
-              $filter = "FullyQualifiedName~ActualPolygonProviderRoundtripsEncryptedRecordsAndPagedCollections|FullyQualifiedName~ActualArbitrumWrapperEncryptsRecordsAndRunsV2Policies"
+              $filter = "FullyQualifiedName~ActualPolygonProviderRoundtripsEncryptedRecordsAndPagedCollections|FullyQualifiedName~ActualArbitrumWrapperEncryptsRecordsAndRunsV2Policies|FullyQualifiedName~ActualPolygonBurnUsesExactNativeIdentityAndPreservesPreparationOwner|FullyQualifiedName~ActualPolygonNftTransfersPreserveUint256IdsAndRejectWrongSigner|FullyQualifiedName~ActualV2ArbitrumFactoryPreservesEncryptedHistoryAndOriginalFaults"
               $fixture = $env:OASIS_EVM_OUTAGE_ARTIFACTS
-              dotnet test $project --filter $filter --artifacts-path (Join-Path $fixture build) --results-directory $fixture --logger "trx;LogFileName=failover.trx" /m:2 /nr:false /p:UseSharedCompilation=false
+              dotnet test $project --filter $filter --artifacts-path (Join-Path $fixture build) --results-directory $fixture --logger "trx;LogFileName=failover.trx" /m:2 /nr:false /p:UseSharedCompilation=false /p:RunRequiresSetting=true
               if ($LASTEXITCODE) { throw "Native failover tests failed." }
               [xml]$report = Get-Content -LiteralPath (Join-Path $fixture failover.trx)
               $counts = $report.TestRun.ResultSummary.Counters
-              if ([int]$counts.total -ne 2 -or [int]$counts.passed -ne 2 -or [int]$counts.notExecuted -ne 0) {
-                throw "Expected both native wrapper tests to pass with zero skips."
+              if ([int]$counts.total -ne 5 -or [int]$counts.passed -ne 5 -or [int]$counts.notExecuted -ne 0) {
+                throw "Expected all five native tests to pass with zero skips."
               }
             }'

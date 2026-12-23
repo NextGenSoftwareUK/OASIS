@@ -60,14 +60,7 @@ public sealed class OracleObjectStoragePublicMetadataQuerySource : KeyValueStora
             catalogue.Distinct(StringComparer.Ordinal).Count() != catalogue.Length ||
             !catalogue.Contains(probe, StringComparer.Ordinal))
             throw new ArgumentException("A source owner, bounded Oracle Object Storage key catalogue and a catalogue probe are required.");
-        if (handler == null)
-        {
-            var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
-            transport.UseCookies = false;
-            transport.UseProxy = NativeConnectionGuard.AllowPrivate;
-            handler = transport;
-        }
-        return new ObjectMetadataBackend(owner, catalogue, new HttpClient(handler));
+        return new ObjectMetadataBackend(owner, catalogue, ObjectMetadataBackend.CreateReadClient(handler));
     }
 
     public PType QueryProviderType => PType.OracleObjectStorageOASIS;
@@ -92,7 +85,7 @@ public sealed class OracleObjectStoragePublicMetadataQuerySource : KeyValueStora
         backend.Dispose();
     }
 
-    private sealed class ObjectMetadataBackend(Guid owner, IEnumerable<string> catalogue, HttpClient client) : IKeyValueBackend, IDisposable
+    internal sealed class ObjectMetadataBackend(Guid owner, IEnumerable<string> catalogue, HttpClient client) : IKeyValueBackend, IDisposable
     {
         private readonly Dictionary<Guid, string> keys = catalogue.ToDictionary(key => LogicalId(owner, key));
 
@@ -100,7 +93,36 @@ public sealed class OracleObjectStoragePublicMetadataQuerySource : KeyValueStora
         {
             if (!keys.TryGetValue(id, out var key))
                 throw new InvalidDataException("The selected ID is outside the Oracle Object Storage workshop catalogue.");
-            using var request = new HttpRequestMessage(HttpMethod.Head, $"https://{Source}/{key}");
+            var observation = await ReadNativeMetadataAsync(client, new Uri($"https://{Source}/{key}"), Source, key,
+                "Oracle Object Storage public workshop object", "OciWorkshopObjectKey", token);
+            if (observation is null) return null;
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.OracleObjectStorageOASIS, observation, NativeDataMapping.ForSource(Source));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var holon = mapped.Result;
+            holon.CreatedByAvatarId = owner;
+            holon.IsPublic = true;
+            holon.IsActive = true;
+            holon.Children = Array.Empty<IHolon>();
+            holon.ProviderUniqueStorageKey[PType.OracleObjectStorageOASIS] = key;
+            return StoredRecordJson.Serialize<IHolon>(holon);
+        }
+
+        internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+        {
+            if (handler == null)
+            {
+                var transport = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
+                transport.UseCookies = false;
+                transport.UseProxy = NativeConnectionGuard.AllowPrivate;
+                handler = transport;
+            }
+            return new HttpClient(handler);
+        }
+
+        internal static async Task<NativeRecord?> ReadNativeMetadataAsync(HttpClient client, Uri objectUri, string source,
+            string key, string description, string keyField, CancellationToken token)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Head, objectUri);
             request.Headers.UserAgent.ParseAdd("OASISAPI/1.0");
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
@@ -112,25 +134,16 @@ public sealed class OracleObjectStoragePublicMetadataQuerySource : KeyValueStora
                 !response.Headers.NonValidated.TryGetValues("ETag", out var tags) || tags.Count != 1 ||
                 tags.Single() is not { Length: > 0 and <= 256 } etag || etag.Any(character => character <= ' ' || character > '~'))
                 throw new InvalidDataException("Oracle Object Storage returned incomplete public HEAD metadata.");
-            var observation = new NativeRecord(Source, key, new Dictionary<string, object>
+            return new NativeRecord(source, key, new Dictionary<string, object>
             {
                 ["name"] = key,
-                ["description"] = "Oracle Object Storage public workshop object",
-                ["OciWorkshopObjectKey"] = key,
+                ["description"] = description,
+                [keyField] = key,
                 ["OciObjectBytes"] = bytes,
                 ["OciObjectETag"] = etag,
                 ["OciObjectLastModifiedUtc"] = modified.UtcDateTime.ToString("O"),
                 ["OciObjectMediaType"] = mediaType
             });
-            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.OracleObjectStorageOASIS, observation, NativeDataMapping.ForSource(Source));
-            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-            var holon = mapped.Result;
-            holon.CreatedByAvatarId = owner;
-            holon.IsPublic = true;
-            holon.IsActive = true;
-            holon.Children = Array.Empty<IHolon>();
-            holon.ProviderUniqueStorageKey[PType.OracleObjectStorageOASIS] = key;
-            return StoredRecordJson.Serialize<IHolon>(holon);
         }
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();

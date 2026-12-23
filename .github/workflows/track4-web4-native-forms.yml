@@ -1,0 +1,40 @@
+name: Track 4 Web4 native import and virtual mapping form contracts
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - '.github/workflows/track4-web4-native-forms.yml'
+permissions:
+  contents: read
+
+jobs:
+  forms:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: Web4Site
+    steps:
+      - name: Check out the reviewed Web4 source
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/Web4Site
+          ref: 58b819a3be204253e723ccc1a2d3d17ea844c33f
+          path: Web4Site
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.14.0
+      - name: Verify native connection fields and saved virtual mapping controls
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/track4-web4-forms.tap"
+          trap 'rm -f "$report"' EXIT
+          node --test --test-reporter=tap \
+            --test-name-pattern 'virtual mappings use supported|new import forms use' sandbox-api.test.cjs | tee "$report"
+          grep -Fxq '# tests 2' "$report"
+          grep -Fxq '# pass 2' "$report"
+          grep -Fxq '# skipped 0' "$report"

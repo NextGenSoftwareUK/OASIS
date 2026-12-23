@@ -135,7 +135,11 @@ def candidate(before, provider, review):
                 valid = False
             if not valid:
                 raise ValueError(f"HoloOASIS requires the protected {field} for its read-only grant.")
-    if provider in REQUIRED_SOURCE_TOKENS:
+    if provider == "NileOASIS":
+        verifier.require_nile_reader(before)
+    if provider == "ZillizOASIS":
+        verifier.require_zilliz_reader(before)
+    elif provider in REQUIRED_SOURCE_TOKENS:
         token = before.get(REQUIRED_SOURCE_TOKENS[provider])
         maximum_length = {"TRONOASIS": 256, "DenoDeployOASIS": 8192, "TursoOASIS": 8192, "SafeOASIS": 4096, "TemporalOASIS": 4096}.get(provider, 1024)
         if (not isinstance(token, str) or not 1 <= len(token) <= maximum_length

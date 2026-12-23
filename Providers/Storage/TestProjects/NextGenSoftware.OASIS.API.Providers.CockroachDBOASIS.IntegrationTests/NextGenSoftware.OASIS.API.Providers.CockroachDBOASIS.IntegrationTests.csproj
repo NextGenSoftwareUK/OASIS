@@ -19,6 +19,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="CockroachNativeStorageConformanceTests.cs" Condition="'$(CockroachDirectStorageOnly)' == 'true'" />
+    <Compile Remove="CockroachVirtualProjectionTests.cs" Condition="'$(CockroachVirtualQualification)' != 'true'" />
+    <Compile Include="CockroachVirtualProjectionTests.cs" Condition="'$(CockroachDirectStorageOnly)' == 'true' and '$(CockroachVirtualQualification)' == 'true'" />
     <Compile Include="../../../Shared/TestSupport/CoreStorageConformance.cs" Link="TestSupport/CoreStorageConformance.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(CockroachDirectStorageOnly)' != 'true'">

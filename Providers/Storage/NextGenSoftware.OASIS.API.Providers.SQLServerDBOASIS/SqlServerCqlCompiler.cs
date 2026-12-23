@@ -27,7 +27,9 @@ public static class SqlServerCqlCompiler
         new[] {
             new CosmicQueryFieldCapability("Id", typeof(Guid), Equality, Array.Empty<CosmicQueryStringOperator>(), supportsOrdering: true),
             new CosmicQueryFieldCapability("Name", typeof(string), Equality, AllStringOperations, supportsOrdering: true),
-            new CosmicQueryFieldCapability("Description", typeof(string), Equality, AllStringOperations, supportsOrdering: true)
+            new CosmicQueryFieldCapability("Description", typeof(string), Equality, AllStringOperations, supportsOrdering: true),
+            new CosmicQueryFieldCapability("IsPublic", typeof(bool), new[] { CosmicQueryComparisonOperator.Equal }),
+            new CosmicQueryFieldCapability("CreatedByAvatarId", typeof(Guid), new[] { CosmicQueryComparisonOperator.Equal })
         }, new[] {
             new CosmicQueryMetadataCapability(typeof(string), Equality, AllStringOperations),
             new CosmicQueryMetadataCapability(typeof(long), AllComparisons),
@@ -38,7 +40,10 @@ public static class SqlServerCqlCompiler
         => BoundedIdentityCqlCompiler.Compile(query, authority, ProviderType.SQLServerDBOASIS);
     public sealed record NativeCommand(SqlCommand Command, int SourceCount);
 
-    /// <summary>One native command, always restricted to the trusted catalogue.
+    private static bool IsIdentity(CosmicQueryPath path) => !path.IsMetadata
+        && path.Segments.Count == 1 && path.Segments[0] == "Id";
+
+    /// <summary>One native command, restricted to the trusted catalogue or a bounded owner/public identity lookup.
     /// OPENJSON preserves full strings instead of JSON_VALUE's4000-character limit.</summary>
     public static OASISResult<NativeCommand> CompileNative<T>(CosmicQuery<T> query, ProviderType authority) where T : IHolon
     {
@@ -47,12 +52,38 @@ public static class SqlServerCqlCompiler
         if (query == null) return Error("CQL_CAPABILITY_UNSUPPORTED", "A captured query is required.");
         var admitted = Capabilities.Admit(query);
         if (admitted.IsError) return Error(admitted.ErrorCode, admitted.Message);
-        if (authority != ProviderType.SQLServerDBOASIS || query.ReadAccess?.Authority != authority)
-            return Error("CQL_ACCESS_INVALID", "An explicit SQL Server-authorized catalogue is required.");
-        var source = CosmicQuery<T>.Create(query.Scope).WithReadAccess(query.ReadAccess);
-        if (source.IsError) return Error(source.ErrorCode, source.Message);
-        var keys = BoundedIdentityCqlCompiler.Compile(source.Result, authority, ProviderType.SQLServerDBOASIS);
-        if (keys.IsError) return Error(keys.ErrorCode, keys.Message);
+        var access = query.ReadAccess;
+        if (authority != ProviderType.SQLServerDBOASIS || access == null)
+            return Error("CQL_ACCESS_INVALID", "An exact SQL Server read authority is required.");
+
+        IReadOnlyList<Guid> keys;
+        var ownerOrPublic = access.Authority == null;
+        if (ownerOrPublic)
+        {
+            var ordinary = CosmicQueryReadAccess.OwnerOrPublic(access.ActorId);
+            if (ordinary.IsError || !access.SamePolicy(ordinary.Result))
+                return Error("CQL_ACCESS_INVALID", "SQL Server point reads require the exact owner/public visibility policy.");
+            var predicates = query.BusinessPredicates.ToArray();
+            CosmicQueryLiteral[] selectedIds = predicates.Length == 1 ? predicates[0] switch
+            {
+                CosmicQueryComparison c when IsIdentity(c.Path) && c.Operator == CosmicQueryComparisonOperator.Equal
+                    => new[] { c.Literal },
+                CosmicQueryMembership membership when IsIdentity(membership.Path) => membership.Values.ToArray(),
+                _ => Array.Empty<CosmicQueryLiteral>()
+            } : Array.Empty<CosmicQueryLiteral>();
+            if (selectedIds.Length is < 1 or > 100 || selectedIds.Any(value =>
+                value.Kind != CosmicQueryScalarKind.Guid || value.Value is not Guid id || id == Guid.Empty))
+                return Error("CQL_CAPABILITY_UNSUPPORTED", "SQL Server point reads require one Id equality or IN of up to 100 identities.");
+            keys = selectedIds.Select(value => (Guid)value.Value).Distinct().ToArray();
+        }
+        else
+        {
+            var source = CosmicQuery<T>.Create(query.Scope).WithReadAccess(access);
+            if (source.IsError) return Error(source.ErrorCode, source.Message);
+            var catalogue = BoundedIdentityCqlCompiler.Compile(source.Result, authority, ProviderType.SQLServerDBOASIS);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            keys = catalogue.Result;
+        }
         var command = new SqlCommand();
         try {
             var number = 0;
@@ -76,7 +107,14 @@ public static class SqlServerCqlCompiler
                 // The canonical SQL Server codec uses camelCase fields but preserves
                 // dictionary keys. Each metadata parent must be an object, not an array.
                 var segments = path.IsMetadata ? new[] { "metaData" }.Concat(path.Segments).ToArray()
-                    : new[] { path.Segments.Single() == "Name" ? "name" : "description" };
+                    : new[] { path.Segments.Single() switch
+                    {
+                        "Name" => "name",
+                        "Description" => "description",
+                        "IsPublic" => "isPublic",
+                        "CreatedByAvatarId" => "createdByAvatarId",
+                        _ => throw new ArgumentException("Unknown canonical SQL Server CQL field.")
+                    } };
                 if (segments.Any(segment => segment.Contains('\0')))
                     throw new ArgumentException("SQL Server metadata keys cannot contain NUL.");
                 return segments;
@@ -131,6 +169,11 @@ public static class SqlServerCqlCompiler
                 // CLR string inequality is the complement of equality (null and absent are unequal).
                 return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "(NOT " + equal + ")" : equal;
             }
+            string GuidEquality(CosmicQueryPath path, Guid expected)
+            {
+                var argument = Parameter(expected, SqlDbType.UniqueIdentifier);
+                return Leaf(path, 1, value => "DATALENGTH(" + value + ")=72 AND TRY_CONVERT(uniqueidentifier," + value + ")=" + argument);
+            }
             string Predicate(CosmicQueryPredicate predicate) => predicate switch {
                 CosmicQueryBoolean boolean => boolean.Value ? "1=1" : "1=0",
                 CosmicQueryLogical logical => "(" + Predicate(logical.Left) + (logical.IsAnd ? " AND " : " OR ") + Predicate(logical.Right) + ")",
@@ -139,9 +182,12 @@ public static class SqlServerCqlCompiler
                     => throw new ArgumentException("SQL Server CQL null literals are not admitted."),
                 CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(Guid) && !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id"
                     => (comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "Id<>" : "Id=") + Parameter(comparison.Literal.Value, SqlDbType.UniqueIdentifier),
+                CosmicQueryComparison comparison when !comparison.Path.IsMetadata &&
+                    comparison.Path.ValueType == typeof(Guid) && comparison.Path.Segments.Single() == "CreatedByAvatarId"
+                    => GuidEquality(comparison.Path, (Guid)comparison.Literal.Value),
                 CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(string) => StringComparison(comparison),
                 CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(long) => Int64Comparison(comparison),
-                CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType == typeof(bool) => BooleanComparison(comparison),
+                CosmicQueryComparison comparison when comparison.Path.ValueType == typeof(bool) => BooleanComparison(comparison),
                 CosmicQueryStringMatch match => StringMatch(match),
                 CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id"
                     => membership.Values.Count == 0 ? "1=0" : "Id IN (" + string.Join(",", membership.Values.Select(value => Parameter(value.Value, SqlDbType.UniqueIdentifier))) + ")",
@@ -156,15 +202,21 @@ public static class SqlServerCqlCompiler
                 return "CASE WHEN " + key + " IS NULL THEN 0 ELSE 1 END" + (ordering.Descending ? " DESC," : " ASC,") + key + binary + (ordering.Descending ? " DESC" : " ASC");
             }
             var conditions = query.BusinessPredicates.Select(Predicate).ToArray();
-            var names = keys.Result.Select((id, index) => "@id" + index).ToArray();
+            var names = keys.Select((id, index) => "@id" + index).ToArray();
             var catalogue = names.Length == 0 ? "1=0" : "Id IN (" + string.Join(",", names) + ")";
-            command.CommandText = "SELECT Id,DataJson,IsDeleted FROM OASISHolons WHERE (" + catalogue + ") AND IsDeleted=0" +
+            var visibility = ownerOrPublic
+                ? " AND EXISTS (SELECT 1 FROM OPENJSON(DataJson) AS visibility WHERE " +
+                    "(visibility.[key]" + binary + "=N'isPublic' AND visibility.[type]=3 AND visibility.[value]=N'true') OR " +
+                    "(visibility.[key]" + binary + "=N'createdByAvatarId' AND visibility.[type]=1 AND DATALENGTH(visibility.[value])=72 AND " +
+                    "TRY_CONVERT(uniqueidentifier,visibility.[value])=" + Parameter(access.ActorId, SqlDbType.UniqueIdentifier) + "))"
+                : "";
+            command.CommandText = "SELECT Id,DataJson,IsDeleted FROM OASISHolons WHERE (" + catalogue + ") AND IsDeleted=0" + visibility +
                 (conditions.Length == 0 ? "" : " AND (" + string.Join(" AND ", conditions) + ")") +
                 " ORDER BY " + string.Concat(query.Orderings.Select(ordering => Order(ordering) + ",")) + "CONVERT(char(36),Id) COLLATE Latin1_General_100_BIN2 OFFSET @skip ROWS FETCH NEXT @take ROWS ONLY";
-            for (var index = 0; index < names.Length; index++) command.Parameters.Add(names[index], SqlDbType.UniqueIdentifier).Value = keys.Result[index];
-            command.Parameters.Add("@take", SqlDbType.Int).Value = query.Limit ?? keys.Result.Count;
+            for (var index = 0; index < names.Length; index++) command.Parameters.Add(names[index], SqlDbType.UniqueIdentifier).Value = keys[index];
+            command.Parameters.Add("@take", SqlDbType.Int).Value = query.Limit ?? keys.Count;
             command.Parameters.Add("@skip", SqlDbType.Int).Value = query.Offset;
-            return new(new NativeCommand(command, keys.Result.Count));
+            return new(new NativeCommand(command, keys.Count));
         }
         catch (ArgumentException error) {
             command.Dispose();

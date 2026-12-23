@@ -50,7 +50,6 @@
     "Security": {
       "HideVerificationToken": true,
       "StrictAvatarAvailabilityCheck": false,
-      "UniqueAvatarNames": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
@@ -148,6 +147,7 @@
       "DisableAllEmails": true,
       "SendVerificationEmail": true,
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
+      "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
       "ResendKey": ""
     },
     "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
@@ -842,7 +842,7 @@
       "GroupCacheSeconds": 15
     },
     "Sandbox": {
-      "Sidecars": { "OnDemand": false, "IdleMinutes": 10, "AlwaysOn": "" },
+      "Sidecars": { "OnDemand": false, "IdleMinutes": 10, "AlwaysOn": "", "IPFS": false, "Solid": false, "PouchDB": false, "OrbitDB": false, "Gun": false, "Waku": false, "DuckDB": false, "NATS": false, "Dapr": false, "OpenVINO": false, "HoloNET": false },
       "EnableDevelopmentWeb4Preview": false,
       "Enabled": false,
       "Providers": "MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS",
@@ -963,6 +963,15 @@
       "SigningPublicKey": "",
       "MaximumLifetimeMinutes": 1440,
       "AllowedScopes": []
+    },
+    "MessagingPush": {
+      "Enabled": false,
+      "VapidSubject": "",
+      "VapidPublicKey": "",
+      "VapidPrivateKey": "",
+      "MaximumSubscriptionsPerAvatar": 20,
+      "TimeToLiveSeconds": 86400,
+      "AllowedEndpointHostSuffixes": ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"]
     },
     "OASISHyperDriveConfig": {
       "IsEnabled": true,

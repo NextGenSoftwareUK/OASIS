@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
-[Collection("GraphQL boot configuration")]
+[Collection("COSMIC hosted global state")]
 public class GrpcConditionalWriteHttpTests
 {
     [Theory]

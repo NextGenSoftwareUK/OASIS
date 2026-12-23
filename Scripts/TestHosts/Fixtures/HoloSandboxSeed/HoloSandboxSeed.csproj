@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="NextGenSoftware.OASIS.Contracts" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.Contracts.dll" />
+    <Reference Include="NextGenSoftware.Holochain.HoloNET.Client" HintPath="$(OasisReferences)/NextGenSoftware.Holochain.HoloNET.Client.dll" />
+    <Reference Include="NextGenSoftware.OASIS.API.Core" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.API.Core.dll" />
+    <Reference Include="NextGenSoftware.OASIS.API.DNA" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.API.DNA.dll" />
+    <Reference Include="NextGenSoftware.OASIS.API.Providers.HoloOASIS" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.API.Providers.HoloOASIS.dll" />
+    <Reference Include="NextGenSoftware.OASIS.Common" HintPath="$(OasisReferences)/NextGenSoftware.OASIS.Common.dll" />
+    <Reference Include="NextGenSoftware.Utilities" HintPath="$(OasisReferences)/NextGenSoftware.Utilities.dll" />
+    <Reference Include="NextGenSoftware.Logging" HintPath="$(OasisReferences)/NextGenSoftware.Logging.dll" />
+    <Reference Include="NextGenSoftware.WebSocket" HintPath="$(OasisReferences)/NextGenSoftware.WebSocket.dll" />
+  </ItemGroup>
+</Project>

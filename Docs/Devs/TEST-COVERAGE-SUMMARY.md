@@ -36,7 +36,6 @@ This document provides a comprehensive overview of the test coverage implemented
 | NextGenSoftware.OASIS.STAR.CLI.Lib | ✅ | ✅ | ✅ | Complete |
 | NextGenSoftware.OASIS.STAR.STARDNA | ✅ | ✅ | ✅ | Complete |
 | NextGenSoftware.OASIS.STAR.WebAPI | ✅ | ✅ | ✅ | Complete |
-| NextGenSoftware.OASIS.STAR.WebUI | ✅ | ✅ | ✅ | Complete |
 
 ### Unity Projects
 | Project | Unit Tests | Integration Tests | Test Harness | Status |

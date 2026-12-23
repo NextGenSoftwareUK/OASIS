@@ -25,8 +25,11 @@ internal static class EvmHeldOperationsConformance
         {
             var id = Guid.NewGuid(); var username = $"held-{tag}-{id:N}"; var email = username + "@example.invalid"; var holonId = Guid.NewGuid();
             var avatar = new Avatar { Id = id, Username = username, Email = email, FirstName = username, IsActive = true };
+            var geo = tag == "a" ? ("51.5000", "-0.1200") : ("-33.9000", "151.2000"); // a: London, b: Sydney
+            avatar.MetaData["Latitude"] = geo.Item1; avatar.MetaData["Longitude"] = geo.Item2;
             var detail = new AvatarDetail { Id = id, Username = username, Email = email, Karma = 5, XP = 9 };
             var holon = new Holon { Id = holonId, Name = username + "-holon", CreatedByAvatarId = id };
+            holon.MetaData["Latitude"] = geo.Item1; holon.MetaData["Longitude"] = geo.Item2;
             Assert.IsFalse((sync ? p.SaveAvatar(avatar) : await p.SaveAvatarAsync(avatar)).IsError, "seed avatar");
             Assert.IsFalse((sync ? p.SaveAvatarDetail(detail) : await p.SaveAvatarDetailAsync(detail)).IsError, "seed detail");
             Assert.IsFalse((sync ? p.SaveHolon(holon, continueOnError: false) : await p.SaveHolonAsync(holon, continueOnError: false)).IsError, "seed holon");
@@ -45,6 +48,18 @@ internal static class EvmHeldOperationsConformance
             Assert.IsTrue(Ok<IEnumerable<IHolon>>(sync ? p.ExportAllDataForAvatarByUsername(a.Username) : await p.ExportAllDataForAvatarByUsernameAsync(a.Username), "ExportAllDataForAvatarByUsername").Any(x => x.Id == a.HolonId));
             Assert.IsFalse(Ok<IEnumerable<IHolon>>(sync ? p.ExportAllDataForAvatarByEmail(a.Email) : await p.ExportAllDataForAvatarByEmailAsync(a.Email), "export scope").Any(x => x.Id == b.HolonId), "an avatar's export holds only its own holons");
 
+            // Nearby lookups are public methods of each provider (not on the storage interface). London microdegrees, 5 km radius.
+            static T Near<T>(IOASISStorageProvider provider, string method, params object[] args) where T : class
+            {
+                var m = provider.GetType().GetMethods().Single(x => x.Name == method && x.GetParameters().Length == args.Length);
+                return (T)m.Invoke(provider, args)!;
+            }
+            var nearAvatars = Ok<IEnumerable<IAvatar>>(Near<OASISResult<IEnumerable<IAvatar>>>(p, "GetAvatarsNearMe", 51500000L, -120000L, 5000), "GetAvatarsNearMe");
+            Assert.IsTrue(nearAvatars.Any(x => x.Id == a.Id), "GetAvatarsNearMe finds the nearby avatar");
+            Assert.IsFalse(nearAvatars.Any(x => x.Id == b.Id), "GetAvatarsNearMe leaves out the distant avatar");
+            var nearHolons = Ok<IEnumerable<IHolon>>(Near<OASISResult<IEnumerable<IHolon>>>(p, "GetHolonsNearMe", 51500000L, -120000L, 5000, HolonType.All), "GetHolonsNearMe");
+            Assert.IsTrue(nearHolons.Any(x => x.Id == a.HolonId), "GetHolonsNearMe finds the nearby holon");
+            Assert.IsFalse(nearHolons.Any(x => x.Id == b.HolonId), "GetHolonsNearMe leaves out the distant holon");
             var query = new Core.Objects.Search.SearchParams { SearchOnlyForCurrentAvatar = false,
                 SearchGroups = new() { new Core.Objects.Search.SearchTextGroup { SearchQuery = a.Username + "-holon", SearchHolons = true, HolonType = HolonType.All } } };
             var found = Ok<ISearchResults>(sync ? p.Search(query) : await p.SearchAsync(query), "Search");

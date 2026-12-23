@@ -110,13 +110,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         /// </summary>
         private bool ShouldPoll(IOASISStorageProvider provider)
         {
+            if (IsAsleep(provider.ProviderType.Value)) return false;
             if (provider.IsProviderActivated) return true;
             var type = provider.ProviderType.Value;
             return !_unavailableSources.Contains(type) && !Cql.CqlSandboxSidecar.IsDeferred(type);
         }
 
+        // The on-demand HoloOASIS conductor is used only if it was already running when the pass began, and then it cannot stop until the pass ends.
+        private bool _holoIsHeld;
+        private bool IsAsleep(NextGenSoftware.OASIS.API.Core.Enums.ProviderType type)
+            => type == NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS && Cql.HoloOasisOnDemand.Current != null && !_holoIsHeld;
+
         internal async Task DeliverAsync(CancellationToken cancellationToken)
         {
+            using var holo = Cql.HoloOasisOnDemand.Current?.TryHold();
+            _holoIsHeld = holo != null;
             var manager=_providers();
             HolonReplicationRoutes.UseAuthorizationBinding(manager,()=>_authorization.BindingIdentity);
             var storage=manager.GetAllRegisteredProviders().OfType<IOASISStorageProvider>().ToList();
@@ -206,6 +214,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                         }
                         if(receiver == null)
                         {
+                            if(IsAsleep(binding.TargetStorage.Authority))continue;      // the delivery stays queued until something else starts it
                             var resolved=manager.ResolveStorageProvider(binding.TargetStorage.Authority);
                             if(resolved.IsError || resolved.Result is not IBoundCommittedHolonReplicaStorageProvider native)
                             {_logger.LogWarning("Replication receiver {Target} unavailable: {Message}",head.TargetId,resolved.Message);continue;}

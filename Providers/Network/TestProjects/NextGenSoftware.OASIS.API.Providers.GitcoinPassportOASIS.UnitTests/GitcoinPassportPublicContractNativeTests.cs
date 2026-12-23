@@ -11,6 +11,7 @@ public sealed class GitcoinPassportPublicContractNativeTests
 {
     [TestMethod]
     [TestCategory("NativeGitcoinPassportPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_GITCOIN_PUBLIC_SOURCE");

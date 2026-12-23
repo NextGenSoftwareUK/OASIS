@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SEEDSOASIS;
 public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
     ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation, IDisposable
 {
-    private const string Source = "seeds/telos/config";
+    internal const string Source = "seeds/telos/config";
     private readonly SettingsBackend backend;
     private readonly BoundedPublicKeyValueQuery query;
 
@@ -95,9 +95,9 @@ public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
-    private sealed class SettingsBackend : IKeyValueBackend, IDisposable
+    internal sealed class SettingsBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://mainnet.telos.net/");
+        internal static readonly Uri Endpoint = new("https://mainnet.telos.net/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> settings;
         private readonly HttpClient client;
@@ -112,6 +112,25 @@ public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
                 throw new ArgumentException("One to three distinct reviewed setting keys are required.");
             settings = selected.ToDictionary(key => LogicalId(owner, key));
             this.owner = owner; Probe = LogicalId(owner, selected[0]);
+            client = CreateReadClient(handler);
+        }
+
+        public async Task<string> ReadAsync(Guid id, CancellationToken token)
+        {
+            if (!settings.TryGetValue(id, out var key))
+                throw new InvalidDataException("The ID is outside the configured SEEDS catalogue.");
+            var record = await ReadNativeSettingAsync(client, key, token);
+            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.SEEDSOASIS,
+                record, NativeDataMapping.ForSource(Source));
+            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
+            var result = mapped.Result;
+            result.CreatedByAvatarId = owner; result.IsPublic = true; result.IsActive = true;
+            result.Children = Array.Empty<IHolon>(); result.ProviderUniqueStorageKey[PType.SEEDSOASIS] = key;
+            return StoredRecordJson.Serialize<IHolon>(result);
+        }
+
+        internal static HttpClient CreateReadClient(HttpMessageHandler? handler = null)
+        {
             if (handler is null)
             {
                 var guarded = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
@@ -120,14 +139,12 @@ public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
                 guarded.UseCookies = false;
                 handler = guarded;
             }
-            client = new HttpClient(handler);
+            return new HttpClient(handler);
         }
 
-        public async Task<string> ReadAsync(Guid id, CancellationToken token)
+        internal static async Task<NativeRecord> ReadNativeSettingAsync(HttpClient client, string key, CancellationToken token)
         {
-            if (!settings.TryGetValue(id, out var key))
-                throw new InvalidDataException("The ID is outside the configured SEEDS catalogue.");
-            using var info = await ReadJsonAsync("v1/chain/get_info", new { }, token);
+            using var info = await ReadJsonAsync(client, "v1/chain/get_info", new { }, token);
             var header = info.RootElement;
             if (header.GetProperty("chain_id").GetString() != ChainId)
                 throw new InvalidDataException("The SEEDS network identity differs.");
@@ -138,7 +155,7 @@ public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
                 !Regex.IsMatch(hash, "^[0-9a-f]{64}$") || hash[..8] != head.ToString("x8", CultureInfo.InvariantCulture))
                 throw new InvalidDataException("The SEEDS network head observation is malformed.");
             var lower = ReviewedPrimaryKey(key);
-            using var table = await ReadJsonAsync("v1/chain/get_table_rows", new
+            using var table = await ReadJsonAsync(client, "v1/chain/get_table_rows", new
             {
                 json = true, code = Account, scope = Account, table = "config",
                 lower_bound = lower.ToString(CultureInfo.InvariantCulture),
@@ -173,16 +190,10 @@ public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
                 ["SeedsConsistency"] = Consistency, ["SeedsRowJson"] = compact,
                 ["SeedsRowJsonSha256"] = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(compact)))
             };
-            var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.SEEDSOASIS,
-                new NativeRecord(Source, key, fields), NativeDataMapping.ForSource(Source));
-            if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
-            var result = mapped.Result;
-            result.CreatedByAvatarId = owner; result.IsPublic = true; result.IsActive = true;
-            result.Children = Array.Empty<IHolon>(); result.ProviderUniqueStorageKey[PType.SEEDSOASIS] = key;
-            return StoredRecordJson.Serialize<IHolon>(result);
+            return new NativeRecord(Source, key, fields);
         }
 
-        private async Task<JsonDocument> ReadJsonAsync(string route, object body, CancellationToken token)
+        private static async Task<JsonDocument> ReadJsonAsync(HttpClient client, string route, object body, CancellationToken token)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Endpoint, route))
                 { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };

@@ -387,6 +387,28 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - Open: make those 28 run only where their setting or service is provided (agreed with Tess; Solana is Tess's). Dev WEB4 check
   after the 573/575 deploy: listing a provider needs a signed-in token.
 
+## 7 December 2026: plain provider unit runs are clean (Atlas (Claude))
+
+- The 28 tests that need a retained catalogue, a live endpoint or a local chain/database (they fail loudly, never skip) now
+  carry the RequiresSetting category (xUnit: Trait Category). Providers/unit-tests.runsettings, applied to every provider
+  UnitTests project by the root Directory.Build.targets, leaves them out of a plain run. A workflow that provides the setting runs
+  them with -p:RunRequiresSetting=true. Agreed with Tess; Solana stays hers.
+- Result: the 23 projects pass with no failures (for example Web3Core 266/271 with 5 skipped, ChainLink 51/51); with the switch, Web3Core's 6 run and fail without their setting.
+- Open: the AWS ActualAnonymousS3Sdk test from PR 569 needs the same tag once 569 lands; the workflows that provide each catalogue must pass the switch.
+
+## 7 December 2026: every RequiresSetting test is run by a workflow (Atlas (Claude))
+
+- A command-line --filter does not replace the runsettings filter; it is ANDed with it (checked: "No test matches
+  (TestCategory!=RequiresSetting)&(TestCategory=RequiresSetting)"). So every workflow that runs these tests passes -p:RunRequiresSetting=true.
+- Where each of the 28 runs: 12 in identity-public-native-cql.yml (Alchemy, Biconomy, ChainlinkFunctions, Cloudinary, Decentraland,
+  Discord, Farcaster, Livepeer, Pimlico, PushProtocol, Safe, SuiZkLogin); 8 in public-chain-native-cql.yml (ChainLink, EAS,
+  ENSOffchain, Flow, GitcoinPassport, LensV2, LitProtocol, ZkSyncSSO); 5 Web3Core in evm-sqlite-native-failover.yml (2 already ran
+  there; added Polygon burn, Polygon NFT transfers and V2 Arbitrum factory, with the full contract compile and a count of 5, not yet
+  run in CI); Ankr and QuickNode in the new live-endpoint-unit-tests.yml (needs the ANKR_API_KEY and QUICKNODE_ENDPOINT_URL secrets,
+  in ACTIONS-FOR-DAVID); the retained-replica inspection test is manual-only (Scripts/requires_setting_manual_only.txt).
+- New check Scripts/check_requires_setting_coverage.py (workflow requires-setting-coverage.yml) fails when a tagged test is not named by a
+  workflow with the switch. Proven: with the live workflow removed it reports the Ankr and QuickNode tests and exits 1.
+- Ankr's live test now reads ANKR_API_KEY (anonymous requests return 403).
 ## 7 December 2026: Core 29 landed; Core unit failures fixed (Atlas (Claude))
 
 - Core 29 merged into Core Development (5579b344). PR 554 now has Development merged in (8 conflicts resolved: generated matrix
@@ -397,6 +419,28 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - SubscriptionUsage needing the 27029 replica: the real workflow subscription-usage-protocol.yml already starts its own mongo:8.0.15
   container on that port. The failing public run was my one-off Core 29 job, which had no Mongo; it is deleted.
 
+### 2026-12-07 - 578 follow-up: Mongo soak test tagged (Atlas (Claude))
+- HyperDriveLocalMongoSoakTests.LocalWorkersBackOff... now carries Trait Category=RequiresSetting; the root Directory.Build.targets applies the default runsettings filter to the ONODE WebAPI.UnitTests project too (verified: property set by default, empty with -p:RunRequiresSetting=true).
+- New workflow hyperdrive-local-mongo-soak.yml: own mongo:8.0.15 service container on 27017, runs the test with -p:RunRequiresSetting=true and fails unless exactly 1 passed. Scripts/Test-HyperDriveLocalWorkers.ps1 passes the same switch.
+- Open: first CI run of the workflow; failover run 47972775712 result to send to the Tech Lead.
+
+- 2026-12-08 (Atlas (Claude)), PR 578: failover run 47972775712 failed at the contract compile, not in a test: the NftNoOp fixture overrides burn(uint256) but Web3CoreOASIS.burn was not virtual (TypeError). The failover job now compiles the fixtures (full compile). Fixed at the source: burn is virtual (no ABI or bytecode change; the embedded-ABI check is unaffected). Re-dispatched; result still owed to the Tech Lead.
+
+- 2026-12-08 (Atlas (Claude)), PR 578: second failover failure was the same compile step: NftBoundaryFixture declares burn without `override`. The fixture had not compiled since Web3CoreOASIS gained burn. Fixed in Scripts/TestHosts/compile-web3core-storage.cjs (`public virtual override`). Verified locally with solc 0.8.26 (scratch install, removed): both fixtures and the embedded-ABI check compile. Re-dispatched.
+
+- 2026-12-08 (Atlas (Claude)), PR 578 failover: with the cause now in the exception, run 48180129383 shows `RpcResponseException: Transaction ran out of gas`. Root cause: Web3CoreOASIS sent every contract call with a fixed 3,000,000 gas limit unless the chain opted into estimation; stored bytes cost gas per word, so an avatar detail with an inventory item (a large record since InventoryItem grew) no longer fits. Fix: the node's eth_estimateGas is always used (src/Web3CoreOASIS.cs), so the limit follows the record. The same cap would have broken saves on a real chain. Re-dispatched; CI is the check (no local Hardhat by policy).
+
+- 2026-12-08 (Atlas (Claude)), PR 578 failover, run 48190116002 after the gas-estimate change: 2/5 passed. ActualV2ArbitrumFactoryPreservesEncryptedHistoryAndOriginalFaults now saw a bare RpcResponseException because the estimate call runs before submission and sat outside the fault wrapper. Fixed: an estimate fault is wrapped in Web3MutationReconciliationException (original fault kept as the cause, empty hash, nothing sent), the same contract as a submission fault. The Polygon failure in that run was a knock-on (retained SQLite evidence from the earlier failed test); the Arbitrum wrapper test still failed with an empty message and is checked in the next run.
+
+## 2026-12-09 - Atlas (Claude): failover 3/5 passing, capacity-rejection fix
+
+- Failover run 48261120452 (per-avatar email fix): Arbitrum wrapper now passes; 3 of 5 pass. Remaining failure was the history response-loss capacity check: the node refuses to estimate gas for a payload that would revert, so my always-estimate change hid the transaction hash the test (and reconciliation) rely on. A node-rejected estimate now submits at the 3,000,000 ceiling so the chain records the failed outcome; other estimate faults keep their cause. The V2 factory failure was a leftover journal from that failure. Re-dispatched; not yet proven.
+- Nearby lookups on 18 EVM providers proven (PR 601, matrix 11906/12148).
+
+## 2026-12-09 - Atlas (Claude): no submit after a rejected gas estimate (Tech Lead review)
+
+- Removed the 3,000,000 ceiling submit. When the node rejects the gas estimate (the call would revert) nothing is sent: the decoded revert reason is the error (Web3MutationReconciliationException, empty hash, no receipt). Any other estimate fault keeps its cause, never a guessed limit.
+- History response-loss test now asserts that error and that no intent reached submission, instead of a failed on-chain receipt. Failover re-run pending.
 ## 7 December 2026: plan for the held EVM operations (Atlas (Claude))
 
 - 120 open methods (Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev: 20 each) plus Orion 18 and ChainLink 18 are held (_demote in
@@ -411,3 +455,62 @@ Progress: 11260/11909 methods done (649 not done, 254 providers, heuristic audit
 - 2026-12-07 (Atlas (Claude)), branch work/evm-held-ops: EvmHeldOperationsConformance (Web3Core UnitTests) now runs inside EvmStorageConformanceTests for Biconomy, EAS, PolygonID, Pimlico, XMTP, ZeroDev, Orion and ChainLink, sync and async: LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username (own holons only), DeleteAvatarByEmail/Username. Builds clean. CI run 47981932612 (workflow_dispatch of evm-native-storage). Search and nearby are not covered yet. The demotions in provider_na_reasons.json stay until the run is green.
 
 - 2026-12-08 (Atlas (Claude)), branch work/evm-held-ops: CI run 48176487524 (evm-native-storage) is green, 78/78 with the held-operations conformance (LoadAllAvatars, LoadAllAvatarDetails, LoadAvatarByProviderKey, ExportAll, ExportAllDataForAvatarByEmail/Username, Search, DeleteAvatarByEmail/Username, sync and async) running against the local Hardhat chain for 17 delegating providers. Released 204 demotions in Scripts/provider_na_reasons.json for those methods and regenerated the matrix: 11684/12110 -> 11853/12110 (257 open). Not proven, still held: GetAvatarsNearMe, GetHolonsNearMe, and the methods other than these 18 operations.
+
+## 2026-12-09 - Atlas (Claude): nearby lookups proven, failover fixes
+
+- Nearby coverage (GetAvatarsNearMe, GetHolonsNearMe) on the 18 held-operations providers: evm-native-storage run 48223559478 green. First run failed on ChainLinkOASIS because the new methods read `_evm` while ChainLink keeps its store in `_store`; fixed. 19 demotions released; matrix now 11882/12124 done, 242 stubs.
+- PR 578 failover (5 native tests): run 48202036117 failed 3/5. Cause of the Arbitrum wrapper failure: the V2 lifecycle test saved every avatar with the same email, which SQLite rejects ("email already in use"); the Polygon and V2 factory failures follow from that retained state. Each avatar now gets its own email. Re-dispatched as run 48261120452. Not yet proven.
+
+## 2026-12-09 - Atlas (Claude): ActivityPub closed out (batch 4)
+
+- ActivityPubOASIS: its 9 open methods are not implementable on the protocol and the code already refuses them with a clear error. Recorded as N/A with sources: LoadAllAvatars (no account collection endpoint, Mastodon accounts methods), load by OASIS GUID (opaque native ids, Mastodon Status entity), generic Save/Delete of avatar and holon records (ActivityPub client-to-server has no private record storage, W3C spec). Matrix 11915/12148, 233 left.
+- Still open and workable: TheSandbox 6, Lens 5, Decentraland 3, TheGraph 1, PushProtocol 1; Privy waits on David's test app; dead services (OpenZeppelin Defender, Polybase, ReadyPlayerMe, Reservoir, LensV2) wait on David's retire decision.
+
+## 2026-12-09 - Atlas (Claude): batch 5 - TheGraph search, and why the rest of the list stays open
+
+- TheGraphOASIS Search: N/A with The Graph's own docs (full-text search exists only as a per-subgraph @fulltext field, so a provider-wide search has no answer). Matrix 11916/12148 (the audit may differ by one search twin; see matrix).
+- TheSandbox (6): the official developer API (developers.sandbox.game, REST with POST/PATCH/DELETE) needs approved credentials, so the read-only claim in the provider is not backed by an official source; needs David's API access request before it can be implemented or recorded N/A.
+- Decentraland (3): Catalyst accepts signed deployments, so writes are implementable with a signer, not N/A. PushProtocol batch send and Lens writes need a channel/profile signing key plus the vendor SDK flow. These are real work items, not documentation changes; left open.
+
+## 2026-12-09 - Atlas (Claude): Decentraland signed Catalyst deployments (built, not yet proven on a real Catalyst)
+
+- DecentralandOASIS SaveAvatar, SaveHolon, SaveHolons are now real signed deployments: `ConfigureDeployment(privateKey)` sets the signer; an avatar deploys a `profile` entity pointed at the signer's address, a holon deploys a `scene` entity (MetaData Pointers, SceneMetadata, optional ContentFilesBase64); the entity id is a CIDv1 (raw, sha2-256, base32) and the auth chain is SIGNER + ECDSA_SIGNED_ENTITY (personal_sign over the entity id); posted as multipart to `{catalyst}/content/entities`. Without a key, or when the Catalyst rejects, the result is a clear error and nothing is guessed.
+- Unit tests (7, local, throwaway key 0x...01): the CID of empty content matches the known vector, the auth-chain signature recovers to the key's address, the entity id equals the content id of its file, and the three write methods send the expected request or refuse without a key.
+- Still open before these 3 methods count as done: an integration run against the real Catalyst content server in CI (Docker, Postgres, throwaway key, never mainnet). Profile entities also need the snapshot content files the real validator expects (face256/body), which only that run can confirm, so the methods stay in `_demote` for DecentralandOASIS until it passes.
+
+## 2026-12-13 - Atlas (Claude): anonymous S3 test no longer fails the default run
+
+- `AwsS3PublicMetadataTests.ActualAnonymousS3SdkReturnsThreeMetadataRecordsAndTwoRecordSubset` threw "Explicit native source catalogue path required" in every default run, and no workflow supplied the path. Tagged it RequiresSetting and added `aws-s3-public-metadata.yml`, which lists three public objects of the `noaa-goes16` Open Data bucket anonymously, writes the catalogue, runs the test with RunRequiresSetting=true and requires exactly 1 passed. Coverage check: 28 RequiresSetting tests, 1 manual-only, 0 not run by any workflow. First run pending.
+- The `hyperdrive-local-mongo-soak.yml` workflow has run green on Development (run 48288398159).
+
+- 2026-12-13 Celestia (popular-providers run 49111990553): the message is now visible. The Celestia node itself returns `blob.GetAll failed: {"code":1,"message":"sequence length 459 is greater than the number of bytes in the sequence 458"}` while the first avatar save scans heights. That is a node-side share-parsing error, not the provider's decoding; the provider must not retry around it. Next step: find which height and which celestia-node digest the fixture pins (start-celestia.sh), and check that node version's blob service for this error; open an issue upstream with the height. Still open.
+- 2026-12-13 S3: aws-s3-public-metadata.yml run 49125649613 green; PR opened.
+
+## 2026-12-13 - Atlas (Claude): Celestia node error, report text for David to file upstream
+
+Evidence (popular-providers run 49111990553, Development, 13 Dec 2026): the Celestia fixture (`start-celestia.sh`) pins celestia-app v5.0.10 (`ghcr.io/celestiaorg/celestia-app@sha256:1d8ba66155f3a920f21551442969b9e814c96a2605e9898c83ed544499213d2c`) and celestia-node v0.26.4 bridge (`ghcr.io/celestiaorg/celestia-node@sha256:ad6d8d7ea8705139e695ecb90c2c3ab035ae7e89f3748fbc7b6160c1057c4615`), a private chain with 1 s blocks. During the first avatar save the provider scans heights 169-184 with `blob.GetAll(height, [namespace])`. The node logged "requesting blob" for every height and "retrieved blobs total 1" for heights 170, 173, 176, 179 and 182 (one blob each). Height 179 was requested twice and answered successfully once; the other request returned the RPC error `{"code":1,"message":"sequence length 459 is greater than the number of bytes in the sequence 458"}`. The block at 179 carried one transaction (the record's PayForBlobs). Of the last six popular-providers runs (13 Dec) four passed and two failed (49111990553 and 49068129372; only the first was read), so it is intermittent. The pattern fits a race inside the node rather than bad data: height 179 was requested twice and one request saw a share sequence one byte short. That is an inference from the log, not confirmed.
+
+Issue text to file at https://github.com/celestiaorg/celestia-node/issues (title: "blob.GetAll intermittently returns 'sequence length N is greater than the number of bytes in the sequence N-1' under concurrent requests for the same height"):
+
+```
+celestia-node v0.26.4 (bridge), celestia-app v5.0.10, single-validator devnet, 1 s blocks.
+Calling blob.GetAll(height, [namespace]) concurrently for a range of heights, with the same height requested twice, one request intermittently fails with:
+{"code":1,"message":"sequence length 459 is greater than the number of bytes in the sequence 458"}
+The retried or sibling request for the same height succeeds and returns the 1 blob. Blob data is a ~458-byte JSON record, share_version 1, with signer.
+Expected: both calls return the same blob. Seen in 1 of the 6 most recent hourly CI runs that were checked.
+Node log: blob/service.go:340 "requesting blob" {"height": 179, ...} twice, blob/service.go:283 "retrieved blobs" {"height": 179, "total": 1} once.
+```
+
+Provider side: no retry added (a retry would hide a node bug). Open until upstream responds; if it recurs the provider should serialize GetAll for one height (its scan and the post-submit catch-up overlap on the inclusion height), which is a real invariant (one reader per height) rather than a workaround, and I will make that change if the issue is not confirmed upstream.
+- 2026-12-13 Atlas (Claude): gitleaks generic-api-key findings on PRs 596/620 triaged. None is a real secret: LayerZero line is the public Stargate TokenMessaging contract address; XRPL line is the public rippled standalone genesis master seed; Tableland keys are Hardhat/Anvil accounts 1 and 2 (public, documented); the HyperDrive status and three oportal evidence files hold 40-hex git commit SHAs under commit-named keys. Added narrow path+value allowlists under the generic-api-key rule in .gitleaks.toml. Local gitleaks scan clears all of them.
+- 2026-12-14 Atlas (Claude): CORRECTION to the 13 Dec Celestia entry (on PR 617's branch), after reading CelestiaBlobKeyValueBackend.cs. The "two concurrent GetAll calls for the same height" theory is wrong: every read and write takes `_gate` (one operation at a time), and within one CatchUp the heights are distinct. The second request for height 179 in the failing run was a later, sequential retry: a failed scan leaves `_scannedThrough` behind, so the next operation asks for 179 again and it succeeded. So per-height serialization would change nothing and I am not adding it. What the log supports: the node answered GetAll for a just-included height with a share-parsing error once, then served it correctly a moment later, which points at the node serving a height before its shares are fully stored. The provider makes no retry (it would hide a node bug). Upstream issue text on PR 617's branch stands, but its sentence about concurrent requests should be dropped when filing: file it as "blob.GetAll intermittently returns a sequence-length error for a freshly included height; the same request succeeds moments later". Open until upstream responds; a provider-side change would only be `header.SyncWait` before reading, which needs a CI run to judge and is not applied.
+
+- 2026-12-14 Atlas (Claude): Web3Core controlled tests fixed (PR 641). Commit 524b97ab74 made every send estimate gas first, and the fake RPC in Web3MintReceiptControlledTests had no eth_estimateGas reply (18 failures "Unexpected controlled SDK RPC: eth_estimateGas"). Added a real reply (0x30d40, below the fake block gas limit); the call is not skipped. Class run locally: 29/29 pass. Also 14 Dec: Ipfs.Core root cause fixed in PR 630 (ONODE.Core now uses the source IpfsCore unconditionally; submodule PR OASIS-ONODE-Core#25; IpfsBase58BindingTests 3/3 fail without, 3/3 pass with); four discontinued providers retired from the totals (PR 627); gitleaks public-value allowlists (PR 624); Decentraland SaveAvatar proven on a real Catalyst (PR 613); anonymous S3 test in its own workflow (PR 617). All open, waiting on CI. Cleanup: NuGet http cache cleared (1.7 GB); my worktree holds no build outputs.
+
+- 2026-12-15 Atlas (Claude): stopped at the 88% weekly ceiling. State: PR 624 merged (443ee8ad17). Open: 641 (Web3 fake RPC, only pending checks), 617 (S3 anonymous test, merged with Development, gitleaks now clear), 627 (retire four dead services; conflicts with Development, resolve when only coverage fails), 630 (Ipfs.Core one source build; pinned to OASIS-ONODE-Core b129452d3e, gitlink and manifest moved together; conflicts with Development), 613 (Decentraland SaveAvatar proven on a real Catalyst; waits for Tess's 632 and its Maps jobs). Next when usage allows: check CI once per 30 minutes, merge each PR whose only failure is coverage in the order 627, 617, 641, 630, 613. Open for David: Push Protocol and Lens testnet keys, TheSandbox access (ACTIONS-FOR-DAVID.md). Worktree clean, no build outputs.
+
+- 2026-12-20 Atlas (Claude): resumed after the weekly reset. Merged Development into 627 (2f5b3e93d4), 630 (c3077b32d2; manifest re-synced, validator OK), 613 (2b5de6b7c7), 617 (d61dd53265) and 641 (ea694580ac); the WORK_LOG conflicts took Development's side. The red checks I saw on 617/627/641 (Solution Integrity, MinIO, ledger) came from runs on 14-15 Dec, so all five PRs re-run on the current baseline. Next: one CI check in 30 minutes, then fix any real failure and merge the PRs whose only failure is coverage, order 627, 617, 641, 630, 613. Ledger needs #664.
+
+- 2026-12-21 Atlas (Claude): reconciled MASTER_ROADMAP's two provider-completeness figures (Tracks table 11380/12210, Master provider list 11791/12122) to one audited figure, 12134/12278 (11750 real + 384 N/A, 144 stubs, 248 providers), from a fresh run of Scripts/provider_completeness_audit.py on Development; it equals the committed matrix. PR 627 (four dead services retired) is merged. Push Protocol is withdrawn from the write-path gap list by Warp (notification network); the other seven (Polybase retired already, Privy, Nansen, SuiZkLogin, LensV2, Alchemy, LayerZero v1) wait for Warp's confirmed list.
+
+- 2026-12-22 Atlas (Claude): fixed two Development failures that blocked PR 613. (1) Security Scan: the NuGet audit was right, not broken. YamlDotNet 13.7.1 (High, GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) came from holochain-client-csharp, where no code uses it; removed in holochain-client-csharp PR 8 (client builds in Release). The OASIS gitlink and Railway manifest for that repo move after Tech Lead merges PR 8. (2) MongoDB ConcurrentSavesOfOneHolon_BothSucceed: MongoNativeRecordWriter replaces a record only if it is still the exact document it observed, because history, seal and children derive from that observation, so two simultaneous saves can both observe one document and the loser gets the typed OASIS_LIFECYCLE_CONFLICT. Both-succeed needs a retry loop, which the owner's commit d4eb68785c deliberately avoids for revision conflicts. Tech Lead chose to change the test to the real contract (at most one typed conflict, stored record consistent): OASIS PR 708. Local compile blocked by the Core pin being behind (IOASISAvatarNameStore; Warp's PR 707 bumps it), so CI after that bump is the evidence. PR 613 (be4b3b5697 merged to 5e00d75844) waits on these, the Core/STAR ODK pins and Tess's PR 632.

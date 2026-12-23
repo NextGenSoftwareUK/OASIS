@@ -648,3 +648,32 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - 2026-12-06 (Warp (Claude)): Tools/OasisDnaTrim integration tests (real process over stdin/stdout, 2 pass) and harness (ran on the default DNA: 37228 to 19601 characters, exit 0) added, in the sln.
 - 2026-12-06 Warp (Claude): added HyperDrive.Migration integration test (1/1 pass locally, real process against a closed port exits 1) and test harness. A successful backfill against a real replica set is still unverified.
 - 2026-12-06 Warp (Claude): the waiting batch landed on Development (e6847f0823) after Cosmos, Neo4j, PostgreSQL and Redis passed on 042f7932. Matrix now 408/411 reporting cells (roadmap 408/489), adding AzureCosmosDBOASIS. Follow-up for the COSMIC owner: RitualPublicBlockNativeTests skips with Assert.Inconclusive when no retained catalogue is configured.
+
+- 2026-12-20 (Warp (Claude)): 71 of the 114 roadmap "no" providers have no row in the feature matrix (the other 43 do). Sorted them in `HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md`: 47 whose source has SaveHolon (prove with a CI peer test or exclude with a citation), 23 with none (exclude if non-storage, with a citation), 1 retired. Open: work the rows, starting with Storage and Cloud.
+- 2026-12-20 (Warp (Claude)): the five Storage and Cloud rows in `HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md` now carry their reason (four hosted-only, waiting on accounts in ACTIONS-FOR-DAVID; EdgeSQLite not a storage provider). Next: the 25 Network rows (API clients such as Alchemy, Infura, Covalent: check whether SaveHolon stores or refuses), then Social, Identity, Blockchain, Maps, Other.
+
+### 20 December 2026, Warp (Claude): LocalFile provider key, unproven providers read, denominator
+
+- Fixed `LocalProfileProviderKeyHonorsExactVersionWithoutStaleFallback` (sync and async), failing on Development with a NullReferenceException. Root cause: `LocalFileOASIS` avatar and avatar-detail saves overwrote a caller-supplied `ProviderUniqueStorageKey[LocalFileOASIS]` with the avatar Id (commit 5c56cf5447). Now the Id is published only when no key exists. 12 tests pass locally (`LocalProfileProviderKey*` and `LocalFileLatestVersionTests`); CI not run yet. PR 679 into Development.
+- Read the SaveHolon source of all 71 providers with no matrix row; evidence in `HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md`. Nothing was run.
+- Tech Lead decision: providers whose service is not a data store by nature leave the count as "excluded", each citing code and a fetched vendor page. 14 excluded (42 cells), so track 5 reads 408/447. Ten more kept counted for want of a confirming page. Providers whose service could store but whose write path is missing or refuses were sent to Atlas as real-method gaps.
+- Open: one CI peer test covering the providers that store through an inner EVM provider; per-row proof or exclusion for the rest.
+- 20 Dec 2026 (Warp (Claude)): correction. 16 EVM-delegating providers already pass all three features in the evm-native-storage run of 14 Dec and are now in HYPERDRIVE_FEATURE_MATRIX.md (456 of 459 cells, 153 providers). Track 5 reads 456/582 (194 providers: 208 less 14 exclusions). Supersedes the 408/447 figure above.
+- 20 Dec 2026 (Warp (Claude)): four more providers excluded as non-data-stores with fetched vendor pages (Covalent, ProofOfHumanity, PushProtocol, NianticLightship); 18 excluded in all. Track 5 reads 456/570 (190 providers). Seven stay counted for want of a confirming page (listed in HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md).
+- 21 Dec 2026 (Warp (Claude)): zkPass excluded (vendor FAQ fetched) and OpenZeppelinDefender retired (Atlas, PR 627). Track 5 reads 456/564 (188 providers). Five stay counted pending vendor pages: Synapse, WRLD3D, Cargo, TheSandbox, GOMap.
+- 21 Dec 2026 (Warp (Claude)): the WEB4 route manifest check failed on Development with 15 unreviewed actions from two new controllers. HoloNETSandboxController (11 actions) only forwards over HTTP to the separate sandbox service, so LocalOrNonStorageEndpoint. MessagingController push subscriptions (4 actions) store through MessagingPushService and HolonPushSubscriptionStore, which uses the mode-aware HolonManager, so CoveredFeatureManagerDelegation. Rows added to HYPERDRIVE_WEB4_ROUTE_MANIFEST.csv.
+- 21 Dec 2026 (Warp (Claude)): WRLD3D and GOMap excluded as map renderers (vendor pages fetched). Track 5 reads 456/558 (186 providers). Three stay counted: Synapse, Cargo, TheSandbox.
+
+## 22 December 2026 - Warp (Claude): name claim removal landed, sign-up error code, Development repaired
+
+- Claim removal merged: OASIS PR 672 (0b7f362043), Core PR 41, STAR ODK PR 41. Core PR 51 restored "a failed sign-up returns no avatar"; Core PR 54 (a29bc33baa) carries the provider ErrorCode through SaveAvatar and SaveAvatarAsync; OASIS PR 707 (9af659ccbe) adds FailedSignUpTests and pins Core and the Railway manifest together.
+- Development red checks fixed in PR 672: DNA reference key index regenerated; 26 Core.UnitTests (karma, settings, account save) updated for the settings-system-record rule and the hidden save reply, using the same edits as PR 693 (1057/1057 pass locally).
+- Track 5 count unchanged: 456/558 cells. Open: Synapse, Cargo (vendor pages), TheSandbox (David: developer-API access), seven real-method gaps with Atlas, hosted test accounts waiting on David (ACTIONS-FOR-DAVID.md).
+
+## 2026-12-23 — Deep audit batch 7: HyperDrive request path (Warp (Claude))
+
+In Core PR 59 and its parent PR. Not built or run locally; CI is the first compile and test.
+
+- Done: time limit per provider and per request (reads fail over; hung writes are reported as uncertain and not replayed); no replication snapshot without a replica target; telemetry in bounded queues that the status endpoints read; usage counters written in batches; findings 37, 60, 61.
+- Open: ordinary saves still replicate during the request (only atomic enrolled writes use the outbox, so moving them needs outbox support on every replicating provider). The synchronous `RouteRequest` path has no time limit, and a provider that blocks before its first `await` cannot be interrupted.
+- Open: the DNA templates set `ProviderMethodCallTimeOutSeconds` to 99, so reads fail over after 99 s, not the C# default of 10 s. No DNA value was changed.

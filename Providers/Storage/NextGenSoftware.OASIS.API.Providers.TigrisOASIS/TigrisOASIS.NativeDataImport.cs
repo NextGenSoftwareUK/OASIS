@@ -7,17 +7,27 @@ using Amazon.Runtime;
 using Amazon.S3;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.S3;
+using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.TigrisOASIS
 {
-    /// <summary>Tigris speaks the S3 protocol, so native data import uses the shared S3 reader with the caller's own keys.</summary>
+    /// <summary>Tigris speaks the S3 protocol, so native data import uses the shared signed and public S3 reader.</summary>
     public partial class TigrisOASIS : INativeDataQueryProvider
     {
         // The reader builds its own client from the connection; this one is a placeholder that is never contacted.
-        private static readonly Lazy<INativeDataQueryProvider> S3Reader = new(() => new MinIOOASIS.MinIOOASIS(
-            new AmazonS3Client(new AnonymousAWSCredentials(),
+        private static readonly Lazy<INativeDataQueryProvider> S3Reader = new(() => new TigrisNativeReader());
+
+        private sealed class TigrisNativeReader : S3StorageProviderBase
+        {
+            internal TigrisNativeReader() : base(new AmazonS3Client(new AnonymousAWSCredentials(),
                 new AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.USEast1, MaxErrorRetry = 0 }),
-            "reader", () => new byte[32]));
+                "reader", () => throw new InvalidOperationException("A native data reader cannot use an OASIS storage key."),
+                ownsClient: true)
+            {
+                ProviderType = new EnumValue<Core.Enums.ProviderType>(Core.Enums.ProviderType.TigrisOASIS);
+            }
+        }
 
         public Core.Enums.ProviderType NativeDataProviderType => Core.Enums.ProviderType.TigrisOASIS;
 

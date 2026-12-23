@@ -151,12 +151,11 @@ on:
         type: string
         default: ''
 
+# Least privilege: jobs read by default. Only the jobs below that publish releases (contents: write), use NuGet
+# trusted publishing (id-token: write) or attest builds (attestations, artifact-metadata) are granted more.
+# Pushes to OASIS, STAR ODK, WEB6 and OPORTAL-JS use PRIVATE_SUBMODULE_PAT, not GITHUB_TOKEN.
 permissions:
-  contents: write
-  actions: read
-  id-token: write
-  attestations: write
-  artifact-metadata: write
+  contents: read
 
 concurrency:
   group: global-oasis-release
@@ -186,6 +185,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Verify source-aware NuGet planning invariants
         run: python -B Scripts/test_nuget_source_graph.py
       - name: Reject stale dependency pins before release planning
@@ -215,17 +215,23 @@ jobs:
           ref: dev
           path: OPORTAL-JS
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Generate and validate release plan
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           OASIS_OPORTAL_DIR: ${{ github.workspace }}/OPORTAL-JS
+          # String inputs reach the script as data through the environment, never as interpolated script text.
+          EXCLUDED_NUGET_IDS: ${{ inputs.excluded_nuget_ids }}
+          EXPECTED_EXCLUDED_NUGET_COUNT: ${{ inputs.expected_excluded_nuget_count || 0 }}
+          VERSION_MODE: ${{ inputs.version_mode }}
+          MANUAL_VERSION: ${{ inputs.manual_version }}
         run: >-
           ./Scripts/Invoke-OASISGlobalRelease.ps1
           -Operation Plan
           -NuGetPackages $${{ inputs.nuget_packages }}
-          -ExcludedPackageIds ('${{ inputs.excluded_nuget_ids }}'.Split(',', [StringSplitOptions]::RemoveEmptyEntries))
-          -ExpectedExcludedPackageCount ${{ inputs.expected_excluded_nuget_count || 0 }}
+          -ExcludedPackageIds (([string]$env:EXCLUDED_NUGET_IDS).Split(',', [StringSplitOptions]::RemoveEmptyEntries))
+          -ExpectedExcludedPackageCount ([int]$env:EXPECTED_EXCLUDED_NUGET_COUNT)
           -OASISRuntime $${{ inputs.oasis_runtime }}
           -STARRuntime $${{ inputs.star_runtime }}
           -EdgeRuntime $${{ inputs.edge_runtime }}
@@ -239,14 +245,23 @@ jobs:
           -OIDE $${{ contains(inputs.optional_components, 'oide') }}
           -ONODEManager $${{ contains(inputs.optional_components, 'onode_manager') }}
           -HyperDriveClient $${{ contains(inputs.optional_components, 'hyperdrive_client') }}
-          -VersionMode '${{ inputs.version_mode }}'
-          -ManualVersion '${{ inputs.manual_version }}'
+          -VersionMode ([string]$env:VERSION_MODE)
+          -ManualVersion ([string]$env:MANUAL_VERSION)
           -AllowBlockedPlan $${{ !inputs.publish }}
           -AdvanceWeb4ToWeb6ApiVersions $${{ inputs.advance_api_versions }}
           -AdvanceWeb7ToWeb10ApiVersions $${{ inputs.advance_api_versions }}
       - name: Commit API version changes
         if: inputs.publish && inputs.advance_api_versions
         shell: bash
+        env:
+          GCM_INTERACTIVE: never
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           set -euo pipefail
           git config --global user.name oasis-release-bot
@@ -339,6 +354,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout exact sibling dependencies
         shell: bash
         run: |
@@ -369,6 +385,9 @@ jobs:
         run: ./Scripts/Publish-OASISReviewedNuGet.ps1 -PlanPath artifacts/global-release-plan/release-plan.json -PackageDirectory artifacts/global-release/nuget -ValidateProvenance -ReportPath artifacts/global-release/nuget-preflight.json
 
   nuget-publish:
+    permissions:
+      contents: read
+      id-token: write
     if: ${{ always() && inputs.publish && inputs.nuget_packages && needs.plan.result == 'success' && needs.nuget.result == 'success' && (inputs.ogengine_client == false || needs.edge-runtime-validation.result == 'success') }}
     needs: [plan, nuget, edge-runtime-validation]
     runs-on: windows-latest
@@ -389,7 +408,7 @@ jobs:
         id: nuget_login
         if: inputs.publish
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
       - name: Verify the reviewed package set and publish it
@@ -413,6 +432,12 @@ jobs:
           ./Scripts/Publish-OASISReviewedNuGet.ps1 -PlanPath artifacts/global-release-plan/release-plan.json -PackageDirectory artifacts/global-release-nuget -Publish
 
   edge-runtime-validation:
+    # The called workflow attests the Edge Runtime build.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     if: inputs.ogengine_client
     needs: plan
     uses: ./.github/workflows/edge-runtime-validation.yml
@@ -424,13 +449,14 @@ jobs:
     runs-on: windows-latest
     permissions:
       actions: read
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
           name: edge-runtime-release-evidence
@@ -496,6 +522,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Unity release publication failed.' }
 
   edge-standalone:
+    # The called workflow creates the Edge Runtime release.
+    permissions:
+      contents: write
     if: inputs.edge_runtime
     needs: plan
     uses: ./.github/workflows/build-edge-standalone.yml
@@ -505,6 +534,9 @@ jobs:
     secrets: inherit
 
   edge-unity-nuget:
+    permissions:
+      contents: read
+      id-token: write
     if: inputs.ogengine_client
     needs: [plan, edge-runtime-assets]
     runs-on: windows-latest
@@ -521,7 +553,7 @@ jobs:
         id: nuget_login
         if: inputs.publish
         continue-on-error: true
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: dellams
       - name: Pack and optionally publish the distinct Unity NuGet package
@@ -545,6 +577,9 @@ jobs:
           path: artifacts/unity-nuget/*.nupkg
 
   ogengine-profiles:
+    # The called workflow creates the OGEngineClient releases.
+    permissions:
+      contents: write
     if: inputs.ogengine_client
     needs: plan
     uses: ./.github/workflows/build-ogengine-profiles.yml
@@ -575,6 +610,7 @@ jobs:
           fetch-depth: 0
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout exact sibling dependencies
         shell: bash
         run: |
@@ -626,6 +662,8 @@ jobs:
           path: artifacts/global-release/assets/*
           if-no-files-found: error
   runtime-release:
+    permissions:
+      contents: write
     if: inputs.oasis_runtime || inputs.native_endpoint
     needs: [plan, runtime-assets]
     runs-on: windows-latest
@@ -685,6 +723,7 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout exact sibling dependencies
         shell: bash
         run: |
@@ -712,6 +751,8 @@ jobs:
           if-no-files-found: error
 
   star-runtime-release:
+    permissions:
+      contents: write
     if: inputs.star_runtime
     needs: [plan, star-runtime-assets]
     runs-on: windows-latest
@@ -744,6 +785,8 @@ jobs:
 
   star-installers:
     # Windows (.exe), macOS (.pkg/.dmg) and Linux (.tar.gz/.deb/.rpm) installers, attached to the STAR release.
+    permissions:
+      contents: write
     if: inputs.star_runtime && inputs.publish
     needs: [plan, star-runtime-release]
     uses: ./.github/workflows/star-installers.yml
@@ -793,6 +836,9 @@ jobs:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   ogeditor-sdk:
+    # The called workflow creates the OGEditor SDK release.
+    permissions:
+      contents: write
     if: inputs.ogeditor_sdk_source != ''
     uses: ./.github/workflows/publish-ogeditor-sdk.yml
     with:
@@ -830,7 +876,7 @@ jobs:
           ref: dev
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           path: portal
-          persist-credentials: ${{ inputs.publish }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -843,6 +889,14 @@ jobs:
           git -C portal diff --stat -- downloads/legacy-sdks >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the reviewed SDK archives through OPORTAL dev
         if: inputs.publish
+        env:
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           git -C portal add -- downloads/legacy-sdks
           if git -C portal diff --cached --quiet; then exit 0; fi
@@ -852,6 +906,9 @@ jobs:
           git -C portal push origin HEAD:dev
 
   public-oide-release:
+    # The called workflow creates the public mirror release.
+    permissions:
+      contents: write
     if: inputs.publish && inputs.mirror_existing_component_assets && contains(inputs.optional_components, 'oide')
     needs: plan
     uses: ./.github/workflows/mirror-component-release.yml
@@ -863,6 +920,9 @@ jobs:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   public-hyperdrive-client-release:
+    # The called workflow creates the public mirror release.
+    permissions:
+      contents: write
     if: inputs.publish && inputs.mirror_existing_component_assets && contains(inputs.optional_components, 'hyperdrive_client')
     needs: plan
     uses: ./.github/workflows/mirror-component-release.yml

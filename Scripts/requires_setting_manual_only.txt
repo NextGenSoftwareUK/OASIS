@@ -1,0 +1,2 @@
+# Class.Method  reason (tests that cannot run in a workflow)
+RetainedWeb3OutboxInspectionTests.InspectOriginalSqlitePrecommitFaultWithoutMutation  Inspects an earlier retained loopback Mongo replica (port 27029) left by a past run; no workflow can recreate that state.

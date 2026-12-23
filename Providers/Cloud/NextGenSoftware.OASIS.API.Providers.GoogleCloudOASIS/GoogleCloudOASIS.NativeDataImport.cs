@@ -34,7 +34,10 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS
         public string DescribeNativeConnection(NativeConnection connection)
         {
             if (connection == null) return null!;
-            NativeTarget.Parse(connection);
+            if (UsesPublicObjects(connection))
+                PublicObjectSelection.Parse(connection);
+            else
+                NativeTarget.Parse(connection);
             // Bucket names are global, so the service itself identifies the data.
             return "gcs://storage.googleapis.com";
         }
@@ -42,6 +45,9 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS
         public async Task<OASISResult<IReadOnlyList<NativeDataSource>>> ListNativeDataSourcesAsync(NativeConnection connection = null!,
             CancellationToken cancellationToken = default)
         {
+            if (UsesPublicObjects(connection))
+                return await ListPublicObjectsAsync(connection, cancellationToken).ConfigureAwait(false);
+
             var result = new OASISResult<IReadOnlyList<NativeDataSource>>();
             try
             {
@@ -75,6 +81,9 @@ namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS
         public async Task<OASISResult<NativeRecordPage>> ReadNativeRecordsAsync(string sourceName, string continuationToken, int pageSize,
             NativeConnection connection = null!, CancellationToken cancellationToken = default)
         {
+            if (UsesPublicObjects(connection))
+                return await ReadPublicObjectsAsync(sourceName, continuationToken, pageSize, connection, cancellationToken).ConfigureAwait(false);
+
             var result = new OASISResult<NativeRecordPage>();
             try
             {

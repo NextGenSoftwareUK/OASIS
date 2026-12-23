@@ -29,7 +29,7 @@ public sealed class SandboxContractQuerySource : KeyValueStorageProviderBase,
     ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation, IDisposable
 {
     public const string GenesisHash = "0xa9c28ce2141b56c474f1dc504bee9b01eb1bd7d1a507580d5519d4437a97de1b";
-    private const string Source = "sandbox/polygon/contracts";
+    internal const string Source = "sandbox/polygon/contracts";
     private readonly ContractBackend backend;
     private readonly BoundedPublicKeyValueQuery query;
 
@@ -99,9 +99,41 @@ public sealed class SandboxContractQuerySource : KeyValueStorageProviderBase,
 
     public void Dispose() { IsProviderActivated = false; backend.Dispose(); }
 
+    internal static Uri Endpoint { get; } = new("https://polygon-bor-rpc.publicnode.com/");
+
+    internal static async Task<NativeRecord> ReadNativeContractAsync(ReviewedEvmReadClient client, string contractKey, CancellationToken token)
+    {
+        await client.VerifyChainAsync(Endpoint, "0x89", GenesisHash, token);
+        var at = await client.ReadFinalizedBlockAsync(Endpoint, token);
+        await client.VerifyCanonicalBlockAsync(Endpoint, at, token);
+        var address = ContractAddress(contractKey);
+        var code = await client.ReadDeployedCodeAsync(Endpoint, address, at, token);
+        var name = await client.ReadAbiStringAsync(Endpoint, address, "0x06fdde03", at, 128, token);
+        var symbol = await client.ReadAbiStringAsync(Endpoint, address, "0x95d89b41", at, 32, token);
+        if (name != ReviewedName(contractKey) || symbol != ReviewedSymbol(contractKey))
+            throw new InvalidDataException("The contract metadata differs from the reviewed public catalogue.");
+        var key = contractKey;
+        var fields = new Dictionary<string, object>
+        {
+            ["name"] = "Sandbox " + symbol + " at " + at.Number,
+            ["SandboxContractKey"] = key,
+            ["SandboxChainId"] = "137",
+            ["SandboxGenesisHash"] = GenesisHash,
+            ["SandboxBlockNumber"] = at.Number,
+            ["SandboxBlockHash"] = at.Hash,
+            ["SandboxContractAddress"] = address,
+            ["SandboxTokenName"] = name,
+            ["SandboxTokenSymbol"] = symbol,
+            ["SandboxContractCodeSha256"] = CodeHash(code)
+        };
+        return new NativeRecord(Source, key, fields);
+    }
+
+    private static string CodeHash(string code) =>
+        Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(code[2..])));
+
     private sealed class ContractBackend : IKeyValueBackend, IDisposable
     {
-        private static readonly Uri Endpoint = new("https://polygon-bor-rpc.publicnode.com/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> contracts;
         private readonly ReviewedEvmReadClient client;
@@ -124,40 +156,16 @@ public sealed class SandboxContractQuerySource : KeyValueStorageProviderBase,
         {
             if (!contracts.TryGetValue(id, out var contractKey))
                 throw new InvalidDataException("The ID is outside the configured Sandbox contract catalogue.");
-            await client.VerifyChainAsync(Endpoint, "0x89", GenesisHash, token);
-            var at = await client.ReadFinalizedBlockAsync(Endpoint, token);
-            await client.VerifyCanonicalBlockAsync(Endpoint, at, token);
-            var address = ContractAddress(contractKey);
-            var code = await client.ReadDeployedCodeAsync(Endpoint, address, at, token);
-            var name = await client.ReadAbiStringAsync(Endpoint, address, "0x06fdde03", at, 128, token);
-            var symbol = await client.ReadAbiStringAsync(Endpoint, address, "0x95d89b41", at, 32, token);
-            if (name != ReviewedName(contractKey) || symbol != ReviewedSymbol(contractKey))
-                throw new InvalidDataException("The contract metadata differs from the reviewed public catalogue.");
             var key = contractKey;
-            var fields = new Dictionary<string, object>
-            {
-                ["name"] = "Sandbox " + symbol + " at " + at.Number,
-                ["SandboxContractKey"] = key,
-                ["SandboxChainId"] = "137",
-                ["SandboxGenesisHash"] = GenesisHash,
-                ["SandboxBlockNumber"] = at.Number,
-                ["SandboxBlockHash"] = at.Hash,
-                ["SandboxContractAddress"] = address,
-                ["SandboxTokenName"] = name,
-                ["SandboxTokenSymbol"] = symbol,
-                ["SandboxContractCodeSha256"] = CodeHash(code)
-            };
+            var record = await ReadNativeContractAsync(client, key, token);
             var mapped = NativeRecordHolonMapper.CreateHolon(owner, PType.TheSandboxOASIS,
-                new NativeRecord(Source, key, fields), NativeDataMapping.ForSource(Source));
+                record, NativeDataMapping.ForSource(Source));
             if (mapped.IsError) throw new InvalidDataException(mapped.ErrorCode);
             var row = mapped.Result;
             row.CreatedByAvatarId = owner; row.IsPublic = true; row.IsActive = true; row.Children = Array.Empty<IHolon>();
             row.ProviderUniqueStorageKey[PType.TheSandboxOASIS] = key;
             return StoredRecordJson.Serialize<IHolon>(row);
         }
-
-        private static string CodeHash(string code) =>
-            Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(code[2..])));
 
         public Task VerifyAsync(CancellationToken cancellationToken = default) => Unsupported();
         public Task<string> GetAsync(string key, CancellationToken cancellationToken = default) =>

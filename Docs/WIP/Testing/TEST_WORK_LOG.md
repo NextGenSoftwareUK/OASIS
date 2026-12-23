@@ -346,3 +346,55 @@ Resume here when the Tech Lead says so:
 - Split with Atlas: Tess keeps SOLANA unit tests (open: 2 retained-source tests); Atlas takes the other provider unit projects.
 - Next: read 556 and 576 CI, then the 2 retained-source tests, then providers still below coverage floor.
 - PR 556 (7053758d26): merged Development again, took Development's copy of Atlas's WORK_LOG (no edits of mine there), added EdgeSQLite integration and harness to the solution (Solution Integrity listed them as in no solution). CI for 556 and 576 queued, not yet read.
+
+## 8 December 2026 - Tess (Claude)
+
+- PR 556 (ci-cd.yml): Qdrant, Weaviate and MongoDB matrix entries now filter out the CQL-native, Linux Mongo demo and avatar-name-claim tests, which need environments their own workflows provide.
+- PR 576: PsyberManager and the ARC.Membrane harness fix (5d05866818); map-platforms workflow now checks out the pinned holochain-client-csharp (25c21a255f), which cleared the map job; merged current Development again (0ed23638cd, solution entries from both sides). CI re-running; Tech Lead merges 576 first, then I bring 556 up to date.
+- PR 598 (flaky tests): eight WebAPI unit test classes that touch the global ProviderManager now share one non-parallel xUnit collection. Full ONODE.WebAPI suite (excluding Category LocalMongoSoak, operator-only) passed 3 runs in a row, 1492 passed. The four named tests also passed before the change here, so the leaked-SQLite-registration theory from the security audit session is not ruled out; bisect if CI still flakes.
+- Open: read 576 and 598 CI (once per 10 min); 556 conflicts with Development until 576 merges; coverage gaps wait for the CI report.
+
+## 13 December 2026 - Tess (Claude)
+
+- PR 598 merged: eight WebAPI unit test classes plus AccountSurfacePolicyTests share one serial "COSMIC hosted global state" collection (the probe showed the registry going empty after AccountSurfacePolicyTests, which swaps ProviderManager._instance; its collection had been orphaned by the first 598 commit). 3 clean full runs, 1545 passed. The audit's original red state never reproduced in this tree.
+- PR 606 merged: StarnetServerFilesTests used an undefined collection "OASIS singletons"; now defined non-parallel. ONODE.Core unit suite: 5/5 runs failed before (OnlyTheServersOwnRandomFoldersCanBeUsed), 5/5 pass after (317/317).
+- PR 556 (head cfa6674b19): merged Development again (ci-cd.yml, coverage.yml, map workflow and solution conflicts resolved toward Development, 556's additions kept, duplicate matrix filter keys removed). Real defect found by the CI coverage and validate jobs: MessagingPush.AllowedEndpointHostSuffixes lacked ObjectCreationHandling.Replace so DNA load doubled the list (4 hosts became 8). Fixed, with a regression test; the DNA roundtrip assertion now prints both documents. This also fails Development's coverage until 556 or this fix lands.
+- Remaining 556 failures are Development's own: Solution Integrity (7 submodule pins trail their Development heads) and validate-npm-package (WEB6 MCP_TOOL_CATALOG.md drift; WEB6 Development already regenerated it). Fix is bumping the pins plus sync_railway_dependency_manifest.py, which changes what Railway builds, so left to the Tech Lead.
+- Open: read 556 CI once it finishes; coverage gaps wait on its report; TestHarness items after that.
+
+## 14 Dec 2026 - Tess (Claude)
+
+- PR 615 merged (567cd68008): .gitmodules branch = Development, Microsoft.Bcl.Cryptography pinned to 10.0.16 in SubscriptionLedger.ProtocolTests (Security Scan GHSA-jhxf-6qff-p2jg), DNA push host list replaces the default, three fixture-only native import tests (Agave, Neon compute, Fly Flex) tagged NativeEngineFixture and excluded from the offline coverage run. The coverage no-drop gate stayed red on Development itself (same drops), so 615 merged with coverage red on the Tech Lead's decision; excluding the three tests causes none of the drops.
+- PR 625 (CockroachDB branch coverage 40% vs 100% floor): internal connection seam in the owned-sandbox probe, four real-engine tests, coverage.yml starts a single-node CockroachDB on the host network (insecure mode only listens on loopback). Open until CI shows the branch rate.
+- PR 629 (AWSS3OASIS 4.23% vs 4.91%): the S3 public-metadata tests live in AWSOASIS.UnitTests, which the coverage run never ran; now run with fixture-only categories excluded. AWSS3 no longer appears in the drop list on that PR's run.
+- PR 632: map-platforms-unit-tests.yml was red on Development (platforms job lacked submodules and the private token; Mapbox style import needs its pinned exports, now category MapboxStyleNative).
+- PR 556 (head c010b2aca9): Development merged; coverage.yml now also runs MapPlatforms, OasisDnaTrim, CrossChain.ProtocolTests (fixed: 114 pass, no silent skips, categories LiveNetwork and QualifiedCatalogue explicit), EdgeReleaseInspector unit and integration tests, MongoReplicaSetCoordinator unit and integration tests (local replica-set container, never Atlas), and the Web7-Web10 WebAPI.UnitTests projects. New EdgeReleaseInspector and Coordinator integration and harness projects are in the solution. gitleaks: no leaks on the current range (local scan).
+- Open: PR 556/625/629/632 CI; Web7-Web10 controller and startup tests after 556 merges; MongoReplicaSetCoordinator line floor (25.71%) if CI leaves it short; remaining drops after 625/629: ONODE.Core, DenoDeploy, DuckDB, MinIO, Nile, PlanetScale, RavenDB, Solr, Supabase (Supabase next). Floors unchanged. gitleaks installed per user via winget.
+
+## 14 Dec 2026 (evening) - Tess (Claude): stopped at the 88% weekly ceiling
+
+Open PRs (all pushed, CI pending or coverage-only): 556 (tests the gate needed, Development merged at ee39e54e01), 632 (map CI: WRLD3D and GO Map fixture tests tagged NativeEngineFixture), 638 (Supabase, DuckDB, Nile, RavenDB, Solr unit projects added to coverage.yml, Development merged), 646 (gate self-test no longer prints deliberate drops), 649 (real tests for Turso and VercelKV). Merged: 615, 625, 629.
+
+Pushed, no PR yet: work/tess-coverage-shards (10-shard coverage workflow plus 62 opt-in tests tagged NativeEngineFixture, ENSOffchain LiveNetwork, Elrond/TRON/HoloOASIS skips removed; open after 556 lands, not stacked) and work/tess-startup-auth (startup-authentication fixture runs on a dev-marked host; needs fix/register-verification-token merged to pass).
+
+Next, in order: read the coverage gate on the Development run once it completes and write real tests only for drops still red (Web10, XRPL, Waku, Temporal, Tableland, OasisDnaTrim); open the shards PR; then ONODE WebAPI.UnitTests (292-file project canonical, fold in the older TestProjects one) plus ONODE.Core.UnitTests into the core shard, isolating the shared ProviderManager.Instance state behind the 5 order-dependent failures. Tess now checks CI at most every 30 minutes. Cleaned up: helper worktrees and branches, bin/obj outputs, scratch files.
+
+## 20 Dec 2026 - Tess (Claude): resumed after the weekly reset
+
+- Closed my duplicate PRs 669 (MinIO, same as 667) and 671 (Blockscout live test, same as 668).
+- PR 674: real tests for DenoDeploy (14), PlanetScale (26) and MinIO (59 in project). PR 675: ONODE.Core full unit project (332 tests) added to coverage.yml plus 5 ServerFiles tests; fixed a Linux-only failure in one (host id sanitising: ':' is valid on Linux), `06d71fe82c`.
+- PR 685: the HyperDrive executor replay test leaked a mock provider into ProviderManager.Instance outside the serial "COSMIC hosted global state" collection; it now joins the collection and unregisters. The 5 order-dependent failures reported by another session did not reproduce on Development fe93c79cb5 (two full runs, 0 failed, 1606 passed, 165 skipped), so this is a plausible polluter, not a proven one. Next suspect if they recur: CosmicDataControllerHttpTests.WithHost restores only IsAutoReplicationEnabled.
+- Open: older PRs 556/632/638/646/649 need Development merged in once 667/668/670 land; then shards PR (after 556), then ONODE consolidation PR; startup-auth branch waits on fix/register-verification-token. One timing flake seen once: AccessLogShutdownAcknowledgementTests (5 s waits under CPU starvation), unfixed.
+
+## 23 Dec 2026 - Tess (Claude): CI cost fix, stale NFT tests, local runs
+
+- PR 731 (deep audit finding 17): concurrency groups on the 547 push/PR workflows that had none, a lint that requires them, a docs-only filter for the usage protocol, submodule bump 48/day to 2/day, plus #559's docs-only PR skips for Code coverage and CI/CD (#559 closed, Warp's branch kept). Not moved from #559: Edge Runtime filters/caching and the Espresso test changes. Awaiting the lint in CI, then merge with [skip ci] (341 changed workflows list their own path, so a plain merge would start them all).
+- PR 675: the full ONODE.Core unit project had 9 failing NFTRecipientWalletTests (never in CI, stale after the mint-wallet hotfix). Rewritten for the current contract (`e286f68a34`); only CI can verify it.
+- Local runs while Actions was stalled, all passed: Turso 23, VercelKV 8, DenoDeploy 14, PlanetScale 26, MinIO 59, Supabase 57, Nile 6 (posted on PRs 649, 674, 638). Local builds then stopped on the Tech Lead's instruction (disk and memory).
+- Shards branch rebuilt on current Development (local `work/tess-coverage-shards2`, not pushed or validated); opens after 556 merges, then the ONODE WebAPI test consolidation.
+
+### 23 Dec 2026 (later) - Tess (Claude): CI queue and audit batch 13
+
+- Cancelled 101 superseded and coverage runs on work branches (queued 263 to 187); the queue was back to 256 once new PRs started their checks.
+- PR 735 (audit batch 13): linux-x64 images, .dockerignore test folders, narrower AutoMapper scan and policy query, garden reward index, idle-aware Mongo client with a test, watch-path script, a workflow that builds the seven images. Not compiled locally; waiting on CI.
+- Branch `work/tess-ci-fewer-runs` (`33c1f420b7`): coverage once a day, and pull requests run only the provider jobs they change (ci-cd.yml 55 jobs to 21-23). PR opens after 731 merges. The coverage schedule needs the file on master.

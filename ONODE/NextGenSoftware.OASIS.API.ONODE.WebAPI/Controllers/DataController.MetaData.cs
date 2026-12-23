@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Data;
@@ -376,26 +377,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 }
             }
 
-            // For non-Wizards, verify ownership of any holon being updated (non-empty Id)
-            if (Avatar?.AvatarType?.Value != AvatarType.Wizard)
-            {
-                foreach (var holon in request.Holons.Where(h => h.Id != Guid.Empty))
-                {
-                    var existing = await HolonManager.LoadHolonAsync(holon.Id);
-                    if (existing != null && !existing.IsError && existing.Result != null
-                        && existing.Result.CreatedByAvatarId != AvatarId)
-                        return TestDataHelper.CreateErrorResponse<IEnumerable<Holon>>(
-                            $"Forbidden. You do not have permission to update holon {holon.Id}.", null, System.Net.HttpStatusCode.Forbidden);
-                }
-            }
-
+            // Every holon in the saved graphs (the holons and, when saveChildren is set, their children) must be new or
+            // the caller's; a Wizard is exempt. The check fails closed.
             try
             {
-                var result = await HolonManager.SaveHolonsAsync(
-                    request.Holons.Cast<IHolon>(), AvatarId,
+                var result = await HolonManager.SaveHolonsForCallerAsync(
+                    request.Holons?.Cast<IHolon>(), AvatarId, callerIsWizard,
                     request.SaveChildren, request.Recursive, request.MaxChildDepth, request.ContinueOnError);
 
-                ResetOASISSettings(request, configResult);
+                if (result.IsError && result.ErrorCode == CallerHolonWrites.ForbiddenCode)
+                    { Response.StatusCode = (int)System.Net.HttpStatusCode.Forbidden; return TestDataHelper.CreateErrorResponse<IEnumerable<Holon>>(result.Message, result.Exception, System.Net.HttpStatusCode.Forbidden); }
+                if (result.IsError && result.ErrorCode == CallerHolonWrites.LookupFailedCode)
+                    { Response.StatusCode = (int)System.Net.HttpStatusCode.ServiceUnavailable; return TestDataHelper.CreateErrorResponse<IEnumerable<Holon>>(result.Message, result.Exception, System.Net.HttpStatusCode.ServiceUnavailable); }
 
                 OASISResultHelper<IHolon, Holon>.CopyResult(result, response.Result);
                 response.Result.Result = Mapper.Convert<IHolon, Holon>(result.Result)?.ToList();
@@ -404,8 +397,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             catch (Exception ex)
             {
-                ResetOASISSettings(request, configResult);
                 return TestDataHelper.CreateErrorResponse<IEnumerable<Holon>>($"Error saving holons: {ex.Message}", ex, System.Net.HttpStatusCode.BadRequest);
+            }
+            finally
+            {
+                ResetOASISSettings(request, configResult);
             }
         }
     }

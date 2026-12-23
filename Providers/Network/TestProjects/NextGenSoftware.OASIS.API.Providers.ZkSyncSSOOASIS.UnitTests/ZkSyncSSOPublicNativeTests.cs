@@ -11,6 +11,7 @@ public sealed class ZkSyncSSOPublicNativeTests
 {
     [TestMethod]
     [TestCategory("NativeZkSyncSSOPublic")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_ZKSYNCSSO_PUBLIC_SOURCE");

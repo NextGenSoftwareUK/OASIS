@@ -11,6 +11,7 @@ public sealed class LensV2PublicNativeTests
 {
     [TestMethod]
     [TestCategory("NativeLensV2Public")]
+    [TestCategory("RequiresSetting")]
     public async Task RetainedNativeCatalogueRunsSharedManagerThreeAndTwo()
     {
         string? path = Environment.GetEnvironmentVariable("COSMIC_LENSV2_PUBLIC_SOURCE");

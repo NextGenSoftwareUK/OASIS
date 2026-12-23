@@ -9,34 +9,37 @@ text{font:12px system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink2)}
 <line class="g" x1="60" x2="880" y1="195.0" y2="195.0"/><text x="54" y="199.0" text-anchor="end">4,000</text>
 <line class="g" x1="60" x2="880" y1="142.5" y2="142.5"/><text x="54" y="146.5" text-anchor="end">6,000</text>
 <line class="g" x1="60" x2="880" y1="90.0" y2="90.0"/><text x="54" y="94.0" text-anchor="end">8,000</text>
-<path d="M66.6,300V110.5Q66.6,106.5 70.6,106.5H86.6Q90.6,106.5 90.6,110.5V300Z" style="fill:var(--s1)"><title>week to 2026-07-12: 7,371</title></path>
-<text x="78.6" y="318" text-anchor="middle">12 Jul</text>
-<path d="M103.9,300V277.7Q103.9,273.7 107.9,273.7H123.9Q127.9,273.7 127.9,277.7V300Z" style="fill:var(--s1)"><title>week to 2026-07-19: 1,001</title></path>
-<path d="M141.2,300V293.7Q141.2,289.7 145.2,289.7H161.2Q165.2,289.7 165.2,293.7V300Z" style="fill:var(--s1)"><title>week to 2026-07-26: 394</title></path>
-<path d="M178.5,300V296.5Q178.5,293.0 182.0,293.0H198.9Q202.5,293.0 202.5,296.5V300Z" style="fill:var(--s1)"><title>week to 2026-08-02: 268</title></path>
-<path d="M215.7,300V296.7Q215.7,293.4 219.0,293.4H236.4Q239.7,293.4 239.7,296.7V300Z" style="fill:var(--s1)"><title>week to 2026-08-09: 251</title></path>
-<text x="227.7" y="318" text-anchor="middle">09 Aug</text>
-<path d="M253.0,300V296.6Q253.0,293.2 256.4,293.2H273.6Q277.0,293.2 277.0,296.6V300Z" style="fill:var(--s1)"><title>week to 2026-08-16: 259</title></path>
-<path d="M290.3,300V295.8Q290.3,291.8 294.3,291.8H310.3Q314.3,291.8 314.3,295.8V300Z" style="fill:var(--s1)"><title>week to 2026-08-23: 313</title></path>
-<path d="M327.5,300V296.5Q327.5,293.0 331.0,293.0H348.0Q351.5,293.0 351.5,296.5V300Z" style="fill:var(--s1)"><title>week to 2026-08-30: 267</title></path>
-<path d="M364.8,300V290.0Q364.8,286.0 368.8,286.0H384.8Q388.8,286.0 388.8,290.0V300Z" style="fill:var(--s1)"><title>week to 2026-09-06: 533</title></path>
-<text x="376.8" y="318" text-anchor="middle">06 Sep</text>
-<path d="M402.1,300V296.4Q402.1,292.7 405.7,292.7H422.5Q426.1,292.7 426.1,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-09-13: 277</title></path>
-<path d="M439.4,300V296.4Q439.4,292.9 442.9,292.9H459.8Q463.4,292.9 463.4,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-09-20: 271</title></path>
-<path d="M476.6,300V295.3Q476.6,291.3 480.6,291.3H496.6Q500.6,291.3 500.6,295.3V300Z" style="fill:var(--s1)"><title>week to 2026-09-27: 332</title></path>
-<path d="M513.9,300V296.9Q513.9,293.9 517.0,293.9H534.9Q537.9,293.9 537.9,296.9V300Z" style="fill:var(--s1)"><title>week to 2026-10-04: 233</title></path>
-<text x="525.9" y="318" text-anchor="middle">04 Oct</text>
-<path d="M551.2,300V275.3Q551.2,271.3 555.2,271.3H571.2Q575.2,271.3 575.2,275.3V300Z" style="fill:var(--s1)"><title>week to 2026-10-11: 1,093</title></path>
-<path d="M588.5,300V292.6Q588.5,288.6 592.5,288.6H608.5Q612.5,288.6 612.5,292.6V300Z" style="fill:var(--s1)"><title>week to 2026-10-18: 435</title></path>
-<path d="M625.7,300V296.4Q625.7,292.8 629.3,292.8H646.1Q649.7,292.8 649.7,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-10-25: 274</title></path>
-<path d="M663.0,300V248.5Q663.0,244.5 667.0,244.5H683.0Q687.0,244.5 687.0,248.5V300Z" style="fill:var(--s1)"><title>week to 2026-11-01: 2,113</title></path>
-<text x="675.0" y="318" text-anchor="middle">01 Nov</text>
-<path d="M700.3,300V291.2Q700.3,287.2 704.3,287.2H720.3Q724.3,287.2 724.3,291.2V300Z" style="fill:var(--s1)"><title>week to 2026-11-08: 486</title></path>
-<path d="M737.5,300V294.4Q737.5,290.4 741.5,290.4H757.5Q761.5,290.4 761.5,294.4V300Z" style="fill:var(--s1)"><title>week to 2026-11-15: 366</title></path>
-<path d="M774.8,300V296.0Q774.8,292.0 778.8,292.0H794.8Q798.8,292.0 798.8,296.0V300Z" style="fill:var(--s1)"><title>week to 2026-11-22: 304</title></path>
-<path d="M812.1,300V296.1Q812.1,292.3 815.9,292.3H832.2Q836.1,292.3 836.1,296.1V300Z" style="fill:var(--s1)"><title>week to 2026-11-29: 294</title></path>
-<path d="M849.4,300V273.4Q849.4,269.4 853.4,269.4H869.4Q873.4,269.4 873.4,273.4V300Z" style="fill:var(--s1)"><title>week to 2026-12-06: 1,167</title></path>
-<text x="861.4" y="318" text-anchor="middle">06 Dec</text>
-<polyline points="190.5,240.7 227.7,287.4 265.0,292.3 302.3,292.8 339.5,292.8 376.8,291.0 414.1,290.9 451.4,291.2 488.6,290.7 525.9,292.7 563.2,287.3 600.5,286.3 637.7,286.6 675.0,274.3 712.3,278.3 749.5,278.7 786.8,278.5 824.1,290.5 861.4,286.0" style="fill:none;stroke:var(--s2);stroke-width:2;stroke-linejoin:round"/>
+<path d="M65.1,300V110.5Q65.1,106.5 69.1,106.5H85.1Q89.1,106.5 89.1,110.5V300Z" style="fill:var(--s1)"><title>week to 2026-07-12: 7,371</title></path>
+<text x="77.1" y="318" text-anchor="middle">12 Jul</text>
+<path d="M99.2,300V277.7Q99.2,273.7 103.2,273.7H119.2Q123.2,273.7 123.2,277.7V300Z" style="fill:var(--s1)"><title>week to 2026-07-19: 1,001</title></path>
+<path d="M133.4,300V293.7Q133.4,289.7 137.4,289.7H153.4Q157.4,289.7 157.4,293.7V300Z" style="fill:var(--s1)"><title>week to 2026-07-26: 394</title></path>
+<path d="M167.6,300V296.5Q167.6,293.0 171.1,293.0H188.1Q191.6,293.0 191.6,296.5V300Z" style="fill:var(--s1)"><title>week to 2026-08-02: 268</title></path>
+<path d="M201.8,300V296.7Q201.8,293.4 205.0,293.4H222.5Q225.8,293.4 225.8,296.7V300Z" style="fill:var(--s1)"><title>week to 2026-08-09: 251</title></path>
+<text x="213.8" y="318" text-anchor="middle">09 Aug</text>
+<path d="M235.9,300V296.6Q235.9,293.2 239.3,293.2H256.5Q259.9,293.2 259.9,296.6V300Z" style="fill:var(--s1)"><title>week to 2026-08-16: 259</title></path>
+<path d="M270.1,300V295.8Q270.1,291.8 274.1,291.8H290.1Q294.1,291.8 294.1,295.8V300Z" style="fill:var(--s1)"><title>week to 2026-08-23: 313</title></path>
+<path d="M304.2,300V296.5Q304.2,293.0 307.8,293.0H324.7Q328.2,293.0 328.2,296.5V300Z" style="fill:var(--s1)"><title>week to 2026-08-30: 267</title></path>
+<path d="M338.4,300V290.0Q338.4,286.0 342.4,286.0H358.4Q362.4,286.0 362.4,290.0V300Z" style="fill:var(--s1)"><title>week to 2026-09-06: 533</title></path>
+<text x="350.4" y="318" text-anchor="middle">06 Sep</text>
+<path d="M372.6,300V296.4Q372.6,292.7 376.2,292.7H392.9Q396.6,292.7 396.6,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-09-13: 277</title></path>
+<path d="M406.7,300V296.4Q406.7,292.9 410.3,292.9H427.2Q430.7,292.9 430.7,296.4V300Z" style="fill:var(--s1)"><title>week to 2026-09-20: 271</title></path>
+<path d="M440.9,300V295.3Q440.9,291.3 444.9,291.3H460.9Q464.9,291.3 464.9,295.3V300Z" style="fill:var(--s1)"><title>week to 2026-09-27: 332</title></path>
+<path d="M475.1,300V296.9Q475.1,293.9 478.1,293.9H496.0Q499.1,293.9 499.1,296.9V300Z" style="fill:var(--s1)"><title>week to 2026-10-04: 233</title></path>
+<text x="487.1" y="318" text-anchor="middle">04 Oct</text>
+<path d="M509.2,300V275.3Q509.2,271.3 513.2,271.3H529.2Q533.2,271.3 533.2,275.3V300Z" style="fill:var(--s1)"><title>week to 2026-10-11: 1,093</title></path>
+<path d="M543.4,300V290.8Q543.4,286.8 547.4,286.8H563.4Q567.4,286.8 567.4,290.8V300Z" style="fill:var(--s1)"><title>week to 2026-10-18: 504</title></path>
+<path d="M577.6,300V293.5Q577.6,289.5 581.6,289.5H597.6Q601.6,289.5 601.6,293.5V300Z" style="fill:var(--s1)"><title>week to 2026-10-25: 400</title></path>
+<path d="M611.8,300V248.5Q611.8,244.5 615.8,244.5H631.8Q635.8,244.5 635.8,248.5V300Z" style="fill:var(--s1)"><title>week to 2026-11-01: 2,113</title></path>
+<text x="623.8" y="318" text-anchor="middle">01 Nov</text>
+<path d="M645.9,300V291.2Q645.9,287.2 649.9,287.2H665.9Q669.9,287.2 669.9,291.2V300Z" style="fill:var(--s1)"><title>week to 2026-11-08: 486</title></path>
+<path d="M680.1,300V294.4Q680.1,290.4 684.1,290.4H700.1Q704.1,290.4 704.1,294.4V300Z" style="fill:var(--s1)"><title>week to 2026-11-15: 366</title></path>
+<path d="M714.2,300V296.0Q714.2,292.0 718.2,292.0H734.3Q738.2,292.0 738.2,296.0V300Z" style="fill:var(--s1)"><title>week to 2026-11-22: 304</title></path>
+<path d="M748.4,300V296.1Q748.4,292.3 752.3,292.3H768.6Q772.4,292.3 772.4,296.1V300Z" style="fill:var(--s1)"><title>week to 2026-11-29: 294</title></path>
+<text x="760.4" y="318" text-anchor="middle">29 Nov</text>
+<path d="M782.6,300V273.4Q782.6,269.4 786.6,269.4H802.6Q806.6,269.4 806.6,273.4V300Z" style="fill:var(--s1)"><title>week to 2026-12-06: 1,167</title></path>
+<path d="M816.8,300V285.3Q816.8,281.3 820.8,281.3H836.8Q840.8,281.3 840.8,285.3V300Z" style="fill:var(--s1)"><title>week to 2026-12-13: 711</title></path>
+<path d="M850.9,300V262.4Q850.9,258.4 854.9,258.4H870.9Q874.9,258.4 874.9,262.4V300Z" style="fill:var(--s1)"><title>week to 2026-12-20: 1,586</title></path>
+<text x="862.9" y="318" text-anchor="middle">20 Dec</text>
+<polyline points="179.6,240.7 213.8,287.4 247.9,292.3 282.1,292.8 316.2,292.8 350.4,291.0 384.6,290.9 418.7,291.2 452.9,290.7 487.1,292.7 521.2,287.3 555.4,285.8 589.6,285.4 623.8,273.0 657.9,277.0 692.1,277.9 726.2,278.5 760.4,290.5 794.6,286.0 828.8,283.8 862.9,275.3" style="fill:none;stroke:var(--s2);stroke-width:2;stroke-linejoin:round"/>
 <rect x="60" y="60" width="12" height="12" rx="2" style="fill:var(--s1)"/><text x="78" y="71">Week</text><line x1="124" x2="144" y1="66" y2="66" style="stroke:var(--s2);stroke-width:2"/><text x="150" y="71">4-week rolling average</text>
 </svg>

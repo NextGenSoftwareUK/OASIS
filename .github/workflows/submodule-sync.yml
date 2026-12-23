@@ -30,9 +30,10 @@ on:
           - Development
         default: both
 
+# Every write (fetch of the private submodules, push and pull request) uses PRIVATE_SUBMODULE_PAT, so the
+# workflow's own GITHUB_TOKEN only needs to read.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   sync:
@@ -46,13 +47,15 @@ jobs:
     steps:
       - name: Decide whether this branch was requested
         id: gate
+        env:
+          REQUESTED: ${{ github.event.inputs.branch || 'both' }}
+          BRANCH: ${{ matrix.branch }}
         run: |
-          requested='${{ github.event.inputs.branch || 'both' }}'
-          if [ "$requested" = "both" ] || [ "$requested" = '${{ matrix.branch }}' ]; then
+          if [ "$REQUESTED" = "both" ] || [ "$REQUESTED" = "$BRANCH" ]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
           else
             echo "skip=true"  >> "$GITHUB_OUTPUT"
-            echo "Skipping ${{ matrix.branch }} - run requested '$requested'."
+            echo "Skipping $BRANCH - run requested '$REQUESTED'."
           fi
 
       - uses: actions/checkout@v7
@@ -67,10 +70,19 @@ jobs:
           # so falling back to it would make this job fail at checkout. It also means
           # the PR opened below triggers CI, which a GITHUB_TOKEN PR does not.
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
 
       - name: Move each pointer to the branch tip declared in .gitmodules
         if: steps.gate.outputs.skip == 'false'
         id: bump
+        env:
+          # The private-repo token reaches git only in this step, through a credential helper that reads
+          # it from the environment. Checkout does not persist it in .git/config.
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           set -euo pipefail
 
@@ -92,6 +104,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           TARGET: ${{ matrix.branch }}
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!f() { if [ "$1" = get ]; then echo username=x-access-token; echo "password=$GIT_HTTPS_TOKEN"; fi; }; f'
+          GIT_HTTPS_TOKEN: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
           set -euo pipefail
           SYNC_BRANCH="submodule-sync/${TARGET}"

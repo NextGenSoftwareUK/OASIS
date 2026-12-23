@@ -66,19 +66,18 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 |---|---|---|---|
 | `HideVerificationToken` | `true` | ✅ | Strips email verification token from API responses. Token is sent by email only. |
 | `StrictAvatarAvailabilityCheck` | `false` | ⚠️ | Off: sign-up and username/email changes ask the current provider only, and a failed lookup counts as free. On: the current provider and every provider in `AutoFailOverProvidersForCheckIfEmailAlreadyInUse` / `...UsernameAlreadyInUse` must answer; if one cannot, the request is refused with "please try again" and nothing is created. Turn on only when each of those providers reports a missing avatar as not found. |
-| `UniqueAvatarNames` | `false` | ⚠️ | On: MongoDB and SQLite let only one avatar hold a username or email (trimmed, Unicode form C, lower-cased), claimed in the same transaction as the write. New accounts and name changes do not fail over. MongoDB must be a replica set and have `{Username:1}` and `{Email:1}` indexes with collation `{locale:"en",strength:2}`, or new accounts and name changes fail with `AVATAR_NAME_STORE_MISCONFIGURED` (other saves work; the problem is logged at startup). No guarantee on other providers. See `Docs/WIP/HyperDrive-Providers/SIGNUP_AVAILABILITY_2026-12-07.md`. |
 | `HideRefreshTokens` | `true` | ✅ | Strips refresh token from most responses. Prevents token leakage in logs/responses. |
-| `SecretKey` | `7B6A835F-...` | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
+| `SecretKey` | set only in the deployed DNA, never in a committed file | ✅ | JWT signing secret. **Never share or commit the live value.** Rotate if compromised. |
 | `RemoveOldRefreshTokensAfterXDays` | `0` | ⚠️ | Purge expired refresh tokens from storage after N days. `0` = never purge automatically. Should be set (e.g. `7`). |
 | `JwtTokenExpirationMinutes` | `15` | ✅ | Access token lifetime. 15 min is standard — short enough to limit blast radius if stolen. |
 | `RefreshTokenExpirationDays` | `7` | ✅ | Refresh token lifetime. User stays logged in for 7 days without re-authenticating. |
 | `AvatarPassword.BCryptEncryptionEnabled` | `true` | ✅ | BCrypt hash applied to avatar passwords. |
 | `AvatarPassword.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 layer on top of BCrypt. |
-| `AvatarPassword.Rijndael256Key` | `F4C1A9...` | ✅ | AES encryption key for passwords. **Must be kept secret and rotated if compromised.** |
+| `AvatarPassword.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES encryption key for passwords. **Must be kept secret and rotated if compromised.** |
 | `AvatarPassword.QuantumEncryptionEnabled` | `true` | 🔧 | Quantum-resistant layer — wired up but algorithm implementation is in progress. |
 | `OASISProviderPrivateKeys.BCryptEncryptionEnabled` | `true` | ✅ | BCrypt applied to stored provider private keys (Solana, Ethereum etc.). |
 | `OASISProviderPrivateKeys.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 applied to provider private keys. |
-| `OASISProviderPrivateKeys.Rijndael256Key` | `A7F3D9...` | ✅ | AES key for provider private key encryption. **Keep secret.** |
+| `OASISProviderPrivateKeys.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES key for provider private key encryption. **Keep secret.** |
 | `OASISProviderPrivateKeys.QuantumEncryptionEnabled` | `true` | 🔧 | As above — partially implemented. |
 | `RequireApiKey` | `false` | ⚠️ | When `true`, every request must include a valid API key header. Currently disabled — consider enabling per-route for WEB6 endpoints. |
 | `ApiKey` | `""` | ⚠️ | The API key value to validate against when `RequireApiKey` is true. Empty = not set. |
@@ -99,10 +98,11 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | `SmtpPort` | `25` | ✅ | SMTP port (25 = unauthenticated relay — check if TLS/587 is available on this host). |
 | `SmtpUser` | `anorak@oasisomniverse.one` | ✅ | SMTP login username. |
 | `SmtpPass` | `` `ipmq0...` `` | ✅ | SMTP password. Stored in plain text here — consider moving to env var. |
-| `ResendKey` | `re_5Urnt9...` | ✅ | Resend.com API key — used as the modern email path. Takes priority over SMTP when configured. |
+| `ResendKey` | set only in the deployed DNA, never in a committed file | ✅ | Resend.com API key — used as the modern email path. Takes priority over SMTP when configured. |
 | `DisableAllEmails` | `false` | ✅ | Master kill switch — disables all outbound email without removing config. Useful for testing. |
 | `SendVerificationEmail` | `true` | ✅ | Whether to send email address verification on registration. |
 | `OASISWebSiteURL` | `https://dev.oportal...` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** |
+| `PasswordResetReturnHosts` | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` | ✅ | Hosts a password-reset link may point at when the caller passes its own reset page, besides the host of `OASISWebSiteURL`. Lists the OASIS portals and partner apps that keep their own reset page (PIPER). The address must also be https on the default port with no query. A configured list replaces the default; to allow a new partner domain, add it here. |
 
 ---
 
@@ -154,6 +154,10 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | `BitcoinOASIS` through `GoogleCloudOASIS` | ❌ | All `null` — providers registered but not configured. Will be skipped by all provider selection logic. |
 
 ---
+
+### DynamoDB storage
+
+Configure `OASIS.StorageProviders.DynamoDBOASIS` to enroll the DynamoDB provider by its own identity. Set `Region` and either `AccessKey` and `SecretKey`, with `SessionToken` when issued, or set `UseDefaultCredentials`. Add `ServiceUrl` when the host should target a dedicated endpoint such as the owned DynamoDB Local instance used in [browser CI 49192026389](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389). A sandbox host also needs the provider in its routing roster and an applicable storage tariff. Sandy (GPT)
 
 ## OASISHyperDriveConfig
 
@@ -377,7 +381,13 @@ redeploys each service. Go dev, then staging, then production.
 
 Railway refuses a variable longer than 32,768 characters, and the full key set is about 34,000 characters. So the DNA may be
 split into `OASIS_DNA_JSON`, `OASIS_DNA_JSON_2`, `OASIS_DNA_JSON_3` ...: the Docker entrypoints (`Docker/entrypoint*.sh`) join
-them in order into `/app/OASIS_DNA.json` and log `OASIS_DNA.json written (N bytes from M part(s))`. The sync script splits
+them in order into `/app/OASIS_DNA.json` and log `OASIS_DNA.json written (N bytes from M part(s))`. They then hand the whole DNA to the
+process they start as `OASIS_DNA_JSON` and remove the part variables, so code inside the container (the API, the sandbox
+hosts in `Docker/host-sandbox-*.cjs`) always reads one complete `OASIS_DNA_JSON`. Code outside the container that reads
+Railway variables must join the parts itself (`Scripts/railway_release_gate.py` `joined_dna`, `Scripts/DnaSync/railway-dna-sync.js`).
+The hosted-sandbox publish scripts in `Scripts/Sandbox/` (shared `variables()`/`apply_values` in
+`Publish-HostedSolidConfiguration.py`) still read and write `OASIS_DNA_JSON` as one value, so WEB4 keeps a single-part DNA
+until they join and split parts. The sync script splits
 only when given `--image-joins-parts`, which must be true for the environment: an image without the joining entrypoint would
 read the first part alone and fail to start. When editing the DNA by hand in the Railway UI, edit the part that holds the key
 and keep the parts in order.
@@ -578,11 +588,29 @@ Include `hyperdrive.sync` only for clients that must automatically synchronize a
 accepted solely by the HyperDrive exchange endpoint and remains bound to the signed avatar/device pair; it does not
 authorize any general REST API.
 
+### `OASIS.MessagingPush`
+
+Web Push for `api/messaging`, so an installed OChat (PWA or desktop) is prompted while it is closed. Message text is
+never in the push: the payload only says a message arrived and for which conversation.
+
+| Key | Meaning |
+|---|---|
+| `Enabled` | `false` by default. When off, registering subscriptions and sending are refused. |
+| `VapidSubject` | VAPID contact for the push services: a `mailto:` or https URL. Required when enabled. |
+| `VapidPublicKey` | VAPID public key (base64url, 65-byte uncompressed P-256 point). Served by `GET api/messaging/push-subscriptions/vapid-public-key`. |
+| `VapidPrivateKey` | VAPID private key (base64url, 32 bytes). Set it only in the live DNA (Railway `OASIS_DNA_JSON`); keep it empty in every file in Git. |
+| `MaximumSubscriptionsPerAvatar` | Most browsers or devices per avatar (default 20). |
+| `TimeToLiveSeconds` | How long a push service holds an undelivered push (default 86400). |
+| `AllowedEndpointHostSuffixes` | Push services the server may call. A subscription endpoint must be https and its host must equal, or be under, one of these names (defaults: Chrome/Edge via `fcm.googleapis.com`, Firefox `push.services.mozilla.com`, Safari `push.apple.com`, Windows `notify.windows.com`). This stops a registered endpoint being used to make the server call internal addresses. |
+
+Create a key pair once with `npx web-push generate-vapid-keys` and put the three values in the live DNA. Rotating the
+keys invalidates every existing subscription (browsers re-subscribe on their next sign-in).
+
 ## Full key index
 
 <!-- dna-key-index:begin (generated by Scripts/check_dna_key_sync.py --write-doc; do not edit by hand) -->
 
-1134 keys. Type `section` is an object holding the keys below it.
+1153 keys. Type `section` is an object holding the keys below it.
 
 | Key | Type | Default |
 |---|---|---|
@@ -637,7 +665,6 @@ authorize any general REST API.
 | `OASIS.Security` | section |  |
 | `OASIS.Security.HideVerificationToken` | bool | `true` |
 | `OASIS.Security.StrictAvatarAvailabilityCheck` | bool | `false` |
-| `OASIS.Security.UniqueAvatarNames` | bool | `false` |
 | `OASIS.Security.HideRefreshTokens` | bool | `true` |
 | `OASIS.Security.SecretKey` | string | `""` |
 | `OASIS.Security.RemoveOldRefreshTokensAfterXDays` | number | `0` |
@@ -725,6 +752,7 @@ authorize any general REST API.
 | `OASIS.Email.DisableAllEmails` | bool | `true` |
 | `OASIS.Email.SendVerificationEmail` | bool | `true` |
 | `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
+| `OASIS.Email.PasswordResetReturnHosts` | list | `["oportal.oasisomniverse.one", "dev.oportal.oasisomnivers...` |
 | `OASIS.Email.ResendKey` | string | `""` |
 | `OASIS.ONODE` | section |  |
 | `OASIS.ONODE.HostProfile` | section |  |
@@ -1404,6 +1432,17 @@ authorize any general REST API.
 | `OASIS.Sandbox.Sidecars.OnDemand` | bool | `false` |
 | `OASIS.Sandbox.Sidecars.IdleMinutes` | number | `10` |
 | `OASIS.Sandbox.Sidecars.AlwaysOn` | string | `""` |
+| `OASIS.Sandbox.Sidecars.IPFS` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.Solid` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.PouchDB` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.OrbitDB` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.Gun` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.Waku` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.DuckDB` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.NATS` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.Dapr` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.OpenVINO` | bool | `false` |
+| `OASIS.Sandbox.Sidecars.HoloNET` | bool | `false` |
 | `OASIS.Sandbox.EnableDevelopmentWeb4Preview` | bool | `false` |
 | `OASIS.Sandbox.Enabled` | bool | `false` |
 | `OASIS.Sandbox.Providers` | string | `"MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS"` |
@@ -1492,6 +1531,14 @@ authorize any general REST API.
 | `OASIS.OfflineSessionGrants.SigningPublicKey` | string | `""` |
 | `OASIS.OfflineSessionGrants.MaximumLifetimeMinutes` | number | `1440` |
 | `OASIS.OfflineSessionGrants.AllowedScopes` | list | `[]` |
+| `OASIS.MessagingPush` | section |  |
+| `OASIS.MessagingPush.Enabled` | bool | `false` |
+| `OASIS.MessagingPush.VapidSubject` | string | `""` |
+| `OASIS.MessagingPush.VapidPublicKey` | string | `""` |
+| `OASIS.MessagingPush.VapidPrivateKey` | string | `""` |
+| `OASIS.MessagingPush.MaximumSubscriptionsPerAvatar` | number | `20` |
+| `OASIS.MessagingPush.TimeToLiveSeconds` | number | `86400` |
+| `OASIS.MessagingPush.AllowedEndpointHostSuffixes` | list | `["fcm.googleapis.com", "push.services.mozilla.com", "push...` |
 | `OASIS.OASISHyperDriveConfig` | section |  |
 | `OASIS.OASISHyperDriveConfig.IsEnabled` | bool | `true` |
 | `OASIS.OASISHyperDriveConfig.OfflineSyncEnabled` | bool | `true` |

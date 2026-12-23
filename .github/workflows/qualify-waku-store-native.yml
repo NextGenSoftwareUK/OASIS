@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --detach --name waku-cql-mongo --publish 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          docker run --detach --label owner=sandy-gpt --name waku-cql-mongo --publish 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
           ready() { docker exec waku-cql-mongo mongosh --port 27029 --quiet --eval "$1" >/dev/null 2>&1; }
           for attempt in {1..45}; do
             if ready 'db.adminCommand({ping:1})'; then break; fi
@@ -80,30 +80,19 @@ jobs:
           rm -- "$work/waku.tar.gz"
           binary="$work/build/logosdeliverynode"
           [[ -x "$binary" ]]
-          pwsh -NoProfile -Command '
-            & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner waku-web4-ci -Operation {
-              dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false
-              if ($LASTEXITCODE) { exit $LASTEXITCODE }
-            }'
-          python3 -B Scripts/TestHosts/Verify-WakuStoreFixture.py --seal-archive "$binary" "$work" pwsh -NoProfile -Command '
-            $ErrorActionPreference = "Stop"
-            & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner waku-store-native-ci -Operation {
-              $test = "NextGenSoftware.OASIS.API.Providers.WakuOASIS.UnitTests"
-              $report = "TestResults/WakuStoreNative"
-              dotnet test "Providers/Network/TestProjects/$test/$test.csproj" /m:2 /nr:false /p:UseSharedCompilation=false --filter "FullyQualifiedName~WakuStoreCqlTests" --results-directory $report --logger "trx;LogFileName=native.trx"
-              if ($LASTEXITCODE) { throw "Waku Store CQL qualification failed" }
-              [xml]$trx = Get-Content "$report/native.trx"
-              if ($trx.TestRun.ResultSummary.Counters.passed -ne "5" -or $trx.TestRun.ResultSummary.Counters.total -ne "5") {
-                throw "All five focused Waku Store CQL checks must pass"
-              }
-              dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter "FullyQualifiedName~WakuStoreNativeHttp" --results-directory $report --logger "trx;LogFileName=web4.trx" /m:2 /nr:false /p:UseSharedCompilation=false
-              if ($LASTEXITCODE) { throw "Waku WEB4 MongoDB qualification failed" }
-              [xml]$http = Get-Content "$report/web4.trx"
-              if ($http.TestRun.ResultSummary.Counters.passed -ne "1" -or $http.TestRun.ResultSummary.Counters.total -ne "1") {
-                throw "The real Waku/MongoDB HTTP test must pass"
-              }
-              Get-FileHash "$report/native.trx", "$report/web4.trx" -Algorithm SHA256 | ForEach-Object { Write-Output ("{0} {1}" -f $_.Hash, $_.Path) }
-            }'
+          dotnet build ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests /m:2 /nr:false /p:UseSharedCompilation=false
+          python3 -B Scripts/TestHosts/Verify-WakuStoreFixture.py --seal-archive "$binary" "$work" bash -euc '
+            test=NextGenSoftware.OASIS.API.Providers.WakuOASIS.UnitTests
+            report=TestResults/WakuStoreNative
+            dotnet test "Providers/Network/TestProjects/$test/$test.csproj" /m:2 /nr:false /p:UseSharedCompilation=false \
+              --filter FullyQualifiedName~WakuStoreCqlTests --results-directory "$report" --logger "trx;LogFileName=native.trx"
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build \
+              --filter FullyQualifiedName~WakuStoreNativeHttp --results-directory "$report" --logger "trx;LogFileName=web4.trx" \
+              /m:2 /nr:false /p:UseSharedCompilation=false
+            python3 -B -c "import sys,xml.etree.ElementTree as E; counts=E.parse(sys.argv[1]).find(\".//{*}Counters\").attrib; assert counts[\"passed\"] == counts[\"total\"] == sys.argv[2]" "$report/native.trx" 5
+            python3 -B -c "import sys,xml.etree.ElementTree as E; counts=E.parse(sys.argv[1]).find(\".//{*}Counters\").attrib; assert counts[\"passed\"] == counts[\"total\"] == sys.argv[2]" "$report/web4.trx" 1
+            sha256sum "$report/native.trx" "$report/web4.trx"
+          '
           export_dir="$PWD/TestResults/WakuStoreNative/QualifiedSource"
           mkdir "$export_dir"
           install -m 600 "$work/store-qualified.sqlite3" "$work/archive-qualified.json" "$export_dir/"

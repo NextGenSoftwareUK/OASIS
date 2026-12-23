@@ -7,6 +7,7 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 /// <summary>DELETE api/sandbox/session: signed-in only, takes no target (it is always the caller), refused when the sandbox is off.</summary>
+[Collection("COSMIC hosted global state")] // reads the sandbox switch from the process-wide DNA
 public sealed class SandboxSessionDeletionTests
 {
     private static MethodInfo Action => typeof(SandboxController).GetMethod(nameof(SandboxController.DeleteSession))!;

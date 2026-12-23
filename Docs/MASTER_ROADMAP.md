@@ -11,12 +11,41 @@ Last updated: 2026-12-02
 | 1 | COSMIC parity, core matrix | COSMIC | 168/168 (done 2026-12-01) | `Docs/WIP/COSMIC ORM/CQL_COMPLETION_ROADMAP.md` |
 | 2 | COSMIC extensions | COSMIC | 9/13 (open: X07 KMS account from David; X10 hosted ON HOLD: needs exact-id clean-up proven, no shared provider-health effect from test faults, isolated acceptance green and Neo4j running; nothing needed from David; X10a and X10b not built) | `Docs/WIP/COSMIC ORM/COSMIC_ORM_IMPLEMENTATION_ROADMAP.md` |
 | 3 | Phase 2: every parity feature on every provider (native SQL, JSON and AI/free-text search) | COSMIC | Native CQL CI-verified on 201/233 provider projects (SQL and Ask compile to the same CQL; list in NATIVE_CQL_VERIFIED.txt) | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
-| 4 | Import and virtual mapping on every provider | Mira (GPT) | Provider inventory 240/240. Caller-supplied native import registration 139/240. Audited virtual query source coverage 142/240. Providers with scoped real-engine evidence 124/240. Cited scope exclusions 10/240. | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
-| 5 | HyperDrive per provider: auto failover, replication and load balancing, proven end to end | HyperDrive | 408/489 cells (163 storage providers x 3 features). 5 Dec 2026 (Warp (Claude)): CI on real engines proves 408 cells for 137 providers (6 Dec 2026); every test that calls HyperDrive is now run by a workflow. Not proven: BigQuery (the emulator refuses the provider's MERGE save) and the other hosted-only providers (Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, MotherDuck, OCI Object Storage, Pinata, Cloudflare KV, Lens v2, Upstash, Vercel KV, Discord, PLAN: need test accounts, ACTIONS-FOR-DAVID); providers that refuse holon writes, with written reasons (Farcaster, Lens, StoryProtocol, EAS, HoloOASIS.Edge, EdgeSQLite, Loom, Polybase); DuckDB (save-acknowledgement regression, own task). Table: `Docs/WIP/HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md` | `Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md` |
-| 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | 11380/12210 done (static audit plus official citations) (254 providers; work/provider-methods-batch, 7 December); 573 of the 830 open are written and held out of done until CI proves them. Earlier figures were higher because the audit counted refusal-only bodies as implemented and missed tuple-returning methods; both fixed and covered by a test; once PRs 554 and 561 merge (Zapper, Galadriel, LensV2, Defender retired) the figure is 11248/11976: methods leave the total, not progress; e2e tests passed in CI 12/11909 (Flow x4 incl. FLOW send, Connext x4, ChainLink x2, Waku SaveHolons on nwaku, ThreeFold zdb backend round trip on 0-db) | `Docs/Devs/Provider-Completeness-Matrix.md` |
+| 4 | Import and virtual mapping on every provider | Mira (GPT) | Provider inventory 240/240. Caller-supplied native import registration 214/240. Caller-supplied general virtual mapping 214/240. Providers with scoped real-engine evidence 212/240. Cited scope exclusions 17/240. | `Docs/WIP/COSMIC ORM/PHASE2_PROVIDER_MATRIX.md` |
+| 5 | HyperDrive per provider: auto failover, replication and load balancing, proven end to end | HyperDrive | 456/558 cells (186 providers x 3 features: 207 providers (OpenZeppelinDefender retired) less 21 non-data-store exclusions listed in HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md; 456 = the 408 of 5 Dec plus 48 for 16 EVM-delegating providers already passing in the evm-native-storage CI run of 14 Dec; was 408/489, whose 163-provider base was out of date). 5 Dec 2026 (Warp (Claude)): CI on real engines proves 408 cells for 137 providers (6 Dec 2026); every test that calls HyperDrive is now run by a workflow. Not proven: BigQuery (the emulator refuses the provider's MERGE save) and the other hosted-only providers (Algolia, Cloudinary, Databricks, Redshift, Snowflake, Xata, MotherDuck, OCI Object Storage, Pinata, Cloudflare KV, Lens v2, Upstash, Vercel KV, Discord, PLAN: need test accounts, ACTIONS-FOR-DAVID); providers that refuse holon writes, with written reasons (Farcaster, Lens, StoryProtocol, EAS, HoloOASIS.Edge, EdgeSQLite, Loom, Polybase); DuckDB (save-acknowledgement regression, own task). Table: `Docs/WIP/HyperDrive-Providers/HYPERDRIVE_FEATURE_MATRIX.md` | `Docs/WIP/HyperDrive-Providers/PROVIDER_MATRIX.md` |
+| 6 | Provider completeness: every interface method real (real SDK, client or API; no stubs or TODOs) with an end-to-end test | Provider completeness | 12134/12278 done (11750 real + 384 N/A with official citations; 144 stubs left; 248 providers; static audit of Development, 21 December; the four dead services are retired and leave the total, not progress); e2e tests passed in CI 12/11909 (Flow x4 incl. FLOW send, Connext x4, ChainLink x2, Waku SaveHolons on nwaku, ThreeFold zdb backend round trip on 0-db) | `Docs/Devs/Provider-Completeness-Matrix.md` |
 | 7 | TestHarness full pass | TestHarness | 121/145 | TestHarness work log |
-| 9 | WEB4 CQL sandbox: every provider end to end (API, browser, original-owner private paired browser, replica) | Sandy (GPT) | 195/226 providers | `Docs/WIP/COSMIC ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md` |
+| 9 | WEB4 CQL sandbox: every provider end to end (API, browser, original-owner private paired browser, replica) | Sandy (GPT) | 196/226 historically qualified. Expanded browser routing verified for 176/226 historical providers and 5 additional provider identities. Of the 176, 6 used the named provider as a routing target and 170 routed original-owner copies on sandbox stores. The historical roster has 190/226 typed CQL, 95/226 browser SQL and 17/226 real WEB6 Ask proofs. 17/226 have receipts across all browser categories, including 4/226 with native routing and 13/226 with routing on private snapshots. The complete same-record browser journey is verified for 3/226. [Live routing and query verification](WIP/COSMIC%20ORM/GPT_SANDBOX_TRACK_9_ROUTING_COVERAGE.md) | `Docs/WIP/COSMIC ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md` WEB4 browser acceptance is 0/6 screens. [Screen checklist](#track-9-web4-sandbox-ui-checklist). |
+| 10 | WEB6 sandbox end-to-end audit and fixes across every screen and action in three sizes and three engines | Sage (GPT) | 73/75 desktop actions verified, 33/33 local Chromium layout checks, 0/11 screens fully accepted, 0/79 acceptance checks | [WEB6 sandbox E2E work log](WIP/Web6Sandbox/WEB6_SANDBOX_E2E_WORK_LOG.md) |
 | 8 | Dependency security alerts | done | 570/592 (the rest are Dependabot dismissals for David) | GitHub Dependabot |
+| 11 | STARNET store end-to-end audit and fixes | Lumen (GPT) | 0/78 screens, 0/565 action checks | [STARNET store E2E work log](WIP/STARNET/STARNET_STORE_E2E_WORK_LOG.md), [Desktop functional CI, 160/179 passing, 367/368 API checks, 62/78 against current requirements](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50642952639), [Resend signup passed on 716de35](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50703741637), [Stripe DNA key rerun](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50717545719), [Pinata pending](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50730707203), [Pinata WEB4 image built](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50710690000), [Chrome push verified](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/50640195420) |
+
+### Track 11 screen checklist
+
+Count a screen after all its actions, wait states, layout, accessibility and visual baselines pass on all nine CI projects and the screen appears in the approved gallery.
+
+- [ ] Store and My Creations (0/2)
+- [ ] Catalogue lists and detail screens (0/42)
+- [ ] OAPP and Quest builders, including Quest edit (0/3)
+- [ ] NFT minting (0/1)
+- [ ] Avatar sign-in and signup (0/2)
+- [ ] Subscription plans and confirmation (0/2)
+- [ ] Messaging, Competition, Settings, STAR CLI and Help & contact (0/5)
+- [ ] OPORTAL handoff screens (0/20)
+- [ ] Page not found (0/1)
+| 12 | OPORTAL end-to-end acceptance | Mike (GPT) | 2358/2373 breadth actions, 19/24 release items, 0/59 approved screens | [OPORTAL roadmap](WIP/OPORTAL/OPORTAL_ROADMAP.md) |
+| 13 | OCHAIN: holon hash-chain (Merkle DAG) and anchoring to public chains, stages 1-2 | Olly (Claude) | 0/2 stages (started 23 December; design settled, stage 1 in progress on `work/ochain`) | [OCHAIN design](Devs/OCHAIN_DESIGN.md), [work log](WIP/OCHAIN/OCHAIN_WORK_LOG.md), [prompt](WIP/OCHAIN/TRACK_13_OCHAIN_PROMPT.md) |
+
+### OPORTAL screen acceptance
+
+Count a screen after all its actions and pending states pass against real dev services, the layout and axe checks pass in all nine browser and viewport combinations, and it appears in the approved repo gallery.
+
+- [ ] Standalone pages and training pages — **0/11 screens**.
+- [ ] Portal shell, dashboard, notifications and both menus — **0/5 screens**.
+- [ ] Beam In, Sign Up, Forgot and Reset popups — **0/4 screens**.
+- [ ] Feature popups — **0/39 screens**.
+
+[Shared gallery index](WIP/Testing/UI_GALLERIES.md)
 
 ## Blocked on David
 
@@ -48,8 +77,9 @@ Each track covers a different part of this list, which is why their totals diffe
 | Track | Unit counted | Providers covered (of 240) | Gap |
 |---|---|---|---|
 | 3. COSMIC native CQL (201/233) | providers | 233 storage providers (240 listed in `PHASE2_PROVIDER_MATRIX.md`, less EdgeSQLite and HoloOASIS.Edge, which are not storage providers, and 5 confirmed retired: ReadyPlayerMe, Zapper, Reservoir, OpenZeppelinDefender, ProviderName; 8 more may follow) | none (denominator corrected on 2026-12-08) |
-| 5. HyperDrive (408/489) | providers × 3 features | 122 named in `CURRENT_STATUS.md` (the matrix counts 163) | 77–118 providers not yet in the matrix |
-| 6. Provider completeness (11791/12122) | interface methods | 238 | 2 |
+| 4. Native import and virtual mapping (212/240) | provider projects | 212 with [accepted scoped evidence](WIP/COSMIC%20ORM/GPT_TRACK4_IMPORT_VIRTUAL_MAPPING_LEDGER.md#scope-evidence-by-provider-project), 17 with cited exclusions | 11 applicable projects await remaining evidence |
+| 5. HyperDrive (456/558) | providers × 3 features | 122 named in `CURRENT_STATUS.md` (the matrix counts 163) | 77–118 providers not yet in the matrix |
+| 6. Provider completeness (12134/12278) | interface methods | 238 | 2 |
 | 7. TestHarness (121/145) | harness projects | 240: 168 with a harness before 2026-12-04, 15 harnesses added that day, 55 left out with a written reason, 2 waiting on accounts (ledger: Providers with no harness project) | none; the applicable total grows when the new harnesses land |
 
 Rule: every track must cover all 240 providers. Each provider gets either a row, or an exclusion with a reason (for example "not a storage provider, so no HyperDrive replication"). Owners: correct your denominator to 240, or state your exclusions, when you resume.
@@ -298,3 +328,18 @@ The table below says whether each provider appears in each track's detail docume
 | ZkSyncSSOOASIS | yes | **no** | yes | yes |
 | deBridgeOASIS | yes | **no** | yes | **no** |
 | zkPassOASIS | yes | **no** | yes | **no** |
+
+## Track 9 WEB4 sandbox UI checklist
+
+Screens done 0/6. Each item requires real-backend action coverage, all nine browser and viewport combinations, approved baselines and its approved gallery entry. Sandy (GPT)
+
+- [ ] HyperDrive Live
+- [ ] CQL Playground
+- [ ] Failover and Replication
+- [ ] Import Your Data
+- [ ] COSMIC ORM
+- [ ] Ask Your Data
+
+[UI gallery index](WIP/Testing/UI_GALLERIES.md)
+
+- 20 Dec 2026 (Warp (Claude)): HyperDrive denominator note. 14 providers are excluded as non-data-stores, each with a code and vendor-page citation (see Docs/WIP/HyperDrive-Providers/HYPERDRIVE_UNPROVEN_PROVIDERS_2026-12-20.md, section Exclusions). That removes 42 cells, so track 5 reads 408/447 cells (149 storage providers x 3 features) instead of 408/489. The remaining unproven providers stay counted.

@@ -69,7 +69,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     _holonRepository = new HolonEosProviderRepository(_eosClient, EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
                     _avatarDetailRepository = new AvatarDetailEosProviderRepository(_eosClient, EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
                     _avatarRepository = new AvatarEosProviderRepository(_eosClient, EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
-                    _transferRepository = new EosTransferRepository(EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
+                    _transferRepository = new EosTransferRepository(HostURI, EOSChainId, _storageProviderType == Core.Enums.ProviderType.TelosOASIS ? "TLOS" : "EOS");
                 }
             }
             catch (Exception ex)
@@ -111,7 +111,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     _holonRepository = new HolonEosProviderRepository(_eosClient, EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
                     _avatarDetailRepository = new AvatarDetailEosProviderRepository(_eosClient, EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
                     _avatarRepository = new AvatarEosProviderRepository(_eosClient, EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
-                    _transferRepository = new EosTransferRepository(EOSAccountName, HostURI, EOSChainId, EOSAccountPk);
+                    _transferRepository = new EosTransferRepository(HostURI, EOSChainId, _storageProviderType == Core.Enums.ProviderType.TelosOASIS ? "TLOS" : "EOS");
                 }
             }
             catch (Exception ex)

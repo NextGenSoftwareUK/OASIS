@@ -79,6 +79,10 @@ on:
       - 'Scripts/EdgeReleaseInspector/**'
       - '.github/workflows/edge-runtime-validation.yml'
 
+# The validate job asks for the attestation scopes below; a calling workflow must grant them too.
+permissions:
+  contents: read
+
 jobs:
   validate-desktop-protected-sessions:
     strategy:
@@ -95,6 +99,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Resolve pinned API Core synchronization revision
         id: core-revision
         shell: bash
@@ -166,13 +171,15 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout OASIS Holochain hApp source
         uses: actions/checkout@v7
         with:
           repository: NextGenSoftwareUK/OASIS-Holochain-hApp
           path: OASIS-Holochain-hApp
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-      - uses: DeterminateSystems/nix-installer-action@v17
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@21a544727d0c62386e78b4befe52d19ad12692e3 # v17
       - name: Resolve canonical generator dependencies
         id: generator-pins
         shell: pwsh
@@ -189,12 +196,14 @@ jobs:
           path: holochain-client-csharp
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: NextGenSoftwareUK/NextGenSoftware-Libraries
           ref: ${{ steps.generator-pins.outputs.LIBRARIES_COMMIT }}
           path: NextGenSoftware-Libraries
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -232,7 +241,19 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
-      - uses: DeterminateSystems/nix-installer-action@v17
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@21a544727d0c62386e78b4befe52d19ad12692e3 # v17
+      # The build fetches the Gradle distribution and plugins (com.vanniktech.maven.publish and the
+      # Android plugin) on every run. One failed fetch from the plugin portal failed the job on
+      # 13 Dec 2026 although the plugin was there. The script keeps -CleanSource away from this folder,
+      # so a cache keyed on the pin and the script makes the job independent of those downloads.
+      - name: Cache the pinned runtime's Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            OASIS/artifacts/holochain-android-runtime/gradle-user-home/caches/modules-2
+            OASIS/artifacts/holochain-android-runtime/gradle-user-home/wrapper/dists
+          key: holochain-android-gradle-${{ hashFiles('OASIS/Scripts/holochain_android_runtime.version.json', 'OASIS/Scripts/build_holochain_android_runtime.ps1') }}
       - name: Build pinned Holochain Android runtime
         shell: pwsh
         working-directory: OASIS
@@ -251,6 +272,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Read canonical release dependency pins
         id: dependency-pins
         shell: pwsh
@@ -267,6 +289,7 @@ jobs:
           ref: ${{ steps.dependency-pins.outputs.LIBRARIES_COMMIT }}
           path: NextGenSoftware-Libraries
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
@@ -404,6 +427,7 @@ jobs:
           path: OASIS
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Verify clean OASIS source checkout
         shell: pwsh
         run: |
@@ -435,6 +459,7 @@ jobs:
           ref: ${{ steps.dependency-pins.outputs.LIBRARIES_COMMIT }}
           path: NextGenSoftware-Libraries
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Checkout holochain-client-csharp
         uses: actions/checkout@v7
         with:
@@ -442,6 +467,7 @@ jobs:
           ref: ${{ steps.dependency-pins.outputs.HOLOCHAIN_COMMIT }}
           path: holochain-client-csharp
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
           submodules: recursive
       - name: Checkout OASIS Holochain hApp source
         uses: actions/checkout@v7
@@ -449,6 +475,7 @@ jobs:
           repository: NextGenSoftwareUK/OASIS-Holochain-hApp
           path: OASIS-Holochain-hApp
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
       - name: Pin hApp source to the verified producer artifact
         shell: pwsh
         env:

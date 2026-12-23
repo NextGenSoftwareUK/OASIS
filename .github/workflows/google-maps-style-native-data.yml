@@ -1,0 +1,75 @@
+name: Google Maps embedded style import and virtual mapping
+on:
+  workflow_dispatch:
+  push:
+    branches: [Development, work/mira-track4]
+    paths:
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'Directory.Build.targets'
+      - 'Docker/oasis-dependency-versions.env'
+      - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS/**'
+      - 'Providers/Shared/NativeImport/NativeJsonFile.cs'
+      - 'Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS.UnitTests/GoogleMapsNativeStyleImportTests.cs'
+      - '.github/workflows/google-maps-style-native-data.yml'
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify ordered stylers in two published Google Maps samples
+        run: |
+          fixture="$(mktemp -d "$RUNNER_TEMP/google-maps-style-track4.XXXXXXXX")"
+          cleanup() {
+            status=$?
+            [[ "$fixture" == "$RUNNER_TEMP"/google-maps-style-track4.* ]] && rm -rf -- "$fixture"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          origin="https://raw.githubusercontent.com/googlemaps-samples/android-samples/38947e73b838f33da6134ded0617fee6651a967d/ApiDemos/project/common-ui/src/main/res/raw/"
+          curl --fail --silent --show-error --location --max-time 30 -o "$fixture/grayscale.json" "${origin}mapstyle_grayscale.json"
+          curl --fail --silent --show-error --location --max-time 30 -o "$fixture/retro.json" "${origin}mapstyle_retro.json"
+          (cd "$fixture"; printf '%s\n' '4a2e9cdc2964a2ba8a52bcd1b65e934ded0e3ed2ea348e39440b54a56f4e40e3  grayscale.json' 'c9e10b97b9c55bf48febad736eb2826e38522ae511e89cf7008410a5fc5f9e2e  retro.json' | sha256sum -c)
+          export OASIS_GOOGLE_MAPS_GRAYSCALE_STYLE="$fixture/grayscale.json"
+          export OASIS_GOOGLE_MAPS_RETRO_STYLE="$fixture/retro.json"
+          dotnet test Providers/Maps/TestProjects/NextGenSoftware.OASIS.API.Providers.GoogleMapsOASIS.UnitTests \
+            --artifacts-path "$fixture/build" --filter "FullyQualifiedName~GoogleMapsNativeStyleImportTests" --results-directory "$fixture/results" \
+            -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=google-maps-style.trx"
+          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/google-maps-style.trx"

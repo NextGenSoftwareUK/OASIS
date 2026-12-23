@@ -169,7 +169,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                                     catalogues.GetServices<Services.Cql.CqlPublicReadCatalogue>())
                                     .PrepareReadSourceAsync(type, default);
                             },
-                            idle.Value);
+                            idle.Value, isAlive: () => conductor.IsAlive,
+                            isNeeded: () => Services.Cql.CqlSandboxSidecar.IsRunningAsync(Controllers.HoloNETSandboxController.Sidecar));
                         holo.BeginSweeping();
                         Services.Cql.HoloOasisOnDemand.Current = holo;
                     }

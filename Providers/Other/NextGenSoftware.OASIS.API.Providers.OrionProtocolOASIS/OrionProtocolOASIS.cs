@@ -222,6 +222,23 @@ namespace NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS
         public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string email, int version = 0) => _evm != null ? _evm.LoadAvatarByEmailAsync(email, version) : NotSupportedAsync<IAvatar>();
         public override OASISResult<IAvatar> LoadAvatarByProviderKey(string providerKey, int version = 0) => _evm != null ? _evm.LoadAvatarByProviderKey(providerKey, version) : NotSupported<IAvatar>();
         public override Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0) => _evm != null ? _evm.LoadAvatarByProviderKeyAsync(providerKey, version) : NotSupportedAsync<IAvatar>();
+        // Nearby lookups read the avatars/holons held on the shared EVM storage, filtered by their Latitude/Longitude metadata.
+        public NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>> GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
+        {
+            if (_evm != null) return _evm.GetAvatarsNearMe(geoLat, geoLong, radiusInMeters);
+            var result = new NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar>>();
+            NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError(ref result, "OrionProtocolOASIS has no OASIS record store configured, so there is nothing to search near a location.");
+            return result;
+        }
+
+        public NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>> GetHolonsNearMe(long geoLat, long geoLong, int radiusInMeters, NextGenSoftware.OASIS.API.Core.Enums.HolonType holonType = NextGenSoftware.OASIS.API.Core.Enums.HolonType.All)
+        {
+            if (_evm != null) return _evm.GetHolonsNearMe(geoLat, geoLong, radiusInMeters, holonType);
+            var result = new NextGenSoftware.OASIS.Common.OASISResult<System.Collections.Generic.IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>>();
+            NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError(ref result, "OrionProtocolOASIS has no OASIS record store configured, so there is nothing to search near a location.");
+            return result;
+        }
+
         public override OASISResult<IEnumerable<IAvatar>> LoadAllAvatars(int version = 0) => _evm != null ? _evm.LoadAllAvatars(version) : NotSupported<IEnumerable<IAvatar>>();
         public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0) => _evm != null ? _evm.LoadAllAvatarsAsync(version) : NotSupportedAsync<IEnumerable<IAvatar>>();
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => _evm != null ? _evm.LoadAvatarDetail(id, version) : NotSupported<IAvatarDetail>();

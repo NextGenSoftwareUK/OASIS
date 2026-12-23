@@ -561,7 +561,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: software-mansion/setup-scarb@v1
+      - uses: software-mansion/setup-scarb@2a96b748888e3329ee44ac9ac073d930e692b3cd # v1.6.2
         if: matrix.chain == 'starknet'
         with:
           scarb-version: '2.21.0'

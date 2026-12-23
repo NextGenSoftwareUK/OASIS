@@ -446,6 +446,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 // EOSIO NFT burn - transfer NFT to null account (burn)
                 var burnResult = await _transferRepository.TransferEosNft(
                     walletResult.Result,
+                    request.OwnerPrivateKey, // the owner signs with their own key
                     "eosio.null", // EOSIO null account for burning
                     0,
                     "SYS");
@@ -508,6 +509,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                 // Use transfer repository to send EOS token
                 var transferResult = await _transferRepository.TransferEosToken(
                     request.FromWalletAddress,
+                    request.OwnerPrivateKey, // the sender signs with their own key (WalletManager passes the proven wallet's)
                     request.ToWalletAddress,
                     request.Amount);
 

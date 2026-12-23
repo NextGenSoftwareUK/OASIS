@@ -797,6 +797,35 @@ Authorization: Bearer YOUR_TOKEN
 }
 ```
 
+## Push Subscriptions
+
+Web Push for a closed app. All routes need a bearer token and act only on the caller's own subscriptions. The push says that
+a message arrived (`{ "type": "message", "conversationId": "...", "fromAvatarId": "..." }`); it never contains message text.
+
+### Get the VAPID public key
+
+```
+GET /api/messaging/push-subscriptions/vapid-public-key
+```
+
+Returns `{ "result": { "enabled": true, "publicKey": "B..." } }`. `enabled` is false (and `publicKey` null) when the server has push off.
+
+### Register a subscription
+
+```
+POST /api/messaging/push-subscriptions
+{ "endpoint": "https://fcm.googleapis.com/fcm/send/...", "p256dh": "<base64url, 65 bytes>", "auth": "<base64url, 16 bytes>", "deviceId": "optional", "platform": "webpush" }
+```
+
+Registering the same `endpoint` again replaces it. Errors: push disabled, endpoint not https or not on an allowed push service, bad keys, unsupported `platform`, or the per-avatar limit reached.
+
+### List and delete
+
+```
+GET    /api/messaging/push-subscriptions
+DELETE /api/messaging/push-subscriptions/{subscriptionId}
+```
+
 ## Error Responses
 
 ### Message Not Found
