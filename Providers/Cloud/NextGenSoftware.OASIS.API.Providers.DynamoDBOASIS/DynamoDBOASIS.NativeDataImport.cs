@@ -15,6 +15,7 @@ using Amazon.Runtime;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
 
 namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
 {
@@ -132,6 +133,8 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
                 await NativeConnectionGuard.EnsurePublicHostAsync(target.Endpoint.DnsSafeHost, cancellationToken).ConfigureAwait(false);
                 config.ServiceURL = target.Endpoint.ToString();
                 config.AuthenticationRegion = target.Region;
+                // A caller's endpoint: connections resolve it through the guard and go to the checked addresses only.
+                config.HttpClientFactory = new GuardedAwsHttpClientFactory();
             }
             var id = connection.Require("accessKeyId");
             var secret = connection.Require("secretAccessKey");
@@ -196,13 +199,14 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
 
         private static bool IsNativeFailure(Exception cause, CancellationToken cancellationToken) =>
             cause is AmazonServiceException or AmazonClientException or InvalidOperationException or ArgumentException or FormatException
-                or JsonException or System.Net.Http.HttpRequestException or KeyNotFoundException
+                or JsonException or System.Net.Http.HttpRequestException or System.IO.IOException or KeyNotFoundException
                 || cause is OperationCanceledException && !cancellationToken.IsCancellationRequested;
 
         private static void NativeFailure<T>(OASISResult<T> result, NativeConnection? connection, Exception cause, string action, string code)
         {
-            var message = connection?.Redact(cause.Message, "secretAccessKey", "sessionToken") ?? cause.Message;
-            var refused = cause is NativeConnectionRefusedException;
+            var refused = NativeConnectionGuard.IsRefusal(cause);
+            var text = refused ? NativeConnectionGuard.Explain(cause) : cause.Message;
+            var message = connection?.Redact(text, "secretAccessKey", "sessionToken") ?? text;
             OASISErrorHandling.HandleError(ref result, refused ? message : $"{action}: {message}");
             result.ErrorCode = refused ? "NATIVE_IMPORT_CONNECTION_REFUSED" : code;
         }

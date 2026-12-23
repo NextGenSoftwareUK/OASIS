@@ -35,7 +35,6 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.GrpcServices
                     var grpcLayer = new Grpc.LayerStatus
                     {
                         LayerName = layer.LayerName ?? string.Empty,
-                        BaseUrl = layer.BaseUrl ?? string.Empty,
                         IsReachable = layer.IsReachable,
                         ResponseTimeMs = layer.ResponseTimeMs,
                         Error = layer.Error ?? string.Empty,
@@ -61,10 +60,11 @@ namespace NextGenSoftware.OASIS.Web9.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
+                NextGenSoftware.OASIS.Common.OASISErrorHandling.HandleError($"WEB9 gRPC {context.Method} failed: {ex}", ex);
                 return new GetUnifiedStatusResponse
                 {
                     IsError = true,
-                    Message = ex.Message
+                    Message = "The request could not be processed."
                 };
             }
         }

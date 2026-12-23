@@ -42,6 +42,16 @@ Run the driver tests with the existing .NET10 SDK and cached dependencies:
 }
 ```
 
+Host address resolver (OASIS patch, December 2026): `ConfigBuilder.WithHostAddressResolver`
+lets a caller resolve the host of every connection the driver opens, in place of the
+system resolver; the driver connects only to the addresses it returns and still uses
+the host name for TLS (certificate name and SNI). Null keeps the system resolver. The
+Neo4j provider's native import passes the OASIS native-connection guard here, so a
+caller's host is checked and connected to from one lookup. Changed files: `Config.cs`,
+`ConfigBuilder.cs`, `Internal/ConnectionSettings.cs` (hashes in PATCH.json and
+PinnedSource.props). The addition is public but additive; no other host loads this
+assembly next to the signed package.
+
 Repository producer/consumer builds must use the shared build lease and bounded
 workers. The reusable Neo4j runner verifies the exact assembly identity and
 producer/consumer hashes before starting any native fixture. Do not copy DLLs

@@ -1,4 +1,5 @@
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.Core.Services.Hosting;
 using System.Reflection;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -7,6 +8,10 @@ using NextGenSoftware.OASIS.OASISBootLoader;
 using NextGenSoftware.OASIS.Web9.WebAPI.GraphQL;
 using NextGenSoftware.OASIS.Web9.WebAPI.GraphQL.Types;
 using NextGenSoftware.OASIS.Web9.WebAPI.GrpcServices;
+
+// A shared API host: only the avatar of the current request may sign or read its keys, never the process-wide
+// signed-in avatar. Set first, before anything can run on behalf of an avatar.
+NextGenSoftware.OASIS.API.Core.OASISCallerIdentity.UseApiHostMode();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -65,7 +70,7 @@ builder.Services.AddRateLimiter(options =>
         if (cfg == null || !cfg.Enabled)
             return RateLimitPartition.GetNoLimiter("no-limit");
 
-        var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var clientIp = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context) ?? "unknown";
         return RateLimitPartition.GetSlidingWindowLimiter(clientIp,
             _ => new SlidingWindowRateLimiterOptions
             {
@@ -92,6 +97,9 @@ var storageUsagePolicy=builder.Services.AddConfiguredStorageAdmission(builder.Co
 if (subscriptionUsageEnabled)
     builder.Services.AddWeb4UsageLedger(builder.Configuration, "WEB9", storageUsagePolicy);
 
+// One sign-in rule for REST, GraphQL and gRPC: every endpoint needs the signed-in avatar unless it is mapped AllowAnonymous.
+builder.Services.AddSignedInAvatarAuthorization();
+
 var app = builder.Build();
 
 // Baseline security headers (2026-12-04 security audit: the hosted APIs sent none). Same set as WEB4's SecurityHeadersMiddleware; HSTS always sent because TLS ends at Railway and browsers ignore it over plain HTTP.
@@ -113,6 +121,8 @@ app.Use(async (context, next) =>
 });
 // First: a request wakes an idle host before anything else handles it.
 NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
+// Client address and scheme from X-Forwarded-For/Proto only via OASIS.Security.TrustedProxyNetworks.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB9 OASIS Singularity Layer API v", OASISBootLoader.WEB9APIVersion)));
@@ -126,20 +136,22 @@ app.UseRateLimiter();
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web9.WebAPI.Middleware.JwtMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.Web9.WebAPI.Middleware.ApiKeyMiddleware>();
+// The Docker HEALTHCHECK (Docker/Dockerfile.web9) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
+NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
     app.UseConfiguredStorageAdmission();
 }
 
-app.MapGrpcService<SingularityGrpcService>();
-app.MapGraphQL();
-app.MapControllers();
-app.MapGet("/", () => Results.Redirect("/swagger"));
+app.MapGrpcService<SingularityGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGraphQL().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapControllers().RequireAuthorization(SignedInAvatarAccess.PolicyName);
+app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB9 OASIS Singularity Layer API", timestamp = DateTime.UtcNow }));
+// "/health" is the health path named to the API key gate above; no billing policy applies.
+app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB9 OASIS Singularity Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 // Boot OASIS on every host, as WEB6-WEB8 do. Without it the provider manager has no
 // avatar-login authorities, so every bearer is refused (ACCESS_SESSION_AUTHORITY_NOT_ADMITTED).

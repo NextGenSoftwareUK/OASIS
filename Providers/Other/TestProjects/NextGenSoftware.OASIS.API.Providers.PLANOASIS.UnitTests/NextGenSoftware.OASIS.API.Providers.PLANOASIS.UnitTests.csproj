@@ -25,4 +25,7 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.PLANOASIS\NextGenSoftware.OASIS.API.Providers.PLANOASIS.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/LocalHttpRecorder.cs" Link="TestSupport/LocalHttpRecorder.cs" />
+  </ItemGroup>
 </Project>

@@ -17,6 +17,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await SocialManager.Instance.GetSocialFeedAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -31,6 +33,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new JsonResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await SocialManager.Instance.GetRegisteredProvidersAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -45,6 +49,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new OASISGrpcResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new OASISGrpcResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 var result = await SocialManager.Instance.RegisterSocialProviderAsync(avatarId, request.ProviderName, request.AccessToken);
                 return result.IsError
                     ? new OASISGrpcResponse { IsError = true, Message = result.Message }
@@ -59,6 +65,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new OASISGrpcResponse { IsError = true, Message = "Invalid avatar ID." };
+                if (!Helpers.AuthenticatedRequestAvatar.IsCaller(context.GetHttpContext(), avatarId))
+                    return new OASISGrpcResponse { IsError = true, Message = "The avatar id must be the signed-in avatar." };
                 if (!Guid.TryParse(request.HolonId, out var holonId))
                     return new OASISGrpcResponse { IsError = true, Message = "Invalid holon ID." };
                 var result = await SocialManager.Instance.ShareHolonAsync(avatarId, holonId, request.Message);
