@@ -2267,12 +2267,12 @@ static int OQ_LoadJsonConfig(const char *json_path) {
     g_oq_saved_refresh_token[0] = '\0';
     if (OQ_ExtractJsonValue(json, "refresh_token", g_oq_saved_refresh_token, sizeof(g_oq_saved_refresh_token)) && g_oq_saved_refresh_token[0])
         loaded = 1;
-    /* Per-monster mint: mint_monster_oquake_dog, etc. Default 1 if key missing. */
+    /* Per-monster mint: mint_monster_oquake_dog, etc. Bosses only if the key is missing. */
     {
         int i, j;
         for (i = 0; i < OQ_MONSTER_COUNT && i < OQ_MONSTER_FLAGS_MAX; i++) {
             char key[128];
-            int v = 1;
+            int v = OQUAKE_MONSTERS[i].is_boss;
             q_snprintf(key, sizeof(key), "mint_monster_%s", OQUAKE_MONSTERS[i].config_key);
             if (OQ_ExtractJsonValue(json, key, value, sizeof(value)))
                 v = (atoi(value) != 0) ? 1 : 0;
@@ -2826,11 +2826,11 @@ void OQuake_STAR_Init(void) {
     Cvar_RegisterVariable(&oquake_hud_show_beamed);
     Cvar_RegisterVariable(&oquake_star_cross_game_log);
 
-    /* Default all monster mint flags to 1 (load from JSON may override) */
+    /* Mint for bosses only by default (load from JSON may override) */
     {
         int i;
         for (i = 0; i < OQ_MONSTER_FLAGS_MAX; i++)
-            g_oq_mint_monster_flags[i] = 1;
+            g_oq_mint_monster_flags[i] = i < OQ_MONSTER_COUNT ? OQUAKE_MONSTERS[i].is_boss : 0;
     }
 
     if (!g_star_console_registered) {

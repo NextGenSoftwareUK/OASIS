@@ -74,6 +74,43 @@ public sealed class AvatarInventoryIdempotencyTests
     }
 
     [Fact]
+    public async Task ReplayingStableOperationAddsExperienceOnce()
+    {
+        var avatarId = Guid.NewGuid();
+        var operationId = Guid.NewGuid();
+        var detail = new AvatarDetail { Id = avatarId, XP = 100, MetaData = new Dictionary<string, object>() };
+        var provider = new Mock<IOASISStorageProvider>();
+        provider.SetupAllProperties();
+        provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
+        provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
+        provider.Object.ProviderName = "experience-idempotency-test";
+        provider.Object.IsProviderActivated = true;
+        provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+        provider.Setup(x => x.LoadAvatarDetailAsync(avatarId, 0))
+            .ReturnsAsync(() => new OASISResult<IAvatarDetail>(detail));
+        provider.Setup(x => x.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()))
+            .ReturnsAsync((IAvatarDetail saved) => new OASISResult<IAvatarDetail>(saved));
+        var dna = new OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            {
+                StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5 }
+            }
+        };
+        var manager = new AvatarManager(provider.Object, dna, new ProviderManager(null, dna));
+
+        var first = await manager.AddExperienceAsync(avatarId, 25, operationId);
+        var replay = await manager.AddExperienceAsync(avatarId, 25, operationId);
+        var next = await manager.AddExperienceAsync(avatarId, 5, Guid.NewGuid());
+
+        first.Result.Should().Be(125, first.Message);
+        replay.Result.Should().Be(125, replay.Message);
+        next.Result.Should().Be(130, next.Message);
+        provider.Verify(x => x.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()), Times.Exactly(2));
+    }
+
+    [Fact]
     public async Task ReplayingStableOperationReturnsOriginalGeoNftCollectionWithoutSavingOrCollectingAgain()
     {
         var avatarId = Guid.NewGuid();

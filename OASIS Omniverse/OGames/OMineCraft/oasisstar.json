@@ -4,7 +4,7 @@
   "nft_provider": "SolanaOASIS",
   "mint_keys": 0,
   "mint_monsters": 1,
-  "star_debug": 1,
+  "star_debug": 0,
   "game_source": "OMINECRAFT",
   "item_type_range_start": 7000,
   "item_type_range_end": 7899,

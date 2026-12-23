@@ -4,7 +4,7 @@
   "nft_provider": "SolanaOASIS",
   "mint_keys": 0,
   "mint_monsters": 1,
-  "star_debug": 1,
+  "star_debug": 0,
   "consume_key_on_door": 1,
 
   "odoom3": {
