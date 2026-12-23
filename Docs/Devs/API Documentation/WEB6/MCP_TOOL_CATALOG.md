@@ -184,9 +184,9 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_key_create` | WEB4 Keys: creates a new key record for your avatar. avatarId must be your own avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
 | `web4_key_delete` | WEB4 Keys: soft-deletes one of your key records by its GUID id. avatarId must be your own avatar's GUID; any other key id answers "Key not found." and nothing is deleted. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
-| `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words. |
-| `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. The response carries the public key and wallet address, never the private key or recovery words. |
-| `web4_key_generate_and_link_by_username` | WEB4: generates a key pair with a wallet address and links it to an avatar by username. The response carries the public key and wallet address, never the private key or recovery words. |
+| `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words. If the private key cannot be stored, nothing is linked and the error code is WALLET_KEY_NOT_STORED. |
+| `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. The response carries the public key and wallet address, never the private key or recovery words. If the private key cannot be stored, nothing is linked and the error code is WALLET_KEY_NOT_STORED. |
+| `web4_key_generate_and_link_by_username` | WEB4: generates a key pair with a wallet address and links it to an avatar by username. The response carries the public key and wallet address, never the private key or recovery words. If the private key cannot be stored, nothing is linked and the error code is WALLET_KEY_NOT_STORED. |
 | `web4_key_get_all_public_keys_by_email` | WEB4 Keys: gets public keys across all providers for an avatar by email address. |
 | `web4_key_get_all_public_keys_by_id` | WEB4: gets public keys across all providers for an avatar by GUID id. |
 | `web4_key_get_all_public_keys_by_username` | WEB4 Keys: gets public keys across all providers for an avatar by username. |
@@ -208,8 +208,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_key_get_unique_storage_key_by_email` | WEB4: gets the provider-specific unique storage key for an avatar by email. |
 | `web4_key_get_unique_storage_key_by_id` | WEB4: gets the provider-specific unique storage key for an avatar by GUID id. |
 | `web4_key_get_unique_storage_key_by_username` | WEB4: gets the provider-specific unique storage key for an avatar by username. |
-| `web4_key_link_private_key_by_id` | WEB4: links a provider private key to an avatar by GUID id. The response never contains the key. |
-| `web4_key_link_private_key_by_username` | WEB4: links a provider private key to an avatar by username. The response never contains the key. |
+| `web4_key_link_private_key_by_id` | WEB4: links a provider private key to an avatar by GUID id. The response never contains the key. If the private key cannot be stored, nothing is linked and the error code is WALLET_KEY_NOT_STORED. |
+| `web4_key_link_private_key_by_username` | WEB4: links a provider private key to an avatar by username. The response never contains the key. If the private key cannot be stored, nothing is linked and the error code is WALLET_KEY_NOT_STORED. |
 | `web4_key_link_public_key_by_email` | WEB4: links a provider public key to an avatar by email address. |
 | `web4_key_link_public_key_by_id` | WEB4: links a provider public key to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_public_key_by_username` | WEB4: links a provider public key to an avatar by username. |
@@ -358,7 +358,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_video_end_call` | WEB4 Video: ends and closes a video call session. callId is the session identifier. avatarId is the avatar ending the call. |
 | `web4_video_join_call` | WEB4 Video: joins an existing video call session. callId is the session identifier returned by web4_video_start_call. avatarId is the joining avatar's GUID. |
 | `web4_video_start_call` | WEB4 Video: starts a new group video call. callerAvatarId is the initiating avatar's GUID. participantIdsJson is a JSON array of participant avatar GUID strings. callName is an optional session label. |
-| `web4_wallet_create` | WEB4: creates a new provider wallet for an avatar. walletProviderType is a ProviderType enum value (e.g. Ethereum, Solana, EOS, Holochain). |
+| `web4_wallet_create` | WEB4: creates a new provider wallet for an avatar. walletProviderType is a ProviderType enum value (e.g. Ethereum, Solana, EOS, Holochain). If its private key cannot be stored, no wallet is created and the error code is WALLET_KEY_NOT_STORED. |
 | `web4_wallet_get_analytics` | WEB4: gets analytics for a specific wallet. Returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server. |
 | `web4_wallet_get_default` | WEB4: gets the default wallet for an avatar. Provide avatarId (GUID) and providerType name, e.g. 'EthereumOASIS'. |
 | `web4_wallet_get_portfolio_value` | WEB4: gets the total portfolio value across all wallets for an avatar. Calls the WEB4 REST API (returns sample data when UseTestDataWhenLiveDataNotAvailable is enabled on the server). |

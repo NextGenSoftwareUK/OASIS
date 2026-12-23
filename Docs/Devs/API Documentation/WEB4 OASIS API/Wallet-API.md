@@ -97,7 +97,11 @@ No proof verifier exists yet, so every order is refused with one of the two proo
 
 A wallet created with `generateKeyPair=false` is watch-only (OASIS holds no private key for it), so it cannot be created as the default: `isDefaultWallet=true` with `generateKeyPair=false` is refused with error code `WALLET_NOT_PROVEN` and nothing is saved.
 
+The wallet is kept only once its encrypted private key has been read back from a storage provider, and is made the default only after that. If the key is not there, or no storage provider in use keeps private keys, the wallet is not created, the avatar's other wallets and default stay as they were, and the error code is `WALLET_KEY_NOT_STORED`. JSON wallet imports follow the same rule. If the wallet is saved but cannot be made the default, the call succeeds with a warning and the wallet is listed as not the default.
+
 With `generateKeyPair=true`, missing, failed or incomplete native keys stop creation before a wallet is saved. Generic keys from another network are never substituted. A created wallet contains the requested provider's actual keys/address; private material follows the existing encrypted storage and owner-read controls.
+
+Saving a wallet or avatar without its private key never removes the stored key: an empty key means "not supplied". If the stored key cannot be read at that moment, the save is refused with error code `AVATAR_SAVE_UNAVAILABLE` and can be tried again.
 
 The shared native key contract returns keys/address, not a recovery mnemonic. New wallets therefore do not receive an unrelated random recovery phrase. An optional phrase is decrypted only when present; existing stored records are not rewritten. Use the supported private-key export/import path where the provider does not supply recoverable seed material.
 

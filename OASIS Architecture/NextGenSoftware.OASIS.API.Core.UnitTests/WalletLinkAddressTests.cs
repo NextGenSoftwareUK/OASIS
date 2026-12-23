@@ -430,7 +430,7 @@ public sealed class WalletLinkAddressTests
         var proven = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif);
 
         Assert.False(proven.IsError, proven.Message);
-        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        var wallet = Assert.Single(rig.Avatars[avatar.Id].ProviderWallets[ProviderType.EthereumOASIS]);
         Assert.Equal(watchOnly.Result.Id, wallet.Id);
         Assert.Equal(address, wallet.WalletAddress);
         Assert.Equal(publicKey, wallet.PublicKey);
@@ -452,7 +452,7 @@ public sealed class WalletLinkAddressTests
         var proven = rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, avatar.Id, ProviderType.EthereumOASIS, PrivateKeyWif, linkedOnBehalfOfAnotherAvatar: true);
 
         Assert.False(proven.IsError, proven.Message);
-        var wallet = Assert.Single(avatar.ProviderWallets[ProviderType.EthereumOASIS]);
+        var wallet = Assert.Single(rig.Avatars[avatar.Id].ProviderWallets[ProviderType.EthereumOASIS]);
         Assert.Contains(wallet.Id, rig.KeyedWalletsAtLastSave);
         Assert.False(wallet.IsDefaultWallet);
     }
@@ -470,7 +470,7 @@ public sealed class WalletLinkAddressTests
 
         Assert.False(rig.Keys.LinkProviderPrivateKeyToAvatarById(Guid.Empty, owner.Id, ProviderType.EthereumOASIS, PrivateKeyWif).IsError);
 
-        var othersWallet = Assert.Single(other.ProviderWallets[ProviderType.EthereumOASIS]);
+        var othersWallet = Assert.Single(rig.Avatars[other.Id].ProviderWallets[ProviderType.EthereumOASIS]);
         Assert.True(WalletManager.IsAddressOnlyWallet(othersWallet));
         Assert.False(othersWallet.IsDefaultWallet);
     }

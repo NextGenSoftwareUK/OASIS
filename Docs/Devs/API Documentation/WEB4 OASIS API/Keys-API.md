@@ -79,6 +79,22 @@ error code `PRIVATE_KEY_IN_URL`.
 
 > A generated wallet is proven, so it becomes the avatar's default wallet for the provider when the avatar has no proven default for it, also when watch-only wallets are already linked. A key pair a Wizard generates for an avatar other than itself is linked but never made that avatar's default (REST `generate-keypair-and-link-provider-keys-to-avatar-by-id|username|email` and `generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id|username|email`, GraphQL `generateKeyPairAndLink`, gRPC `GenerateKeyPairAndLink` and the WEB6 MCP tools `web4_key_generate_and_link_by_id`, `_by_username` and `_by_email`; `KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatar*` take `linkedOnBehalfOfAnotherAvatar`).
 
+### What the reply shows
+
+The six generate-and-link routes below take these flags in the body (all `false` by default). The reply always has the wallet's address.
+
+| Flag | Adds to the reply | Who may ask |
+|---|---|---|
+| `showPublicKey` | The public key | The avatar's owner or a Wizard |
+| `showPrivateKey` | The private key | The avatar's owner only |
+| `showSecretRecoveryWords` | The recovery words | The avatar's owner only |
+
+The two `link-provider-private-key-to-avatar-by-id` and `-by-username` routes follow the same rule for `showPrivateKey` and `showSecretRecoveryWords`. When a Wizard acts for another avatar, those two flags are ignored and the values are left out.
+
+### The private key must be stored first
+
+Generating a key pair, or linking a private key, keeps the wallet only once its encrypted private key has been read back from a storage provider. It becomes the default wallet only after that. If the key is not there, or no storage provider in use keeps private keys, nothing is linked and the error code is `WALLET_KEY_NOT_STORED`: a wallet whose key was lost could receive but never send. A watch-only wallet that was being upgraded goes back to what it was.
+
 - **Generate keypair and link provider keys to avatar (by ID)**
   - `POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id`
   - Body: `LinkProviderKeyToAvatarParams`

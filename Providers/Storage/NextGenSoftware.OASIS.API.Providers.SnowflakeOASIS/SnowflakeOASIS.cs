@@ -97,7 +97,10 @@ namespace NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS
             {
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
+                {
                     OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: Avatar {id} not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else if (doc.IsDeleted)
                     OASISErrorHandling.HandleError(ref result, $"SnowflakeOASIS: Avatar {id} has been deleted.");
                 else

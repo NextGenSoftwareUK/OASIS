@@ -98,7 +98,10 @@ namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS
             {
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
+                {
                     OASISErrorHandling.HandleError(ref result, $"RedshiftOASIS: Avatar {id} not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else if (doc.IsDeleted)
                     OASISErrorHandling.HandleError(ref result, $"RedshiftOASIS: Avatar {id} has been deleted.");
                 else

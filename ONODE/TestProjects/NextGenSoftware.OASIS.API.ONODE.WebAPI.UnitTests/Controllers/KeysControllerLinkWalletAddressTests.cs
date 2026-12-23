@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -35,10 +36,16 @@ public sealed class KeysControllerLinkWalletAddressTests
             .Returns((string username, int v) => avatars.Values.FirstOrDefault(a => a.Username == username) is IAvatar a ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
         provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>()))
             .Returns((string email, int v) => avatars.Values.FirstOrDefault(a => a.Email == email) is IAvatar a ? new OASISResult<IAvatar>(a) : new OASISResult<IAvatar> { IsError = true, Message = "not found" });
-        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar a) => new OASISResult<IAvatar>(a));
-        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar a) => new OASISResult<IAvatar>(a));
+        provider.Setup(p => p.LoadAvatarByPublicKey(It.IsAny<string>(), It.IsAny<int>()))
+            .Returns((string key, int v) => AvatarPublicKeyOwner.Resolve(avatars.Values, key));
+        provider.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar a) => { avatars[a.Id] = a; return new OASISResult<IAvatar>(a) { IsSaved = true }; });
+        provider.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar a) => { avatars[a.Id] = a; return new OASISResult<IAvatar>(a) { IsSaved = true }; });
         local.Setup(p => p.SaveProviderWalletsForAvatarById(It.IsAny<Guid>(), It.IsAny<Dictionary<ProviderType, List<IProviderWallet>>>()))
-            .Returns(new OASISResult<bool>(true));
+            .Returns((Guid id, Dictionary<ProviderType, List<IProviderWallet>> wallets) =>
+            {
+                if (avatars.TryGetValue(id, out var a)) a.ProviderWallets = wallets;
+                return new OASISResult<bool>(true);
+            });
         local.Setup(p => p.LoadProviderWalletsForAvatarById(It.IsAny<Guid>()))
             .Returns((Guid id) => new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>(avatars.TryGetValue(id, out var a) ? a.ProviderWallets : new()));
         local.Setup(p => p.LoadProviderWalletsForAvatarByIdAsync(It.IsAny<Guid>()))
@@ -124,9 +131,10 @@ public sealed class KeysControllerLinkWalletAddressTests
         Assert.DoesNotContain(wallets, w => w.IsDefaultWallet);
     }
 
-    private static OASISResult<IProviderWallet> Generate(KeysController controller, string route, IAvatar target)
+    private static OASISResult<IProviderWallet> Generate(KeysController controller, string route, IAvatar target, bool showPublicKey = false, bool showPrivateKey = false, bool showSecretRecoveryWords = false)
     {
-        var p = new LinkProviderKeyToAvatarParams { ProviderType = "SolanaOASIS", AvatarID = target.Id.ToString(), AvatarUsername = target.Username, AvatarEmail = target.Email };
+        var p = new LinkProviderKeyToAvatarParams { ProviderType = "SolanaOASIS", AvatarID = target.Id.ToString(), AvatarUsername = target.Username, AvatarEmail = target.Email,
+            ShowPublicKey = showPublicKey, ShowPrivateKey = showPrivateKey, ShowSecretRecoveryWords = showSecretRecoveryWords };
         return route switch
         {
             "id" => controller.GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarId(p),
@@ -166,6 +174,66 @@ public sealed class KeysControllerLinkWalletAddressTests
 
         Assert.False(result.IsError, result.Message);
         Assert.True(Assert.Single(owner.ProviderWallets[ProviderType.SolanaOASIS]).IsDefaultWallet);
+    }
+
+    public static TheoryData<string> GenerateRoutes => new()
+    {
+        "id", "username", "email", "with-wallet-address-by-id", "with-wallet-address-by-username", "with-wallet-address-by-email"
+    };
+
+    // Each flag adds exactly the value it names; the address is always there.
+    [Theory]
+    [MemberData(nameof(GenerateRoutes))]
+    public void EachFlagAddsOnlyTheValueItNames(string route)
+    {
+        foreach (var (publicKey, privateKey, words) in new[] { (false, false, false), (true, false, false), (false, true, false), (false, false, true), (true, true, true) })
+        {
+            var owner = Caller(AvatarType.User);
+
+            var result = Generate(NewController(owner, owner), route, owner, publicKey, privateKey, words);
+
+            Assert.False(result.IsError, result.Message);
+            Assert.False(string.IsNullOrEmpty(result.Result.WalletAddress));
+            Assert.Equal(publicKey, !string.IsNullOrEmpty(result.Result.PublicKey));
+            Assert.Equal(privateKey, !string.IsNullOrEmpty(result.Result.PrivateKey));
+            Assert.Equal(words, !string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase));
+        }
+    }
+
+    // A Wizard may generate a key pair for another avatar, but only that avatar may ever be shown its private key or words.
+    [Theory]
+    [MemberData(nameof(GenerateRoutes))]
+    public void AWizardIsNeverShownTheKeyItGeneratesForAnotherAvatar(string route)
+    {
+        var wizard = Caller(AvatarType.Wizard);
+        var buyer = new CoreAvatar { Id = Guid.NewGuid(), Username = "buyer", Email = "buyer@example.test" };
+
+        var result = Generate(NewController(wizard, buyer), route, buyer, showPublicKey: true, showPrivateKey: true, showSecretRecoveryWords: true);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.False(string.IsNullOrEmpty(result.Result.PublicKey));
+        Assert.True(string.IsNullOrEmpty(result.Result.PrivateKey), "the private key belongs to the other avatar");
+        Assert.True(string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase), "the recovery words belong to the other avatar");
+    }
+
+    [Theory]
+    [InlineData("id", true)] [InlineData("id", false)]
+    [InlineData("username", true)] [InlineData("username", false)]
+    public void LinkingAPrivateKeyShowsItBackOnlyToTheOwner(string route, bool callerIsOwner)
+    {
+        var owner = new CoreAvatar { Id = Guid.NewGuid(), Username = "buyer", Email = "buyer@example.test", AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
+        var controller = NewController(callerIsOwner ? owner : Caller(AvatarType.Wizard), owner);
+        var p = new LinkProviderKeyToAvatarParams
+        {
+            ProviderType = "EthereumOASIS", AvatarID = owner.Id.ToString(), AvatarUsername = owner.Username, ShowPrivateKey = true, ShowSecretRecoveryWords = true,
+            ProviderKey = KeyHelper.GenerateKeyValuePairAndWalletAddress().PrivateKey
+        };
+
+        var result = route == "id" ? controller.LinkProviderPrivateKeyToAvatarByAvatarId(p) : controller.LinkProviderPrivateKeyToAvatarByUsername(p);
+
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(callerIsOwner, !string.IsNullOrEmpty(result.Result.PrivateKey));
+        Assert.Equal(callerIsOwner, !string.IsNullOrEmpty(result.Result.SecretRecoveryPhrase));
     }
 
     [Fact]

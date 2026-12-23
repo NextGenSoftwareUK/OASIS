@@ -108,7 +108,10 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             {
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
+                {
                     OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar {id} not found.");
+                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+                }
                 else if (doc.IsDeleted)
                     OASISErrorHandling.HandleError(ref result, $"DatabricksOASIS: Avatar {id} has been deleted.");
                 else

@@ -134,7 +134,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a
         /// proven wallet, which public-key lookups resolve to. The avatar's own watch-only wallet for exactly the derived address
         /// is upgraded in place; otherwise a new wallet is added. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a
-        /// key is never attached to a wallet the caller names.
+        /// key is never attached to a wallet the caller names. ShowPrivateKey and
+        /// ShowSecretRecoveryWords are honoured only when the signed-in avatar is the one the wallet belongs to. The wallet is kept only
+        /// once its private key has been read back from storage: otherwise the ErrorCode is WALLET_KEY_NOT_STORED.
         /// </summary>
         [Authorize]
         [RejectKeyInQueryString("providerKey")]
@@ -145,7 +147,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && avatarID != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.LinkProviderPrivateKeyToAvatarById(linkProviderPrivateKeyToAvatarParams.WalletId, avatarID, providerTypeToLinkTo, linkProviderPrivateKeyToAvatarParams.ProviderKey, linkProviderPrivateKeyToAvatarParams.ShowPrivateKey, linkProviderPrivateKeyToAvatarParams.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId);
+                return KeyManager.LinkProviderPrivateKeyToAvatarById(linkProviderPrivateKeyToAvatarParams.WalletId, avatarID, providerTypeToLinkTo, linkProviderPrivateKeyToAvatarParams.ProviderKey, linkProviderPrivateKeyToAvatarParams.ShowPrivateKey && avatarID == AvatarId, linkProviderPrivateKeyToAvatarParams.ShowSecretRecoveryWords && avatarID == AvatarId, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
@@ -154,7 +156,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Links a private key: OASIS derives the public key and address from the key (secp256k1, hex or WIF) and stores a
         /// proven wallet, which public-key lookups resolve to. The avatar's own watch-only wallet for exactly the derived address
         /// is upgraded in place; otherwise a new wallet is added. A walletId is refused with ErrorCode WALLET_REWRITE_REFUSED: a
-        /// key is never attached to a wallet the caller names.
+        /// key is never attached to a wallet the caller names. ShowPrivateKey and
+        /// ShowSecretRecoveryWords are honoured only when the signed-in avatar is the one the wallet belongs to. The wallet is kept only
+        /// once its private key has been read back from storage: otherwise the ErrorCode is WALLET_KEY_NOT_STORED.
         /// </summary>
         [Authorize]
         [RejectKeyInQueryString("providerKey")]
@@ -165,11 +169,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && linkProviderPrivateKeyToAvatarParams.AvatarUsername != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.LinkProviderPrivateKeyToAvatarByUsername(linkProviderPrivateKeyToAvatarParams.WalletId, linkProviderPrivateKeyToAvatarParams.AvatarUsername, providerTypeToLinkTo, linkProviderPrivateKeyToAvatarParams.ProviderKey, linkProviderPrivateKeyToAvatarParams.ShowPrivateKey, linkProviderPrivateKeyToAvatarParams.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: linkProviderPrivateKeyToAvatarParams.AvatarUsername != Avatar?.Username);
+                return KeyManager.LinkProviderPrivateKeyToAvatarByUsername(linkProviderPrivateKeyToAvatarParams.WalletId, linkProviderPrivateKeyToAvatarParams.AvatarUsername, providerTypeToLinkTo, linkProviderPrivateKeyToAvatarParams.ProviderKey, linkProviderPrivateKeyToAvatarParams.ShowPrivateKey && linkProviderPrivateKeyToAvatarParams.AvatarUsername == Avatar?.Username, linkProviderPrivateKeyToAvatarParams.ShowSecretRecoveryWords && linkProviderPrivateKeyToAvatarParams.AvatarUsername == Avatar?.Username, linkedOnBehalfOfAnotherAvatar: linkProviderPrivateKeyToAvatarParams.AvatarUsername != Avatar?.Username);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Generates a key pair and links it to the avatar as a new wallet. The reply always has the wallet's address. ShowPublicKey,
+        /// ShowPrivateKey and ShowSecretRecoveryWords each add that value; the last two are honoured only when the signed-in avatar
+        /// is the one the wallet belongs to. The wallet is kept only once its private key has been read back from storage: otherwise
+        /// nothing is linked and the ErrorCode is WALLET_KEY_NOT_STORED.
+        /// </summary>
         [Authorize]
         [HttpPost("generate-keypair-and-link-provider-keys-to-avatar-by-id")]
         public OASISResult<IProviderWallet> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarId(LinkProviderKeyToAvatarParams generateKeyPairAndLinkProviderKeysToAvatarParams)
@@ -178,11 +188,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && avatarID != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId);
+                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, showPublicKey: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, showPrivateKey: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey && avatarID == AvatarId, showSecretRecoveryWords: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowSecretRecoveryWords && avatarID == AvatarId, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Generates a key pair and links it to the avatar as a new wallet. The reply always has the wallet's address. ShowPublicKey,
+        /// ShowPrivateKey and ShowSecretRecoveryWords each add that value; the last two are honoured only when the signed-in avatar
+        /// is the one the wallet belongs to. The wallet is kept only once its private key has been read back from storage: otherwise
+        /// nothing is linked and the ErrorCode is WALLET_KEY_NOT_STORED.
+        /// </summary>
         [Authorize]
         [HttpPost("generate-keypair-and-link-provider-keys-to-avatar-by-username")]
         public OASISResult<IProviderWallet> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarUsername(LinkProviderKeyToAvatarParams generateKeyPairAndLinkProviderKeysToAvatarParams)
@@ -191,11 +207,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey, linkedOnBehalfOfAnotherAvatar: generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername != Avatar?.Username);
+                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername, providerTypeToLinkTo, showPublicKey: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, showPrivateKey: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername == Avatar?.Username, showSecretRecoveryWords: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowSecretRecoveryWords && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername == Avatar?.Username, linkedOnBehalfOfAnotherAvatar: generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarUsername != Avatar?.Username);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Generates a key pair and links it to the avatar as a new wallet. The reply always has the wallet's address. ShowPublicKey,
+        /// ShowPrivateKey and ShowSecretRecoveryWords each add that value; the last two are honoured only when the signed-in avatar
+        /// is the one the wallet belongs to. The wallet is kept only once its private key has been read back from storage: otherwise
+        /// nothing is linked and the ErrorCode is WALLET_KEY_NOT_STORED.
+        /// </summary>
         [Authorize]
         [HttpPost("generate-keypair-and-link-provider-keys-to-avatar-by-email")]
         public OASISResult<IProviderWallet> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail(LinkProviderKeyToAvatarParams generateKeyPairAndLinkProviderKeysToAvatarParams)
@@ -204,7 +226,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (isValid && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail != Avatar?.Email && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
             if (isValid)
-                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail, providerTypeToLinkTo, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey, linkedOnBehalfOfAnotherAvatar: generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail != Avatar?.Email);
+                return KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail, providerTypeToLinkTo, showPublicKey: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPublicKey, showPrivateKey: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowPrivateKey && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail == Avatar?.Email, showSecretRecoveryWords: generateKeyPairAndLinkProviderKeysToAvatarParams.ShowSecretRecoveryWords && generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail == Avatar?.Email, linkedOnBehalfOfAnotherAvatar: generateKeyPairAndLinkProviderKeysToAvatarParams.AvatarEmail != Avatar?.Email);
             else
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
@@ -691,6 +713,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return isValid ? KeyManager.LinkProviderWalletAddressToAvatarByEmail(p.WalletId, p.AvatarEmail, providerTypeToLinkTo, p.WalletAddress, ProviderType.Default) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Generates a key pair and links it to the avatar as a new wallet. The reply always has the wallet's address. ShowPublicKey,
+        /// ShowPrivateKey and ShowSecretRecoveryWords each add that value; the last two are honoured only when the signed-in avatar
+        /// is the one the wallet belongs to. The wallet is kept only once its private key has been read back from storage: otherwise
+        /// nothing is linked and the ErrorCode is WALLET_KEY_NOT_STORED.
+        /// </summary>
         [Authorize]
         [HttpPost("generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id")]
         public OASISResult<IProviderWallet> GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(LinkProviderKeyToAvatarParams p)
@@ -698,9 +726,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             (bool isValid, ProviderType providerTypeToLinkTo, Guid avatarID, string errorMessage) = ValidateParams(p);
             if (isValid && avatarID != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
-            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarById(avatarID, providerTypeToLinkTo, showPublicKey: p.ShowPublicKey, showPrivateKey: p.ShowPrivateKey && avatarID == AvatarId, showSecretRecoveryWords: p.ShowSecretRecoveryWords && avatarID == AvatarId, linkedOnBehalfOfAnotherAvatar: avatarID != AvatarId) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Generates a key pair and links it to the avatar as a new wallet. The reply always has the wallet's address. ShowPublicKey,
+        /// ShowPrivateKey and ShowSecretRecoveryWords each add that value; the last two are honoured only when the signed-in avatar
+        /// is the one the wallet belongs to. The wallet is kept only once its private key has been read back from storage: otherwise
+        /// nothing is linked and the ErrorCode is WALLET_KEY_NOT_STORED.
+        /// </summary>
         [Authorize]
         [HttpPost("generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-username")]
         public OASISResult<IProviderWallet> GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(LinkProviderKeyToAvatarParams p)
@@ -708,9 +742,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             (bool isValid, ProviderType providerTypeToLinkTo, Guid avatarID, string errorMessage) = ValidateParams(p);
             if (isValid && p.AvatarUsername != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
-            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(p.AvatarUsername, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: p.AvatarUsername != Avatar?.Username) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByUsername(p.AvatarUsername, providerTypeToLinkTo, showPublicKey: p.ShowPublicKey, showPrivateKey: p.ShowPrivateKey && p.AvatarUsername == Avatar?.Username, showSecretRecoveryWords: p.ShowSecretRecoveryWords && p.AvatarUsername == Avatar?.Username, linkedOnBehalfOfAnotherAvatar: p.AvatarUsername != Avatar?.Username) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
+        /// <summary>
+        /// Generates a key pair and links it to the avatar as a new wallet. The reply always has the wallet's address. ShowPublicKey,
+        /// ShowPrivateKey and ShowSecretRecoveryWords each add that value; the last two are honoured only when the signed-in avatar
+        /// is the one the wallet belongs to. The wallet is kept only once its private key has been read back from storage: otherwise
+        /// nothing is linked and the ErrorCode is WALLET_KEY_NOT_STORED.
+        /// </summary>
         [Authorize]
         [HttpPost("generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-email")]
         public OASISResult<IProviderWallet> GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(LinkProviderKeyToAvatarParams p)
@@ -718,7 +758,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             (bool isValid, ProviderType providerTypeToLinkTo, Guid avatarID, string errorMessage) = ValidateParams(p);
             if (isValid && p.AvatarEmail != Avatar?.Email && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IProviderWallet>() { IsError = true, Message = "Unauthorized. You can only manage keys for your own avatar." };
-            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(p.AvatarEmail, providerTypeToLinkTo, p.ShowPublicKey, p.ShowPrivateKey, p.ShowSecretRecoveryWords, linkedOnBehalfOfAnotherAvatar: p.AvatarEmail != Avatar?.Email) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
+            return isValid ? KeyManager.GenerateKeyPairWithWalletAddressAndLinkProviderKeysToAvatarByEmail(p.AvatarEmail, providerTypeToLinkTo, showPublicKey: p.ShowPublicKey, showPrivateKey: p.ShowPrivateKey && p.AvatarEmail == Avatar?.Email, showSecretRecoveryWords: p.ShowSecretRecoveryWords && p.AvatarEmail == Avatar?.Email, linkedOnBehalfOfAnotherAvatar: p.AvatarEmail != Avatar?.Email) : new OASISResult<IProviderWallet>() { IsError = true, Message = errorMessage };
         }
 
         [Authorize]

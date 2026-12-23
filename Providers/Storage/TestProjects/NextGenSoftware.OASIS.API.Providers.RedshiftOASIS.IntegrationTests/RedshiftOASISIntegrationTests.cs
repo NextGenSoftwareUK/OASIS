@@ -29,8 +29,12 @@ namespace NextGenSoftware.OASIS.API.Providers.RedshiftOASIS.IntegrationTests
         }
 
         [TestMethod]
-        public async Task LoadAvatar_ShouldReturnResult()
-            => Assert.IsNotNull(await _provider.LoadAvatarAsync(Guid.NewGuid()));
+        public async Task LoadAvatar_ThatDoesNotExist_ShouldBeReportedAsNotFound()
+        {
+            var result = await _provider.LoadAvatarAsync(Guid.NewGuid());
+            Assert.IsTrue(result.IsError);
+            Assert.AreEqual(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound, result.ErrorCode);
+        }
 
         [TestMethod]
         public async Task SaveHolon_ShouldReturnSuccessResult()

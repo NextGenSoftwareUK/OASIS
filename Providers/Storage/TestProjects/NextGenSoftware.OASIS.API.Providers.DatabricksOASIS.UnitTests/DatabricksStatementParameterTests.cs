@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS.UnitTests;
 
@@ -87,5 +88,25 @@ public sealed class DatabricksStatementParameterTests
         Assert.IsFalse(statement.Contains(Tricky) || statement.Contains("DROP TABLE"), statement);
         Assert.AreEqual(holon.Id.ToString(), Parameter(merge, "id"));
         StringAssert.Contains(Parameter(merge, "doc"), "DROP TABLE oasis_holons");
+    }
+
+    /// <summary>A caller may treat an avatar as absent only when the warehouse answered. A failed call must not look the same.</summary>
+    [TestMethod]
+    public async Task AMissingAvatarIsReportedAsNotFoundAndAFailedCallIsNot()
+    {
+        var (provider, _) = Create();
+        var missing = await provider.LoadAvatarAsync(Guid.NewGuid());
+        Assert.IsTrue(missing.IsError);
+        Assert.AreEqual(OASISResultErrorCodes.RecordNotFound, missing.ErrorCode);
+
+        var failed = await new DatabricksOASIS("https://workspace.invalid", "token", "warehouse", new FailingApi()).LoadAvatarAsync(Guid.NewGuid());
+        Assert.IsTrue(failed.IsError);
+        Assert.AreNotEqual(OASISResultErrorCodes.RecordNotFound, failed.ErrorCode);
+    }
+
+    private sealed class FailingApi : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("{}") });
     }
 }
