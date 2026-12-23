@@ -3,7 +3,7 @@
   "oasis_api_url":       "https://api.oasisplatform.world/api/",
   "mint_keys":           0,
   "mint_monsters":       1,
-  "star_debug":          1,
+  "star_debug":          0,
   "consume_key_on_door": 1,
   "beamedin_avatar":     "",
   "jwt_token":           "",

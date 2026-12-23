@@ -139,7 +139,7 @@ static bool g_star_user_beamed_out = false;
 /** Obsolete: was used to avoid calling ogengine_refresh_avatar_xp() twice; now we only call ogengine_refresh_avatar_profile() once on beam-in. */
 static bool g_star_refresh_xp_called_this_session = false;
 /* Verbose quest list chunk lines go to console only when true; star_api.log still gets full diagnostics from C#. Default on so tracker/quest issues are diagnosable without editing json. */
-static bool g_star_debug_logging = true;
+static bool g_star_debug_logging = false;
 static bool g_star_logged_runtime_auth_failure = false;
 static bool g_star_logged_missing_auth_config = false;
 /** Set true when restore-session path runs; frame pump sets tracker to "Loading..." once CVars are safe. */
@@ -760,14 +760,14 @@ static bool ODOOM_LoadJsonConfig(const char* json_path) {
 			g_odoom_quest_progress_cache_refresh = 0;
 		loaded = true;
 	}
-	/* Per-monster mint: mint_monster_odoom_zombieman, mint_monster_oquake_ogre, etc. Default 1 if key missing. */
+	/* Per-monster mint: mint_monster_odoom_zombieman, mint_monster_oquake_ogre, etc. Bosses only if the key is missing. */
 	for (int i = 0; ODOOM_MONSTERS[i].engineName; i++) {
 		char key[128];
 		std::snprintf(key, sizeof(key), "mint_monster_%s", ODOOM_MONSTERS[i].configKey);
 		if (ODOOM_ExtractJsonValue(json, key, value, (int)sizeof(value)))
 			g_odoom_mint_monster_flags[ODOOM_MONSTERS[i].configKey] = (atoi(value) != 0) ? 1 : 0;
 		else
-			g_odoom_mint_monster_flags[ODOOM_MONSTERS[i].configKey] = 1;  /* default 1 */
+			g_odoom_mint_monster_flags[ODOOM_MONSTERS[i].configKey] = ODOOM_MONSTERS[i].isBoss;
 		loaded = true;
 	}
 	/* Persisted session for autologin (beamedin_avatar + jwt_token). Fallback to old keys for compatibility. */
@@ -905,7 +905,7 @@ static bool ODOOM_SaveJsonConfig(const char* json_path) {
 	for (int i = 0; i < nmonsters; i++) {
 		const char* ckey = ODOOM_MONSTERS[i].configKey;
 		auto it = g_odoom_mint_monster_flags.find(ckey);
-		int v = (it != g_odoom_mint_monster_flags.end()) ? it->second : 1;
+		int v = (it != g_odoom_mint_monster_flags.end()) ? it->second : ODOOM_MONSTERS[i].isBoss;
 		const bool comma_after = (i < nmonsters - 1) || have_session;
 		fprintf(f, "  \"mint_monster_%s\": %d%s\n", ckey, v ? 1 : 0, comma_after ? "," : "");
 	}
@@ -4456,7 +4456,7 @@ static bool ODOOM_ShouldMintMonster(const char* monster_name) {
 	if (!e) return false;
 	auto it = g_odoom_mint_monster_flags.find(e->configKey);
 	if (it != g_odoom_mint_monster_flags.end()) return it->second != 0;
-	return true;  /* default 1 for known monsters */
+	return e->isBoss != 0;
 }
 
 void UZDoom_STAR_OnMonsterKilled(const char* monster_name) {
@@ -5048,7 +5048,7 @@ CCMD(star)
 			const char* ckey = ODOOM_MONSTERS[i].configKey;
 			const char* disp = ODOOM_MONSTERS[i].displayName;
 			auto it = g_odoom_mint_monster_flags.find(ckey);
-			int v = (it != g_odoom_mint_monster_flags.end()) ? it->second : 1;
+			int v = (it != g_odoom_mint_monster_flags.end()) ? it->second : ODOOM_MONSTERS[i].isBoss;
 			Printf("    %s  mint_monster_%s: %s\n", disp, ckey, v ? "1" : "0");
 		}
 		Printf("  NFT mint provider: %s\n", (const char*)odoom_star_nft_provider && ((const char*)odoom_star_nft_provider)[0] ? (const char*)odoom_star_nft_provider : "SolanaOASIS");
