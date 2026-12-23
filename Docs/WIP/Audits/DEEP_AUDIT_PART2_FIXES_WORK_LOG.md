@@ -60,3 +60,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Checks: `npm test` 208 pass with doubles. Not run against a live or deployed WEB4, and no live orders were read.
 - WEB4 release that first required the recipient address to belong to the avatar: master 324415f082 (31 October 2026).
 - Open: David's go-ahead to merge, then retry the stuck orders from the admin page.
+- Later the same day: sales paused on the live site by the Tech Lead. PR 9 rebased onto it (212 tests pass, sales stay paused). PR 5 (the same fix) merged into dev for a Devnet mint test, which has not run: the dev site still reports mintOpen false.
