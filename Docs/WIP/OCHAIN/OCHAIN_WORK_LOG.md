@@ -8,17 +8,17 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 |---|---|
 | Stages complete and green in CI | 0/2 |
 | Design points settled | 6/6 |
-| Stage 1 parts written, not yet compiled (stamp, subtree roots and verify, proofs, replica repair, CQL proofs, API surfaces) | 6/6 |
+| Stage 1 parts written and compiled (stamp, subtree roots and verify, proofs, replica repair, CQL proofs, API surfaces) | 6/6 |
 | Stage 1 parts green in CI | 0/6 |
 | Tech Lead's review gaps closed in the design and the code (threat model, healing, deletion, hourly lookup) | 4/4 |
-| Stage 2 parts written, not yet compiled (batches, chain writers, schedule, API surfaces) | 4/4 |
+| Stage 2 parts written and compiled (batches, chain writers, schedule, API surfaces) | 4/4 |
 | Stage 2 parts green in CI | 0/4 |
 | "Verify this holon" screens written, checked with a stubbed answer only (WEB4 sandbox, OPORTAL) | 2/2 |
 | "Verify this holon" screens proven against the real backend | 0/2 |
 
 ## Open items
 
-- Compiled: the harness, Core, five providers and the integration tests. The stage 1 API compiled in CI. Not yet compiled: the stage 2 API and STAR CLI code, and the new WEB6 MCP tools. The stage 2 unit tests have not run.
+- Not yet compiled: the new WEB6 MCP tools, which need WEB6 to WEB10 checked out together. Not yet run: the integration tests, MongoDB and the chain anchoring, which run in CI.
 - The two screens wait for a deployed OCHAIN API: signed-in Playwright runs, Firefox and WebKit, and the review gallery. The WEB4 sandbox has no Playwright spec for its tab yet, because that setup is on `work/sandy-sandbox-visual-gates`.
 - SQLite save timings differ between the PC and CI, so they are not final. MongoDB timings come from CI.
 - Overlap with open pull requests, one or a few lines each: `MongoDBOASIS.Activation.cs` (PRs 727 and 730), `HolonRepository.Part2.cs`, `HolonRepository.Import.cs` and `MongoNativeRecordWriter.cs` (PR 727).
@@ -44,3 +44,4 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - **23 December 2026.** First harness run, on SQLite: a tree of 13 holons verifies and a leaf is proved against the root. Save times, median of 5 rounds of 300: insert 27.960 ms off, 28.973 ms on (+1.013 ms); update 26.488 ms off, 30.220 ms on (+3.731 ms). Metadata text grows from 340 to 563 characters. The PC was shared with other agents, so treat these as a first reading. The tamper check failed because its SQL wrote `Name` into a JSON column that may not hold it, and SQLite refused to read the row; the SQL is fixed in the harness and the integration test. The unit tests did not compile: a missing `using` in the boot loader, now fixed. The integration test project compiles.
 - **23 December 2026.** First CI results, for the pushed stage 1 commit `1702563b`: 6 checks passed, 3 failed, 2 were queued and 1 was cancelled. Causes found and fixed: (1) the OCHAIN endpoints put the error status in the body but answered HTTP 200, and now send the real 400, 403, 404, 409, 413 or 503; (2) the endpoint test had the same bad tamper SQL as the harness, and edited base64 text as if it were plain; (3) the endpoint test left its SQLite provider in the process-wide manager, which broke three avatar and NFT tests; (4) nine new public manager methods were missing from the HyperDrive manifest; (5) one harness failure stopped the MongoDB run and the integration tests, so each now runs regardless. CI save timings on SQLite: insert 41.097 ms off, 48.670 ms on (+7.573 ms); update 45.452 ms off, 47.747 ms on (+2.295 ms). They do not agree with the PC run, so neither is final. None of these fixes has been run yet.
 - **23 December 2026.** Harness on SQLite after the fix: the changed leaf is found and named. An app restart stopped the run during its timings, so there are no new timings and no result yet for the check that a save runs no extra SQL command. The timing run now uses 100 saves a round instead of 300.
+- **23 December 2026.** Unit tests pass on David's PC, 68/68: Core 37, boot loader 4, API 7, STAR CLI 20. The integration tests compile. The harness on SQLite passes its tree, proof and tamper checks. Save times, median of 5 rounds of 100: insert 16.468 ms off, 17.839 ms on (+1.371 ms); update 20.304 ms off, 16.276 ms on (-4.028 ms). OCHAIN cannot make an update faster, so the noise on this PC is larger than the cost being measured. The new SQL command check counted 0 commands and failed: Entity Framework caches for one second that nobody is listening. The harness now waits that second; CI has yet to run it.

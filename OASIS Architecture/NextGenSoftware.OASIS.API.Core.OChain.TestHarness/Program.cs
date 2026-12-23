@@ -130,6 +130,7 @@ try
     {
         // Apart from the timing: OCHAIN may hash more on a save, but it must not add a database round trip to one.
         using var commands = new SqlCommandCounter();
+        await Task.Delay(1100); // Entity Framework remembers for one second that nobody was listening.
         var counted = new Dictionary<(bool On, bool Update), int>();
         foreach (var enabled in new[] { false, true })
         {
