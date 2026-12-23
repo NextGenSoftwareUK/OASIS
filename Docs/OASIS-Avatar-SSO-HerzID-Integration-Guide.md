@@ -71,9 +71,19 @@ Store `token` as a Bearer token. Pass it in the `Authorization` header on every 
 Authorization: Bearer eyJ...
 ```
 
-### Option B — OIDC / "Login with OASIS" (recommended for web apps)
+### Option B — OAuth code flow ("Login with OASIS")
 
-Redirect the user to:
+The OASIS OAuth endpoints serve an avatar that is already signed in to OASIS; OASIS has no sign-in page of its own yet. The
+authorization endpoint is called with the avatar's OASIS token in the `Authorization: Bearer` header, and only two callers
+may hold that token:
+
+- **The OASIS sign-in hub** (for browser applications, once it is live). The hub signs the avatar in, shows your client's
+  name, redirect host and scopes, waits for the avatar's click and then calls authorize (see "Sign-in hub" below).
+- **Your own backend** (server to server). It signs the avatar in with Option A (and the second step when MFA is on), calls
+  authorize from the server with the token, and sends the browser to the `Location` of the 302.
+
+A browser application must not call `/oauth/authorize` from its own origin with the avatar's token: that origin gets no CORS
+headers on this endpoint, and the avatar's OASIS token must never be handed to a third-party page. The request:
 
 ```
 GET /oauth/authorize
@@ -82,9 +92,42 @@ GET /oauth/authorize
   &response_type=code
   &scope=openid email profile herzid
   &state=RANDOM_CSRF_TOKEN
+  &code_challenge=BASE64URL_SHA256_OF_VERIFIER
+  &code_challenge_method=S256
 ```
 
-The user logs in on the OASIS side. OASIS redirects back to your `redirect_uri` with `?code=AUTH_CODE`.
+Your client must be registered in `OASIS.Security.Oidc.Clients` (a `ClientId`, its `RedirectUris`, and for a server-side app the
+SHA-256 of its `client_secret` as `ClientSecretSha256`). `redirect_uri` must equal one of the registered URIs exactly (scheme,
+host, port, path and query, case-sensitive): there is no prefix or wildcard matching, and a request that does not match gets a
+400 error and is never redirected. Every client must use PKCE: send `code_challenge` (43 base64url characters, the S256 hash of
+the verifier) with `code_challenge_method=S256`, and the verifier at the token endpoint; a confidential client sends its secret
+as well. A registered
+redirect URI is absolute with no fragment and uses https; http is allowed only for localhost, and a native app may use a
+private-use scheme in reverse-domain form (`com.example.app:/callback`, RFC 8252).
+
+Your client is granted the requested scopes that are listed in its `AllowedScopes` (by default `openid`, `profile` and
+`email`); other requested scopes are left out. `oasis_api` gives your client the avatar's full WEB4 session token, so an
+operator lists it only for a first-party application (the HERZ app, for example); without it the access token only works at
+`/oauth/userinfo`.
+
+Once the client and its redirect URI are known, any other problem goes back to that redirect URI as
+`?error=...&error_description=...&state=...` (RFC 6749 section 4.1.2.1): `unsupported_response_type`, `invalid_request` (for
+example a request without S256 PKCE), `invalid_scope` (a scope OASIS does not know, or none your client is allowed), or
+`login_required` when the request carries no OASIS token or carries a token that was issued to a client (only the avatar's own
+OASIS session token can authorise a code).
+
+OASIS redirects to your `redirect_uri` with `?code=AUTH_CODE&state=...`; check that the state is the one you sent. The code
+works once, for 60 seconds (`AuthorizationCodeLifetimeSeconds`), for that client and redirect URI.
+
+**Sign-in hub (browser, JSON mode).** A browser redirect cannot carry the avatar's bearer token, so the OASIS sign-in hub page calls `GET /oauth/authorize` with `fetch`, `Authorization: Bearer ...` and `Accept: application/json`. JSON mode answers only a request whose `Origin` is exactly one of `OASIS.Security.Oidc.HubOrigins` and whose `Accept` header, parsed, prefers `application/json` (with q above 0); every other request, including one from an SDK or axios that always sends `Accept: application/json`, gets the normal 302. The checks are the same as above; the reply is `{ "redirect_url": "...?code=...&state=..." }` (or the same URL with `error=...`) with `Cache-Control: no-store` and `Vary: Accept, Origin`, and the hub navigates to that URL. Only the hub origins receive CORS headers on this endpoint (`GET`, `Authorization` and `Accept` only, no credentials), whatever the case or trailing slash of the path; a client application's own origin never does. `HubOrigins` is empty by default; give the hub a dedicated origin (for example a sign-in subdomain with a strict Content-Security-Policy and no third-party scripts), because every script on a hub origin can read codes. The hub must show the client name and scopes and wait for the avatar's click before calling it, must not be framed (`frame-ancestors 'none'`) and must never put the token in a URL.
+
+**What the hub shows before the click.** The hub reads what it shows from `GET /oauth/authorize/client?client_id=...&redirect_uri=...&scope=...`, with the avatar's own OASIS token in `Authorization: Bearer` (a token issued to a client is refused). It makes the same checks as authorize and issues no code. The answer (`Cache-Control: no-store`, `Vary: Origin`, CORS for the hub origins only) is:
+
+```json
+{ "client_id": "your-app", "client_name": "Your app", "redirect_origin": "https://yourapp.com", "scopes": ["openid", "email"] }
+```
+
+`redirect_origin` is the scheme, host and port the code will be sent to (for a native app, its scheme, such as `com.example.app:`), and `scopes` is what the client will be granted, which can be fewer than it asked for. The hub shows the client name, that origin and the scopes, and calls `/oauth/authorize` with the same parameters only after the avatar clicks to approve. Errors are JSON with the authorize error codes: `400` with `unauthorized_client` (unknown client or redirect URI), `invalid_request` or `invalid_scope`, and `401` with `login_required`. With OIDC off it answers `404`.
 
 Exchange the code:
 
@@ -97,9 +140,28 @@ grant_type=authorization_code
 &client_id=YOUR_CLIENT_ID
 &client_secret=YOUR_CLIENT_SECRET
 &redirect_uri=https://yourapp.com/auth/callback
+&code_verifier=PKCE_VERIFIER
 ```
 
-You receive an `access_token` and an `id_token` (a signed JWT). The `id_token` contains:
+A confidential client authenticates with `client_secret` (form field or HTTP Basic); every client sends `code_verifier`. The
+`refresh_token` grant needs the same client authentication. The response (sent with `Cache-Control: no-store`) carries an
+`access_token`, its `expires_in`, the granted `scope` and a new `refresh_token`; a stored credential is never returned.
+
+- With `oasis_api` granted, the access token is the avatar's WEB4 session token: it works on every WEB4 endpoint and names
+  your client (`azp`) and the scope.
+- Otherwise it is a token that only `/oauth/userinfo` accepts. It names your client and the scope too.
+
+Either way it lasts `JwtTokenExpirationMinutes` and ends when the OASIS session it belongs to ends. The refresh token is sealed
+by OASIS for your client: only your client can use it at `/oauth/token`, it keeps the granted scope (a refresh may send `scope`
+to ask for fewer of the granted scopes, never more), and it is not a WEB4 refresh token (`/api/avatar/refresh` does not accept
+it).
+
+When `openid` was granted, the code exchange also returns an `id_token` (the refresh grant does not). It is a JWT signed `RS256`
+with the `kid` of a key published at `GET /oauth/jwks`; it names the avatar (`sub`), your client (`aud` and `azp`), the issuer
+(`iss`), `iat`, `exp`, `auth_time` (when the avatar approved the sign-in) and the `nonce` you sent to authorize. Verify it with
+the key set: accept only `RS256`, take the key by `kid`, and check `iss` against the discovery issuer, `aud` against your client
+id, `exp` and your nonce. During a key rotation the key set holds the old and the new key, so refetch it when you meet an
+unknown `kid`. Call `GET /oauth/userinfo` with the access token for the claims of the granted scopes (it needs `openid`):
 
 ```json
 {
@@ -113,7 +175,7 @@ You receive an `access_token` and an `id_token` (a signed JWT). The `id_token` c
 
 `herzid` and `herzid_clearance` are absent for users who haven't registered a HerzID — handle their absence gracefully.
 
-> **OIDC discovery doc:** `GET /.well-known/openid-configuration` — plug this URL into any OIDC library (NextAuth, Passport.js, Auth0 Actions, etc.) and it configures itself automatically.
+> **Discovery document:** `GET /.well-known/openid-configuration` lists the issuer, the endpoints, the key set and `RS256`. OIDC libraries that need an OASIS sign-in page (NextAuth, Passport.js and similar) do not work with OASIS until the sign-in hub is live; use the calls above.
 
 ---
 
@@ -159,9 +221,10 @@ Content-Type: application/json
 { "refreshToken": "..." }
 ```
 
-### 3.2 OIDC (recommended for web)
+### 3.2 OAuth code flow (Login with OASIS)
 
-OASIS is a fully standards-compliant OpenID Connect provider. Any OIDC library works.
+OASIS implements the OAuth 2.0 authorization-code flow with PKCE (RFC 6749, RFC 7636) for registered clients, plus the OIDC
+discovery, key set, ID token and userinfo endpoints. It does not host a sign-in page yet, so follow section 2, Option B.
 
 **Discovery endpoint:** `GET /.well-known/openid-configuration`
 
@@ -169,65 +232,40 @@ OASIS is a fully standards-compliant OpenID Connect provider. Any OIDC library w
 
 | Scope | Claims included |
 |-------|-----------------|
-| `openid` | `sub` |
+| `openid` | `sub`, `id` (required: userinfo answers only a grant with `openid`) |
 | `email` | `email` |
-| `profile` | `name`, `username` |
-| `herzid` | `herzid`, `herzid_clearance`, `herzid_country` |
+| `profile` | `name`, and `did` when the avatar has one |
+| `herzid` | `herzid`, `herzid_clearance`, `herzid_country`, `herzid_seq` (when the avatar has a HerzID) |
+| `oasis_api` | no claims: the access token is the avatar's WEB4 session token |
+
+A client is granted only the requested scopes in its `AllowedScopes`.
 
 **Token endpoint:** `POST /oauth/token`  
 **UserInfo endpoint:** `GET /oauth/userinfo`  
-**JWKS (public keys):** `GET /oauth/jwks`
+**Key set:** `GET /oauth/jwks` returns the public RSA keys (`kty`, `use`, `alg`, `kid`, `n`, `e`) that sign ID tokens and the
+userinfo access tokens. It may be cached for an hour (`Cache-Control: public, max-age=3600`).
 
-**Example — NextAuth.js:**
-
-```js
-// pages/api/auth/[...nextauth].js
-import NextAuth from 'next-auth';
-
-export default NextAuth({
-  providers: [{
-    id: 'oasis',
-    name: 'OASIS',
-    type: 'oauth',
-    wellKnown: 'https://api.oasisomniverse.one/.well-known/openid-configuration',
-    clientId: process.env.OASIS_CLIENT_ID,
-    clientSecret: process.env.OASIS_CLIENT_SECRET,
-    authorization: { params: { scope: 'openid email profile herzid' } },
-    idToken: true,
-    profile(profile) {
-      return {
-        id: profile.sub,
-        name: profile.name,
-        email: profile.email,
-        herzId: profile.herzid,
-        herzClearance: profile.herzid_clearance,
-      };
-    },
-  }],
-});
-```
-
-**Example — Passport.js:**
+**Example — exchanging the code and reading the user (Node.js):**
 
 ```js
-const { Strategy } = require('openid-client');
-const { Issuer } = require('openid-client');
-
-const oasisIssuer = await Issuer.discover('https://api.oasisomniverse.one');
-const client = new oasisIssuer.Client({
-  client_id: process.env.OASIS_CLIENT_ID,
-  client_secret: process.env.OASIS_CLIENT_SECRET,
-  redirect_uris: ['https://yourapp.com/auth/callback'],
-  response_types: ['code'],
+// OASIS redirected to https://yourapp.com/auth/callback?code=...&state=... (check the state first).
+const tokenResponse = await fetch('https://api.web4.oasisomniverse.one/oauth/token', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: new URLSearchParams({
+    grant_type: 'authorization_code',
+    code,
+    client_id: process.env.OASIS_CLIENT_ID,
+    client_secret: process.env.OASIS_CLIENT_SECRET,
+    redirect_uri: 'https://yourapp.com/auth/callback',
+    code_verifier,
+  }),
 });
-
-passport.use('oasis', new Strategy({ client }, (tokenSet, userinfo, done) => {
-  return done(null, {
-    id: userinfo.sub,
-    email: userinfo.email,
-    herzId: userinfo.herzid,
-  });
-}));
+const { access_token, refresh_token, expires_in, id_token } = await tokenResponse.json();
+// Verify id_token with the keys from /oauth/jwks (RS256 only; iss, aud = your client id, exp, nonce) before trusting it.
+const user = await (await fetch('https://api.web4.oasisomniverse.one/oauth/userinfo', {
+  headers: { Authorization: `Bearer ${access_token}` },
+})).json();
 ```
 
 ### 3.3 Registration
@@ -646,16 +684,44 @@ Set via environment variable: `OASIS_SECURITY_SECRETKEY=...`
     "Security": {
       "Oidc": {
         "Enabled": true,
-        "Issuer": "https://api.oasisomniverse.one",
+        "Issuer": "https://api.web4.oasisomniverse.one",
         "ProviderName": "OASIS",
-        "AccessTokenLifetimeSeconds": 900
+        "AuthorizationCodeLifetimeSeconds": 60,
+        "HubOrigins": [],
+        "SigningKeys": [
+          { "Kid": "oasis-20261221-abc123def456", "PrivateKeyPem": "<PKCS#8 PEM, kept only in the live DNA>", "NotBefore": "2026-12-21T00:00:00Z", "RetireAfter": null }
+        ],
+        "Clients": [
+          {
+            "ClientId": "your-app",
+            "Name": "Your app",
+            "ClientSecretSha256": "<lower-case hex SHA-256 of the client secret; empty for a public client>",
+            "RedirectUris": [ "https://yourapp.com/auth/callback" ],
+            "AllowedScopes": [ "openid", "profile", "email" ]
+          }
+        ]
       }
     }
   }
 }
 ```
 
-Register your `client_id` / `client_secret` via the OASIS admin console or the operator contact.
+Each application is one entry in `Clients`; ask the operator to register yours. Only the SHA-256 of a client secret is stored,
+never the secret itself. A client with no `ClientSecretSha256` is a public client. Every client must use PKCE (S256).
+`AllowedScopes` lists the scopes the client may be granted (default `openid`, `profile`, `email`); add `herzid` for the HerzID
+claims, and `oasis_api` only for a first-party application that needs the avatar's full WEB4 session token.
+
+With `Enabled` true, two settings are required, and every OAuth endpoint answers `500` with `server_error` and a description of
+what is missing until both are set:
+
+- `Issuer`: the instance's public URL (https; http only on localhost), with no query or fragment. It is never taken from the
+  request's `Host` or `X-Forwarded-Host`.
+- `SigningKeys`: at least one RSA key (2048 bits or more, 3072 recommended) that can sign now. Make one with
+  `python Scripts/Oidc/new_oidc_signing_key.py --out <a file outside any repository>`, which prints the entry to add, then put the
+  PEM into the live DNA with `python Scripts/Security/rotate_dna_secret.py --path "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem"
+  --value-file <that file> --env <env>`. Never commit a key or paste it into chat. The newest key whose `NotBefore` has passed
+  signs; every key not past `RetireAfter` is published, so to rotate add the new key with a `NotBefore` a day or more ahead, wait
+  for it to sign, then set the old key's `RetireAfter` past the lifetime of the tokens it signed and remove it after that.
 
 ### Add HerzID
 
@@ -744,6 +810,9 @@ Always check `isSuccess` before reading `result`. `message` is safe to display t
 
 | Date | What changed |
 |------|-------------|
+| 2026-12-21 | RS256 signing keys (`SigningKeys`), `id_token` on the code exchange, public keys at `/oauth/jwks`, the issuer only from configuration |
+| 2026-12-21 | `GET /oauth/authorize/client`: what the sign-in hub shows before the avatar approves |
+| 2026-12-21 | Scopes per client (`AllowedScopes`, `oasis_api` for the full WEB4 token), PKCE for every client, client refresh tokens bound to the client and scope |
 | 2026-10-17 | This guide published |
 | 2026-09-20 | HerzID Phase 3 complete — OIDC, voice biometrics, distributed counter, ghost-check, vouch-chain endpoints |
 | 2026-09-13 | HerzID Phase 2 — register, vouch, verify, profile, set-clearance endpoints |

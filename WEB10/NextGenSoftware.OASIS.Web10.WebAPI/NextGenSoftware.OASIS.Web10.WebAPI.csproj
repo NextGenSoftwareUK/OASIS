@@ -51,6 +51,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\OASIS Architecture\HostMiddleware\ApiKeyMiddleware.cs" Link="Middleware\ApiKeyMiddleware.cs" />
+    <Compile Include="..\..\OASIS Architecture\HostMiddleware\PasswordResetShutdown.cs" Link="Middleware\PasswordResetShutdown.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\OASIS Architecture\NextGenSoftware.OASIS.OASISBootLoader\NextGenSoftware.OASIS.OASISBootLoader.csproj" />
     <ProjectReference Include="..\..\OASIS Architecture\NextGenSoftware.OASIS.API.DNA\NextGenSoftware.OASIS.API.DNA.csproj" />
     <ProjectReference Include="..\NextGenSoftware.OASIS.Web10.Core\NextGenSoftware.OASIS.Web10.Core.csproj" />

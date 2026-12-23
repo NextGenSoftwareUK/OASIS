@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (message == null)
                 return new OASISResult<string> { IsError = true, Message = "The request body is required. Please provide the message content." };
             // Use ChatManager for business logic
-            return await ChatManager.Instance.SendMessageAsync(sessionId, Avatar.Id, message);
+            return MessagingRateLimit.Apply(Response, await ChatManager.Instance.SendMessageAsync(sessionId, Avatar.Id, message));
         }
 
         /// <summary>Gets persisted active sessions for the authenticated participant.</summary>

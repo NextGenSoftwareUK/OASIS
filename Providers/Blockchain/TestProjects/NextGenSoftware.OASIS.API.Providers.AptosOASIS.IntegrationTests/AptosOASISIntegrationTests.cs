@@ -180,7 +180,8 @@ public class AptosOASISIntegrationTests
         var sent = await provider.SendTokenAsync(new SendWeb3TokenRequest
         {
             ToWalletAddress = recipient.Result.WalletAddressLegacy,
-            Amount = 0.00000001m
+            Amount = 0.00000001m,
+            OwnerPrivateKey = RequiredEnvironment("OASIS_APTOS_PRIVATE_KEY")
         });
         Assert.IsFalse(sent.IsError, sent.Message);
         Assert.IsFalse(string.IsNullOrWhiteSpace(sent.Result.TransactionResult));
@@ -206,16 +207,28 @@ public class AptosOASISIntegrationTests
         var loaded = await provider.LoadOnChainNFTDataAsync(key);
         Assert.AreEqual($"Aptos NFT {marker}", loaded.Result.Title);
 
-        var sent = await provider.SendNFTAsync(new SendWeb3NFTRequest { TokenId = key, ToWalletAddress = "0x123" });
+        // Minted with no recipient, the NFT is held by the mint account, so only that account's key sends it.
+        var recipient = await provider.GenerateKeyPairAsync();
+        Assert.IsFalse(recipient.IsError, recipient.Message);
+        var sent = await provider.SendNFTAsync(new SendWeb3NFTRequest
+        {
+            TokenId = key, ToWalletAddress = recipient.Result.WalletAddressLegacy, OwnerPrivateKey = RequiredEnvironment("OASIS_APTOS_PRIVATE_KEY")
+        });
         Assert.IsFalse(sent.IsError, sent.Message);
-        Assert.AreEqual("0x123", sent.Result.Web3NFT.SendToAddressAfterMinting);
+        Assert.AreEqual(recipient.Result.WalletAddressLegacy, sent.Result.Web3NFT.SendToAddressAfterMinting);
+        var notTheHolder = await provider.SendNFTAsync(new SendWeb3NFTRequest
+        {
+            TokenId = key, ToWalletAddress = "0x123", OwnerPrivateKey = RequiredEnvironment("OASIS_APTOS_PRIVATE_KEY")
+        });
+        Assert.AreEqual("WALLET_OWNERSHIP_NOT_PROVEN", notTheHolder.ErrorCode, notTheHolder.Message);
         var locked = await provider.LockNFTAsync(new LockWeb3NFTRequest { NFTTokenAddress = key, LockedByAvatarId = Guid.NewGuid() });
-        Assert.IsFalse(locked.IsError, locked.Message);
-        Assert.AreEqual("True", locked.Result.Web3NFT.MetaData["aptos:locked"]);
+        Assert.AreEqual("OASIS_ESCROW_CAPABILITY_REQUIRED", locked.ErrorCode, locked.Message);
         var unlocked = await provider.UnlockNFTAsync(new UnlockWeb3NFTRequest { NFTTokenAddress = key, UnlockedByAvatarId = Guid.NewGuid() });
-        Assert.IsFalse(unlocked.IsError, unlocked.Message);
-        Assert.AreEqual("False", unlocked.Result.Web3NFT.MetaData["aptos:locked"]);
-        var burned = await provider.BurnNFTAsync(new BurnWeb3NFTRequest { NFTTokenAddress = key, OwnerPublicKey = "", OwnerPrivateKey = "", OwnerSeedPhrase = "" });
+        Assert.AreEqual("OASIS_ESCROW_CAPABILITY_REQUIRED", unlocked.ErrorCode, unlocked.Message);
+        var burned = await provider.BurnNFTAsync(new BurnWeb3NFTRequest
+        {
+            NFTTokenAddress = key, OwnerPublicKey = "", OwnerPrivateKey = recipient.Result.PrivateKey, OwnerSeedPhrase = ""
+        });
         Assert.IsFalse(burned.IsError, burned.Message);
         Assert.IsNull((await provider.LoadOnChainNFTDataAsync(key)).Result);
     }
@@ -246,40 +259,35 @@ public class AptosOASISIntegrationTests
             FromTokenAddress = symbol,
             FromWalletAddress = owner,
             ToWalletAddress = recipient.Result.WalletAddressLegacy,
-            Amount = 10m
+            Amount = 10m,
+            OwnerPrivateKey = RequiredEnvironment("OASIS_APTOS_PRIVATE_KEY")
         });
         Assert.IsFalse(sent.IsError, sent.Message);
         Assert.AreEqual(90m, (await provider.GetCustomTokenBalanceAsync(symbol, owner)).Result);
         Assert.AreEqual(10m, (await provider.GetCustomTokenBalanceAsync(symbol, recipient.Result.WalletAddressLegacy)).Result);
 
+        // Aptos has no id-bound escrow: a lock would freeze the token for every holder, so lock and unlock are refused.
         var locked = await provider.LockTokenAsync(new LockWeb3TokenRequest { TokenAddress = symbol });
-        Assert.IsFalse(locked.IsError, locked.Message);
-        var rejectedWhileLocked = await provider.SendTokenAsync(new SendWeb3TokenRequest
-        {
-            FromTokenAddress = symbol,
-            FromWalletAddress = owner,
-            ToWalletAddress = recipient.Result.WalletAddressLegacy,
-            Amount = 1m
-        });
-        Assert.IsTrue(rejectedWhileLocked.IsError);
-
+        Assert.AreEqual("OASIS_ESCROW_CAPABILITY_REQUIRED", locked.ErrorCode, locked.Message);
         var unlocked = await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest { TokenAddress = symbol });
-        Assert.IsFalse(unlocked.IsError, unlocked.Message);
-        var sentAfterUnlock = await provider.SendTokenAsync(new SendWeb3TokenRequest
+        Assert.AreEqual("OASIS_ESCROW_CAPABILITY_REQUIRED", unlocked.ErrorCode, unlocked.Message);
+        var sentAfterRefusedLock = await provider.SendTokenAsync(new SendWeb3TokenRequest
         {
             FromTokenAddress = symbol,
             FromWalletAddress = owner,
             ToWalletAddress = recipient.Result.WalletAddressLegacy,
-            Amount = 1m
+            Amount = 1m,
+            OwnerPrivateKey = RequiredEnvironment("OASIS_APTOS_PRIVATE_KEY")
         });
-        Assert.IsFalse(sentAfterUnlock.IsError, sentAfterUnlock.Message);
+        Assert.IsFalse(sentAfterRefusedLock.IsError, sentAfterRefusedLock.Message);
 
         var burned = await provider.BurnTokenAsync(new BurnWeb3TokenRequest
         {
             Amount = 0.25m,
             TokenAddress = symbol,
+            FromWalletAddress = owner,
             OwnerPublicKey = "",
-            OwnerPrivateKey = "",
+            OwnerPrivateKey = RequiredEnvironment("OASIS_APTOS_PRIVATE_KEY"),
             OwnerSeedPhrase = ""
         });
         Assert.IsFalse(burned.IsError, burned.Message);
