@@ -49,8 +49,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             return avatar.AvatarType?.Value == AvatarType.Wizard ? Decision.Allowed : Decision.Forbidden;
         }
 
-        public static string Message(Decision decision) => decision == Decision.Unauthenticated
+        public static string Message(Decision decision, string? operation = null) => decision == Decision.Unauthenticated
             ? "Unauthorized. Send a valid JWT in the Authorization: Bearer header (authenticate first)."
-            : "Forbidden. This operation requires a Wizard avatar.";
+            : operation != null && operation.Contains("Mint", StringComparison.OrdinalIgnoreCase)
+                ? "Forbidden. " + ServerPaidChainWriteAttribute.MintingRefusal
+                : "Forbidden. This operation requires a Wizard avatar.";
     }
 }
