@@ -7,7 +7,6 @@ on:
       - 'OASIS Omniverse/OGames/**'
       - '.github/workflows/oglib-tests.yml'
   push:
-    branches: [ Development, master ]
     paths: *paths
   workflow_dispatch:
 
