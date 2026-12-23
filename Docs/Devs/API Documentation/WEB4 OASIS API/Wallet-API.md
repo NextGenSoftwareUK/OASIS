@@ -28,14 +28,16 @@ Base: /api/wallet
 ## Send & Transfer
 
 - **Send Web4 Token**
-  - `POST /api/wallet/send_token`
-  - Body: `ISendWeb4TokenRequest`
+  - `POST /api/wallet/send-token`
+  - Body: `SendWeb4TokenRequest`. `fromProvider` and `toProvider` are both required, each as an object: `{ "value": "SolanaOASIS" }`
+  - Sending from one chain to another creates a bridge order and needs a **Wizard** account (403 otherwise). Bridge orders (`POST /api/v1/bridge/orders` and `/orders/private`) need one too.
   - Calls `WalletManager.SendTokenAsync(avatarId, request)`
 
 - **Transfer between provider wallets**
   - `POST /api/wallet/transfer`
   - Body: `SendWeb4TokenRequest`
   - Delegates to `WalletManager.SendTokenAsync` for the authenticated avatar; provider capability, authorization and native transaction outcome apply.
+  - The same body and the same Wizard rule as `send-token`.
 
 ---
 
