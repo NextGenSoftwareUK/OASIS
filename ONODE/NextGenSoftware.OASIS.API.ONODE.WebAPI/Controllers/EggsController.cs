@@ -46,6 +46,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             EggsManager.Instance.HatchEggAsync(AvatarId, eggId);
 
         [Authorize]
+        [HttpPost("cleanup/{visitId:guid}")]
+        public Task<OASISResult<int>> Cleanup(Guid visitId) =>
+            EggsManager.Instance.CleanupAsync(AvatarId,visitId);
+
+        [Authorize]
         [HttpPost("incubate/{eggId:guid}")]
         public Task<OASISResult<Egg>> Incubate(Guid eggId) =>
             EggsManager.Instance.IncubateAsync(AvatarId,eggId);

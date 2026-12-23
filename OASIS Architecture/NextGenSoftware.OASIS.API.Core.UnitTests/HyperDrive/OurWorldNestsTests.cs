@@ -54,6 +54,28 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
+    public void CleanupSharesDailyCapAndNeverReplaysOrGoesPastReady()
+    {
+        var now = new DateTime(2026,12,23,15,0,0,DateTimeKind.Utc);
+        var nest = new PetNest { ReadyUtc=now.AddDays(2), Stored=true };
+        Assert.False(nest.ApplyCleanup(now));
+        nest.Stored=false;
+        Assert.True(nest.ApplyCleanup(now));
+        Assert.False(nest.ApplyCleanup(now.AddHours(2)));
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.Equal(now.AddDays(2).AddMinutes(-1),nest.ReadyUtc);
+        Assert.True(nest.ApplyCleanup(now.AddDays(1)));
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.False(nest.ApplyCleanup(now));
+        var nearly = new PetNest { ReadyUtc=now.AddSeconds(30), ActivityDay=now.Date, BonusMinutes=10 };
+        Assert.False(nearly.ApplyCleanup(now));
+        nearly.BonusMinutes=9;
+        Assert.True(nearly.ApplyCleanup(now));
+        Assert.Equal(now,nearly.ReadyUtc);
+        Assert.Equal(10,nearly.BonusMinutes);
+    }
+
+    [Fact]
     public void OurWorldTournamentShellNeedsDistinctHelpersAndSurvivesReplays()
     {
         var now=new DateTime(2026,12,21,12,0,0,DateTimeKind.Utc);
