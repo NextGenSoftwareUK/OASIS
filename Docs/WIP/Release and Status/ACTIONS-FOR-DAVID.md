@@ -3020,5 +3020,6 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 ## CLIENT-CONFIG-CHECK-2026-12-23 - Check which values of an old app config are still in use (Atlas (Claude))
 
 - Context: details are in the private notes (OASISDocs, `Security/Deep-Audit-2026-12-23-Section-8/NOTES.md`). The comparison reads each Railway service's DNA, and auto mode did not let the session do that.
-- Step: say yes in the Atlas session, or run in Git Bash from the OASIS repo and paste back the output (key names only, no values): `py -3 Scripts/Railway/compare_client_values.py C:/Source/Our-World 2e991922:Assets/StreamingAssets/OASIS_DNA.json production staging dev`
-- Status: open, 2026-12-23. Script not yet run.
+- Run 23 December 2026 with your yes, on production, staging and dev. Results are in the private notes above.
+- Step: read the "Comparison result" section there and do what it lists under Next.
+- Status: waiting on David, 2026-12-23.
