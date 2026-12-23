@@ -265,3 +265,9 @@ Open: database time (the code takes a TimeProvider; holons expose no server cloc
 - Done, not yet compiled or run (CI only): database time (new Core capability `IStorageServerClockProvider`, Core branch `feat/storage-server-clock` 1d4d512; Mongo implementation); in-memory counting with fence check, recall, idle sweep and settle on shutdown; DNA switch `OASIS.BillingBlockLeases.Enabled` (off) in 25 DNA copies including the STAR ODK templates (branch `feat/billing-block-leases-dna`); reconciler counts block settlements; benchmark has leased busy, quiet and mixed runs and gates on the leased targets (the per-operation figures are still reported).
 - Railway: nothing to change while the switch is off (absent means off). To turn on later, set `OASIS.BillingBlockLeases.Enabled` to `true` in `OASIS_DNA_JSON`.
 - Open: CI results; the version-record check (needs #727); receipt-expiry figures (expiry is not switched on, pending review); Opus review before merge; merge the Core and STAR ODK branches with the PR.
+
+## 2026-12-23: ledger history and first local compile (Claude)
+
+- Fixed: every ledger kind was marked current-version-only. It is now an allow-list (usage buckets, grant buckets, MFA challenges, AvatarMfa, whose changes are recorded as events); every other kind keeps all versions. Applied to the #651, block-lease and split branches. It never reached Development or master.
+- Open risk: the per-operation billing path rewrites the subscription record on every admission, and it now keeps every version inside one document, so it must not ship with block leases off.
+- Local compile (builds allowed again, one at a time): PR 730 0 errors, Mongo unit tests 662 passed, 1 skipped; block-lease branch WebAPI unit tests and benchmark projects 0 errors. Replica-set tests and size figures still need CI, which is queued.
