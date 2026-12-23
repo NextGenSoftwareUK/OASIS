@@ -41,17 +41,17 @@
       "DoesAvatarNeedToBeVerifiedBeforeLogin": "true",
       "Secret": "",
       "AvatarPassword": {
-        "BCryptEncryptionEnabled": "true",
-        "Rijndael256EncryptionEnabled": "true",
-        "QuantumEncryptionEnabled": "true",
+        "BCryptEncryptionEnabled": true,
+        "Rijndael256EncryptionEnabled": false,
+        "QuantumEncryptionEnabled": false,
         "Rijndael256Key": "",
         "QuantumEncryptionKey": "",
         "AdditionalQueryableKeys": []
       },
       "OASISProviderPrivateKeys": {
-        "BCryptEncryptionEnabled": "true",
-        "Rijndael256EncryptionEnabled": "true",
-        "QuantumEncryptionEnabled": "true",
+        "BCryptEncryptionEnabled": true,
+        "Rijndael256EncryptionEnabled": true,
+        "QuantumEncryptionEnabled": true,
         "Rijndael256Key": "",
         "QuantumEncryptionKey": "",
         "AdditionalQueryableKeys": []
@@ -141,9 +141,9 @@
     },
     "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
     "StorageProviders": {
-      "AutoReplicationEnabled": "true",
-      "AutoFailOverEnabled": "true",
-      "AutoLoadBalanceEnabled": "false",
+      "AutoReplicationEnabled": true,
+      "AutoFailOverEnabled": true,
+      "AutoLoadBalanceEnabled": false,
       "AutoLoadBalanceReadPollIntervalMins": "10",
       "AutoLoadBalanceWritePollIntervalMins": "10",
       "AutoReplicationProviders": "MongoDBOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, HoloOASIS, TelosOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
