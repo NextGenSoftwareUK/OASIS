@@ -3238,3 +3238,13 @@ The current rule is: no linked quests means the mission cannot be completed. If 
 Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): because only a mission's author can complete it, a mission leaderboard can list at most its author, so multiplayer missions cannot work until quest progress is recorded per player by the server. Quest completion itself is still the caller's word. This is a design decision (record per-player quest progress on the server), not a quick fix; say if you want it scheduled.
 
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## WALLET-CHECKS-2026-12-23 - Review the wallet change at sign-up, and add one setting (Deep audit (Claude, Opus 5.6))
+
+Status: waiting on David, 23 December 2026. Local branch `fix/wallet-checks` (parent, Core, WEB6, STAR ODK, the web4-api SDK and the two docs sites), not pushed. It merges after PR 713. Background is in the private audit report.
+
+1. **Review the sign-up change before any merge.** Sign-up will keep a new wallet only when its private key has been read back from storage. Otherwise sign-up still succeeds without that wallet, and the response says which chains were left out. On a server whose stores are not given private keys, new avatars start with no wallets and link their own.
+2. **Say yes to pushing the branches and opening the pull requests**, once PR 713 is merged. One small branch does not need to wait for it: `hotfix/holochain-key-pairs`, cut from `master`, can go out by itself. The reason is in the private audit report, HOLO-KEYS-1.
+3. **Check one setting on production:** the value of `OASIS.HyperDriveMode` in the live `OASIS_DNA_JSON` (`Legacy` or `V2`). It decides how step 1 behaves there.
+4. **If it is `Legacy`, decide whether to run the read-only count** `Scripts/Security/count_wallets_without_keys.py` against the live database. It prints counts only, never addresses, names or keys. It needs your own yes in the session that runs it.
+5. **When the branch deploys, add `OASIS.Security.WalletLinkOrigins`** to the WEB4 `OASIS_DNA_JSON`: the sites that may ask a user to prove a wallet by signing. The default is used when it is missing: `["https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one", "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"]`. On dev, use the dev site addresses.
