@@ -382,6 +382,18 @@ public sealed partial class HyperDriveProviderExecutionTests
         var rest=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Rest",Revision=1};
         Assert.False((await Restart().CareAsync(avatarId,rest)).Result.IsActive);
         Assert.True((await Restart().CareAsync(avatarId,follow)).IsError);
-        Assert.False((await Restart().GetAllEggsAsync(avatarId)).Result[0].HatchedPets.Single().IsActive);
+        var expeditionEggs=(await Restart().GetAllEggsAsync(avatarId)).Result;
+        var companion=expeditionEggs[0].HatchedPets.Single();
+        Assert.False(companion.IsActive);
+        foreach(var element in new[]{"Crystal","Fire"})
+        {
+            companion.Element=element;
+            companion.Progress.ReturnUtc=DateTime.UtcNow.AddSeconds(-1);
+            await settings.SaveSettingAsync(avatarId,"Eggs","collection",Newtonsoft.Json.JsonConvert.SerializeObject(expeditionEggs));
+            var welcome=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Return",Revision=2};
+            var expected=element=="Crystal" ? 3 : 2;
+            Assert.Equal(expected,(await Restart().CareAsync(avatarId,welcome)).Result.Progress.Crystals);
+            Assert.Equal(expected,(await Restart().CareAsync(avatarId,welcome)).Result.Progress.Crystals);
+        }
     }
 }
