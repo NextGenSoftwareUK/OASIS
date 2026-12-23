@@ -215,12 +215,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             }
 
             var manager = CreateHolonManager();
-            var holon = new Holon
+            IHolon holon;
+            if (id.HasValue && id.Value != Guid.Empty)
             {
-                Name = name,
-                Description = description,
-                HolonType = Enum.TryParse<HolonType>(holonType, true, out var ht) ? ht : HolonType.All
-            };
+                var stored = await manager.LoadHolonAsync(id.Value, loadChildren: false);
+                if (stored.IsError || stored.Result == null)
+                    return null;
+                holon = Helpers.SentHolonFields.Apply(stored.Result, name, description, holonType);
+            }
+            else
+                holon = new Holon
+                {
+                    Name = name,
+                    Description = description,
+                    HolonType = Enum.TryParse<HolonType>(holonType, true, out var ht) ? ht : HolonType.All
+                };
             var result = await manager.SaveHolonAsync(holon);
             return result.IsError ? null : result.Result;
         }
