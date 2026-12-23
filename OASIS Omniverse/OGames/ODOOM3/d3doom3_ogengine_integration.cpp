@@ -83,7 +83,8 @@ static char g_d3doom3_quest_descs[D3DOOM3_QUEST_MAX][128];
 
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        common->Printf("STAR: could not open the link (refused or no browser).\n");
 }
 extern idCVarSystem *cvarSystem;
 

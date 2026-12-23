@@ -184,7 +184,8 @@ static void set_toast(const char *msg) {
 
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        OSD_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 static int OD3_ExtractJsonValue(const char *json, const char *key, char *out, int maxlen)

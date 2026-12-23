@@ -317,7 +317,8 @@ static void OQ2RTX_SetToastMessage(const char* msg) {
 
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        Q2RTX_Con_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 extern edict_t *G_Spawn(void);

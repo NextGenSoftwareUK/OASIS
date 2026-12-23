@@ -1,3 +1,7 @@
+using NextGenSoftware.OASIS.STAR.DNA;
+using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using System.Threading.Tasks;
+using System;
 using System.Collections.Generic;
 using NextGenSoftware.OASIS.API.ONODE.Core.Holons;
 using Xunit;
@@ -43,5 +47,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         [Fact]
         public void A_hotspot_link_is_checked() =>
             Assert.StartsWith("VideoUrl", ExternalLinks.Refusal(new GeoHotSpot { VideoUrl = "smb://host/share" }));
+
+        [Fact]
+        public async Task A_child_quest_with_a_refused_link_is_refused_before_the_parent_is_loaded()
+        {
+            var cue = new CrossGameEvent { WebsiteUrl = "file:///etc/passwd" };
+            var child = new Quest { Objectives = new List<Objective> { new Objective { CrossGameEventsOnActivate = new List<CrossGameEvent> { cue } } } };
+            var quests = new QuestManager(null, Guid.NewGuid(), new STARDNA());
+
+            var result = await quests.AddQuestAsync(Guid.NewGuid(), Guid.NewGuid(), child);
+
+            Assert.True(result.IsError);
+            Assert.Contains("WebsiteUrl must be", result.Message);
+        }
     }
 }

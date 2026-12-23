@@ -322,7 +322,8 @@ static void OQ3_SetToast(const char* msg)
 
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        Com_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 /* ---------------------------------------------------------------------------

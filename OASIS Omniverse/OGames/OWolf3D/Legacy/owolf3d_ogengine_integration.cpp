@@ -155,7 +155,8 @@ static void show_toast(const char *msg)
 /* ── OS media/URL launch ─────────────────────────────────────────────────── */
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        fprintf(stderr, "STAR: could not open the link (refused or no browser).\n");
 }
 
 /* ── JSON helper (minimal key:"value" extractor) ─────────────────────────── */

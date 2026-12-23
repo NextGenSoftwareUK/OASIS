@@ -4482,7 +4482,8 @@ static bool StarInitialized(void) {
 
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 /** Set toast message for ZScript (same as inventory popup "at max" feedback). */

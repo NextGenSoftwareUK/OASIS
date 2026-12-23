@@ -336,7 +336,8 @@ static void OQ2_SetToastMessage(const char* msg) {
 /* Opens a URL/file in the OS default handler (browser, media player, etc.) */
 static void oasis_open_url(const char *url)
 {
-    (void)oglib_open_url(url);
+    if (!oglib_open_url(url))
+        Q2_Con_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 /* Q2 game-DLL spawn functions (defined in g_utils.c / g_spawn.c) */
