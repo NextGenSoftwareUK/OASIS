@@ -1065,6 +1065,13 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // WebSocket endpoint: GET /ws/messaging?ticket=... (real-time messaging push)
             app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
 
+            // Each request gets its own file scope: the managers may use only the temporary folders that request made.
+            app.Use(async (context, next) =>
+            {
+                using (NextGenSoftware.OASIS.API.ONODE.Core.Managers.ServerFiles.BeginRequest())
+                    await next();
+            });
+
             app.UseRouting();
             //app.UseSession();
 

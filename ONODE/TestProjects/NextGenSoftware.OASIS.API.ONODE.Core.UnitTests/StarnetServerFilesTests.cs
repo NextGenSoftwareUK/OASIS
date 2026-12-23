@@ -167,6 +167,7 @@ public sealed class StarnetServerFilesTests : IDisposable
     {
         var created = await _manager.CreateAsync(_avatar, "brick", "d", OAPPType.GeneratedCodeOnly, null);
         created.Result.STARNETDNA.Version = version;
+        created.Result.STARNETDNA.PackageSHA256 = new string('a', 64);
         var path = (string)typeof(OAPPManager).GetMethod("LocalPackagePath", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.FlattenHierarchy)!
             .Invoke(_manager, new object[] { created.Result.STARNETDNA })!;
         Assert.StartsWith(Path.Combine(_root, "store", "oapp", created.Result.Id.ToString("N")) + Path.DirectorySeparatorChar, Path.GetFullPath(path));
@@ -179,10 +180,11 @@ public sealed class StarnetServerFilesTests : IDisposable
     {
         if (!server) ServerFiles.UseLocalMode();
         var id = Guid.NewGuid();
-        var runtime = new NextGenSoftware.OASIS.API.ONODE.Core.Holons.InstalledRuntime { Id = Guid.NewGuid(), Name = "r", StartCommand = "whoami" };
-        runtime.MetaData = new() { ["STARNETHolonId"] = id.ToString(), ["VersionSequence"] = "0", ["StartCommand"] = "whoami", ["Active"] = "1" };
+        var caller = Guid.NewGuid();
+        var runtime = new NextGenSoftware.OASIS.API.ONODE.Core.Holons.InstalledRuntime { Id = Guid.NewGuid(), Name = "r", StartCommand = "whoami", InstalledBy = caller };
+        runtime.MetaData = new() { ["STARNETHolonId"] = id.ToString(), ["VersionSequence"] = "0", ["StartCommand"] = "whoami", ["Active"] = "1", ["InstalledBy"] = caller.ToString() };
         _holons[runtime.Id] = runtime;
-        var result = await new RuntimeManager(_provider, Guid.NewGuid(), new STARDNA(), _dna).StartAsync(Guid.NewGuid(), id);
+        var result = await new RuntimeManager(_provider, caller, new STARDNA(), _dna).StartAsync(caller, id);
         Assert.True(server == result.IsError, result.Message);
         if (server) Assert.Contains("does not start programs", result.Message);
     }

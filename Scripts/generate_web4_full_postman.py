@@ -166,6 +166,12 @@ for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
     EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/wallet/{{walletId}}"] = {
         "name": "Main Ethereum wallet", "description": "Renamed from Postman"}
 
+# Collecting a GeoNFT needs the caller's position: the server refuses a collection more than 50 m from the placement.
+_COLLECT_GEO_NFT = {"geoNFTId": "{{geoNftId}}", "gameSource": "Our World", "itemType": 0, "quantity": 1, "stack": True,
+                    "latitude": 51.5, "longitude": -0.12}
+EXAMPLE_BODIES["/api/Nft/collect-geo-nft"] = _COLLECT_GEO_NFT
+EXAMPLE_BODIES["/api/Nft/collect-geo-nft/{providerType}/{setGlobally}"] = _COLLECT_GEO_NFT
+
 # Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
 EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
 WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, "

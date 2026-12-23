@@ -3078,3 +3078,28 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
 - Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
 - DONE 22 December 2026 (confirmed by the Tech Lead): OASIS.Security.RecordIdKey (32 random bytes, base64) is set in OASIS_DNA_JSON for WEB4 on dev, staging and production. Was: Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## STARNET-PUBLISHED-BACKFILL-2026-12-22 - Backfill the published key on existing STARNET records (Atlas (Claude))
+
+Context: the anonymous STARNET list and search now ask the store for records whose metadata has `StarnetPublished = "1"` instead of loading every record and filtering in memory. New saves write the key. Records saved before this branch do not have it, so they would disappear from the anonymous list until the backfill runs. Status: waiting for your yes (2026-12-22). Nothing has been run against dev, staging or production.
+
+1. Deploy the branch `fix/starnet-packages-and-star-api` to the environment first.
+2. Dry run (writes nothing; prints each record that would change), with an admin avatar's JWT:
+   `OASIS_API_URL=<WEB4 URL> OASIS_API_TOKEN=<admin JWT> python Scripts/Migrations/backfill_starnet_published.py`
+3. If the list looks right, run it again with `--apply`. It is safe to re-run: records already correct are skipped and ids are kept.
+4. Do dev first, then staging, then production.
+
+## GEOHOTSPOT-STATE-2026-12-22 - GeoHotSpot trigger counters start again from zero (Atlas (Claude))
+
+Context: a GeoHotSpot's trigger counters and receipts moved out of the hotspot's own metadata (which its owner can write) into one reserved record per hotspot. Counters stored in the old place are not trusted and not copied. Effect: on the first trigger after deploy, a hotspot with a limited quantity (`GlobalSpawnQuantity` or `PlayerSpawnQuantity`) can be triggered up to its limit again. Status: accepted by the Tech Lead (2026-12-22); no action for you unless you disagree. The reset is the default: accept the reset (the old counters could be edited by the hotspot owner, so they were never reliable). If you do not accept it, tell the Tech Lead before the branch is deployed, and a one-off import will be written.
+
+## WEB6-SCHEDULE-COPY-2026-12-22 - Copy WEB6 agent schedules into holons (Atlas (Claude))
+
+Context: WEB6 schedules moved from the Mongo collection `web6_agent_schedules` to holons. Existing schedules must be copied or they disappear for their owners. Run history is not copied. Status: waiting for your yes (2026-12-22). Nothing has been run.
+
+1. Deploy the WEB6 branch `fix/web6-agents-and-endpoints` to the environment first (it stops reading the old collection).
+2. Dry run, with the WEB6 service's own `OASIS_DNA_JSON` in the environment plus the old database's connection string (never put it in a file):
+   `WEB6_SCHEDULE_COPY_MONGODB_URI=<uri> WEB6_SCHEDULE_COPY_DATABASE=<database name> bash Scripts/Migrations/copy_web6_schedules.sh`
+3. If the list looks right, run it again with `--apply`. Safe to re-run: schedules already copied are skipped and ids are kept.
+4. Dev first, then staging, then production. Leave the old collection in place until the owners confirm their schedules.
+
