@@ -22,6 +22,19 @@ public interface ILedgerKind
 /// A record whose selector returns null claims nothing.</summary>
 public sealed record LedgerUniqueKey<T>(string Scope, Func<T, string> Value) where T : class;
 
+/// <summary>Which kinds keep only their current version. Every other kind keeps every version, so a new kind is never marked
+/// by accident. Only highly transient state belongs here; money facts and audit never do.</summary>
+public static class LedgerHistory
+{
+    public static readonly IReadOnlySet<string> CurrentOnlyKinds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "subscription_usage_buckets",       // counters and the block leases held on them
+        "subscription_usage_grant_buckets", // counters
+        "AvatarMfaChallenges",              // short-lived sign-in challenges
+        "AvatarMfa"                         // old versions would keep old secrets; every change is recorded in AvatarMfaEvents
+    };
+}
+
 /// <summary>
 /// Describes one former document type. Every record is one ordinary holon:
 /// identity = first 16 bytes of SHA-256("name:key") (so create-only means "unique key"), the full document is one
@@ -40,6 +53,7 @@ public sealed class LedgerKind<T> : ILedgerKind where T : class
 
     public string Name { get; }
     public string HolonKind { get; }
+    public bool KeepsOnlyCurrentVersion => LedgerHistory.CurrentOnlyKinds.Contains(Name);
     public IReadOnlyList<LedgerUniqueKey<T>> UniqueKeys => unique;
 
     /// <param name="name">The former collection name.</param>
@@ -80,10 +94,8 @@ public sealed class LedgerKind<T> : ILedgerKind where T : class
     internal void Write(Holon holon, T value)
     {
         holon.MetaData ??= new Dictionary<string, object>();
-        // A ledger record replaces a raw collection row, which never carried an archive of its earlier saves. Counters and
-        // subscription records are rewritten on every request, so an archive would grow with each one (and a hot record would
-        // eventually hit the document size limit). The record keeps its current version only.
-        holon.MetaData[HolonRevisionHistory.MetadataKey] = HolonRevisionHistory.CurrentOnly;
+        if (KeepsOnlyCurrentVersion) holon.MetaData[HolonRevisionHistory.MetadataKey] = HolonRevisionHistory.CurrentOnly;
+        else holon.MetaData.Remove(HolonRevisionHistory.MetadataKey); // a record marked before the list existed keeps history from now
         project?.Invoke(new LedgerFields(holon), value);
         holon.MetaData[DocumentKey] = JsonSerializer.Serialize(value, Json);
     }

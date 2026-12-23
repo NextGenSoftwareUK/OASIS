@@ -27,15 +27,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Mfa
             => _ledger.RunAsync((s, ct) => s.GetAsync(LedgerKinds.AvatarMfa, Key(avatarId), ct), c);
 
         public Task SaveAsync(MfaRecord r, CancellationToken c)
-            => _ledger.RunAsync(async (s, ct) => { await s.PutAsync(LedgerKinds.AvatarMfa, Copy(r), ct); return true; }, c);
+            => _ledger.RunAsync(async (s, ct) =>
+            {
+                await s.PutAsync(LedgerKinds.AvatarMfa, Copy(r), ct);
+                // The record keeps no old versions, so the change itself is recorded, in the same unit of work and without secrets.
+                s.Insert(LedgerKinds.AvatarMfaEvents, Change(r.AvatarId, "state-changed",
+                    $"enabled={r.Enabled} enrolmentPending={r.PendingSecretCipher != null} recoveryCodes={r.RecoveryHashes?.Count ?? 0} failedCodes={r.FailedCount} locked={r.LockedUntil != null}"));
+                return true;
+            }, c);
 
         public Task DeleteAsync(Guid avatarId, CancellationToken c)
             => _ledger.RunAsync(async (s, ct) =>
             {
                 var existing = await s.GetAsync(LedgerKinds.AvatarMfa, Key(avatarId), ct);
-                if (existing != null) s.Delete(LedgerKinds.AvatarMfa, existing);
+                if (existing != null)
+                {
+                    s.Delete(LedgerKinds.AvatarMfa, existing);
+                    s.Insert(LedgerKinds.AvatarMfaEvents, Change(avatarId, "state-removed", null));
+                }
                 return true;
             }, c);
+
+        // ActorId is left empty here: the service's own event for the action names who did it.
+        private static MfaEvent Change(Guid avatarId, string kind, string detail)
+            => new() { Timestamp = DateTime.UtcNow, AvatarId = avatarId, Kind = kind, Detail = detail };
 
         public Task SaveChallengeAsync(MfaChallenge ch, CancellationToken c)
             => _ledger.RunAsync((s, ct) =>
