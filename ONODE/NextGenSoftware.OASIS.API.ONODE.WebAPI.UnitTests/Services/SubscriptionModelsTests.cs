@@ -5,6 +5,7 @@ using FluentAssertions;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Services
 {
+    [Collection(SerialTestsCollection.Name)]
     public class SubscriptionModelsTests
     {
         // ── SubscriptionRecord ──────────────────────────────────────────────

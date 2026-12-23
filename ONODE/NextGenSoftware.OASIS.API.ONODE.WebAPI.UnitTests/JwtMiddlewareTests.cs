@@ -5,6 +5,7 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+[Collection(SerialTestsCollection.Name)]
 public sealed class JwtMiddlewareTests
 {
     [Fact]

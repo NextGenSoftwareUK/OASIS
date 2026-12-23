@@ -13,6 +13,7 @@ using CoreAvatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+[Collection(SerialTestsCollection.Name)]
 public sealed class HyperDriveSyncControllerTests : IDisposable
 {
     private readonly OASISDNA? _priorDna = OASISBootLoader.OASISBootLoader.OASISDNA;

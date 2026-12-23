@@ -16,6 +16,7 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 {
+    [Collection(SerialTestsCollection.Name)]
     public class ApiSurfaceAuthorizationTests
     {
         private static HttpContext ContextFor(AvatarType? type)

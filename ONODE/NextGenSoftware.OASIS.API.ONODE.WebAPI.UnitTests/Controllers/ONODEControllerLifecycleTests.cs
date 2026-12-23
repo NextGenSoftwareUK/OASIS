@@ -19,6 +19,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
     /// Tests for ONODEController singleton caching and endpoint delegation.
     /// Injects a stub ONODEManager via reflection to avoid touching OASISBootLoader.
     /// </summary>
+    [Collection(SerialTestsCollection.Name)]
     public class ONODEControllerLifecycleTests : IDisposable
     {
         // ── helpers ────────────────────────────────────────────────────────────

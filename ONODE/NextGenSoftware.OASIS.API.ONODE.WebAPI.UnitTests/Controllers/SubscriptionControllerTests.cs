@@ -16,6 +16,7 @@ using OASISSub = NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
 {
+    [Collection(SerialTestsCollection.Name)]
     public class SubscriptionControllerTests
     {
         private readonly Mock<OASISSub.ISubscriptionService> _mockService;
