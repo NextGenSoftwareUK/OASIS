@@ -25,57 +25,96 @@ env:
   NODE_VERSION: '24.x'
 
 jobs:
+  # A pull request runs only the providers it changes; shared code runs a representative backend. Pushes run everything.
+  plan:
+    name: Choose provider jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      backends: ${{ steps.plan.outputs.backends }}
+      native: ${{ steps.plan.outputs.native }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Choose
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 Scripts/CI/provider_plan.py "$EVENT" >> "$GITHUB_OUTPUT"
   qdrant-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'qdrant')
     uses: ./.github/workflows/qdrant-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   weaviate-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'weaviate')
     uses: ./.github/workflows/weaviate-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   redis-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'redis')
     uses: ./.github/workflows/redis-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   valkey-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'valkey')
     uses: ./.github/workflows/valkey-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   dragonfly-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'dragonfly')
     uses: ./.github/workflows/dragonfly-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   keydb-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'keydb')
     uses: ./.github/workflows/keydb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   couchdb-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'couchdb')
     uses: ./.github/workflows/couchdb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   opensearch-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'opensearch')
     uses: ./.github/workflows/opensearch-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   surrealdb-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'surrealdb')
     uses: ./.github/workflows/surrealdb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   arango-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'arango')
     uses: ./.github/workflows/arango-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   questdb-native-cql:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.native), 'questdb')
     uses: ./.github/workflows/questdb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
@@ -184,229 +223,13 @@ jobs:
   # LanceDB Cloud) are deliberately absent: there is nothing to stand up locally.
   provider-integration:
     name: Provider Integration (${{ matrix.backend.name }})
+    needs: plan
+    if: needs.plan.outputs.backends != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        backend:
-          # Redis-protocol stores - all four speak RESP, so the same client works.
-          - name: Redis
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.RedisOASIS.IntegrationTests
-            image: redis:7-alpine
-            ports: 6379:6379
-            wait: 6379
-            filter: FullyQualifiedName~RedisOASISIntegrationTests
-          - name: KeyDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.KeyDBOASIS.IntegrationTests
-            image: eqalpha/keydb@sha256:6537505c42355ca1f571276bddf83f5b750f760f07b2a185a676481791e388ac
-            ports: 6379:6379
-            wait: 6379
-            filter: FullyQualifiedName~KeyDBOASISIntegrationTests
-          - name: Dragonfly
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS.IntegrationTests
-            image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
-            ports: 6379:6379
-            wait: 6379
-            docker_args: --ulimit memlock=-1
-            filter: FullyQualifiedName~DragonflyOASISIntegrationTests
-          - name: ValKey
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS.IntegrationTests
-            image: valkey/valkey:8-alpine
-            ports: 6379:6379
-            wait: 6379
-            filter: FullyQualifiedName~ValKeyOASISIntegrationTests
-          - name: Garnet
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.GarnetOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: ghcr.io/microsoft/garnet:latest
-            ports: 6379:6379
-            wait: 6379
-            test_env: |
-              GARNET_CONN=127.0.0.1:6379
-
-          - name: Memcached
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: memcached:1.6-alpine
-            ports: 11211:11211
-            wait: 11211
-            test_env: |
-              OASIS_TRACK4_MEMCACHED_PORT=11211
-
-          # Document and graph stores.
-          - name: MongoDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests
-            # The replica-set lane runs avatar claims. The postal lane loads the publisher dataset.
-            filter: 'FullyQualifiedName!~MongoPostalNativeImportTests'
-            image: mongo:7
-            ports: 27017:27017
-            wait: 27017
-            test_env: |
-              MONGODBOASIS_CONNECTIONSTRING=mongodb://127.0.0.1:27017
-              MONGODBOASIS_DBNAME=oasis_ci
-          - name: CouchDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS.IntegrationTests
-            image: couchdb:3
-            ports: 5984:5984
-            wait: 5984
-            docker_args: -e COUCHDB_USER=admin -e COUCHDB_PASSWORD=password
-            filter: FullyQualifiedName~CouchDBOASISIntegrationTests
-          - name: ArangoDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS.IntegrationTests
-            image: arangodb:3.11
-            ports: 8529:8529
-            wait: 8529
-            docker_args: -e ARANGO_ROOT_PASSWORD=password
-            test_env: |
-              ARANGODB_PASSWORD=password
-            filter: FullyQualifiedName~ArangoDBOASISIntegrationTests
-          - name: ArcadeDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS.IntegrationTests
-            image: arcadedata/arcadedb:latest
-            ports: 2480:2480
-            wait: 2480
-            docker_args: -e JAVA_OPTS=-Darcadedb.server.rootPassword=playwithdata
-          - name: SurrealDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS.IntegrationTests
-            image: surrealdb/surrealdb:v3.3.5
-            ports: 8000:8000
-            wait: 8000
-            command: start --user root --pass root --bind 0.0.0.0:8000 memory
-            test_env: |
-              SURREALDBOASIS_ENDPOINT=http://127.0.0.1:8000
-              SURREALDBOASIS_USERNAME=root
-              SURREALDBOASIS_PASSWORD=root
-            filter: FullyQualifiedName~SurrealDBOASISIntegrationTests
-
-          # Search engines.
-          - name: OpenSearch
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.IntegrationTests
-            image: opensearchproject/opensearch:2
-            ports: 9200:9200
-            wait: 9200
-            docker_args: >-
-              -e discovery.type=single-node
-              -e DISABLE_SECURITY_PLUGIN=true
-              -e OPENSEARCH_INITIAL_ADMIN_PASSWORD=Str0ngOasis!Pass
-            filter: FullyQualifiedName~OpenSearchOASISIntegrationTests
-          - name: Elasticsearch
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
-            ports: 9200:9200
-            wait: 9200
-            docker_args: >-
-              -e discovery.type=single-node
-              -e xpack.security.enabled=false
-              -e ES_JAVA_OPTS=-Xms512m\ -Xmx512m
-          - name: Solr
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SolrOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~SolrOASISIntegrationTests
-            image: solr:9
-            ports: 8983:8983
-            wait: 8983
-          - name: Meilisearch
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~MeilisearchOASISIntegrationTests
-            image: getmeili/meilisearch:v1.7
-            ports: 7700:7700
-            wait: 7700
-            docker_args: -e MEILI_MASTER_KEY=masterKey -e MEILI_ENV=development
-          - name: Typesense
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: typesense/typesense:0.25.2
-            ports: 8108:8108
-            wait: 8108
-            docker_args: -e TYPESENSE_DATA_DIR=/tmp -e TYPESENSE_API_KEY=xyz
-
-          # Vector stores.
-          - name: Qdrant
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: qdrant/qdrant:latest
-            ports: 6333:6333
-            wait: 6333
-          # Hosted Weaviate acceptance requires the read-only source in ACTIONS-FOR-DAVID.md.
-          - name: Weaviate
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: cr.weaviate.io/semitechnologies/weaviate:1.24.1
-            ports: 8080:8080
-            wait: 8080
-            docker_args: >-
-              -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true
-              -e PERSISTENCE_DATA_PATH=/var/lib/weaviate
-              -e DEFAULT_VECTORIZER_MODULE=none
-          - name: Chroma
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ChromaOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests&FullyQualifiedName!~ChromaOASISIntegrationTests
-            # ChromaOASIS no longer creates collections (provisioning is explicit), so the generic auto-create tests cannot run here.
-            image: chromadb/chroma:latest
-            ports: 8000:8000
-            wait: 8000
-          - name: PgVector
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS.IntegrationTests
-            image: pgvector/pgvector:pg16
-            ports: 5432:5432
-            wait: 5432
-            docker_args: -e POSTGRES_PASSWORD=password -e POSTGRES_DB=oasis
-            test_env: |
-              PGVECTOR_CONN=Host=127.0.0.1;Port=5432;Database=oasis;Username=postgres;Password=password
-
-          # Analytical and time-series stores.
-          - name: ClickHouse
-            filter: FullyQualifiedName~ClickHouseOASISIntegrationTests
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS.IntegrationTests
-            image: clickhouse/clickhouse-server:24-alpine
-            ports: 8123:8123
-            wait: 8123
-            docker_args: --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=oasis
-            test_env: |
-              CLICKHOUSE_CONN=Host=127.0.0.1;Port=8123;Database=oasis;Username=default;Password=
-              OASIS_CLICKHOUSE_STORAGE_TEST_WRITES=1
-          - name: QuestDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS.IntegrationTests
-            image: questdb/questdb:latest
-            ports: 8812:8812
-            wait: 8812
-            docker_args: -p 127.0.0.1:9000:9000
-            filter: FullyQualifiedName~QuestDBOASISIntegrationTests
-          - name: InfluxDB
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.InfluxDBOASIS.IntegrationTests
-            filter: FullyQualifiedName!~CqlNativeTests&FullyQualifiedName!~LinuxMongoDemoEnvironmentTests
-            image: influxdb:2.7
-            ports: 8086:8086
-            wait: 8086
-            docker_args: >-
-              -e DOCKER_INFLUXDB_INIT_MODE=setup
-              -e DOCKER_INFLUXDB_INIT_USERNAME=oasis
-              -e DOCKER_INFLUXDB_INIT_PASSWORD=oasispassword
-              -e DOCKER_INFLUXDB_INIT_ORG=oasis
-              -e DOCKER_INFLUXDB_INIT_BUCKET=oasis
-              -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=oasis-ci-token
-            test_env: |
-              INFLUXDB_TOKEN=oasis-ci-token
-              INFLUXDB_ORG=oasis
-              INFLUXDB_BUCKET=oasis
-
-          # Object storage.
-          - name: MinIO
-            project: Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MinIOOASIS.IntegrationTests
-            # Native CQL runs in storage-native-cql.yml; the delete tests need the bucket made by the later conformance step.
-            filter: TestCategory!=CosmicNativeCql&FullyQualifiedName!~MinIOConditionalDeleteTests&FullyQualifiedName!~SharedMinioStorageInterface
-            image: ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
-            ports: 9000:9000
-            wait: 9000
-            docker_args: -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin
-            command: server /data
-            test_env: |
-              MINIO_ACCESS_KEY=minioadmin
-              MINIO_SECRET_KEY=minioadmin
-              OASIS_MINIO_NATIVE_IMPORT_ACCESS_KEY=minioadmin
-              OASIS_MINIO_NATIVE_IMPORT_PASSWORD=minioadmin
-              OASIS_MINIO_NATIVE_IMPORT_PORT=9000
-
+        backend: ${{ fromJSON(needs.plan.outputs.backends) }}
     steps:
       - uses: actions/checkout@v7
         with:
