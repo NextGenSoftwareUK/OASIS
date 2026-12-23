@@ -400,6 +400,10 @@ public sealed partial class HyperDriveProviderExecutionTests
             ["placeVisits.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits),
             ["activePlaces.v1"] = Newtonsoft.Json.JsonConvert.SerializeObject(visits.Select(v=>v.PlaceId)) });
         saved.Result.Should().BeTrue("the visit should persist. Provider response {0}", saved.Message);
+        var teamId=Guid.NewGuid();
+        Assert.True(await HarmonyArenaManager.RememberTeamAsync(settings,avatarId,teamId));
+        Assert.Equal(teamId,await HarmonyArenaManager.LastTeamAsync(settings,avatarId));
+        Assert.Equal(Guid.Empty,await HarmonyArenaManager.LastTeamAsync(settings,Guid.NewGuid()));
         EggsManager Restart() => new EggsManager(null,dna,providerManager);
         Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,
             EggType.Bronze,"Egg",visit,"Our World Nest",EggDiscoveryMethod.OurWorldNest);
