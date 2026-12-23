@@ -92,6 +92,7 @@ jobs:
             "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests/NextGenSoftware.OASIS.OASISBootLoader.UnitTests.csproj"
             "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.Tests/NextGenSoftware.OASIS.API.ONODE.Core.Tests.csproj"
             "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj"
+            "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.UnitTests/NextGenSoftware.OASIS.STAR.UnitTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.UnitTests/NextGenSoftware.OASIS.STAR.CLI.UnitTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests.csproj"
@@ -165,6 +166,26 @@ jobs:
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
           if (( ${#failed[@]} )); then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
+      # These tests insist on their own empty replica set, so they run apart from the projects above.
+      - name: Run the sandbox account tests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_MONGO_REPLICA_SET_CONNECTION: mongodb://127.0.0.1:27039/?replicaSet=cosmicLinuxDemoRs&serverSelectionTimeoutMS=3000
+        run: |
+          set -euo pipefail
+          docker run --detach --name coverage-sandbox-mongo --network host mongo:8.0.15 --port 27039 --replSet cosmicLinuxDemoRs --bind_ip 127.0.0.1
+          for attempt in $(seq 1 90); do
+            if docker exec coverage-sandbox-mongo mongosh --port 27039 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec coverage-sandbox-mongo mongosh --port 27039 --quiet --eval 'rs.initiate({_id:"cosmicLinuxDemoRs",members:[{_id:0,host:"127.0.0.1:27039"}]})'
+          for attempt in $(seq 1 90); do
+            if docker exec coverage-sandbox-mongo mongosh --port 27039 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false \
+            --filter "FullyQualifiedName~SandboxSubscriptionNativeTests" --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage"
       - name: Per-project coverage table and no-drop gate
         if: ${{ !cancelled() }}
         working-directory: OASIS
