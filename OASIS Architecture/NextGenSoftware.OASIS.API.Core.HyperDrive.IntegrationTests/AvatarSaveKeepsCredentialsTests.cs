@@ -1,11 +1,13 @@
 using FluentAssertions;
 using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.TRONOASIS;
@@ -103,11 +105,73 @@ public abstract class AvatarSaveKeepsCredentials
         saved.IsError.Should().BeFalse(saved.Message);
         IAvatar stored = await rig.StoredAvatarAsync(before.Id);
         stored.VerificationToken.Should().BeNull();
-        stored.ResetToken.Should().BeNull();
-        stored.ResetTokenExpires.Should().BeNull();
+        // A pending password reset is not ended by an ordinary save: only the reset flow, or a new email or password, ends it.
+        stored.ResetToken.Should().Be(before.ResetToken);
+        stored.ResetTokenExpires.Should().BeCloseTo(before.ResetTokenExpires!.Value, TimeSpan.FromSeconds(1));
         stored.RefreshToken.Should().BeNull();
         stored.RefreshTokens.Should().BeNullOrEmpty();
         stored.ProviderWallets[Chain].Single().PrivateKey.Should().Be(wallet.PrivateKey);
+    });
+
+    [Theory]
+    [MemberData(nameof(SyncAndAsync))]
+    public Task AResetTokenWorksOnceAndLeavesNothingPending(bool sync) => WithStoreAsync(async rig =>
+    {
+        (IAvatar before, IProviderWallet wallet) = await rig.SeedAvatarWithWalletAsync();
+        string token = await rig.StartPasswordResetAsync(before.Id);
+        Task<OASISResult<string>> Reset(string password) => sync
+            ? Task.FromResult(rig.Avatars.ResetPassword(token, "", password))
+            : rig.Avatars.ResetPasswordAsync(token, "", password);
+
+        var first = await Reset("a-brand-new-password");
+        var second = await Reset("another-password-again");
+
+        first.IsError.Should().BeFalse(first.Message);
+        second.IsError.Should().BeTrue("a reset token works once");
+        IAvatar stored = await rig.StoredAvatarAsync(before.Id);
+        stored.ResetToken.Should().BeNull();
+        stored.ResetTokenExpires.Should().BeNull();
+        PasswordEncryptionHelper.VerifyPassword("a-brand-new-password", stored.Password, rig.Avatars.OASISDNA.OASIS.Security.AvatarPassword).Should().BeTrue();
+        // The reset ends earlier sessions; keeping hidden fields must not bring a live refresh token back.
+        (stored.RefreshTokens ?? new List<RefreshToken>()).Should().OnlyContain(x => x.Revoked != null);
+        (stored.ProviderWallets[Chain].Single().PrivateKey == wallet.PrivateKey).Should().BeTrue("the stored private key must be kept");
+    });
+
+    // The only saves that end a pending reset on purpose: the reset flow above, and a save with a new email or password.
+    [Theory]
+    [InlineData("email", true)]
+    [InlineData("email", false)]
+    [InlineData("password", true)]
+    [InlineData("password", false)]
+    public Task ANewEmailOrPasswordOnACopyWithHiddenFieldsEndsThePendingReset(string change, bool sync) => WithStoreAsync(async rig =>
+    {
+        (IAvatar before, _) = await rig.SeedAvatarWithWalletAsync();
+        string token = await rig.StartPasswordResetAsync(before.Id);
+        IAvatar hidden = (await rig.Avatars.LoadAvatarAsync(before.Id)).Result;
+        if (change == "email") hidden.Email = "moved." + hidden.Email;
+        else hidden.Password = "a-brand-new-password";
+
+        var saved = sync ? rig.Avatars.SaveAvatar(hidden) : await rig.Avatars.SaveAvatarAsync(hidden);
+
+        saved.IsError.Should().BeFalse(saved.Message);
+        IAvatar stored = await rig.StoredAvatarAsync(before.Id);
+        stored.ResetToken.Should().BeNull();
+        stored.ResetTokenExpires.Should().BeNull();
+        (await rig.Avatars.ResetPasswordAsync(token, "", "another-password-again")).IsError.Should().BeTrue();
+    });
+
+    [Fact]
+    public Task ChangingThePasswordEndsThePendingReset() => WithStoreAsync(async rig =>
+    {
+        (IAvatar before, _) = await rig.SeedAvatarWithWalletAsync();
+        await rig.StartPasswordResetAsync(before.Id);
+
+        var changed = await rig.Avatars.ChangePasswordAsync(before.Id, before.Id.ToString("N"), "a-brand-new-password", DateTime.UtcNow);
+
+        changed.IsError.Should().BeFalse(changed.Message);
+        IAvatar stored = await rig.StoredAvatarAsync(before.Id);
+        stored.ResetToken.Should().BeNull();
+        stored.ResetTokenExpires.Should().BeNull();
     });
 
     private static void ShouldHaveTheSecretsOf(IAvatar before, IProviderWallet wallet, IAvatar stored)
@@ -146,6 +210,7 @@ public abstract class AvatarSaveKeepsCredentials
                 {
                     HideVerificationToken = true,
                     HideRefreshTokens = true,
+                    AvatarPassword = new EncryptionSettings { BCryptEncryptionEnabled = true },
                     OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)) }
                 }
             } };
@@ -188,6 +253,17 @@ public abstract class AvatarSaveKeepsCredentials
             (await Provider.SaveAvatarAsync(stored)).IsError.Should().BeFalse();
             stored = await StoredAvatarAsync(id);
             return (stored, stored.ProviderWallets[Chain].Single());
+        }
+
+        /// <summary>Stores a pending reset as the forgot-password flow does (the hash of the emailed token) and returns the token.</summary>
+        public async Task<string> StartPasswordResetAsync(Guid avatarId)
+        {
+            string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            IAvatar stored = await StoredAvatarAsync(avatarId);
+            stored.ResetToken = PasswordResetTokenHash.Of(token);
+            stored.ResetTokenExpires = DateTime.UtcNow.AddHours(1);
+            (await Provider.SaveAvatarAsync(stored)).IsError.Should().BeFalse();
+            return token;
         }
 
         public async Task<IProviderWallet> CreateWalletAsync(Guid avatarId, bool isDefault)

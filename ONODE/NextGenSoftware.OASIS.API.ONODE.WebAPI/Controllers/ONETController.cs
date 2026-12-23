@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Security;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
@@ -384,7 +385,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     pinnedAddress = pinned.Result;
                 }
 
-                var source = SourceOf(HttpContext.Connection.RemoteIpAddress);
+                var source = ClientAddress.Of(HttpContext);
                 if (!isWizard)
                 {
                     var admitted = manager.AdmitNodeRegistration(source, request.NodeId);
@@ -471,9 +472,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(supplied ?? string.Empty)),
                 System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(expected ?? string.Empty)));
 
-        /// <summary>The registration cap's source for a caller: an IPv4-mapped IPv6 address counts as the IPv4 address it carries.</summary>
-        public static string SourceOf(System.Net.IPAddress address)
-            => address == null ? string.Empty : (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
     }
 
     public class ConnectNodeRequest

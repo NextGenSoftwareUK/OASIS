@@ -392,3 +392,11 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - PR 675: the full ONODE.Core unit project had 9 failing NFTRecipientWalletTests (never in CI, stale after the mint-wallet hotfix). Rewritten for the current contract (`e286f68a34`); only CI can verify it.
 - Local runs while Actions was stalled, all passed: Turso 23, VercelKV 8, DenoDeploy 14, PlanetScale 26, MinIO 59, Supabase 57, Nile 6 (posted on PRs 649, 674, 638). Local builds then stopped on the Tech Lead's instruction (disk and memory).
 - Shards branch rebuilt on current Development (local `work/tess-coverage-shards2`, not pushed or validated); opens after 556 merges, then the ONODE WebAPI test consolidation.
+
+### 23 Dec 2026 (later) - Tess (Claude): CI queue and audit batch 13
+
+- Cancelled 101 superseded and coverage runs on work branches (queued 263 to 187); the queue was back to 256 once new PRs started their checks.
+- PR 735 (audit batch 13): linux-x64 images, .dockerignore test folders, narrower AutoMapper scan and policy query, garden reward index, idle-aware Mongo client with a test, watch-path script, a workflow that builds the seven images. Not compiled locally; waiting on CI.
+- Branch `work/tess-ci-fewer-runs` (`33c1f420b7`): coverage once a day, and pull requests run only the provider jobs they change (ci-cd.yml 55 jobs to 21-23). PR opens after 731 merges. The coverage schedule needs the file on master.
+
+- 23 Dec, Tess (Claude): PR 731 merged (13b0bb05a7). PR 740 open (daily coverage including the large WEB4 suite; PRs run only changed providers). PR 735: a local build found a compile error in the new test, fixed in 88ff4aed94; idle-aware client, garden and access-log tests 37 passed, 1 skipped, 0 failed. Image builds still waiting on CI.

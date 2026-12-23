@@ -615,6 +615,33 @@ public sealed class WalletKeyStorageTests
         Assert.Equal(avatar.VerificationToken, rig.Store.Avatars[avatar.Id].VerificationToken);
     }
 
+    [Theory]
+    [MemberData(nameof(SyncAndAsync))]
+    public async Task InTheLegacyModeASaveKeepsThePendingResetInEveryStoreAndLeavesTheCallersCopyWithoutIt(bool sync)
+    {
+        (Rig rig, Store replica, Avatar avatar) = LegacyWithSession(ProviderCategory.StorageAndNetwork);
+        DateTime expires = DateTime.UtcNow.AddHours(1);
+        foreach (Store store in new[] { rig.Store, replica })
+        {
+            store.Avatars[avatar.Id].ResetToken = "pending-reset";
+            store.Avatars[avatar.Id].ResetTokenExpires = expires;
+        }
+        IAvatar hidden = rig.Avatars.HideAuthDetails(Store.Copy(rig.Store.Avatars[avatar.Id]), true, true, true, true);
+        hidden.FirstName = "Renamed";
+
+        var saved = await rig.SaveAvatar(hidden, sync);
+
+        Assert.False(saved.IsError, saved.Message);
+        Assert.Null(hidden.ResetToken);
+        Assert.Null(hidden.ResetTokenExpires);
+        foreach (Store store in new[] { rig.Store, replica })
+        {
+            Assert.Equal("Renamed", store.Avatars[avatar.Id].FirstName);
+            Assert.Equal("pending-reset", store.Avatars[avatar.Id].ResetToken);
+            Assert.Equal(expires, store.Avatars[avatar.Id].ResetTokenExpires);
+        }
+    }
+
     // In the Legacy mode every store is given the avatar itself, so what was hidden from the caller has to be put back first.
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
