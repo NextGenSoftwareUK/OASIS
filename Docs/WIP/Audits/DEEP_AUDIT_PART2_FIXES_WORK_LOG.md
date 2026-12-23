@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 36/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 37/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -61,3 +61,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - WEB4 release that first required the recipient address to belong to the avatar: master 324415f082 (31 October 2026).
 - Open: David's go-ahead to merge, then retry the stuck orders from the admin page.
 - Later the same day: sales paused on the live site by the Tech Lead. PR 9 rebased onto it (212 tests pass, sales stay paused). PR 5 (the same fix) merged into dev for a Devnet mint test, which has not run: the dev site still reports mintOpen false.
+- OW-9 on Our-World#23: each model load has its own result, returns only a finished model (otherwise the picture), templates stay hidden, caches keyed by content or address. Not compiled or run (no Unity); no test added for the same reason.
