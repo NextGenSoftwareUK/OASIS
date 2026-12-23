@@ -85,7 +85,7 @@ builder.Services.AddRateLimiter(options =>
         if (cfg == null || !cfg.Enabled)
             return RateLimitPartition.GetNoLimiter("no-limit");
 
-        var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var clientIp = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context) ?? "unknown";
         return RateLimitPartition.GetSlidingWindowLimiter(clientIp,
             _ => new SlidingWindowRateLimiterOptions
             {
@@ -136,6 +136,8 @@ app.Use(async (context, next) =>
 });
 // First: a request wakes an idle host before anything else handles it.
 NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleepMiddleware.UseOASISIdleSleep(app);
+// Client address and scheme from X-Forwarded-For/Proto only via OASIS.Security.TrustedProxyNetworks.
+NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 app.UseSwagger();
 app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", string.Concat("WEB8 OASIS Inter-Galactic Layer API v", OASISBootLoader.WEB8APIVersion)));
@@ -177,7 +179,9 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web8.WebAPI.Middleware.JwtMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.Web8.WebAPI.Middleware.ApiKeyMiddleware>();
+// The Docker HEALTHCHECK (Docker/Dockerfile.web8) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
+NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
@@ -190,7 +194,7 @@ app.MapGrpcService<MeshGrpcService>().RequireAuthorization(SignedInAvatarAccess.
 app.MapGrpcService<ProtocolBridgeGrpcService>().RequireAuthorization(SignedInAvatarAccess.PolicyName);
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
+// "/health" is the health path named to the API key gate above; no billing policy applies.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB8 OASIS Inter-Galactic Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 var dnaPath = OASISBootLoader.OASISDNAPath ?? Path.Combine(AppContext.BaseDirectory, "OASIS_DNA.json");

@@ -229,14 +229,14 @@ GET    /api/nft/load-all-nfts/{providerType}/{setGlobally}
 GET    /api/nft/load-all-geo-nfts                                              # All GeoNFTs (admin)
 GET    /api/nft/load-all-geo-nfts/{providerType}/{setGlobally}
 POST   /api/nft/send-nft                                                       # Send NFT
-POST   /api/nft/mint-nft                                                       # Mint Web4 NFT
+POST   /api/nft/mint-nft                                                       # Mint Web4 NFT (Wizard only; at most OASIS.NFT.MaximumNumberToMint per request)
+POST   /api/nft/collect-nft                                                    # Collect NFT into the caller's inventory (Quantity 1-1000)
+POST   /api/nft/collect-geo-nft                                                # Collect GeoNFT into the caller's inventory (Quantity 1-1000)
 POST   /api/nft/place-geo-nft                                                  # Place GeoNFT
 POST   /api/nft/mint-and-place-geo-nft                                         # Mint and place GeoNFT
-POST   /api/nft/remint-nft                                                     # Remint NFT
+POST   /api/nft/remint-nft                                                     # Remint NFT (Wizard only)
 POST   /api/nft/import-web3-nft                                                # Import Web3 NFT
-POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}                 # Import Web4 NFT file content (JSON body, no server file)
-POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object
-POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}                            # Export Web4 NFT (returned as JSON, no server file)
+POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object or NFT JSON file content (new record owned by the importer)
 POST   /api/nft/export-web4-nft                                                # Export Web4 NFT object
 GET    /api/nft/load-web3-nft-by-id/{id}                                       # Load Web3 NFT by ID
 GET    /api/nft/load-web3-nft-by-hash/{onChainNftHash}                         # Load Web3 NFT by hash
@@ -249,7 +249,7 @@ POST   /api/nft/set-collection-size                                            #
 GET    /api/nft/search-web4-nfts/{searchTerm}/{avatarId}                       # Search Web4 NFTs
 GET    /api/nft/search-web4-geo-nfts/{searchTerm}/{avatarId}                   # Search GeoNFTs
 GET    /api/nft/search-web4-nft-collections/{searchTerm}/{avatarId}            # Search NFT collections
-GET    /api/nft/get-nft-provider-from-provider-type/{providerType}             # Get NFT provider
+GET    /api/nft/get-nft-provider-from-provider-type/{providerType}             # Describe the registered NFT provider (auth; nothing is activated)
 ```
 
 ### **Search Controller**
@@ -331,11 +331,11 @@ GET    /api/keys/get-all-provider-private-keys-for-avatar-by-username/{username}
 GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-id/{id}    # All storage keys (ID)
 GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-username/{username} # All storage keys (username)
 GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}      # All storage keys (email)
-GET    /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}   # Avatar by unique storage key
+GET    /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}   # Avatar by unique storage key (Wizard only)
 GET    /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}
 GET    /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}
 GET    /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}
-GET    /api/keys/get-avatar-id-for-provider-public-key/{providerKey}           # Avatar by public key
+GET    /api/keys/get-avatar-id-for-provider-public-key/{providerKey}           # Avatar by public key (Wizard only)
 GET    /api/keys/get-avatar-username-for-provider-public-key/{providerKey}
 GET    /api/keys/get-avatar-email-for-provider-public-key/{providerKey}
 GET    /api/keys/get-avatar-for-provider-public-key/{providerKey}
@@ -425,12 +425,9 @@ PUT    /api/settings/notifications                    # Update notification sett
 
 ### **Seeds Controller**
 ```http
-GET    /api/seeds/balance                              # Get Seeds balance
-GET    /api/seeds/transactions                        # Get Seeds transactions
-POST   /api/seeds/transfer                            # Transfer Seeds
-GET    /api/seeds/earn-opportunities                  # Get earn opportunities
-POST   /api/seeds/claim-reward                        # Claim reward
-GET    /api/seeds/leaderboard                         # Get Seeds leaderboard
+POST   /api/seeds/save-seed-transaction               # Record a SEEDS transaction confirmed on chain (Wizard only; amount > 0, memo <= 256)
+GET    /api/seeds/avatar/{avatarId}/transactions      # SEEDS transaction records of an avatar (your own, or any as a Wizard)
+GET    /api/seeds/me/transactions                     # Your SEEDS transaction records
 ```
 
 ### **Stats Controller**
@@ -552,11 +549,11 @@ POST   /api/files/share                               # Share file
 
 ### **Keys Controller**
 ```http
-GET    /api/keys/all                                  # List key records (labels only, no key material)
+GET    /api/keys/all                                  # List your key records (labels only, no key material)
 POST   /api/keys/create                               # Create a key record
-PUT    /api/keys/{keyId}                              # Update a key record
-DELETE /api/keys/{keyId}                              # Delete a key record
-GET    /api/keys/stats                                # Key record statistics
+PUT    /api/keys/{keyId}                              # Update one of your key records (any other id: 404 "Key not found.")
+DELETE /api/keys/{keyId}                              # Delete one of your key records (any other id: 404 "Key not found.")
+GET    /api/keys/stats                                # Statistics of your key records
 ```
 
 ### **Provider Controller**

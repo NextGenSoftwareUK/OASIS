@@ -15,7 +15,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 /// <summary>
 /// The OAuth endpoints against the protocol (RFC 6749, RFC 7636) and against the rest of WEB4: the key set never holds the
 /// signing secret, token responses are not cached, errors for a known client and redirect URI go back to that URI with the
-/// state, and an access token from the token endpoint is a session token every WEB4 endpoint (userinfo included) accepts.
+/// state, and an access token from the token endpoint for a client granted the full-access scope is a session token every
+/// WEB4 endpoint (userinfo included) accepts.
 /// </summary>
 [Collection("COSMIC hosted global state")]
 public sealed class OidcProtocolTests
@@ -26,11 +27,15 @@ public sealed class OidcProtocolTests
     private static OidcTokenRequest CodeForm(string code) => new()
     {
         grant_type = "authorization_code", code = code, client_id = OidcTestHost.ConfidentialId,
-        redirect_uri = OidcTestHost.Registered, client_secret = OidcTestHost.ConfidentialSecret
+        redirect_uri = OidcTestHost.Registered, client_secret = OidcTestHost.ConfidentialSecret, code_verifier = Verifier
     };
 
-    private static string SignIn(OidcTestHost host)
-        => OidcTestHost.CodeOf(host.Controller(host.Signer).Authorize("code", OidcTestHost.ConfidentialId, OidcTestHost.Registered, "openid", "s-1"));
+    private static string SignIn(OidcTestHost host, string scope = "openid")
+        => OidcTestHost.CodeOf(host.Controller(host.Signer).Authorize("code", OidcTestHost.ConfidentialId, OidcTestHost.Registered, scope, "s-1", Challenge, "S256"));
+
+    /// <summary>The confidential client may have the full-access scope, so its token is the WEB4 session token.</summary>
+    private static void AllowFullAccess(OidcSettings oidc)
+        => oidc.Clients[0].AllowedScopes = new() { "openid", "profile", "email", "oasis_api" };
 
     // ── the key set ───────────────────────────────────────────────────────────
 
@@ -79,16 +84,14 @@ public sealed class OidcProtocolTests
         Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
     }
 
-    // ── the access token is a WEB4 session token ──────────────────────────────
+    // ── with the full-access scope the access token is a WEB4 session token ──
 
-    [Theory]
-    [InlineData(OidcTestHost.Issuer)]
-    [InlineData("")]
-    public async Task The_access_token_from_a_code_is_accepted_by_WEB4_and_bound_to_the_new_session(string issuer)
+    [Fact]
+    public async Task The_full_access_token_from_a_code_is_accepted_by_WEB4_and_bound_to_the_new_session()
     {
-        using var host = new OidcTestHost(oidc => oidc.Issuer = issuer, HyperDriveModes.V2);
+        using var host = new OidcTestHost(AllowFullAccess, HyperDriveModes.V2);
 
-        var access = OidcTestHost.Prop(await host.Controller().Token(CodeForm(SignIn(host))), "access_token");
+        var access = OidcTestHost.Prop(await host.Controller().Token(CodeForm(SignIn(host, "openid oasis_api"))), "access_token");
 
         var principal = OasisJwtValidation.Validate(access, host.Dna.OASIS.Security.SecretKey, host.Dna.OASIS.Security.Oidc.Issuer);
         Assert.True(AvatarSessionIdentity.TryReadBinding(principal, out var sessionId, out var authority), "The access token carries no session binding.");
@@ -98,10 +101,10 @@ public sealed class OidcProtocolTests
     }
 
     [Fact]
-    public async Task The_access_token_from_the_refresh_grant_is_bound_to_the_rotated_session()
+    public async Task The_full_access_token_from_the_refresh_grant_is_bound_to_the_rotated_session()
     {
-        using var host = new OidcTestHost(mode: HyperDriveModes.V2);
-        var first = await host.Controller().Token(CodeForm(SignIn(host)));
+        using var host = new OidcTestHost(AllowFullAccess, HyperDriveModes.V2);
+        var first = await host.Controller().Token(CodeForm(SignIn(host, "openid oasis_api")));
         var refreshForm = new OidcTokenRequest
         {
             grant_type = "refresh_token", refresh_token = OidcTestHost.Prop(first, "refresh_token"),
@@ -188,7 +191,7 @@ public sealed class OidcProtocolTests
     {
         using var host = new OidcTestHost(oidc => oidc.Clients[0].RedirectUris = new() { registered });
 
-        var result = host.Controller(host.Signer).Authorize("code", OidcTestHost.ConfidentialId, registered, "openid", "s");
+        var result = host.Controller(host.Signer).Authorize("code", OidcTestHost.ConfidentialId, registered, "openid", "s", Challenge, "S256");
 
         Assert.StartsWith(registered + "?code=", Assert.IsType<RedirectResult>(result).Url);
     }
@@ -213,6 +216,26 @@ public sealed class OidcProtocolTests
         Assert.Contains(problems, p => p.Contains("'http://public.example/cb'"));
         Assert.Contains(problems, p => p.Contains("registered twice"));
         Assert.Contains(problems, p => p.Contains("'b' has no RedirectUris"));
+    }
+
+    [Fact]
+    public void The_client_settings_check_names_allowed_scopes_that_never_work()
+    {
+        var settings = new OidcSettings
+        {
+            Clients = new()
+            {
+                new() { ClientId = "a", RedirectUris = new() { "https://a.example/cb" }, AllowedScopes = new() { "openid", "wallets" } },
+                new() { ClientId = "b", RedirectUris = new() { "https://b.example/cb" }, AllowedScopes = new() { "profile" } },
+                new() { ClientId = "c", RedirectUris = new() { "https://c.example/cb" } },   // the default scopes
+            }
+        };
+
+        var problems = OidcClientRegistry.Validate(settings);
+
+        Assert.Equal(2, problems.Count);
+        Assert.Contains(problems, p => p.Contains("'wallets'"));
+        Assert.Contains(problems, p => p.Contains("'b'") && p.Contains("no openid"));
     }
 
     // ── token: a public client always proves the code with PKCE ───────────────

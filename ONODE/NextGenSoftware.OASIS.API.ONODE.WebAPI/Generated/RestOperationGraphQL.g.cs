@@ -2658,6 +2658,21 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/authenticate-did") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarAuthChangeEmail")]
+        public Task<RestOperationResult> AvatarAuthChangeEmail([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/change-email") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarAuthChangePassword")]
+        public Task<RestOperationResult> AvatarAuthChangePassword([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/change-password") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("avatarAuthConfirmEmailChange")]
+        public Task<RestOperationResult> AvatarAuthConfirmEmailChange([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/avatar/confirm-email-change") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("avatarAuthRefreshToken")]
         public Task<RestOperationResult> AvatarAuthRefreshToken([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -3103,20 +3118,10 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/export-web4-nft") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("nftExportWeb4NFTToFileAsync")]
-        public Task<RestOperationResult> NftExportWeb4NFTToFileAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/export-web4-nft-to-file/{oasisNFTId}") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("nftGeoNFTCollectionStatus")]
         public Task<RestOperationResult> NftGeoNFTCollectionStatus([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/geo-nft-collection-status") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("nftImportWeb4NFTFromFileAsync")]
-        public Task<RestOperationResult> NftImportWeb4NFTFromFileAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/Nft/import-web4-nft-from-file/{importedByAvatarId}") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("nftImportWeb4NFTAsync")]
         public Task<RestOperationResult> NftImportWeb4NFTAsync([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

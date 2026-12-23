@@ -153,7 +153,12 @@ Dictionary<ProviderType, List<IProviderWallet>>
 
 ## Token Locks
 
-`POST /api/wallet/lock-token` (body `LockWeb4TokenRequest`) calls `WalletManager.LockTokenAsync`. A lock is held in an escrow keyed by its lock id, so it can be released later by that id. Only providers that support this escrow (`IOASISIdBoundTokenEscrowProvider`) can lock: Ethereum, Polygon, Rootstock, Avalanche, BNB Chain, Base, TRON, Hedera, Cosmos, NEAR and Sui, plus Arbitrum in HyperDrive V2 mode. Any other provider returns error code `OASIS_ESCROW_CAPABILITY_REQUIRED` and no transaction is submitted. The gRPC and GraphQL lock operations and the MCP `web4_wallet_token_lock` tool follow the same rule.
+`POST /api/wallet/lock-token` (body `LockWeb4TokenRequest`) calls `WalletManager.LockTokenAsync`. Tokens are locked from
+a proven wallet of the locking avatar (one OASIS holds the private key for), the same rule as sends: the wallet at
+`FromWalletAddress`, else the avatar's default proven wallet. The escrow transaction is signed with that wallet's stored
+key; a `FromWalletPrivateKey` in the body is only checked against it, and a different key is refused with
+`WALLET_OWNERSHIP_NOT_PROVEN`. A watch-only wallet, or another avatar's wallet, cannot lock. A missing body answers 400 on
+burn, lock, unlock and create-token. A lock is held in an escrow keyed by its lock id, so it can be released later by that id. Only providers that support this escrow (`IOASISIdBoundTokenEscrowProvider`) can lock: Ethereum, Polygon, Rootstock, Avalanche, BNB Chain, Base, TRON, Hedera, Cosmos, NEAR and Sui, plus Arbitrum in HyperDrive V2 mode. Any other provider returns error code `OASIS_ESCROW_CAPABILITY_REQUIRED` and no transaction is submitted. The gRPC and GraphQL lock operations and the MCP `web4_wallet_token_lock` tool follow the same rule.
 
 ---
 

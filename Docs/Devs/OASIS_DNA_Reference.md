@@ -94,13 +94,14 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 | `OASISProviderPrivateKeys.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 applied to provider private keys. |
 | `OASISProviderPrivateKeys.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES key for provider private key encryption. **Keep secret.** |
 | `OASISProviderPrivateKeys.QuantumEncryptionEnabled` | `true` | 🔧 | As above — partially implemented. |
-| `RequireApiKey` | `false` | ⚠️ | When `true`, every request must include a valid API key header. Currently disabled — consider enabling per-route for WEB6 endpoints. |
-| `ApiKey` | `""` | ⚠️ | The API key value to validate against when `RequireApiKey` is true. Empty = not set. |
+| `RequireApiKey` | `false` | ✅ | When `true` and a key is set, WEB4 to WEB10 and STAR answer 401 to any request outside the keyless paths that does not send the key in the `X-OASIS-API-Key` header (exactly one header; SHA-256 digests of both keys are compared in constant time, so neither the matching bytes nor the key length show in the timing). Keyless on every host: `api/avatar/register`, `authenticate`, `verify-email`, `forgot-password`, `validate-reset-token`, `reset-password` and `/swagger`, plus the host's health path, the one its deploy health checks probe: `/api/health` on WEB4 and STAR, `/v1/health` on WEB6 and `/health` on WEB7 to WEB10. WEB4 also: `/api/subscription/webhooks/stripe`, `/api/oland/webhooks/stripe`, `/api/oland/checkout-return`, `/api/oland/nft-metadata`, `/.well-known/openid-configuration` and `/oauth/jwks`, `authorize`, `token` and `userinfo`, and a WebSocket upgrade (never another request) to `/ws/onode` or `/ws/messaging`. WEB6 also: `/.well-known`, `/v1/channels/webhooks` and `/asyncapi.json`; `/mcp` and `/v1/ws/session` need the key (the OASIS MCP server sends it from `OASIS_API_KEY`). All hosts run one shared gate, `OASIS Architecture/HostMiddleware/ApiKeyMiddleware.cs`, each with its own `ApiKeyGatePaths`. |
+| `ApiKey` | `""` | ✅ | The key required when `RequireApiKey` is true. The `OASIS_API_KEY` environment variable, when set, wins over this value. With neither set the gate stays off, even when `RequireApiKey` is true. |
 | `RateLimiting.Enabled` | `true` | ✅ | Global rate limiting on all endpoints. |
 | `RateLimiting.RequestsPerWindow` | `100` | ✅ | Maximum requests allowed per time window per client. |
 | `RateLimiting.WindowSeconds` | `60` | ✅ | Duration of the rate limit window in seconds. So: 100 requests per minute. |
 | `RateLimiting.WindowSegments` | `6` | ✅ | Sliding window subdivisions (smoother than fixed window). 6 segments × 10 sec each. |
 | `RateLimiting.QueueLimit` | `0` | ✅ | Requests beyond the limit are queued up to this count. `0` = reject immediately (429). |
+| `TrustedProxyNetworks` | `["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128"]` | ✅ | CIDR networks whose connections may set the client address and scheme with `X-Forwarded-For` and `X-Forwarded-Proto` (only the right-most `X-Forwarded-For` entry is used). From any other address both headers are ignored, so callers cannot pick the address that rate limits, sign-in records, MFA records and the access log see. `X-Forwarded-Host` is never honoured. Used by WEB4 to WEB10 and the STAR WebAPI through one shared helper, read when the host starts. The default is the private ranges, carrier-grade NAT (`100.64.0.0/10`) and loopback: Railway's edge proxy reaches each service from a private address, and these ranges are not routable from the internet, so a public caller cannot appear to come from them. An empty list trusts no proxy. An entry that is not a CIDR stops the host at start-up. Narrow it to Railway's actual edge range once confirmed (see ACTIONS-FOR-DAVID). |
 
 ---
 
@@ -116,8 +117,8 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 | `ResendKey` | set only in the deployed DNA, never in a committed file | ✅ | Resend.com API key — used as the modern email path. Takes priority over SMTP when configured. |
 | `DisableAllEmails` | `false` | ✅ | Master kill switch — disables all outbound email without removing config. Useful for testing. |
 | `SendVerificationEmail` | `true` | ✅ | Whether to send email address verification on registration. |
-| `OASISWebSiteURL` | `https://dev.oportal...` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** |
-| `PasswordResetReturnHosts` | `["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"]` | ✅ | Hosts a password-reset link may point at when the caller passes its own reset page, besides the host of `OASISWebSiteURL`. Lists the OASIS portals and partner apps that keep their own reset page (PIPER). The address must also be https on the default port with no query. A configured list replaces the default; to allow a new partner domain, add it here. |
+| `OASISWebSiteURL` | `https://oportal.oasisomniverse.one` | ✅ | Base URL embedded in email links (verify, reset password etc.). **Must be live URL in production.** When forgot-password names no `returnUrl`, the reset link is this site's scheme and host plus `/reset-password.html`; the site must then be plain https with no port or user info, or no reset email is sent (the server logs the configuration error). Missing or blank means the live portal, `https://oportal.oasisomniverse.one`. |
+| `PasswordResetReturnHosts` | `["https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"]` (`OASIS_DNA.Development.json` also lists `https://dev.oportal.oasisomniverse.one/reset-password.html`) | ✅ | The reset pages a caller may name as the `returnUrl` of forgot-password. Each entry is an exact https URL: a return address is accepted only when its host (case-insensitive) and path (exact, case-sensitive) equal an entry's, and it has no user info, port, query (`?`) or fragment (`#`); a percent-encoded, empty or non-ASCII host is refused, and so is a path that is not written in its plain form (`.` or `..` segments, percent-escapes, empty segments). A missing list (or a missing Email section) allows only the default page. The emailed link is that page plus `?token=<token>` and nothing else. An entry without a scheme is host-only and accepts any path on that host: PIPER stays host-only until its reset page path is known. Entries that are not https, or carry a port, query or fragment, never match. There is no other allowance (the host of `OASISWebSiteURL` is not added); without a `returnUrl` the link goes to `OASISWebSiteURL/reset-password.html`. A configured list replaces the default; to allow a new partner page, add its exact URL here. |
 
 ---
 
@@ -169,6 +170,20 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 | `BitcoinOASIS` through `GoogleCloudOASIS` | ❌ | All `null` — providers registered but not configured. Will be skipped by all provider selection logic. |
 
 ---
+
+### Chain network settings (Aptos, TRON, Hedera, NEAR, Base)
+
+These five chain providers have no built-in network. The boot loader registers one only when its DNA block names the network it connects to; otherwise that provider is not registered, the error lists the missing keys, and every other provider starts as normal. The C# defaults for these keys are empty, so an absent key is treated as missing.
+
+| Provider block | Required keys | Optional keys |
+|---|---|---|
+| `OASIS.StorageProviders.AptosOASIS` | `RpcEndpoint`, `Network`, `ContractAddress` | `PrivateKey`, `ChainId` |
+| `OASIS.StorageProviders.TRONOASIS` | `RpcEndpoint`, `Network`, `ChainId` | gRPC endpoints, contract and signing-key settings |
+| `OASIS.StorageProviders.HashgraphOASIS` | `RpcEndpoint`, `Network`, `ChainId` | storage, escrow and signing-key settings |
+| `OASIS.StorageProviders.NEAROASIS` | `RpcEndpoint`, `Network`, `ChainId`, `ContractAddress` | `AccountId`, `PrivateKey` (without them there is no service signer) |
+| `OASIS.StorageProviders.BaseOASIS` | `RpcEndpoint`, `ChainId` | `ChainPrivateKey`, `ContractAddress`, `NetworkId` |
+
+Every committed DNA copy sets these keys explicitly (the mainnet values the code used to assume). A deployed DNA, such as the Railway `OASIS_DNA_JSON`, must set them too before it runs this code.
 
 ### DynamoDB storage
 
@@ -298,6 +313,7 @@ Controls billing tiers, quotas, and payment integration for OPORTAL subscribers.
 | `Stripe.PriceSilver` | `""` | ⚠️ | Set via `STRIPE_PRICE_SILVER`. |
 | `Stripe.PriceGold` | `""` | ⚠️ | Set via `STRIPE_PRICE_GOLD`. |
 | `Stripe.PriceEnterprise` | `""` | ⚠️ | Set via `STRIPE_PRICE_ENTERPRISE`. |
+| `AllowedReturnOrigins` | `oasisomniverse.one`, `www.`, `web4.`, `sandbox.`, `oportal.oasisomniverse.one`, `oasisweb4.one` (all `https`) | ✅ | The web origins (scheme, host, optional port; no path) a subscriber may be sent back to after Stripe checkout or the billing portal. A success, cancel or portal return URL on any other origin is refused with `RETURN_URL_NOT_ALLOWED`. Override per deployment with the `STRIPE_RETURN_ORIGINS` setting (comma separated). Add the portal's own origin here when it is hosted elsewhere. |
 
 **Plan limits** are not DNA settings. WEB4 owns them in code, in `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/SubscriptionUsagePolicyProvider.cs`:
 
@@ -458,6 +474,11 @@ ONET is the OASIS peer-to-peer network that allows ONODE instances to discover a
 | `TcpPort` | `38470` | ✅ | Port for direct node-to-node TCP connections. Must be open in firewall/Railway. |
 | `EnableMDNS` | `true` | ✅ | Local network discovery via mDNS (useful on LAN, no effect in Railway/cloud). |
 | `AutoRegisterOnBootstrap` | `true` | ✅ | Automatically announces this node to bootstrap servers on startup. |
+| `AdvertisedAddress` | `""` | ✅ | Externally reachable `host:port` of this node's ONET TCP listener. Sent to bootstrap servers only together with `BootstrapApiKey`. |
+| `ONETApiKey` | `""` | 🔒 | Secret a caller sends as `X-ONET-API-Key` on `POST /api/v1/onet/nodes/register`. With it a caller may register a node key and a `NodeAddress` (which this server connects to and enrols as a peer). Empty means no caller can present a key. Set a strong random value on bootstrap servers. Never returned by `GET /api/v1/onet/config`. |
+| `AllowOpenNodeRegistration` | `false` | 🔒 | When `true`, any caller may register a node public key without a `NodeAddress`, so community nodes can sign their peer-exchange requests. When `false`, registration needs `ONETApiKey` or a Wizard. A `NodeAddress` always needs `ONETApiKey` or a Wizard; it must be a public host, it is resolved once and the resolved address is used, the node must answer there with the key matching its id (otherwise nothing is registered), and the reply never says why a connection failed. Each caller address may register at most 8 nodes and the route accepts 4096 in total per process. |
+| `BootstrapApiKey` | `""` | 🔒 | Sent as `X-ONET-API-Key` when this node registers with each of `BootstrapServers` (their `ONETApiKey`). Only with it does this node send `AdvertisedAddress`; without it the node registers its key only and shares its address through signed ONET peer exchange. Never returned by `GET /api/v1/onet/config`. |
+| `InstanceId` | `""` | ✅ | Stable id of this deployment, used to persist the ONET identity and peers through the storage provider. Falls back to `RAILWAY_SERVICE_ID`. |
 | `EnableHyperDriveSyncHost` | `false` | 🔧 | Hosts authenticated HyperDrive v3 synchronization over ONET. Enable only when the default provider implements the hosted sync and durable peer-binding contracts. |
 | `RemotelyAdvertisedProviderTypes` | `[]` | 🔒 | Explicit allow-list of `ProviderType` names eligible for signed ONET capability advertisements. A listed provider is emitted only while registered and activated, and is suppressed when HyperDrive measurements exceed the health error-rate policy; empty advertises no provider routing capability. |
 | `CapabilityRegistryNodeIds` | `[]` | 🔒 | Authenticated peer ONET node IDs from which a Full ONODE pulls independently signed capability leases. This node's own `NodeId` is invalid because the quorum counts peer responses only. Empty disables server-to-server registry reconciliation. |
@@ -479,6 +500,8 @@ WEB6 is the unified AI gateway — the intelligence layer that routes requests a
 | `PreferOpenServ` | `false` | ✅ | When `true`, always routes through OpenServ aggregator. When `false`, direct provider calls are preferred. |
 | `EnableFAHRN` | `false` | ⚠️ | FAHRN (Federated Adaptive Holonic Routing Network) — the intelligent decomposition and routing engine. Currently disabled. Enable to activate multi-agent problem decomposition. |
 | `EnableHolonicBraid` | `false` | ⚠️ | Holonic Braid — multi-model consensus voting. Currently disabled. Enable to have multiple models vote on answers and pick the best. |
+| `VaultKey` | `""` (set only in the deployed DNA) | 🔑 Required | Key that seals the secrets WEB6 keeps in holon metadata (avatar provider keys, orchestrator adapter tokens and Nostr keys) with AES-256-GCM: the base64 of 32 random bytes. WEB6 refuses to start without it. When empty in the DNA, the `WEB6_VAULT_KEY` environment variable is used. Never commit a value; generate it with a cryptographic random source. Changing it makes every sealed secret unreadable (each must be saved again). |
+| `Web6BaseUrl` | `https://api.web6.oasisomniverse.one` | ✅ | WEB6 base URL that WEB4's CQL `ask` route sends drafts to (with the caller's bearer token). The environment variable `OASIS_WEB6_BASE_URL` takes priority. Never derived from a request's Host header. The typed default is empty (the ask route then answers `CQL_ASK_NOT_CONFIGURED`), so every environment's DNA must set it: live `https://api.web6.oasisomniverse.one`, Development `https://dev.api.web6.oasisomniverse.one`, staging the staging WEB6 URL. |
 
 ### Web6.OpenServ
 
@@ -537,6 +560,14 @@ WEB6 is the unified AI gateway — the intelligence layer that routes requests a
 | `BaseUrl` | ✅ | Lambda function URL for LeelaAI inference. |
 
 ---
+
+## Competition
+
+Competition boards (leaderboards): `OASIS.Competition`.
+
+| Setting | Current Value | Status | Description |
+|---|---|---|---|
+| `MaxScoreGainPerDay` | `500` | ✅ | Most points one avatar can gain on one board (one competition type and season) in one UTC day. Further gains that day are not added; the caller gets a warning saying how much was dropped. Karma boards are exempt (they mirror karma, which has its own rules) and deductions are never limited. `0` turns the cap off. Map visits also score a location only once per avatar per season period. |
 
 ## Web8
 
@@ -641,16 +672,25 @@ The OAuth 2.0 / OpenID Connect endpoints of WEB4 (`/.well-known/openid-configura
 | Key | Meaning |
 |---|---|
 | `Enabled` | `false` by default. When off, every OAuth endpoint answers 404. |
-| `Issuer` | The public URL of this instance. Access tokens carry it as issuer and audience (`"OASIS"` when empty), and WEB4 checks every bearer token against it, so changing it ends the access tokens already issued. |
+| `Issuer` | The public URL of this instance, for example `https://api.web4.oasisomniverse.one`. Required when `Enabled` is true: an absolute https URL (http only on localhost) with no query or fragment, never taken from the request's `Host` or `X-Forwarded-Host`; until it is set every OAuth endpoint answers 500 with `server_error`. It is the `iss` of ID tokens and the userinfo access tokens. WEB4 session tokens carry it as issuer and audience (`"OASIS"` when empty), and WEB4 checks every bearer token against it, so changing it ends the access tokens already issued. |
 | `ProviderName` | Display name for the discovery document (default `"OASIS"`). |
 | `AuthorizationCodeLifetimeSeconds` | How long a code from `/oauth/authorize` stays valid (default 60). A code works once, for the client and redirect URI it was issued to. |
+| `HubOrigins` | The origins of the OASIS sign-in hub page(s) (default `[]`: no browser origin can read `/oauth/authorize`). Only these origins get CORS headers on `/oauth/authorize`, with `GET` and the `Authorization` and `Accept` headers and no credentials mode. The policy is chosen by the routed endpoint, so it also covers `/oauth/authorize/` and any letter case. JSON mode (`{ "redirect_url": ... }` with the code and state instead of a 302) answers only a request whose `Origin` is exactly one of these origins and whose `Accept` header, parsed, prefers `application/json`; every other request gets the 302, so existing integrations are unchanged. A client application's own origin never gets CORS headers here. Exact origins only: `https://host[:port]` (or http on localhost), no path or trailing slash; WEB4 logs an unusable entry at startup and ignores it. A configured list replaces the default. Leave it empty until the hub is live, then set the hub's origin in that deployment's DNA. Use a dedicated origin for the hub, for example a sign-in subdomain with a strict Content-Security-Policy and no third-party scripts: every script running on a hub origin can read authorisation codes. |
+| `SigningKeys` | The RSA keys that sign ID tokens and the userinfo access tokens (RS256; default `[]`). Required when `Enabled` is true: until a key can sign, every OAuth endpoint answers 500 with `server_error` and says why (nothing is generated, and the shared secret is never used instead). A configured list replaces the default. The newest key whose `NotBefore` has passed signs; every key not past `RetireAfter` is published at `/oauth/jwks` (public parts only) and accepted, so keys rotate without a gap. Make a key with `Scripts/Oidc/new_oidc_signing_key.py` and set its PEM with `Scripts/Security/rotate_dna_secret.py --value-file`; never commit one. |
+| `SigningKeys[].Kid` | The key id in the token header and the key set. Unique. |
+| `SigningKeys[].PrivateKeyPem` | The RSA private key in PEM form (PKCS#8 or PKCS#1), 2048 bits or more (3072 recommended). Secret: kept only in the live DNA (`OASIS_DNA_JSON` on Railway). |
+| `SigningKeys[].NotBefore` | UTC time from which the key may sign (empty: at once). Publish a new key a day or more before it signs, so clients that cache the key set have it. |
+| `SigningKeys[].RetireAfter` | UTC time after which the key is neither published nor accepted (empty: never). Set it past the lifetime of the tokens the key signed, then remove the entry. |
 | `Clients` | The applications allowed to use OAuth sign-in (default none: every request is refused until one is listed). WEB4 logs at startup when the list is empty or an entry is unusable. |
 | `Clients[].ClientId` | The `client_id` the application sends, compared exactly. Must be unique. |
 | `Clients[].Name` | Display name for administrators. |
-| `Clients[].ClientSecretSha256` | Lower-case hex SHA-256 of the client secret of a server-side application. Store only the hash; the secret stays with the application. Empty for a browser or mobile application (a public client), which must use PKCE with S256. |
+| `Clients[].ClientSecretSha256` | Lower-case hex SHA-256 of the client secret of a server-side application. Store only the hash; the secret stays with the application. Empty for a browser or mobile application (a public client). Every client, public or not, must use PKCE with S256. |
+| `Clients[].AllowedScopes` | The scopes the client may be granted (default `["openid", "profile", "email"]`; a configured list replaces the default). A sign-in is granted the requested scopes listed here; a request naming a scope WEB4 does not know (`openid`, `profile`, `email`, `herzid`, `oasis_api`), or none of these, gets `invalid_scope`. Add `herzid` for the HerzID claims. `oasis_api` makes the access token the avatar's full WEB4 session token (wallets included), so list it only for a first-party application such as the HERZ app; without it the access token only works at `/oauth/userinfo`. WEB4 logs at startup an unknown scope or a list without `openid`. |
 | `Clients[].RedirectUris` | The callback URLs of the application, compared character for character (scheme, host, port, path and query). Each is absolute, has no fragment and uses https; http only on localhost, and a native app may use a reverse-domain scheme such as `com.example.app:/callback`. Any other URI is never redirected to. |
 
-The access token from `/oauth/token` is the avatar's WEB4 session token, so its lifetime is `JwtTokenExpirationMinutes`.
+The access token from `/oauth/token` lasts `JwtTokenExpirationMinutes` and ends with the WEB4 session it belongs to. It is the
+avatar's WEB4 session token only for a grant that includes `oasis_api`; otherwise it is an RS256 token that only
+`/oauth/userinfo` accepts. A code granted `openid` also returns an RS256 `id_token` that clients verify with `/oauth/jwks`.
 
 ### `OASIS.Messaging`
 
@@ -670,11 +710,21 @@ id is not counted.
 | `MaxSendsPerDay` | Most messages one avatar may send in 24 hours (default 5000). |
 | `MaxGroupInvitesPerDay` | Most group invitations one avatar may send in 24 hours, from creating a group and adding members (default 200). |
 
+### `OASIS.NFT`
+
+Rules NFTManager applies to every mint and remint (WEB4 `mint-nft`, `mint-and-place-geo-nft`, `remint-nft`, the on-chain
+collection mint, gRPC, GraphQL, MCP and the paid OLAND order mint). Only a Wizard can mint or remint through the API;
+an OLAND order paid for through checkout mints as the order's fulfilment.
+
+| Key | Meaning |
+|---|---|
+| `MaximumNumberToMint` | Most NFTs one mint or remint request may create, counting every Web3 entry and its `NumberToMint` (default 1024, the same as `OLand.MaximumParcelsPerOrder`, so a full OLAND order fits). A request for fewer than one or more than this is refused with `NFT_MINT_QUANTITY_OUT_OF_RANGE` (HTTP 400) and nothing is minted. A value below 1 means the default. |
+
 ## Full key index
 
 <!-- dna-key-index:begin (generated by Scripts/check_dna_key_sync.py --write-doc; do not edit by hand) -->
 
-1161 keys. Type `section` is an object holding the keys below it.
+1173 keys. Type `section` is an object holding the keys below it.
 
 | Key | Type | Default |
 |---|---|---|
@@ -731,6 +781,7 @@ id is not counted.
 | `OASIS.Security.StrictAvatarAvailabilityCheck` | bool | `false` |
 | `OASIS.Security.HideRefreshTokens` | bool | `true` |
 | `OASIS.Security.SecretKey` | string | `""` |
+| `OASIS.Security.RecordIdKey` | string | `""` |
 | `OASIS.Security.RemoveOldRefreshTokensAfterXDays` | number | `0` |
 | `OASIS.Security.JwtTokenExpirationMinutes` | number | `15` |
 | `OASIS.Security.RefreshTokenExpirationDays` | number | `7` |
@@ -766,7 +817,9 @@ id is not counted.
 | `OASIS.Security.Oidc.Issuer` | string | `""` |
 | `OASIS.Security.Oidc.ProviderName` | string | `"OASIS"` |
 | `OASIS.Security.Oidc.AuthorizationCodeLifetimeSeconds` | number | `60` |
+| `OASIS.Security.Oidc.HubOrigins` | list | `[]` |
 | `OASIS.Security.Oidc.Clients` | list | `[]` |
+| `OASIS.Security.Oidc.SigningKeys` | list | `[]` |
 | `OASIS.Security.HerzId` | section |  |
 | `OASIS.Security.HerzId.Enabled` | bool | `false` |
 | `OASIS.Security.HerzId.QeaPrivateSeed` | string | (secret: set per environment) |
@@ -793,6 +846,7 @@ id is not counted.
 | `OASIS.Security.RateLimiting.WindowSeconds` | number | `60` |
 | `OASIS.Security.RateLimiting.WindowSegments` | number | `6` |
 | `OASIS.Security.RateLimiting.QueueLimit` | number | `0` |
+| `OASIS.Security.TrustedProxyNetworks` | list | `["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64...` |
 | `OASIS.Security.Mfa` | section |  |
 | `OASIS.Security.Mfa.Enabled` | bool | `false` |
 | `OASIS.Security.Mfa.Issuer` | string | `"OASIS"` |
@@ -817,7 +871,7 @@ id is not counted.
 | `OASIS.Email.DisableAllEmails` | bool | `true` |
 | `OASIS.Email.SendVerificationEmail` | bool | `true` |
 | `OASIS.Email.OASISWebSiteURL` | string | `"https://oportal.oasisomniverse.one"` |
-| `OASIS.Email.PasswordResetReturnHosts` | list | `["oportal.oasisomniverse.one", "dev.oportal.oasisomnivers...` |
+| `OASIS.Email.PasswordResetReturnHosts` | list | `["https://oportal.oasisomniverse.one/reset-password.html"...` |
 | `OASIS.Email.ResendKey` | string | `""` |
 | `OASIS.ONODE` | section |  |
 | `OASIS.ONODE.HostProfile` | section |  |
@@ -1384,6 +1438,7 @@ id is not counted.
 | `OASIS.FailoverRules.IntelligentSelection.OptimizationGoals` | list | `[]` |
 | `OASIS.FailoverRules.EscalationRules` | list | `[]` |
 | `OASIS.SubscriptionConfig` | section |  |
+| `OASIS.SubscriptionConfig.AllowedReturnOrigins` | list | `["https://oasisomniverse.one", "https://www.oasisomnivers...` |
 | `OASIS.SubscriptionConfig.PlanType` | string | `"Free"` |
 | `OASIS.SubscriptionConfig.MaxReplicationsPerMonth` | number | `100` |
 | `OASIS.SubscriptionConfig.MaxFailoversPerMonth` | number | `10` |
@@ -1457,6 +1512,8 @@ id is not counted.
 | `OASIS.ONET.AdvertisedAddress` | string | `""` |
 | `OASIS.ONET.InstanceId` | string | `""` |
 | `OASIS.ONET.ONETApiKey` | string | `""` |
+| `OASIS.ONET.AllowOpenNodeRegistration` | bool | `false` |
+| `OASIS.ONET.BootstrapApiKey` | string | `""` |
 | `OASIS.ONET.EnableHyperDriveSyncHost` | bool | `false` |
 | `OASIS.ONET.RemotelyAdvertisedProviderTypes` | list | `[]` |
 | `OASIS.ONET.CapabilityRegistryNodeIds` | list | `[]` |
@@ -1534,6 +1591,8 @@ id is not counted.
 | `OASIS.AccessLog.FlushIntervalSeconds` | number | `5` |
 | `OASIS.AccessLog.BatchSize` | number | `500` |
 | `OASIS.AccessLog.MaxHolonIdsPerEvent` | number | `200` |
+| `OASIS.Competition` | section |  |
+| `OASIS.Competition.MaxScoreGainPerDay` | number | `500` |
 | `OASIS.Web6` | section |  |
 | `OASIS.Web6.OllamaBaseUrl` | string | `""` |
 | `OASIS.Web6.OllamaFreeModel` | string | `""` |
@@ -1561,6 +1620,7 @@ id is not counted.
 | `OASIS.Web6.PreferOpenServ` | bool | `false` |
 | `OASIS.Web6.EnableFAHRN` | bool | `false` |
 | `OASIS.Web6.EnableHolonicBraid` | bool | `false` |
+| `OASIS.Web6.VaultKey` | string | `""` |
 | `OASIS.Web6.ApiKeys` | section |  |
 | `OASIS.Web6.ApiKeys.OpenAI` | string | `""` |
 | `OASIS.Web6.ApiKeys.Anthropic` | string | `""` |
@@ -1581,6 +1641,7 @@ id is not counted.
 | `OASIS.Web6.LeelaAI.BaseUrl` | string | `"https://namozyqyvwf62hqxpzujt7e5hq0njhge.lambda-url.eu-w...` |
 | `OASIS.Web6.Web4BaseUrl` | string | `"https://api.oasisomniverse.one"` |
 | `OASIS.Web6.Web5BaseUrl` | string | `"https://api.star.oasisomniverse.one"` |
+| `OASIS.Web6.Web6BaseUrl` | string | `"https://api.web6.oasisomniverse.one"` |
 | `OASIS.Web6.InjectAvatarContext` | bool | `false` |
 | `OASIS.Web6.SelfRegisterAsOrchestrator` | bool | `true` |
 | `OASIS.Web6.DefaultMonthlyBudgetUSD` | number | `0.0` |
@@ -1837,6 +1898,8 @@ id is not counted.
 | `OASIS.OLand.CancelUrl` | string | `""` |
 | `OASIS.OLand.CoinGeckoDemoApiKey` | string | `""` |
 | `OASIS.OLand.Chains` | section |  |
+| `OASIS.NFT` | section |  |
+| `OASIS.NFT.MaximumNumberToMint` | number | `1024` |
 | `OASIS.IsProduction` | bool | `false` |
 
 <!-- dna-key-index:end -->

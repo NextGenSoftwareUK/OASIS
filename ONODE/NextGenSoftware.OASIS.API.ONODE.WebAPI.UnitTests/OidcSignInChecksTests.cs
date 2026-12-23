@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
@@ -15,7 +16,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 public sealed class OidcSignInChecksTests
 {
     private static IActionResult Authorize(OidcTestHost host, string client, string redirect, string? state = "s-1", bool signedIn = true)
-        => host.Controller(signedIn ? host.Signer : null).Authorize("code", client, redirect, "openid", state);
+        => host.Controller(signedIn ? host.Signer : null).Authorize("code", client, redirect, "openid", state, OidcTestHost.Challenge, "S256");
 
     // ── authorize: clients and redirect URIs ──────────────────────────────────
 
@@ -128,7 +129,7 @@ public sealed class OidcSignInChecksTests
     // ── token: the code grant ─────────────────────────────────────────────────
 
     private static OidcTokenRequest Form(string code, string client = OidcTestHost.ConfidentialId, string redirect = OidcTestHost.Registered, string? secret = OidcTestHost.ConfidentialSecret)
-        => new() { grant_type = "authorization_code", code = code, client_id = client, redirect_uri = redirect, client_secret = secret };
+        => new() { grant_type = "authorization_code", code = code, client_id = client, redirect_uri = redirect, client_secret = secret, code_verifier = OidcTestHost.Verifier };
 
     private static async Task<IActionResult> Exchange(OidcTestHost host, OidcTokenRequest form, string? authorization = null)
         => await host.Controller(authorization: authorization).Token(form);
@@ -147,10 +148,12 @@ public sealed class OidcSignInChecksTests
         Assert.NotEqual(stored, refresh);
         Assert.DoesNotContain(RefreshCredentialStorage.StoredPrefix, refresh!);
         Assert.False(string.IsNullOrEmpty(OidcTestHost.Prop(result, "access_token")));
-        // The avatar now holds the hash of the token the client got, next to the earlier credential, which stays as it was.
-        var reloaded = (await host.Manager.LoadAvatarAsync(host.Signer.Id)).Result;
-        Assert.Contains(reloaded.RefreshTokens, t => t.Token == RefreshCredentialStorage.StoredForm(refresh!));
-        Assert.DoesNotContain(reloaded.RefreshTokens, t => t.Token == refresh);
+        // The client's refresh token seals the new session's credential; the avatar holds only its hash, next to the earlier
+        // credential, which stays as it was. Loaded with its auth details (the default load hides the refresh credentials).
+        var session = OidcRefreshTokens.Unprotect(refresh!, host.Dna.OASIS.Security.SecretKey)!.SessionRefreshToken;
+        var reloaded = (await host.Manager.LoadAvatarAsync(host.Signer.Id, loadPrivateKeys: false, hideAuthDetails: false)).Result;
+        Assert.Contains(reloaded.RefreshTokens, t => t.Token == RefreshCredentialStorage.StoredForm(session));
+        Assert.DoesNotContain(reloaded.RefreshTokens, t => t.Token == session || t.Token == refresh);
         Assert.Contains(reloaded.RefreshTokens, t => t.Token == stored && t.IsActive);
     }
 

@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!Mfa.IsEnabled) return Fail<IAvatar>("MFA is not enabled on this node.", HttpStatusCode.NotFound);
             var verified = await Mfa.VerifyAsync(request?.ChallengeToken, request?.Code, request?.RecoveryCode);
             if (!verified.Success) return Fail<IAvatar>(verified.Error ?? "Authentication failed.", HttpStatusCode.Unauthorized);
-            var result = await Program.AvatarManager.CompleteSecondFactorAsync(verified.AvatarId, Ip());
+            var result = await Program.AvatarManager.CompleteSecondFactorAsync(verified.AvatarId, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
             if (result.IsError || result.Result == null) return HttpResponseHelper.FormatResponse(result, HttpStatusCode.Unauthorized, false);
             if (!string.IsNullOrEmpty(result.Result.RefreshToken))
                 Response.Cookies.Append("refreshToken", result.Result.RefreshToken, new CookieOptions { HttpOnly = true, Expires = DateTime.UtcNow.AddDays(7) });

@@ -214,26 +214,35 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await MessagingManager.Instance.GetConversationsAsync(Avatar.Id, limit, offset);
         }
         /// <summary>
-        /// Issues a single-use, 30-second ticket for connecting to <c>/ws/messaging?ticket=...</c>.
+        /// Issues a single-use, 30-second ticket for connecting to <c>/ws/messaging?ticket=...</c>. The socket lives only as
+        /// long as the sign-in session of this request. Returns 429 while the avatar already holds 5 unused tickets.
         /// </summary>
         [Authorize]
         [HttpPost("realtime-ticket")]
         public OASISResult<string> RealtimeTicket()
         {
             MessagingRealtimeHub.EnsureSubscribed(MessagingManager.Instance);
-            return new OASISResult<string> { Result = MessagingRealtimeHub.IssueTicket(Avatar.Id), Message = "Connect to /ws/messaging?ticket=<value> within 30 seconds." };
+            var ticket = MessagingRealtimeHub.IssueTicket(Avatar.Id, HttpContext.Items[Middleware.JwtMiddleware.ValidatedPrincipalKey] as System.Security.Claims.ClaimsPrincipal);
+            if (ticket.IsError)
+            {
+                if (ticket.ErrorCode == MessagingRealtimeHub.TicketLimitErrorCode) Response.StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status429TooManyRequests;
+                return ticket;
+            }
+            ticket.Message = "Connect to /ws/messaging?ticket=<value> within 30 seconds.";
+            return ticket;
         }
 
         /// <summary>
-        /// Which of the given avatars currently have a live connection to this server instance.
+        /// Which of the given avatars currently have a live connection to this server instance. Only avatars who share a
+        /// conversation with the caller (a direct conversation or a group both belong to) can read as online.
         /// </summary>
         [Authorize]
         [HttpGet("presence")]
-        public OASISResult<Dictionary<Guid, bool>> Presence([FromQuery] List<Guid> avatarIds)
+        public async Task<OASISResult<Dictionary<Guid, bool>>> Presence([FromQuery] List<Guid> avatarIds)
         {
             if (avatarIds == null || avatarIds.Count == 0 || avatarIds.Count > 200)
                 return new OASISResult<Dictionary<Guid, bool>> { IsError = true, Message = "Provide between 1 and 200 avatar IDs." };
-            return new OASISResult<Dictionary<Guid, bool>> { Result = avatarIds.Distinct().ToDictionary(id => id, MessagingRealtimeHub.IsOnline) };
+            return await MessagingRealtimeHub.PresenceAsync(Avatar.Id, avatarIds, MessagingManager.Instance.GetConversationPartnersAmongAsync);
         }
 
         /// <summary>

@@ -185,10 +185,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
         }
 
-        /// <summary>Imports the content of an NFT JSON file (json); no server path is taken.</summary>
-        public override Task<JsonResponse> ImportWeb4NFTFromFile(ImportNftFromFileRequest request, ServerCallContext context)
-            => ImportAsync(request.ImportedByAvatarId, request.Json, request.ProviderType);
-
+        /// <summary>Imports the content of an NFT JSON file (json) as a new NFT owned by the importer; no server path is taken.</summary>
         public override Task<JsonResponse> ImportWeb4NFT(ImportNftByAvatarRequest request, ServerCallContext context)
             => ImportAsync(request.ImportedByAvatarId, request.Json, request.ProviderType);
 
@@ -205,16 +202,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
 
-        public override async Task<JsonResponse> ExportWeb4NFTToFile(ExportNftRequest request, ServerCallContext context)
-        {
-            try
-            {
-                if (!Guid.TryParse(request.NftId, out var nftId)) return new JsonResponse { IsError = true, Message = "nft_id must be a GUID." };
-                var result = await CreateNFTManager().LoadWeb4NftAsync(nftId, Enum.TryParse<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(request.ProviderType, true, out var provider) ? provider : NextGenSoftware.OASIS.API.Core.Enums.ProviderType.Default);
-                return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
-            }
-            catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
-        }
+
 
         public override Task<JsonResponse> ExportWeb4NFT(ExportNftObjectRequest request, ServerCallContext context)
         {

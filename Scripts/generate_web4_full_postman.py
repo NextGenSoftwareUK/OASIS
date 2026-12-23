@@ -157,6 +157,11 @@ EXAMPLE_BODIES = {
     # A private key goes in the body, never in the URL.
     "/api/Keys/get-private-wifi": {"source": "{{privateKeyBase64}}"},
     "/api/Keys/decode-private-wif": {"data": "{{privateKeyWif}}"},
+    "/api/avatar/forgot-password": {"email": "you@yourapp.invalid",
+                                    "returnUrl": "https://oportal.oasisomniverse.one/reset-password.html"},
+    "/api/avatar/validate-reset-token": {"token": "{{resetToken}}"},
+    "/api/avatar/reset-password": {"token": "{{resetToken}}", "newPassword": "a-new-long-password",
+                                   "confirmNewPassword": "a-new-long-password"},
 }
 # A private key travels only in the JSON body. Set walletPrivateKey in a local environment, never in the collection.
 for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
@@ -166,13 +171,50 @@ for _selector in ("{avatarId}", "username/{username}", "email/{email}"):
     EXAMPLE_BODIES[f"/api/Wallet/avatar/{_selector}/wallet/{{walletId}}"] = {
         "name": "Main Ethereum wallet", "description": "Renamed from Postman"}
 
+# Collecting a GeoNFT needs the caller's position: the server refuses a collection more than 50 m from the placement.
+_COLLECT_GEO_NFT = {"geoNFTId": "{{geoNftId}}", "gameSource": "Our World", "itemType": 0, "quantity": 1, "stack": True,
+                    "latitude": 51.5, "longitude": -0.12}
+EXAMPLE_BODIES["/api/Nft/collect-geo-nft"] = _COLLECT_GEO_NFT
+EXAMPLE_BODIES["/api/Nft/collect-geo-nft/{providerType}/{setGlobally}"] = _COLLECT_GEO_NFT
+
 # Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
 EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
+# A social provider's access token travels only in the JSON body. Set socialProviderAccessToken in a local environment.
+EXAMPLE_BODIES["/api/social/register-social-provider"] = {
+    "providerName": "Mastodon", "accessToken": "{{socialProviderAccessToken}}", "settings": {}}
+SOCIAL_REGISTER_DESCRIPTION = ("Send providerName, accessToken and optional settings in this JSON body. Values in the query string "
+                               "are not read, so a request without the body is refused (HTTP 400 or 415). Registering the same "
+                               "provider again replaces the earlier registration.")
+SOCIAL_LIST_DESCRIPTION = ("Lists the current avatar's social providers. Access tokens are never returned: accessToken is "
+                           "\"********\" when a token is stored.")
 WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, "
                        "and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.")
 
 PRIVATE_KEY_IMPORT_DESCRIPTION = ("Send the private key only in this JSON body. A request that carries key in the query string "
                                   "is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.")
+WEB6_PINNED_BRAID_DESCRIPTION = ("Optional requiredBraidGraph accepts graphId, version and taskType from the graph lookup. "
+                                 "A pinned solve bypasses cache, and reports the applied graph after provider success or "
+                                 "returns BRAID_GRAPH_NOT_APPLIED (409) before dispatch.")
+WEB6_CALLBACK_DESCRIPTION = ("Optional callbackUrl must be public https (private, loopback, link-local and special-purpose "
+                             "hosts are refused with 400; delivery is pinned to the checked address, without redirects). "
+                             "Optional callbackSecret (16-256 characters, never stored) signs each delivery as "
+                             "X-WEB6-Signature: sha256=<hex HMAC-SHA256(callbackSecret, body)>.")
+WEB6_JOB_STATUS_DESCRIPTION = "Only the avatar that submitted the job can read its status; any other caller gets HTTP 404."
+WEB6_DESCRIPTIONS = {
+    ("POST", "/v1/complete"): WEB6_PINNED_BRAID_DESCRIPTION,
+    ("POST", "/v1/complete/stream"): WEB6_PINNED_BRAID_DESCRIPTION,
+    ("POST", "/v1/complete/tool-result"): WEB6_PINNED_BRAID_DESCRIPTION,
+    ("GET", "/v1/holonic-braid/graph/{tasktype}"): ("Read the graph that serves you (your own, or else a curated graph a Wizard "
+                                                   "published) without incrementing the reuse counter. A missing graph "
+                                                   "returns HTTP 404."),
+    ("POST", "/v1/batch/submit"): WEB6_CALLBACK_DESCRIPTION,
+    ("POST", "/v1/fine-tuning/jobs"): WEB6_CALLBACK_DESCRIPTION,
+    ("POST", "/v1/video/generate"): WEB6_CALLBACK_DESCRIPTION,
+    ("GET", "/v1/batch/{batchid}/status"): WEB6_JOB_STATUS_DESCRIPTION,
+    ("GET", "/v1/fine-tuning/jobs/{jobid}"): WEB6_JOB_STATUS_DESCRIPTION,
+    ("GET", "/v1/health"): ("No authentication. workers lists each background worker (running, retrying, stopped, "
+                            "shut-down); a stopped worker turns the answer into HTTP 503 with status degraded."),
+}
 WALLET_UPDATE_DESCRIPTION = ("Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, "
                              "and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.")
 
@@ -182,6 +224,53 @@ REGISTER_DESCRIPTION = (
     "or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a "
     "development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no "
     "token and verifies through the emailed link.")
+PASSWORD_RESET_DESCRIPTIONS = {
+    "/api/avatar/forgot-password": (
+        "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent "
+        "to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list "
+        "Email.PasswordResetReturnHosts (https, no port, query or fragment, path written as listed); without it the link "
+        "goes to /reset-password.html on the DNA Email.OASISWebSiteURL site. The emailed token works once, for 1 hour; a "
+        "repeat request within 2 minutes sends nothing new."),
+    "/api/avatar/validate-reset-token": (
+        "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error "
+        "'The password reset token is invalid or has expired.'"),
+    "/api/avatar/reset-password": (
+        "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). "
+        "newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions."),
+}
+# The OAuth endpoints: what a client (or the sign-in hub) sends, since the request is not JSON and the bearer is the avatar's.
+OIDC_AUTHORIZE_QUERY = ("?response_type=code&client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email"
+                        "&state={{$guid}}&nonce={{$guid}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256")
+OIDC_REQUESTS = {
+    ("GET", "/oauth/authorize"): {
+        "query": OIDC_AUTHORIZE_QUERY, "bearer": "{{bearerToken}}",
+        "description": (
+            "Called with the avatar's own WEB4 session token (bearerToken), by the client's backend or by the OASIS sign-in hub. "
+            "Every client sends PKCE (S256). Answers 302 to the registered redirect_uri with code and state (or error and state). "
+            "Only an Origin listed in OASIS.Security.Oidc.HubOrigins with Accept preferring application/json gets "
+            "{ \"redirect_url\": ... } instead; only those origins get CORS headers here. Scopes are limited to the client's AllowedScopes."),
+    },
+    ("GET", "/oauth/authorize/client"): {
+        "query": "?client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email", "bearer": "{{bearerToken}}",
+        "description": (
+            "What the sign-in hub shows before the avatar approves: { client_id, client_name, redirect_origin, scopes }. Same checks "
+            "as /oauth/authorize and the avatar's own WEB4 session token; no code is issued. Errors are JSON with the authorize "
+            "error codes (400 unauthorized_client, invalid_request, invalid_scope; 401 login_required). Hub origins only for CORS."),
+    },
+    ("POST", "/oauth/token"): {
+        "form": [("grant_type", "authorization_code"), ("code", "{{oidcCode}}"), ("redirect_uri", "{{oidcRedirectUri}}"),
+                 ("code_verifier", "{{pkceVerifier}}"), ("client_id", "{{oidcClientId}}"), ("client_secret", "{{oidcClientSecret}}")],
+        "description": (
+            "Form-encoded. Exchanges a code (with its PKCE verifier) or a refresh_token (grant_type=refresh_token, optional scope to "
+            "narrow it). The access token is the avatar's WEB4 session token only when the client was granted oasis_api; otherwise "
+            "only /oauth/userinfo accepts it. With openid the code exchange also returns an RS256 id_token; verify it with the keys "
+            "from /oauth/jwks. The refresh token works only for the client it was issued to."),
+    },
+    ("GET", "/oauth/userinfo"): {
+        "bearer": "{{oidcAccessToken}}",
+        "description": "Send the access_token from /oauth/token (oidcAccessToken). Returns the claims of the granted scopes; needs openid.",
+    },
+}
 CHECKOUT_PROVIDER_DESCRIPTION = "HTTP 503 CHECKOUT_PROVIDER_UNAVAILABLE when WEB4 has no Stripe configuration. The original attempt is preserved."
 CHECKOUT_PROVIDER_ROUTES = {
     ("GET", "/api/subscription/checkout/session/{sessionid}"),
@@ -213,6 +302,8 @@ def build():
                 request["description"] = CHECKOUT_PROVIDER_DESCRIPTION
             if key == ("GET", "/v1/admin/config/catalogue"):
                 request["description"] = "Reads the published catalogue from the WEB6 pricing authority. An unavailable authority returns HTTP 503 with code PRICING_UNAVAILABLE."
+            if key in WEB6_DESCRIPTIONS:
+                request["description"] = WEB6_DESCRIPTIONS[key]
             if key == ("POST", "/api/data/query-cql/ask"):
                 request["description"] = (
                     "Set execute to false to review the generated SQL. Point lookup uses pointLookupProviders "
@@ -229,9 +320,26 @@ def build():
                 request["description"] = WIF_KEY_DESCRIPTION
             if verb == "PUT" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/wallet/{walletid}"):
                 request["description"] = WALLET_UPDATE_DESCRIPTION
+            if key == ("POST", "/api/social/register-social-provider"):
+                request["description"] = SOCIAL_REGISTER_DESCRIPTION
+            if key == ("GET", "/api/social/registered-providers"):
+                request["description"] = SOCIAL_LIST_DESCRIPTION
+            for reset_path, reset_description in PASSWORD_RESET_DESCRIPTIONS.items():
+                if path.lower() == reset_path or path.lower().startswith(reset_path + "/"):
+                    request["description"] = reset_description
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
-            if verb in ("POST", "PUT", "PATCH"):
+            oidc = OIDC_REQUESTS.get(key)
+            if oidc:
+                request["description"] = oidc["description"]
+                if oidc.get("query"):
+                    request["url"] = pm_url(path) + oidc["query"]
+                if oidc.get("bearer"):
+                    headers.append({"key": "Authorization", "value": "Bearer " + oidc["bearer"]})
+                if oidc.get("form"):
+                    headers[0] = {"key": "Content-Type", "value": "application/x-www-form-urlencoded"}
+                    request["body"] = {"mode": "urlencoded", "urlencoded": [{"key": k, "value": v} for k, v in oidc["form"]]}
+            if verb in ("POST", "PUT", "PATCH") and "body" not in request:
                 request["body"] = {"mode": "raw", "raw": json.dumps(EXAMPLE_BODIES[path], indent=2) if path in EXAMPLE_BODIES else "{}", "options": {"raw": {"language": "json"}}}
             label = re.sub(r"(?<!^)(?=[A-Z])", " ", method).replace("Async", "").strip()
             items.append({"name": f"{label}  [{verb} {path}]", "request": request})
@@ -262,6 +370,13 @@ def build():
         "variable": [
             {"key": "web4BaseUrl", "value": "https://dev.api.web4.oasisomniverse.one"},
             {"key": "bearerToken", "value": ""},
+            {"key": "oidcClientId", "value": ""},
+            {"key": "oidcClientSecret", "value": ""},
+            {"key": "oidcRedirectUri", "value": ""},
+            {"key": "pkceVerifier", "value": ""},
+            {"key": "pkceChallenge", "value": ""},
+            {"key": "oidcCode", "value": ""},
+            {"key": "oidcAccessToken", "value": ""},
         ],
         "item": folders,
     }, total

@@ -57,7 +57,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("collect-nft")]
         public async Task<OASISResult<IInventoryItem>> CollectNFTAsync(CollectGeoNFTRequest request)
         {
-            return await NFTManager.CollectNFTAsync(request);
+            if (request == null)
+                return new OASISResult<IInventoryItem> { IsError = true, Message = "The request body is required." };
+            // The collector is the signed-in avatar, never an avatar named in the body.
+            request.CollectedByAvatarId = AvatarId;
+            return WithMintStatus(await NFTManager.CollectNFTAsync(request));
         }
 
         [Authorize]
@@ -65,7 +69,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("collect-nft/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IInventoryItem>> CollectNFTAsync(CollectGeoNFTRequest request, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IInventoryItem>(activated);
             return await CollectNFTAsync(request);
         }
 
@@ -109,8 +115,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("collect-geo-nft")]
         public async Task<OASISResult<IInventoryItem>> CollectGeoNFTAsync(CollectGeoNFTRequest request)
         {
+            if (request == null)
+                return new OASISResult<IInventoryItem> { IsError = true, Message = "The request body is required." };
             request.CollectedByAvatarId = AvatarId;
-            return await NFTManager.CollectGeoNFTAsync(request);
+            return WithMintStatus(await NFTManager.CollectGeoNFTAsync(request));
         }
 
         [Authorize]
@@ -118,7 +126,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("collect-geo-nft/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IInventoryItem>> CollectGeoNFTAsync(CollectGeoNFTRequest request, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IInventoryItem>(activated);
             return await CollectGeoNFTAsync(request);
         }
 
@@ -197,7 +207,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-nft-by-id/{id}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IWeb4NFT>> LoadWeb4NftByIdAsync(Guid id, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IWeb4NFT>(activated);
             return await LoadWeb4NftByIdAsync(id);
         }
 
@@ -223,7 +235,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-geo-nft-by-id/{id}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> LoadWeb4GeoNftByIdAsync(Guid id, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IWeb4GeoSpatialNFT>(activated);
             return await LoadWeb4GeoNftByIdAsync(id);
         }
 
@@ -240,7 +254,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-nft-by-hash/{hash}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IWeb4NFT>> LoadWeb4NftByHashAsync(string hash, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IWeb4NFT>(activated);
             return await LoadWeb4NftByHashAsync(hash);
         }
 
@@ -259,7 +275,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-all-nfts-for-avatar/{avatarId}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsForAvatarAsync(Guid avatarId, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IEnumerable<IWeb4NFT>>(activated);
             return await LoadAllWeb4NFTsForAvatarAsync(avatarId);
         }
 
@@ -276,7 +294,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-all-nfts-for-mint-wallet-address/{mintWalletAddress}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsForMintAddressAsync(string mintWalletAddress, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IEnumerable<IWeb4NFT>>(activated);
             return await LoadAllWeb4NFTsForMintAddressAsync(mintWalletAddress);
         }
 
@@ -295,7 +315,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-all-geo-nfts-for-avatar/{avatarId}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllWeb4GeoNFTsForAvatarAsync(Guid avatarId, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IEnumerable<IWeb4GeoSpatialNFT>>(activated);
             return await LoadAllWeb4GeoNFTsForAvatarAsync(avatarId);
         }
 
@@ -312,7 +334,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-all-geo-nfts-for-mint-wallet-address/{mintWalletAddress}/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllGeoNFTsForMintAddressAsync(string mintWalletAddress, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IEnumerable<IWeb4GeoSpatialNFT>>(activated);
             return await LoadAllGeoNFTsForMintAddressAsync(mintWalletAddress);
         }
 
@@ -329,7 +353,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-all-nfts/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsAsync(ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IEnumerable<IWeb4NFT>>(activated);
             return await LoadAllWeb4NFTsAsync();
         }
 
@@ -347,7 +373,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("load-all-geo-nfts/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllWeb4GeoNFTsAsync(ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IEnumerable<IWeb4GeoSpatialNFT>>(activated);
             return await LoadAllGeoNFTsAsync();
         }
 
@@ -434,8 +462,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("mint-nft")]
         public async Task<OASISResult<IWeb4NFT>> MintNftAsync(Models.NFT.MintNFTTransactionRequest request)
         {
-            if (Avatar?.AvatarType.Value != AvatarType.Wizard)
-                return new OASISResult<IWeb4NFT>() { IsError = true, Message = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." };
+            // Who may mint, and how many, is decided by NFTManager for every mint path (a Wizard caller, at most
+            // OASIS.NFT.MaximumNumberToMint NFTs); see WithMintStatus for the HTTP status of a refusal.
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "NFT mint request body is required." };
 
@@ -520,7 +548,40 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 FreezeMetadata = request.FreezeMetadata
             };
 
-            return await NFTManager.MintNftAsync(mintRequest, false, Core.Enums.ResponseFormatType.SimpleText);
+            return WithMintStatus(await NFTManager.MintNftAsync(mintRequest, false, Core.Enums.ResponseFormatType.SimpleText));
+        }
+
+        // A provider the caller asked for that could not be activated stops the request: it never runs on another provider.
+        private static OASISResult<T> ProviderNotActivated<T>(OASISResult<IOASISStorageProvider> activated) => new OASISResult<T>
+        {
+            IsError = true, ErrorCount = 1, ErrorCode = activated?.ErrorCode,
+            Message = $"The requested provider could not be activated, so nothing was done. {activated?.Message}".TrimEnd(),
+            Exception = activated?.Exception
+        };
+
+        /// <summary>Gives a request that NFTManager refused by rule its HTTP status: 403 when the caller may not mint, collect
+        /// for another avatar, import for another avatar or change someone else's collection; 400 when a quantity is out of
+        /// range.</summary>
+        private OASISResult<T> WithMintStatus<T>(OASISResult<T> result)
+        {
+            if (Response != null && result != null && result.IsError)
+            {
+                switch (result.ErrorCode)
+                {
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintRequiresWizardErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectForbiddenErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.ImportForbiddenErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectionOwnerRequiredErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectionCreatorRequiredErrorCode:
+                        Response.StatusCode = StatusCodes.Status403Forbidden;
+                        break;
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintQuantityOutOfRangeErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectQuantityOutOfRangeErrorCode:
+                        Response.StatusCode = StatusCodes.Status400BadRequest;
+                        break;
+                }
+            }
+            return result;
         }
 
         private static Guid ResolveMintActorAvatarId(Guid authenticatedAvatarId, bool callerIsWizard, string suppliedAvatarId)
@@ -556,7 +617,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("update-web4-nft/{providerType}/{setGlobally}")]
         public async Task<OASISResult<IWeb4NFT>> UpdateWeb4NftAsync([FromBody] UpdateWeb4NFTRequest request, ProviderType providerType, bool setGlobally = false)
         {
-            await GetAndActivateProviderAsync(providerType, setGlobally);
+            var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
+            if (activated.IsError)
+                return ProviderNotActivated<IWeb4NFT>(activated);
             return await UpdateWeb4NftAsync(request, providerType);
         }
 
@@ -711,7 +774,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 GeoNFTMetaDataProvider = new EnumValue<ProviderType>(geoNFTMetaDataProvider)
             };
 
-            return await NFTManager.MintAndPlaceWeb4GeoNFTAsync(mintRequest, Core.Enums.ResponseFormatType.SimpleText);
+            return WithMintStatus(await NFTManager.MintAndPlaceWeb4GeoNFTAsync(mintRequest, Core.Enums.ResponseFormatType.SimpleText));
         }
 
 
@@ -738,11 +801,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         //    return NFTManager.Instance.GetNFTProvider(nftProviderType);
         //}
 
+        /// <summary>Describes the registered NFT provider for a provider type. Nothing is activated, and the provider's
+        /// configuration is not returned.</summary>
+        [Authorize]
         [HttpGet]
         [Route("get-nft-provider-from-provider-type/{providerType}")]
-        public OASISResult<IOASISNFTProvider> GetNFTProviderFromProviderType(ProviderType providerType)
+        public OASISResult<Models.NFT.NFTProviderDescription> GetNFTProviderFromProviderType(ProviderType providerType)
         {
-            return NFTManager.GetNFTProvider(providerType);
+            OASISResult<IOASISNFTProvider> found = NFTManager.FindNFTProvider(providerType);
+            if (found.IsError || found.Result == null)
+                return new OASISResult<Models.NFT.NFTProviderDescription> { IsError = true, ErrorCount = 1, ErrorCode = found.ErrorCode, Message = found.Message };
+            return new OASISResult<Models.NFT.NFTProviderDescription>(new Models.NFT.NFTProviderDescription
+            {
+                ProviderType = found.Result.ProviderType?.Value.ToString() ?? providerType.ToString(),
+                ProviderName = found.Result.ProviderName,
+                ProviderDescription = found.Result.ProviderDescription,
+                IsProviderActivated = found.Result.IsProviderActivated
+            });
         }
 
         /// <summary>
@@ -759,7 +834,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "The request body is required. Please provide a valid Remint Web4 NFT request." };
-            return await NFTManager.RemintNftAsync(request, Core.Enums.ResponseFormatType.SimpleText);
+            return WithMintStatus(await NFTManager.RemintNftAsync(request, Core.Enums.ResponseFormatType.SimpleText));
         }
 
         /// <summary>
@@ -783,36 +858,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IWeb4NFT> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
                     Message = "Forbidden. You can only import NFTs for your own avatar." };
             }
-            return await NFTManager.ImportWeb3NFTAsync(request, Core.Enums.ResponseFormatType.SimpleText);
-        }
-
-        /// <summary>
-        /// Imports a Web4 NFT from the content of an NFT JSON file (as the export routes return it), sent as the request body.
-        /// </summary>
-        /// <remarks>The server reads no file: a server path chosen by the caller is no longer accepted.</remarks>
-        /// <param name="importedByAvatarId">The avatar ID importing the NFT.</param>
-        /// <param name="oasisNFTFileContent">The content of the NFT JSON file.</param>
-        /// <param name="providerType">The provider type to use.</param>
-        /// <returns>OASIS result containing the imported NFT or error information.</returns>
-        [Authorize]
-        [HttpPost]
-        [Route("import-web4-nft-from-file/{importedByAvatarId}")]
-        [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISResult<IWeb4NFT>> ImportWeb4NFTFromFileAsync(Guid importedByAvatarId, [FromBody] Web4NFT oasisNFTFileContent, ProviderType providerType = ProviderType.Default)
-        {
-            if (importedByAvatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
-            {
-                Response.StatusCode = StatusCodes.Status403Forbidden;
-                return new OASISResult<IWeb4NFT> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
-                    Message = "Forbidden. You can only import NFTs for your own avatar." };
-            }
-            if (oasisNFTFileContent == null)
-            {
-                Response.StatusCode = StatusCodes.Status400BadRequest;
-                return new OASISResult<IWeb4NFT> { IsError = true, Message = "The body must be the content of an NFT JSON file." };
-            }
-            return await NFTManager.ImportWeb4NFTAsync(importedByAvatarId, oasisNFTFileContent, providerType, Core.Enums.ResponseFormatType.SimpleText);
+            return WithMintStatus(await NFTManager.ImportWeb3NFTAsync(request, Core.Enums.ResponseFormatType.SimpleText));
         }
 
         /// <summary>
@@ -835,24 +881,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IWeb4NFT> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
                     Message = "Forbidden. You can only import NFTs for your own avatar." };
             }
-            return await NFTManager.ImportWeb4NFTAsync(importedByAvatarId, oasisNFT, providerType, Core.Enums.ResponseFormatType.SimpleText);
-        }
-
-        /// <summary>
-        /// Exports a Web4 NFT as JSON returned in the result; the server writes no file.
-        /// </summary>
-        /// <remarks>The caller saves the returned NFT where it likes. A server path chosen by the caller is no longer accepted.</remarks>
-        /// <param name="oasisNFTId">The ID of the NFT to export.</param>
-        /// <param name="providerType">The provider type to use.</param>
-        /// <returns>OASIS result whose Result is the exported NFT, or error information.</returns>
-        [Authorize]
-        [HttpPost]
-        [Route("export-web4-nft-to-file/{oasisNFTId}")]
-        [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status400BadRequest)]
-        public async Task<OASISResult<IWeb4NFT>> ExportWeb4NFTToFileAsync(Guid oasisNFTId, ProviderType providerType = ProviderType.Default)
-        {
-            return await NFTManager.LoadWeb4NftAsync(oasisNFTId, providerType);
+            if (oasisNFT == null)
+            {
+                Response.StatusCode = StatusCodes.Status400BadRequest;
+                return new OASISResult<IWeb4NFT> { IsError = true, Message = "The body must be the Web4 NFT to import." };
+            }
+            return WithMintStatus(await NFTManager.ImportWeb4NFTAsync(importedByAvatarId, oasisNFT, providerType, Core.Enums.ResponseFormatType.SimpleText));
         }
 
         /// <summary>
@@ -983,8 +1017,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 Title = request.Title,
                 Description = request.Description,
-                // Fall back to the authenticated avatar so callers don't have to repeat their own id.
-                CreatedBy = request.CreatedBy != Guid.Empty ? request.CreatedBy : (Avatar?.Id ?? Guid.Empty),
+                // The creator is the signed-in avatar; a body naming another avatar is refused by NFTManager unless the caller is a Wizard.
+                CreatedBy = request.CreatedBy != Guid.Empty ? request.CreatedBy : AvatarId,
                 Image = request.Image,
                 ImageUrl = request.ImageUrl,
                 Thumbnail = request.Thumbnail,
@@ -995,7 +1029,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Tags = request.Tags ?? new List<string>()
             };
 
-            return await NFTManager.CreateWeb4NFTCollectionAsync(createRequest, providerType);
+            return WithMintStatus(await NFTManager.CreateWeb4NFTCollectionAsync(createRequest, providerType));
         }
 
         /// <summary>
@@ -1084,7 +1118,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             else if (mintedByAvatarId == Guid.Empty && sendToAvatarAfterMintingId != Guid.Empty)
                 mintedByAvatarId = sendToAvatarAfterMintingId;
 
-            return await NFTManager.MintOnChainCollectionNFTAsync(new API.Core.Objects.NFT.Requests.MintOnChainCollectionNFTRequest
+            return WithMintStatus(await NFTManager.MintOnChainCollectionNFTAsync(new API.Core.Objects.NFT.Requests.MintOnChainCollectionNFTRequest
             {
                 InitialSize = request.InitialSize,
                 MintedByAvatarId = mintedByAvatarId,
@@ -1129,7 +1163,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 WaitTillCollectionSizeSet = request.WaitTillCollectionSizeSet,
                 WaitForCollectionSizeToBeSetInSeconds = request.WaitForCollectionSizeToBeSetInSeconds,
                 AttemptToSetCollectionSizeEveryXSeconds = request.AttemptToSetCollectionSizeEveryXSeconds
-            }, onChainProvider);
+            }, onChainProvider));
         }
 
         /// <summary>
@@ -1154,7 +1188,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return new OASISResult<string> { IsError = true, Message = $"The OnChainProvider '{request.OnChainProvider}' is not valid." };
             }
 
-            return await NFTManager.SetCollectionSizeAsync(request.CollectionMintAddress, request.Size, providerType);
+            return WithMintStatus(await NFTManager.SetCollectionSizeAsync(request.CollectionMintAddress, request.Size, providerType));
         }
 
         /// <summary>

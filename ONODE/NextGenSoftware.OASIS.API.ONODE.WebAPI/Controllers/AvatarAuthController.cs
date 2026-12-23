@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
@@ -7,6 +7,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Http;
 using RequestTiming = NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.RequestTimingMiddleware;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
@@ -198,24 +199,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var result = new OASISResult<bool>();
             try
             {
-                var loadResult = await AvatarManager.LoadAvatarAsync(avatarId, false, false);
-                if (loadResult.IsError || loadResult.Result == null)
+                var saveResult = await AvatarManager.UpdateAvatarAsync(avatarId, avatar =>
                 {
-                    result.IsError = true;
-                    result.Result = false;
-                    result.Message = $"Avatar {avatarId} not found. {loadResult.Message}";
-                }
-                else
-                {
-                    loadResult.Result.Verified = DateTime.UtcNow;
-                    loadResult.Result.VerificationToken = null;
-                    loadResult.Result.IsActive = true;
-                    var saveResult = await AvatarManager.SaveAvatarAsync(loadResult.Result);
-                    result.IsError = saveResult.IsError;
-                    result.IsSaved = saveResult.IsSaved;
-                    result.Result = !saveResult.IsError && saveResult.IsSaved;
-                    result.Message = result.Result ? $"Avatar {avatarId} verified successfully." : saveResult.Message;
-                }
+                    avatar.Verified = DateTime.UtcNow;
+                    avatar.VerificationToken = null;
+                    avatar.IsActive = true;
+                    return null;
+                });
+                result.IsError = saveResult.IsError;
+                result.IsSaved = saveResult.IsSaved;
+                result.Result = !saveResult.IsError && saveResult.IsSaved;
+                result.Message = result.Result ? $"Avatar {avatarId} verified successfully." : $"Avatar {avatarId} could not be verified. {saveResult.Message}";
             }
             catch (Exception ex)
             {
@@ -358,7 +352,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return configResult.Response;
 
             RequestTiming.Mark(HttpContext, RequestTiming.Phase.Authentication);
-            var result = await Program.AvatarManager.AuthenticateAsync(request.Username, request.Password, ipAddress(), configResult.AutoReplicationMode, configResult.AutoFailOverMode, configResult.AutoLoadBalanceMode, request.WaitForAutoReplicationResult);
+            var result = await Program.AvatarManager.AuthenticateAsync(request.Username, request.Password, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext), configResult.AutoReplicationMode, configResult.AutoFailOverMode, configResult.AutoLoadBalanceMode, request.WaitForAutoReplicationResult);
             ResetOASISSettings(request, configResult);
 
             if (!result.IsError && result.Result != null)
@@ -473,7 +467,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 string.IsNullOrWhiteSpace(request.Challenge) || string.IsNullOrWhiteSpace(request.Signature))
                 return HttpResponseHelper.FormatResponse(new OASISResult<IAvatar> { IsError = true, Message = "DID, Challenge and Signature are required." }, HttpStatusCode.BadRequest);
 
-            var result = await Program.AvatarManager.AuthenticateWithDIDAsync(request.DID, request.Challenge, request.Signature, ipAddress());
+            var result = await Program.AvatarManager.AuthenticateWithDIDAsync(request.DID, request.Challenge, request.Signature, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
 
             if (!result.IsError && result.Result != null)
             {
@@ -496,7 +490,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (string.IsNullOrWhiteSpace(refreshToken))
                 refreshToken = body?.RefreshToken;
             RequestTiming.Mark(HttpContext, RequestTiming.Phase.RefreshSession);
-            var response = AvatarManager.RefreshToken(refreshToken, ipAddress());
+            var response = AvatarManager.RefreshToken(refreshToken, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
 
             if (!response.IsError && response.Result != null)
                 setTokenCookie(response.Result.RefreshToken);
@@ -537,7 +531,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             // The request avatar is intentionally redacted. Core resolves the exact
             // refresh credential and checks its authoritative owner before mutation.
-            var revoked = AvatarManager.RevokeToken(token, ipAddress(), Avatar);
+            var revoked = AvatarManager.RevokeToken(token, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext), Avatar);
             if (!revoked.IsError) AvatarSessionCookie.Clear(HttpContext);
             return HttpResponseHelper.FormatResponse(revoked);
         }
@@ -563,20 +557,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     This will send a password reset email allowing the user to reset their password. Call the
-        ///     avatar/validate-reset-token method passing in the reset token received in the email.
+        ///     Sends a password reset email to the avatar that uses this email address. The reply is always the same, whether or
+        ///     not such an avatar exists, and never carries the token: the lookup and email happen after the reply, and any
+        ///     failure is logged on the server only. ReturnUrl, when given, must be one of the reset pages in the OASIS DNA
+        ///     Email.PasswordResetReturnHosts list (exact URL, no query or fragment). The emailed link is that page plus
+        ///     ?token=; the token works once, for 1 hour, and a repeat request within 2 minutes sends nothing new. Call
+        ///     avatar/validate-reset-token and then avatar/reset-password with the token from the email.
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
         [HttpPost("forgot-password")]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
         public async Task<OASISHttpResponseMessage<string>> ForgotPassword(ForgotPasswordRequest model)
         {
             return HttpResponseHelper.FormatResponse(await Program.AvatarManager.ForgotPasswordAsync(model.Email, returnUrl: model.ReturnUrl));
         }
 
         /// <summary>
-        ///     This will send a password reset email allowing the user to reset their password. Call the
-        ///     avatar/validate-reset-token method passing in the reset token received in the email. 
+        ///     Sends a password reset email to the avatar that uses this email address. The reply is always the same, whether or
+        ///     not such an avatar exists, and never carries the token: the lookup and email happen after the reply, and any
+        ///     failure is logged on the server only. ReturnUrl, when given, must be one of the reset pages in the OASIS DNA
+        ///     Email.PasswordResetReturnHosts list (exact URL, no query or fragment). The emailed link is that page plus
+        ///     ?token=; the token works once, for 1 hour, and a repeat request within 2 minutes sends nothing new. Call
+        ///     avatar/validate-reset-token and then avatar/reset-password with the token from the email.
         ///     Pass in the provider you wish to use. Set the setglobally flag to false for this provider to be used only for this request or true for it to be used for all future requests too.
         /// </summary>
         /// <param name="model"></param>
@@ -584,6 +587,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="setGlobally"></param>
         /// <returns></returns>
         [HttpPost("forgot-password/{providerType}/{setGlobally}")]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
         public async Task<OASISHttpResponseMessage<string>> ForgotPassword(ForgotPasswordRequest model, ProviderType providerType,
             bool setGlobally = false)
         {
@@ -592,8 +596,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method.
+        ///     Checks the reset token from the forgotten password email (sent by avatar/forgot-password). An unknown, used,
+        ///     replaced or expired token gets one fixed error message.
         /// </summary>
         /// <param name="model"></param>
         /// < returns></returns>
@@ -604,8 +608,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method.
+        ///     Checks the reset token from the forgotten password email (sent by avatar/forgot-password). An unknown, used,
+        ///     replaced or expired token gets one fixed error message.
         ///     Pass in the provider you wish to use. Set the setglobally flag to false for this provider to be used only for this request or true for it to be used for all future requests too.
         /// </summary>
         /// <param name="model"></param>
@@ -620,8 +624,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method.
+        ///     Sets a new password with the reset token from the forgotten password email (sent by avatar/forgot-password). The
+        ///     token is the proof of ownership, so OldPassword is not needed and is ignored. NewPassword must be at least 6
+        ///     characters. A successful reset uses up the token and signs out every earlier session.
         /// </summary>
         /// <param name="model"></param>
         /// <returns></returns>
@@ -632,8 +637,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        ///     Call this method passing in the reset token received in the forgotten password email after first calling the
-        ///     avatar/forgot-password method. Pass in the provider you wish to use. Set the setglobally flag to false for this
+        ///     Sets a new password with the reset token from the forgotten password email (sent by avatar/forgot-password). The
+        ///     token is the proof of ownership, so OldPassword is not needed and is ignored. NewPassword must be at least 6
+        ///     characters. A successful reset uses up the token and signs out every earlier session.
+        ///     Pass in the provider you wish to use. Set the setglobally flag to false for this
         ///     provider to be used only for this request or true for it to be used for all future requests too.
         /// </summary>
         /// <param name="model"></param>
@@ -645,6 +652,52 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
             return await ResetPassword(model);
+        }
+
+        /// <summary>
+        ///     Starts an email change for the signed-in avatar. Needs the current password. The new address receives a one-time
+        ///     code (valid 1 hour); the email only changes once avatar/confirm-email-change is called with that code. The reply
+        ///     is the same whether or not the address is already in use.
+        /// </summary>
+        [HttpPost("change-email")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
+        public async Task<OASISHttpResponseMessage<string>> ChangeEmail(ChangeEmailRequest model)
+        {
+            if (AvatarId == Guid.Empty)
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "Sign in to change your email." });
+            return HttpResponseHelper.FormatResponse(await AvatarManager.Instance.RequestEmailChangeAsync(AvatarId, model.CurrentPassword, model.NewEmail));
+        }
+
+        /// <summary>
+        ///     Confirms the pending email change of the signed-in avatar with the code mailed to the new address. The code works
+        ///     once and expires after 1 hour.
+        /// </summary>
+        [HttpPost("confirm-email-change")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
+        public async Task<OASISHttpResponseMessage<string>> ConfirmEmailChange(ConfirmEmailChangeRequest model)
+        {
+            if (AvatarId == Guid.Empty)
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "Sign in to confirm your email change." });
+            return HttpResponseHelper.FormatResponse(await AvatarManager.Instance.ConfirmEmailChangeAsync(AvatarId, model.Code));
+        }
+
+        /// <summary>
+        ///     Changes the signed-in avatar's password. Needs the current password and a sign-in no older than 10 minutes (the
+        ///     auth_time claim of the token); otherwise sign in again. Every other session's refresh token is revoked.
+        /// </summary>
+        [HttpPost("change-password")]
+        [Microsoft.AspNetCore.Authorization.Authorize]
+        [EnableRateLimiting(Security.ForgotPasswordRateLimit.PolicyName)]
+        public async Task<OASISHttpResponseMessage<string>> ChangePassword(ChangePasswordRequest model)
+        {
+            if (AvatarId == Guid.Empty)
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "Sign in to change your password." });
+            DateTime? authTime = long.TryParse(User?.FindFirst("auth_time")?.Value, out long seconds)
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime : (DateTime?)null;
+            return HttpResponseHelper.FormatResponse(await AvatarManager.Instance.ChangePasswordAsync(AvatarId, model.CurrentPassword,
+                model.NewPassword, authTime, Request.Cookies["refreshToken"]));
         }
 
         private void setTokenCookie(string token)

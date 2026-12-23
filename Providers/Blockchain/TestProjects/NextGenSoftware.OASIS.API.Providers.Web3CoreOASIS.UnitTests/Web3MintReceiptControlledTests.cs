@@ -142,9 +142,8 @@ public class Web3MintReceiptControlledTests
             switch (request.Method)
             {
                 case "eth_getTransactionCount": BeforeNonce?.Invoke(); response = "0x0"; break;
-                // The SDK sizes each contract mutation's gas limit from the node's estimate before signing.
-                case "eth_estimateGas": response = "0x30d40"; break;
                 case "eth_gasPrice": response = "0x1"; break;
+                // The SDK sizes each contract mutation's gas limit from the node's estimate before signing.
                 case "eth_estimateGas": response = "0x30d40"; break; // 200000: every send now estimates gas before it submits
                 case "eth_chainId": response = "0x7a69"; break;
                 case "eth_getBlockByNumber": response = new { number = "0x7", gasLimit = "0x1c9c380", baseFeePerGas = "0x1" }; break;

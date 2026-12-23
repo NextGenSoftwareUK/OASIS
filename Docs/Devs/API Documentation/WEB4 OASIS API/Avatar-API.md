@@ -1047,6 +1047,27 @@ hashes it to find the session. Each refresh revokes the token it used and issues
 After an upgrade from a version that stored refresh tokens in plain text, those stored tokens no longer match: each user
 signs in again once their current JWT expires.
 
+## Password reset
+
+Three public routes (no session or API key needed), on `AvatarAuthController`. gRPC (`RestAvatarAuthService`), GraphQL (`forgotPassword(email, returnUrl)`, `resetPassword(token, newPassword, oldPassword)` with `returnUrl` and `oldPassword` optional) and the MCP tools (`web4_avatar_forgot_password`, `web4_avatar_validate_reset_token`, `web4_avatar_reset_password`) behave the same way, because the rules live in `AvatarManager`.
+
+| Route | Body | Reply |
+|---|---|---|
+| POST /api/avatar/forgot-password | `{"email": "...", "returnUrl": "https://oportal.oasisomniverse.one/reset-password.html"}` (`returnUrl` optional) | Always `If an avatar is registered with that email address, password reset instructions have been sent to it.` |
+| POST /api/avatar/validate-reset-token | `{"token": "..."}` | `Valid token`, or an error with the fixed message `The password reset token is invalid or has expired.` |
+| POST /api/avatar/reset-password | `{"token": "...", "newPassword": "...", "confirmNewPassword": "..."}` | `Password reset successful, you can now login`, or an error |
+
+- **Same reply for every email.** Forgot-password answers before it looks the account up, so the reply and its timing do not show whether the account exists. The lookup, token save and email run afterwards; their failures (and provider names) are logged on the server only.
+- **Return address.** `returnUrl` must be an exact page from the DNA setting `Email.PasswordResetReturnHosts` (https, host and path; no user info, port, query or fragment; the path written exactly as listed, with no `.` or `..` segments, percent-escapes or empty segments). Anything else is refused with an error. The emailed link is that page plus `?token=<token>`.
+- **Default page.** Without `returnUrl` the link goes to `/reset-password.html` on the site in `Email.OASISWebSiteURL` (scheme and host only; the live portal when the setting or the whole Email section is missing). That site must be plain https with no port or user info; otherwise no email is sent, the server logs the configuration error, and the reply is unchanged.
+- **Load.** One client address may make 5 forgot-password requests a minute on the REST route; more get HTTP 429. Each server works on at most 32 forgot-password requests at once, and one email address takes one place between them however often it is requested. A request beyond the 32 is dropped (and counted), logged without the email address, and gets the same reply. A request holds its place for at most 2 minutes, and a server that is stopping waits up to 20 seconds for the requests in progress, so a redeploy does not lose emails that were already answered as sent. In HyperDrive Legacy mode the work runs on the storage provider of the request (the current provider when the request names none); in V2 it follows HyperDrive's own routing for both issuing and redeeming the token.
+- **Token.** Only the SHA-256 hash of the token is stored; the token itself is only in the email. It works once, for 1 hour. A new request within 2 minutes of the last one sends nothing new (worked out from the token's own expiry, read as UTC); a later request replaces the token. Any password or email change on the avatar cancels a pending token. The token hash and its expiry are server-only: no update or save route (REST update, GraphQL `updateAvatar`, the MCP update and save tools, or an avatar rebuilt from a reply) can set, replace or clear them directly, and replies and search results never carry them. The session cutoff the server writes into the avatar's metadata (`oasis_session_revoked_before_utc`) is protected the same way.
+- **Reset.** The token is the proof of ownership: `oldPassword` is not checked (it is ignored if sent). `newPassword` must be at least 6 characters on every surface. A successful reset ends every earlier session.
+
+## Concurrent changes to an account
+
+A profile update (`update-by-id`, `update-by-email`, `update-by-username`, GraphQL `updateAvatar`, `update-settings`) is applied to a fresh copy of the account, so it cannot undo a newer password, session, key or setting change made by another request. On Mongo, SQLite and Neo4j a save made from an older revision is refused; the server then loads the account again and re-applies the change, up to 3 times. If the account keeps changing, the reply is an error with code `AVATAR_SAVE_CONFLICT` ("The account was changed by another request. Load it again and retry."); the caller retries. Other storage providers do not compare revisions, so there the last writer wins.
+
 ## Data history settings (sealed history and version purge)
 
 Both are opt-in, off by default, and apply to the signed-in avatar's own data.

@@ -239,6 +239,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var loaded = await nftManager.LoadWeb4GeoNftAsync(command.EntityId).ConfigureAwait(false);
             RejectIfError(loaded?.IsError == true || loaded?.Result == null, "GEONFT_NOT_FOUND", loaded?.Message);
             var nft = loaded.Result;
+            string locationError = NextGenSoftware.OASIS.API.Core.Objects.NFT.GeoNFTCollectionPolicy
+                .CheckCollectLocation(nft, request.Latitude, request.Longitude);
+            RejectIfError(locationError != null, "GEONFT_COLLECT_LOCATION_REFUSED", locationError);
             var item = new InventoryItem
             {
                 Name = nft.Title, Description = nft.Description, Image2D = nft.Image,

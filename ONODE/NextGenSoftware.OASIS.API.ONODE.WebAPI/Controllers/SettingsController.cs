@@ -1,9 +1,11 @@
+using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Security.Mfa;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using System;
@@ -149,7 +151,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 };
             }
 
-            return await Program.SettingsManager.GetSystemSettingsAsync(Avatar.Id);
+            var system = await Program.SettingsManager.GetSystemSettingsAsync(Avatar.Id);
+            // Two-factor sign-in is reported as it really is, never as a stored flag the sign-in does not read.
+            if (!system.IsError && system.Result != null)
+                system.Result[AvatarSettingsRules.RequireTwoFactorKey] = await AvatarSettingsRules.TwoFactorIsEnforcedAsync(AvatarSecondFactor.Service, Avatar.Id, HttpContext?.RequestAborted ?? default);
+            return system;
         }
 
         /// <summary>
@@ -172,6 +178,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 };
             }
 
+            var twoFactorProblem = await AvatarSettingsRules.CheckTwoFactorEntryAsync(settings, AvatarSecondFactor.Service, Avatar.Id, HttpContext?.RequestAborted ?? default);
+            if (twoFactorProblem != null)
+                return new OASISResult<bool> { IsError = true, Message = twoFactorProblem };
             return await Program.SettingsManager.UpdateSystemSettingsAsync(Avatar.Id, settings);
         }
 
@@ -287,117 +296,48 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return result;
                 }
 
-                // Load current avatar
-                // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
-                var avatarResult = await Program.AvatarManager.LoadAvatarAsync(Avatar.Id, false, false);
-                if (avatarResult.IsError || avatarResult.Result == null)
+                // Only the three profile fields this route has always accepted are written, and only those whose value really
+                // changes, on a fresh copy of the account (see AvatarManager.UpdateAvatarProfileFieldsAsync), so a stale settings
+                // form cannot undo a newer password, session or key change.
+                var current = await Program.AvatarManager.LoadAvatarAsync(Avatar.Id);
+                if (current.IsError || current.Result == null)
                 {
                     result.IsError = true;
                     result.Message = "Failed to load avatar details.";
                     return result;
                 }
 
-                var avatar = avatarResult.Result;
-                bool hasChanges = false;
-
-                // Update basic info
-                if (settings.ContainsKey("firstName") && settings["firstName"] != null)
+                IReadOnlyList<string> changed;
+                try { changed = AvatarSettingsRules.ApplyProfileFields(current.Result, settings); }
+                catch (ArgumentException ex)
                 {
-                    avatar.FirstName = settings["firstName"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("lastName") && settings["lastName"] != null)
-                {
-                    avatar.LastName = settings["lastName"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("title") && settings["title"] != null)
-                {
-                    avatar.Title = settings["title"].ToString();
-                    hasChanges = true;
+                    result.IsError = true;
+                    result.Message = ex.Message;
+                    return result;
                 }
 
-                // Update contact information
-                /* 
+                if (changed.Count == 0)
                 {
-                    avatar.Address = settings["address"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("town") && settings["town"] != null)
-                {
-                    avatar.Town = settings["town"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("county") && settings["county"] != null)
-                {
-                    avatar.County = settings["county"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("country") && settings["country"] != null)
-                {
-                    avatar.Country = settings["country"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("postcode") && settings["postcode"] != null)
-                {
-                    avatar.Postcode = settings["postcode"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("mobile") && settings["mobile"] != null)
-                {
-                    avatar.Mobile = settings["mobile"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("landline") && settings["landline"] != null)
-                {
-                    avatar.Landline = settings["landline"].ToString();
-                    hasChanges = true;
-                }
-
-                // Update appearance
-                if (settings.ContainsKey("portrait") && settings["portrait"] != null)
-                {
-                    avatar.Portrait = settings["portrait"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("model3D") && settings["model3D"] != null)
-                {
-                    avatar.Model3D = settings["model3D"].ToString();
-                    hasChanges = true;
-                }
-
-                // Update personal details
-                if (settings.ContainsKey("dob") && settings["dob"] != null && DateTime.TryParse(settings["dob"].ToString(), out DateTime dob))
-                {
-                    avatar.DOB = dob;
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("umaJson") && settings["umaJson"] != null)
-                {
-                    avatar.UmaJson = settings["umaJson"].ToString();
-                    hasChanges = true;
-                }
-                */
-
-                if (hasChanges)
-                {
-                    // Save updated avatar
-                    var saveResult = await Program.AvatarManager.SaveAvatarAsync(avatar);
-                    if (saveResult.IsError)
-                    {
-                        result.IsError = true;
-                        result.Message = $"Failed to save avatar settings: {saveResult.Message}";
-                        return result;
-                    }
-
-                    result.Result = saveResult.Result;
-                    result.Message = "Avatar settings updated successfully.";
-                }
-                else
-                {
-                    result.Result = avatar;
+                    result.Result = current.Result;
                     result.Message = "No changes detected.";
+                    return result;
                 }
+
+                var fields = changed.ToDictionary(name => name,
+                    name => (object)settings.First(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value.ToString(),
+                    StringComparer.OrdinalIgnoreCase);
+
+                var saveResult = await Program.AvatarManager.UpdateAvatarProfileFieldsAsync(Avatar.Id, fields);
+                if (saveResult.IsError)
+                {
+                    result.IsError = true;
+                    result.ErrorCode = saveResult.ErrorCode;
+                    result.Message = $"Failed to save avatar settings: {saveResult.Message}";
+                    return result;
+                }
+
+                result.Result = saveResult.Result;
+                result.Message = "Avatar settings updated successfully.";
             }
             catch (Exception ex)
             {

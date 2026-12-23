@@ -78,6 +78,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
                         problems.Add($"Client '{client.ClientId}': redirect URI '{uri}' is never used. It must be absolute with no fragment, " +
                             "and https, http on localhost, or a reverse-domain app scheme such as com.example.app:/callback.");
                 }
+                var scopes = client.AllowedScopes ?? new List<string>();
+                if (!scopes.Contains(OidcScopes.OpenId, StringComparer.Ordinal))
+                    problems.Add($"Client '{client.ClientId}': AllowedScopes has no openid, so /oauth/userinfo never answers its tokens.");
+                foreach (var scope in scopes.Where(s => !OidcScopes.Supported.Contains(s, StringComparer.Ordinal)))
+                    problems.Add($"Client '{client.ClientId}': scope '{scope}' in AllowedScopes is not a scope this server knows and is never granted.");
             }
             return problems;
         }

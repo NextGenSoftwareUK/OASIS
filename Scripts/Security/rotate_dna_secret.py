@@ -8,6 +8,12 @@ Run by David. The new value is typed with hidden input and is never printed or l
   python rotate_dna_secret.py --path OASIS.Email.SmtpPass --env dev
   python rotate_dna_secret.py --path OASIS.Security.OASISProviderPrivateKeys.Rijndael256Key --single-path \
       --value-env OASIS_ROTATION_NEW_KEY --exposed-sha256 exposed.txt --env prod --dry-run
+  python rotate_dna_secret.py --path "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem" \
+      --value-file C:/Users/<you>/oidc-keys/oasis-2026-12.pem --env dev   # a PEM, read from a file outside the repo
+
+A path names object keys joined by '.' and array items as [i], so an entry of a list (such as one OIDC signing key)
+can be changed. --value-file reads a multi-line value such as a PEM private key from a file (never printed); keep the
+file outside every repository and delete it once the value is set.
 
 Single-path mode (--single-path, always on for paths under OASIS.Security.): only the value at --path changes. The
 string at that JSON path is located in the DNA text and replaced there, so another setting that happens to hold the
@@ -82,11 +88,29 @@ def gql(query, variables):
 
 
 def get_path(obj, path):
+    """The value at `path` (object keys joined by '.', array items as [i], as in Key.List[0].Name), or None."""
     for part in path.split("."):
-        if not isinstance(obj, dict) or part not in obj:
+        m = re.fullmatch(r"([^\[\]]*)((?:\[\d+\])*)", part)
+        if not m:
             return None
-        obj = obj[part]
+        if m.group(1):
+            if not isinstance(obj, dict) or m.group(1) not in obj:
+                return None
+            obj = obj[m.group(1)]
+        for index in (int(i) for i in re.findall(r"\[(\d+)\]", m.group(2))):
+            if not isinstance(obj, list) or index >= len(obj):
+                return None
+            obj = obj[index]
     return obj
+
+
+def read_value_file(file):
+    """The new value from a file: its text with line endings as \\n and surrounding blank space removed. Refused when empty."""
+    with open(file, encoding="utf-8-sig") as f:
+        value = f.read().replace("\r\n", "\n").strip()
+    if not value:
+        raise SystemExit(f"  {file} is empty; nothing was changed.")
+    return value
 
 
 def esc(value):
@@ -320,8 +344,11 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--single-path", action="store_true",
                     help="change only the value at --path (always on under OASIS.Security.)")
-    ap.add_argument("--value-env", metavar="NAME",
-                    help="read the new value from this environment variable instead of typing it")
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument("--value-env", metavar="NAME",
+                        help="read the new value from this environment variable instead of typing it")
+    source.add_argument("--value-file", metavar="FILE",
+                        help="read the new value (for example a PEM private key) from this file instead of typing it")
     ap.add_argument("--exposed-sha256", metavar="FILE",
                     help="report whether the current value's SHA-256 is listed in FILE")
     a = ap.parse_args()
@@ -399,7 +426,9 @@ def main():
             continue
         mongo = not single and all(re.match(r"mongodb(\+srv)?://[^:/@]+:[^@]+@", o) for o in olds)
         new_user = ""
-        if a.value_env:
+        if a.value_file:
+            entered = read_value_file(a.value_file)
+        elif a.value_env:
             entered = os.environ.get(a.value_env, "")
             if not entered:
                 raise SystemExit(f"  {a.value_env} is not set; nothing was changed.")

@@ -261,9 +261,16 @@ public sealed class TronAvatarWalletSendTests
                 var request=new Core.Objects.Wallet.Requests.UnlockWeb4TokenRequest{UnlockedByAvatarId=sender,LockId=depositId,TokenAddress=tokenAddress,EscrowContractAddress=escrowAddress,
                     ProviderType=new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.TRONOASIS)};
                 mutateMintRequest=()=>{request.UnlockedByAvatarId=recipient;request.LockId=Guid.Empty;request.TokenAddress=owner;};
-                var response=selector=="escrow-manager-release"
-                    ?synchronous?wallets.UnlockToken(sender,request):await wallets.UnlockTokenAsync(sender,request)
-                    :synchronous?tron.UnlockToken(request):await tron.UnlockTokenAsync(request);
+                NextGenSoftware.OASIS.Common.OASISResult<Core.Interfaces.Wallet.Responses.ITransactionResponse> response;
+                if(selector=="escrow-manager-release"){
+                    // The manager signs only with the keys of the request's authenticated avatar, which the API sets.
+                    var refused=synchronous?wallets.UnlockToken(sender,request):await wallets.UnlockTokenAsync(sender,request);
+                    Assert.True(refused.IsError);Assert.Equal(WalletManager.SigningKeyAccessDeniedErrorCode,refused.ErrorCode);
+                    var previousCaller=OASISRequestContext.CurrentAvatarId;OASISRequestContext.CurrentAvatarId=sender;
+                    try{response=synchronous?wallets.UnlockToken(sender,request):await wallets.UnlockTokenAsync(sender,request);}
+                    finally{OASISRequestContext.CurrentAvatarId=previousCaller;}
+                }
+                else response=synchronous?tron.UnlockToken(request):await tron.UnlockTokenAsync(request);
                 Assert.False(response.IsError,response.Message);var native=Assert.IsType<TronIdBoundEscrowResponse>(response.Result);
                 Assert.Equal(depositId,native.LockId);Assert.Equal(native.TransactionResult,Assert.Single(native.NativeTransactions));
                 Assert.True(response.IsSaved);Assert.Equal(1,response.SavedCount);return response;

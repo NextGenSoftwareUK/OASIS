@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -119,7 +120,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         signedIn.Result.Password.Should().BeNull();
         signedIn.Result.RefreshTokens.Should().BeNull();
         signedIn.Result.VerificationToken.Should().BeNull();
-        stored.RefreshTokens.Should().Contain(token => token.Token == signedIn.Result.RefreshToken);
+        // The avatar stores only the hash of the refresh token the client got, never the token itself.
+        stored.RefreshTokens.Should().Contain(token => token.Token == RefreshCredentialStorage.StoredForm(signedIn.Result.RefreshToken));
+        stored.RefreshTokens.Should().NotContain(token => token.Token == signedIn.Result.RefreshToken);
         stored.Password.Should().NotBeNullOrEmpty();
 
         var refreshed = manager.RefreshToken(signedIn.Result.RefreshToken, "127.0.0.1");
@@ -128,6 +131,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         refreshed.Result.RefreshToken.Should().NotBeNullOrEmpty().And.NotBe(signedIn.Result.RefreshToken);
         refreshed.Result.RefreshTokens.Should().BeNull();
         refreshed.Result.Password.Should().BeNull();
-        stored.RefreshTokens.Should().Contain(token => token.Token == refreshed.Result.RefreshToken);
+        stored.RefreshTokens.Should().Contain(token => token.Token == RefreshCredentialStorage.StoredForm(refreshed.Result.RefreshToken));
+        stored.RefreshTokens.Should().NotContain(token => token.Token == refreshed.Result.RefreshToken);
     }
 }

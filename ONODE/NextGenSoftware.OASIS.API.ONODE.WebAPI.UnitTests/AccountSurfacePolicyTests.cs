@@ -50,6 +50,12 @@ public class AccountSurfacePolicyTests
         provider.SetupGet(p => p.ProviderName).Returns("fixture");
         provider.SetupGet(p => p.IsProviderActivated).Returns(true);
         OASISResult<IAvatar> Missing() => new() { ErrorCode = OASISResultErrorCodes.RecordNotFound };
+        // Core reads the caller's Wizard role from storage, never from the request, so the caller is a stored avatar.
+        var callerId = Guid.NewGuid();
+        IAvatar? StoredCaller() => caller == null ? null
+            : new global::NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = callerId, AvatarType = new EnumValue<AvatarType>(caller.Value) };
+        provider.Setup(p => p.LoadAvatar(callerId, It.IsAny<int>())).Returns(() => StoredCaller() is { } a ? new OASISResult<IAvatar>(a) : Missing());
+        provider.Setup(p => p.LoadAvatarAsync(callerId, It.IsAny<int>())).ReturnsAsync(() => StoredCaller() is { } a ? new OASISResult<IAvatar>(a) : Missing());
         provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns(Missing);
         provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>())).Returns(Missing);
         provider.Setup(p => p.LoadAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(Missing);
@@ -84,7 +90,7 @@ public class AccountSurfacePolicyTests
             {
                 Title = "Mx", FirstName = "Test", LastName = "User", Email = "policy@example.invalid",
                 Password = "fixture-password", Username = "policy-fixture", AvatarType = requested
-            }, caller);
+            }, caller, callerId);
             var response = AvatarResponse.Parser.ParseFrom(body);
             Assert.False(response.IsError, response.Message);
             Assert.NotNull(stored);
@@ -276,24 +282,24 @@ public class AccountSurfacePolicyTests
         { await ConfigureOASISEngineAsync<bool>(request); return Ok(); }
     }
 
-    private static void UseCaller(IApplicationBuilder app, AvatarType? caller) => app.Use(async (context, next) =>
+    private static void UseCaller(IApplicationBuilder app, AvatarType? caller, Guid? callerId = null) => app.Use(async (context, next) =>
     {
         if (caller != null)
-            context.Items["Avatar"] = new global::NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(caller.Value) };
+            context.Items["Avatar"] = new global::NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = callerId ?? Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(caller.Value) };
         await next(context);
     });
 
     private static string Address(WebApplication app)
         => app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
 
-    internal static async Task<(string Status, byte[] Body)> CallGrpc(string method, IMessage message, AvatarType? caller)
+    internal static async Task<(string Status, byte[] Body)> CallGrpc(string method, IMessage message, AvatarType? caller, Guid? callerId = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0, o => o.Protocols = HttpProtocols.Http2));
         builder.Services.AddGrpc(options => options.Interceptors.Add<OASISGrpcAuthorizationInterceptor>());
         await using var app = builder.Build();
-        UseCaller(app, caller);
+        UseCaller(app, caller, callerId);
         app.MapGrpcService<AvatarGrpcService>();
         await app.StartAsync();
         using var client = new HttpClient { BaseAddress = new Uri(Address(app)), Timeout = TimeSpan.FromSeconds(30) };

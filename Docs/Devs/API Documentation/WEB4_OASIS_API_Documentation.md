@@ -713,7 +713,7 @@ POST /api/oland
 GET /api/v1/onet/config        (Wizard; secrets redacted)
 PUT /api/v1/onet/config        (Wizard; identity keys immutable)
 GET /api/v1/onet/peers         (peer exchange; X-ONET-NodeId/Timestamp/Signature)
-POST /api/v1/onet/nodes/register (anonymous; NodeId = SHA-256(PublicKey); NodeAddress needs signature)
+POST /api/v1/onet/nodes/register (X-ONET-API-Key or Wizard; see below)
 GET /api/onet/network/status
 GET /api/onet/network/nodes
 POST /api/onet/network/connect
@@ -724,6 +724,21 @@ POST /api/onet/network/stop
 GET /api/onet/network/topology
 POST /api/onet/network/broadcast
 ```
+
+**Node registration** (`POST /api/v1/onet/nodes/register`, body `{ "PublicKey", "NodeAddress", "Timestamp", "Signature" }`).
+The node id is the SHA-256 of the public key. Who may register:
+
+- With the `X-ONET-API-Key` header equal to the server's `OASIS.ONET.ONETApiKey`, or as a Wizard: a key and an address.
+- Without either, only a key-only registration (no `NodeAddress`), and only when `OASIS.ONET.AllowOpenNodeRegistration`
+  is `true` (default `false`). A wrong `X-ONET-API-Key` is always refused.
+
+`NodeAddress` must be `host:port` and resolve to public addresses only; the server connects only to the address it
+resolved. It also needs a fresh `Signature` from the node's key, and the node must answer at that address with the
+public key whose SHA-256 is its node id. If any of that fails the reply is `400` "The node address could not be verified,
+so nothing was registered." with no connection detail, and no key or peer is kept. Each source address can
+register a limited number of nodes (`429` when it reaches the limit), and the server keeps bounded numbers of node keys,
+consensus members and connected peers. A node that registers with a bootstrap server sends `OASIS.ONET.BootstrapApiKey`
+as its `X-ONET-API-Key`.
 
 ### **ONODE API**
 
@@ -743,6 +758,13 @@ GET /api/onode/config
 GET /api/onode/peers
 GET /api/onode/stats
 ```
+
+All ONODE routes are Wizard-only. `GET /api/onode/logs?lines=N` returns the newest `N` lines of the node log, which keeps
+the newest 1000 lines (each at most 2048 characters); `N` of 0 or less returns none. `PUT /api/onode/config` is refused
+when it would make the node configuration hold more than 256 keys.
+
+The ONET TCP listener holds at most 32 MB of frames whose senders it has not yet verified; a sender past that gets the
+wire status `ONET_BUSY` and can try again.
 
 ### **Provider API**
 
@@ -865,6 +887,15 @@ POST /api/social/register-social-provider
 POST /api/social/share-holon
 GET /api/social/registered-providers
 ```
+
+`POST /api/social/register-social-provider` takes a JSON body; the access token is never read from the URL:
+
+```json
+{ "providerName": "Mastodon", "accessToken": "<token>", "settings": {} }
+```
+
+Registering the same provider again replaces the earlier registration. `GET /api/social/registered-providers` lists the
+current avatar's providers without their tokens: `accessToken` is `"********"` when a token is stored.
 
 ### **Solana API**
 

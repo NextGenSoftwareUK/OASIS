@@ -51,10 +51,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 throw new SubscriptionUsageLimitException("GRANT_EXPIRED", "The delegated grant has expired.", 403);
             if (!grant.Endpoints.Contains(usageEvent.Endpoint, StringComparer.Ordinal))
                 throw new SubscriptionUsageLimitException("GRANT_ENDPOINT_NOT_ALLOWED", "The delegated grant does not cover this endpoint.", 403);
-            if (usageEvent.ReservedCostUsd > grant.MaxOperationCostUsd)
+            decimal charge = DelegatedUsageGrantAccounting.ChargeToReserve(usageEvent);
+            if (charge > grant.MaxOperationCostUsd)
                 throw new SubscriptionUsageLimitException("GRANT_OPERATION_CAP_EXCEEDED", "This reservation exceeds the grant's per-operation USD cap.", 402);
-            if (checked(grant.MonthReservedCostUsd + grant.MonthSettledCostUsd + usageEvent.ReservedCostUsd) > grant.MonthlyBudgetUsd)
+            if (checked(grant.MonthReservedCostUsd + grant.MonthSettledCostUsd + charge) > grant.MonthlyBudgetUsd)
                 throw new SubscriptionUsageLimitException("GRANT_BUDGET_EXCEEDED", "This reservation would exceed the grant's monthly USD budget.", 402);
         }
+    }
+
+    /// <summary>
+    /// What one operation costs the grant: the service's reserved cost plus the per-request fee billed to the avatar.
+    /// Reservation, settlement and release all use these two functions, so a grant's budget can never lag the avatar's bill.
+    /// </summary>
+    public static class DelegatedUsageGrantAccounting
+    {
+        /// <summary>What a new reservation adds to the grant: the service's reserved cost plus the request fee. It is stored on the operation.</summary>
+        public static decimal ChargeToReserve(SubscriptionUsageEvent operation) =>
+            checked(operation.ReservedCostUsd + operation.ReservedRequestOverageUsd);
+
+        /// <summary>What the operation's reservation added to the grant's reserved bucket: the stored figure, so a release takes back exactly that.</summary>
+        public static decimal ReservedCharge(SubscriptionUsageEvent operation) => operation.ReservedGrantChargeUsd;
+
+        /// <summary>The settled charge: the actual cost plus the request fee that was billed. It is not capped at the reservation, so a provider that
+        /// overran its estimate is charged to the grant exactly as it is to the avatar's own usage.</summary>
+        public static decimal SettledCharge(SubscriptionUsageEvent operation, decimal actualCostUsd) =>
+            checked(actualCostUsd + operation.SettledRequestOverageUsd);
     }
 }

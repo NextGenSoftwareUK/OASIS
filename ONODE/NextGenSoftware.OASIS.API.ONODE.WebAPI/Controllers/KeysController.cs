@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
@@ -366,6 +367,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-avatar-id-for-provider-unique-storage-key/{providerKey}")]
         public OASISResult<Guid> GetAvatarIdForProviderUniqueStorageKey(string providerKey)
         {
+            if (Avatar?.AvatarType?.Value != AvatarType.Wizard)
+                return WizardOnlyLookup<Guid>();
             return KeyManager.GetAvatarIdForProviderUniqueStorageKey(providerKey);
         }
 
@@ -404,7 +407,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-avatar-id-for-provider-public-key/{providerKey}")]
         public OASISResult<Guid> GetAvatarIdForProviderPublicKey(string providerKey)
         {
+            if (Avatar?.AvatarType?.Value != AvatarType.Wizard)
+                return WizardOnlyLookup<Guid>();
             return KeyManager.GetAvatarIdForProviderPublicKey(providerKey);
+        }
+
+        // Resolving a key to an avatar id identifies whose key it is, like the username, email and avatar lookups beside it.
+        private OASISResult<T> WizardOnlyLookup<T>()
+        {
+            if (Response != null)
+                Response.StatusCode = StatusCodes.Status403Forbidden;
+            return new OASISResult<T> { IsError = true, ErrorCount = 1, Message = "Unauthorized. This lookup is restricted to Wizards." };
         }
 
         /// <summary>
@@ -506,6 +519,34 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         // ── CREATE / UPDATE / DELETE (CRUD) ───────────────────────────────────
+        // Key records are the signed-in avatar's own: AvatarKeyRecordManager reads, changes and deletes only records the
+        // avatar created under itself, answers "Key not found." alike for a missing record and anyone else's, and gives no
+        // role access to another avatar's records.
+
+        private AvatarKeyRecordManager _keyRecords;
+
+        internal AvatarKeyRecordManager KeyRecords
+        {
+            get => _keyRecords ??= new AvatarKeyRecordManager(HolonManager.Instance);
+            set => _keyRecords = value;
+        }
+
+        private static KeyInfo ToKeyInfo(IHolon h) => new KeyInfo
+        {
+            Id = h.Id,
+            Name = h.Name,
+            Type = h.MetaData != null && h.MetaData.ContainsKey(AvatarKeyRecordManager.KeyTypeKey) ? h.MetaData[AvatarKeyRecordManager.KeyTypeKey]?.ToString() : null,
+            CreatedAt = h.CreatedDate,
+            UpdatedAt = h.ModifiedDate == DateTime.MinValue ? (DateTime?)null : h.ModifiedDate,
+            IsActive = h.IsActive
+        };
+
+        private OASISResult<T> KeyRecordFailure<T>(string code, string message, Exception exception = null)
+        {
+            if (Response != null && code == OASISResultErrorCodes.RecordNotFound)
+                Response.StatusCode = StatusCodes.Status404NotFound;
+            return new OASISResult<T> { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message, Exception = exception };
+        }
 
         [Authorize]
         [HttpGet("all")]
@@ -513,20 +554,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             try
             {
-                var holonsResult = await HolonManager.Instance.LoadHolonsForParentAsync(AvatarId, avatarId: AvatarId);
+                var holonsResult = await KeyRecords.LoadAllAsync(AvatarId);
                 if (holonsResult.IsError)
                     return new OASISResult<List<KeyInfo>> { IsError = true, Message = holonsResult.Message };
-                var keys = (holonsResult.Result ?? Enumerable.Empty<IHolon>())
-                    .Where(h => h.MetaData != null && h.MetaData.ContainsKey("oasisKeyRecord"))
-                    .Select(h => new KeyInfo
-                    {
-                        Id = h.Id,
-                        Name = h.Name,
-                        Type = h.MetaData.ContainsKey("keyType") ? h.MetaData["keyType"]?.ToString() : null,
-                        CreatedAt = h.CreatedDate,
-                        UpdatedAt = h.ModifiedDate == DateTime.MinValue ? (DateTime?)null : h.ModifiedDate,
-                        IsActive = h.IsActive
-                    }).ToList();
+                var keys = holonsResult.Result.Select(ToKeyInfo).ToList();
                 return new OASISResult<List<KeyInfo>> { Result = keys, IsError = false, Message = "Keys retrieved successfully" };
             }
             catch (Exception ex)
@@ -543,14 +574,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<KeyInfo> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name and Type." };
             try
             {
-                var holon = new Holon
-                {
-                    Name = keyRequest.Name,
-                    ParentHolonId = AvatarId,
-                    IsActive = true,
-                    MetaData = new Dictionary<string, object> { ["oasisKeyRecord"] = true, ["keyType"] = keyRequest.Type }
-                };
-                var saveResult = await HolonManager.Instance.SaveHolonAsync(holon, AvatarId);
+                var saveResult = await KeyRecords.CreateAsync(AvatarId, keyRequest.Name, keyRequest.Type);
                 if (saveResult.IsError)
                     return new OASISResult<KeyInfo> { IsError = true, Message = saveResult.Message };
                 return new OASISResult<KeyInfo> { Result = new KeyInfo { Id = saveResult.Result.Id, Name = saveResult.Result.Name, Type = keyRequest.Type, CreatedAt = saveResult.Result.CreatedDate, IsActive = true }, IsError = false, Message = "Key created successfully" };
@@ -569,19 +593,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<KeyInfo> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name and Type." };
             try
             {
-                var loadResult = await HolonManager.Instance.LoadHolonAsync(keyId);
-                if (loadResult.IsError || loadResult.Result == null)
-                    return new OASISResult<KeyInfo> { IsError = true, Message = loadResult.IsError ? loadResult.Message : "Key not found." };
-                var holon = loadResult.Result;
-                if (holon.ParentHolonId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
-                    return new OASISResult<KeyInfo> { IsError = true, Message = "Unauthorized. You can only update your own keys." };
-                holon.Name = keyRequest.Name;
-                if (holon.MetaData == null) holon.MetaData = new Dictionary<string, object>();
-                holon.MetaData["keyType"] = keyRequest.Type;
-                holon.MetaData["oasisKeyRecord"] = true;
-                var saveResult = await HolonManager.Instance.SaveHolonAsync(holon, AvatarId);
+                var saveResult = await KeyRecords.UpdateAsync(keyId, AvatarId, keyRequest.Name, keyRequest.Type);
                 if (saveResult.IsError)
-                    return new OASISResult<KeyInfo> { IsError = true, Message = saveResult.Message };
+                    return KeyRecordFailure<KeyInfo>(saveResult.ErrorCode, saveResult.Message);
                 return new OASISResult<KeyInfo> { Result = new KeyInfo { Id = saveResult.Result.Id, Name = saveResult.Result.Name, Type = keyRequest.Type, CreatedAt = saveResult.Result.CreatedDate, UpdatedAt = saveResult.Result.ModifiedDate == DateTime.MinValue ? (DateTime?)null : saveResult.Result.ModifiedDate, IsActive = saveResult.Result.IsActive }, IsError = false, Message = "Key updated successfully" };
             }
             catch (Exception ex)
@@ -596,14 +610,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             try
             {
-                var loadResult = await HolonManager.Instance.LoadHolonAsync(keyId);
-                if (loadResult.IsError || loadResult.Result == null)
-                    return new OASISResult<bool> { IsError = true, Message = loadResult.IsError ? loadResult.Message : "Key not found." };
-                if (loadResult.Result.ParentHolonId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
-                    return new OASISResult<bool> { IsError = true, Message = "Unauthorized. You can only delete your own keys." };
-                var deleteResult = await HolonManager.Instance.DeleteHolonAsync(keyId, AvatarId);
+                var deleteResult = await KeyRecords.DeleteAsync(keyId, AvatarId);
                 if (deleteResult.IsError)
-                    return new OASISResult<bool> { IsError = true, Message = deleteResult.Message };
+                    return KeyRecordFailure<bool>(deleteResult.ErrorCode, deleteResult.Message);
                 return new OASISResult<bool> { Result = true, IsError = false, Message = "Key deleted successfully" };
             }
             catch (Exception ex)
@@ -618,11 +627,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             try
             {
-                var holonsResult = await HolonManager.Instance.LoadHolonsForParentAsync(AvatarId, avatarId: AvatarId);
+                var holonsResult = await KeyRecords.LoadAllAsync(AvatarId);
                 if (holonsResult.IsError)
                     return new OASISResult<Dictionary<string, object>> { IsError = true, Message = holonsResult.Message };
-                var keyHolons = (holonsResult.Result ?? Enumerable.Empty<IHolon>()).Where(h => h.MetaData != null && h.MetaData.ContainsKey("oasisKeyRecord")).ToList();
-                var keyTypeGroups = keyHolons.GroupBy(h => h.MetaData.ContainsKey("keyType") ? h.MetaData["keyType"]?.ToString() ?? "Unknown" : "Unknown").ToDictionary(g => g.Key, g => g.Count());
+                var keyHolons = holonsResult.Result;
+                var keyTypeGroups = keyHolons.GroupBy(h => h.MetaData.ContainsKey(AvatarKeyRecordManager.KeyTypeKey) ? h.MetaData[AvatarKeyRecordManager.KeyTypeKey]?.ToString() ?? "Unknown" : "Unknown").ToDictionary(g => g.Key, g => g.Count());
                 var stats = new Dictionary<string, object> { ["totalKeys"] = keyHolons.Count, ["activeKeys"] = keyHolons.Count(h => h.IsActive), ["inactiveKeys"] = keyHolons.Count(h => !h.IsActive), ["keyTypes"] = keyTypeGroups };
                 return new OASISResult<Dictionary<string, object>> { Result = stats, IsError = false, Message = "Key statistics retrieved successfully" };
             }

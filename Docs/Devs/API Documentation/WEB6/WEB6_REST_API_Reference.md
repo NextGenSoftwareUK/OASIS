@@ -777,6 +777,12 @@ Both endpoints return the same shape.
 
 Integrates with Mem0, Zep, Letta, LangMem, Graphiti, Qdrant, and Weaviate. Providers are auto-registered on startup when their env vars are present (e.g. `MEM0_API_KEY`, `ZEP_API_KEY`, `QDRANT_URL`, `WEAVIATE_URL`).
 
+Search, add and delete call the provider with the platform's keys, so they are metered provider operations on every
+transport (REST, GraphQL `searchMemory`/`storeMemory`/`deleteMemory`, gRPC `SearchExternalMemory`/`AddExternalMemory`/
+`DeleteExternalMemory`, MCP `web6_memory_external_search`/`_add`). While usage metering is on, a provider with no measured
+receipt adapter is refused before anything is sent: REST answers `503` with the reason. Memory is always the calling
+avatar's; an `avatarId` in the body is ignored.
+
 ### GET `/v1/memory/external/providers`
 
 List all configured and active external memory providers.
@@ -839,7 +845,7 @@ Add a memory to a specific external provider.
 
 ### DELETE `/v1/memory/external/{provider}/{id}`
 
-Delete a specific memory from an external provider.
+Delete one of your own memories from an external provider.
 
 ---
 
@@ -847,7 +853,7 @@ Delete a specific memory from an external provider.
 
 ### GET `/v1/orchestrators`
 
-List your own registered orchestrator adapters.
+List your own registered orchestrator adapters. Secrets (`authToken`, a Nostr `privateKey`) are never returned.
 
 ---
 
@@ -867,11 +873,22 @@ Register an orchestrator adapter, owned by you.
 
 **`protocol` values:** `MCP`, `A2A`, `ACP`, `ANP`, `LangGraph`, `OpenAIAgents`, `Nostr`, `GRPC`, `GraphQL`, `Kafka`, `AMQP`, `MQTT`, `LangChain`, `AutoGen`, `CrewAI`, `SemanticKernel`, `Webhook`
 
+Rules (checked when the adapter is registered and again before every call; a refusal returns `ORCHESTRATOR_ADAPTER_INVALID`):
+
+- HTTP protocols need a public `https` URL. Kafka needs `host:port` brokers (at most 10); AMQP needs `amqps://`, MQTT
+  `mqtts://`, without user info in the URL. ANP takes a `did:` (resolved through the configured DID resolver only) or a
+  public `https` URL. A host that is, or resolves to, a private, loopback, link-local or special-purpose address is
+  refused, and the connection is pinned to the checked address.
+- `name` at most 200 characters, `endpointUrl` at most 2048, secrets at most 8000, `extraConfig` at most 32 entries.
+- `authToken` and a Nostr `extraConfig.privateKey` are stored sealed with the deployment's vault key and never returned.
+
 ---
 
 ### POST `/v1/orchestrators/invoke`
 
-Invoke one of your own registered orchestrator adapters. Any other id is refused before a request is made.
+Invoke one of your own registered orchestrator adapters. Any other id is refused before a request is made. When the
+downstream service fails, the reply says only what happened (for example `the endpoint answered HTTP 502` or a timeout);
+the downstream body is never returned.
 
 **Request body:**
 ```json
@@ -960,6 +977,11 @@ WEB6 exposes a full gRPC surface alongside the REST API. The Protobuf definition
 | `TelemetryService` | `telemetry.proto` | `GetTelemetryHistory`, `GetUsage` |
 | `IdentityService` | `identity.proto` | `CreateDid`, `ResolveDid`, `IssueVc`, `VerifyVc`, `UpsertKey`, `ListKeyProviders`, `DeleteKey` |
 
+Every RPC that reads or changes an avatar's data acts for the avatar in the bearer token. `GetAvatarContext` returns the
+caller's own context (another avatar's only for an administrator) and its `bearer_token` field is deprecated and
+ignored; `DeleteExternalMemory` deletes only the caller's own memory. Failures report a fixed message with an error id
+unless the request itself was invalid.
+
 ### Quick example — gRPC completion (grpcurl)
 
 ```bash
@@ -989,6 +1011,14 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 **Endpoint:** `POST /graphql`
 **Playground:** `GET /graphql` (HotChocolate Banana Cake Pop UI)
 
+**Authentication:** send `Authorization: Bearer <JWT>` as for REST. Every field needs a signed-in avatar except
+the generated REST carriers that are public over REST (for example `healthGet`, which runs the REST operation with the
+same rules) and the discovery documents (`mcpDiscovery`, `a2aAgentCard`); the schema itself stays readable. The avatar
+always comes from the token: an `avatarId` argument marked deprecated may be left out, and any value other than your own
+id is refused. `avatarContext` takes another avatar's id only for an administrator. Fields that change
+shared data (`saveHolonicBraidGraph` with the Shared scope, `registerReasoningAgent`, `seedOpenServAgents`,
+`trainTaskClassifier`) need an administrator.
+
 ### Queries
 
 | Query | Description |
@@ -1006,13 +1036,13 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `earthHolon` | Get (or create) the root Earth holon |
 | `searchHolonMemory(holonId, query, topK)` | Keyword search within a holon (no AI provider call) |
 | `semanticSearchHolonMemory(holonId, query, topK, provider)` | Semantic search within a holon (one metered embedding call) |
-| `storedKeyProviders(avatarId)` | List providers that have a stored key |
+| `storedKeyProviders` | List providers that have a stored key for you |
 | `classifyTask(text)` | ML.NET in-process task classification |
 | `analyseSentiment(text)` | ML.NET sentiment analysis |
 | `orchestratorAdapters` | List your own registered orchestrator adapters |
 | `agentSkill(agentId, category)` | Get a FAHRN agent's skill document |
 | `providerStatus(refresh)` | Live health + latency for all AI providers |
-| `usageSummary(avatarId)` | Token and spend summary for an avatar |
+| `usageSummary` | Your token and spend summary (read from WEB4 with your bearer) |
 | `mcpDiscovery` / `a2aAgentCard` | Discovery documents |
 | `a2aTask(id)` | Get an A2A task by ID |
 
@@ -1033,8 +1063,8 @@ WEB6 exposes a HotChocolate GraphQL endpoint at `POST /graphql`. The schema cove
 | `recordHolonMemory(holonId, itemJson)` | Store a memory item |
 | `propagateHolonMemoryUp(childHolonId, levels)` | Propagate memory upward |
 | `propagateHolonMemory(childHolonId)` | One-hop propagation |
-| `upsertKey(avatarId, provider, apiKey)` | Store a provider API key |
-| `deleteKey(avatarId, provider)` | Remove a stored key |
+| `upsertKey(provider, apiKey)` | Store one of your provider API keys (sealed with the vault key) |
+| `deleteKey(provider)` | Remove one of your stored keys |
 | `trainTaskClassifier(problems, labels)` | Train ML.NET classifier |
 | `registerOrchestratorAdapter(configJson)` | Register external agent |
 | `invokeOrchestrator(requestJson)` | Invoke a registered adapter |
@@ -1267,7 +1297,7 @@ WEB6 exports distributed traces via OTLP. Set `OTEL_EXPORTER_OTLP_ENDPOINT=http:
 
 ### GET `/v1/telemetry/stream`
 
-Real-time SSE stream of per-request telemetry events. Returns `text/event-stream`. Ring buffer of 500 events; new subscribers receive events as they arrive.
+Real-time SSE stream of your own per-request telemetry events (an admin sees every avatar's). Returns `text/event-stream`. Ring buffer of 500 events; new subscribers receive events as they arrive. The stream ends after 5 minutes, or when the access token it was opened with expires if that comes first, with a final `event: end`; reconnect with a current token.
 
 Each event:
 ```
@@ -1278,7 +1308,7 @@ data: {"provider":"anthropic","model":"claude-sonnet-5","promptTokens":42,"compl
 
 ### GET `/v1/telemetry/history`
 
-Historical telemetry replay from the in-process ring buffer.
+Historical telemetry replay from the in-process ring buffer: your own events, or every avatar's for an admin.
 
 **Query params:** `limit` (default 50, max 500)
 
@@ -1289,6 +1319,11 @@ Historical telemetry replay from the in-process ring buffer.
 ### GET `/v1/ws/session`
 
 Upgrade to a WebSocket connection for a bidirectional agent session.
+
+The session ends after 1 hour, or when the access token it was opened with expires if that comes first; a session with no
+client message for 10 minutes (a `ping` counts) is closed. The connection is then dropped and the client reconnects with
+a current token. Each message is admitted by the usage ledger with the bearer. The model sees at most the latest 40
+messages of earlier turns.
 
 **Client → Server message types:**
 
@@ -1316,7 +1351,16 @@ Upgrade to a WebSocket connection for a bidirectional agent session.
 
 ### GET `/v1/health`
 
-API health check. Returns `{ "status": "ok" }`.
+API health check. No authentication required.
+
+```json
+{ "status": "ok", "version": "3.0", "timestamp": "2026-12-21T12:00:00.0000000Z",
+  "workers": [ { "name": "schedules", "status": "running", "lastSuccessUtc": "2026-12-21T11:59:50Z", "consecutiveFailures": 0, "lastFailure": null } ] }
+```
+
+`workers` reports each background worker: `running`, `retrying` (failing polls are retried with backoff from the poll
+interval up to 5 minutes; `lastFailure` names the exception type only), `stopped` or `shut-down`. A worker that stopped
+while the service runs turns the answer into `503` with `"status": "degraded"`.
 
 ---
 
@@ -1414,7 +1458,10 @@ Returns the same specification in YAML format.
 | `404` | Not found — holon, agent, or resource not found |
 | `429` | Usage limit exceeded — `MONTHLY_REQUEST_LIMIT_EXCEEDED`, `DAILY_CALL_LIMIT_EXCEEDED`, `DAILY_TOKEN_LIMIT_EXCEEDED` or `MONTHLY_BUDGET_EXCEEDED` |
 | `503` | `SETTLEMENT_PENDING` — call executed, usage settlement queued |
-| `500` | Internal server error — check telemetry stream for details |
+| `500` | Internal server error. The body carries a fixed message with an error id (`The request failed on the server. Error id: 1a2b3c4d5e6f.`); quote the id when reporting it. Exception text is never returned. |
+
+Error messages from gRPC replies follow the same rule: a problem with the request keeps its message, anything else is a
+fixed message with an error id.
 
 ---
 
