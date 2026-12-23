@@ -113,7 +113,7 @@ Complete documentation for every setting in `OASIS_DNA.json`. Status column indi
 | Setting | Current Value | Status | Description |
 |---|---|---|---|
 | `LogSwitchingProviders` | `true` | ✅ | Logs every time the active provider changes (failover/load balance). |
-| `ProviderMethodCallTimeOutSeconds` | `99` | ✅ | Max seconds to wait for any provider operation before timing out. |
+| `ProviderMethodCallTimeOutSeconds` | `99` | ✅ | Max seconds to wait for a provider before timing out. HyperDrive V2: a read may take this long per provider and then fails over; a write may take six times as long and is then reported as uncertain (not replayed elsewhere); no further failover or replica is tried after nine times this. 0 or less: no limit. C# default 10. |
 | `ActivateProviderTimeOutSeconds` | `10` | ✅ | Max seconds to wait when activating a new provider connection. |
 | `DectivateProviderTimeOutSeconds` | `10` | ✅ | Max seconds to wait when gracefully closing a provider connection. |
 | `AutoReplicationEnabled` | `false` | ✅ | When `true`, writes are replicated to all providers in `AutoReplicationProviders`. Currently off — enabling will increase write latency and cost. |
