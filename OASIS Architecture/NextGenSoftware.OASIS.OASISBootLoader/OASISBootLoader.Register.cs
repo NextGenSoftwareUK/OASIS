@@ -491,11 +491,11 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                         case ProviderType.AptosOASIS:
                         {
-                            var aptosProvider = new AptosOASIS(
-                                OASISDNA.OASIS.StorageProviders.AptosOASIS.RpcEndpoint ?? "https://api.mainnet.aptoslabs.com/v1",
-                                OASISDNA.OASIS.StorageProviders.AptosOASIS.Network ?? "mainnet",
-                                OASISDNA.OASIS.StorageProviders.AptosOASIS.PrivateKey,
-                                OASISDNA.OASIS.StorageProviders.AptosOASIS.ContractAddress ?? "0x1");
+                            var settings = OASISDNA.OASIS.StorageProviders.AptosOASIS;
+                            if (!HasRequiredDna(ref result, "AptosOASIS", settings,
+                                    ("RpcEndpoint", settings?.RpcEndpoint), ("Network", settings?.Network), ("ContractAddress", settings?.ContractAddress)))
+                                return result;
+                            var aptosProvider = new AptosOASIS(settings.RpcEndpoint, settings.Network, settings.PrivateKey, settings.ContractAddress);
                             aptosProvider.OnStorageProviderError += AptosOASIS_StorageProviderError;
                             result.Result = aptosProvider;
                         }
@@ -503,9 +503,11 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                         case ProviderType.TRONOASIS:
                         {
-                            var settings = OASISDNA.OASIS.StorageProviders.TRONOASIS
-                                ?? throw new InvalidOperationException("TRON storage settings are required.");
-                            var rpcEndpoint = settings.RpcEndpoint ?? "https://api.trongrid.io";
+                            var settings = OASISDNA.OASIS.StorageProviders.TRONOASIS;
+                            if (!HasRequiredDna(ref result, "TRONOASIS", settings,
+                                    ("RpcEndpoint", settings?.RpcEndpoint), ("Network", settings?.Network), ("ChainId", settings?.ChainId)))
+                                return result;
+                            var rpcEndpoint = settings.RpcEndpoint;
                             if (overrideConnectionString != null &&
                                 !string.Equals(overrideConnectionString, rpcEndpoint, StringComparison.Ordinal))
                                 throw new ArgumentException("TRON registration requires the configured RPC endpoint and its matching gRPC settings.",
@@ -513,8 +515,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                             var tronProvider = new TRONOASIS(
                                  rpcEndpoint,
-                                 settings.Network ?? "mainnet",
-                                 settings.ChainId ?? "728126428",
+                                 settings.Network,
+                                 settings.ChainId,
                                  fullNodeGrpcEndpoint: settings.FullNodeGrpcEndpoint,
                                  solidityNodeGrpcEndpoint: settings.SolidityNodeGrpcEndpoint,
                                  genesisBlockId: settings.GenesisBlockId,
@@ -537,6 +539,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         case ProviderType.HashgraphOASIS:
                         {
                             var settings = OASISDNA.OASIS.StorageProviders.HashgraphOASIS;
+                            if (!HasRequiredDna(ref result, "HashgraphOASIS", settings,
+                                    ("RpcEndpoint", settings?.RpcEndpoint), ("Network", settings?.Network), ("ChainId", settings?.ChainId)))
+                                return result;
                             var signingKeyEnvironmentVariable = settings.StorageSigningKeyEnvironmentVariable;
                             var encryptionKeyEnvironmentVariable = settings.StorageEncryptionKeyEnvironmentVariable;
                             var storage = new HederaStorageConfiguration {
@@ -558,9 +563,9 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 }
                             };
                             var hashgraphProvider = new HashgraphOASIS(
-                                OASISDNA.OASIS.StorageProviders.HashgraphOASIS.RpcEndpoint ?? "https://mainnet-public.mirrornode.hedera.com",
-                                OASISDNA.OASIS.StorageProviders.HashgraphOASIS.Network ?? "mainnet",
-                                OASISDNA.OASIS.StorageProviders.HashgraphOASIS.ChainId ?? "295",
+                                settings.RpcEndpoint,
+                                settings.Network,
+                                settings.ChainId,
                                 consensusNodes: settings.ConsensusNodes, storageConfiguration: storage,
                                 bridgePoolAccountId: settings.BridgePoolAccountId,
                                 rawTransferAccountId: settings.RawTransferAccountId,
@@ -597,13 +602,14 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                         case ProviderType.NEAROASIS:
                         {
-                            var nearProvider = new NEAROASIS(
-                                OASISDNA.OASIS.StorageProviders.NEAROASIS.RpcEndpoint ?? "https://rpc.mainnet.near.org",
-                                OASISDNA.OASIS.StorageProviders.NEAROASIS.Network ?? "mainnet",
-                                OASISDNA.OASIS.StorageProviders.NEAROASIS.ChainId ?? "mainnet",
-                                OASISDNA.OASIS.StorageProviders.NEAROASIS.ContractAddress ?? "oasis.near",
-                                OASISDNA.OASIS.StorageProviders.NEAROASIS.AccountId ?? "",
-                                OASISDNA.OASIS.StorageProviders.NEAROASIS.PrivateKey ?? "");
+                            var settings = OASISDNA.OASIS.StorageProviders.NEAROASIS;
+                            if (!HasRequiredDna(ref result, "NEAROASIS", settings,
+                                    ("RpcEndpoint", settings?.RpcEndpoint), ("Network", settings?.Network), ("ChainId", settings?.ChainId),
+                                    ("ContractAddress", settings?.ContractAddress)))
+                                return result;
+                            // AccountId and PrivateKey stay optional: without them the provider holds no service signer.
+                            var nearProvider = new NEAROASIS(settings.RpcEndpoint, settings.Network, settings.ChainId, settings.ContractAddress,
+                                settings.AccountId ?? "", settings.PrivateKey ?? "");
                             nearProvider.OnStorageProviderError += NEAROASIS_StorageProviderError;
                             result.Result = nearProvider;
                             break;
@@ -611,15 +617,16 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                         case ProviderType.BaseOASIS:
                         {
-                            var chainIdHex = OASISDNA.OASIS.StorageProviders.BaseOASIS.ChainId ?? "0x2105";
+                            var settings = OASISDNA.OASIS.StorageProviders.BaseOASIS;
+                            if (!HasRequiredDna(ref result, "BaseOASIS", settings,
+                                    ("RpcEndpoint", settings?.RpcEndpoint), ("ChainId", settings?.ChainId)))
+                                return result;
+                            var chainIdHex = settings.ChainId;
                             var chainId = chainIdHex.StartsWith("0x") 
                                 ? BigInteger.Parse(chainIdHex.Substring(2), System.Globalization.NumberStyles.HexNumber)
                                 : BigInteger.Parse(chainIdHex);
-                            var baseProvider = new BaseOASIS(
-                                OASISDNA.OASIS.StorageProviders.BaseOASIS.RpcEndpoint ?? "https://mainnet.base.org",
-                                OASISDNA.OASIS.StorageProviders.BaseOASIS.ChainPrivateKey ?? "",
-                                chainId,
-                                OASISDNA.OASIS.StorageProviders.BaseOASIS.ContractAddress ?? "");
+                            // ChainPrivateKey and ContractAddress stay optional: without them the provider holds no signer or contract.
+                            var baseProvider = new BaseOASIS(settings.RpcEndpoint, settings.ChainPrivateKey ?? "", chainId, settings.ContractAddress ?? "");
                             baseProvider.OnStorageProviderError += BaseOASIS_StorageProviderError;
                             result.Result = baseProvider;
                         }

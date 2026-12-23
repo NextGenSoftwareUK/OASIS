@@ -59,6 +59,17 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
         [InlineData("fe80::1", false)]
         [InlineData("fd00::1", false)]
         [InlineData("::ffff:10.0.0.1", false)]
+        // IPv6 forms that carry an IPv4 address and reach it through a translator or tunnel.
+        [InlineData("64:ff9b::7f00:1", false)]
+        [InlineData("64:ff9b::a9fe:a9fe", false)]
+        [InlineData("64:ff9b::808:808", false)]
+        [InlineData("64:ff9b:1::a00:1", false)]
+        [InlineData("2002:7f00:1::1", false)]
+        [InlineData("2002:a9fe:a9fe::", false)]
+        [InlineData("::7f00:1", false)]
+        [InlineData("::a00:5", false)]
+        [InlineData("2001:db8::1", true)]
+        [InlineData("64:ff9c::1", true)]
         public void OnlyPublicAddressesPass(string address, bool expected) =>
             Assert.Equal(expected, NativeConnectionGuard.IsPublicAddress(IPAddress.Parse(address)));
 
@@ -106,6 +117,62 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             finally { NativeConnectionGuard.Resolver = original; }
         }
 
+        [Fact]
+        public async Task APinnedAddressComesFromOneCheckedLookupAndPrefersIPv4()
+        {
+            var original = NativeConnectionGuard.Resolver;
+            var lookups = 0;
+            try
+            {
+                NativeConnectionGuard.Resolver = (_, _) =>
+                {
+                    lookups++;
+                    return Task.FromResult(new[] { IPAddress.Parse("2606:4700:4700::1111"), IPAddress.Parse("8.8.8.8") });
+                };
+                Assert.Equal(IPAddress.Parse("8.8.8.8"), await NativeConnectionGuard.ResolvePinnedAddressAsync("db.example.com"));
+                Assert.Equal(1, lookups);
+
+                NativeConnectionGuard.Resolver = (_, _) => Task.FromResult(new[] { IPAddress.Parse("2606:4700:4700::1111") });
+                Assert.Equal(IPAddress.Parse("2606:4700:4700::1111"), await NativeConnectionGuard.ResolvePinnedAddressAsync("db.example.com"));
+
+                // A name that answers with a NAT64 address for an internal IPv4 host is refused like the host itself.
+                NativeConnectionGuard.Resolver = (_, _) => Task.FromResult(new[] { IPAddress.Parse("64:ff9b::a9fe:a9fe") });
+                await Assert.ThrowsAsync<NativeConnectionRefusedException>(() => NativeConnectionGuard.ResolvePinnedAddressAsync("db.example.com"));
+            }
+            finally { NativeConnectionGuard.Resolver = original; }
+        }
+
+        [Fact]
+        public void ARefusalIsRecognisedInsideTheExceptionsDriversWrapItIn()
+        {
+            var refusal = new NativeConnectionRefusedException("no");
+            Assert.True(NativeConnectionGuard.IsRefusal(refusal));
+            Assert.True(NativeConnectionGuard.IsRefusal(new System.Net.Http.HttpRequestException("send failed", new System.IO.IOException("io", refusal))));
+            Assert.True(NativeConnectionGuard.IsRefusal(new AggregateException(new InvalidOperationException("other"), refusal)));
+            Assert.False(NativeConnectionGuard.IsRefusal(new System.Net.Http.HttpRequestException("timeout")));
+        }
+
+        [Fact]
+        public void APinnedConnectionChecksTheCertificateAgainstTheNameTheCallerGave()
+        {
+            using var key = System.Security.Cryptography.RSA.Create(2048);
+            var request = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=db.example.com", key,
+                System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+            var names = new System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder();
+            names.AddDnsName("db.example.com");
+            request.CertificateExtensions.Add(names.Build());
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+            var mismatch = System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch;
+
+            // Connected to the address: the operating system reports a name mismatch; the certificate is for the caller's name.
+            Assert.True(NativeConnectionGuard.CertificateNameCheck("db.example.com")(this, certificate, null, mismatch));
+            Assert.True(NativeConnectionGuard.CertificateNameCheck("DB.example.com.")(this, certificate, null, System.Net.Security.SslPolicyErrors.None));
+            Assert.False(NativeConnectionGuard.CertificateNameCheck("other.example.com")(this, certificate, null, mismatch));
+            Assert.False(NativeConnectionGuard.CertificateNameCheck("db.example.com")(this, certificate, null,
+                mismatch | System.Net.Security.SslPolicyErrors.RemoteCertificateChainErrors));
+            Assert.False(NativeConnectionGuard.CertificateNameCheck("db.example.com")(this, null, null,
+                System.Net.Security.SslPolicyErrors.RemoteCertificateNotAvailable));
+        }
 
         [Fact]
         public async Task AllowPrivateSkipsTheChecksAndDefaultsToOff()

@@ -4110,18 +4110,22 @@ public sealed partial class HyperDriveProviderExecutionTests
     [Fact]
     public async Task AvatarSaveHelperInV2UsesRequestedProviderWithoutChangingCurrentProvider()
     {
-        var avatarMock = new Mock<IAvatar>();
-        avatarMock.SetupAllProperties();
-        avatarMock.Object.Id = Guid.NewGuid();
-        avatarMock.Object.Name = "Edge Avatar";
-        avatarMock.Object.Username = "edge-avatar";
-        avatarMock.Object.ProviderWallets = new Dictionary<ProviderType, List<IProviderWallet>>();
-        var avatar = avatarMock.Object;
+        var avatar = new Avatar
+        {
+            Id = Guid.NewGuid(),
+            Username = "edge-avatar",
+            ProviderWallets = new Dictionary<ProviderType, List<IProviderWallet>>
+            {
+                [ProviderType.EthereumOASIS] = new() { new ProviderWallet { WalletAddress = "0xedge", PrivateKey = "edge-private-key" } }
+            }
+        };
         var current = CreateActiveProvider(ProviderType.MongoDBOASIS, "current-mongo");
         var selected = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "selected-sqlite");
         current.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        selected.Setup(x => x.SaveAvatarAsync(avatar))
-            .ReturnsAsync(new OASISResult<IAvatar>(avatar));
+        IAvatar given = null;
+        selected.Setup(x => x.SaveAvatarAsync(It.IsAny<IAvatar>()))
+            .Callback<IAvatar>(saved => given = saved)
+            .ReturnsAsync((IAvatar saved) => new OASISResult<IAvatar>(saved));
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         providerManager.RegisterProvider(current.Object);
@@ -4135,10 +4139,15 @@ public sealed partial class HyperDriveProviderExecutionTests
             SaveMode.FirstSaveAttempt,
             ProviderType.SQLLiteDBOASIS);
 
-        result.IsSaved.Should().BeTrue();
-        result.Result.Should().BeSameAs(avatar);
+        result.IsSaved.Should().BeTrue(result.Message);
         providerManager.CurrentStorageProvider.Should().BeSameAs(current.Object);
-        selected.Verify(x => x.SaveAvatarAsync(avatar), Times.Once);
+        selected.Verify(x => x.SaveAvatarAsync(It.IsAny<IAvatar>()), Times.Once);
+        // The selected store is not local: it is given a copy without wallet keys, and the caller's avatar keeps its key.
+        given.Should().NotBeSameAs(avatar);
+        given.Id.Should().Be(avatar.Id);
+        given.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().BeNull();
+        avatar.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().Be("edge-private-key");
+        result.Result.Should().BeSameAs(given);
     }
 
     [Fact]

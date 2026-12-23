@@ -62,4 +62,7 @@
     </None>
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="NextGenSoftware.OASIS.API.Providers.ArbitrumOASIS.UnitTests" />
+  </ItemGroup>
 </Project>

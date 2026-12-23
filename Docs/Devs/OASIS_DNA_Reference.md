@@ -170,6 +170,20 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 
 ---
 
+### Chain network settings (Aptos, TRON, Hedera, NEAR, Base)
+
+These five chain providers have no built-in network. The boot loader registers one only when its DNA block names the network it connects to; otherwise that provider is not registered, the error lists the missing keys, and every other provider starts as normal. The C# defaults for these keys are empty, so an absent key is treated as missing.
+
+| Provider block | Required keys | Optional keys |
+|---|---|---|
+| `OASIS.StorageProviders.AptosOASIS` | `RpcEndpoint`, `Network`, `ContractAddress` | `PrivateKey`, `ChainId` |
+| `OASIS.StorageProviders.TRONOASIS` | `RpcEndpoint`, `Network`, `ChainId` | gRPC endpoints, contract and signing-key settings |
+| `OASIS.StorageProviders.HashgraphOASIS` | `RpcEndpoint`, `Network`, `ChainId` | storage, escrow and signing-key settings |
+| `OASIS.StorageProviders.NEAROASIS` | `RpcEndpoint`, `Network`, `ChainId`, `ContractAddress` | `AccountId`, `PrivateKey` (without them there is no service signer) |
+| `OASIS.StorageProviders.BaseOASIS` | `RpcEndpoint`, `ChainId` | `ChainPrivateKey`, `ContractAddress`, `NetworkId` |
+
+Every committed DNA copy sets these keys explicitly (the mainnet values the code used to assume). A deployed DNA, such as the Railway `OASIS_DNA_JSON`, must set them too before it runs this code.
+
 ### DynamoDB storage
 
 Configure `OASIS.StorageProviders.DynamoDBOASIS` to enroll the DynamoDB provider by its own identity. Set `Region` and either `AccessKey` and `SecretKey`, with `SessionToken` when issued, or set `UseDefaultCredentials`. Add `ServiceUrl` when the host should target a dedicated endpoint such as the owned DynamoDB Local instance used in [browser CI 49192026389](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/49192026389). A sandbox host also needs the provider in its routing roster and an applicable storage tariff. Sandy (GPT)
