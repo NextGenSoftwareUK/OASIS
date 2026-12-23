@@ -91,7 +91,7 @@ try
         Check("the changed leaf is found and named", broken.Result?.Status == OChainStatus.Broken && broken.Result.FirstMismatch.HolonId == target.Id, broken.Message);
     }
 
-    const int saves = 300, rounds = 5;
+    const int saves = 100, rounds = 5; // About a minute on SQLite.
     Console.WriteLine($"Timing {rounds} rounds of {saves} new and {saves} changed holons, off and on in turn...");
     var times = new Dictionary<(bool On, bool Update), List<double>>();
     long[] bytes = new long[2];
