@@ -5,7 +5,7 @@ Findings 10, 20, 28, 32, 38 of the 23 December 2026 deep audit. Branch `fix/audi
 
 | Item | State |
 |---|---|
-| Guarded record updates (karma, leaderboard scores, settings, GeoNFT counts, HerzID) | Done; 165/165 targeted Core tests pass; full Core suite and HerzID tests not yet run |
+| Guarded record updates (karma, leaderboard scores, settings, GeoNFT counts, HerzID) | Done; Core suite 5879 pass, 0 fail, 5 need live fixtures; HerzID 3/3 |
 | Sorted, indexed, paged leaderboard query | Not started |
 | Karma history moved out of the rewritten record, read in pages | Not started |
 | Settings migration (finding 20) with dry run; running it needs David | Not started |

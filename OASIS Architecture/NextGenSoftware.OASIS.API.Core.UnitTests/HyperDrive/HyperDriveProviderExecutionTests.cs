@@ -2182,18 +2182,22 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task EggsManagerDiscoveryAndHatchSurviveManagerRestart()
     {
         var avatarId = Guid.NewGuid();
-        IHolon stored = new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() };
+        // One record per id: the eggs record and the leaderboard records must not overwrite each other.
+        var stored = new Dictionary<Guid, IHolon>();
+        var eggsRecordId = SettingsRecordId(avatarId, "Eggs");
         var dna = CreateDna(HyperDriveModes.V2);
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-eggs-durable");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,
+                stored.TryGetValue(id, out var record) ? record
+                    : new Holon { CreatedByAvatarId = id == eggsRecordId ? avatarId : Guid.Empty, MetaData = new Dictionary<string, object>() })));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
-                stored = holon;
+                stored[holon.Id] = holon;
                 return new OASISResult<IHolon>(holon) { IsSaved = true };
             });
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
