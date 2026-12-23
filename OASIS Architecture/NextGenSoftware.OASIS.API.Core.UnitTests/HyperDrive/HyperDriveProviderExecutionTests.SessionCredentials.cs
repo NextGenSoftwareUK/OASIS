@@ -157,6 +157,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         provider.Setup(value => value.LoadAvatarByRefreshToken(It.IsAny<string>(), It.IsAny<int>()))
             .Returns((string token, int _) => stored.RefreshTokens.Any(credential => credential.Token == token)
                 ? new OASISResult<IAvatar>(stored) : new OASISResult<IAvatar>());
+        provider.Setup(value => value.LoadAvatar(stored.Id, It.IsAny<int>())).Returns(() => new OASISResult<IAvatar>(stored));
         provider.Setup(value => value.SaveAvatar(It.IsAny<IAvatar>()))
             .Returns((IAvatar value) => new OASISResult<IAvatar>(value) { IsSaved = true });
         return (new AvatarManager(provider.Object, dna, providers), provider, stored);
