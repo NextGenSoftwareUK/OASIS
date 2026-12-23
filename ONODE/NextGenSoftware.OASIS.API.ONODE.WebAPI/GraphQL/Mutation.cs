@@ -115,17 +115,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             string? email = null,
             string? username = null)
         {
-            // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
-            var loadResult = await AvatarManager.LoadAvatarAsync(id, false, false);
-            if (loadResult.IsError || loadResult.Result == null)
+            // Applied to a fresh copy of the account, retried if another request saves first (see AvatarManager.UpdateAvatarAsync).
+            var saveResult = await AvatarManager.UpdateAvatarAsync(id, avatar =>
+            {
+                if (title != null) avatar.Title = title;
+                if (firstName != null) avatar.FirstName = firstName;
+                if (lastName != null) avatar.LastName = lastName;
+                if (email != null) avatar.Email = email;
+                if (username != null) avatar.Username = username;
                 return null;
-            var avatar = loadResult.Result;
-            if (title != null) avatar.Title = title;
-            if (firstName != null) avatar.FirstName = firstName;
-            if (lastName != null) avatar.LastName = lastName;
-            if (email != null) avatar.Email = email;
-            if (username != null) avatar.Username = username;
-            var saveResult = await AvatarManager.SaveAvatarAsync(avatar);
+            });
             return saveResult.IsError ? null : saveResult.Result;
         }
 
@@ -135,13 +134,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<string?> ForgotPassword(string email)
+        // The same reply for every email; returnUrl, when given, must be an approved reset page (see the REST route).
+        public async Task<string?> ForgotPassword(string email, string? returnUrl = null)
         {
-            var result = await AvatarManager.ForgotPasswordAsync(email);
+            var result = await AvatarManager.ForgotPasswordAsync(email, returnUrl: returnUrl);
             return result.IsError ? null : result.Result;
         }
 
-        public async Task<string?> ResetPassword(string token, string oldPassword, string newPassword)
+        // The emailed token is the proof of ownership: oldPassword is optional and ignored.
+        public async Task<string?> ResetPassword(string token, string newPassword, string? oldPassword = null)
         {
             var result = await AvatarManager.ResetPasswordAsync(token, oldPassword, newPassword);
             return result.IsError ? null : result.Result;

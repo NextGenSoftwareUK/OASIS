@@ -127,14 +127,16 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool SendVerificationEmail { get; set; }
         public string OASISWebSiteURL { get; set; }
 
-        /// <summary>Hosts a password-reset link may point at, besides the host of OASISWebSiteURL: the OASIS portals and approved
-        /// partner apps that keep their own reset page (for example PIPER). A caller-supplied return address must also be https on
-        /// the default port with no query; anything else gets no reset token.</summary>
+        /// <summary>The reset pages a caller-supplied password-reset return address may name: the OASIS portals and approved partner
+        /// apps that keep their own reset page. Each entry is an exact https URL (scheme, host and path); a return address is
+        /// accepted only when its host (case-insensitive) and path (exact) equal an entry's, with no user info, port, query or
+        /// fragment. A host-only entry (no scheme, for example PIPER until its reset page is known) still accepts any path on that
+        /// host. Without a return address the link goes to OASISWebSiteURL/reset-password.html.</summary>
         // Replaced, not appended: a configured list is the whole list.
         [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
         public List<string> PasswordResetReturnHosts { get; set; } = new List<string>
         {
-            "oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"
+            "https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"
         };
     }
 

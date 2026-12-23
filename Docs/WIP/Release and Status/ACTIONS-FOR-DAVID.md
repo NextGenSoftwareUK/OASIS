@@ -20,6 +20,15 @@ Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
 
+## API-KEY-HEALTH-PATHS-2026-12-22 - Check the Railway health check path of each API service (B19c builder (Claude))
+Status: waiting on David, 22 December 2026. Branch `fix/reset-flow`, not yet released.
+
+When the API key gate is on (DNA `Security.RequireApiKey`), each host now answers one health path without the key. Why: a
+Railway health check on any other path would get 401 and fail the deploy. Steps: in Railway, open each service's
+Settings, Deploy, Healthcheck Path, and check it is empty or exactly: WEB4 `/api/health`, WEB5 (STAR) `/api/health`, WEB6
+`/v1/health`, WEB7 to WEB10 `/health`. Reply with any that differ. If you switch the gate on, MCP clients also need the key:
+set `OASIS_API_KEY` where the OASIS MCP server runs (HTTP MCP clients send the `X-OASIS-API-Key` header).
+
 ## Track 9 WEB4 CQL provider setup
 
 The Track 9 checklist lists the exact prerequisite and links to the owner action for each of the 30 remaining historical provider entries. For a credentialed qualification, use the approved test project, scope and setting named in the relevant action. Save the credential in the OASIS repository’s protected GitHub Actions secrets. Share test resource identifiers and the intended provider scope in the handoff. For a service or roster decision, record the approved first-party service and API or the historical disposition in that action. Track 9 is **196/226 historically qualified**. Sandy (GPT) [Track 9 provider checklist](../COSMIC%20ORM/SANDBOX_PROVIDER_DEMO_ROADMAP.md#remaining-30-track-9-provider-qualifications) and [OASIS GitHub Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions).

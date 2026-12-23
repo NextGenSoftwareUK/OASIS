@@ -14,6 +14,12 @@ the submodule commits it pins (`.csproj` files; archived, sample and template pr
 | All three | 180/310 |
 | Line coverage measured | 0/310 (coverlet report not set up yet) |
 
+| Unit test project | 217/309 |
+| Integration test project | 192/309 |
+| Test harness project | 194/309 |
+| All three | 174/309 |
+| Line coverage measured | 0/309 (coverlet report not set up yet) |
+
 A test project counts when its name is the component's name plus `.UnitTests`/`.Tests`, `.IntegrationTests` or `.TestHarness`.
 The test counts are `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` and `[TestMethod]` attributes in that project. They show how much
 testing exists, not line coverage. Not covered here yet: the npm SDKs (`@oasisomniverse/web4-api` to `web10-api`), the
@@ -41,7 +47,7 @@ already existed are now counted.
 | OASIS Omniverse | 5 | 1/5 | 0/5 | 0/5 |
 | ONODE | 5 | 3/5 | 2/5 | 2/5 |
 | Providers/Shared | 4 | 1/4 | 0/4 | 0/4 |
-| WEB6 | 4 | 2/4 | 1/4 | 0/4 |
+| WEB6 | 4 | 3/4 | 1/4 | 0/4 |
 | Providers/AI | 3 | 1/3 | 0/3 | 0/3 |
 | Scripts | 3 | 1/3 | 0/3 | 0/3 |
 | Tools | 4 | 2/4 | 3/4 | 3/4 |
@@ -50,6 +56,11 @@ already existed are now counted.
 | WEB7 | 2 | 1/2 | 2/2 | 1/2 |
 | WEB8 | 2 | 1/2 | 2/2 | 1/2 |
 | WEB9 | 2 | 1/2 | 2/2 | 1/2 |
+
+| WEB10 | 2 | 1/2 | 1/2 | 0/2 |
+| WEB7 | 2 | 1/2 | 1/2 | 0/2 |
+| WEB8 | 2 | 1/2 | 1/2 | 0/2 |
+| WEB9 | 2 | 1/2 | 1/2 | 0/2 |
 | Docs | 1 | 0/1 | 0/1 | 0/1 |
 | HoloNET-ORM | 1 | 0/1 | 0/1 | 0/1 |
 | UnityPackages | 1 | 0/1 | 0/1 | 0/1 |
@@ -91,7 +102,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | - | - |
 | OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
 | NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 273 | 50 | yes |
-| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 989 | 67 | yes |
+| NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 997 | 73 | yes |
 | NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
 | NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
 | NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | - | - | - |
@@ -348,7 +359,7 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | - | yes |
 | NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
 | NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
-| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 17 | - |
+| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 105 | 21 | - |
 | NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 10 | - | yes |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.DLL` | - | - | - |
 | NextGenSoftware.OASIS.STAR.DNATemplates.OApp.Console.NuGet | `STAR ODK/STAR OAPP DNA Templates/NextGenSoftware.OASIS.STAR.DNATemplates.OAPP.Console.NuGet` | - | - | - |
@@ -369,3 +380,16 @@ Unit and integration columns give the number of test methods; harness projects a
 | NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | 14 | - |
 | NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | yes | 1 | yes |
 | NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | 7 | - |
+
+| NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | yes | - | - |
+| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | 4 | - |
+| NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | 5 | - | - |
+| NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 20 | - | - |
+| NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 151 | - | - |
+| NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | - | 40 | - |
+| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | yes | - | - |
+| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | - | 4 | - |
+| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | yes | - | - |
+| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | 4 | - |
+| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | yes | - | - |
+| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | 4 | - |

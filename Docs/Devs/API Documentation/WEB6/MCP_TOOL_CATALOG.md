@@ -32,7 +32,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_delete` | WEB4: deletes (soft-deletes by default) an avatar by id. |
 | `web4_avatar_delete_by_email` | WEB4: deletes (soft-deletes) an avatar by email address. |
 | `web4_avatar_delete_by_username` | WEB4: deletes (soft-deletes) an avatar by username. |
-| `web4_avatar_forgot_password` | WEB4: triggers the forgot-password email flow for the given avatar email address. |
+| `web4_avatar_forgot_password` | WEB4: requests a password-reset email for the given avatar email address. The reply is the same whether or not an avatar uses that email, and repeat requests within 2 minutes send nothing new. returnUrl, when given, must be an approved reset page (exact URL, no query or fragment); the emailed link works for 1 hour. |
 | `web4_avatar_get_portrait_by_email` | WEB4: retrieves an avatar's portrait image by email address. |
 | `web4_avatar_get_portrait_by_id` | WEB4: retrieves an avatar's portrait image by GUID id. |
 | `web4_avatar_get_portrait_by_username` | WEB4: retrieves an avatar's portrait image by username. |
@@ -63,7 +63,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_register` | WEB4: registers a new OASIS avatar. Anyone can register a User avatar; only an authenticated Wizard can register a Wizard avatar. |
 | `web4_avatar_remove_karma` | WEB4: removes karma from an avatar. karmaType is KarmaTypeNegative (e.g. 'Hacking'), sourceType is KarmaSourceType. |
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
-| `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token issued by web4_avatar_forgot_password. |
+| `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token from the web4_avatar_forgot_password email (the token works once, for 1 hour). The token is the proof: oldPassword is optional and ignored. newPassword must be at least 6 characters. A successful reset signs out every earlier session. |
 | `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
 | `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
 | `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, etc.). The session's IpAddress is your connection's address; a value in requestJson is ignored. |
@@ -81,7 +81,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_update_detail_by_id` | WEB4: updates editable AvatarDetail fields for an avatar by GUID id. avatarDetailJson is a JSON object with any of: Address, Town, County, Country, Postcode, Mobile, Landline, DOB, Portrait, Model3D, UmaJson, Description, FavouriteColour, STARCLIColour (a Wizard may also set Email and Username). Any other field is refused: karma, XP, achievements, inventory and the rest change only through their own tools. |
 | `web4_avatar_update_detail_by_username` | WEB4: updates editable AvatarDetail fields for an avatar by username. avatarDetailJson is a JSON object with any of: Address, Town, County, Country, Postcode, Mobile, Landline, DOB, Portrait, Model3D, UmaJson, Description, FavouriteColour, STARCLIColour (a Wizard may also set Email and Username). Any other field is refused: karma, XP, achievements, inventory and the rest change only through their own tools. |
 | `web4_avatar_upload_portrait` | WEB4: uploads or replaces an avatar portrait. Provide at least one of avatarId, username, or email. imageBase64 is the base-64-encoded image bytes. |
-| `web4_avatar_validate_reset_token` | WEB4: validates a password-reset token (checks it has not expired or been used). |
+| `web4_avatar_validate_reset_token` | WEB4: validates a password-reset token from the reset email (checks it has not expired, been used or been replaced). Any unusable token gets the same fixed message. |
 | `web4_avatar_verify_email` | WEB4: verifies an avatar's email address using the token sent after registration. |
 | `web4_biometric_status` | WEB4: gets the authenticated avatar's biometric enrollment status (biometricEnrolled, voiceEnrolled, requireForLogin, requireForSensitiveOps, voiceServiceAvailable). |
 | `web4_biometric_voice_delete` | WEB4: deletes the authenticated avatar's enrolled voice profile from Azure and clears the VoiceprintId. |
@@ -182,6 +182,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_key_base58_check_decode` | WEB4 Keys: decodes a Base58Check-encoded string to raw bytes. |
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
 | `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
+| `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
 | `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words. |

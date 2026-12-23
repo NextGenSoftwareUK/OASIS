@@ -136,7 +136,9 @@ app.UseRateLimiter();
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web9.WebAPI.Middleware.JwtMiddleware>();
 app.UseAuthorization();
-app.UseMiddleware<NextGenSoftware.OASIS.Web9.WebAPI.Middleware.ApiKeyMiddleware>();
+// The Docker HEALTHCHECK (Docker/Dockerfile.web9) and the OPORTAL API Health screen probe /health.
+NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
+NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
 if (subscriptionUsageEnabled)
 {
     app.UseMiddleware<Web4UsageLedgerMiddleware>();
@@ -148,7 +150,7 @@ app.MapGraphQL().RequireAuthorization(SignedInAvatarAccess.PolicyName);
 app.MapControllers().RequireAuthorization(SignedInAvatarAccess.PolicyName);
 app.MapGet("/", () => Results.Redirect("/swagger")).AllowAnonymous();
 // Unauthenticated liveness probe used by the OPORTAL API Health screen and uptime checks.
-// "/health" is already exempt from the API key middleware; no billing policy applies.
+// "/health" is the health path named to the API key gate above; no billing policy applies.
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "WEB9 OASIS Singularity Layer API", timestamp = DateTime.UtcNow })).AllowAnonymous();
 
 // Boot OASIS on every host, as WEB6-WEB8 do. Without it the provider manager has no

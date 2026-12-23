@@ -899,6 +899,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                         });
                 });
 
+                // Forgot-password starts account work after the reply, so one client address gets only a few a minute.
+                options.AddPolicy(Security.ForgotPasswordRateLimit.PolicyName, Security.ForgotPasswordRateLimit.Partition);
+
                 options.OnRejected = async (ctx, token) =>
                 {
                     ctx.HttpContext.Response.StatusCode = 429;
@@ -1083,12 +1086,13 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             app.UseMiddleware<VerifiedAppIdentityMiddleware>();
             app.UseMiddleware<OASISMiddleware>();
             app.UseMiddleware<ErrorHandlerMiddleware>();
+            // API key gate, shared by every host: off unless OASISDNA.OASIS.Security.RequireApiKey is true and a key is set
+            // (Security.ApiKey, or the OASIS_API_KEY environment variable, which wins).
+            NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, Web4ApiKeyGatePaths.Paths);
+            NextGenSoftware.OASIS.API.HostMiddleware.PasswordResetShutdown.Register(app); // finish pending forgot-password emails before stopping
             // Messaging socket upgrades (/ws/messaging?ticket=...) run after the rate limiter, so a ticket holder is limited like
             // any other caller; the ticket, not a bearer header, authenticates them, so this stays before JwtMiddleware.
             app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
-            // API key gate: disabled by default (OASISDNA.OASIS.Security.RequireApiKey = false)
-            // Set RequireApiKey = true and ApiKey (or OASIS_API_KEY env var) to lock down to known clients
-            //app.UseMiddleware<ApiKeyMiddleware>();
             app.UseMiddleware<JwtMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();

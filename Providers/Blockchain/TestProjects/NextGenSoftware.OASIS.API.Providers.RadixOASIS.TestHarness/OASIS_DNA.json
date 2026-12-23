@@ -124,8 +124,8 @@
             "SmtpPass": "",
             "DisableAllEmails": true,
             "SendVerificationEmail": true,
-            "OASISWebSiteURL": "https://oasisweb4.one/#",
-            "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
+            "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
+            "PasswordResetReturnHosts": ["https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"],
             "ResendKey": ""
         },
         "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
