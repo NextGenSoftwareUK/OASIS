@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 22/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 25/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -26,3 +26,5 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Batch 4: SDK-1, 2, 3, 5, 6, 11 and 12 are on SDK draft PRs, Node tests passing locally (the WEB4 messaging test has not run). SDK-9 needs a published shared package, which this work may not publish. SDK-7 and SDK-4 wait for the MCP test run.
 - SAND-7: dead developer-portal files deleted (OASIS#751). SDK-13: WEB4 types now cover every method (SDK#22) and the WEB6 README examples call real methods (WEB6 SDK PR); package weight and the other READMEs are still open.
 - The app restart also zeroed a tracking ref in the Web6Site clone; repaired by fetching. The clone has uncommitted sandbox edits that are not ours, so SAND-3 and SAND-4 are waiting on their owner.
+- Compiled and run locally: the WebAPI builds with OASIS#745; OGEngineClient tests pass (82, 2 skipped, both needing a live ONODE or the native DLL); WEB4 SDK npm test 35/35 and messaging 52/52. The Core idempotency tests did not run in the first pass and are queued again.
+- OW-7: Our-World#23 (stacked on #20; #20 now has Dev merged in). Not compiled: no Unity, and Actions do not start on private repos. Production addresses answer 200. SITE-6: day-long image caching on the three website PRs.
