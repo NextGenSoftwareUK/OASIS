@@ -65,7 +65,7 @@ Load all registered avatars. Admin/server-side use.
 ---
 
 #### `web4_avatar_save`
-Create or update an avatar. Pass the full avatar JSON.
+Create or update an avatar. An update changes only the fields in the JSON; everything else, wallets included, stays as stored.
 
 **Parameters:**
 | Name | Type | Required | Description |
