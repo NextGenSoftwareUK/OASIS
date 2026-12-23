@@ -22,7 +22,7 @@ Honest positioning: Merkle trees and anchoring services (for example OpenTimesta
 
 Most tamper-proof systems only store and prove. OCHAIN on OASIS also replicates, heals and queries the proven data.
 
-1. **Proven data that heals itself (HyperDrive):** HyperDrive copies each holon across many providers, and every copy carries its proof. If one database is hacked or corrupted, OASIS detects the bad copy by its broken seal, ignores it and repairs it from a good copy automatically. A normal blockchain only tells you something is wrong; OASIS fixes it.
+1. **Proven data that heals itself (HyperDrive):** HyperDrive copies each holon across many providers, and every copy carries its proof. If a copy is corrupted or carelessly edited, OASIS finds it by its broken stamp, ignores it and repairs it from a good copy when that copy provably follows on. Against someone who can write to a database and knows the format, the keyed seal or an anchor is needed (see "What each layer detects").
 2. **Queryable proven data (CQL):** blockchains are hard to query and usually need a separate indexer that loses the proof. With OCHAIN, SQL-like or plain-English CQL queries over any provider return verified results, each holon able to carry its proof.
 3. **One proof across every chain and database:** the same holon keeps the same proof whether it is read from MongoDB, IPFS, Holochain, Solana or any other provider.
 4. **Fractal proofs:** prove a single item, or an entire app, world or avatar, with one root, and query at any level of the tree with CQL.
@@ -112,15 +112,19 @@ These are design figures. The measured before and after numbers go in the work l
 
 The hash must be the same on every provider and after a JSON or BSON round trip. Many providers reassign `Version`, `VersionId`, `PreviousVersionId`, `CreatedDate` and `ModifiedDate` inside their own transaction, after Core has prepared the save. Those fields therefore cannot be in the hash. The stamp's own `seq`, `at`, `by` and `prev` do that job and are hashed.
 
-**Covered:** `Id`, `Name`, `Description`, `HolonType` (by name), `CustomHolonType`, `CustomKey`, `IsActive`, `IsPublic`, `CreatedByAvatarId`, all parent ids listed above, `DimensionLevel`, `SubDimensionLevel`, and all `MetaData` except the two OCHAIN keys. Encrypted metadata is hashed as stored (the ciphertext), so checking needs no decryption key.
+**Covered:** `Id`, `Name`, `Description`, `HolonType` (by name), `CustomHolonType`, `CustomKey`, `IsPublic`, `CreatedByAvatarId`, all parent ids listed above, `DimensionLevel`, `SubDimensionLevel`, whether the holon is deleted, and all `MetaData` except the two OCHAIN keys and the `cosmic.type-concrete.route.v1` routing key, which providers add. Encrypted metadata is hashed as stored (the ciphertext), so checking needs no decryption key.
 
-**Not covered, and reported that way:** the provider-owned fields above, `DeletedDate` and `DeletedByAvatarId`, provider keys and provider metadata, `Nodes`, `GlobalHolonData`, cached child lists, and any typed property that is not stored in metadata. A direct database edit that only marks a holon deleted is not detected by the content hash.
+**Not covered, and reported that way:** the provider-owned fields above, the deletion date and `DeletedByAvatarId`, provider keys and provider metadata, `Nodes`, `GlobalHolonData`, cached child lists, and any typed property that is not stored in metadata.
+
+**Deleted state.** `IsDeleted` is hashed only when the holon is deleted, so it changes nothing for other holons. Core stamps a delete, and a provider that marks the record itself inside its transaction stamps that change. The date is left out because providers choose it. Deleting a holon, or bringing one back, directly in a database is therefore a mismatch. PocketBase and ScyllaDB use a native delete flag and do not store a new stamp with it, so a deletion they made themselves is reported as a mismatch.
+
+**`IsActive`** is stored by many providers as the metadata value `Active`, which is hashed. A check also compares the two on a holon that is not deleted.
 
 **Canonical bytes, format 1.** All integers are big-endian. `str(x)` is a 4-byte length and then UTF-8 bytes. Guids are the 16 bytes in the order of the printed hex.
 
 - Fields are written in ordinal name order as `str(name)` and `value`. A field that is null, an empty string, an empty Guid or an empty list is left out.
 - Values start with a type byte: `s` string, `n` number, `b` boolean, `t` time, `a` array (4-byte count, then values), `o` object (4-byte count, then `str(name)` and value in ordinal name order).
-- **Null** object members and metadata entries are left out, because some providers drop them.
+- **Null** object members and metadata entries are left out, because some providers drop them. A null inside a list keeps its place, as type byte `z`.
 - **Numbers** use one decimal form, coefficient and exponent with trailing zeros removed (`1`, `1.0` and `1e0` are the same). A non-whole double that is exactly a 32-bit float uses the float's shortest text, because BSON widens floats and JSON does not.
 - **Times**, and strings that are exactly an ISO 8601 date and time, become UTC Unix milliseconds, because MongoDB keeps only milliseconds and JSON providers return text.
 - Guids become lower-case text, enums become their number, and bytes become base64 text.
@@ -128,12 +132,15 @@ The hash must be the same on every provider and after a JSON or BSON round trip.
 **Hashes**, all SHA-256, each with its own prefix so one kind can never pass as another:
 
 ```
-commitment = H("OASIS-OCHAIN/1/leaf\0"  || salt || prev || seq(8) || at(8) || by(16) || content)
+contentHash = H("OASIS-OCHAIN/1/content\0" || salt || by(16) || content)
+commitment = H("OASIS-OCHAIN/1/leaf\0"  || contentHash || prev || seq(8) || at(8))
 node       = H("OASIS-OCHAIN/1/node\0"  || commitment || children)
 children   = Merkle root of the child nodes sorted by holon id; H("OASIS-OCHAIN/1/empty\0") when there are none
 pair       = H("OASIS-OCHAIN/1/pair\0"  || left || right)
 batch leaf = H("OASIS-OCHAIN/1/batch\0" || commitment or node)
 ```
+
+The two-step commitment lets a proof walk from one version to the next without showing any content. The stamp keys are also left out of the fingerprints that recognise a repeated save, so a retry of the same operation is still recognised.
 
 Merkle trees split at the largest power of two below the count, as in RFC 6962. No leaf is ever duplicated. `OChainHashVersion` is 1 and is the first part of the stamp. A future format gets a new number, and old stamps keep verifying with the old rules.
 
@@ -155,7 +162,7 @@ Never covered: current-only holons, and OCHAIN's own anchor and claim records. W
 
 - **Version records:** the stamp is part of the holon's metadata, so it is archived with each version whether versions sit inside the document (today) or in separate records (PR 727). History is read through the existing provider interfaces, so OCHAIN does not depend on either layout.
 - **Existing holons** are never stamped in the background. That would certify content that may already have been changed. The chain starts at the next save, and earlier versions are reported as unprotected.
-- **Pruned or purged history:** missing oldest versions are reported as "history starts at sequence N". A gap in the middle is `Broken`.
+- **Pruned or purged history:** missing oldest versions are reported as "history starts at sequence N". A gap in the middle, a missing stamp after a stamped version, or a history that starts again is `Suspect`.
 - **Two saves at the same moment** on a provider without a revision check can both follow the same version. That is reported as a fork, not as tampering. MongoDB re-links the stamp inside its compare-and-swap, so it does not fork.
 - **Existing keyed seals (used by Piper) do not change.** They keep their fields, keys, switches and verification. MongoDB makes the keyed seal after the OCHAIN stamp, so on a holon with both, the seal also covers the stamp.
 - **Rolling back to an older version** by deleting the newest ones cannot be seen from the holon alone. An anchor shows it.
@@ -163,13 +170,31 @@ Never covered: current-only holons, and OCHAIN's own anchor and claim records. W
 ### 7. HyperDrive and CQL
 
 - When OCHAIN is enabled, HyperDrive checks the stamp of every stamped holon it reads. The check is CPU only. A mismatch gives `OCHAIN_REPLICA_BROKEN`, and the read moves to the next provider.
-- When another provider returns a good copy with the same or a later `seq`, HyperDrive writes it back over the broken one once and reports the repair in the result. It never overwrites a later version with an earlier one.
+- HyperDrive repairs a broken copy only from a good copy that is the very version the broken copy's stamp names, or the direct successor of it (`seq` one higher and `prev` equal to it). It writes once and reports the repair in the result.
+- Any other good copy may belong to a different history. HyperDrive then changes nothing and reports `OCHAIN_REPLICA_CONFLICT`.
+- **Two copies that both match their stamps but differ** at the same `seq`, or where the later one does not link back to the other, are a conflict. Nothing is ever healed from either. `includeReplicas` on the verify call reports it, and names a trusted provider only when exactly one copy has a valid keyed seal. From stage 2 an anchor can decide it too.
+- A holon that also has a keyed version seal may refuse the repair write, because the seal protects its history. The repair is then reported as failed and the broken copy stays out of use.
 - A read pinned to one provider returns the error. It does not switch silently.
-- CQL gets an `includeProofs` option, off by default.
+- CQL gets an `includeProofs` option, off by default. It works for queries that return whole holons and adds each row's status and proof with no extra read.
+
+### 7a. What each layer detects
+
+The stamp has no key and its salt is stored beside it. Anyone who can write to a database and knows this document can make a new valid stamp or remove one.
+
+| What happened | Stamp alone | With history or another copy | With the keyed seal | With an anchor (stage 2) |
+|---|---|---|---|---|
+| Corruption, or an edit that left the stamp alone | Found | Found | Found | Found |
+| Deleted or brought back in the database | Found | Found | Found | Found |
+| Stamp removed | Not found | Found (`Suspect`) | Found | Found |
+| Stamp recalculated after an edit | Not found | Found where the next version or another copy still links to the old one (`Broken` or `Conflict`) | Found, unless the key is stolen too | Found for anything anchored before the edit |
+| Whole history rewritten on every provider | Not found | Not found | Found, unless the key is stolen too | Found for anything anchored before |
+
+A covered holon that has lost its stamp is suspect, never simply unprotected, wherever its version history or another copy shows that it had one. A plain read of one copy without a stamp cannot tell; the verify call can. It searches the history of at most 100 unstamped holons in a subtree and counts the rest in `historiesNotChecked`.
 
 ### 8. Anchoring
 
 - **What is anchored:** for each finished UTC hour, the commitments of the holons whose newest stamp is in that hour. The cost follows the number of changes, not the size of OASIS. Because each stamp includes the previous one, anchoring the newest also proves the earlier ones. This replaces the separate roots per avatar, per OAPP and for the whole OASIS.
+- **Finding the hour's changes:** the lookup is an equality on `oasis_ochain_window`. It runs on the primary store. MongoDB serves it from a partial index that holds only stamped holons, created when a node has OCHAIN on, and a test reads the query plan to prove it. SQLite and the key-value providers read every holon for any metadata lookup, so they are suitable as the anchor job's source only for small stores.
 - **On demand:** any holon's subtree root can be anchored as its own batch.
 - **Record:** one holon per batch with the root, the leaves (32 bytes each, at most 65,536 per batch), the hour, and for each chain the provider, network, transaction id, time and status. A failed chain is retried on its own without repeating the others.
 - **Several nodes:** a claim holon with an expiry stops two nodes anchoring the same hour. It is deleted when the batch is saved.

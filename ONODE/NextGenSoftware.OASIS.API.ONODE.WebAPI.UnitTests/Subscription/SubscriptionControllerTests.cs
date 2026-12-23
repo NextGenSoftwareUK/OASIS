@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription
         {
             _svc = new Mock<ISubscriptionService>();
             _portal = new Mock<ISubscriptionBillingPortal>();
-            _cfg = new ConfigurationBuilder().Build();
+            _cfg = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string> { ["STRIPE_RETURN_ORIGINS"] = "https://portal.example,https://dev.example" }).Build();
             var prices = new Mock<ISubscriptionPlanPriceReader>();
             prices.Setup(x => x.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new SubscriptionPlanPrice(9m, "GBP", "month"));
@@ -175,7 +175,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription
                 var result = await _ctrl.CreateCheckoutSession(new SubscriptionController.CreateCheckoutSessionRequest
                 {
                     PlanId = "bronze",
-                    SuccessUrl = "/success"
+                    SuccessUrl = "https://portal.example/success"
                 }) as ObjectResult;
 
                 result.Should().NotBeNull();

@@ -27,8 +27,8 @@ public class MapboxDirectionsService : IMapboxDirectionsService, IOASISRoutingPr
         var response = new Response<Direction>();
         try
         {
-            var body = await SendDirectionsAsync(request.RoutingProfile.GetDescription(),
-                string.Join(";", request.Coordinates), "", CancellationToken.None).ConfigureAwait(false);
+            var body = await SendDirectionsAsync(MapboxUrl.Profile(request.RoutingProfile),
+                MapboxUrl.Coordinates(request.Coordinates), "", CancellationToken.None).ConfigureAwait(false);
             response.Payload = JsonConvert.DeserializeObject<Direction>(body);
         }
         catch (Exception error)
@@ -52,7 +52,7 @@ public class MapboxDirectionsService : IMapboxDirectionsService, IOASISRoutingPr
         };
         var coordinates = FormattableString.Invariant(
             $"{origin.Longitude:R},{origin.Latitude:R};{destination.Longitude:R},{destination.Latitude:R}");
-        var body = await SendDirectionsAsync(profile.GetDescription(), coordinates,
+        var body = await SendDirectionsAsync(MapboxUrl.Profile(profile), coordinates,
             "&overview=full&geometries=geojson&steps=false&alternatives=false", cancellationToken).ConfigureAwait(false);
 
         using var document = JsonDocument.Parse(body);

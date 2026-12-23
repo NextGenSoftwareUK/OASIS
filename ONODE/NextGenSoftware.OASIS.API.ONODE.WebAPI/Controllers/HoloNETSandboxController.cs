@@ -109,7 +109,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (saved.TryGetProperty("hold", out var hold) && hold.ValueKind == JsonValueKind.String)
                 {
                     using var end = CreateRequest(HttpMethod.Delete, "records/hold/" + Uri.EscapeDataString(hold.GetString()), null, AvatarId,
-                        HttpContext.Connection.RemoteIpAddress?.ToString());
+                        NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
                     using var ended = await Client.SendAsync(end, CancellationToken.None);     // ends the hold even if the visitor has gone
                 }
             }
@@ -159,7 +159,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     leased = true;
                 }
                 await using var lease = await CqlSandboxSidecar.AcquireAsync(Sidecar, HttpContext.RequestAborted);
-                using var request = CreateRequest(method, path, body, AvatarId, HttpContext.Connection.RemoteIpAddress?.ToString());
+                using var request = CreateRequest(method, path, body, AvatarId, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
                 using var response = await Client.SendAsync(request, HttpContext.RequestAborted);
                 var content = await response.Content.ReadAsStringAsync(HttpContext.RequestAborted);
                 if (then != null && response.IsSuccessStatusCode) content = await then(content);     // the conductor is still held for this

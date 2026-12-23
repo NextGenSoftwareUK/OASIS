@@ -380,7 +380,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             try
             {
-                var result = await HolonManager.Instance.LoadHolonsByMetaDataAsync("HerzVoucherId", raw, HolonType.Avatar, loadChildren: false);
+                var result = await HolonManager.Instance.LoadHolonsByMetaDataAsync("HerzVoucherId", raw, HolonType.Avatar, loadChildren: false, systemRead: true);
                 if (!result.IsError && result.Result != null)
                 {
                     foreach (var holon in result.Result)
@@ -461,7 +461,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 try
                 {
                     var siblingResult = await HolonManager.Instance.LoadHolonsByMetaDataAsync("HerzVoucherId",
-                        target.HerzVoucherId, HolonType.Avatar, loadChildren: false);
+                        target.HerzVoucherId, HolonType.Avatar, loadChildren: false, systemRead: true);
                     if (!siblingResult.IsError && siblingResult.Result != null)
                     {
                         var siblingCount = 0;
@@ -530,7 +530,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 // HerzId is stored in Avatar MetaData["HerzId"] at registration time.
                 // HolonManager.LoadHolonsByMetaDataAsync queries by MetaData key/value.
                 var result = await HolonManager.Instance.LoadHolonsByMetaDataAsync("HerzId", raw,
-                    HolonType.Avatar, loadChildren: false);
+                    HolonType.Avatar, loadChildren: false, systemRead: true);
                 if (!result.IsError && result.Result != null)
                 {
                     // A HerzId belongs to exactly one avatar: more than one holon claiming it is refused, not resolved
