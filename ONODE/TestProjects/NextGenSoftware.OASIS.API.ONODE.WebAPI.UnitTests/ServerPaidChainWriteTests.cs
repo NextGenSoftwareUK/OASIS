@@ -15,6 +15,7 @@ using HotChocolate.Execution;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,15 +37,42 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         {
             new object[] { "/api/Nft/mint-and-place-geo-nft" },
             new object[] { "/api/Nft/remint-nft" },
+            new object[] { "/api/Nft/set-collection-size" },
+            new object[] { "/api/v1/bridge/orders" },
+            new object[] { "/api/v1/bridge/orders/private" },
             new object[] { "/api/Nft/mint-on-chain-collection-nft" },
             new object[] { "/api/Solana/Mint" },
             new object[] { "/api/Solana/Send" },
         };
 
+        [Fact]
+        public async Task OnlyAWizardCanSendTokensBetweenTwoChains()
+        {
+            var controller = new WalletController
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            };
+            controller.Avatar = new NextGenSoftware.OASIS.API.Core.Holons.Avatar
+            {
+                Id = Guid.NewGuid(), Username = "user", AvatarType = new EnumValue<AvatarType>(AvatarType.User)
+            };
+
+            var result = await controller.SendTokenAsync(new NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests.SendWeb4TokenRequest
+            {
+                FromProvider = new EnumValue<ProviderType>(ProviderType.SolanaOASIS),
+                ToProvider = new EnumValue<ProviderType>(ProviderType.EthereumOASIS),
+                Amount = 1m
+            });
+
+            Assert.True(result.IsError);
+            Assert.Contains("Wizard", result.Message);
+            Assert.Equal(403, controller.Response.StatusCode);
+        }
+
         private sealed class OnlyTheseControllers : ControllerFeatureProvider
         {
             protected override bool IsController(TypeInfo type) =>
-                type.AsType() == typeof(NftController) || type.AsType() == typeof(SolanaController);
+                type.AsType() == typeof(NftController) || type.AsType() == typeof(BridgeController) || type.AsType() == typeof(SolanaController);
         }
 
         private static AvatarType? CallerOf(HttpContext context) => context.Request.Headers.Authorization.ToString() switch
