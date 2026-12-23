@@ -18,16 +18,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMaps
         
         public MapboxMapService() : this(MapboxAccessToken.FromEnvironment()) { }
 
-        public MapboxMapService(string accessToken)
+        public MapboxMapService(string accessToken) : this(accessToken, null) { }
+
+        internal MapboxMapService(string accessToken, HttpMessageHandler handler)
         {
-            _baseUrl = "https://api.mapbox.com/";
+            _baseUrl = MapboxUrl.BaseAddress;
             _mapBoxToken = MapboxAccessToken.Normalise(accessToken)
                 ?? throw new InvalidOperationException(MapboxAccessToken.MissingMessage("Mapbox Maps API"));
-            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()
-            {
-                BaseAddress = new Uri(_baseUrl),
-                Timeout = TimeSpan.FromMinutes(1)
-            };
+            _httpClient = MapboxUrl.CreateClient(handler);
         }
         
         /// <summary>
@@ -61,7 +59,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMaps
             var response = new Response<VectorTile>();
             try
             {
-                response.Payload.Bytes = await RetrieveBytes($"v4/{request.TilesetId}/{request.Zoom}/{request.X}/{request.Y}.{request.Format.GetDescription()}?access_token={_mapBoxToken}");
+                response.Payload.Bytes = await RetrieveBytes($"v4/{MapboxUrl.Segment(request.TilesetId, "tileset id")}/{MapboxUrl.Number(request.Zoom)}/{MapboxUrl.Number(request.X)}/{MapboxUrl.Number(request.Y)}{MapboxUrl.Format(request.Format)}"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken)));
                 return response;
             }
             catch (Exception e)
@@ -86,7 +85,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMaps
             var response = new Response<RasterTile>();
             try
             {
-                response.Payload.Bytes = await RetrieveBytes($"v4/{request.TilesetId}/{request.Zoom}/{request.X}/{request.Y}@2x.{request.Format.GetDescription()}?access_token={_mapBoxToken}");
+                response.Payload.Bytes = await RetrieveBytes($"v4/{MapboxUrl.Segment(request.TilesetId, "tileset id")}/{MapboxUrl.Number(request.Zoom)}/{MapboxUrl.Number(request.X)}/{MapboxUrl.Number(request.Y)}@2x{MapboxUrl.Format(request.Format)}"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken)));
                 return response;
             }
             catch (Exception e)
@@ -111,7 +111,10 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMaps
             var response = new Response<StaticImage>();
             try
             {
-                response.Payload.Bytes = await RetrieveBytes($"styles/v1/{request.Username}/{request.StyleId}/static/{request.Overlay}/{request.Longitude},{request.Latitude},{request.Zoom},{request.Bearing},{request.Pitch}/{request.Width}x{request.Height}@2x?access_token={_mapBoxToken}");
+                response.Payload.Bytes = await RetrieveBytes($"styles/v1/{MapboxUrl.Segment(request.Username, "user name")}/{MapboxUrl.Segment(request.StyleId, "style id")}/static/"
+                    + (string.IsNullOrEmpty(request.Overlay) ? "" : MapboxUrl.Segment(request.Overlay, "overlay") + "/")
+                    + $"{MapboxUrl.Number(request.Longitude)},{MapboxUrl.Number(request.Latitude)},{MapboxUrl.Number(request.Zoom)},{MapboxUrl.Number(request.Bearing)},{MapboxUrl.Number(request.Pitch)}/{request.Width}x{request.Height}@2x"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken)));
                 return response;
             }
             catch (Exception e)
@@ -136,7 +139,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxMaps
             var response = new Response<StaticTile>();
             try
             {
-                response.Payload.Bytes = await RetrieveBytes($"styles/v1/{request.Username}/{request.StyleId}/tiles/{request.TileSize}/{request.Z}/{request.X}/{request.Y}@2x?access_token={_mapBoxToken}");
+                response.Payload.Bytes = await RetrieveBytes($"styles/v1/{MapboxUrl.Segment(request.Username, "user name")}/{MapboxUrl.Segment(request.StyleId, "style id")}/tiles/{MapboxUrl.Number(request.TileSize)}/{MapboxUrl.Number(request.Z)}/{MapboxUrl.Number(request.X)}/{MapboxUrl.Number(request.Y)}@2x"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken)));
                 return response;
             }
             catch (Exception e)

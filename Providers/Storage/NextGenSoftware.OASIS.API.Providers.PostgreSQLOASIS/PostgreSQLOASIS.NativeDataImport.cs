@@ -173,17 +173,18 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
             }
         }
 
-        protected virtual NpgsqlDataSource? CreateNativeDataSource(NpgsqlConnectionStringBuilder settings) => null;
+        /// <summary>Lets a PostgreSQL-family provider adjust the data source a native import connects with (Nile turns type loading off).</summary>
+        protected virtual void ConfigureNativeDataSource(NpgsqlDataSourceBuilder builder) { }
 
         private sealed class NativeLease : IAsyncDisposable
         {
             private readonly NpgsqlConnection _connection;
             private readonly NpgsqlTransaction _transaction;
-            private readonly NpgsqlDataSource? _dataSource;
+            private readonly NpgsqlDataSource _dataSource;
             public NativeTarget Target { get; }
 
             private NativeLease(NpgsqlConnection connection, NpgsqlTransaction transaction, NativeTarget target,
-                NpgsqlDataSource? dataSource)
+                NpgsqlDataSource dataSource)
             {
                 _connection = connection;
                 _transaction = transaction;
@@ -206,17 +207,22 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                     "disable" when NativeConnectionGuard.AllowPrivate => SslMode.Disable,
                     _ => throw new NativeConnectionRefusedException("'sslMode' must be 'require' or 'verify-full'.")
                 };
-                await NativeConnectionGuard.EnsurePublicHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
+                // The host is resolved once, through the guard, and Npgsql connects to that address; the name is used only for
+                // TLS (SNI and the certificate check), so it is never looked up again after the check.
+                var address = await NativeConnectionGuard.ResolvePinnedAddressAsync(target.Host, cancellationToken).ConfigureAwait(false);
 
                 var settings = new NpgsqlConnectionStringBuilder
                 {
-                    Host = target.Host, Port = target.Port, Database = target.Database, Username = username, Password = password,
+                    Host = address.ToString(), Port = target.Port, Database = target.Database, Username = username, Password = password,
                     SslMode = sslMode, Pooling = false,
                     Timeout = (int)Math.Ceiling(NativeImportOptions.ConnectTimeout.TotalSeconds),
                     CommandTimeout = (int)Math.Ceiling(NativeImportOptions.ReadTimeout.TotalSeconds)
                 };
-                var dataSource = reader.CreateNativeDataSource(settings);
-                var connection = dataSource?.CreateConnection() ?? new NpgsqlConnection(settings.ConnectionString);
+                var builder = new NpgsqlDataSourceBuilder(settings.ConnectionString);
+                builder.UseSslClientAuthenticationOptionsCallback(options => options.TargetHost = target.Host);
+                reader.ConfigureNativeDataSource(builder);
+                var dataSource = builder.Build();
+                var connection = dataSource.CreateConnection();
                 try
                 {
                     await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -232,7 +238,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 catch
                 {
                     try { await connection.DisposeAsync().ConfigureAwait(false); }
-                    finally { if (dataSource != null) await dataSource.DisposeAsync().ConfigureAwait(false); }
+                    finally { await dataSource.DisposeAsync().ConfigureAwait(false); }
                     throw;
                 }
             }
@@ -283,7 +289,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS
                 finally
                 {
                     try { await _connection.DisposeAsync().ConfigureAwait(false); }
-                    finally { if (_dataSource != null) await _dataSource.DisposeAsync().ConfigureAwait(false); }
+                    finally { await _dataSource.DisposeAsync().ConfigureAwait(false); }
                 }
             }
         }

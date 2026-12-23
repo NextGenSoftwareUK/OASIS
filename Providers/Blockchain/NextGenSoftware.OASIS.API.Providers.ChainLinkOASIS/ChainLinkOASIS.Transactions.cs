@@ -160,50 +160,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         }
 
         /// <summary>
-        /// Save avatar data to ChainLink oracle
-        /// </summary>
-        private async Task<string> SaveAvatarToChainLinkAsync(IAvatar avatar)
-        {
-            try
-            {
-                var avatarJson = JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = false,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-
-                var oracleRequest = new
-                {
-                    jobId = GetOASISJobId(),
-                    data = new
-                    {
-                        avatarId = avatar.Id.ToString(),
-                        dataType = "avatar",
-                        data = avatarJson,
-                        action = "save"
-                    }
-                };
-
-                var response = await _httpClient.PostAsync("/v2/requests",
-                    new StringContent(JsonSerializer.Serialize(oracleRequest), Encoding.UTF8, "application/json"));
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-                    var result = JsonSerializer.Deserialize<ChainLinkOracleResult>(content);
-                    return result?.data?.requestId;
-                }
-
-                return null;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving avatar to ChainLink oracle: {ex.Message}");
-                return null;
-            }
-        }
-
-        /// <summary>
         /// Load holon data from ChainLink oracle
         /// </summary>
         private async Task<string> LoadHolonFromChainLinkAsync(string holonId, int version = 0)

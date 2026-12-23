@@ -21,11 +21,11 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS;
 public partial class EthereumOASIS : IOASISIdBoundTokenEscrowProvider
 {
     public string TokenEscrowContractAddress { get; set; }
-    private Task<OASISResult<ITransactionResponse>> ExecuteTokenEscrowAsync(Guid id,string tokenAddress,string requestedEscrow,Guid avatarId,string key,string sender,decimal amount,bool unlock)
+    private Task<OASISResult<ITransactionResponse>> ExecuteTokenEscrowAsync(Guid id,string tokenAddress,string requestedEscrow,Guid avatarId,string key,string sender,decimal amount,bool unlock,IReadOnlyList<string> releaseKeys)
         =>NextGenSoftware.OASIS.Providers.Shared.Evm.EvmTokenEscrow.ExecuteAsync(new()
         {
             EscrowAddress=TokenEscrowContractAddress,StorageAddress=ContractAddress,Host=HostURI,ChainId=ChainId,
-            IsActivated=IsProviderActivated,TokenAbi=TokenAbi,Activate=ActivateProviderAsync,Keys=ResolveTokenSigningKeys,
+            IsActivated=IsProviderActivated,TokenAbi=TokenAbi,Activate=ActivateProviderAsync,
             Client=account=>CreateWeb3WithAccount(account,HostURI),
             Submit=async (web3,account,function,target,operation,arguments,submitted)=>
             {
@@ -35,7 +35,7 @@ public partial class EthereumOASIS : IOASISIdBoundTokenEscrowProvider
             },
             Response=(hash,lockId,hashes)=>new EthereumEscrowTransactionResponse(hash,lockId,hashes),
             Reconcile=(hash,stage,hashes,cause)=>new EthereumEscrowReconciliationException(hash,stage,hashes,cause)
-        },id,tokenAddress,requestedEscrow,avatarId,key,sender,amount,unlock);
+        },id,tokenAddress,requestedEscrow,avatarId,key,sender,amount,unlock,releaseKeys);
 
     protected virtual Task<TransactionReceipt> PollEscrowReceiptAsync(Web3 web3,string hash,string stage)
         =>PollTokenReceiptAsync(web3,hash);

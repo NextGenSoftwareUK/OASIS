@@ -1,0 +1,53 @@
+# Deep audit part 2: fixes work log
+
+Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
+
+## Progress: 36/74 findings fixed on a draft PR (none merged or CI-green yet)
+
+| Batch | Fixed | State |
+|---|---|---|
+| 1 release blockers | 3/3 | Our-World#20, OGEngineClient#17, OASIS#741 |
+| 2 no lost XP or items | 8/8 | OASIS-API-Core#63 (merge first), OASIS#745, OGEngineClient#18 |
+| 4 shared SDK core and MCP | 7/11 | WEB4 SDK#21 and #22 (#22 after feat/inventory-catalogue-item), WEB5 to WEB10 SDK PRs; MCP operation ids and reconnect in testing; shared package (SDK-9) and SDK-13 open |
+| 8 web apps | 0/16 | OPORTAL cache headers (OPORTAL-JS#15) and STARNET hosting rules in progress |
+| 9 Our World | 0/9 | not started |
+| 10 games and Hub | 0/5 | not started |
+| 11 websites and sandboxes | 4/10 | NFTFoundersLandingPage#8, OASISOmniverseSite#3, oasisweb4.com#2 and #3 |
+| 12 dead code | 0/12 | not started |
+
+## 23 December 2026
+
+- Batches 1 and 2 written. They were pushed before compiling; a local compile and unit test run through the build slot is in progress. Private repos get no CI (GitHub Actions billing, already in ACTIONS-FOR-DAVID).
+- Not covered by batch 2: queued use-item and quest progress are not yet kept on disk. Committed game libraries are old, so games need rebuilt libraries to get the fix.
+- Our World Android: not compiled (no Unity build here).
+- No offline-grant public key is shipped to games, because the matching server key is not confirmed (see ACTIONS-FOR-DAVID).
+- Websites: Node tests pass locally; pages not viewed in a browser.
+- The app restart zeroed `OPORTAL-JS/.git/config` and some freshly written files in this session's worktree. The config was rebuilt from the existing branches and the files restored from the pushed commit.
+- Batch 4: SDK-1, 2, 3, 5, 6, 11 and 12 are on SDK draft PRs, Node tests passing locally (the WEB4 messaging test has not run). SDK-9 needs a published shared package, which this work may not publish. SDK-7 and SDK-4 wait for the MCP test run.
+- SAND-7: dead developer-portal files deleted (OASIS#751). SDK-13: WEB4 types now cover every method (SDK#22) and the WEB6 README examples call real methods (WEB6 SDK PR); package weight and the other READMEs are still open.
+- The app restart also zeroed a tracking ref in the Web6Site clone; repaired by fetching. The clone has uncommitted sandbox edits that are not ours, so SAND-3 and SAND-4 are waiting on their owner.
+- Compiled and run locally: the WebAPI builds with OASIS#745; OGEngineClient tests pass (82, 2 skipped, both needing a live ONODE or the native DLL); WEB4 SDK npm test 35/35 and messaging 52/52. The Core idempotency tests did not run in the first pass and are queued again.
+- OW-7: Our-World#23 (stacked on #20; #20 now has Dev merged in). Not compiled: no Unity, and Actions do not start on private repos. Production addresses answer 200. SITE-6: day-long image caching on the three website PRs.
+- OW-10 (30 s timeout on every request; no shared helper or retry button yet) and OW-5 (shared picture cache, one rebuild after typing) added to Our-World#23. Not compiled. The UIManager and NFTFetchController sprite leaks in OW-5 remain.
+- SITE-7 partly: old oasisweb4.com folder (OASIS#751) and the unused Founders image (OASISOmniverseSite#3) deleted. Other sites in the finding (OGEngineSite, trust, Web6Site, NFTMintFrontend) still open.
+- OMNI-11: OASIS-Omniverse-Hub#9 (clan and inventory routes, circuit breaker, hidden tracker). Not compiled. The shipped config still points at localhost.
+- OW-4 partly (portals, vitals HUD, tracker suppression) on Our-World#23; QuestHUDOverlay, SharedSeeds and UnifiedGeoDisplaySystem searches remain, so it is not counted as fixed.
+- PORTAL-8: OPORTAL-JS unused files removed, push runs Chromium only (draft PR to dev).
+- STARNET-4: STARNET#2 (tests and tsc pass locally). SAND-1: OASIS#752 runs the 19 engine tests in CI (115 cases pass); page-script tests and .vercelignore in Web4Site remain.
+- SAND-5: Web4Site#3 (not run in a browser). SAND-3 and SAND-4 wait: the Web6Site clone has uncommitted edits to that page.
+- OW-8 partly on Our-World#23: Native mode removed. Clients still call /star/ignite, because hotspot loading waits on the boot flag; that change needs a Unity run.
+- PORTAL-3 and PORTAL-6 on OPORTAL-JS#15 (no "waking the service" elapsed-time message yet); PORTAL-5 partly (failed lookups no longer cached; still one request per person).
+- STARNET-5: CI workflow added to STARNET#2 (the browser tests from the lumen branch are not merged). OCHAT-5 and OCHAT-6 partly: OChat branch fix/deep-audit-b8-ochat, tests queued.
+- Count correction: of batch 8 today only PORTAL-6 is fully fixed; PORTAL-3, PORTAL-5 and STARNET-5 are partial and not counted.
+- SDK-4 and SDK-7: MCP draft PR to OASIS-WEB6 main; server build and 14 tests pass. No installer checksum, because releases publish none.
+- Core#63 idempotency tests pass locally (3/3), completing the local run the Tech Lead asked for.
+- PORTAL-7 partly on OPORTAL-JS#15: developer modal thumbnails (11 MB to 0.7 MB) and a 20 MB upload limit; binary upload with a progress bar needs a server route and is open.
+- OMNI-4 partly on OASIS-Omniverse-Hub#9: one game is preloaded by default. Open: per-game signal files, pause after preload, close before kill. Not compiled.
+- OMNI-3 and OMNI-5 partly on OGEngineClient branch fix/deep-audit-b10-freeze: quest tracking saves in the background and the top-level quest text is cached; tests queued.
+- SITE-7 mostly: unused files removed on draft PRs (OGEngineSite#2, trust#3, NFTMintFrontend#2; OASISOmniverseSite#3 and OASIS#751 earlier), and Web6Site has a main-into-Development PR. Open: Web6Site whitepaper-pdf.html.
+- OCHAT-5 and OCHAT-6 (part): OChat draft PR to Development; 39 tests and the build pass locally.
+- SAND-3 and SAND-4: Web6Site draft PR to main (not tried in a browser).
+- OW-6 finding confirmed, note: the WEB4 add-karma route does not dedupe retries, so an idempotency key from the app alone would not stop a double award. It needs a server change first.
+- OCHAT-2 and OCHAT-4 (part): WEB4 SDK draft PR stacked on #21; 53 messaging tests pass. No bulk key route yet; OCHAT-3 (IndexedDB) open.
+- OCHAT-5: "Sign in again" button and sign-in progress added on OChat#3; 39 tests and build pass. Open: client id for new groups (server).
+- SITE-7: Web6Site draft PR removes the unlinked whitepaper-pdf.html (close it if the page is used by hand).

@@ -6,6 +6,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Providers.EOSIOOASIS;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Grpc;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
 {
@@ -19,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
 
         private static EOSIOOASIS CreateEOSIOOASIS()
         {
-            var result = Task.Run(async () => await OASISBootLoader.OASISBootLoader.GetAndActivateStorageProviderAsync(ProviderType.EOSIOOASIS)).Result;
+            var result = Task.Run(() => DirectProviderUse.GetActivatedAsync(ProviderType.EOSIOOASIS)).Result;
             if (result.IsError) throw new Exception(result.Message);
             return (EOSIOOASIS)result.Result;
         }
@@ -93,7 +94,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 var eosio = CreateEOSIOOASIS();
                 var avatar = eosio.GetAvatarForEOSIOAccountName(request.AccountName);
-                return Task.FromResult(new JsonResponse { Json = JsonSerializer.Serialize(avatar) });
+                return Task.FromResult(new JsonResponse { Json = JsonSerializer.Serialize(avatar, AvatarSecretJsonContracts.Options) });
             }
             catch (Exception ex) { return Task.FromResult(new JsonResponse { IsError = true, Message = ex.Message }); }
         }

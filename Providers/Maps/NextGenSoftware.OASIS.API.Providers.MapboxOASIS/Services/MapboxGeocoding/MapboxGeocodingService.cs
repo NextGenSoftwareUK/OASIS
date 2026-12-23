@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -20,16 +21,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxGeocodi
         
         public MapboxGeocodingService() : this(MapboxAccessToken.FromEnvironment()) { }
 
-        public MapboxGeocodingService(string accessToken)
+        public MapboxGeocodingService(string accessToken) : this(accessToken, null) { }
+
+        internal MapboxGeocodingService(string accessToken, HttpMessageHandler handler)
         {
-            _baseUrl = "https://api.mapbox.com/";
+            _baseUrl = MapboxUrl.BaseAddress;
             _mapBoxToken = MapboxAccessToken.Normalise(accessToken)
                 ?? throw new InvalidOperationException(MapboxAccessToken.MissingMessage("Mapbox Geocoding API"));
-            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()
-            {
-                BaseAddress = new Uri(_baseUrl),
-                Timeout = TimeSpan.FromMinutes(1)
-            };
+            _httpClient = MapboxUrl.CreateClient(handler);
         }
         
         /// <summary>
@@ -48,7 +47,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxGeocodi
             
             try
             {
-                var endpoint = $"geocoding/v5/{request.Endpoint.GetDescription()}/{request.SearchText}.json?access_token={_mapBoxToken}";
+                var endpoint = $"geocoding/v5/{MapboxUrl.Endpoint(request.Endpoint)}/{MapboxUrl.Segment(request.SearchText, "search text")}.json"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken));
                 var requestMessage = new HttpRequestMessage()
                 {
                     Method = HttpMethod.Get,
@@ -91,7 +91,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxGeocodi
             
             try
             {
-                var endpoint = $"geocoding/v5/{request.Endpoint}/{request.Longitude},{request.Latitude}.json?access_token={_mapBoxToken}";
+                var endpoint = $"geocoding/v5/{MapboxUrl.Endpoint(request.Endpoint)}/{MapboxUrl.Number(request.Longitude)},{MapboxUrl.Number(request.Latitude)}.json"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken));
                 var requestMessage = new HttpRequestMessage()
                 {
                     Method = HttpMethod.Get,
@@ -134,7 +135,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxGeocodi
             
             try
             {
-                var endpoint = $"/geocoding/v5/{request.Endpoint}/{string.Join(";", request.Coordinates)}.json?access_token={_mapBoxToken}";
+                var endpoint = $"geocoding/v5/{MapboxUrl.Endpoint(request.Endpoint)}/{MapboxUrl.Coordinates(request.Coordinates)}.json"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken));
                 var requestMessage = new HttpRequestMessage()
                 {
                     Method = HttpMethod.Get,
@@ -177,7 +179,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxGeocodi
             
             try
             {
-                var endpoint = $"/geocoding/v5/{request.Endpoint}/{string.Join(";", request.SearchText)}.json?access_token={_mapBoxToken}";
+                var endpoint = $"geocoding/v5/{MapboxUrl.Endpoint(request.Endpoint)}/{string.Join(";", (request.SearchText ?? throw new ArgumentException("Mapbox search text is required.")).Select(text => MapboxUrl.Segment(text, "search text")))}.json"
+                    + MapboxUrl.Query(("access_token", _mapBoxToken));
                 var requestMessage = new HttpRequestMessage()
                 {
                     Method = HttpMethod.Get,

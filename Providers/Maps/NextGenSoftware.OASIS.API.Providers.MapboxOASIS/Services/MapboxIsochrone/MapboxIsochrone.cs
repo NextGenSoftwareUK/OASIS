@@ -18,16 +18,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxIsochro
         
         public MapboxIsochrone() : this(MapboxAccessToken.FromEnvironment()) { }
 
-        public MapboxIsochrone(string accessToken)
+        public MapboxIsochrone(string accessToken) : this(accessToken, null) { }
+
+        internal MapboxIsochrone(string accessToken, HttpMessageHandler handler)
         {
-            _baseUrl = "https://api.mapbox.com/";
+            _baseUrl = MapboxUrl.BaseAddress;
             _mapBoxToken = MapboxAccessToken.Normalise(accessToken)
                 ?? throw new InvalidOperationException(MapboxAccessToken.MissingMessage("Mapbox Isochrone API"));
-            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()
-            {
-                BaseAddress = new Uri(_baseUrl),
-                Timeout = TimeSpan.FromMinutes(1)
-            };
+            _httpClient = MapboxUrl.CreateClient(handler);
         }
         
         /// <summary>
@@ -46,7 +44,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MapboxOASIS.Services.MapboxIsochro
             
             try
             {
-                var url = $"isochrone/v1/{request.RoutingProfile}/{request.Coordinate}?{request.ContoursMeters}?access_token={_mapBoxToken}";
+                var url = $"isochrone/v1/{MapboxUrl.Profile(request.RoutingProfile)}/{MapboxUrl.Coordinate(request.Coordinate)}"
+                    + MapboxUrl.Query(("contours_meters", request.ContoursMeters), ("access_token", _mapBoxToken));
                 var requestMessage = new HttpRequestMessage()
                 {
                     Method = HttpMethod.Get,
