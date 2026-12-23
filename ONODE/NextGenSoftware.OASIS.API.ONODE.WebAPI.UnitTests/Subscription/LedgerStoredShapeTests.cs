@@ -1,3 +1,5 @@
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +11,7 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
 
-/// <summary>What a ledger record stores per save: one document, only the fields some query filters or orders by, and no revision archive.</summary>
+/// <summary>What a ledger record stores per save: one document, only the fields some query filters or orders by, and which kinds keep their earlier versions.</summary>
 public sealed class LedgerStoredShapeTests
 {
     private static Holon Stored<T>(LedgerKind<T> kind, T value) where T : class
@@ -23,22 +25,46 @@ public sealed class LedgerStoredShapeTests
         holon.MetaData.Keys.Where(k => k.StartsWith("ledger_", StringComparison.Ordinal) && k != LedgerKind<object>.DocumentKey).OrderBy(k => k, StringComparer.Ordinal).ToArray();
 
     [Fact]
-    public void EveryLedgerRecordAsksForCurrentVersionOnlyStorage()
+    public void OnlyTheListedTransientKindsAreMarkedCurrentOnly()
     {
-        var holon = Stored(LedgerKinds.UsageBuckets, new SubscriptionUsageBucket { Id = "u:month:2026-12", UserId = "u", PeriodType = "month", Period = "2026-12" });
-        HolonRevisionHistory.IsCurrentOnly(holon.MetaData).Should().BeTrue();
-        holon.MetaData[HolonRevisionHistory.MetadataKey].Should().Be(HolonRevisionHistory.CurrentOnly);
+        var kinds = typeof(LedgerKinds).Assembly.GetTypes()
+            .SelectMany(type => type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+            .Where(field => !field.DeclaringType.ContainsGenericParameters && typeof(ILedgerKind).IsAssignableFrom(field.FieldType))
+            .Select(field => (ILedgerKind)field.GetValue(null)).ToList();
+        kinds.Should().Contain(x => x.Name == "subscription_usage_events");
+
+        kinds.Where(x => (bool)x.GetType().GetProperty("KeepsOnlyCurrentVersion").GetValue(x)).Select(x => x.Name).Distinct()
+            .Should().BeSubsetOf(new[] { "subscription_usage_buckets", "subscription_usage_grant_buckets", "AvatarMfaChallenges", "AvatarMfa" });
     }
 
     [Fact]
-    public void RewritingARecordKeepsTheCurrentOnlyMarker()
+    public void ACounterIsMarkedAndAMoneyRecordIsNot()
     {
-        var bucket = new SubscriptionUsageBucket { Id = "u:month:2026-12", UserId = "u", PeriodType = "month", Period = "2026-12" };
-        var holon = Stored(LedgerKinds.UsageBuckets, bucket);
-        holon.MetaData.Remove(HolonRevisionHistory.MetadataKey); // a record written before the marker existed
-        bucket.Requests++;
-        LedgerKinds.UsageBuckets.Write(holon, bucket);
-        HolonRevisionHistory.IsCurrentOnly(holon.MetaData).Should().BeTrue();
+        var bucket = Stored(LedgerKinds.UsageBuckets, new SubscriptionUsageBucket { Id = "u:month:2026-12", UserId = "u", PeriodType = "month", Period = "2026-12" });
+        HolonRevisionHistory.IsCurrentOnly(bucket.MetaData).Should().BeTrue();
+
+        var operation = new SubscriptionUsageEvent { OperationId = "op", UserId = "u" };
+        var holon = Stored(LedgerKinds.UsageEvents, operation);
+        HolonRevisionHistory.IsCurrentOnly(holon.MetaData).Should().BeFalse();
+        holon.MetaData[HolonRevisionHistory.MetadataKey] = HolonRevisionHistory.CurrentOnly; // marked before the list existed
+        LedgerKinds.UsageEvents.Write(holon, operation);
+        holon.MetaData.Should().NotContainKey(HolonRevisionHistory.MetadataKey);
+    }
+
+    [OurWorldNativeFact]
+    public async Task ARewrittenMoneyRecordKeepsItsEarlierVersion()
+    {
+        await using var ledger = await TestLedger.Create("money_history");
+        await ledger.Insert(LedgerKinds.Subscriptions, new SubscriptionRecord { UserId = "u", PlanId = "free" });
+        await ledger.Update(LedgerKinds.Subscriptions, "u", account => account.PlanId = "gold");
+
+        var current = await ledger.Provider.LoadHolonAsync(LedgerKinds.Subscriptions.IdOf("u"));
+        current.IsError.Should().BeFalse(current.Message);
+        var earlier = await ((ICosmicHistoricalVersionStorageProvider)ledger.Provider)
+            .ReadCosmicHistoricalVersionsAsync(current.Result, 1, 1024 * 1024);
+        earlier.IsError.Should().BeFalse(earlier.Message);
+        earlier.Result.Should().ContainSingle();
+        Convert.ToString(earlier.Result[0].MetaData["ledger_document"]).Should().Contain("free").And.NotContain("gold");
     }
 
     [Fact]
