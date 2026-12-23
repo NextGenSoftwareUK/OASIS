@@ -1,0 +1,22 @@
+name: Official addresses
+
+# OASIS does not own the two domains matched below; no code, download or doc may point there.
+# Submodules have their own copy of this check. Docs/WIP holds dated records and is left as written.
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  addresses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: No file may name a domain OASIS does not own
+        shell: bash
+        run: |
+          if git grep -nIE 'oasis\.network\b|unified\.network\b' -- . ':!Docs/WIP'; then
+            echo "Use an oasisomniverse.one address." >&2
+            exit 1
+          fi
