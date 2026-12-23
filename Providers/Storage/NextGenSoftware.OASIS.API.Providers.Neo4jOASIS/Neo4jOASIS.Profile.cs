@@ -25,7 +25,7 @@ public partial class Neo4jOASIS:IAvatarProfileStorageProvider
 
     private static void RequireProfileRevision(IHolonBase observed,AvatarProfileRevision expected)
     {
-        if(observed.Version!=expected.Version || observed.VersionId!=expected.VersionId)
+        if(!expected.Matches(observed.Version,observed.VersionId))
             throw new ProfileRefusal(AvatarProfileErrors.Conflict,"The profile changed. Reload it before saving.");
     }
 
@@ -52,7 +52,8 @@ public partial class Neo4jOASIS:IAvatarProfileStorageProvider
         // The locked original, including unknown native JSON fields, is the
         // historical snapshot. Never archive the already edited runtime object.
         if(retainHistory)await ArchiveRecordVersionAsync(transaction,kind,record,expected).ConfigureAwait(false);
-        record.PreviousVersionId=record.VersionId;record.Version=checked(record.Version+1);record.VersionId=nextVersionId;
+        var priorRevision=AvatarProfileRevision.From(record.Version,record.VersionId);
+        record.PreviousVersionId=priorRevision.PreviousVersionIdForNextSave;record.Version=priorRevision.NextVersion;record.VersionId=nextVersionId;
         record.ModifiedDate=modified;record.ModifiedByAvatarId=record.Id;
         var fields=new HashSet<string>(changed,StringComparer.Ordinal)
         {nameof(IHolonBase.Version),nameof(IHolonBase.VersionId),nameof(IHolonBase.PreviousVersionId),
@@ -138,7 +139,7 @@ public partial class Neo4jOASIS:IAvatarProfileStorageProvider
             return(new OASISResult<AvatarProfileSnapshot>
             {
                 Result=new(mutation.AvatarId,account.Title,account.FirstName,account.LastName,account.Username,account.Email,detail.Address,
-                    new(account.Version,account.VersionId),new(detail.Version,detail.VersionId)),
+                    AvatarProfileRevision.From(account.Version,account.VersionId),AvatarProfileRevision.From(detail.Version,detail.VersionId)),
                 IsSaved=changed,SavedCount=(accountFields.Count>0?1:0)+(detailFields.Count>0?1:0)
             },changed);
         }).ConfigureAwait(false);

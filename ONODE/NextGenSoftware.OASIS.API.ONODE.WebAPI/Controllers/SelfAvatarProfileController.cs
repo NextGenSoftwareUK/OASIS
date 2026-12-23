@@ -46,8 +46,8 @@ public sealed class SelfAvatarProfileController : OASISControllerBase
         // unrelated detail collections and private native evidence never leave it.
         var snapshot = new AvatarProfileSnapshot(avatar.Id, avatar.Title, avatar.FirstName, avatar.LastName,
             avatar.Username, avatar.Email, detail.Address,
-            new AvatarProfileRevision(avatar.Version, avatar.VersionId),
-            new AvatarProfileRevision(detail.Version, detail.VersionId));
+            AvatarProfileRevision.From(avatar.Version, avatar.VersionId),
+            AvatarProfileRevision.From(detail.Version, detail.VersionId));
         return Ok(new OASISResult<ProfileDocument>(new ProfileDocument(snapshot, context.ProviderType.ToString())));
     }
 

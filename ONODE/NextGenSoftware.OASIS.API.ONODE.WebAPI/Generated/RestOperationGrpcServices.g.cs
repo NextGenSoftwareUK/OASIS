@@ -1011,6 +1011,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/karma/get-positive-karma-weighting/{karmaType}"), new("GET", "/api/karma/get-positive-karma-weighting/{karmaType}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> GetWeightings(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/karma/weightings") }, request, context);
+        public override Task<RestResponse> GetWeightingDisplayNames(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/karma/weightings/display-names") }, request, context);
         public override Task<RestResponse> SetNegativeKarmaWeighting(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/karma/set-negative-karma-weighting/{karmaType}/{weighting}"), new("POST", "/api/karma/set-negative-karma-weighting/{karmaType}/{weighting}/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> SetPositiveKarmaWeighting(RestRequest request, ServerCallContext context)

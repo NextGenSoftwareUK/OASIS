@@ -392,6 +392,7 @@
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/HyperDriveSyncController.cs","136","HyperDriveSyncController","ReadDeliveries","GET","deliveries","HyperDriveOrProviderControlPlane"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/KarmaController.cs","35","KarmaController","GetLevelThresholds","GET","get-level-thresholds","CoveredFeatureManagerDelegation"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/KarmaController.cs","48","KarmaController","GetWeightings","GET","weightings","CoveredFeatureManagerDelegation"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/KarmaController.cs","72","KarmaController","GetWeightingDisplayNames","GET","weightings/display-names","LocalOrNonStorageEndpoint"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/KarmaController.cs","76","KarmaController","GetPositiveKarmaWeighting","GET","get-positive-karma-weighting/{karmaType}","CoveredFeatureManagerDelegation"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/KarmaController.cs","91","KarmaController","GetPositiveKarmaWeighting","GET","get-positive-karma-weighting/{karmaType}/{providerType}/{setGlobally}","ControllerActionDelegation"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/KarmaController.cs","107","KarmaController","GetNegativeKarmaWeighting","GET","get-negative-karma-weighting/{karmaType}","CoveredFeatureManagerDelegation"
