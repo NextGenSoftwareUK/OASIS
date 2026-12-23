@@ -238,3 +238,18 @@ Caller-visible changes since pass 1: none. `GET usage/audit` and `GET usage/even
 Unverified until CI: everything that touches Mongo (the batched `$in` authority find, the month-holon bucket path, the pool shard path, the daily series on month holons, the reconciler on expanded buckets, the ported ProtocolTests), and the latency/commands effect (run the billing benchmark workflow).
 
 Work log updated by Claude subagent (Sonnet 5.5), 2026-12-23.
+
+## 2026-12-23 - Local benchmark on 86d29c4e72 (Claude, side session; CI runners stalled)
+
+Run on this PC against a labelled local Mongo 8.0.15 replica set in Docker (container holon-bench-mongo-claude, port 27039, loopback only, no Atlas). 1,000 billed requests per side. This PC is much slower than the CI runner (old path p95 264 ms here vs 19 ms in CI), so absolute numbers are inflated; read the ratios.
+
+| Metric | Old raw Mongo | New holon ledger |
+|---|---|---|
+| Request p50 / p95 / p99 (ms) | 116.99 / 264.46 / 580.53 | 459.60 / 1271.78 / 2260.19 |
+| Authorize / Start / Settle p95 (ms) | 117.98 / 57.96 / 100.92 | 530.18 / 297.72 / 473.44 |
+| Storage per 10,000 records, data + indexes | 42.03 MiB | 238.32 MiB (x5.67, PASS < x10) |
+| Storage uncompressed | 73.91 MiB | 945.35 MiB (x12.79) |
+| Reconciler, 50 accounts | 6.65 s | 185.91 s (x27.97) |
+| Commands per billed request | n/a | 83 (authorize 40, start 14, settle 29) |
+
+Result: storage within budget. Latency OVER budget (added p95 about 4.8x the old path; +1007 ms here, and the CI-scale estimate is roughly 4.8 x 19 ms, so about +70 ms against the +25 ms budget). Top cost: CosmicWriteReceipt (16.6 KB per write, 15.5 MB of the 24 MB on disk) and 83 commands per request. Open: the raw-counter option goes to David via the Tech Lead; no further reductions built (R1/R2 declined, R5 parked).
