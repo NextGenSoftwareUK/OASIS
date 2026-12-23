@@ -13,7 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.UnitTests
         {
             var provider = AztecOASISTestFactory.Create();
 
-            var burnt = await provider.BurnTokenAsync(new BurnWeb3TokenRequest { TokenAddress = "token", Amount = 1 });
+            var burnt = await provider.BurnTokenAsync(new BurnWeb3TokenRequest { TokenAddress = "token", OwnerPublicKey = "public", OwnerPrivateKey = "private", OwnerSeedPhrase = "seed" });
             var locked = await provider.LockTokenAsync(new LockWeb3TokenRequest { TokenAddress = "token" });
             var unlocked = await provider.UnlockTokenAsync(new UnlockWeb3TokenRequest { TokenAddress = "token" });
 

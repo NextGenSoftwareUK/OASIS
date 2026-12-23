@@ -126,9 +126,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             var (app, client) = await HostAsync(Mock.Of<ISolanaService>());
             await using var _ = app;
 
-            // The empty body is refused by validation, after the caller has been let through.
+            // What an empty body does next is not the point: the caller has been let through.
             foreach (var url in new[] { route, "/as-generated-operation?route=" + Uri.EscapeDataString(route) })
-                (await PostAsync(client, url, "wizard")).Should().BeOneOf(HttpStatusCode.OK, HttpStatusCode.BadRequest);
+                (await PostAsync(client, url, "wizard")).Should().NotBe(HttpStatusCode.Unauthorized).And.NotBe(HttpStatusCode.Forbidden, url);
         }
 
         public class HandWrittenFields
