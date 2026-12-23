@@ -62,3 +62,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Open: David's go-ahead to merge, then retry the stuck orders from the admin page.
 - Later the same day: sales paused on the live site by the Tech Lead. PR 9 rebased onto it (212 tests pass, sales stay paused). PR 5 (the same fix) merged into dev for a Devnet mint test, which has not run: the dev site still reports mintOpen false.
 - OW-9 on Our-World#23: each model load has its own result, returns only a finished model (otherwise the picture), templates stay hidden, caches keyed by content or address. Not compiled or run (no Unity); no test added for the same reason.
+- STARNET-3 part: STARNET#3 removes ARCHIVE (375 unreferenced files). The unreachable src files and unused packages wait for work/lumen-track11 to merge. Not counted as fixed.
