@@ -42,6 +42,7 @@ public sealed class DataControllerCallerOwnershipTests
     /// <summary>Access logging is disabled in this host; the service only needs a store to be constructed.</summary>
     private sealed class EmptyAccessLogStore : NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.IAccessLogStore
     {
+        public Task<int> PurgeOlderThanAsync(DateTime cutoffUtc, int limit, CancellationToken cancellation) => Task.FromResult(0);
         public Task InsertAsync(IReadOnlyList<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.AccessLogEvent> batch, CancellationToken cancellation) => Task.CompletedTask;
         public Task<IReadOnlyList<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.AccessLogEvent>> QueryByHolonAsync(Guid holonId, int limit, int offset, CancellationToken cancellation)
             => Task.FromResult<IReadOnlyList<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.AccessLogEvent>>(Array.Empty<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.AccessLogEvent>());
