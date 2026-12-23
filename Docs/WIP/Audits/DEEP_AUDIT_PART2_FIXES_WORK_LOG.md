@@ -42,3 +42,5 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - SDK-4 and SDK-7: MCP draft PR to OASIS-WEB6 main; server build and 14 tests pass. No installer checksum, because releases publish none.
 - Core#63 idempotency tests pass locally (3/3), completing the local run the Tech Lead asked for.
 - PORTAL-7 partly on OPORTAL-JS#15: developer modal thumbnails (11 MB to 0.7 MB) and a 20 MB upload limit; binary upload with a progress bar needs a server route and is open.
+- OMNI-4 partly on OASIS-Omniverse-Hub#9: one game is preloaded by default. Open: per-game signal files, pause after preload, close before kill. Not compiled.
+- OMNI-3 and OMNI-5 partly on OGEngineClient branch fix/deep-audit-b10-freeze: quest tracking saves in the background and the top-level quest text is cached; tests queued.
