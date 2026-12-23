@@ -220,7 +220,7 @@ public sealed class PasswordStorageTests
             runtime.SetAndReplaceAutoReplicationListForProviders(new[] { new EnumValue<ProviderType>(ProviderType.LocalFileOASIS) }).IsError.Should().BeFalse();
             var avatars = new AvatarManager(sqlite, dna, runtime);
 
-            var rig = new Rig(sqlite, avatars);
+            var rig = new Rig(sqlite, avatars, Path.Combine(folder.FullName, "avatars.db"));
             Guid id = await rig.SeedAsync(Typed);
             var row = (await sqlite.LoadAvatarAsync(id)).Result;
             (await local.SaveAvatarAsync(row)).IsError.Should().BeFalse();
@@ -241,6 +241,45 @@ public sealed class PasswordStorageTests
             folder.Delete(recursive: true);
         }
     }
+
+    /// <summary>The database refuses the write that stores the new hash, once. The next sign-in works.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ASignInWhoseHashSaveFailsAsksToTryAgainAndThenWorks(bool sync) => WithStoreAsync("bcrypt", async rig =>
+    {
+        Guid id = await rig.SeedAsync(Typed);
+        await rig.ExecuteAsync("CREATE TRIGGER refuse_hash BEFORE UPDATE ON Avatar BEGIN SELECT RAISE(ABORT, 'database is full'); END; " +
+            "CREATE TRIGGER refuse_hash_insert BEFORE INSERT ON Avatar BEGIN SELECT RAISE(ABORT, 'database is full'); END;");
+
+        var refused = await rig.SignInAsync(id, Typed, sync);
+
+        refused.IsError.Should().BeTrue();
+        refused.Result.Should().BeNull();
+        refused.Message.Should().Contain("try again");
+        (await rig.StoredPasswordAsync(id)).Should().Be(Typed);
+
+        await rig.ExecuteAsync("DROP TRIGGER refuse_hash; DROP TRIGGER refuse_hash_insert;");
+        var signedIn = await rig.SignInAsync(id, Typed, sync);
+
+        signedIn.IsError.Should().BeFalse(signedIn.Message);
+        PasswordEncryptionHelper.IsAlreadyHashed(await rig.StoredPasswordAsync(id)).Should().BeTrue();
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ASignInWhoseSessionSaveFailsHandsOutNoAccount(bool sync) => WithStoreAsync("bcrypt", async rig =>
+    {
+        Guid id = await rig.SaveThroughManagerAsync(Typed, sync);
+        await rig.ExecuteAsync("CREATE TRIGGER refuse_session BEFORE UPDATE ON Avatar BEGIN SELECT RAISE(ABORT, 'database is full'); END; " +
+            "CREATE TRIGGER refuse_session_insert BEFORE INSERT ON Avatar BEGIN SELECT RAISE(ABORT, 'database is full'); END;");
+
+        var refused = await rig.SignInAsync(id, Typed, sync);
+
+        refused.IsError.Should().BeTrue();
+        refused.Result.Should().BeNull();
+    });
 
     private static OASISDNA Dna(string configuration)
     {
@@ -281,7 +320,7 @@ public sealed class PasswordStorageTests
             var signInProviders = new[] { new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS) };
             runtime.SetAndReplaceAutoFailOverListForProviders(signInProviders).IsError.Should().BeFalse();
             runtime.SetAndReplaceAutoFailOverListForProvidersForAvatarLogin(signInProviders).IsError.Should().BeFalse();
-            await verify(new Rig(provider, new AvatarManager(provider, dna, runtime)));
+            await verify(new Rig(provider, new AvatarManager(provider, dna, runtime), Path.Combine(folder.FullName, "avatars.db")));
             await provider.DeActivateProviderAsync();
         }
         finally
@@ -291,8 +330,17 @@ public sealed class PasswordStorageTests
         }
     }
 
-    private sealed record Rig(SQLLiteDBOASIS Provider, AvatarManager Avatars)
+    private sealed record Rig(SQLLiteDBOASIS Provider, AvatarManager Avatars, string Database)
     {
+        public async Task ExecuteAsync(string sql)
+        {
+            await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Database};Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            await command.ExecuteNonQueryAsync();
+        }
+
         private static Avatar New(string password)
         {
             var id = Guid.NewGuid();
