@@ -3497,7 +3497,7 @@
             "url": "{{web4BaseUrl}}/api/v1/bridge/orders",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"fromToken\": \"SOL\",\n  \"toToken\": \"XRD\",\n  \"amount\": 1.5,\n  \"fromAddress\": \"{{yourSolanaAddress}}\",\n  \"destinationAddress\": \"{{radixAddress}}\",\n  \"proofPayload\": \"{{bridgeProof}}\",\n  \"proofType\": \"{{bridgeProofType}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3527,7 +3527,7 @@
             "url": "{{web4BaseUrl}}/api/v1/bridge/orders/private",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"fromToken\": \"SOL\",\n  \"toToken\": \"XRD\",\n  \"amount\": 1.5,\n  \"fromAddress\": \"{{yourSolanaAddress}}\",\n  \"destinationAddress\": \"{{radixAddress}}\",\n  \"proofPayload\": \"{{bridgeProof}}\",\n  \"proofType\": \"{{bridgeProofType}}\",\n  \"viewingKey\": \"{{viewingKey}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3574,7 +3574,7 @@
             "url": "{{web4BaseUrl}}/api/v1/bridge/proofs/verify",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"proofPayload\": \"{{bridgeProof}}\",\n  \"proofType\": \"{{bridgeProofType}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3604,7 +3604,7 @@
             "url": "{{web4BaseUrl}}/api/v1/bridge/viewing-keys/audit",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"transactionId\": \"{{transactionId}}\",\n  \"viewingKey\": \"{{viewingKey}}\",\n  \"sourceChain\": \"ZcashOASIS\",\n  \"destinationChain\": \"AztecOASIS\",\n  \"destinationAddress\": \"{{destinationAddress}}\",\n  \"notes\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

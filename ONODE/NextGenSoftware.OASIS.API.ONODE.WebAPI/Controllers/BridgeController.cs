@@ -43,10 +43,12 @@ public class BridgeController : OASISControllerBase
     }
 
     /// <summary>
-    /// Creates a new cross-chain bridge order (token swap).
-    /// Executes atomic swap with automatic rollback on failure.
+    /// Creates a new cross-chain bridge order (token swap) for the signed-in avatar.
+    /// The order is refused unless both chains have a bridge, the source transaction's proof is verified, and the signed-in avatar owns the
+    /// sending wallet. Nothing is moved before every check passes. No proof verifier is configured yet, so every order is refused with
+    /// BRIDGE_PROOF_VERIFIER_UNAVAILABLE (or BRIDGE_PROOF_REQUIRED when no proof is sent).
     /// </summary>
-    /// <param name="request">Order creation request with token details</param>
+    /// <param name="request">FromToken, ToToken, Amount, FromAddress, DestinationAddress, ProofPayload and ProofType</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Order creation response with transaction details</returns>
     [Authorize]
@@ -61,6 +63,7 @@ public class BridgeController : OASISControllerBase
             return BadRequest(new { error = "The request body is required. Please provide a valid JSON body with FromToken, ToToken, Amount.", isError = true });
         try
         {
+            request.UserId = AvatarId;
             _logger.LogInformation("Creating bridge order: {FromToken} → {ToToken}, Amount: {Amount}",
                 request.FromToken, request.ToToken, request.Amount);
 
@@ -69,7 +72,7 @@ public class BridgeController : OASISControllerBase
             if (result.IsError)
             {
                 _logger.LogWarning("Bridge order creation failed: {Message}", result.Message);
-                return BadRequest(new { error = result.Message, isError = true });
+                return Refused(result);
             }
 
             _logger.LogInformation("Bridge order created successfully: {OrderId}", result.Result.OrderId);
@@ -102,37 +105,16 @@ public class BridgeController : OASISControllerBase
 
             var result = await BridgeManager.CheckOrderBalanceAsync(orderId, cancellationToken);
 
-            // Return test data if setting is enabled and result is null, has error, or result is null
-            if (UseTestDataWhenLiveDataNotAvailable && (result == null || result.IsError || result.Result == null))
-            {
-                return Ok(new BridgeOrderBalanceResponse
-                {
-                    OrderId = orderId,
-                    CurrentBalance = 0,
-                    Status = "pending"
-                });
-            }
-
             if (result.IsError)
             {
                 _logger.LogWarning("Order balance check failed: {Message}", result.Message);
-                return NotFound(new { error = result.Message, isError = true });
+                return NotFound(new { error = result.Message, message = result.Message, errorCode = result.ErrorCode, isError = true });
             }
 
             return Ok(result.Result);
         }
         catch (Exception ex)
         {
-            // Return test data if setting is enabled, otherwise return error
-            if (UseTestDataWhenLiveDataNotAvailable)
-            {
-                return Ok(new BridgeOrderBalanceResponse
-                {
-                    OrderId = orderId,
-                    CurrentBalance = 0,
-                    Status = "pending"
-                });
-            }
             _logger.LogError(ex, "Exception in CheckOrderBalance");
             return StatusCode(500, new { error = "Internal server error", isError = true });
         }
@@ -169,7 +151,7 @@ public class BridgeController : OASISControllerBase
             if (result.IsError)
             {
                 _logger.LogWarning("Exchange rate lookup failed: {Message}", result.Message);
-                return BadRequest(new { error = result.Message, isError = true });
+                return Refused(result);
             }
 
             // Return in the format expected by frontend
@@ -183,9 +165,10 @@ public class BridgeController : OASISControllerBase
     }
 
     /// <summary>
-    /// Gets supported networks for bridge operations.
+    /// Gets the networks the bridge covers. A network is "active" only when orders can be placed for it: its provider is registered and
+    /// bridge proofs can be verified. Otherwise it is "unavailable" and its orders are refused.
     /// </summary>
-    /// <returns>List of supported networks</returns>
+    /// <returns>List of networks with their current status</returns>
     [HttpGet("networks")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(object[]), StatusCodes.Status200OK)]
@@ -193,19 +176,19 @@ public class BridgeController : OASISControllerBase
     {
         return Ok(new[]
         {
-            new { name = "Solana", symbol = "SOL", network = "devnet", status = "active" },
-            new { name = "Radix", symbol = "XRD", network = "stokenet", status = "pending" },
-            new { name = "Zcash", symbol = "ZEC", network = "testnet", status = "active" },
-            new { name = "Aztec", symbol = "AZTEC", network = "sandbox", status = "active" },
-            new { name = "Ethereum", symbol = "ETH", network = "sepolia", status = "active" },
-            new { name = "Polygon", symbol = "MATIC", network = "mumbai", status = "active" },
-            new { name = "Miden", symbol = "MIDEN", network = "testnet", status = "active" },
-            new { name = "Starknet", symbol = "STARKNET", network = "testnet", status = "active" }
+            new { name = "Solana", symbol = "SOL", network = "devnet", status = BridgeManager.GetNetworkStatus("SOL") },
+            new { name = "Radix", symbol = "XRD", network = "stokenet", status = BridgeManager.GetNetworkStatus("XRD") },
+            new { name = "Zcash", symbol = "ZEC", network = "testnet", status = BridgeManager.GetNetworkStatus("ZEC") },
+            new { name = "Aztec", symbol = "AZTEC", network = "sandbox", status = BridgeManager.GetNetworkStatus("AZTEC") },
+            new { name = "Ethereum", symbol = "ETH", network = "sepolia", status = BridgeManager.GetNetworkStatus("ETH") },
+            new { name = "Polygon", symbol = "MATIC", network = "mumbai", status = BridgeManager.GetNetworkStatus("MATIC") },
+            new { name = "Miden", symbol = "MIDEN", network = "testnet", status = BridgeManager.GetNetworkStatus("MIDEN") },
+            new { name = "Starknet", symbol = "STARKNET", network = "testnet", status = BridgeManager.GetNetworkStatus("STARKNET") }
         });
     }
 
     /// <summary>
-    /// Creates a private bridge order with viewing key audit and proof verification enabled.
+    /// Creates a private bridge order, with viewing key audit, for the signed-in avatar. The same checks apply as for every order.
     /// </summary>
     [Authorize]
     [HttpPost("orders/private")]
@@ -219,13 +202,14 @@ public class BridgeController : OASISControllerBase
             return BadRequest(new { error = "The request body is required. Please provide a valid JSON body with FromToken, ToToken, Amount.", isError = true });
         try
         {
+            request.UserId = AvatarId;
             request.EnableViewingKeyAudit = true;
             request.RequireProofVerification = true;
 
             var result = await BridgeManager.CreateBridgeOrderAsync(request, cancellationToken);
             if (result.IsError)
             {
-                return BadRequest(new { error = result.Message, isError = true });
+                return Refused(result);
             }
 
             return Ok(result.Result);
@@ -252,10 +236,11 @@ public class BridgeController : OASISControllerBase
             return BadRequest(new { error = "The request body is required. Please provide a valid viewing key audit entry.", isError = true });
         try
         {
+            entry.UserId = AvatarId;
             var result = await BridgeManager.RecordViewingKeyAsync(entry, cancellationToken);
             if (result.IsError)
             {
-                return BadRequest(new { error = result.Message, isError = true });
+                return Refused(result);
             }
 
             return Ok(new { success = true });
@@ -285,7 +270,7 @@ public class BridgeController : OASISControllerBase
             var result = await BridgeManager.VerifyProofAsync(request.ProofPayload, request.ProofType, cancellationToken);
             if (result.IsError || !result.Result)
             {
-                return BadRequest(new { error = result.Message, isError = true });
+                return Refused(result);
             }
 
             return Ok(new { success = true });
@@ -297,7 +282,7 @@ public class BridgeController : OASISControllerBase
         }
     }
 
-    // Note: Atomic swap methods would be implemented in BridgeManager if needed
-    // For now, these can be added later when atomic swap functionality is fully integrated
+    private BadRequestObjectResult Refused<T>(OASISResult<T> result)
+        => BadRequest(new { error = result.Message, message = result.Message, errorCode = result.ErrorCode, isError = true });
 }
 

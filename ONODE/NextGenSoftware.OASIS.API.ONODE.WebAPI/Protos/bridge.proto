@@ -19,6 +19,11 @@ message CreateBridgeOrderRequest {
   string from_token = 1;
   string to_token = 2;
   double amount = 3;
+  string from_address = 4;
+  string destination_address = 5;
+  string proof_payload = 6;
+  string proof_type = 7;
+  string viewing_key = 8;
 }
 message VerifyBridgeProofRequest {
   string proof_payload = 1;

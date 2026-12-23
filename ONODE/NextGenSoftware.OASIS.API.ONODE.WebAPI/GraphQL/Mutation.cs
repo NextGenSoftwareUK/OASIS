@@ -614,25 +614,31 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Bridge ────────────────────────────────────────────────────────────────
 
-        public async Task<CreateBridgeOrderResponse?> CreateBridgeOrder(string fromToken, string toToken, decimal amount)
-        {
-            var request = new CreateBridgeOrderRequest { FromToken = fromToken, ToToken = toToken, Amount = amount };
-            var result = await BridgeManager.Instance.CreateBridgeOrderAsync(request);
-            return result.IsError ? null : result.Result;
-        }
-
-        public async Task<CreateBridgeOrderResponse?> CreatePrivateBridgeOrder(string fromToken, string toToken, decimal amount)
-        {
-            var request = new CreateBridgeOrderRequest
+        /// <summary>Orders are placed for the signed-in avatar. A refused order is a GraphQL error whose code is the bridge's own error code.</summary>
+        public Task<CreateBridgeOrderResponse?> CreateBridgeOrder([Service] IHttpContextAccessor httpContextAccessor, string fromToken, string toToken, decimal amount,
+            string? fromAddress = null, string? destinationAddress = null, string? proofPayload = null, string? proofType = null)
+            => PlaceBridgeOrder(httpContextAccessor, new CreateBridgeOrderRequest
             {
-                FromToken = fromToken,
-                ToToken = toToken,
-                Amount = amount,
-                EnableViewingKeyAudit = true,
-                RequireProofVerification = true,
-            };
+                FromToken = fromToken, ToToken = toToken, Amount = amount, FromAddress = fromAddress, DestinationAddress = destinationAddress,
+                ProofPayload = proofPayload, ProofType = proofType
+            });
+
+        public Task<CreateBridgeOrderResponse?> CreatePrivateBridgeOrder([Service] IHttpContextAccessor httpContextAccessor, string fromToken, string toToken, decimal amount,
+            string? fromAddress = null, string? destinationAddress = null, string? proofPayload = null, string? proofType = null, string? viewingKey = null)
+            => PlaceBridgeOrder(httpContextAccessor, new CreateBridgeOrderRequest
+            {
+                FromToken = fromToken, ToToken = toToken, Amount = amount, FromAddress = fromAddress, DestinationAddress = destinationAddress,
+                ProofPayload = proofPayload, ProofType = proofType, ViewingKey = viewingKey,
+                EnableViewingKeyAudit = true, RequireProofVerification = true
+            });
+
+        private static async Task<CreateBridgeOrderResponse?> PlaceBridgeOrder(IHttpContextAccessor httpContextAccessor, CreateBridgeOrderRequest request)
+        {
+            request.UserId = Helpers.AuthenticatedRequestAvatar.RequireId(httpContextAccessor.HttpContext);
             var result = await BridgeManager.Instance.CreateBridgeOrderAsync(request);
-            return result.IsError ? null : result.Result;
+            if (result.IsError)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(result.Message ?? "The bridge order was refused.").SetCode(result.ErrorCode ?? "BRIDGE_ORDER_REFUSED").Build());
+            return result.Result;
         }
 
         public async Task<bool> VerifyBridgeProof(string proofPayload, string proofType)

@@ -7,6 +7,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Responses;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Responses;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Managers.Bridge;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Objects.Wallet.Requests;
@@ -318,6 +319,61 @@ public sealed class ProviderWalletDispatchTests
             Assert.Equal("unreadable-stored-ciphertext",f.Stored.PrivateKey);
         }
         finally{OASISRequestContext.CurrentAvatar=actor;}
+    }
+
+    // A cross-chain transfer pays out on one chain because of a transaction on another, so it goes through the bridge and
+    // its source proof. A wallet send carries no proof, so neither chain may be asked to do anything.
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task ACrossChainSendWithoutAProvenSourceTouchesNeitherChain(bool nft)
+    {
+        var f=new Fixture();
+        var destination=new Mock<IOASISBlockchainStorageProvider>();var destinationNfts=destination.As<IOASISNFTProvider>();
+        destination.SetupGet(x=>x.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.AptosOASIS));
+        destination.SetupGet(x=>x.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Blockchain));
+        f.Chain.SetupGet(x=>x.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Blockchain));
+        f.Providers.RegisterProvider(destination.Object);
+        string? code;bool error;string? receipt;
+        if(nft)
+        {
+            var result=await f.Manager.SendNFTAsync(f.AvatarId,new SendWeb4NFTRequest{FromProvider=new(ProviderType.SuiOASIS),ToProvider=new(ProviderType.AptosOASIS),
+                FromWalletAddress="sender",ToWalletAddress="recipient",TokenAddress="collection",TokenId="7",Amount=1});
+            (error,code,receipt)=(result.IsError,result.ErrorCode,result.Result?.SendTransactionResult);
+        }
+        else
+        {
+            var result=await f.Manager.SendTokenAsync(f.AvatarId,new SendWeb4TokenRequest{FromProvider=new(ProviderType.SuiOASIS),ToProvider=new(ProviderType.AptosOASIS),
+                FromWalletAddress="sender",ToWalletAddress="recipient",Amount=1});
+            (error,code,receipt)=(result.IsError,result.ErrorCode,result.Result?.SendTransactionResult);
+        }
+        Assert.True(error);Assert.Equal("BRIDGE_PROOF_REQUIRED",code);Assert.True(string.IsNullOrEmpty(receipt));
+        f.Nfts.Verify(x=>x.WithdrawNFTAsync(It.IsAny<string>(),It.IsAny<string>(),It.IsAny<string>(),It.IsAny<string>()),Times.Never);
+        f.Chain.Verify(x=>x.WithdrawAsync(It.IsAny<decimal>(),It.IsAny<string>(),It.IsAny<string>()),Times.Never);
+        f.Chain.Verify(x=>x.GetBalanceAsync(It.IsAny<NextGenSoftware.OASIS.API.Core.Interfaces.Wallet.Requests.IGetWeb3WalletBalanceRequest>()),Times.Never);
+        destinationNfts.Verify(x=>x.DepositNFTAsync(It.IsAny<string>(),It.IsAny<string>(),It.IsAny<string>(),It.IsAny<string>()),Times.Never);
+        destination.Verify(x=>x.DepositAsync(It.IsAny<decimal>(),It.IsAny<string>()),Times.Never);
+    }
+
+    // The bridge signs with the ordering avatar's own proven wallet, never with another avatar's or a watch-only one.
+    [Theory]
+    [InlineData("SUI","sender",true,true)]
+    [InlineData("SUI","someone-else",true,false)]
+    [InlineData("SUI","watched",true,false)]
+    [InlineData("SUI","",true,false)]
+    [InlineData("SUI","sender",false,false)]
+    [InlineData("DOGE","sender",true,false)]
+    public async Task TheBridgeOnlyFindsTheKeyOfTheOrderingAvatarsProvenWallet(string token,string address,bool owner,bool found)
+    {
+        var f=new Fixture();
+        f.Wallets[ProviderType.SuiOASIS].Add(new ProviderWallet{WalletId=Guid.NewGuid(),AvatarId=f.AvatarId,ProviderType=ProviderType.SuiOASIS,
+            WalletAddress="watched",PublicKey="watched-public"});
+        var keys=new WalletBridgeSourceKeys(f.Manager);
+        var avatar=owner?f.AvatarId:Guid.NewGuid();
+        foreach(var result in new[]{await keys.GetTokenSourceKeyAsync(avatar,token,address),
+            await keys.GetNFTSourceKeyAsync(avatar,token=="SUI"?ProviderType.SuiOASIS:ProviderType.None,address)})
+        {
+            Assert.Equal(found,!result.IsError);
+            Assert.Equal(found?"synthetic-bound-key":null,result.Result);
+        }
     }
 
     [Theory][InlineData("error")][InlineData("null")][InlineData("empty")][InlineData("throw")]

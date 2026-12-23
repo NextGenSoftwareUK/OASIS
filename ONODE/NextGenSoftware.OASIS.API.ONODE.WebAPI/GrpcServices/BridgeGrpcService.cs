@@ -37,39 +37,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
 
-        public override async Task<JsonResponse> CreateBridgeOrder(CreateBridgeOrderRequest request, ServerCallContext context)
-        {
-            try
-            {
-                var req = new NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs.CreateBridgeOrderRequest
-                {
-                    FromToken = request.FromToken,
-                    ToToken = request.ToToken,
-                    Amount = (decimal)request.Amount
-                };
-                var result = await BridgeManager.Instance.CreateBridgeOrderAsync(req);
-                return result.IsError
-                    ? new JsonResponse { IsError = true, Message = result.Message }
-                    : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
-            }
-            catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
-        }
+        public override Task<JsonResponse> CreateBridgeOrder(CreateBridgeOrderRequest request, ServerCallContext context)
+            => PlaceOrderAsync(request, context, isPrivate: false);
 
-        public override async Task<JsonResponse> CreatePrivateBridgeOrder(CreateBridgeOrderRequest request, ServerCallContext context)
+        public override Task<JsonResponse> CreatePrivateBridgeOrder(CreateBridgeOrderRequest request, ServerCallContext context)
+            => PlaceOrderAsync(request, context, isPrivate: true);
+
+        /// <summary>Orders are placed for the signed-in avatar. A refused order returns the bridge's error code in json as {"ErrorCode": "..."}.</summary>
+        private static async Task<JsonResponse> PlaceOrderAsync(CreateBridgeOrderRequest request, ServerCallContext context, bool isPrivate)
         {
             try
             {
-                var req = new NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs.CreateBridgeOrderRequest
+                var result = await BridgeManager.Instance.CreateBridgeOrderAsync(new NextGenSoftware.OASIS.API.Core.Managers.Bridge.DTOs.CreateBridgeOrderRequest
                 {
+                    UserId = Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()),
                     FromToken = request.FromToken,
                     ToToken = request.ToToken,
                     Amount = (decimal)request.Amount,
-                    EnableViewingKeyAudit = true,
-                    RequireProofVerification = true
-                };
-                var result = await BridgeManager.Instance.CreateBridgeOrderAsync(req);
+                    FromAddress = request.FromAddress,
+                    DestinationAddress = request.DestinationAddress,
+                    ProofPayload = request.ProofPayload,
+                    ProofType = request.ProofType,
+                    ViewingKey = request.ViewingKey,
+                    EnableViewingKeyAudit = isPrivate,
+                    RequireProofVerification = isPrivate
+                });
                 return result.IsError
-                    ? new JsonResponse { IsError = true, Message = result.Message }
+                    ? new JsonResponse { IsError = true, Message = result.Message ?? "The bridge order was refused.", Json = JsonSerializer.Serialize(new { result.ErrorCode }) }
                     : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
             }
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }

@@ -40,7 +40,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_get_uma_json_by_email` | WEB4: gets the 3D model UMA JSON for an avatar by email address. |
 | `web4_avatar_get_uma_json_by_id` | WEB4: gets the 3D model UMA JSON for an avatar by its GUID id. |
 | `web4_avatar_get_uma_json_by_username` | WEB4: gets the 3D model UMA JSON for an avatar by username. |
-| `web4_avatar_inventory_add_item` | WEB4: adds an item to an avatar's inventory. inventoryItemJson is a JSON object matching InventoryItem (fields: Name, Description, HolonSubType, Quantity, etc.). |
+| `web4_avatar_inventory_add_item` | WEB4: adds an item to an avatar's inventory. inventoryItemJson is a JSON object matching InventoryItem (fields: Name, Description, HolonSubType, Quantity, etc.); NftId, GeoNFTId, Rarity and value are refused and Quantity is 0 to 1000. Optional catalogueItemId grants a STARNET inventory catalogue item instead: every field comes from the catalogue, so send only Quantity and Stack. |
 | `web4_avatar_inventory_get` | WEB4: gets all inventory items for an avatar by GUID id. |
 | `web4_avatar_inventory_get_item` | WEB4: gets a single inventory item from an avatar's inventory by item GUID id. |
 | `web4_avatar_inventory_has_item` | WEB4: checks whether an avatar has a specific inventory item by item GUID id. |
@@ -89,11 +89,11 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_biometric_voice_verify` | WEB4: verifies the authenticated avatar's voice against their enrolled profile. audioBase64 is a Base64-encoded recording of at least 5 seconds. Returns accepted, score, message. |
 | `web4_biometric_voice_verify_by_avatar_id` | WEB4 admin: verifies a specific avatar's voice. Caller must be that avatar or hold HerzID clearance >= 8. audioBase64 is a Base64-encoded recording of at least 5 seconds. |
 | `web4_bridge_check_order_balance` | WEB4 Bridge: checks the balance and status of an existing bridge order by its GUID order id. |
-| `web4_bridge_create_order` | WEB4 Bridge: creates a new cross-chain bridge order (token swap). orderRequestJson fields: FromToken, ToToken, Amount, FromAddress, ToAddress. |
-| `web4_bridge_create_private_order` | WEB4 Bridge: creates a private cross-chain bridge order with viewing-key audit and zero-knowledge proof verification enabled. orderRequestJson fields: FromToken, ToToken, Amount, FromAddress, ToAddress. |
+| `web4_bridge_create_order` | WEB4 Bridge: places a cross-chain bridge order (token swap) for the signed-in avatar. orderRequestJson fields: FromToken, ToToken, Amount, FromAddress, DestinationAddress, ProofPayload, ProofType. Refused unless both chains have a bridge, the source transaction's proof is verified and the avatar owns the sending wallet. |
+| `web4_bridge_create_private_order` | WEB4 Bridge: places a private cross-chain bridge order, with viewing-key audit, for the signed-in avatar. orderRequestJson fields: FromToken, ToToken, Amount, FromAddress, DestinationAddress, ProofPayload, ProofType, ViewingKey. The same checks apply as for web4_bridge_create_order. |
 | `web4_bridge_get_exchange_rate` | WEB4 Bridge: gets the current exchange rate between two tokens. fromToken and toToken are token symbols (e.g. 'SOL', 'XRD', 'ETH'). |
-| `web4_bridge_get_supported_networks` | WEB4 Bridge: returns the list of blockchain networks supported by the Universal Asset Bridge. |
-| `web4_bridge_record_viewing_key` | WEB4 Bridge: records a viewing key for auditability/compliance. auditEntryJson fields: OrderId, ViewingKey, Timestamp. |
+| `web4_bridge_get_supported_networks` | WEB4 Bridge: returns the networks the Universal Asset Bridge covers and whether each one is active or unavailable right now. |
+| `web4_bridge_record_viewing_key` | WEB4 Bridge: records a viewing key for auditability/compliance, for the signed-in avatar. auditEntryJson fields: TransactionId, ViewingKey, SourceChain, DestinationChain, DestinationAddress, Notes. |
 | `web4_bridge_verify_proof` | WEB4 Bridge: verifies a zero-knowledge proof payload. proofPayload is the raw proof bytes/string. proofType is the proof type string (e.g. 'Groth16', 'PLONK'). |
 | `web4_chat_end_session` | WEB4: ends and closes a chat session as the calling avatar, who must be a participant. |
 | `web4_chat_get_active_sessions` | WEB4: lists the calling avatar's active chat sessions. |
@@ -149,7 +149,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_geo_nft_load_all_for_avatar` | WEB4: loads every Geo-Spatial NFT owned by/minted for an avatar. |
 | `web4_geo_nft_load_all_for_mint_address` | WEB4 NFT: loads all Geo-Spatial NFTs associated with a given on-chain mint wallet address. |
 | `web4_geo_nft_load_near_location` | WEB4: finds Geo-Spatial NFTs within a radius of a coordinate. latLocation and longLocation are integer degrees × 1e6 (micro-degrees). radiusMetres is the search radius. |
-| `web4_geo_nft_mint_and_place` | WEB4: mints a Geo-Spatial NFT and pins it to a geographic coordinate in one step. mintAndPlaceRequestJson fields: Title, Description, Lat, Long, OnChainProvider, OffChainProvider, NFTStandardType. |
+| `web4_geo_nft_mint_and_place` | WEB4: mints a Geo-Spatial NFT and pins it to a geographic coordinate in one step. Only a Wizard can mint. mintAndPlaceRequestJson fields: Title, Description, Lat, Long, OnChainProvider, OffChainProvider, NFTStandardType. |
 | `web4_gift_get_history` | WEB4: gets gift transaction history for an avatar. limit defaults to 50, offset defaults to 0. |
 | `web4_gift_get_my_gifts` | WEB4: gets all gifts for an avatar by GUID id. |
 | `web4_gift_get_stats` | WEB4: gets gift statistics (sent, received, opened counts, etc.) for an avatar by GUID id. |
@@ -181,9 +181,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_karma_get_weightings` | WEB4: gets the configured weighting for one positive or negative karma type through the authenticated WEB4 API. |
 | `web4_key_base58_check_decode` | WEB4 Keys: decodes a Base58Check-encoded string to raw bytes. |
 | `web4_key_clear_cache` | WEB4 Keys: clears the KeyManager's internal cache of resolved keys. |
-| `web4_key_create` | WEB4 Keys: creates a new key record (holon) for an avatar. avatarId is the owning avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
-| `web4_key_decode_private_wif` | WEB4 Keys: decodes a private key from WIF (Wallet Import Format) encoding. data is the WIF-encoded string. |
-| `web4_key_delete` | WEB4 Keys: soft-deletes a key record holon by its GUID id. You can only delete key records you created. |
+| `web4_key_create` | WEB4 Keys: creates a new key record for your avatar. avatarId must be your own avatar's GUID. keyName is the label. keyType is an arbitrary type string. |
+| `web4_key_delete` | WEB4 Keys: soft-deletes one of your key records by its GUID id. avatarId must be your own avatar's GUID; any other key id answers "Key not found." and nothing is deleted. |
 | `web4_key_encode_signature` | WEB4 Keys: encodes raw signature bytes into the OASIS signature string format. sourceBase64 is the Base64-encoded source bytes. |
 | `web4_key_generate_and_link_by_email` | WEB4: generates a key pair with a wallet address and links it to an avatar by email. The response carries the public key and wallet address, never the private key or recovery words. |
 | `web4_key_generate_and_link_by_id` | WEB4: generates a key pair with a wallet address and links the keys to an avatar by GUID id. The response carries the public key and wallet address, never the private key or recovery words. |
@@ -217,8 +216,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_key_link_wallet_address_by_email` | WEB4 Keys: links a provider wallet address to an avatar by email address. |
 | `web4_key_link_wallet_address_by_id` | WEB4 Keys: links a provider wallet address to an avatar by GUID id. providerType is a ProviderType enum (e.g. 'Ethereum', 'Solana'). |
 | `web4_key_link_wallet_address_by_username` | WEB4 Keys: links a provider wallet address to an avatar by username. |
-| `web4_key_list_all` | WEB4 Keys: lists all key record holons for an avatar by GUID id. Returns id, name, type, createdAt, isActive for each key. |
-| `web4_key_update` | WEB4 Keys: updates an existing key record holon. keyId is the GUID of the key holon; it must be a key record you created. keyName and keyType are the new values. |
+| `web4_key_list_all` | WEB4 Keys: lists your key records. avatarId must be your own avatar's GUID. Returns id, name, type, createdAt, isActive for each key. |
+| `web4_key_update` | WEB4 Keys: updates one of your key records. avatarId must be your own avatar's GUID; keyId is the GUID of your key record (any other id answers "Key not found."). keyName and keyType are the new values. |
 | `web4_level_calculate` | WEB4: calculates the OASIS level for a given karma value. |
 | `web4_level_lookup` | WEB4: returns the full karma-to-level lookup table: { level → minimumKarmaRequired }. |
 | `web4_map_draw_2d_sprite_hud` | WEB4/Map: draws a 2D sprite on the Our World HUD at position (x, y). |
@@ -243,7 +242,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_message_get_conversation` | WEB4: retrieves the conversation thread between the calling avatar and another avatar, newest first (paginated). |
 | `web4_message_mark_read` | WEB4: marks a set of messages as read by the calling avatar. messageIdsJson is a JSON array of GUID strings. |
 | `web4_message_send` | WEB4: sends a direct message from the calling avatar to another. messageType is a MessagingType value (e.g. 'Direct', 'Broadcast'). |
-| `web4_nft_collect` | WEB4 NFT: marks an NFT as collected by an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, and optional collection metadata. |
+| `web4_nft_collect` | WEB4 NFT: collects an NFT into the calling avatar's inventory. collectRequestJson fields: NFTId, Quantity (1 to 1000), and optional collection metadata. The collector is always the calling avatar. |
 | `web4_nft_collect_geo` | WEB4 NFT: collects a Geo-Spatial NFT placement for an avatar. collectRequestJson fields: NFTId, CollectedByAvatarId, Lat, Long. |
 | `web4_nft_collection_create` | WEB4 NFT: creates a new Web4 NFT collection. collectionJson fields: Name, Description, OnChainProvider, OffChainProvider, and optional metadata. |
 | `web4_nft_collection_delete` | WEB4 NFT: deletes a Web4 NFT collection you created (soft-delete by default). Set softDelete=false for a hard delete. Set deleteChildNFTs=true to also delete contained NFTs. |
@@ -258,7 +257,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_nft_load_all_for_avatar` | WEB4: loads every Web4 NFT minted by/for an avatar. |
 | `web4_nft_load_all_for_mint_address` | WEB4 NFT: loads all Web4 NFTs associated with a given on-chain mint wallet address. |
 | `web4_nft_load_by_hash` | WEB4 NFT: loads a Web4 NFT by its on-chain hash (mint address / transaction hash). |
-| `web4_nft_mint` | WEB4: mints a new Web4 NFT. mintRequestJson fields: Title, Description, Price, NumberToMint, OnChainProvider (e.g. 'Solana'), OffChainProvider (e.g. 'IPFSOASIS', 'PinataOASIS', 'ArweaveOASIS'), NFTStandardType (e.g. 'Metaplex'), StoreNFTMetaDataOnChain. |
+| `web4_nft_mint` | WEB4: mints a new Web4 NFT. Only a Wizard can mint (others get NFT_MINT_REQUIRES_WIZARD), and one request creates at most the node's OASIS.NFT.MaximumNumberToMint NFTs (default 1024). mintRequestJson fields: Title, Description, Price, NumberToMint, OnChainProvider (e.g. 'Solana'), OffChainProvider (e.g. 'IPFSOASIS', 'PinataOASIS', 'ArweaveOASIS'), NFTStandardType (e.g. 'Metaplex'), StoreNFTMetaDataOnChain. |
 | `web4_nft_send` | WEB4: sends (transfers) a Web4 NFT to another wallet. sendRequestJson fields: NFTId (GUID), ToWalletAddress or ToAvatarId, optionally Message. |
 | `web4_notification_get` | WEB4: retrieves the calling avatar's notifications, newest first (paginated). |
 | `web4_notification_mark_read` | WEB4: marks a set of the calling avatar's notifications as read. notificationIdsJson is a JSON array of GUID strings. |
@@ -328,7 +327,7 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_provider_unregister_type` | WEB4: unregisters a provider by type name, removing it from the active provider list. |
 | `web4_search` | WEB4: searches real OASIS records. searchParamsJson matches SearchParams: searchOnlyForCurrentAvatar, recursive, filterByMetaData and searchGroups with kind text/number/date. Text groups carry searchQuery, searchHolons/searchAvatars and typed holonSearchParams/avatarSearchParams. Runs as the authenticated caller: returns only holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material; child graphs are not eagerly loaded. |
 | `web4_seeds_get_transactions` | WEB4: retrieves all SEEDS transactions for the specified avatar GUID. |
-| `web4_seeds_save_transaction` | WEB4: saves a SEEDS token transaction for an avatar. avatarId (GUID) and avatarUserName identify the avatar; amount is the SEEDS amount; memo is optional. |
+| `web4_seeds_save_transaction` | WEB4: records a SEEDS token transaction for an avatar, after the transfer is confirmed on the SEEDS chain. Only a Wizard can record one; anyone else gets SEEDS_RECORD_REQUIRES_WIZARD and nothing is saved. avatarId (GUID) is the avatar it belongs to; avatarUserName is optional and must be that avatar's username; amount must be greater than zero; memo is optional, at most 256 characters. |
 | `web4_settings_get_all` | WEB4: gets all OASIS settings (HyperDrive, notifications, privacy, subscription, system) for an avatar by GUID id. |
 | `web4_settings_get_hyperdrive` | WEB4: gets HyperDrive settings for an avatar by GUID id. |
 | `web4_settings_get_notifications` | WEB4: gets notification preferences for an avatar by GUID id. |

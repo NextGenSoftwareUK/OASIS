@@ -177,6 +177,16 @@ _COLLECT_GEO_NFT = {"geoNFTId": "{{geoNftId}}", "gameSource": "Our World", "item
 EXAMPLE_BODIES["/api/Nft/collect-geo-nft"] = _COLLECT_GEO_NFT
 EXAMPLE_BODIES["/api/Nft/collect-geo-nft/{providerType}/{setGlobally}"] = _COLLECT_GEO_NFT
 
+# Bridge orders act for the signed-in avatar and need a proof of the source transaction.
+_BRIDGE_ORDER = {"fromToken": "SOL", "toToken": "XRD", "amount": 1.5, "fromAddress": "{{yourSolanaAddress}}",
+                 "destinationAddress": "{{radixAddress}}", "proofPayload": "{{bridgeProof}}", "proofType": "{{bridgeProofType}}"}
+EXAMPLE_BODIES["/api/v1/bridge/orders"] = _BRIDGE_ORDER
+EXAMPLE_BODIES["/api/v1/bridge/orders/private"] = {**_BRIDGE_ORDER, "viewingKey": "{{viewingKey}}"}
+EXAMPLE_BODIES["/api/v1/bridge/proofs/verify"] = {"proofPayload": "{{bridgeProof}}", "proofType": "{{bridgeProofType}}"}
+EXAMPLE_BODIES["/api/v1/bridge/viewing-keys/audit"] = {
+    "transactionId": "{{transactionId}}", "viewingKey": "{{viewingKey}}", "sourceChain": "ZcashOASIS",
+    "destinationChain": "AztecOASIS", "destinationAddress": "{{destinationAddress}}", "notes": ""}
+
 # Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
 EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
 # A social provider's access token travels only in the JSON body. Set socialProviderAccessToken in a local environment.
