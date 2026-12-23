@@ -154,26 +154,28 @@ public sealed partial class PublicStoreAccountRecordTests
         public readonly Dictionary<ProviderType, IOASISStorageProvider> Stores = new();
         private readonly AvatarManager _avatars;
         public readonly Dictionary<ProviderType, int> HolonWrites = new();
+        public readonly List<IHolon> Written = new();
         public readonly ProviderManager Providers;
         public readonly OASISDNA Dna;
         private readonly Action<Mock<IOASISStorageProvider>, ProviderType>? _configure;
 
         public Rig(string mode, ProviderType main = Main, ProviderType[]? replicas = null, bool replicate = false,
-            Action<Mock<IOASISStorageProvider>, ProviderType>? configure = null)
+            Action<Mock<IOASISStorageProvider>, ProviderType>? configure = null, bool failover = false)
         {
             _configure = configure;
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
                 HyperDriveMode = mode,
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ProviderMethodCallTimeOutSeconds = 30 },
-                Security = new SecuritySettings()
+                Security = new SecuritySettings(),
+                SubscriptionConfig = new() { PlanType = "Gold" }
             } };
             var providers = Providers = new ProviderManager(null, Dna = dna);
             var listed = replicas ?? Array.Empty<ProviderType>();
             foreach (var type in listed.Prepend(main))
                 providers.RegisterProvider(Store(type, active: true));
-            Assert.False(providers.PublishRoutingOverrides(new ProviderRoutingOverrides(false, replicate, false,
-                new[] { main }, listed, new[] { main })).IsError);
+            Assert.False(providers.PublishRoutingOverrides(new ProviderRoutingOverrides(failover, replicate, false,
+                failover ? listed.Prepend(main).ToArray() : new[] { main }, listed, new[] { main })).IsError);
             Assert.False(providers.SetAndActivateCurrentStorageProvider(Stores[main]).IsError);
             _avatars = new AvatarManager(Stores[main], dna, providers);
         }
@@ -186,6 +188,15 @@ public sealed partial class PublicStoreAccountRecordTests
         {
             var received = Received[type] = new List<Secrets>();
             var store = new Mock<IOASISStorageProvider>();
+            if (type != Outside) store.As<IPrivateAccountStore>();
+            OASISResult<IHolon> NoHolon() => new() { IsError = false };
+            store.Setup(p => p.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(),
+                It.IsAny<bool>(), It.IsAny<int>())).Returns(() => NoHolon());
+            store.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(),
+                It.IsAny<bool>(), It.IsAny<int>())).ReturnsAsync(() => NoHolon());
+            OASISResult<IAvatar> Absent() => new() { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound };
+            store.Setup(p => p.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns(() => Absent());
+            store.Setup(p => p.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync(() => Absent());
             _configure?.Invoke(store, type);
             store.SetupAllProperties();
             store.Object.ProviderType = new EnumValue<ProviderType>(type);
@@ -206,7 +217,7 @@ public sealed partial class PublicStoreAccountRecordTests
             store.Setup(p => p.SaveAvatar(It.IsAny<IAvatar>())).Returns((IAvatar avatar) => Save(avatar));
             store.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar avatar) => Save(avatar));
             HolonWrites[type] = 0;
-            OASISResult<IHolon> SaveHolon(IHolon holon) { HolonWrites[type]++; return new OASISResult<IHolon>(holon) { IsSaved = true }; }
+            OASISResult<IHolon> SaveHolon(IHolon holon) { HolonWrites[type]++; Written.Add(holon); return new OASISResult<IHolon>(holon) { IsSaved = true }; }
             store.Setup(p => p.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(),
                 It.IsAny<bool>())).Returns((IHolon holon, bool _, bool _, int _, bool _, bool _) => SaveHolon(holon));
             store.Setup(p => p.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(),

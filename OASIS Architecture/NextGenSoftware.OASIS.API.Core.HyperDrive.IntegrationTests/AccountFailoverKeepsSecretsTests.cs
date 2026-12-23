@@ -15,32 +15,41 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests;
 
+// Runs alone: some cases put a store on the node-wide query-only list.
+[CollectionDefinition(nameof(AccountFailoverKeepsSecretsTests), DisableParallelization = true)]
+public sealed class AccountFailoverCollection { }
+
 /// <summary>
 /// The main store is a real provider pointed at a closed port, so an account save fails over to a real private database.
 /// That database must end up with everything sign-in and wallets need. MongoDB and Neo4j run in CI and the tests fail,
 /// rather than skip, when their fixtures are not there.
 /// </summary>
+[Collection(nameof(AccountFailoverKeepsSecretsTests))]
 public sealed class AccountFailoverKeepsSecretsTests
 {
     private const ProviderType Chain = ProviderType.TRONOASIS;
     private const string ClosedMongo = "mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000";
 
-    [Fact]
-    public async Task FailoverToSqliteKeepsSignInAndWallets()
+    [Theory]
+    [InlineData(HyperDriveModes.V2)]
+    [InlineData(HyperDriveModes.Legacy)]
+    public async Task FailoverToSqliteKeepsSignInAndWallets(string mode)
     {
         var folder = Directory.CreateTempSubdirectory("oasis-account-failover-");
-        var dna = Dna(ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS);
+        var dna = Dna(mode, ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS);
         var target = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "accounts.db")};Pooling=False");
         try { await VerifyAsync(dna, new MongoDBOASIS(ClosedMongo, "unreachable", dna), target); }
         finally { (target as IDisposable)?.Dispose(); folder.Delete(recursive: true); }
     }
 
-    [Fact]
-    public async Task FailoverToMongoKeepsSignInAndWallets()
+    [Theory]
+    [InlineData(HyperDriveModes.V2)]
+    [InlineData(HyperDriveModes.Legacy)]
+    public async Task FailoverToMongoKeepsSignInAndWallets(string mode)
     {
         string uri = Required("SUBSCRIPTION_TEST_MONGODB_URI");
         string database = "hyperdrive_account_failover_" + Guid.NewGuid().ToString("N");
-        var dna = Dna(ProviderType.Neo4jOASIS, ProviderType.MongoDBOASIS);
+        var dna = Dna(mode, ProviderType.Neo4jOASIS, ProviderType.MongoDBOASIS);
         dna.OASIS.StorageProviders.MongoDBOASIS = new() { ConnectionString = uri, DBName = database, NativeImportDBName = database };
         var target = new MongoDBOASIS(uri, database, dna);
         try { await VerifyAsync(dna, new Neo4jOASIS("bolt://127.0.0.1:1", "neo4j", "unreachable"), target); }
@@ -51,10 +60,12 @@ public sealed class AccountFailoverKeepsSecretsTests
         }
     }
 
-    [Fact]
-    public async Task FailoverToNeo4jKeepsSignInAndWallets()
+    [Theory]
+    [InlineData(HyperDriveModes.V2)]
+    [InlineData(HyperDriveModes.Legacy)]
+    public async Task FailoverToNeo4jKeepsSignInAndWallets(string mode)
     {
-        var dna = Dna(ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS);
+        var dna = Dna(mode, ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS);
         var target = new Neo4jOASIS(Required("OASIS_OWNED_NEO4J_URI"), "neo4j", Required("OASIS_OWNED_NEO4J_PASSWORD"));
         try { await VerifyAsync(dna, new MongoDBOASIS(ClosedMongo, "unreachable", dna), target); }
         finally { await target.DeActivateProviderAsync(); }
@@ -63,39 +74,48 @@ public sealed class AccountFailoverKeepsSecretsTests
     private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value
         ? value : throw new InvalidOperationException(name + " must name the owned test fixture.");
 
-    private static OASISDNA Dna(ProviderType main, ProviderType fallback)
+    private static OASISDNA Dna(string mode, params ProviderType[] order)
     {
-        string both = main + "," + fallback;
+        string all = string.Join(",", order);
+        ProviderType main = order[0];
         return new OASISDNA { OASIS = new()
         {
-            HyperDriveMode = HyperDriveModes.V2,
+            HyperDriveMode = mode,
             OASISHyperDriveConfig = new() { AutoFailoverEnabled = true, AutoReplicationEnabled = false, AutoLoadBalancingEnabled = false },
-            Security = new() { SecretKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)) },
+            Security = new()
+            {
+                SecretKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
+                AvatarPassword = new() { BCryptEncryptionEnabled = true }
+            },
             Logging = new() { LogToConsole = false, LogToFile = false }, ErrorHandling = new(), Email = new() { DisableAllEmails = true },
             SubscriptionConfig = new() { PlanType = "Gold" },
             StorageProviders = new()
             {
                 LogSwitchingProviders = false, AvatarLoginTimeoutSeconds = 30, ProviderMethodCallTimeOutSeconds = 20,
-                AutoFailOverProviders = both, AutoFailOverProvidersForAvatarLogin = both,
+                AutoFailOverProviders = all, AutoFailOverProvidersForAvatarLogin = all,
                 AutoLoadBalanceProviders = main.ToString(), AutoReplicationProviders = main.ToString()
             }
         } };
     }
 
-    private static async Task VerifyAsync(OASISDNA dna, IOASISStorageProvider unreachable, IOASISStorageProvider target)
+    private static AvatarManager Route(OASISDNA dna, params IOASISStorageProvider[] stores)
     {
-        Assert.False((await target.ActivateProviderAsync()).IsError);
         var providers = new ProviderManager(null, dna);
-        Assert.True(providers.RegisterProvider(unreachable));
-        Assert.True(providers.RegisterProvider(target));
-        var order = new[] { unreachable.ProviderType.Value, target.ProviderType.Value };
+        foreach (var store in stores) Assert.True(providers.RegisterProvider(store));
+        var order = stores.Select(store => store.ProviderType.Value).ToArray();
         Assert.False(providers.PublishRoutingOverrides(new ProviderRoutingOverrides(true, false, false,
             order, order.Take(1), order.Take(1)), order[0]).IsError);
         Assert.False(providers.SetAndReplaceAutoFailOverListForProvidersForAvatarLogin(
             order.Select(type => new EnumValue<ProviderType>(type)).ToArray()).IsError);
+        return new AvatarManager(stores[0], dna, providers);
+    }
+
+    private static async Task VerifyAsync(OASISDNA dna, IOASISStorageProvider unreachable, IOASISStorageProvider target)
+    {
+        Assert.False((await target.ActivateProviderAsync()).IsError);
         // The main store is down, not absent: it is taken as activated so that the save itself finds it unreachable.
         unreachable.IsProviderActivated = true;
-        var avatars = new AvatarManager(unreachable, dna, providers);
+        var avatars = Route(dna, unreachable, target);
 
         var id = Guid.NewGuid();
         string password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
@@ -119,7 +139,161 @@ public sealed class AccountFailoverKeepsSecretsTests
         Assert.False(signedIn.IsError, signedIn.Message);
         Assert.False(string.IsNullOrWhiteSpace(signedIn.Result.JwtToken));
         await AssertWalletAsync(target, id, key, phrase);
+
+        // Password reset while the main store is still down.
+        var forgot = await avatars.ForgotPasswordAsync(id.ToString("N") + "@example.invalid");
+        Assert.False(forgot.IsError, forgot.Message);
+        var pending = await target.LoadAvatarAsync(id);
+        Assert.False(pending.IsError, pending.Message);
+        string replacement = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var reset = await avatars.ResetPasswordAsync(pending.Result.ResetToken, null, replacement);
+        if (dna.OASIS.HyperDriveMode == HyperDriveModes.Legacy)
+        {
+            // Legacy looks a reset token up in the current store only, so the reset is refused while that store is down.
+            // The account keeps its password and wallet keys.
+            Assert.True(reset.IsError);
+            await AssertWalletAsync(target, id, key, phrase);
+            var kept = await avatars.AuthenticateAsync("failover-" + id.ToString("N"), password, "127.0.0.1");
+            Assert.False(kept.IsError, kept.Message);
+            return;
+        }
+        Assert.False(reset.IsError, reset.Message);
+        await AssertWalletAsync(target, id, key, phrase);
+        var changed = await target.LoadAvatarAsync(id);
+        Assert.True(BCrypt.Net.BCrypt.Verify(replacement, changed.Result.Password),
+            "the reset was reported as done but the stored password is unchanged; reset token kept: " + (changed.Result.ResetToken != null));
+        var again = await avatars.AuthenticateAsync("failover-" + id.ToString("N"), replacement, "127.0.0.1");
+        Assert.False(again.IsError, again.Message);
     }
+
+    // An existing account is updated while the main store cannot be read, and an outside store that answers reads
+    // holds a copy without secrets. The private store after the main one keeps the password hash and wallet keys.
+    [Theory]
+    [InlineData(HyperDriveModes.V2, true)]
+    [InlineData(HyperDriveModes.V2, false)]
+    [InlineData(HyperDriveModes.Legacy, true)]
+    [InlineData(HyperDriveModes.Legacy, false)]
+    public async Task AnUpdateWithMongoDown_KeepsTheSecretsInNeo4j(string mode, bool sync)
+    {
+        var dna = Dna(mode, ProviderType.MongoDBOASIS, ProviderType.Neo4jOASIS, ProviderType.SQLLiteDBOASIS);
+        var spare = new Neo4jOASIS(Required("OASIS_OWNED_NEO4J_URI"), "neo4j", Required("OASIS_OWNED_NEO4J_PASSWORD"));
+        try { await VerifyUpdateAsync(dna, new MongoDBOASIS(ClosedMongo, "unreachable", dna), spare, sync); }
+        finally { await spare.DeActivateProviderAsync(); }
+    }
+
+    [Theory]
+    [InlineData(HyperDriveModes.V2, true)]
+    [InlineData(HyperDriveModes.V2, false)]
+    [InlineData(HyperDriveModes.Legacy, true)]
+    [InlineData(HyperDriveModes.Legacy, false)]
+    public async Task AnUpdateWithNeo4jDown_KeepsTheSecretsInMongo(string mode, bool sync)
+    {
+        string uri = Required("SUBSCRIPTION_TEST_MONGODB_URI");
+        string database = "hyperdrive_account_update_" + Guid.NewGuid().ToString("N");
+        var dna = Dna(mode, ProviderType.Neo4jOASIS, ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS);
+        dna.OASIS.StorageProviders.MongoDBOASIS = new() { ConnectionString = uri, DBName = database, NativeImportDBName = database };
+        var spare = new MongoDBOASIS(uri, database, dna);
+        try { await VerifyUpdateAsync(dna, new Neo4jOASIS("bolt://127.0.0.1:1", "neo4j", "unreachable"), spare, sync); }
+        finally
+        {
+            await spare.DeActivateProviderAsync();
+            await new MongoClient(uri).DropDatabaseAsync(database);
+        }
+    }
+
+    // Only the outside store answers: nothing is taken from it and the save is refused.
+    [Theory]
+    [InlineData(HyperDriveModes.V2, true)]
+    [InlineData(HyperDriveModes.V2, false)]
+    [InlineData(HyperDriveModes.Legacy, true)]
+    [InlineData(HyperDriveModes.Legacy, false)]
+    public async Task AnUpdateIsRefusedWhenOnlyAnOutsideStoreCanBeRead(string mode, bool sync)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-account-outside-");
+        var dna = Dna(mode, ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS);
+        var outside = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "outside.db")};Pooling=False");
+        try
+        {
+            var (id, copy) = await SeedOutsideAsync(outside);
+            var main = new MongoDBOASIS(ClosedMongo, "unreachable", dna);
+            main.IsProviderActivated = true;
+            var avatars = Route(dna, main, outside);
+            copy.Title = "changed";
+
+            var saved = sync ? avatars.SaveAvatar(copy) : await avatars.SaveAvatarAsync(copy);
+
+            Assert.True(saved.IsError);
+            Assert.NotEqual("changed", (await outside.LoadAvatarAsync(id)).Result.Title);
+        }
+        finally
+        {
+            ProviderManager.DeclareQueryOnlyProviders(Array.Empty<ProviderType>());
+            (outside as IDisposable)?.Dispose();
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static async Task<(Guid, Avatar)> SeedOutsideAsync(IOASISStorageProvider outside, Guid? existing = null)
+    {
+        Assert.False((await outside.ActivateProviderAsync()).IsError);
+        ProviderManager.DeclareQueryOnlyProviders(new[] { outside.ProviderType.Value });
+        var id = existing ?? Guid.NewGuid();
+        var copy = Account(id, null, null, null);
+        var saved = await outside.SaveAvatarAsync(copy);
+        Assert.False(saved.IsError, saved.Message);
+        return (id, Account(id, null, null, null));
+    }
+
+    private static async Task VerifyUpdateAsync(OASISDNA dna, IOASISStorageProvider unreachable,
+        IOASISStorageProvider spare, bool sync)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-account-outside-");
+        var outside = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "outside.db")};Pooling=False");
+        try
+        {
+            Assert.False((await spare.ActivateProviderAsync()).IsError);
+            var id = Guid.NewGuid();
+            string hash = BCrypt.Net.BCrypt.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), 4);
+            string key = "encrypted-key-" + id.ToString("N"), phrase = "encrypted-phrase-" + id.ToString("N");
+            var seeded = await spare.SaveAvatarAsync(Account(id, hash, key, phrase));
+            Assert.False(seeded.IsError, seeded.Message);
+            await SeedOutsideAsync(outside, id);
+            unreachable.IsProviderActivated = true;
+            var avatars = Route(dna, unreachable, spare, outside);
+            var update = (await spare.LoadAvatarAsync(id)).Result;
+            update.Password = null;
+            update.ProviderWallets = new();
+            update.Title = "changed";
+
+            var saved = sync ? avatars.SaveAvatar(update) : await avatars.SaveAvatarAsync(update);
+
+            Assert.False(saved.IsError, saved.Message);
+            var stored = (await spare.LoadAvatarAsync(id)).Result;
+            Assert.Equal("changed", stored.Title);
+            Assert.Equal(hash, stored.Password);
+            var wallet = Assert.Single(stored.ProviderWallets[Chain]);
+            Assert.Equal(key, wallet.PrivateKey);
+            Assert.Equal(phrase, wallet.SecretRecoveryPhrase);
+        }
+        finally
+        {
+            ProviderManager.DeclareQueryOnlyProviders(Array.Empty<ProviderType>());
+            (outside as IDisposable)?.Dispose();
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static Avatar Account(Guid id, string? hash, string? key, string? phrase) => new()
+    {
+        Id = id, Username = "account-" + id.ToString("N"), Email = id.ToString("N") + "@example.invalid", Password = hash,
+        AvatarType = new EnumValue<AvatarType>(AvatarType.User), Verified = DateTime.UtcNow, IsActive = true,
+        CreatedDate = DateTime.UtcNow, Version = 1, VersionId = Guid.NewGuid(),
+        ProviderWallets = key == null ? new() : new() { [Chain] = new() { new ProviderWallet
+        {
+            WalletId = Guid.NewGuid(), AvatarId = id, ProviderType = Chain, WalletAddress = "address", PublicKey = "public-key",
+            PrivateKey = key, SecretRecoveryPhrase = phrase, IsDefaultWallet = true
+        } } }
+    };
 
     private static async Task AssertWalletAsync(IOASISStorageProvider store, Guid id, string key, string phrase)
     {

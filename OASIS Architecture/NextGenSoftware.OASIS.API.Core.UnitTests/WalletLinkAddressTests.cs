@@ -28,6 +28,7 @@ public sealed class WalletLinkAddressTests
     private static Rig NewRig()
     {
         var rig = new Rig();
+        rig.Provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         var provider = rig.Provider;
         provider.SetupAllProperties();
         var local = provider.As<IOASISLocalStorageProvider>();
