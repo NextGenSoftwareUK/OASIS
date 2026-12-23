@@ -229,5 +229,14 @@ public sealed partial class HyperDriveProviderExecutionTests
         var pet = (await Restart().GetAllEggsAsync(avatarId)).Result[0].HatchedPets.Single();
         pet.Element.Should().Be(egg.Nest.Element);
         pet.Id.Should().Be(egg.Id);
+        var follow=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Follow"};
+        var chosen=await Restart().CareAsync(avatarId,follow);
+        Assert.False(chosen.IsError,chosen.Message);
+        Assert.True(chosen.Result.IsActive);
+        Assert.Equal(1,(await Restart().CareAsync(avatarId,follow)).Result.Progress.Revision);
+        var rest=new SanctuaryCommand {PetId=pet.Id,OperationId=Guid.NewGuid(),Action="Rest",Revision=1};
+        Assert.False((await Restart().CareAsync(avatarId,rest)).Result.IsActive);
+        Assert.True((await Restart().CareAsync(avatarId,follow)).IsError);
+        Assert.False((await Restart().GetAllEggsAsync(avatarId)).Result[0].HatchedPets.Single().IsActive);
     }
 }
