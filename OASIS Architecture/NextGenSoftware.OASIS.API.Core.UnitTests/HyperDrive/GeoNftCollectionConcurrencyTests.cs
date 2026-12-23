@@ -34,7 +34,7 @@ public sealed class GeoNftCollectionConcurrencyTests
     {
         var nft = new Mock<IWeb4GeoSpatialNFT>();
         nft.SetupGet(n => n.Id).Returns(id);
-        nft.SetupGet(n => n.PermSpawn).Returns(true);
+        nft.SetupGet(n => n.PermSpawn).Returns(false);
         nft.SetupGet(n => n.AllowOtherPlayersToAlsoCollect).Returns(true);
         nft.SetupGet(n => n.GlobalSpawnQuantity).Returns(globalLimit);
         nft.SetupGet(n => n.PlayerSpawnQuantity).Returns(10);

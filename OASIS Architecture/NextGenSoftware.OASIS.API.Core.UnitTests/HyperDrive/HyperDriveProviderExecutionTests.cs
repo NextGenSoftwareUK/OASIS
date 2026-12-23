@@ -2980,14 +2980,18 @@ public sealed partial class HyperDriveProviderExecutionTests
         var providerManager = new ProviderManager(null, dna);
         var provider = CreateActiveProvider(ProviderType.IPFSOASIS, "isolated-durable-karma");
         provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
-        IHolon stored = new Holon { CreatedByAvatarId = avatarId, MetaData = new Dictionary<string, object>() };
+        // One record per id: the karma record and the global leaderboard records must not overwrite each other.
+        var stored = new Dictionary<Guid, IHolon>();
+        var karmaRecordId = SettingsRecordId(avatarId, "karma");
         DeclareLeafChildReadContract(provider);
         provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
-            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,stored)));
+            .ReturnsAsync((Guid id, bool children, bool recursive, int depth, bool keepGoing, bool native, int version) => new OASISResult<IHolon>(LeafSettingsObservation(id,
+                stored.TryGetValue(id, out var record) ? record
+                    : new Holon { CreatedByAvatarId = id == karmaRecordId ? avatarId : Guid.Empty, MetaData = new Dictionary<string, object>() })));
         provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), false, true, 0, true, false))
             .ReturnsAsync((IHolon holon, bool _, bool _, int _, bool _, bool _) =>
             {
-                stored = holon;
+                stored[holon.Id] = holon;
                 return new OASISResult<IHolon>(holon) { IsSaved = true };
             });
         providerManager.RegisterProvider(provider.Object).Should().BeTrue();
