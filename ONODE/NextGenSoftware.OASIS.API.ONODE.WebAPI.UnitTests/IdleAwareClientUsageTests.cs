@@ -15,7 +15,7 @@ public sealed class IdleAwareClientUsageTests
     public void HostAndSocialSources_UseTheIdleAwareFactories()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root != null && !File.Exists(Path.Combine(root.FullName, "The OASIS.sln"))) root = root.Parent;
+        while (root != null && !System.IO.File.Exists(Path.Combine(root.FullName, "The OASIS.sln"))) root = root.Parent;
         Assert.NotNull(root);
 
         var folders = new[] { "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI", "Providers/Network", "Providers/Social" };
@@ -28,7 +28,7 @@ public sealed class IdleAwareClientUsageTests
                 .Select(file => Path.GetRelativePath(root.FullName, file).Replace('\\', '/'))
                 .Where(file => !file.Contains("Test") && !file.Contains("/bin/") && !file.Contains("/obj/")
                     && !Allowed.Contains(Path.GetFileName(file))
-                    && DirectClient.IsMatch(File.ReadAllText(Path.Combine(root.FullName, file)))));
+                    && DirectClient.IsMatch(System.IO.File.ReadAllText(Path.Combine(root.FullName, file)))));
         }
         Assert.Empty(offenders);
     }
