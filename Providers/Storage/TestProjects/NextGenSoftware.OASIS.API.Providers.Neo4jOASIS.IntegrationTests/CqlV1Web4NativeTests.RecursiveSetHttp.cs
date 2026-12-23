@@ -28,7 +28,7 @@ public sealed partial class CqlV1Web4NativeTests
         var row=new Holon{Id=Guid.NewGuid(),Name="native-tree-http",Description=null,CreatedByAvatarId=actor,IsPublic=false,IsActive=true,IsNewHolon=true};
         owned.Add(row.Id);Assert.IsNull((await provider.LoadHolonAsync(row.Id)).Result);
         var saved=await provider.SaveHolonAsync(row);Assert.IsFalse(saved.IsError,saved.Message+saved.Exception);Assert.IsTrue(saved.IsSaved);Assert.IsNotNull(saved.Result);var persistedVersion=saved.Result.Version;
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var mongo=new MongoClient(uri);var database="cosmic_recursive_http_usage_"+Guid.NewGuid().ToString("N");
         using(var names=await mongo.ListDatabaseNamesAsync())Assert.IsFalse((await names.ToListAsync()).Contains(database));
         var outbox=new MongoUsageOutboxStore(uri,database);var authority=new Authority();var initialized=false;

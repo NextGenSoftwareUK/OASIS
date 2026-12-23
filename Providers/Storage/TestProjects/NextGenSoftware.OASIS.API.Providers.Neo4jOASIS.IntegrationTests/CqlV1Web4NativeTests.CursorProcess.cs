@@ -37,7 +37,7 @@ public sealed partial class CqlV1Web4NativeTests
         var intent = JsonSerializer.Deserialize<CursorProcessIntent>(await File.ReadAllTextAsync(Path.Combine(root, "intent.json")))!;
         Assert.AreEqual(Path.Combine(work, "cql-v1-web4.sqlite"), intent.Sqlite);
         Assert.IsTrue(new Uri(intent.AuthorityUrl).IsLoopback);
-        const string mongo = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongo = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(mongo, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var providers = new Dictionary<ProviderType, IOASISStorageProvider>
         {

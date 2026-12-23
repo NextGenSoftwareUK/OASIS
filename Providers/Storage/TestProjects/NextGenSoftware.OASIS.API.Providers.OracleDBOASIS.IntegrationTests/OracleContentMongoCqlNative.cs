@@ -18,7 +18,7 @@ public partial class OracleCqlContentNativeTests
 {
     private static async Task VerifyContentMongoAsync(string root, OracleDBOASIS oracle, Guid actor, Guid[] oracleIds)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database = "cosmic_cql_mongo_oracle_content_demo";
         var state = Path.Combine(root, "LocalState/COSMIC/OracleContentCql");
         var pending = Path.Combine(state, "mongo-content.pending.json");

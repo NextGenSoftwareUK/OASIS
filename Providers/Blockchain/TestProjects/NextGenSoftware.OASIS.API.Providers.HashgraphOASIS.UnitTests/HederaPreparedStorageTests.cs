@@ -45,7 +45,7 @@ public partial class HederaPreparationTests
     [TestMethod]
     public async Task MissingPreparedStorageQueryPolicyFailsBeforeEnteringOperationOrResolvingSecrets()
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var database="usage_hedera_missing_policy_"+Guid.NewGuid().ToString("N");var mongo=new MongoDB.Driver.MongoClient(connection);
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -89,7 +89,7 @@ public partial class HederaPreparationTests
     [DataRow(false,true,false,false,false,true,false,true)] [DataRow(false,true,true,false,false,true,false,true)]
     public async Task AdmittedEncryptedStoragePersistsOriginalBeforeControlledSubmission(bool rejectPersistence,bool routed=false,bool synchronous=false,bool cancelQuery=false,bool attemptBudget=false,bool aggregateBudget=false,bool acceptAggregateBudget=false,bool alternate=false)
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var names=new[]{"OASIS_HEDERA_SDK_BRIDGE","OASIS_HEDERA_STORAGE_TEST_REAL_BRIDGE","OASIS_HEDERA_STORAGE_TEST_SUBMISSIONS","OASIS_HEDERA_STORAGE_TEST_HOLD_QUERY_FILE"};
         var prior=names.ToDictionary(x=>x,Environment.GetEnvironmentVariable);

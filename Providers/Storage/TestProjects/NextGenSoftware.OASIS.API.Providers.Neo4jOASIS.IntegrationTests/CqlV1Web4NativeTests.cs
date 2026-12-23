@@ -37,7 +37,7 @@ public sealed partial class CqlV1Web4NativeTests
             await RunRecoveryProcessPhase(restartPhase);
             return;
         }
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string storageDb = "cosmic_cql_v1_web4_storage", usageDb = "cosmic_cql_v1_web4_usage";
         Assert.AreEqual(mongoUri, Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         Assert.AreEqual("bolt://127.0.0.1:17687", Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));

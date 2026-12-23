@@ -56,7 +56,7 @@ public sealed class DynamoResourceHostNativeTests
     {
         Assert.AreEqual("http://127.0.0.1:18000",Environment.GetEnvironmentVariable("DYNAMODB_SERVICE_URL"));
         var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");Assert.IsFalse(string.IsNullOrWhiteSpace(uri));
-        var url=new MongoUrl(uri);Assert.AreEqual("127.0.0.1",url.Server.Host);Assert.AreEqual(27029,url.Server.Port);
+        var url=new MongoUrl(uri);Assert.AreEqual("127.0.0.1",url.Server.Host);Assert.AreEqual(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Port,url.Server.Port);
         Assert.AreEqual("oasisRecoveryRs",url.ReplicaSetName);Assert.IsNull(url.Username);
         var work=Path.GetFullPath(Environment.GetEnvironmentVariable("OASIS_DYNAMO_HISTORY_WORK")!);
         Assert.IsTrue(work.EndsWith(Path.Combine("TestResults","DynamoHistoryCurrent"),StringComparison.OrdinalIgnoreCase));

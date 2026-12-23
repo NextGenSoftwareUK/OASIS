@@ -30,7 +30,7 @@ public sealed partial class CqlAllRetainedFixtureTests
         var actor = json.RootElement.GetProperty("alice").GetGuid();
         var tag = json.RootElement.GetProperty("tag").GetString();
         var providers = new IOASISStorageProvider[] {
-            new MongoProvider("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000", "cosmic_cql_v1_web4_storage"),
+            new MongoProvider(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri, "cosmic_cql_v1_web4_storage"),
             new SqliteProvider("Data Source=" + Path.Combine(work, "cql-v1-web4.sqlite")),
             new Neo4jOASIS("bolt://127.0.0.1:17687", "neo4j", "oasis-local-test-only") };
         foreach (var provider in providers)

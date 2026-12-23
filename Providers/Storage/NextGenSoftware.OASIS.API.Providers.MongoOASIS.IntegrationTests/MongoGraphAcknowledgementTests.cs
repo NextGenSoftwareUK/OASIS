@@ -20,7 +20,7 @@ public sealed class MongoGraphAcknowledgementTests
     [Trait("Category", "OwnedFixtureReconciliation")]
     public async Task ReconcileAcknowledgedRootOnlyFixture()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         if (Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION") != uri)
             throw new InvalidOperationException("Owned reusable runner required.");
         var client = new MongoClient(uri);
@@ -50,7 +50,7 @@ public sealed class MongoGraphAcknowledgementTests
     [InlineData(false)]
     public async Task RolledBackGraphDoesNotPublishCallerIdentities(bool synchronous)
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         if (Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION") != uri)
             throw new InvalidOperationException("Existing owned Mongo runner required.");
         const string name = "hyperdrive_mongo_graph_ack_fixture";

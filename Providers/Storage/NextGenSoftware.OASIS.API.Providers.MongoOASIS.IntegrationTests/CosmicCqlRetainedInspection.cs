@@ -17,7 +17,7 @@ public sealed class CosmicCqlRetainedInspection
     [Trait("Category", "OwnedFixtureReconciliation")]
     public async Task InspectRetainedCqlFixtureWithoutMutation()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var work = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../..", "TestResults/SubscriptionUsageCurrent"));
         using var lease = File.Open(Path.Combine(work, "cosmic-cql-environment.lock"), FileMode.OpenOrCreate,
@@ -48,7 +48,7 @@ public sealed class CosmicCqlRetainedInspection
     [Trait("Category", "OwnedFixtureReconciliation")]
     public async Task CleanupReviewedEmptyRetainedCqlFixture()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string hash = "C640207F460B4F0A9F9EF804E5A0823F1583E35BD58AC3513D89517CED7EF5C1";
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var work = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../..", "TestResults/SubscriptionUsageCurrent"));

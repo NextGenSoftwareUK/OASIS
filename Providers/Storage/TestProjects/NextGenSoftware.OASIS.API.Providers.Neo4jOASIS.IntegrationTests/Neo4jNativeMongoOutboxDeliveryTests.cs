@@ -24,7 +24,7 @@ public class Neo4jNativeMongoOutboxDeliveryTests
         const string neoUri="bolt://127.0.0.1:17687";
         Assert.AreEqual(neoUri,Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));
         var mongoUri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");
-        Assert.AreEqual("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000",mongoUri);
+        Assert.AreEqual(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri,mongoUri);
         const string databaseName="cosmic_mongo_neo4j_outbox_fixture";
         var client=new MongoClient(mongoUri);using var names=await client.ListDatabaseNamesAsync();
         Assert.IsFalse((await names.ToListAsync()).Contains(databaseName),"Retained fixture requires inspection, not reset.");
@@ -139,7 +139,7 @@ public class Neo4jNativeMongoOutboxDeliveryTests
     public async Task NativeCosmicMongoNeoReviewedSoftFixtureIsArchivedBeforeRemoval()
     {
         const string neoUri="bolt://127.0.0.1:17687";Assert.AreEqual(neoUri,Environment.GetEnvironmentVariable("OASIS_OWNED_NEO4J_URI"));
-        var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");Assert.AreEqual("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000",uri);
+        var uri=Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI");Assert.AreEqual(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri,uri);
         const string name="cosmic_mongo_neo4j_outbox_fixture";var client=new MongoClient(uri);var db=client.GetDatabase(name);
         var ids=new[]{"3c5a7833-2901-4165-8bcf-1b5924fc6613","dfdc00b5-0fbd-4bcc-a957-2cc0d9ec4770"};
         var operations=new[]{"b9194f1d-1ce0-4a85-8364-c38d9fe377ec","21fda7e0-f966-4b49-a058-802590de9520","14a41c7a-5210-4c23-948c-2ddf50df5ce9"};

@@ -24,7 +24,7 @@ public sealed partial class CqlV1Web4NativeTests
     private static async Task<NativeFixtureJourneyProof> VerifyDistributedSnapshotJourney(IOASISStorageProvider primary,
         string work, string database, MongoClient? mongo, Dictionary<string, long> timings, List<Guid> owned)
     {
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var primaryType = ((ICosmicQueryStorageProvider)primary).QueryProviderType;
         string? secondaryDatabase = null; MongoClient? secondaryClient = null;
         var secondaryType = primaryType == ProviderType.SQLLiteDBOASIS ? ProviderType.MongoDBOASIS : ProviderType.SQLLiteDBOASIS;

@@ -15,7 +15,7 @@ public sealed class CosmicChildFixtureReconciliationTests(ITestOutputHelper outp
     [Trait("Category", "OwnedFixtureReconciliation")]
     public async Task InspectOriginalChildFixtureBeforeRemovingOnlyOwnedDatabase()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../.."));
         using var lease = File.Open(Path.Combine(workspace, "TestResults/SubscriptionUsageCurrent/cosmic-child-environment.lock"),

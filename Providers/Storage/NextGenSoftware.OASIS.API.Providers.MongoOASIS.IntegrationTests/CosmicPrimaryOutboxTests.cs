@@ -25,7 +25,7 @@ public sealed partial class CosmicConditionalWriteTests
     {
         var linux=Environment.GetEnvironmentVariable("OASIS_COSMIC_LINUX_MONGO_STATE")=="/var/tmp/oasis-cosmic-mongo";
         var uri=linux ? "mongodb://127.0.0.1:27039/?replicaSet=cosmicLinuxDemoRs&serverSelectionTimeoutMS=3000"
-            :"mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+            :global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         Directory.CreateDirectory(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent"));

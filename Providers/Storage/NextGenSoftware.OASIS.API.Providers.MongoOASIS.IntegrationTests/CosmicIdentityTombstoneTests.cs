@@ -18,7 +18,7 @@ public sealed class CosmicIdentityTombstoneTests
     [InlineData(false,false)] [InlineData(true,false)] [InlineData(false,true)] [InlineData(true,true)]
     public async Task IdentityReadsResolveRetainedTombstonesAcrossGraphHints(bool synchronous,bool byKey)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         const string name="cosmic_identity_tombstone_fixture";var client=new MongoClient(uri);
         using var names=await client.ListDatabaseNamesAsync();Assert.DoesNotContain(name,await names.ToListAsync());

@@ -29,7 +29,7 @@ public sealed partial class CosmicCqlNativeTests
 
     private async Task WithMongoGraph(Func<MongoGraphFixture,Task> verify,bool manifest=true,int width=2,bool largeChild=false,Action<Holon>? configure=null,Func<Holon>? createRoot=null,Guid? actor=null)
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var workspace=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../.."));
         using var lease=File.Open(Path.Combine(workspace,"TestResults/SubscriptionUsageCurrent/cosmic-cql-environment.lock"),
@@ -270,7 +270,7 @@ public sealed partial class CosmicCqlNativeTests
             Assert.False(plan.IsError,plan.Message);
             var rejected=await fixture.Provider.ExecuteCosmicQueryAsync(plan.Result);
             Assert.True(rejected.IsError);Assert.Equal("CQL_DATA_INVALID",rejected.ErrorCode);
-            var upgrade=new Provider("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000",fixture.Database.DatabaseNamespace.DatabaseName);
+            var upgrade=new Provider(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri,fixture.Database.DatabaseNamespace.DatabaseName);
             try
             {
                 fixture.KnownOutcome=false;var activated=await upgrade.ActivateProviderAsync();
@@ -308,7 +308,7 @@ public sealed partial class CosmicCqlNativeTests
             var id=fixture.Root.Id.ToString("D");var filter=new BsonDocument("HolonId",id);
             await fixture.Records.UpdateOneAsync(filter,new BsonDocument("$set",new BsonDocument("CosmicCqlMembership.schema",2)));
             var before=await fixture.Records.Find(filter).SingleAsync();
-            var upgrade=new Provider("mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000",fixture.Database.DatabaseNamespace.DatabaseName);
+            var upgrade=new Provider(global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri,fixture.Database.DatabaseNamespace.DatabaseName);
             try{var rejected=await upgrade.ActivateProviderAsync();Assert.True(rejected.IsError);Assert.False(upgrade.IsProviderActivated);}
             finally{await upgrade.DeActivateProviderAsync();}
             Assert.Equal(before,await fixture.Records.Find(filter).SingleAsync());

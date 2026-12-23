@@ -22,7 +22,7 @@ public class MongoCoreStorageConformanceTests
         var registered = registry.RootElement.GetProperty("results").EnumerateArray().Single(row => row.GetProperty("provider").GetString() == "MongoDBOASIS");
         Assert.AreEqual(registered.GetProperty("sha256").GetString()!.ToUpperInvariant(), Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(archive))));
         using var baseline = JsonDocument.Parse(await File.ReadAllTextAsync(archive));
-        const string connection = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection, Environment.GetEnvironmentVariable("OASIS_MONGO_CONFORMANCE_URI"));
         var work = Path.Combine(root.FullName, "TestResults", "ProviderConformanceCurrent", "MongoDBOASIS");
         var pending = Path.Combine(work, "original-avatars-cleanup.pending.json");
@@ -95,7 +95,7 @@ public class MongoCoreStorageConformanceTests
         var registered = registry.RootElement.GetProperty("results").EnumerateArray().Single(row => row.GetProperty("provider").GetString() == "MongoDBOASIS");
         Assert.AreEqual(registered.GetProperty("sha256").GetString()!.ToUpperInvariant(), Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(archive))));
         using var baseline = JsonDocument.Parse(await File.ReadAllTextAsync(archive));
-        const string connection = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection, Environment.GetEnvironmentVariable("OASIS_MONGO_CONFORMANCE_URI"));
         foreach (var run in baseline.RootElement.GetProperty("runs").EnumerateArray())
         {
@@ -145,7 +145,7 @@ public class MongoCoreStorageConformanceTests
         MongoDBOASIS provider;
         try
         {
-            const string connection = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+            var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
             if (Environment.GetEnvironmentVariable("OASIS_MONGO_CONFORMANCE_URI") != connection)
                 throw new InvalidOperationException("Explicit retained local replica-set runner required; no public fallback.");
             var databaseName = "oasis_provider_conformance_" + mode;

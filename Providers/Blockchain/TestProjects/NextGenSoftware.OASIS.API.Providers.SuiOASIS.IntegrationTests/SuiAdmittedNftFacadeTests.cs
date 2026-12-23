@@ -33,7 +33,7 @@ public class SuiAdmittedNftFacadeTests
         =>await RunNativeFacade(false,1,true);
     private async Task RunNativeFacade(bool token,int nftCount=1,bool offChain=false,bool idBound=false,bool retainedOnly=false,bool synchronous=false)
     {
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         var rpc=Environment.GetEnvironmentVariable("OASIS_SUI_TEST_RPC")!;Assert.IsTrue(new Uri(rpc).IsLoopback);
         var deploymentPath=Environment.GetEnvironmentVariable("OASIS_SUI_TEST_DEPLOYMENT")!;

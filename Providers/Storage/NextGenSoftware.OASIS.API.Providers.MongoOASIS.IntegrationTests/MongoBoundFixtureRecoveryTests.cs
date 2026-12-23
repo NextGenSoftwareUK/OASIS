@@ -21,7 +21,7 @@ public class MongoBoundFixtureRecoveryTests
     [Fact]
     public async Task ReconcileRecordedBindingAndPublicationFailure()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         Assert.Equal("2026-10-28-bound-authoring-failure", Environment.GetEnvironmentVariable("OASIS_BOUND_FIXTURE_RECONCILE"));
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -81,7 +81,7 @@ public class MongoBoundFixtureRecoveryTests
     [Fact]
     public async Task ReconcileRecordedPreFaultHarnessFixture()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         Assert.Equal("2026-10-28-pre-fault-harness", Environment.GetEnvironmentVariable("OASIS_BOUND_FIXTURE_RECONCILE"));
         var root = new DirectoryInfo(AppContext.BaseDirectory);
@@ -125,7 +125,7 @@ public class MongoBoundFixtureRecoveryTests
     [Fact]
     public async Task InspectPreservedPrimaryOutboxWithoutMutation()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         Assert.Equal("inspect-primary-fixture-2026-10-28",Environment.GetEnvironmentVariable("OASIS_BOUND_FIXTURE_RECONCILE"));
         var db=new MongoClient(uri).GetDatabase("cosmic_primary_outbox_fixture");
@@ -140,7 +140,7 @@ public class MongoBoundFixtureRecoveryTests
     [Fact]
     public async Task ReconcileEmptyRecordedPrimaryOutboxNamespace()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         Assert.Equal("reconcile-empty-primary-fixture-2026-10-28",Environment.GetEnvironmentVariable("OASIS_BOUND_FIXTURE_RECONCILE"));
         var settings=MongoClientSettings.FromConnectionString(uri);settings.WriteConcern=WriteConcern.WMajority.With(journal:true);
@@ -155,7 +155,7 @@ public class MongoBoundFixtureRecoveryTests
     [Fact]
     public async Task ReconcileRecordedSourceBindingClassificationFailure()
     {
-        const string uri="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri,Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         Assert.Equal("source-classification-2026-10-28",Environment.GetEnvironmentVariable("OASIS_BOUND_FIXTURE_RECONCILE"));
         var root=new DirectoryInfo(AppContext.BaseDirectory);

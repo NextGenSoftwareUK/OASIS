@@ -16,7 +16,7 @@ public sealed partial class CosmicConditionalWriteTests
     [Fact]
     public async Task InspectOriginalReplicaLifecycleFailureWithoutMutatingStores()
     {
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName,"Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1"))) root = root.Parent;
@@ -50,7 +50,7 @@ public sealed partial class CosmicConditionalWriteTests
     public async Task ReconcileInspectedReplicaLifecycleSetupFailureWithoutReplayingWrites()
     {
         const string expectedDigest = "13BD5E08EA2260AF089B6FB86C752F89A8D648467055A25EA2707D3AE9A80C7E";
-        const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var uri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.Equal(uri, Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION"));
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root != null && !File.Exists(Path.Combine(root.FullName,"Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1"))) root = root.Parent;

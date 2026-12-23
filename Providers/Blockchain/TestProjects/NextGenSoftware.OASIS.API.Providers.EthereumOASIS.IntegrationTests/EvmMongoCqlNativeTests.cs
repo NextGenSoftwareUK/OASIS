@@ -24,7 +24,7 @@ public class EvmMongoCqlNativeTests
     public async Task NativeEvmMongoFederationRunsSdkAndHttpWithProviderProvenance()
     {
         
-        const string mongoUri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var mongoUri = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         var name = Environment.GetEnvironmentVariable("OASIS_EVM_CQL_PROVIDER");
         Assert.IsTrue(name is "Ethereum" or "Polygon" or "Arbitrum", "The runner must explicitly select an enrolled provider.");
         var authority = name switch { "Polygon" => ProviderType.PolygonOASIS, "Arbitrum" => ProviderType.ArbitrumOASIS, _ => ProviderType.EthereumOASIS };

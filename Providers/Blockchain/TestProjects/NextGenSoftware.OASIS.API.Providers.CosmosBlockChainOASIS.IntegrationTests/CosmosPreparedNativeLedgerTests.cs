@@ -24,7 +24,7 @@ public class CosmosPreparedNativeLedgerTests
         Assert.AreEqual(oldHash,Hash(oldJournal),"Preserve the reviewed uncertain operation; this test never replays it.");
         var journal=Path.Combine(root,"prepared-native-pending.json");
         Assert.IsFalse(File.Exists(journal),"Prior independent intent requires original-attempt reconciliation.");
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Required("SUBSCRIPTION_TEST_MONGODB_URI"));
         const string database="usage_cosmos_live_prepared";
         var mongo=new MongoClient(connection);
@@ -146,7 +146,7 @@ public class CosmosPreparedNativeLedgerTests
         Assert.AreEqual(originalHash,match.GetProperty("hash").GetString());Assert.AreEqual(0,match.GetProperty("code").GetInt32());
         var key=intent.RootElement.GetProperty("key").GetString()!;
         Assert.AreEqual("oasis/independent-prepared-budget/141b67730e1c4e96ba1af66d90aa04fc",key);
-        const string chain="oasis-cosmos-local";const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        const string chain="oasis-cosmos-local";var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));
         Assert.AreEqual("http://127.0.0.1:26657",Environment.GetEnvironmentVariable("OASIS_COSMOS_TEST_RPC"));
         const string database="usage_cosmos_live_prepared";
@@ -202,7 +202,7 @@ public class CosmosPreparedNativeLedgerTests
         Assert.IsTrue(original.GetProperty("readOnly").GetBoolean());Assert.IsFalse(original.GetProperty("replacementAuthorized").GetBoolean());
         Assert.AreEqual(expanded?"PREPf8dc3cff434b4452b173ff586fcb252b":"PREP732dd8f8434048ddb739b963d3a74069",data.GetProperty("assetSymbol").GetString());
         Assert.AreEqual(expanded?"6eef6601-b9f5-f3d1-4fd1-e117cea33ef4":"d96f0879-13dd-60c4-c8e8-baa23158e9cd",data.GetProperty("operationId").GetString());
-        const string connection="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
+        var connection = global::NextGenSoftware.OASIS.TestSupport.NativeMongoEndpoint.Uri;
         const string database="usage_cosmos_live_prepared";
         Assert.AreEqual(connection,Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI"));Assert.AreEqual(database,data.GetProperty("database").GetString());
         Assert.AreEqual("http://127.0.0.1:26657",Environment.GetEnvironmentVariable("OASIS_COSMOS_TEST_RPC"));
