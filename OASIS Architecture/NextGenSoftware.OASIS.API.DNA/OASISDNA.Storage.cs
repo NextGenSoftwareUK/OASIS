@@ -388,6 +388,18 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<QuotaNotificationConfig> QuotaNotifications { get; set; } = new List<QuotaNotificationConfig>();
         // Payment provider config for this subscription tier
         public StripeSettings Stripe { get; set; } = new StripeSettings();
+        /// <summary>
+        /// Web origins (scheme, host and optional port, no path) that Stripe may send a subscriber back to after checkout or the billing portal.
+        /// Return URLs on any other origin are refused, so the OASIS-branded Stripe pages cannot redirect to an arbitrary site.
+        /// Deployments may override the list with the STRIPE_RETURN_ORIGINS setting (comma separated).
+        /// </summary>
+        // Replaced, not appended: a configured list is the whole list, so a deployment can leave out any default.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> AllowedReturnOrigins { get; set; } = new List<string>
+        {
+            "https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one",
+            "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"
+        };
         /// <summary>What happens to a usage reservation whose provider outcome is still unknown.</summary>
         public PlatformExposureConfig PlatformExposure { get; set; } = new PlatformExposureConfig();
     }

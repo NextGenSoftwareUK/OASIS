@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Security.Mfa;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.Common;
 using System;
@@ -149,7 +150,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 };
             }
 
-            return await Program.SettingsManager.GetSystemSettingsAsync(Avatar.Id);
+            var system = await Program.SettingsManager.GetSystemSettingsAsync(Avatar.Id);
+            // Two-factor sign-in is reported as it really is, never as a stored flag the sign-in does not read.
+            if (!system.IsError && system.Result != null)
+                system.Result[AvatarSettingsRules.RequireTwoFactorKey] = await AvatarSettingsRules.TwoFactorIsEnforcedAsync(AvatarSecondFactor.Service, Avatar.Id, HttpContext?.RequestAborted ?? default);
+            return system;
         }
 
         /// <summary>
@@ -172,6 +177,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 };
             }
 
+            var twoFactorProblem = await AvatarSettingsRules.CheckTwoFactorEntryAsync(settings, AvatarSecondFactor.Service, Avatar.Id, HttpContext?.RequestAborted ?? default);
+            if (twoFactorProblem != null)
+                return new OASISResult<bool> { IsError = true, Message = twoFactorProblem };
             return await Program.SettingsManager.UpdateSystemSettingsAsync(Avatar.Id, settings);
         }
 
@@ -298,23 +306,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 }
 
                 var avatar = avatarResult.Result;
-                bool hasChanges = false;
-
-                // Update basic info
-                if (settings.ContainsKey("firstName") && settings["firstName"] != null)
+                // Only the profile fields in the request are touched, and only when their value really changes.
+                bool hasChanges;
+                try { hasChanges = AvatarSettingsRules.ApplyProfileFields(avatar, settings).Count > 0; }
+                catch (ArgumentException ex)
                 {
-                    avatar.FirstName = settings["firstName"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("lastName") && settings["lastName"] != null)
-                {
-                    avatar.LastName = settings["lastName"].ToString();
-                    hasChanges = true;
-                }
-                if (settings.ContainsKey("title") && settings["title"] != null)
-                {
-                    avatar.Title = settings["title"].ToString();
-                    hasChanges = true;
+                    result.IsError = true;
+                    result.Message = ex.Message;
+                    return result;
                 }
 
                 // Update contact information
@@ -395,7 +394,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 }
                 else
                 {
-                    result.Result = avatar;
+                    // The loaded avatar carries its credentials; the reply never does.
+                    result.Result = Program.AvatarManager.HideAuthDetails(avatar);
                     result.Message = "No changes detected.";
                 }
             }
