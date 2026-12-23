@@ -171,6 +171,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         public string Id { get; set; }
         public string UserId { get; set; }
         public string Period { get; set; }
+        /// <summary>The day the block was leased, which its requests count against.</summary>
+        public string Day { get; set; }
         public string NodeId { get; set; }
         public long Sequence { get; set; }
         public DateTime SettledAtUtc { get; set; }

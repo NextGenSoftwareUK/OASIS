@@ -131,15 +131,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases
                     recent.SelectMany(x => x.Operations).Select(x => x.OperationId).ToHashSet(StringComparer.Ordinal));
 
                 bucket.Requests += counted.Count;
-                bucket.Days ??= new SortedDictionary<string, SubscriptionUsageDay>(StringComparer.Ordinal);
-                if (!bucket.Days.TryGetValue(lease.Day, out var day)) bucket.Days[lease.Day] = day = new SubscriptionUsageDay();
-                day.Requests += counted.Count;
-                day.UpdatedAtUtc = bucket.UpdatedAtUtc = now;
+                if (counted.Count > 0)
+                {
+                    bucket.Days ??= new SortedDictionary<string, SubscriptionUsageDay>(StringComparer.Ordinal);
+                    if (!bucket.Days.TryGetValue(lease.Day, out var day)) bucket.Days[lease.Day] = day = new SubscriptionUsageDay();
+                    day.Requests += counted.Count;
+                    day.UpdatedAtUtc = now;
+                }
+                bucket.UpdatedAtUtc = now;
                 bucket.Leases.Remove(nodeId);
                 if (bucket.Leases.Count == 0) bucket.Leases = null;
                 session.Replace(LedgerKinds.UsageBuckets, bucket);
                 session.Insert(LedgerKinds.UsageBlockSettlements, new UsageBlockSettlement { Id = settlementId, UserId = userId,
-                    Period = period, NodeId = nodeId, Sequence = sequence, SettledAtUtc = now, Operations = counted.ToList() });
+                    Period = period, Day = lease.Day, NodeId = nodeId, Sequence = sequence, SettledAtUtc = now, Operations = counted.ToList() });
                 return counted.Count;
             }, token);
 

@@ -90,6 +90,17 @@ public sealed class MongoUsageReconciler
                 expected[bucket] = expected.GetValueOrDefault(bucket) + delta;
         }
 
+        // Blocks count requests straight onto the bucket; their settlements are the evidence instead of audit rows.
+        await foreach (var settlement in session.StreamAsync(LedgerKinds.UsageBlockSettlements,
+            row => CosmicQueryMetadata.Value<string>(row, LedgerKeys.UserId) == userId && CosmicQueryMetadata.Value<string>(row, LedgerKeys.Period) == month,
+            q => q.OrderBy(row => CosmicQueryMetadata.Value<long>(row, LedgerKeys.SettledAtUtc)), 500, token))
+        {
+            if (settlement.Operations.Count == 0) continue;
+            var delta = new UsageLedgerTotals(settlement.Operations.Count, 0, 0, 0, 0);
+            foreach (var bucket in new[] { userId + ":month:" + month, userId + ":day:" + settlement.Day })
+                expected[bucket] = expected.GetValueOrDefault(bucket) + delta;
+        }
+
         // The month bucket holds that month's day counters; its logical month and day buckets are what the audit deltas must sum to.
         var buckets = new List<SubscriptionUsageBucket>();
         await foreach (var bucket in session.StreamAsync(LedgerKinds.UsageBuckets,
@@ -100,8 +111,10 @@ public sealed class MongoUsageReconciler
         foreach (var bucket in buckets)
         {
             var actual = UsageReconciliationMath.ReadBucket(bucket);
-            if (!expected.Remove(bucket.Id, out var sum) || actual != sum)
-                Add(result, "LEDGER_PROJECTION_DRIFT", bucket.Id, "Bucket differs from immutable audit deltas.");
+            // A bucket holding only an open block has counted nothing yet, so no record of anything is expected.
+            expected.Remove(bucket.Id, out var sum);
+            if (actual != sum)
+                Add(result, "LEDGER_PROJECTION_DRIFT", bucket.Id, "Bucket differs from immutable audit deltas and block settlements.");
         }
         foreach (string missing in expected.Keys) Add(result, "MISSING_BUCKET", missing, "Audit exists without its projection.");
 

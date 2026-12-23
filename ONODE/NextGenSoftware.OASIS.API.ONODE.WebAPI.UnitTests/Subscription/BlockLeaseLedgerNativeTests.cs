@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using FluentAssertions;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.SubscriptionReconciliation;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Leases;
@@ -105,5 +106,21 @@ public sealed class BlockLeaseLedgerNativeTests
 
         (await Bucket(ledger)).Requests.Should().Be(1);
         node.Unsettled.Should().Be(1);
+    }
+
+    [OurWorldNativeFact]
+    public async Task SettledBlocksReconcileAndAnOpenBlockIsNotDrift()
+    {
+        await using var ledger = await TestLedger.Create("lease_reconcile");
+        await Subscribe(ledger);
+        var node = Node(ledger, "a");
+        var reconciler = new MongoUsageReconciler(ledger.Store);
+        var month = DateTime.UtcNow.ToString("yyyy-MM");
+
+        await node.AdmitAsync(Request("one"), 0, default);
+        (await reconciler.ReconcileAsync(User, month, default)).Findings.Should().BeEmpty();
+
+        await node.SettleAllAsync(default);
+        (await reconciler.ReconcileAsync(User, month, default)).Findings.Should().BeEmpty();
     }
 }
