@@ -125,6 +125,29 @@ try
         Console.WriteLine($"BENCH {provider.ProviderType.Value} {(update ? "update" : "insert")}: off {Median(false, update):F3} ms, on {Median(true, update):F3} ms, "
             + $"difference {Median(true, update) - Median(false, update):F3} ms per save (median of {rounds})");
     Console.WriteLine($"BENCH {provider.ProviderType.Value} metadata text: off {bytes[0]} characters, on {bytes[1]} characters");
+
+    if (!useMongo)
+    {
+        // Apart from the timing: OCHAIN may hash more on a save, but it must not add a database round trip to one.
+        using var commands = new SqlCommandCounter();
+        var counted = new Dictionary<(bool On, bool Update), int>();
+        foreach (var enabled in new[] { false, true })
+        {
+            var manager = Manager(enabled);
+            IHolon holon = New("counted");
+            foreach (var update in new[] { false, true })
+            {
+                if (update) { holon = (await manager.LoadHolonAsync(holon.Id, loadChildren: false)).Result; holon.Description = "changed"; }
+                commands.Reset();
+                var saved = await manager.SaveHolonAsync(holon, avatar, saveChildren: false);
+                counted[(enabled, update)] = commands.Count;
+                if (saved.IsError) Check("counted save", false, saved.Message);
+            }
+        }
+        foreach (var update in new[] { false, true })
+            Check((update ? "an update" : "an insert") + " runs no extra SQL command with OCHAIN on", counted[(false, update)] > 0 && counted[(true, update)] <= counted[(false, update)],
+                $"off {counted[(false, update)]}, on {counted[(true, update)]}");
+    }
 }
 finally
 {
@@ -135,3 +158,20 @@ finally
 }
 Console.WriteLine(failures == 0 ? "All OCHAIN checks passed." : failures + " check(s) failed.");
 return failures == 0 ? 0 : 1;
+
+/// <summary>Counts the SQL commands Entity Framework runs in this process.</summary>
+sealed class SqlCommandCounter : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
+{
+    private readonly List<IDisposable> _subscriptions = new();
+    private int _count;
+    public SqlCommandCounter() => _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+    public int Count => Volatile.Read(ref _count);
+    public void Reset() => Interlocked.Exchange(ref _count, 0);
+    public void OnNext(DiagnosticListener listener)
+    { if (listener.Name == "Microsoft.EntityFrameworkCore") _subscriptions.Add(listener.Subscribe(this)); }
+    public void OnNext(KeyValuePair<string, object?> entry)
+    { if (entry.Key == "Microsoft.EntityFrameworkCore.Database.Command.CommandExecuted") Interlocked.Increment(ref _count); }
+    public void OnCompleted() { }
+    public void OnError(Exception error) { }
+    public void Dispose() { foreach (var subscription in _subscriptions) subscription.Dispose(); }
+}
