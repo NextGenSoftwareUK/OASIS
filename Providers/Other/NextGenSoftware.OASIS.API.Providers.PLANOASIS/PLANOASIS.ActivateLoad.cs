@@ -677,7 +677,8 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
             try
             {
                 if (!IsProviderActivated) { var ar = await ActivateProviderAsync(); if (ar.IsError) { OASISErrorHandling.HandleError(ref result, ar.Message); return result; } }
-                var json = JsonSerializer.Serialize(avatar);
+                // The PLAN service is outside the OASIS databases: it is sent the avatar's storage record, never the avatar.
+                var json = JsonSerializer.Serialize(AvatarStorageRecord.From(avatar));
                 var content = new StringContent(json, Encoding.UTF8, "application/json");
                 var response = avatar.Id == Guid.Empty
                     ? await _httpClient.PostAsync($"{_apiBaseUrl}/avatars", content)

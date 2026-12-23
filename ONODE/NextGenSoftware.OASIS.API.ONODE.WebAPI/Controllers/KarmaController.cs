@@ -135,6 +135,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-karma-for-avatar/{avatarId}")]
         public async Task<OASISResult<long>> GetKarmaForAvatar(Guid avatarId)
         {
+            if (await KarmaRequestRules.IsHiddenFromAsync(avatarId, AvatarId, Avatar?.AvatarType?.Value == AvatarType.Wizard, Program.SettingsManager.GetPrivacySettingsAsync))
+                return new OASISResult<long> { IsError = true, Message = "This avatar keeps their karma private." };
             try
             {
                 OASISResult<long> result = null;
@@ -202,14 +204,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("get-karma-akashic-records-for-avatar/{avatarId}")]
-        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId)
+        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId, int? limit = null, int offset = 0)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IEnumerable<IKarmaAkashicRecord>>() { IsError = true, Message = "Unauthorized. You can only access your own karma records." };
             OASISResult<IAvatarDetail> avatarResult = Program.AvatarManager.LoadAvatarDetail(avatarId);
 
             if (!avatarResult.IsError && avatarResult.Result != null)
-                return new OASISResult<IEnumerable<IKarmaAkashicRecord>>(avatarResult.Result.KarmaAkashicRecords);
+                return new OASISResult<IEnumerable<IKarmaAkashicRecord>>(KarmaRequestRules.Page(avatarResult.Result.KarmaAkashicRecords, limit, offset));
             else
                 return new OASISResult<IEnumerable<IKarmaAkashicRecord>>() { IsError = true, Message = $"Error loading avatar detail. Reason: {avatarResult.Message}" };
         }
@@ -222,10 +224,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <param name="setGlobally"> Set this to false for this provider to be used only for this request or true for it to be used for all future requests too.</param>
         /// <returns></returns>+
         [HttpGet("get-karma-akashic-records-for-avatar/{avatarId}/{providerType}/{setGlobally}")]
-        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId, ProviderType providerType, bool setGlobally = false)
+        public OASISResult<IEnumerable<IKarmaAkashicRecord>> GetKarmaAkashicRecordsForAvatar(Guid avatarId, ProviderType providerType, bool setGlobally = false, int? limit = null, int offset = 0)
         {
             GetAndActivateProvider(providerType, setGlobally);
-            return GetKarmaAkashicRecordsForAvatar(avatarId);
+            return GetKarmaAkashicRecordsForAvatar(avatarId, limit, offset);
         }
 
         /// <summary>
@@ -463,6 +465,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (avatarId != Avatar.Id && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return new() { IsError = true, Message = "Unauthorized" };
 
+            string tooLong = KarmaRequestRules.Check(addKarmaToAvatarRequest);
+            if (tooLong != null) return new() { IsError = true, Message = tooLong };
             object karmaTypePositiveObject = null;
             object karmaSourceTypeObject = null;
 
@@ -508,6 +512,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (avatarId != Avatar.Id && Avatar.AvatarType.Value != AvatarType.Wizard)
                 return new() { IsError = true, Message = "Unauthorized" };
 
+            string tooLong = KarmaRequestRules.Check(addKarmaToAvatarRequest);
+            if (tooLong != null) return new() { IsError = true, Message = tooLong };
             object karmaTypeNegativeObject = null;
             object karmaSourceTypeObject = null;
 

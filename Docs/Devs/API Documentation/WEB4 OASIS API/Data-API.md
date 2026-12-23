@@ -973,6 +973,15 @@ Every save keeps the earlier version, and an API delete is a soft delete (a tomb
 Per-avatar and per-app settings: `GET|POST /api/avatar/version-purge` (`{"enabled":true|false|null,"days":0..3650|null}`) and the app-owner settings call (`versionPurgeEnabled`, `versionPurgeDays`).
 
 
+### Who the holon lists return
+
+`load-all-holons`, `load-holons-for-parent` and `load-holons-by-metadata` return only the holons the signed-in caller may
+see: their own holons, holons shared with them (directly, through a group or through a parent's grant) and, with
+`includePublic=true`, public holons. Each holon is cut down to the fields the caller may read. A Wizard sees everything.
+The same rule applies to the gRPC `DataService` list calls, the Wizard-only GraphQL `allHolons` and `holonsForParent`
+queries, and the MCP tool `web4_data_load_all_holons`. Inside OASIS, a list read with no reader id is anonymous and returns
+public holons only.
+
 ---
 
 ## Further endpoints (reference index)
@@ -981,15 +990,16 @@ Every route below exists on `api/data/...`; they are listed here so the referenc
 
 | Method | Route | What it does |
 |---|---|---|
-| POST | `/api/data/complete-chunked-file` | Joins previously saved chunks into one file and returns the file's id (the manifest holon's id). |
+| POST | `/api/data/complete-chunked-file` | Joins previously saved chunks into one file and returns the file's id (the manifest holon's id). Every chunk must have been saved by you. |
 | POST | `/api/data/copy-holon` | Copies a holon graph between two explicitly selected storage providers. |
 | GET | `/api/data/copy-holon/providers` | Lists registered storage providers for an explicit copy. |
 | GET | `/api/data/current-avatar/holon-count` | Returns the number of direct holons under the signed-in avatar. |
+| POST | `/api/data/delete-chunked-file` | Deletes a file. A hard delete of a chunked file also removes its chunks, but only chunks saved by the file's creator; a soft delete keeps them. Ownership and revision checks are those of delete-holon. |
 | DELETE | `/api/data/delete-holon-by-providerkey/{providerKey}` | Deletes a holon identified by its provider-specific storage key. |
 | GET/POST | `/api/data/load-all-holons` | Load's all holons for the given HolonType. |
 | GET/POST | `/api/data/load-data` | Loads custom data with the given key from the current logged in avatar. |
-| GET/POST | `/api/data/load-file` | Loads a file with the given id. |
-| POST | `/api/data/load-file-chunk` | Loads chunk Index (zero-based) of a chunked file. |
+| GET/POST | `/api/data/load-file` | Loads a file with the given id. You can load your own files, public files, files shared with you (directly, through a group or a parent holon) and, as a Wizard, any file. Anything else returns error code `HOLON_FILE_READ_FORBIDDEN`. |
+| POST | `/api/data/load-file-chunk` | Loads chunk Index (zero-based) of a chunked file. You need read access to the file (the load-file rule), and only chunks saved by the file's creator are returned; anything else returns error code `HOLON_FILE_CHUNK_FORBIDDEN`. load-file applies the same rule when it joins a chunked file. |
 | POST | `/api/data/load-file-info` | Describes a file. |
 | GET/POST | `/api/data/load-holon` | Load's a holon data object for the given id. |
 | GET/POST | `/api/data/load-holon-by-metadata` | Loads a single holon whose metadata contains the given key/value pair. |

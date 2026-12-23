@@ -669,3 +669,26 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - Claim removal merged: OASIS PR 672 (0b7f362043), Core PR 41, STAR ODK PR 41. Core PR 51 restored "a failed sign-up returns no avatar"; Core PR 54 (a29bc33baa) carries the provider ErrorCode through SaveAvatar and SaveAvatarAsync; OASIS PR 707 (9af659ccbe) adds FailedSignUpTests and pins Core and the Railway manifest together.
 - Development red checks fixed in PR 672: DNA reference key index regenerated; 26 Core.UnitTests (karma, settings, account save) updated for the settings-system-record rule and the hidden save reply, using the same edits as PR 693 (1057/1057 pass locally).
 - Track 5 count unchanged: 456/558 cells. Open: Synapse, Cargo (vendor pages), TheSandbox (David: developer-API access), seven real-method gaps with Atlas, hosted test accounts waiting on David (ACTIONS-FOR-DAVID.md).
+
+## 2026-12-23 — Deep audit batch 7: HyperDrive request path (Warp (Claude))
+
+In Core PR 59 and its parent PR. Not built or run locally; CI is the first compile and test.
+
+- Done: time limit per provider and per request (reads fail over; hung writes are reported as uncertain and not replayed); no replication snapshot without a replica target; telemetry in bounded queues that the status endpoints read; usage counters written in batches; findings 37, 60, 61.
+- Open: ordinary saves still replicate during the request (only atomic enrolled writes use the outbox, so moving them needs outbox support on every replicating provider). The synchronous `RouteRequest` path has no time limit, and a provider that blocks before its first `await` cannot be interrupted.
+- Open: the DNA templates set `ProviderMethodCallTimeOutSeconds` to 99, so reads fail over after 99 s, not the C# default of 10 s. No DNA value was changed.
+
+## 2026-12-23 — Ordinary saves through the outbox, and replication history retention (Warp (Claude))
+
+- `StorageProviders.ReplicateHolonSavesThroughOutbox` (off): ordinary holon saves commit a delivery row per replica with the write; `OASISRequestContext.WaitForReplication` keeps a caller's replication inline.
+- `StorageProviders.ReplicationHistoryRetentionDays` (0, keep): the delivery worker removes operations every target confirmed, after that many days, on MongoDB, SQLite and Neo4j. Pending, blocked and failed deliveries (535/543 included) are never removed. No run against live data.
+- Both keys are in all DNA copies, both at their off values. Railway `OASIS_DNA_JSON` needs no change until one is turned on.
+- Code is in PR 737 / Core PR 59 / STAR ODK PR 53, not yet merged. Projects compile and the SQLite retention test passes.
+- Open: the Mongo and Neo4j paths need real-engine runs in CI before either switch is turned on. Avatar saves have no atomic outbox and still replicate during the request.
+
+## 2026-12-23 — Deep audit batch 14, first part (Warp (Claude))
+
+- PR 760 (with Core PR 69 and ONODE.Core PR 34): removed the four unused `_Legacy` providers, commented-out and superseded files and committed logs/patches; STAR WebUI out of the solutions with a CI check; boot log noise gone; avatar session figures now come from persisted credentials.
+- Kept despite the audit: the Synchronization project compiles four files from Core's folder, and `VoterRow` had only one definition.
+- Core unit tests: 5,885 passed, 5 skipped; the one failure is the new test below.
+- Open: empty catches (finding 53) and shipping stubs (56). On the default "Free" plan, V2 failover skips MongoDB in the operator's own list (confirmed by test); fix waits for the audit session's avatar-store branch.

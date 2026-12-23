@@ -385,3 +385,18 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - PR 674: real tests for DenoDeploy (14), PlanetScale (26) and MinIO (59 in project). PR 675: ONODE.Core full unit project (332 tests) added to coverage.yml plus 5 ServerFiles tests; fixed a Linux-only failure in one (host id sanitising: ':' is valid on Linux), `06d71fe82c`.
 - PR 685: the HyperDrive executor replay test leaked a mock provider into ProviderManager.Instance outside the serial "COSMIC hosted global state" collection; it now joins the collection and unregisters. The 5 order-dependent failures reported by another session did not reproduce on Development fe93c79cb5 (two full runs, 0 failed, 1606 passed, 165 skipped), so this is a plausible polluter, not a proven one. Next suspect if they recur: CosmicDataControllerHttpTests.WithHost restores only IsAutoReplicationEnabled.
 - Open: older PRs 556/632/638/646/649 need Development merged in once 667/668/670 land; then shards PR (after 556), then ONODE consolidation PR; startup-auth branch waits on fix/register-verification-token. One timing flake seen once: AccessLogShutdownAcknowledgementTests (5 s waits under CPU starvation), unfixed.
+
+## 23 Dec 2026 - Tess (Claude): CI cost fix, stale NFT tests, local runs
+
+- PR 731 (deep audit finding 17): concurrency groups on the 547 push/PR workflows that had none, a lint that requires them, a docs-only filter for the usage protocol, submodule bump 48/day to 2/day, plus #559's docs-only PR skips for Code coverage and CI/CD (#559 closed, Warp's branch kept). Not moved from #559: Edge Runtime filters/caching and the Espresso test changes. Awaiting the lint in CI, then merge with [skip ci] (341 changed workflows list their own path, so a plain merge would start them all).
+- PR 675: the full ONODE.Core unit project had 9 failing NFTRecipientWalletTests (never in CI, stale after the mint-wallet hotfix). Rewritten for the current contract (`e286f68a34`); only CI can verify it.
+- Local runs while Actions was stalled, all passed: Turso 23, VercelKV 8, DenoDeploy 14, PlanetScale 26, MinIO 59, Supabase 57, Nile 6 (posted on PRs 649, 674, 638). Local builds then stopped on the Tech Lead's instruction (disk and memory).
+- Shards branch rebuilt on current Development (local `work/tess-coverage-shards2`, not pushed or validated); opens after 556 merges, then the ONODE WebAPI test consolidation.
+
+### 23 Dec 2026 (later) - Tess (Claude): CI queue and audit batch 13
+
+- Cancelled 101 superseded and coverage runs on work branches (queued 263 to 187); the queue was back to 256 once new PRs started their checks.
+- PR 735 (audit batch 13): linux-x64 images, .dockerignore test folders, narrower AutoMapper scan and policy query, garden reward index, idle-aware Mongo client with a test, watch-path script, a workflow that builds the seven images. Not compiled locally; waiting on CI.
+- Branch `work/tess-ci-fewer-runs` (`33c1f420b7`): coverage once a day, and pull requests run only the provider jobs they change (ci-cd.yml 55 jobs to 21-23). PR opens after 731 merges. The coverage schedule needs the file on master.
+
+- 23 Dec, Tess (Claude): PR 731 merged (13b0bb05a7). PR 740 open (daily coverage including the large WEB4 suite; PRs run only changed providers). PR 735: a local build found a compile error in the new test, fixed in 88ff4aed94; idle-aware client, garden and access-log tests 37 passed, 1 skipped, 0 failed. Image builds still waiting on CI.

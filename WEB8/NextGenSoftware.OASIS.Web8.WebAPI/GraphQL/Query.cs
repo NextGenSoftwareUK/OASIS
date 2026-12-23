@@ -1,40 +1,36 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using HotChocolate;
+using Microsoft.AspNetCore.Http;
 using NextGenSoftware.OASIS.Web8.Core.Managers;
 using NextGenSoftware.OASIS.Web8.Core.Models;
 
 namespace NextGenSoftware.OASIS.Web8.WebAPI.GraphQL
 {
-    /// <summary>Root Query type for WEB8 mesh networking GraphQL queries.</summary>
+    /// <summary>Root Query type for WEB8 mesh networking GraphQL queries. Every field acts as the signed-in avatar.</summary>
     public class Query
     {
-        /// <summary>Returns all registered nodes in the galactic mesh.</summary>
-        public async Task<List<GalacticNode>> GetNodesAsync()
+        /// <summary>Returns all registered nodes. Other owners' nodes come without endpoint URL and owner id.</summary>
+        public async Task<List<GalacticNode>> GetNodesAsync([Service] IHttpContextAccessor http)
         {
-            var manager = new GalacticMeshManager(Guid.Empty);
-            var result = await manager.GetNodesAsync();
-            return result.IsError ? new List<GalacticNode>() : result.Result ?? new List<GalacticNode>();
+            var manager = new GalacticMeshManager(Web8GraphQLCaller.AvatarId(http));
+            return Web8GraphQLCaller.Unwrap(await manager.GetNodesAsync()) ?? new List<GalacticNode>();
         }
 
         /// <summary>Computes the shortest-path route between two mesh nodes using Dijkstra with self-healing failover.</summary>
-        public async Task<List<Guid>> GetRouteAsync(Guid sourceNodeId, Guid destinationNodeId)
+        public async Task<List<Guid>> GetRouteAsync(Guid sourceNodeId, Guid destinationNodeId, [Service] IHttpContextAccessor http)
         {
-            var manager = new GalacticMeshManager(Guid.Empty);
-            var result = await manager.ComputeRouteAsync(sourceNodeId, destinationNodeId);
-            return result.IsError ? new List<Guid>() : result.Result ?? new List<Guid>();
+            var manager = new GalacticMeshManager(Web8GraphQLCaller.AvatarId(http));
+            return Web8GraphQLCaller.Unwrap(await manager.ComputeRouteAsync(sourceNodeId, destinationNodeId)) ?? new List<Guid>();
         }
 
-        /// <summary>Returns the current mesh topology — all nodes and their connectivity metadata.</summary>
-        public async Task<MeshTopology> GetMeshTopologyAsync()
+        /// <summary>Returns the current mesh topology - all nodes (other owners' without endpoint URL and owner id).</summary>
+        public async Task<MeshTopology> GetMeshTopologyAsync([Service] IHttpContextAccessor http)
         {
-            var manager = new GalacticMeshManager(Guid.Empty);
-            var nodesResult = await manager.GetNodesAsync();
-            return new MeshTopology
-            {
-                Nodes = nodesResult.IsError ? new List<GalacticNode>() : nodesResult.Result ?? new List<GalacticNode>(),
-                NodeCount = nodesResult.IsError ? 0 : nodesResult.Result?.Count ?? 0
-            };
+            var manager = new GalacticMeshManager(Web8GraphQLCaller.AvatarId(http));
+            List<GalacticNode> nodes = Web8GraphQLCaller.Unwrap(await manager.GetNodesAsync()) ?? new List<GalacticNode>();
+            return new MeshTopology { Nodes = nodes, NodeCount = nodes.Count };
         }
     }
 

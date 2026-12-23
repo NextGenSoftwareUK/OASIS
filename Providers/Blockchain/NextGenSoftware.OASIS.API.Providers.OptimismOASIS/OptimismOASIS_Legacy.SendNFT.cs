@@ -40,7 +40,7 @@ using Nethereum.Hex.HexTypes;
 using Nethereum.Hex.HexConvertors.Extensions;
 using System.Numerics;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
-
+using NextGenSoftware.OASIS.Providers.Shared.Evm;
 namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
 {
     public partial class OptimismOASIS_Legacy
@@ -301,215 +301,25 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
         }
 
 
-        // NFT-specific lock/unlock methods
+        // There is no reviewed NFT escrow on the legacy Optimism provider: a lock sent the NFT to the contract address with
+        // no owner and an unlock tried to send it back out of the contract. A bridge withdraw locks the NFT and a deposit
+        // releases or mints it. All four refuse explicitly before anything is read or submitted.
         public OASISResult<IWeb3NFTTransactionResponse> LockNFT(ILockWeb3NFTRequest request)
-        {
-            return LockNFTAsync(request).Result;
-        }
+            => EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("OptimismOASIS", "lock");
 
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
-        {
-            var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-            try
-            {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-                var sendRequest = new SendWeb3NFTRequest
-                {
-                    FromNFTTokenAddress = request.NFTTokenAddress,
-                    FromWalletAddress = string.Empty,
-                    ToWalletAddress = bridgePoolAddress,
-                    TokenAddress = request.NFTTokenAddress,
-                    TokenId = request.Web3NFTId.ToString(),
-                    Amount = 1
-                };
-
-                var sendResult = await SendNFTAsync(sendRequest);
-                if (sendResult.IsError || sendResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {sendResult.Message}", sendResult.Exception);
-                    return result;
-                }
-
-                result.IsError = false;
-                result.Result.TransactionResult = sendResult.Result.TransactionResult;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error locking NFT: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
+            => Task.FromResult(EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("OptimismOASIS", "lock"));
 
         public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request)
-        {
-            return UnlockNFTAsync(request).Result;
-        }
+            => EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("OptimismOASIS", "unlock");
 
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
-        {
-            var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-            try
-            {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
+            => Task.FromResult(EvmOwnerSignedOperations.NftEscrowUnsupported<IWeb3NFTTransactionResponse>("OptimismOASIS", "unlock"));
 
-                var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-                var sendRequest = new SendWeb3NFTRequest
-                {
-                    FromNFTTokenAddress = request.NFTTokenAddress,
-                    FromWalletAddress = bridgePoolAddress,
-                    ToWalletAddress = string.Empty,
-                    TokenAddress = request.NFTTokenAddress,
-                    TokenId = request.Web3NFTId.ToString(),
-                    Amount = 1
-                };
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
+            => Task.FromResult(EvmOwnerSignedOperations.NftBridgeUnsupported("OptimismOASIS", "withdraw (lock)"));
 
-                var sendResult = await SendNFTAsync(sendRequest);
-                if (sendResult.IsError || sendResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to unlock NFT: {sendResult.Message}", sendResult.Exception);
-                    return result;
-                }
-
-                result.IsError = false;
-                result.Result.TransactionResult = sendResult.Result.TransactionResult;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error unlocking NFT: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-        // NFT Bridge Methods
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(tokenId) ||
-                    string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address, token ID, sender address, and private key are required");
-                    return result;
-                }
-
-                var lockRequest = new LockWeb3NFTRequest
-                {
-                    NFTTokenAddress = nftTokenAddress,
-                    Web3NFTId = Guid.TryParse(tokenId, out var guid) ? guid : Guid.NewGuid(),
-                    LockedByAvatarId = Guid.Empty
-                };
-
-                var lockResult = await LockNFTAsync(lockRequest);
-                if (lockResult.IsError || lockResult.Result == null)
-                {
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = lockResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {lockResult.Message}");
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = lockResult.Result.TransactionResult ?? string.Empty,
-                    IsSuccessful = !lockResult.IsError,
-                    Status = BridgeTransactionStatus.Pending
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error withdrawing NFT: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!_isActivated || _web3Client == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Optimism provider is not activated");
-                    return result;
-                }
-
-                if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(receiverAccountAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address and receiver address are required");
-                    return result;
-                }
-
-                var mintRequest = new MintWeb3NFTRequest
-                {
-                    SendToAddressAfterMinting = receiverAccountAddress,
-                };
-
-                var mintResult = await MintNFTAsync(mintRequest);
-                if (mintResult.IsError || mintResult.Result == null)
-                {
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = mintResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    OASISErrorHandling.HandleError(ref result, $"Failed to deposit/mint NFT: {mintResult.Message}");
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = mintResult.Result.TransactionResult ?? string.Empty,
-                    IsSuccessful = !mintResult.IsError,
-                    Status = BridgeTransactionStatus.Pending
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error depositing NFT: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
-        }
-
-
+        public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
+            => Task.FromResult(EvmOwnerSignedOperations.NftBridgeUnsupported("OptimismOASIS", "deposit (release or mint)"));
     }
 }
