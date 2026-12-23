@@ -48,6 +48,7 @@ extern int OSD_Printf(const char *fmt, ...);
 /* OGLib: single-TU implementation */
 #define OGLIB_SESSION_IMPL
 #define OGLIB_MONSTER_IMPL
+#include "OGLib/oglib_url.h"
 #include "OGLib/oglib.h"
 
 /* EDuke32 scan code constants (from compat.h / input.h).
@@ -183,14 +184,8 @@ static void set_toast(const char *msg) {
 
 static void oasis_open_url(const char *url)
 {
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    if (!oglib_open_url(url))
+        OSD_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 static int OD3_ExtractJsonValue(const char *json, const char *key, char *out, int maxlen)

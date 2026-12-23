@@ -39,6 +39,7 @@
 /* OGLib: session forwarders + JSON-driven monster table (single-TU impl) */
 #define OGLIB_SESSION_IMPL
 #define OGLIB_MONSTER_IMPL
+#include "OGLib/oglib_url.h"
 #include "OGLib/oglib.h"
 #include "OGLib/oglib_edge.h"
 
@@ -81,14 +82,8 @@ static char g_d3doom_quest_descs[D3DOOM_QUEST_MAX][128];
 
 static void oasis_open_url(const char *url)
 {
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    if (!oglib_open_url(url))
+        common->Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 /* Monster table — loaded from oasisstar.json "odoom3bfg".monsters; defaults below. */
@@ -261,7 +256,7 @@ static void D3Doom_LoadJson(const char* path) {
 
 static void D3Doom_SaveJson(const char* path) {
     if (!path || !path[0]) return;
-    FILE* f = fopen(path, "w");
+    FILE* f = oglib_fopen_private(path);
     if (!f) return;
 
     char uname[128] = {};

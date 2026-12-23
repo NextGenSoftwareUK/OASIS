@@ -1,0 +1,73 @@
+name: Game C code compiles
+
+# The ODOOM and OQuake integration files live here and are copied into the game repos, which build them. This compiles
+# them against the pinned engine sources so a mistake shows up here first. The oglib tests cover the URL rules.
+on:
+  pull_request:
+    paths: &paths
+      - 'OASIS Omniverse/OGLib/**'
+      - 'OASIS Omniverse/OGames/ODOOM/*.h'
+      - 'OASIS Omniverse/OGames/ODOOM/uzdoom_ogengine_integration.cpp'
+      - 'OASIS Omniverse/OGames/OQuake/Code/**'
+      - 'Scripts/CI/compile_game_integration.sh'
+      - '.github/workflows/game-c-compile.yml'
+  push:
+    branches: [Development, master]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-c-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: ${{ matrix.game }} ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        game: [odoom, oquake]
+        include:
+          - game: odoom
+            engine_repo: NextGenSoftwareUK/ODOOM
+            engine_ref: bd81670332a9c1aec241e0c62e218257c36de7f1
+          - game: oquake
+            engine_repo: NextGenSoftwareUK/OQUAKE
+            engine_ref: 693bc90764581b872efdfc790ce9b07899150f47
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the pinned engine source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.engine_repo }}
+          ref: ${{ matrix.engine_ref }}
+          path: engine
+
+      - name: Install engine headers (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libopenal-dev waylandpp-dev libsdl2-dev libwebp-dev libbz2-dev libomp-dev \
+            libvpx-dev libvulkan-dev libopusfile-dev libopus-dev
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Get the Vulkan headers (OQuake on Windows)
+        if: runner.os == 'Windows' && matrix.game == 'oquake'
+        shell: bash
+        run: |
+          git clone --depth 1 --branch v1.4.321 https://github.com/KhronosGroup/Vulkan-Headers.git "$RUNNER_TEMP/vulkan-headers"
+          echo "VULKAN_HEADERS=$(cygpath -m "$RUNNER_TEMP/vulkan-headers")" >> "$GITHUB_ENV"
+
+      - name: Compile the integration file
+        shell: bash
+        run: bash Scripts/CI/compile_game_integration.sh ${{ matrix.game }} engine

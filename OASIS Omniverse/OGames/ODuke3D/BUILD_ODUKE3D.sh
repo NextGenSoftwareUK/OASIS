@@ -18,7 +18,7 @@ echo "[1/2] Installing integration files into $DEST ..."
 mkdir -p "$DEST/oasis"
 cp -f "$SCRIPT_DIR/oduke3d_ogengine_integration.h" "$SCRIPT_DIR/oduke3d_ogengine_integration.cpp" "$DEST/"
 for f in ogengine.h ogengine_sync.h ogengine_sync.c; do cp -f "$STAR_SRC/$f" "$DEST/oasis/"; done
-for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h; do cp -f "$OGLIB_SRC/$f" "$DEST/oasis/"; done
+for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h oglib_url.h; do cp -f "$OGLIB_SRC/$f" "$DEST/oasis/"; done
 
 echo "[2/2] Building EDuke32 with OASIS_STAR_API=1 ..."
 make -C "$EDUKE32_SRC" -j"$(nproc 2>/dev/null || sysctl -n hw.logicalcpu)" OASIS_STAR_API=1 "OGENGINE_DIR=$STAR_SRC"

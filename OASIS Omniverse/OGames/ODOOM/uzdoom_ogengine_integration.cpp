@@ -117,6 +117,7 @@ extern "C" void ogengine_sync_inventory_deliver_result(ogengine_item_list_t* lis
 static void StarLogInfo(const char* fmt, ...);
 
 /* Mandatory native exports are linked from the matching OGEngineClient import library. */
+#include "oglib_url.h"
 #include "oglib.h"
 #include "oglib_edge.h"
 #include <atomic>
@@ -826,7 +827,7 @@ static bool ODOOM_LoadJsonConfig(const char* json_path) {
 }
 
 static bool ODOOM_SaveJsonConfig(const char* json_path) {
-	FILE* f = fopen(json_path, "w");
+	FILE* f = oglib_fopen_private(json_path);
 	if (!f) return false;
 	const char* star_url = (const char*)odoom_ogengine_url;
 	const char* oasis_url = (const char*)odoom_oasis_api_url;
@@ -3507,10 +3508,6 @@ static std::string ToStarItemName(const char* className) {
 	return out.empty() ? "Item" : out;
 }
 
-static bool IsMockAnorakCredentials(const std::string& username, const std::string& password) {
-	return EqualsNoCase(TrimAscii(username), "anorak") && TrimAscii(password) == "test!";
-}
-
 static const char* StarAuthSourceLabel(void) {
 	if (!g_star_override_username.empty() || !g_star_override_password.empty() ||
 		!g_star_override_jwt.empty() || !g_star_override_api_key.empty() || !g_star_override_avatar_id.empty()) {
@@ -4485,14 +4482,8 @@ static bool StarInitialized(void) {
 
 static void oasis_open_url(const char *url)
 {
-	if (!url || !url[0]) return;
-#ifdef _WIN32
-	{ char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-	{ char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-	{ char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    if (!oglib_open_url(url))
+        Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 /** Set toast message for ZScript (same as inventory popup "at max" feedback). */
@@ -4931,26 +4922,6 @@ CCMD(star)
 		}
 		const bool applyFaceThisLogin = oasis_star_beam_face && !noFaceThisLogin;
 		g_star_face_suppressed_for_session = noFaceThisLogin;
-
-		// Temporary local mock path (no STAR API call):
-		// username=anorak password=test! enables custom HUD face.
-		if (IsMockAnorakCredentials(g_star_override_username, g_star_override_password)) {
-			g_star_initialized = true;
-			ODOOM_ResetCrossGameBeamTransferState();
-			g_star_frames_since_beamin = 0;
-			g_star_logged_runtime_auth_failure = false;
-			g_star_logged_missing_auth_config = false;
-			g_star_effective_username = "anorak";
-			odoom_star_username = "anorak";
-			StarApplyBeamFacePreference();
-			if (!applyFaceThisLogin) {
-				g_star_show_anorak_face = false;
-				oasis_star_anorak_face = false;
-			}
-			Printf("Beam-in successful (mock). Welcome, anorak.\n");
-			Printf("\n");
-			return;
-		}
 
 		if (StarInitialized() && !hasRuntimeCredentials && !usingJwt) {
 			Printf("You are already beamed in. Use 'star beamout' first if you want to switch account.\n");

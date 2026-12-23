@@ -34,7 +34,7 @@ Copy-Item (Join-Path $GameDir "oduke3d_ogengine_integration.h")   $Dest -Force
 Copy-Item (Join-Path $GameDir "oduke3d_ogengine_integration.cpp") $Dest -Force
 if (-not (Test-Path $OasisDst)) { New-Item -ItemType Directory -Path $OasisDst | Out-Null }
 foreach ($f in @("ogengine.h", "ogengine_sync.h", "ogengine_sync.c")) { Copy-Item (Join-Path $StarDir $f) $OasisDst -Force }
-foreach ($f in @("oglib_game.h", "oglib_config.h", "oglib_edge.h", "oglib_json.h", "oglib_str.h")) { Copy-Item (Join-Path $OGLibDir $f) $OasisDst -Force }
+foreach ($f in @("oglib_game.h", "oglib_config.h", "oglib_edge.h", "oglib_json.h", "oglib_str.h", "oglib_url.h")) { Copy-Item (Join-Path $OGLibDir $f) $OasisDst -Force }
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
 $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1

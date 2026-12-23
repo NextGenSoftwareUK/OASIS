@@ -17,7 +17,7 @@ echo "[ODuke3D-RT] Installing OASIS integration into $RAZE_SRC/source/core ..."
 mkdir -p "$RAZE_SRC/source/core/oasis"
 cp -f "$INTEGRATION/raze_ogengine_integration.cpp" "$INTEGRATION/raze_ogengine_integration.h" "$RAZE_SRC/source/core/"
 for f in ogengine.h ogengine_sync.h ogengine_sync.c; do cp -f "$OGENGINECLIENT/$f" "$RAZE_SRC/source/core/oasis/"; done
-for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h; do cp -f "$OGLIB/$f" "$RAZE_SRC/source/core/oasis/"; done
+for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h oglib_url.h; do cp -f "$OGLIB/$f" "$RAZE_SRC/source/core/oasis/"; done
 
 echo "[ODuke3D-RT] Building Raze with OASIS_STAR_API=ON..."
 cmake -S "$RAZE_SRC" -B "$RAZE_SRC/build" -DCMAKE_BUILD_TYPE=Release -DOASIS_STAR_API=ON "-DOGENGINE_DIR=$OGENGINECLIENT"

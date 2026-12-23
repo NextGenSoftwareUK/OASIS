@@ -18,7 +18,7 @@ echo "[ODoom64] Installing OASIS integration into $DST ..."
 mkdir -p "$DST/oasis"
 cp -f "$HERE/odoom64_ogengine_integration.c" "$HERE/odoom64_ogengine_integration.h" "$DST/"
 for f in ogengine.h ogengine_sync.h ogengine_sync.c; do cp -f "$OGENGINECLIENT/$f" "$DST/oasis/"; done
-for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h; do cp -f "$OGLIB/$f" "$DST/oasis/"; done
+for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h oglib_url.h; do cp -f "$OGLIB/$f" "$DST/oasis/"; done
 
 cmake -S "$DOOM64_SRC" -B "$DOOM64_SRC/build" -DCMAKE_BUILD_TYPE=Release -DOASIS_STAR_API=ON "-DOGENGINE_DIR=$OGENGINECLIENT"
 cmake --build "$DOOM64_SRC/build" --parallel

@@ -92,6 +92,7 @@ ogengine_result_t ogengine_send_item_to_clan(const char* clan_name_or_target, co
 #endif
 
 /* Mandatory native exports are linked from the matching OGEngineClient import library. */
+#include "oglib_url.h"
 #include "oglib.h"
 #include "oglib_edge.h"
 
@@ -1078,19 +1079,8 @@ static void OQ_SetToastMessage(const char* msg) {
 
 static void oasis_open_url(const char *url)
 {
-    char command[512];
-    int status;
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    snprintf(command, sizeof(command), "start \"\" \"%s\"", url);
-#elif defined(__APPLE__)
-    snprintf(command, sizeof(command), "open \"%s\"", url);
-#else
-    snprintf(command, sizeof(command), "xdg-open \"%s\" &", url);
-#endif
-    status = system(command);
-    if (status != 0)
-        Con_Printf("OQuake: opening browser failed (status %d).\n", status);
+    if (!oglib_open_url(url))
+        Con_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 static void OQ_UseHealth_f(void) {
@@ -1219,14 +1209,6 @@ static int OQ_ItemMatchesTab(const oquake_inventory_entry_t* item, int tab) {
         case OQ_TAB_MONSTERS: return is_monster;
         default: return !is_key && !is_powerup && !is_weapon && !is_ammo && !is_armor && !is_monster;
     }
-}
-
-static int OQ_IsMockAnorakCredentials(const char* username, const char* password) {
-    if (!username || !password)
-        return 0;
-    if (strcmp(password, "test!") != 0)
-        return 0;
-    return q_strcasecmp(username, "anorak") == 0 || q_strcasecmp(username, "avatar") == 0;
 }
 
 /* 1 if current user is dellams or anorak (for add, pickup keycard, bossnft, deploynft). */
@@ -2326,7 +2308,7 @@ static int OQ_SaveJsonConfig(const char *json_path) {
         strcmp(oasis_url, "https://oasisweb4.one/api") == 0))
         oasis_url = existing_oasis_url;
 
-    FILE *f = fopen(json_path, "w");
+    FILE *f = oglib_fopen_private(json_path);
     if (!f) return 0;
 
     int beam_face = (int)oasis_star_beam_face.value;
@@ -4860,17 +4842,6 @@ void OQuake_STAR_Console_f(void) {
         g_star_initialized = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
-        }
-
-        if (runtime_user && runtime_pass && OQ_IsMockAnorakCredentials(runtime_user, runtime_pass)) {
-            g_star_initialized = 1;
-            q_strlcpy(g_star_username, runtime_user, sizeof(g_star_username));
-            /* Save to CVARs */
-            Cvar_Set("oquake_star_username", runtime_user);
-            Cvar_Set("oquake_star_password", runtime_pass);
-            OQ_ApplyBeamFacePreference();
-            Con_Printf("Beam-in successful (mock). Welcome, %s.\n", runtime_user);
-            return;
         }
 
         Cvar_SetValueQuick(&oasis_star_anorak_face, 0);

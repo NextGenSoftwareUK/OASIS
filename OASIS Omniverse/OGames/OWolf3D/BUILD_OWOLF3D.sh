@@ -19,7 +19,7 @@ echo "[1/3] Installing integration files into $DST ..."
 mkdir -p "$DST/oasis"
 cp -f "$SCRIPT_DIR/owolf3d_ogengine_integration.h" "$SCRIPT_DIR/owolf3d_ogengine_integration.cpp" "$DST/"
 for f in ogengine.h ogengine_sync.h ogengine_sync.c; do cp -f "$STAR_DIR/$f" "$DST/oasis/"; done
-for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h; do cp -f "$OGLIB_DIR/$f" "$DST/oasis/"; done
+for f in oglib_game.h oglib_config.h oglib_edge.h oglib_json.h oglib_str.h oglib_url.h; do cp -f "$OGLIB_DIR/$f" "$DST/oasis/"; done
 
 echo "[2/3] Configuring CMake (OASIS_STAR_API=ON)..."
 cmake -S "$ECWOLF_SRC" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DGPL=ON -DOASIS_STAR_API=ON "-DOGENGINE_DIR=$STAR_DIR"

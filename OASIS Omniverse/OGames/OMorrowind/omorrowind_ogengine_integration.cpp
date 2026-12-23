@@ -213,7 +213,7 @@ static void SaveJsonConfig(void)
     if (!user[0])
         snprintf(user, sizeof(user), "%s", g_username);
 
-    FILE* f = fopen(g_json_path, "w");
+    FILE* f = oglib_fopen_private(g_json_path);
     if (!f) {
         omw_log("Could not write %s", g_json_path);
         return;

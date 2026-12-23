@@ -17,6 +17,7 @@
 
 #include "oquake3_ogengine_integration.h"
 #include "ogengine_sync.h"
+#include "oglib_url.h"
 #include "oglib_edge.h"
 
 /* Offline sync (edge) settings, persisted in oasisstar.json — same as OQuake. */
@@ -321,14 +322,8 @@ static void OQ3_SetToast(const char* msg)
 
 static void oasis_open_url(const char *url)
 {
-    if (!url || !url[0]) return;
-#ifdef _WIN32
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "start \"\" \"%s\"", url); (void)system(_cmd); }
-#elif defined(__APPLE__)
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "open \"%s\"", url); (void)system(_cmd); }
-#else
-    { char _cmd[512]; snprintf(_cmd, sizeof(_cmd), "xdg-open \"%s\" &", url); (void)system(_cmd); }
-#endif
+    if (!oglib_open_url(url))
+        Com_Printf("STAR: could not open the link (refused or no browser).\n");
 }
 
 /* ---------------------------------------------------------------------------
@@ -533,7 +528,7 @@ static void OQ3_SaveStarConfigToFile(const char* path)
     if (!cur_user[0] && g_oq3_saved_username[0])
         Q3_Q_strlcpy(cur_user, g_oq3_saved_username, sizeof(cur_user));
 
-    f = fopen(path, "w");
+    f = oglib_fopen_private(path);
     if (!f) {
         Q3_Com_Printf("[OQuake3-STAR] Failed to save config: %s\n", path);
         return;

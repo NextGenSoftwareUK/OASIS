@@ -1,0 +1,51 @@
+name: OGLib tests
+
+on:
+  pull_request:
+    paths: &paths
+      - 'OASIS Omniverse/OGLib/**'
+      - 'OASIS Omniverse/OGames/**'
+      - '.github/workflows/oglib-tests.yml'
+  push:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  url:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test (GCC or Clang)
+        if: runner.os != 'Windows'
+        shell: bash
+        working-directory: OASIS Omniverse/OGLib/tests
+        run: |
+          set -euo pipefail
+          cc -std=gnu11 -Wall -Werror oglib_url_test.c -o url_test && ./url_test
+          c++ -Wall -Werror -x c++ oglib_url_test.c -o url_test_cpp && ./url_test_cpp
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Build and test (MSVC)
+        if: runner.os == 'Windows'
+        shell: cmd
+        working-directory: OASIS Omniverse/OGLib/tests
+        run: |
+          cl /nologo /W3 /WX /D_CRT_SECURE_NO_WARNINGS oglib_url_test.c /Fe:url_test.exe && url_test.exe
+      - name: No integration may pass a link to a shell
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if grep -rnE '\b(system|popen)\(' "OASIS Omniverse/OGLib" "OASIS Omniverse/OGames" \
+               --include='*ogengine_integration*.c' --include='*ogengine_integration*.cpp' --include='oglib*.h' \
+               --exclude-dir=build; then
+            echo "Use oglib_open_url (OGLib/oglib_url.h)." >&2
+            exit 1
+          fi
