@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -114,6 +115,7 @@ public sealed class SandboxAccountingHolonMongoTests
             Assert.NotNull(acquired);
             Assert.Equal(operationId, acquired.Id);
             Assert.Equal("replacement-worker", acquired.WorkerOwner);
+            await VerifyLedgerWritesAreNotMeteredAsync(manager, provider, owner);
         }
         finally
         {
@@ -121,6 +123,55 @@ public sealed class SandboxAccountingHolonMongoTests
         }
     }
 
+
+    // A save inside a metered routing scope must not meter the usage ledger's own writes: that began another provider
+    // attempt and wrote another outbox record without bound, killing the API with a stack overflow (exit 139).
+    public class CountingOutbox : DispatchProxy
+    {
+        public int Calls;
+        protected override object Invoke(MethodInfo method, object[] arguments)
+        {
+            Calls++;
+            throw new InvalidOperationException("The usage ledger's own writes must not begin provider attempts.");
+        }
+    }
+
+    private static async Task VerifyLedgerWritesAreNotMeteredAsync(HolonManager manager, ProviderType provider, Guid owner)
+    {
+        var outboxProxy = DispatchProxy.Create<IUsageOutboxStore, CountingOutbox>();
+        var counter = (CountingOutbox)(object)outboxProxy;
+        var constructor = typeof(UsageExecutionHandle).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(candidate => candidate.GetParameters().Length == 5);
+        var handle = (UsageExecutionHandle)constructor.Invoke(new object[]
+        {
+            new UsageOutboxOperation
+            {
+                Id = Guid.NewGuid().ToString("D"), UserId = Guid.NewGuid().ToString("D"),
+                Policy = new UsageEndpointPolicy
+                {
+                    MeterCategory = "api.request", RequiresProviderMeasurement = true,
+                    PricingCatalogueVersion = "hosted-read-v1", MaximumProviderAttempts = 4, MaximumNativeFeeCostUsd = 0
+                }
+            },
+            outboxProxy, new Web4UsageLedgerOptions(), null, null
+        });
+        var execution = new PreparedStorageExecution(handle, "ledger-recursion", new Dictionary<ProviderType, string>(),
+            new[] { provider });
+        var records = new HolonUsageOutboxRecords(manager, owner, "WEB6-RECURSION", provider);
+        var operationId = Guid.NewGuid().ToString("D");
+        var now = DateTime.UtcNow;
+        var created = await execution.RunAsync(() => records.TryCreateAsync(new UsageOutboxOperation
+        {
+            Id = operationId, UserId = Guid.NewGuid().ToString("D"), Service = "WEB6-RECURSION", Endpoint = "ask",
+            Fingerprint = "ledger-not-metered", ExecutionOwner = "first", CreatedAtUtc = now, LeaseUntilUtc = now.AddMinutes(2)
+        }, CancellationToken.None));
+        Assert.True(created);
+        Assert.Equal(0, counter.Calls);
+        var stored = await records.ReadAsync(operationId, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal(operationId, stored.Operation.Id);
+        Assert.Null(PreparedStorageExecution.Current);
+    }
 
     private static async Task VerifySandboxLifecycleAsync(HolonManager manager, ICosmicQueryStorageProvider adapter)
     {
