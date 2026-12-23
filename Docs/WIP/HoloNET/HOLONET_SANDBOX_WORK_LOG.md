@@ -218,3 +218,11 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - The same change is on our fork (PR 9) and on the OASIS Holochain test conductors (OASIS PR 757).
 - Also on PR 38: an unreadable HoloNETDNA.json is now reported; cached zome results are returned only for an identical call.
 - Open: merges of the HoloNET, Libraries, ORM, HyperNET, hApp and OASIS PRs; sandbox Firefox/WebKit stage.
+
+## 2026-12-23, afternoon (Cosmo, Claude)
+
+- HoloNET PR 38: file logging is now off by default (behaviour change, in the changelog). Live and suite jobs pass; macOS jobs waiting for runners.
+- HoloNET-ORM PR 14: change check fixed for dates, lists and cleared fields; added a CI build, which the repo did not have.
+- HyperNET PR 8: a zone prepared but never entered now closes itself (not built; Actions billing-blocked).
+- hApp: lock file update for flagged Rust crates running in CI (branch work/cargo-update). `zip` needs a newer major from upstream Holochain.
+- Open: CI runner backlog; automatic reconnect, message decode cost and list paging from the audit; sandbox Firefox/WebKit stage.
