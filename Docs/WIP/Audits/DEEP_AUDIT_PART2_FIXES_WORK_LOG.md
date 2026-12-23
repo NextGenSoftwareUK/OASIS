@@ -2,17 +2,17 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 14/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 22/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
 | 1 release blockers | 3/3 | Our-World#20, OGEngineClient#17, OASIS#741 |
 | 2 no lost XP or items | 8/8 | OASIS-API-Core#63 (merge first), OASIS#745, OGEngineClient#18 |
-| 4 shared SDK core and MCP | 0/11 | not started |
+| 4 shared SDK core and MCP | 7/11 | WEB4 SDK#21 and #22 (#22 after feat/inventory-catalogue-item), WEB5 to WEB10 SDK PRs; MCP operation ids and reconnect in testing; shared package (SDK-9) and SDK-13 open |
 | 8 web apps | 0/16 | OPORTAL cache headers (OPORTAL-JS#15) and STARNET hosting rules in progress |
 | 9 Our World | 0/9 | not started |
 | 10 games and Hub | 0/5 | not started |
-| 11 websites and sandboxes | 3/10 | NFTFoundersLandingPage#8, OASISOmniverseSite#3, oasisweb4.com#2 |
+| 11 websites and sandboxes | 4/10 | NFTFoundersLandingPage#8, OASISOmniverseSite#3, oasisweb4.com#2 and #3 |
 | 12 dead code | 0/12 | not started |
 
 ## 23 December 2026
@@ -23,3 +23,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - No offline-grant public key is shipped to games, because the matching server key is not confirmed (see ACTIONS-FOR-DAVID).
 - Websites: Node tests pass locally; pages not viewed in a browser.
 - The app restart zeroed `OPORTAL-JS/.git/config` and some freshly written files in this session's worktree. The config was rebuilt from the existing branches and the files restored from the pushed commit.
+- Batch 4: SDK-1, 2, 3, 5, 6, 11 and 12 are on SDK draft PRs, Node tests passing locally (the WEB4 messaging test has not run). SDK-9 needs a published shared package, which this work may not publish. SDK-7 and SDK-4 wait for the MCP test run.
