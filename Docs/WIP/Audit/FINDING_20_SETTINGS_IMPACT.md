@@ -42,3 +42,11 @@ policies, native import mappings and saved native connections.
 Do not move `karma` or `Eggs`: they are ledgers and collections, not small settings, and karma history is being split
 into its own paged records. Move only `game` and `omniverse` (and, if wanted, the activity counters) and let them start
 from defaults. That gets most of the record count down with no migration and no harmful loss.
+
+## Decision (Tech Lead, 23 December 2026)
+
+Build as a draft, per the recommendation: only `game` and `omniverse` preferences move to the avatar and start at their
+defaults. No migration, no fallback read of the old records, old values are not deleted. Karma, Eggs, notifications,
+activity counters and subscription screen values stay where they are (subscription moves only if shown to be unused).
+Reason: losing karma or egg records would do harm the user cannot undo; game and omniverse preferences can be set again.
+Not marked ready until the Tech Lead confirms David has been told game preferences reset.
