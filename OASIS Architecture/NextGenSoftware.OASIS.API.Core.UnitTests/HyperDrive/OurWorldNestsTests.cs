@@ -25,6 +25,30 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Fact]
+    public void NestActivityIsBoundedAndReplaySafe()
+    {
+        var now=DateTime.UtcNow.Date.AddHours(12);
+        var actor=Guid.NewGuid();
+        var start=now.AddMinutes(-30);
+        var nest=new PetNest { ReadyUtc=now.AddHours(1) };
+        KarmaTransaction Walk()=>new(){ AvatarId=actor,Id=Guid.NewGuid(),SourceType=KarmaSourceType.Game,
+            Timestamp=now,Amount=10,Description="Walking reward" };
+        var walks=Enumerable.Range(0,5).Select(_=>Walk()).ToList();
+        var other=Walk(); other.AvatarId=Guid.NewGuid(); walks.Add(other);
+        var old=Walk(); old.Timestamp=start.AddMinutes(-1); walks.Add(old);
+        nest.ApplyActivity(actor,start,now,walks);
+        nest.ApplyActivity(actor,start,now,walks);
+        Assert.Equal(1,nest.BonusMinutes);
+        Assert.Equal(0,nest.WalkingRemainder);
+        var water=Enumerable.Range(0,20).Select(_=>new KarmaTransaction { AvatarId=actor,Id=Guid.NewGuid(),
+            Timestamp=now,Amount=50,SourceType=KarmaSourceType.Game,RelatedEntityId=Guid.NewGuid(),
+            Description="Our World | Gardening | Watered a tree" });
+        nest.ApplyActivity(actor,start,now,water);
+        Assert.Equal(10,nest.BonusMinutes);
+        Assert.Equal(now.AddMinutes(50),nest.ReadyUtc);
+    }
+
+    [Fact]
     public void NestBonusesRequireContinuousPresence()
     {
         var now=DateTime.UtcNow;
