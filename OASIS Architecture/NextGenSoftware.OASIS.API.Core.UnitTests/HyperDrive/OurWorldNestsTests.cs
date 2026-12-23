@@ -25,6 +25,87 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Fact]
+    public void OurWorldTournamentScoresArePrivateBoundedAndReplaySafe()
+    {
+        var now=DateTime.UtcNow;
+        var me=new TournamentParticipant {AvatarId=Guid.NewGuid(), JoinedAt=now.AddMinutes(-10)};
+        var rival=new TournamentParticipant {AvatarId=Guid.NewGuid(), AvatarName="Hidden rival", Score=1};
+        var game=new Tournament { CompetitionType=CompetitionType.EggCollection,Status=TournamentStatus.Active,
+            StartDate=now.AddMinutes(-5), EndDate=now.AddMinutes(5), Participants=new(){me,rival} };
+        Egg Found(Guid who,int minutes)=>new(){Id=Guid.NewGuid(),AvatarId=who,Nest=new PetNest(),
+            EggType=EggType.Fire,Rarity=EggRarity.Common,DiscoveredAt=now.AddMinutes(minutes)};
+        var first=Found(me.AvatarId,-3);
+        var ordinary=Found(me.AvatarId,-1);
+        ordinary.Nest=null;
+        var eggs=new[]{first,first,Found(me.AvatarId,-6),Found(me.AvatarId,1),Found(rival.AvatarId,-1),ordinary};
+        bool Sync()=>CompetitionManager.ProjectEggEvents(new[]{game},me.AvatarId,eggs,now);
+        Assert.True(Sync());
+        Assert.Equal(EggsManager.CalculateEggScore(first),me.Score);
+        Assert.False(Sync());
+        Assert.Equal(1,me.Rank);
+        Assert.Equal(2,rival.Rank);
+        rival.Score=me.Score;
+        Assert.Equal(1,CompetitionManager.EggCard(game,rival.AvatarId,now).Rank);
+        var card=CompetitionManager.EggCard(game,me.AvatarId,now);
+        Assert.True(card.Joined && card.Playing && !card.CanJoin);
+        var json=Newtonsoft.Json.JsonConvert.SerializeObject(card);
+        Assert.DoesNotContain("Hidden rival",json);
+        Assert.DoesNotContain(rival.AvatarId.ToString(),json);
+        me.Score=0;
+        me.JoinedAt=now;
+        Assert.False(Sync());
+        me.JoinedAt=now.AddHours(-1);
+        game.EndDate=now;
+        Assert.False(Sync());
+        game.EndDate=now.AddHours(1);
+        game.Status=TournamentStatus.Registration;
+        game.RegistrationStart=now.AddHours(-1);
+        game.RegistrationEnd=now.AddMinutes(2);
+        Assert.False(Sync());
+        Assert.True(CompetitionManager.EggCard(game,Guid.NewGuid(),now).CanJoin);
+        game.MaxParticipants=2;
+        Assert.False(CompetitionManager.EggCard(game,Guid.NewGuid(),now).CanJoin);
+    }
+
+    [Fact]
+    public void CrossTimeCapsulesCanBeRecoveredWithoutRememberingTheGateCode()
+    {
+        var owner=Guid.NewGuid();
+        var guide=Guid.NewGuid();
+        var now=DateTime.UtcNow;
+        var gate=new CrossTimeManager.Gate { Keeper=owner, Guide=guide, Stage="Buried",
+            Landmark="forest", Revision=10, Until=now.AddDays(-7) };
+        var portal=new STARNETHolon(HolonType.Portal) { Id=Guid.NewGuid(), ParentHolonId=owner,
+            CreatedByAvatarId=owner, MetaData=new Dictionary<string,object>() };
+        var visit=new PlaceVisitRecord { Id=Guid.NewGuid(),PlaceId="forest",Category="Forest",VisitedUtc=now };
+        CrossTimeView Find(Guid actor,bool home=false)
+        {
+            portal.MetaData["ourworld.crossTime.v1"]=Newtonsoft.Json.JsonConvert.SerializeObject(gate);
+            return CrossTimeManager.LocateCapsule(actor,new IHolon[]{portal},new[]{visit},home,now);
+        }
+        Assert.Equal("Empty",Find(guide).Stage);
+        Assert.Equal("Empty",Find(owner,true).Stage);
+        visit.VisitedUtc=now.AddMinutes(-2);
+        Assert.Equal("Empty",Find(owner).Stage);
+        visit.VisitedUtc=now;
+        visit.PlaceId="other";
+        Assert.Equal("Empty",Find(owner).Stage);
+        visit.PlaceId="forest";
+        var found=Find(owner);
+        Assert.Equal(portal.Id,found.SessionId);
+        Assert.Contains("Unearth",found.Actions);
+        Assert.DoesNotContain("forest",Newtonsoft.Json.JsonConvert.SerializeObject(found));
+        gate.Stage="Bloom";
+        Assert.Contains("FindKey",Find(owner).Actions);
+        gate.KeyCollected=true;
+        Assert.Equal("Empty",Find(owner).Stage);
+        gate.Sanctuary=true;
+        gate.KeyCollected=false;
+        Assert.Equal("Empty",Find(owner).Stage);
+        Assert.Equal(portal.Id,Find(owner,true).SessionId);
+    }
+
+    [Fact]
     public void CrossTimePresenceKeepsOnlyEightCurrentChecksOutsideHistory()
     {
         var now = DateTime.UtcNow;
@@ -252,6 +333,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         Task<OASISResult<Egg>> Collect(Guid visit) => Restart().DiscoverEggAsync(avatarId,
             EggType.Bronze,"Egg",visit,"Our World Nest",EggDiscoveryMethod.OurWorldNest);
         (await Collect(Guid.NewGuid())).IsError.Should().BeTrue();
+        var game=new Tournament {Name="Hatchling relay",CompetitionType=CompetitionType.EggCollection,
+            Status=TournamentStatus.Active,StartDate=DateTime.UtcNow.AddMinutes(-1),EndDate=DateTime.UtcNow.AddHours(1),
+            RegistrationStart=DateTime.UtcNow.AddHours(-2),RegistrationEnd=DateTime.UtcNow.AddHours(-1),
+            Participants=new(){new TournamentParticipant {AvatarId=avatarId,JoinedAt=DateTime.UtcNow.AddHours(-1)}}};
+        var events=CompetitionManager.ForData(settings);
+        Assert.False((await events.SaveTournamentAsync(game)).IsError);
         var egg = (await Collect(visits[0].Id)).Result;
         egg.Nest.Size.Should().Be("Tiny");
         async Task<long> Points()
@@ -264,6 +351,17 @@ public sealed partial class HyperDriveProviderExecutionTests
         score.Should().BePositive();
         (await Collect(visits[0].Id)).Result.Id.Should().Be(egg.Id);
         (await Points()).Should().Be(score);
+        var live=(await CompetitionManager.ForData(settings).GetActiveTournamentsAsync(CompetitionType.EggCollection)).Result.Single();
+        Assert.Equal(score,live.Participants.Single().Score);
+        // Simulate a lost projection. Refresh recovers from the same provider and stays idempotent.
+        live.Participants.Single().Score=0;
+        Assert.False((await events.SaveTournamentAsync(live)).IsError);
+        for(int retry=0;retry<2;retry++)
+        {
+            var cards=await CompetitionManager.ForData(settings).MyEggEventsAsync(avatarId);
+            Assert.False(cards.IsError,cards.Message);
+            Assert.Equal(score,cards.Result.Single().Score);
+        }
         (await Restart().HatchEggAsync(avatarId,egg.Id)).IsError.Should().BeTrue();
         (await Collect(visits[1].Id)).IsError.Should().BeFalse();
         (await Collect(visits[2].Id)).IsError.Should().BeFalse();
