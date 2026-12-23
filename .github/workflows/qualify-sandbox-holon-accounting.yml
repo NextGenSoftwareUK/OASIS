@@ -2,9 +2,17 @@ name: Qualify sandbox holon accounting
 
 on:
   push:
-    branches: [work/sandy-track9-holon-accounting]
-    paths: ['.github/workflows/qualify-sandbox-holon-accounting.yml']
+    branches: [Development, work/track9-claude]
+    paths:
+      - '.github/workflows/qualify-sandbox-holon-accounting.yml'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/**'
   workflow_dispatch:
+
+concurrency:
+  group: sandbox-holon-accounting-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
