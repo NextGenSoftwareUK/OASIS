@@ -53,3 +53,10 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - SITE-7: Web6Site draft PR removes the unlinked whitepaper-pdf.html (close it if the page is used by hand).
 - OCHAT-3 (part) on WEB4 SDK#23: saved history limited to 3,000 messages plus unsent; 54 messaging tests pass. Open: IndexedDB and row-by-row screen updates.
 - Tech Lead request: OASIS#755 (draft) runs the health path tests for WEB6 and WEB8-10 in CI and adds curl to the STAR image; the WEB6-WEB10 Dockerfile paths were already correct.
+
+## 2026-12-23 Founders site: paid mints refused (put ahead of the audit by the Tech Lead)
+
+- Fix: NFTFoundersLandingPage#9 (to main, not merged; merging deploys the live site). The buyer's wallet is linked to their avatar before the mint; a refusal mints nothing and keeps the order retryable; orders now need an email before payment.
+- Checks: `npm test` 208 pass with doubles. Not run against a live or deployed WEB4, and no live orders were read.
+- WEB4 release that first required the recipient address to belong to the avatar: master 324415f082 (31 October 2026).
+- Open: David's go-ahead to merge, then retry the stuck orders from the admin page.
