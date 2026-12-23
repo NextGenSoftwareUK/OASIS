@@ -68,3 +68,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - HOLO-25 part: OASIS-Holochain-hApp draft PR removes three coordinator files that are not compiled (not built here). The NLog recursion fix is written with tests and waiting for a build. Not counted as fixed.
 - Tech Lead request (token sends): drafts oasisweb4.com#4, OASISLearnWebsite#5, STARNET#5 and OASIS-API-Javascipt-Package-WEB4#25; Wallet-API.md updated. STARNET's wallet page Send button still posts placeholder values to a route that does not exist (as do its other /Wallets/ calls); left for work/lumen-track11.
 - OW-11 part: Our-World draft PR removes 473 exact duplicate files under lfs/objects (no checkout, Unity not opened). Build output, .gitignore and unused packs remain.
+- Batch 10 freeze: OGEngineClient#19 (draft) queues tracker saves and reads quest text from the cache. 84 client tests pass, 2 skipped; native build and games not run.
