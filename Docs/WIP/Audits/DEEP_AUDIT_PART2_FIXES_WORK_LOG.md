@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 25/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 27/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -28,3 +28,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - The app restart also zeroed a tracking ref in the Web6Site clone; repaired by fetching. The clone has uncommitted sandbox edits that are not ours, so SAND-3 and SAND-4 are waiting on their owner.
 - Compiled and run locally: the WebAPI builds with OASIS#745; OGEngineClient tests pass (82, 2 skipped, both needing a live ONODE or the native DLL); WEB4 SDK npm test 35/35 and messaging 52/52. The Core idempotency tests did not run in the first pass and are queued again.
 - OW-7: Our-World#23 (stacked on #20; #20 now has Dev merged in). Not compiled: no Unity, and Actions do not start on private repos. Production addresses answer 200. SITE-6: day-long image caching on the three website PRs.
+- OW-10 (30 s timeout on every request; no shared helper or retry button yet) and OW-5 (shared picture cache, one rebuild after typing) added to Our-World#23. Not compiled. The UIManager and NFTFetchController sprite leaks in OW-5 remain.
