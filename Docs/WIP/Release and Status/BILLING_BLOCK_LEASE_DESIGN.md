@@ -1,51 +1,67 @@
 # Billing block leases: one-page design
 
-Claude side session, 23 December 2026. Replaces the per-request holon ledger in PR #651 (deep audit finding 4). Not built yet.
+Claude side session, 23 December 2026. Reviewed by the Tech Lead (Opus 5.6) and approved with changes, which are included. Replaces the per-request holon ledger in PR #651 (deep audit finding 4). Not built yet. Ships behind a DNA switch that stays off; the code needs an Opus review before it merges.
 
-**Targets:** under 10 KB uncompressed and under 10 MongoDB commands per billed request, p95 within +25 ms of today, reconciler balances. All data is holons.
+**Targets:** under 10 KB uncompressed and under 10 MongoDB commands per billed request as an average over a stated traffic mix, p95 within +25 ms of today, reconciler balances. Busy and quiet accounts are also reported separately, before and after receipt expiry. All data is holons.
 
 ## Holons
 
 | Holon | One per | Holds |
 |---|---|---|
 | Account (the existing subscription record) | account | plan, status, caps, `AuthorizationVersion` (the fence) |
-| Usage month bucket (exists) | account, month | settled counters, day counters, and `held` (amounts out on leases) |
-| Lease | account, node | size, held amounts, plan snapshot, fence version, expiry. Updated in place, not one per block |
-| Settlement | settled block | lease id, sequence, the operations (id, time, meter, endpoint, service, outcome, units). Never updated |
+| Usage month bucket (exists) | account, month | settled counters, day counters, and `leases`: one entry per node (size, held amounts, plan snapshot, fence version, sequence, expiry) |
+| Settlement | settled block | node id, sequence, the operations (id, time, meter, endpoint, service, outcome, units). Never updated |
+
+No separate lease holon. Acquire is 1 write; settle is 2 (bucket and settlement).
 
 ## Flow
 
-1. **Acquire** (one unit of work): read account and bucket, pick a size (start 100), add it to `held`, write the lease with the current `AuthorizationVersion`. Also load the account's recent settlement ids for replay detection.
-2. **Authorize, start, settle** happen in memory on the node. The only database command per request is one indexed read of the account's `AuthorizationVersion`. If it changed, the node settles what it has, drops the lease and acquires again, so a Stripe or admin change applies to the next request, as today.
-3. **Settle the block** (one unit of work): revision-checked bucket update (settled up, `held` down), settlement holon insert, lease update. Triggers: block full, lease expiry, fence change, midnight or month end, shutdown.
+1. **Acquire**: revision-checked bucket update that adds or renews this node's entry. Load the account's recent settlement ids.
+2. **Authorize, start, settle** happen in memory. The only command per request is one indexed read of `AuthorizationVersion`. If it changed, settle, drop the entry, acquire again.
+3. **Settle the block**, one unit of work: update the bucket (settled up, entry's held down or removed) and insert the settlement. Triggers: block full, entry near expiry, fence change, midnight or month end, shutdown.
 
-Expected about 1.1 commands and about 150 bytes per request on a busy account.
+## Limits, and no false refusals
 
-## Never overspend
+- Size = min(100, what is left after settled and held). Revision checks stop two nodes taking the same headroom.
+- Near a limit (less than four full blocks left), lease at most a quarter of what is left (minimum 1), for at most 1 minute. Otherwise entry life is 15 minutes.
+- If only held amounts block a request, do not refuse yet: bump the fence (recall), so holders settle, then retry within a bounded time (2 s, then refuse).
+- An entry never crosses a day or month boundary.
 
-- Size = min(100, what is left of each limit after settled and `held`): monthly and daily requests, budget, overage cap. Near a limit it shrinks to 1. Because `held` is updated with a revision check, two nodes cannot take the same headroom.
-- A lease never crosses a day or month boundary.
+## Retries and clocks
 
-## Crash
+- The same operation id can reach two nodes before either settles. In the settlement unit of work, ids already held by another settlement of the period are dropped, so it counts once.
+- Expiry is judged by database time. A node stops using its entry 30 s before expiry; nobody reclaims it until 30 s after.
 
-Unsettled operations are free to the customer (at most one block per account per node). The lease expires and the next acquire returns its `held` amounts. Settlement is keyed (lease id, sequence), so a retry cannot count twice, and a node cannot settle an expired lease.
+## Shutdown and crash
 
-## What does not use a lease
+- Settle every block on graceful shutdown and before a Railway sleep or redeploy, within a time limit, so routine deploys give nothing away.
+- In a crash, unsettled operations are free (at most one block per account per node). The next acquire after expiry plus 30 s removes the entry. Report the count lost: the entry's size is the upper bound.
 
-Operations with their own external money (AI provider cost, native chain fees, delegated grants, app request charges) keep a per-operation record with its receipts, because losing one costs the platform real money. Leases cover requests whose only meter is the count. These money operations also keep the durable outbox; leased requests do not write it.
+## What never uses a lease
 
-## Reconciler
+Operations with their own external money (AI provider cost, native chain fees, delegated grants, app request charges) keep a per-operation record with its receipts and the durable outbox. Leases cover requests whose only meter is the count.
 
-For each account and period: bucket settled counters = sum over settlement holons plus per-operation records; `held` = sum over unexpired leases. Any difference is reported.
+## Reconciler and readings
 
-## Readings
+Bucket settled = sum of settlements plus per-operation records; held = sum of unexpired entries. Differences are reported. Usage figures lag by the unsettled block; the node adds its own.
 
-Usage figures lag by at most one unsettled block; the node adds its own unsettled count to what it returns.
+## Ledger write receipt expiry (proposal, NOT switched on until reviewed)
 
-## Risk to decide before build
+R5 (slimmer receipts) is not built. Instead, `CosmicWriteReceipt` documents written for usage bucket and settlement holons only would get an expiry date, once (a) every replication delivery for that write is acknowledged and (b) 24 hours have passed (far longer than an entry's life and any settle retry). A TTL index then removes them.
 
-A quiet account (one or two requests per lease) pays a whole acquire and settle for them. With today's write receipts (about 16.6 KB per holon write) that is about 100 KB, far over 10 KB. So the build needs both: (a) a long lease life (15 minutes, settled at expiry) and (b) slim write receipts for ledger holons (log item R5). Even then an account making one request a day stays near the cost of one cycle. The target should be read as an average over traffic, and CI should measure both a busy account and a quiet one.
+Who reads a receipt today, so what must survive:
+
+| Reader | Needed after expiry? |
+|---|---|
+| Replaying a conditional write with the same operation id | No. Settlement is made idempotent by the settlement's unique key (node, sequence) |
+| Parent and child receipts of a unit of work | No, same window |
+| Write preparation reconciliation, concrete-type observation replay | No for ledger holons (no preparation, no concrete enrolment). Refuse expiry if either applies |
+| HyperDrive replica evidence and initialization outcome (`ReplicaReceipt`, `ReplicaRecovery`) | **Yes** until every destination has acknowledged |
+| Replica baseline admission: "a retained receipt names this holon" means it has history | **Yes.** Without it an old holon could be admitted as new. Keep the lineage fence, and make admission also refuse on a fence, before any receipt may expire |
+| Receipt membership migration | No: new receipts already carry `HolonIds` |
+
+So before expiry is safe: admission must consult the lineage fence, and expiry must be tied to acknowledged delivery. Audit history of usage stays in the settlement holons, not in receipts.
 
 ## CI proof
 
-Against a CI MongoDB: commands and uncompressed `dataSize` per request (busy and quiet), p95 added latency, two nodes racing for the last headroom, fence change mid-block, node killed mid-block, reconciler balanced after each.
+Against a CI MongoDB: commands and uncompressed `dataSize` per request (busy, quiet, and the stated mix, before and after expiry); p95 added latency; two nodes racing for the last headroom; recall instead of a false refusal; the same operation id on two nodes counted once; a skewed node clock and the 30 s margins; fence change mid-block; node killed mid-block; shutdown settles; reconciler balanced after each.
