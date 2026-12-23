@@ -1089,7 +1089,7 @@ Retrieves the aggregated social-media feed from all registered providers for an 
 ---
 
 #### `web4_social_register_provider`
-Registers a social-media provider (e.g. `Twitter`, `Facebook`) for an avatar with an access token.
+Registers a social-media provider (e.g. `Twitter`, `Facebook`) for an avatar with an access token. Registering the same provider again replaces the earlier registration.
 **Parameters:** `avatarId` (GUID), `providerName` (string), `accessToken` (string), `settingsJson` (JSON object string, optional)
 
 ---
@@ -1101,7 +1101,7 @@ Shares a holon to social media. `providerIdsJson` is an optional JSON array of p
 ---
 
 #### `web4_social_get_registered_providers`
-Lists all social-media providers registered for an avatar.
+Lists all social-media providers registered for an avatar. Access tokens are never returned: `accessToken` is `"********"` when one is stored.
 **Parameters:** `avatarId` (string, GUID)
 
 ---

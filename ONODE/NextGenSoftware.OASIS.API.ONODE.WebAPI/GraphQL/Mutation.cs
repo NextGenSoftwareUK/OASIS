@@ -284,14 +284,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Social ────────────────────────────────────────────────────────────────
 
-        public async Task<bool> RegisterSocialProvider(Guid avatarId, string providerName, string accessToken)
+        public async Task<bool> RegisterSocialProvider(Guid avatarId, string providerName, string accessToken, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.RegisterSocialProviderAsync(avatarId, providerName, accessToken);
             return !result.IsError;
         }
 
-        public async Task<bool> ShareHolon(Guid avatarId, Guid holonId, string message)
+        public async Task<bool> ShareHolon(Guid avatarId, Guid holonId, string message, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.ShareHolonAsync(avatarId, holonId, message);
             return !result.IsError;
         }
@@ -715,8 +717,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         }
 
         // Map
-        public async Task<bool> VisitLocation(Guid avatarId, Guid locationId, string purpose)
+        public async Task<bool> VisitLocation(Guid avatarId, Guid locationId, string purpose, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).VisitLocationAsync(avatarId, locationId, purpose);
             return !r.IsError;
         }

@@ -887,7 +887,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                     if (cfg == null || !cfg.Enabled)
                         return RateLimitPartition.GetNoLimiter("no-limit");
 
-                    var clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    var clientIp = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context) ?? "unknown";
                     return RateLimitPartition.GetSlidingWindowLimiter(clientIp,
                         _ => new SlidingWindowRateLimiterOptions
                         {
@@ -947,22 +947,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         //public void Configure(IApplicationBuilder app, IWebHostEnvironment env, DataContext context)
-        internal static Microsoft.AspNetCore.Builder.ForwardedHeadersOptions CreateForwardedHeadersOptions()
-        {
-            var options = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions
-            {
-                ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
-                                 | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
-                                 | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedHost
-            };
-            // Railway edge addresses vary. Empty collection initializers do not remove
-            // ASP.NET's default loopback trust entries; explicitly clear both lists.
-            // This preserves the existing edge-trust policy; the service must stay behind its proxy.
-            options.KnownNetworks.Clear();
-            options.KnownProxies.Clear();
-            return options;
-        }
-
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
             // First, so a generated gRPC/GraphQL operation runs through every middleware below.
@@ -972,7 +956,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // Railway terminates TLS at its edge and forwards plain HTTP, so without this UseHttpsRedirection
             // saw scheme=http and 301-redirected https://.../graphql to http://.../graphql (a downgrade).
             // Must run before UseHttpsRedirection/UseRouting so Request.Scheme is already corrected.
-            app.UseForwardedHeaders(CreateForwardedHeadersOptions());
+            // Only from the proxy networks in OASIS.Security.TrustedProxyNetworks; X-Forwarded-Host is never honoured.
+            NextGenSoftware.OASIS.API.Core.Services.Hosting.TrustedProxyForwarding.UseOASISForwardedHeaders(app);
 
 
             // Fail loudly at startup when outbound email is not configured - a stale/blank Resend key
@@ -1062,9 +1047,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // WebSocket support — used by OPORTAL in local mode for real-time state push
             app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
 
-            // WebSocket endpoint: GET /ws/messaging?ticket=... (real-time messaging push)
-            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
-
             // Each request gets its own file scope: the managers may use only the temporary folders that request made.
             app.Use(async (context, next) =>
             {
@@ -1094,19 +1076,15 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             });
 
             app.UseMiddleware<OASISRequestContextMiddleware>();
-            // The calling app (verified elsewhere; here it can only ADD sealing) flows to the storage write so an app's sealed-history switch applies.
-            // The second sign-in step (OASIS.Security.Mfa.Apps), which Core applies inside AvatarManager, is scoped by the app's
-            // VERIFIED id (id and key checked against the app accounts), never by the bare header a client can set.
-            app.Use(async (context, next) =>
-            {
-                NextGenSoftware.OASIS.API.Core.OASISRequestContext.AppId = await Services.Subscription.VerifiedAppIdentity.ResolveAsync(
-                    context.Request.Headers, context.RequestServices.GetService<Services.Subscription.IAppAccountRepository>(),
-                    NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.Security?.Mfa, context.RequestAborted);
-                if (context.Request.Headers.TryGetValue("X-OASIS-App-Id", out var sealAppId)) NextGenSoftware.OASIS.API.Core.Holons.HolonSealing.CurrentAppId = sealAppId.ToString();
-                await next();
-            });
+            // The calling app is its VERIFIED id (id and key checked against the app accounts), never the bare header a client
+            // can set. Resolved once here; the second sign-in step, sealed history, purge scheduling, the access log and the
+            // purge audit all read it from OASISRequestContext.AppId.
+            app.UseMiddleware<VerifiedAppIdentityMiddleware>();
             app.UseMiddleware<OASISMiddleware>();
             app.UseMiddleware<ErrorHandlerMiddleware>();
+            // Messaging socket upgrades (/ws/messaging?ticket=...) run after the rate limiter, so a ticket holder is limited like
+            // any other caller; the ticket, not a bearer header, authenticates them, so this stays before JwtMiddleware.
+            app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
             // API key gate: disabled by default (OASISDNA.OASIS.Security.RequireApiKey = false)
             // Set RequireApiKey = true and ApiKey (or OASIS_API_KEY env var) to lock down to known clients
             //app.UseMiddleware<ApiKeyMiddleware>();

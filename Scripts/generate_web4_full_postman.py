@@ -174,6 +174,14 @@ EXAMPLE_BODIES["/api/Nft/collect-geo-nft/{providerType}/{setGlobally}"] = _COLLE
 
 # Base58Check decoding takes the string (often a WIF private key) in the JSON body too.
 EXAMPLE_BODIES["/api/Keys/base58-check-decode"] = {"data": "{{privateKeyWif}}"}
+# A social provider's access token travels only in the JSON body. Set socialProviderAccessToken in a local environment.
+EXAMPLE_BODIES["/api/social/register-social-provider"] = {
+    "providerName": "Mastodon", "accessToken": "{{socialProviderAccessToken}}", "settings": {}}
+SOCIAL_REGISTER_DESCRIPTION = ("Send providerName, accessToken and optional settings in this JSON body. Values in the query string "
+                               "are not read, so a request without the body is refused (HTTP 400 or 415). Registering the same "
+                               "provider again replaces the earlier registration.")
+SOCIAL_LIST_DESCRIPTION = ("Lists the current avatar's social providers. Access tokens are never returned: accessToken is "
+                           "\"********\" when a token is stored.")
 WIF_KEY_DESCRIPTION = ("Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, "
                        "and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.")
 
@@ -260,6 +268,10 @@ def build():
                 request["description"] = WIF_KEY_DESCRIPTION
             if verb == "PUT" and path.lower().startswith("/api/wallet/avatar/") and path.lower().endswith("/wallet/{walletid}"):
                 request["description"] = WALLET_UPDATE_DESCRIPTION
+            if key == ("POST", "/api/social/register-social-provider"):
+                request["description"] = SOCIAL_REGISTER_DESCRIPTION
+            if key == ("GET", "/api/social/registered-providers"):
+                request["description"] = SOCIAL_LIST_DESCRIPTION
             if path.lower() == "/api/avatar/version-purge":
                 request["description"] = "The response includes enabled and days. Explicit null means the avatar inherits that setting."
             if verb in ("POST", "PUT", "PATCH"):

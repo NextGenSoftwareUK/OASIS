@@ -207,7 +207,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return StatusCode(StatusCodes.Status401Unauthorized, new { error = "invalid_client" });
             }
 
-            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var ip = NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext) ?? "unknown";
 
             if (form.grant_type == "authorization_code")
             {

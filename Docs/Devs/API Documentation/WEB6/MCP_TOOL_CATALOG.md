@@ -343,8 +343,8 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_settings_update_system` | WEB4: updates system settings for an avatar. settingsJson is a JSON object with the system key-value pairs to update. |
 | `web4_share_holon` | WEB4: shares a holon you created with one or more avatars by recording their IDs in the holon's SHARED_AVATAR_IDS metadata key. avatarIds is a comma-separated list of avatar GUIDs. Only the holon's creator (or a Wizard) can share it. |
 | `web4_social_get_feed` | WEB4: retrieves the aggregated social-media feed from all registered providers for an avatar. |
-| `web4_social_get_registered_providers` | WEB4: lists all social-media providers registered for an avatar. |
-| `web4_social_register_provider` | WEB4: registers a social-media provider (e.g. 'Twitter', 'Facebook') for an avatar with an access token. settingsJson is an optional JSON object with extra provider settings. |
+| `web4_social_get_registered_providers` | WEB4: lists all social-media providers registered for an avatar. Access tokens are never returned: accessToken is "********" when one is stored. |
+| `web4_social_register_provider` | WEB4: registers a social-media provider (e.g. 'Twitter', 'Facebook') for an avatar with an access token. settingsJson is an optional JSON object with extra provider settings. Registering the same provider again replaces the earlier registration. |
 | `web4_social_share_holon` | WEB4: shares a holon to social media. providerIdsJson is an optional JSON array of provider id strings to share to; omit to share to all registered providers. |
 | `web4_stats_achievement_stats` | WEB4 Stats: gets achievement statistics for an avatar by GUID id. |
 | `web4_stats_get_avatar` | WEB4: gets comprehensive statistics for an avatar (karma, achievements, NFTs, gifts, etc.). |

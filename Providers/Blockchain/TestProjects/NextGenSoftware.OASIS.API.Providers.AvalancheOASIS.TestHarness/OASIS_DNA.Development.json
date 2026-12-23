@@ -93,6 +93,7 @@
       "StrictAvatarAvailabilityCheck": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
+      "RecordIdKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,
       "RefreshTokenExpirationDays": 7,
@@ -162,7 +163,16 @@
         "WindowSeconds": 60,
         "WindowSegments": 6,
         "QueueLimit": 0
-      }
+      },
+      "TrustedProxyNetworks": [
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "100.64.0.0/10",
+        "fc00::/7",
+        "127.0.0.0/8",
+        "::1/128"
+      ]
     },
     "Email": {
       "EmailFrom": "",
@@ -977,7 +987,8 @@
         "DefaultTtlSeconds": 3600,
         "SimilarityThreshold": 0.95,
         "MaxEntries": 1000
-      }
+      },
+      "Web6BaseUrl": "https://api.web6.oasisomniverse.one"
     },
     "OfflineSessionGrants": {
       "Enabled": false,
@@ -1254,6 +1265,9 @@
     "NFT": {
       "MaximumNumberToMint": 1024
     },
-    "IsProduction": false
+    "IsProduction": false,
+    "Competition": {
+      "MaxScoreGainPerDay": 500
+    }
   }
 }

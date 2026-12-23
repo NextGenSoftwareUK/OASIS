@@ -208,16 +208,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         // ── Social ────────────────────────────────────────────────────────────────
 
-        public async Task<IEnumerable<SocialPost>> GetSocialFeed(Guid avatarId)
+        public async Task<IEnumerable<SocialPost>> GetSocialFeed(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.GetSocialFeedAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<SocialPost>()
                 : result.Result;
         }
 
-        public async Task<IEnumerable<SocialProvider>> GetRegisteredSocialProviders(Guid avatarId)
+        public async Task<IEnumerable<SocialProvider>> GetRegisteredSocialProviders(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var result = await SocialManager.Instance.GetRegisteredProvidersAsync(avatarId);
             return result.IsError || result.Result == null
                 ? Enumerable.Empty<SocialProvider>()
@@ -792,20 +794,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return System.Text.Json.JsonSerializer.Serialize(result.Result);
         }
 
-        public async Task<string> GetNearbyLocations(Guid avatarId, double latitude, double longitude, double radiusKm)
+        public async Task<string> GetNearbyLocations(Guid avatarId, double latitude, double longitude, double radiusKm, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).GetNearbyLocationsAsync(avatarId, latitude, longitude, radiusKm);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
-        public async Task<string> GetVisitHistory(Guid avatarId)
+        public async Task<string> GetVisitHistory(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).GetVisitHistoryAsync(avatarId, 50, 0);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
-        public async Task<string> GetMapStats(Guid avatarId)
+        public async Task<string> GetMapStats(Guid avatarId, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
+            GraphQlCaller.Require(httpContextAccessor, avatarId);
             var r = await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.MapManager(avatarId).GetMapStatsAsync(avatarId);
             return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
         }

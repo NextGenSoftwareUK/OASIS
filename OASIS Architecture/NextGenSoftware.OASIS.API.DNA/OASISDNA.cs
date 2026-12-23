@@ -49,6 +49,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public NFTSettings NFT { get; set; } = new NFTSettings();
         public CqlSettings Cql { get; set; } = new CqlSettings();
         public Web6Settings Web6 { get; set; } = new Web6Settings();
+        /// <summary>Competition boards (leaderboards).</summary>
+        public CompetitionSettings Competition { get; set; } = new CompetitionSettings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
         public string HyperDriveMode { get; set; } = HyperDriveModes.Legacy;
@@ -242,6 +244,17 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<string> AllowedScopes { get; set; } = new List<string>();
     }
 
+    /// <summary>Competition boards (leaderboards).</summary>
+    public class CompetitionSettings
+    {
+        /// <summary>
+        /// Most points one avatar can gain on one competition board (one competition type and season) in one UTC day.
+        /// Further gains that day are not added and the caller gets a warning. Karma boards are exempt: they mirror
+        /// karma, which has its own rules. 0 turns the cap off.
+        /// </summary>
+        public long MaxScoreGainPerDay { get; set; } = 500;
+    }
+
     /// <summary>
     /// Settings for WEB6 - the unified AI abstraction/aggregation layer (NextGenSoftware.OASIS.Web6.*), covering
     /// the multi-provider completion router (AIProviderManager), the FAHRN reasoning-network controller agent
@@ -311,6 +324,15 @@ namespace NextGenSoftware.OASIS.API.DNA
 
         /// <summary>Base URL for Web5 API — used by avatar context injection and StarnetContextManager. Env var WEB5_API_BASE_URL takes priority.</summary>
         public string Web5BaseUrl { get; set; } = "https://api.star.oasisomniverse.one";
+
+        /// <summary>
+        /// Public base URL of this deployment's WEB6 API, used by WEB4's CQL ask route (POST api/data/query-cql/ask) to draft a
+        /// query; the caller's bearer token is sent there. Env var OASIS_WEB6_BASE_URL takes priority. Never derived from a
+        /// request's Host header. Empty by default so a deployment whose DNA does not name its WEB6 never sends a bearer
+        /// token to another environment's WEB6: the ask route then answers that it is not configured. Every environment's
+        /// DNA sets its own WEB6 URL.
+        /// </summary>
+        public string Web6BaseUrl { get; set; } = "";
 
         /// <summary>When true, inject avatar context (Web4 karma + Web5 quests) into every completion request that has an AvatarId set. Overridable per-request via CompletionRequest.InjectAvatarContext.</summary>
         public bool InjectAvatarContext { get; set; } = false;
@@ -471,6 +493,12 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         public bool HideRefreshTokens { get; set; } = true;
         public string SecretKey { get; set; }
+        /// <summary>
+        /// The secret that fixes server-made record ids (for example an avatar's map visit score record). It is its own key, never the
+        /// JWT <see cref="SecretKey"/>: rotating the JWT key must not change record ids (that would orphan every record and reset the
+        /// daily and season caps). Rotate it only with a migration. Empty means features that need it refuse to record. Default empty.
+        /// </summary>
+        public string RecordIdKey { get; set; } = "";
         public int RemoveOldRefreshTokensAfterXDays { set; get; }
         /// <summary>JWT (access token) expiration in minutes. Industry standard 5–60; default 15. Used when issuing tokens on authenticate/refresh.</summary>
         public int JwtTokenExpirationMinutes { get; set; } = 15;
@@ -500,6 +528,22 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string ApiKey { get; set; } = "";
         /// <summary>Per-IP rate limiting. Configurable per deployment; defaults provide sensible protection out of the box.</summary>
         public RateLimitingSettings RateLimiting { get; set; } = new RateLimitingSettings();
+        /// <summary>
+        /// Networks (CIDR) of the proxies in front of this host. Every OASIS web host (WEB4 to WEB10, STAR) takes the client
+        /// address and scheme from X-Forwarded-For and X-Forwarded-Proto only when the connection comes from one of these
+        /// networks, and never honours X-Forwarded-Host. Rate limits, session and sign-in records and audit entries use that
+        /// address. An empty list trusts no proxy (the connecting address is the client).
+        /// The default is the private and loopback ranges: on Railway a container is reachable only through Railway's edge,
+        /// which connects from a private address, and a public client can never arrive from a private source address, so the
+        /// defaults trust the edge without trusting any caller. Narrow it to the edge's actual range where that is known.
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> TrustedProxyNetworks { get; set; } = new List<string>(DefaultTrustedProxyNetworks);
+        /// <summary>The default of <see cref="TrustedProxyNetworks"/>: RFC 1918, carrier-grade NAT, unique local IPv6 and loopback.</summary>
+        public static readonly IReadOnlyList<string> DefaultTrustedProxyNetworks = new[]
+        {
+            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128"
+        };
         /// <summary>OIDC / OAuth 2.0 provider settings for HerzID white-label SSO.</summary>
         public OidcSettings Oidc { get; set; } = new OidcSettings();
         /// <summary>HerzID registration, vouching, QEA seal and voice biometric settings.</summary>
