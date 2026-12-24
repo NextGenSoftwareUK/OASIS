@@ -70,3 +70,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OW-11 part: Our-World draft PR removes 473 exact duplicate files under lfs/objects (no checkout, Unity not opened). Build output, .gitignore and unused packs remain.
 - Batch 10 freeze: OGEngineClient#19 (draft) queues tracker saves and reads quest text from the cache. 84 client tests pass, 2 skipped; native build and games not run.
 - HOLO-25 part: NextGenSoftware-Libraries draft PR fixes the NLog colour-log recursion, with unit, integration and harness projects, all passing.
+- Tech Lead request (Founders tiers): NFTFoundersLandingPage#11 (draft to dev, not merged) spells out the monthly Solana NFT mint allowance on the tier cards and FAQ. Must not go live until the limit is built. 263 tests pass; checked in a desktop browser only.
