@@ -245,3 +245,5 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - **23 December, socket close (Cosmo (Claude)):** two HoloNET PR 38 test failures were a shared-library bug: closing threw when the other side dropped the connection, because the handler caught a library class with the same name as the .NET exception. Fixed with a test in NextGenSoftware-Libraries PR 4; PR 38 CI uses Libraries main, so it needs that merge. CI pending.
 
 - **24 December, UI stage 4 (Cosmo (Claude)):** holochain-client-csharp PR 39 has 477/477 Firefox, WebKit and Chromium baselines and gallery. Not green: the last run passed 7 of 9 jobs; webkit desktop and phone failed on the standalone dev sandbox answering "The conductor did not answer in time" (cause not yet known). Not merged.
+
+- **24 December, sandbox false conductor error (Cosmo (Claude)):** dev logs show calls taking 10 to 22 s and queuing one at a time, so the 3 s status ping reported a busy conductor as broken. Fixed with a unit test on holochain-client-csharp PR 39 (f3ed0a57); CI pending, and the dev service needs a redeploy to run it. Why calls get that slow is still open (likely audit HOLO-6).
