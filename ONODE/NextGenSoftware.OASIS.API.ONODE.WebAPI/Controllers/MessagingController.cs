@@ -151,8 +151,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <summary>Active public device keys of up to 100 avatars in one call, for sending to a group.</summary>
         [Authorize]
         [HttpPost("device-keys/lookup")]
-        public Task<OASISResult<List<MessagingDeviceKey>>> LookupDeviceKeys([FromBody] List<Guid> avatarIds) =>
-            MessagingManager.Instance.GetDeviceKeysForAvatarsAsync(avatarIds);
+        public Task<OASISResult<List<MessagingDeviceKey>>> LookupDeviceKeys([FromBody] DeviceKeyLookupRequest request) =>
+            MessagingManager.Instance.GetDeviceKeysForAvatarsAsync(request?.AvatarIds);
 
         /// <summary>Revokes one of the current avatar's devices so nothing new is encrypted for it.</summary>
         [Authorize]
@@ -306,5 +306,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("groups/{conversationId}/messages")]
         public async Task<OASISResult<List<Message>>> GroupMessages(Guid conversationId, [FromQuery] int limit = 50, [FromQuery] int offset = 0) =>
             await MessagingManager.Instance.GetGroupMessagesAsync(Avatar.Id, conversationId, limit, offset);
+    }
+
+    public class DeviceKeyLookupRequest
+    {
+        public List<Guid> AvatarIds { get; set; }
     }
 }
