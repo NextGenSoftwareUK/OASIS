@@ -17,7 +17,7 @@ public sealed class MessagingPartnerRuleTests : IAsyncLifetime
     private MessagingManager _messaging = null!;
     private readonly OASISDNA _dna = new()
     {
-        OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() }
+        OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "partner-rules-record-id-key-0123456789" } }
     };
 
     public async Task InitializeAsync()

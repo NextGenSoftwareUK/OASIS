@@ -44,7 +44,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
         var activated = await _provider.ActivateProviderAsync();
         Assert.False(activated.IsError, activated.Message);
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" } } };
         var providers = new ProviderManager(_provider, dna)
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(_provider);
@@ -57,7 +57,7 @@ public sealed class MessagingStoreFixture : IAsyncLifetime
         var failoverActivated = await Failover.ActivateProviderAsync();
         Assert.False(failoverActivated.IsError, failoverActivated.Message);
         var legacyDna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { StorageProviders = new StorageProviderSettings() } };
+            { StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" } } };
         var legacy = new ProviderManager(_provider, legacyDna)
             { IsAutoFailOverEnabled = true, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         legacy.RegisterProvider(_provider);
@@ -104,7 +104,7 @@ public sealed partial class MessagingSqliteTests
     private MessagingManager NewMessaging(MessagingSettings settings, Func<DateTime>? clock = null)
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Messaging = settings } };
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" }, Messaging = settings } };
         return new MessagingManager(_provider, dna, _providers, clock);
     }
 

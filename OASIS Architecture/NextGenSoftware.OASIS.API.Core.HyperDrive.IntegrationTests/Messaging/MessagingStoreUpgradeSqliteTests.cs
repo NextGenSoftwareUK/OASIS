@@ -104,7 +104,7 @@ public sealed partial class MessagingSqliteTests
         DateTime Clock() => now;
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
         {
-            HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
+            HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" },
             Messaging = new MessagingSettings { MaxSendsPerMinute = 1, MaxSendsPerDay = 0 }
         } };
         var session = await new ChatManager(_provider, dna, _providers, Clock).StartNewChatSessionAsync(new List<Guid> { _alice, _bob });

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -37,6 +38,85 @@ public sealed class SettingsRecordReclaimTests
         stored.MetaData.Should().ContainKey("points");
         stored.MetaData.Should().NotContainKey(HolonPermissions.MetadataKey);
     });
+
+    /// <summary>Plant at the id anyone can work out, keep it with permissions, then delete it.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task PlantingAndDeletingAtTheOldIdStopsNothing(bool conditional) => WithStoreAsync(async (holons, provider) =>
+    {
+        var owner = Guid.NewGuid();
+        var planter = Guid.NewGuid();
+        var planted = new Holon { Id = UnkeyedSettingsId(owner, Category), Name = "planted", CreatedByAvatarId = planter };
+        planted.MetaData[HolonPermissions.MetadataKey] = Only(planter);
+        planted.MetaData["points"] = 1000;
+        (await CallerSaveAsync(holons, planted, planter)).IsError.Should().BeFalse();
+        var deleted = await holons.DeleteHolonAsync(planted.Id, planter, softDelete: true);
+        deleted.IsError.Should().BeFalse(deleted.Message);
+
+        var saved = await SettingsSaveAsync(holons, owner, conditional, new() { ["points"] = 5 });
+
+        saved.IsError.Should().BeFalse(saved.Message);
+        (await PointsAsync(holons, owner)).Should().Be("5");
+    });
+
+    [Fact]
+    public Task ARecordSomeoneElsePutAtTheOldIdIsNotCarriedOver() => WithStoreAsync(async (holons, provider) =>
+    {
+        var owner = Guid.NewGuid();
+        var planter = Guid.NewGuid();
+        var planted = new Holon { Id = UnkeyedSettingsId(owner, Category), Name = "planted", CreatedByAvatarId = planter };
+        planted.MetaData["points"] = 1000;
+        (await CallerSaveAsync(holons, planted, planter)).IsError.Should().BeFalse();
+
+        (await holons.ReadAllSettingsAsync(owner, Category)).Result.Should().BeEmpty();
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task TheOwnersRecordFromTheOldIdIsCarriedOverAndLeftInPlace(bool readFirst) => WithStoreAsync(async (holons, provider) =>
+    {
+        var owner = Guid.NewGuid();
+        var old = new Holon { Id = UnkeyedSettingsId(owner, Category), Name = "old", CreatedByAvatarId = owner };
+        old.MetaData["points"] = 7;
+        (await CallerSaveAsync(holons, old, owner)).IsError.Should().BeFalse();
+
+        if (readFirst)
+            (await PointsAsync(holons, owner)).Should().Be("7");
+        else
+            (await SettingsSaveAsync(holons, owner, false, new() { ["badge"] = "gold" })).IsError.Should().BeFalse();
+
+        (await PointsAsync(holons, owner)).Should().Be("7");
+        (await provider.LoadHolonAsync(SettingsId(owner, Category))).Result.MetaData.Should().ContainKey("points");
+        var left = (await provider.LoadHolonAsync(old.Id)).Result;
+        left.Name.Should().Be("old");
+        left.MetaData.Should().NotContainKey("badge");
+    });
+
+    [Fact]
+    public Task TheKeyCheckShowsAnotherKeyOrAMissingOne() => WithStoreAsync(async (holons, provider) =>
+    {
+        (await holons.EnsureRecordIdKeyAsync()).Result.Should().BeTrue();
+        (await holons.EnsureRecordIdKeyAsync()).Result.Should().BeTrue("the same key is recognised");
+
+        holons.OASISDNA.OASIS.Security.RecordIdKey = "";
+        var missing = await holons.EnsureRecordIdKeyAsync();
+        holons.OASISDNA.OASIS.Security.RecordIdKey.Should().BeEmpty("a new key must not replace a lost one");
+        missing.Message.Should().Contain("lost");
+
+        holons.OASISDNA.OASIS.Security.RecordIdKey = "another-servers-key";
+        var other = await holons.EnsureRecordIdKeyAsync();
+        other.Result.Should().BeFalse();
+        other.Message.Should().Contain("different").And.NotContain("another-servers-key").And.NotContain(Key);
+    });
+
+    private static async Task<string?> PointsAsync(HolonManager holons, Guid owner)
+    {
+        var read = await holons.ReadAllSettingsAsync(owner, Category);
+        read.IsError.Should().BeFalse(read.Message);
+        return read.Result.TryGetValue("points", out var points) ? points?.ToString() : null;
+    }
 
     [Theory]
     [InlineData(true)]
@@ -119,7 +199,13 @@ public sealed class SettingsRecordReclaimTests
     private static string Only(Guid avatar) => HolonPermissionSet.Empty
         .With(b => b.SetGrant(HolonPermissionSet.Key(avatar), HolonPermission.All)).Encode().Result;
 
+    private const string Key = "settings-reclaim-test-record-id-key";
+
+    // Where the record is kept now, and where it was kept before: the old id anyone can still work out.
     private static Guid SettingsId(Guid avatarId, string category)
+        => KeyedRecordId.Derive(Key, KeyedRecordId.SettingsPurpose, $"settings:{avatarId:D}:{category}");
+
+    private static Guid UnkeyedSettingsId(Guid avatarId, string category)
     {
         using var md5 = System.Security.Cryptography.MD5.Create();
         return new Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes($"settings:{avatarId}:{category}")));
@@ -137,7 +223,8 @@ public sealed class SettingsRecordReclaimTests
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
                 HyperDriveMode = HyperDriveModes.V2,
-                StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
+                StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false },
+                Security = new SecuritySettings { RecordIdKey = Key }
             } };
             var runtime = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
             runtime.RegisterProvider(provider);

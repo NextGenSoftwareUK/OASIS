@@ -19,7 +19,8 @@ public sealed class SqlitePlaceVisitAttributionTests
             var activation = await provider.ActivateProviderAsync();
             Assert.False(activation.IsError, activation.Message);
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-                { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
+                { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
+                    Security = new SecuritySettings { RecordIdKey = "place-visit-record-id-key-0123456789" } } };
             var providers = new ProviderManager(provider, dna)
                 { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
             providers.RegisterProvider(provider);

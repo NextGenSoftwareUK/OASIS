@@ -223,3 +223,7 @@ and writes the result only if it loads to exactly the same settings (the dev val
 Both files hold secrets: keep them out of the repository and delete them after use. Sections the C# classes do not know
 are kept. A trimmed value then follows the code default if a later release changes it, so review the defaults before
 relying on it, and check that nothing else reads the dropped keys straight from the raw JSON.
+
+## Shared databases and RecordIdKey
+
+Every ONODE (and every WEB4, WEB5 and WEB6 service) that shares or replicates a database must have the same `OASIS.Security.RecordIdKey`, or each keeps its own settings and allowances and cannot see the others'. A node with a different or missing key warns at boot. A new node on a database that already has keyed records does not generate a key: it warns until it is given the existing one. A new node with its own empty database that will replicate with others must be given the key before its first boot, or it generates a different one. See the OASIS DNA reference.

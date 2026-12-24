@@ -75,14 +75,16 @@ public partial class CosmicTrackingTests
         var fixture = Fixture(true, conditional: true);
         var avatar = Guid.NewGuid();
         var attacker = Guid.NewGuid();
-        Guid id;
-        using (var md5 = System.Security.Cryptography.MD5.Create())
-            id = new Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes($"settings:{avatar}:karma")));
+        var id = NextGenSoftware.OASIS.API.Core.Helpers.KeyedRecordId.Derive(FixtureRecordIdKey,
+            NextGenSoftware.OASIS.API.Core.Helpers.KeyedRecordId.SettingsPurpose, $"settings:{avatar:D}:karma");
         var planted = new Holon { Id = id, CreatedByAvatarId = attacker, Name = "planted" };
         planted.MetaData["totalKarma"] = 999L;
         planted.MetaData["planted"] = true;
         var revision = Guid.NewGuid();
         CosmicConcurrency.SetProviderRevisionId(planted, Core.Enums.ProviderType.SQLLiteDBOASIS, revision);
+        // Every other id, the old unkeyed one included, holds nothing.
+        fixture.Provider.Setup(provider => provider.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
+            .ReturnsAsync(new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound });
         fixture.Provider.Setup(provider => provider.LoadHolonAsync(id, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync(new OASISResult<IHolon>(planted) { IsLoaded = true });
         ConditionalHolonWriteRequest? submitted = null;

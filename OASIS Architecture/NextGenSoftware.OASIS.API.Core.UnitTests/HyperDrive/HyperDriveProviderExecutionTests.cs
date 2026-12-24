@@ -6811,12 +6811,12 @@ public sealed partial class HyperDriveProviderExecutionTests
         slow.Verify(x => x.LoadHolonAsync(It.IsAny<Guid>()), Times.Once);
     }
 
-    // The id every settings reader loads for an avatar and category (MD5 of "settings:{avatar}:{category}").
+    private const string RecordIdKey = "unit-test-record-id-key-0123456789abcdef0123456789";
+
+    // The keyed id every settings reader loads for an avatar and category.
     private static Guid SettingsRecordId(Guid avatarId, string category)
-    {
-        using var md5 = System.Security.Cryptography.MD5.Create();
-        return new Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes($"settings:{avatarId}:{category}")));
-    }
+        => NextGenSoftware.OASIS.API.Core.Helpers.KeyedRecordId.Derive(RecordIdKey,
+            NextGenSoftware.OASIS.API.Core.Helpers.KeyedRecordId.SettingsPurpose, $"settings:{avatarId:D}:{category}");
 
     private static IHolon LeafSettingsObservation(Guid id,IHolon stored)
     {
@@ -6879,6 +6879,7 @@ public sealed partial class HyperDriveProviderExecutionTests
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
                 HyperDriveMode = hyperDriveMode,
+                Security = new SecuritySettings { RecordIdKey = RecordIdKey },
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
             }
         };

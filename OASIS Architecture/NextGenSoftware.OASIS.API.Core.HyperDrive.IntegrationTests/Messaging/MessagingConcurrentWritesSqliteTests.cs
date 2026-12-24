@@ -87,7 +87,7 @@ public sealed partial class MessagingSqliteTests
     public async Task ConcurrentWrites_OnTheLegacyPipeline_AreCheckedAgainstTheStoredRevisionToo()
     {
         var legacyDna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { StorageProviders = new StorageProviderSettings(), Messaging = NoLimits } };
+            { StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" }, Messaging = NoLimits } };
         var creator = new MessagingManager(_provider, legacyDna, _legacyProviders);
         var created = await creator.CreateGroupAsync(_alice, "Legacy", new[] { _bob, _carol });
         Assert.False(created.IsError, created.Message);

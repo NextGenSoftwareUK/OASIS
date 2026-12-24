@@ -344,6 +344,13 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                                 OASISErrorHandling.HandleError(ref result, $"Error Occured In OASISBootLoader.BootOASISAsync Calling AvatarManager.Instance.RegisterSystemAccountAsync Attempting To Create The OASISSystem Account. Reason: {avatarResult.Message}");
                         }
 
+                        // Without the key sign-in and boot still work; the records whose ids it fixes refuse to be read or written.
+                        OASISResult<bool> recordIdKey = await HolonManager.Instance.EnsureRecordIdKeyAsync();
+                        if (!recordIdKey.Result)
+                        {
+                            OASISErrorHandling.HandleWarning(ref result, recordIdKey.Message);
+                            LoggingManager.Log(recordIdKey.Message, LogType.Warning);
+                        }
                         }
                         IsOASISBooted = true;
                         LoggingManager.Log($"OASIS HYPERDRIVE ONLINE.", LogType.Info);
