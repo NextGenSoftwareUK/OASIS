@@ -8,9 +8,13 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.Core.Managers;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+// The executor builds managers over the process-wide ProviderManager.Instance, so this class shares the serial
+// global-state collection and removes the provider it registers there.
+[Collection("COSMIC hosted global state")]
 public sealed class HyperDriveCommandExecutorTests
 {
     private static OASISDNA CreateHyperDriveV2Dna()
@@ -83,18 +87,29 @@ public sealed class HyperDriveCommandExecutorTests
             PayloadJson = HyperDriveJson.Serialize(new HyperDriveAvatarPreferences
             { MasterVolume = 0.4f, GraphicsPreset = "Ultra", UiHighContrast = true })
         };
-        var executor = new HyperDriveCommandExecutor(provider.Object, CreateHyperDriveV2Dna());
+        var shared = ProviderManager.Instance;
+        var alreadyRegistered = shared.GetStorageProvider(ProviderType.LocalFileOASIS) != null;
+        try
+        {
+            var executor = new HyperDriveCommandExecutor(provider.Object, CreateHyperDriveV2Dna());
 
-        var first = await executor.ExecuteAsync(command, default);
-        int writesAfterFirstExecution = provider.Invocations.Count(x => x.Method.Name == nameof(IOASISStorageProvider.SaveHolonAsync));
-        var replay = await executor.ExecuteAsync(command, default);
+            var first = await executor.ExecuteAsync(command, default);
+            int writesAfterFirstExecution = provider.Invocations.Count(x => x.Method.Name == nameof(IOASISStorageProvider.SaveHolonAsync));
+            var replay = await executor.ExecuteAsync(command, default);
 
-        Assert.True(first.Succeeded, first.Message);
-        Assert.True(replay.Succeeded, replay.Message);
-        Assert.DoesNotContain(provider.Invocations, call => call.Method.Name == nameof(IOASISStorageProvider.LoadHolonsForParentAsync));
-        Assert.Equal(writesAfterFirstExecution,
-            provider.Invocations.Count(x => x.Method.Name == nameof(IOASISStorageProvider.SaveHolonAsync)));
-        Assert.Equal(operationId.ToString("D"), stored!.MetaData["HyperDrive.PreferencesOperationId.v1"]);
+            Assert.True(first.Succeeded, first.Message);
+            Assert.True(replay.Succeeded, replay.Message);
+            Assert.DoesNotContain(provider.Invocations, call => call.Method.Name == nameof(IOASISStorageProvider.LoadHolonsForParentAsync));
+            Assert.Equal(writesAfterFirstExecution,
+                provider.Invocations.Count(x => x.Method.Name == nameof(IOASISStorageProvider.SaveHolonAsync)));
+            Assert.Equal(operationId.ToString("D"), stored!.MetaData["HyperDrive.PreferencesOperationId.v1"]);
+        }
+        finally
+        {
+            // The executor registers its provider with the process-wide registry; a mock must not outlive the test.
+            if (!alreadyRegistered && ReferenceEquals(shared.GetStorageProvider(ProviderType.LocalFileOASIS), provider.Object))
+                shared.UnRegisterProvider(provider.Object);
+        }
     }
 
     [Fact]
