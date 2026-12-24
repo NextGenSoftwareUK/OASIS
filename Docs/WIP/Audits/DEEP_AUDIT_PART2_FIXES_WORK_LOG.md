@@ -173,3 +173,9 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 
 ## 2026-12-24 - HoloNET templates (Claude)
 - HOLO-24: Blazor and WinForms templates on .NET 10 and the NuGet client build locally with 0 errors (not run); draft PR to holochain-client-csharp `Development` with a CI build. Progress: **44/74** findings fixed on draft PRs.
+
+## 2026-12-24 - Unbuilt work pushed as drafts (Claude)
+- Local builds are paused, so queued builds were stopped and the work pushed **not compiled or run**: OASIS#800, OASIS-API-Core#81, OASIS-ONODE-Core#38, STAR-ODK#60, OGEngineClient#20 (stacked on #19); updates to OGEngineClient#19, Hub#9 and OASIS-WEB6#79.
+- Sent to the reviewer: paging/names/device keys, STARNET unpublish and package store, GeoNFT decimals.
+- Open: check CI on all of these; ONODE.Core tests run in CI only (firewall hold). Progress stays **44/74** until CI passes on these.
+- Merge order: submodule PRs first, then OASIS#800 (its Railway pins point at the submodule branch commits).
