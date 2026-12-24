@@ -26,10 +26,10 @@ jobs:
         run: git submodule update --init "$CORE" "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" HoloNET-ORM
       - name: Build both versions
         run: |
-          dotnet publish "$PROJECT" -c Release -o "$RUNNER_TEMP/before"
+          dotnet build "$PROJECT" -c Release -o "$RUNNER_TEMP/before"
           git -C "$CORE" fetch origin "$CORE_AFTER"
           git -C "$CORE" checkout "$CORE_AFTER"
-          dotnet publish "$PROJECT" -c Release -o "$RUNNER_TEMP/after"
+          dotnet build "$PROJECT" -c Release -o "$RUNNER_TEMP/after"
       - name: Start a single-node MongoDB replica set
         run: |
           docker run -d --name bench-mongo -p 127.0.0.1:27029:27029 mongo:8 --replSet rs0 --port 27029 --bind_ip_all
