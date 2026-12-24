@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OLand;
 using NextGenSoftware.OASIS.Common;
@@ -57,6 +58,19 @@ public partial class OLandController
     public Task<IActionResult> Fulfil(string orderId, [FromServices] OLandCommerceService commerce) =>
         Commerce(() => commerce.Fulfil(AvatarId, orderId, HttpContext.RequestAborted));
 
+    /// <summary>Wizard only: sends the parcels of a paid order that were never sent or are proven not minted.</summary>
+    [Authorize(AvatarType.Wizard)]
+    [HttpPost("orders/{orderId}/mint-retry")]
+    public Task<IActionResult> RetryMint(string orderId, [FromServices] OLandCommerceService commerce) =>
+        Commerce(() => commerce.RetryMint(orderId, HttpContext.RequestAborted));
+
+    /// <summary>Wizard only: records what a check on chain found for a parcel with an unknown result. Leave the
+    /// transaction id empty when nothing was minted.</summary>
+    [Authorize(AvatarType.Wizard)]
+    [HttpPost("orders/{orderId}/parcels/{parcelId}/mint-check")]
+    public Task<IActionResult> RecordMintCheck(string orderId, string parcelId, [FromBody] OLandMintCheckRequest request, [FromServices] OLandCommerceService commerce) =>
+        Commerce(() => commerce.RecordMintCheck(orderId, parcelId, request?.TransactionId, HttpContext.RequestAborted));
+
     [HttpDelete("quotes/{orderId}")]
     public Task<IActionResult> CancelQuote(string orderId, [FromServices] OLandCommerceService commerce) => Commerce(async () =>
     { await commerce.CancelQuote(AvatarId, orderId, HttpContext.RequestAborted); return true; });
@@ -93,7 +107,7 @@ public partial class OLandController
         try { return Ok(new OASISResult<T> { Result = await operation() }); }
         catch (OLandCommerceException ex)
         {
-            int status = ex.Code == "OLAND_ORDER_NOT_FOUND" ? 404 : ex.Code == "OLAND_CONFLICT" ? 409 :
+            int status = ex.Code == "OLAND_ORDER_NOT_FOUND" ? 404 : ex.Code is "OLAND_CONFLICT" or "OLAND_MINT_NOTHING_TO_RETRY" or "OLAND_MINT_CHECK_NOT_EXPECTED" ? 409 :
                 ex.Code.Contains("UNAVAILABLE") || ex.Code.Contains("UNVERIFIED") || ex.Code.Contains("CONFIGURATION") ? 503 : 400;
             return StatusCode(status, new OASISResult<T> { IsError = true, ErrorCode = ex.Code, Message = ex.Message });
         }

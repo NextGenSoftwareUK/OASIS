@@ -24,10 +24,10 @@ public sealed class OLandFulfilmentWorkerCallerTests
         Assert.Equal("paid", order.State);
 
         var minted = new TaskCompletionSource<(Guid? Caller, bool BuyerMaySign, bool OtherMaySign)>(TaskCreationOptions.RunContinuationsAsynchronously);
-        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).Returns((OLandOrder o, CancellationToken _) =>
+        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns((OLandOrder o, string _, CancellationToken _) =>
         {
             minted.TrySetResult((OASISRequestContext.CurrentAvatarId, MaySign(f.Actor), MaySign(Guid.NewGuid())));
-            return Task.FromResult(("native-mint-test", "Minted test fixture"));
+            return Task.FromResult(("minted", "native-mint-test", "Minted test fixture"));
         });
 
         // A hosted service has no request context.

@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.DNA;
@@ -247,22 +248,51 @@ public sealed class OLandCommerceService
     {
         var order = await OwnedOrder(actor, id, token);
         if (order.State != "paid") throw Error("OLAND_PAYMENT_REQUIRED", "Verified payment is required before NFT issuance.");
-        if (await store.BeginMint(id, token))
+        if (await store.BeginMint(id, token)) await DeliverParcels(id, token);
+        return await store.Get(id, token);
+    }
+
+    /// <summary>For an administrator: sends only the parcels never sent or proven not minted.</summary>
+    public async Task<OLandOrder> RetryMint(string id, CancellationToken token)
+    {
+        var order = await store.Get(id, token) ?? throw Error("OLAND_ORDER_NOT_FOUND", "Order not found.");
+        if (!await store.ChangeMint(id, o => OLandMintRules.Retry(o, DateTime.UtcNow), token))
+            throw Error("OLAND_MINT_NOTHING_TO_RETRY", "No parcel of this order can be sent again. Record the on-chain result of any unknown parcel first.");
+        using (OASISCallerIdentity.ActFor(Guid.Parse(order.AvatarId)))
+            await DeliverParcels(id, token);
+        return await store.Get(id, token);
+    }
+
+    /// <summary>For an administrator: records what a check on chain found for an unknown parcel.</summary>
+    public async Task<OLandOrder> RecordMintCheck(string id, string parcelId, string transactionId, CancellationToken token)
+    {
+        if (!string.IsNullOrWhiteSpace(transactionId)) Bounded(transactionId, 256, "Mint transaction ID");
+        if (!await store.ChangeMint(id, o => OLandMintRules.RecordCheck(o, parcelId, transactionId, DateTime.UtcNow), token))
+            throw Error("OLAND_MINT_CHECK_NOT_EXPECTED", "This parcel is not waiting for a check on chain.");
+        return await store.Get(id, token);
+    }
+
+    // One parcel at a time, its result saved before the next, so a failure or crash never loses a mint that happened.
+    private async Task DeliverParcels(string id, CancellationToken token)
+    {
+        var order = await store.Get(id, token);
+        var attempt = order.MintAttempt;
+        foreach (var parcel in order.ParcelMints.Where(p => p.State is "pending" or "not_minted").Select(p => p.ParcelId).ToList())
         {
-            // One durable submission claim. A timeout/crash stays unresolved; it never blindly mints twice.
-            try
-            {
-                var result = await issuer.Mint(order, token);
-                // The chain has accepted the mint: recording its transaction id must not depend on the caller still being connected.
-                await store.CompleteMint(id, result.TransactionId, result.Message, CancellationToken.None);
-            }
+            if (!await store.ChangeMint(id, o => OLandMintRules.BeginParcel(o, attempt, parcel, DateTime.UtcNow), token)) break;
+            (string State, string TransactionId, string Message) result;
+            try { result = await issuer.Mint(order, parcel, token); }
             catch (Exception ex)
             {
-                await store.CompleteMint(id, null, "NFT delivery requires reconciliation: " + ex.Message, CancellationToken.None);
+                await store.ChangeMint(id, o => OLandMintRules.SaveParcel(o, attempt, parcel, "unknown", null, ex.Message), CancellationToken.None);
+                await store.ChangeMint(id, o => OLandMintRules.Finish(o, attempt), CancellationToken.None);
                 throw;
             }
+            // The chain may have accepted the mint: recording it must not depend on the caller still being connected.
+            await store.ChangeMint(id, o => OLandMintRules.SaveParcel(o, attempt, parcel, result.State, result.TransactionId, result.Message), CancellationToken.None);
+            if (result.State != "minted") break;
         }
-        return await store.Get(id, token);
+        await store.ChangeMint(id, o => OLandMintRules.Finish(o, attempt), CancellationToken.None);
     }
     public async Task CancelQuote(Guid actor, string id, CancellationToken token)
     {

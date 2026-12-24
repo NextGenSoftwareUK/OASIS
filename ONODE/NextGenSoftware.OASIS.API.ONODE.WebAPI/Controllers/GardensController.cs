@@ -17,7 +17,7 @@ public sealed class GardensController:OASISControllerBase
     {try{return new(){Result=await action()};}catch(Exception ex){return new(){IsError=true,Message=ex.Message};}}
     [HttpGet("species")] public object Species()=>new OASISResult<object>{Result=GardenRules.Species};
     [HttpGet("wallet")] public Task<OASISResult<object>> Wallet(CancellationToken token)=>Execute(()=>gardens.Wallet(AvatarId,token));
-    [HttpGet("nearby")] public Task<OASISResult<object>> Nearby(double latitude,double longitude,CancellationToken token)=>Execute(()=>gardens.Nearby(latitude,longitude,token));
+    [HttpGet("nearby")] public Task<OASISResult<object>> Nearby(double latitude,double longitude,CancellationToken token,int offset=0,int limit=200)=>Execute(()=>gardens.Nearby(latitude,longitude,token,offset,limit));
     [HttpGet("locations")] public Task<OASISResult<object>> Locations(string category,double latitude,double longitude,CancellationToken token)=>Execute(()=>gardens.Locations(category,latitude,longitude,token));
     [HttpGet("history")] public Task<OASISResult<object>> History(CancellationToken token,int offset=0)=>Execute(()=>gardens.History(AvatarId,offset,token));
     [HttpPost("plant")] public Task<OASISResult<object>> Plant(PlantSeedRequest request,CancellationToken token)=>Execute(()=>gardens.Plant(AvatarId,request,token));

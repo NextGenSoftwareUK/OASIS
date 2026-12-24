@@ -1319,7 +1319,6 @@
       "FulfilmentPollSeconds": 10,
       "QuoteMinutes": 10,
       "CheckoutMinutes": 30,
-      "MongoDatabase": "oasis_oland",
       "StripeWebhookSecret": "",
       "PublicApiBaseUrl": "",
       "SuccessUrl": "",
