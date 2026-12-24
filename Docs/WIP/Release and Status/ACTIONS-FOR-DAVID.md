@@ -3386,3 +3386,26 @@ What an agent then does, with your yes, in this order: merge 813 (release gate) 
 **Ask GitHub Support why so few Actions jobs run at once.** Only your account can raise it: https://support.github.com/contact , category Actions, for the organisation NextGenSoftwareUK.
 
 What to tell them: at 18:35 UTC on 24 Dec 2026 the OASIS repository had 353 runs queued and 5 in progress (about 6 jobs). The organisation is on the Free plan, documented as 20 concurrent standard jobs (https://docs.github.com/en/actions/reference/limits). The queued jobs ask for standard Ubuntu runners and githubstatus.com showed Actions operational. Why: the API gives no reason for a queued hosted job, so only GitHub can say.
+
+**Rough usage (24 Dec, OASIS repository, sampled):** about 16,000 job-minutes a day are wanted; 6 jobs at once give about 8,600, so the queue only grows. At the documented 20 jobs it would be about 28,800.
+
+**Paste this to GitHub Support:**
+
+```
+Subject: Only about 6 Actions jobs run at once on the Free plan
+
+Hello,
+
+Our organisation NextGenSoftwareUK is on the Free plan. At 18:35 UTC on 24 December 2026 the repository
+NextGenSoftwareUK/OASIS had 353 workflow runs queued and only 5 in progress (about 6 jobs). The other recently
+active repositories in the organisation had no job running.
+
+Your documented limit for the Free plan is 20 concurrent standard hosted jobs. The queued jobs request standard
+Ubuntu runners, the repository is public, and githubstatus.com reported Actions as operational. The API gives no
+reason for a queued job.
+
+Could you tell us why so few jobs are running, and whether a limit has been applied to our organisation? If so,
+how do we get back to the documented limit?
+
+Thank you
+```
