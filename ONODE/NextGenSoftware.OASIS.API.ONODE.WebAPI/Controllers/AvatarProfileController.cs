@@ -301,6 +301,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await GetAll();
         }
 
+        /// <summary>
+        /// The usernames of up to 100 avatars the caller already has the ids of, such as clan members or leaderboard rows.
+        /// </summary>
+        [Authorize]
+        [HttpPost("names")]
+        public async Task<OASISHttpResponseMessage<List<AvatarName>>> GetNames([FromBody] List<Guid> ids)
+        {
+            return HttpResponseHelper.FormatResponse(await AvatarNameLookup.ResolveAsync(ids, id => Program.AvatarManager.LoadAvatarAsync(id)));
+        }
+
         [Authorize]
         [HttpGet("get-all-avatar-names/{includeUsernames}/{includeIds}")]
         public async Task<OASISHttpResponseMessage<IEnumerable<string>>> GetAllAvatarNames(bool includeUsernames = true, bool includeIds = true)

@@ -709,6 +709,18 @@ GET    /api/star/config              # Get STAR configuration
 PUT    /api/star/config              # Update STAR configuration
 ```
 
+### Counts and paging
+
+```http
+GET    /api/quests/count-for-avatar
+GET    /api/missions/count-for-avatar
+GET    /api/oapps/count-for-avatar
+GET    /api/games/count-for-avatar
+GET    /api/games/count
+```
+
+The matching lists (`quests/all-for-avatar`, `load-all-for-avatar` on missions, OAPPs and games, and `GET /api/games`) take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned.
+
 ## 🔧 **Metadata Controllers**
 
 ### **Celestial Bodies MetaData Controller**

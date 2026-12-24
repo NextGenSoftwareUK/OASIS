@@ -745,6 +745,16 @@ GET    /api/provider/status/{providerId}              # Get provider status
 POST   /api/provider/test-connection                  # Test provider connection
 ```
 
+### Counts, paging and names
+
+```http
+GET    /api/nft/count-nfts-for-avatar/{avatarId}       # How many NFTs (own avatar, or Wizard)
+GET    /api/nft/count-geo-nfts-for-avatar/{avatarId}   # How many GeoNFTs (own avatar, or Wizard)
+POST   /api/avatar/names                               # Body: array of up to 100 avatar ids; returns id and username only
+```
+
+`load-all-nfts-for-avatar` and `load-all-geo-nfts-for-avatar` take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned.
+
 ## 🔧 **Common Operations**
 
 ### **CRUD Operations**
