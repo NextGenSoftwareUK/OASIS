@@ -4,7 +4,10 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import sys
 import unittest
+
+import with_fresh_checkout
 
 import check_release_chain as chain
 
@@ -95,6 +98,28 @@ class ReleaseChainTests(unittest.TestCase):
         old = self.release(self.core[0], self.core[0])
         new = self.release(self.core[1], self.core[1])
         self.assertFalse(self.statuses(new, old)[0])
+
+
+class FreshCheckoutTests(unittest.TestCase):
+    def test_a_file_git_never_took_is_not_in_the_checkout(self):
+        with tempfile.TemporaryDirectory() as root:
+            origin, work = os.path.join(root, "origin.git"), os.path.join(root, "work")
+            subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+            subprocess.run(["git", "clone", "-q", origin, work], check=True, capture_output=True)
+            for args in (["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
+                subprocess.run(["git", "-C", work, *args], check=True)
+            open(os.path.join(work, "kept.txt"), "w").close()
+            subprocess.run(["git", "-C", work, "add", "kept.txt"], check=True)
+            subprocess.run(["git", "-C", work, "commit", "-qm", "one"], check=True)
+            subprocess.run(["git", "-C", work, "push", "-q", "origin", "HEAD"], check=True, capture_output=True)
+            open(os.path.join(work, "left-out.txt"), "w").close()
+
+            seen = "import os,sys; sys.exit(0 if os.path.exists('kept.txt') and not os.path.exists('left-out.txt') else 3)"
+            code = with_fresh_checkout.main(["HEAD", "--repo", work, "--", sys.executable, "-c", seen])
+
+            self.assertEqual(0, code)
+            listed = subprocess.run(["git", "-C", work, "worktree", "list"], capture_output=True, text=True).stdout
+            self.assertEqual(1, len(listed.strip().splitlines()))
 
 
 if __name__ == "__main__":
