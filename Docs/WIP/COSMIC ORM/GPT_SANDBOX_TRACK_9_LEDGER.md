@@ -1122,4 +1122,4 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 
 ## 2026-12-23 - Sandy (Claude): stores open for saving
 
-In progress on Core branch `feat/data-api-write-stores`: more database stores can be enrolled for saving, sandbox demo avatars keep the three demo stores, and saves that would use a fee-bearing chain are limited to Wizard avatars. Tests are building; a draft PR follows. It rebases on the avatar-store port before review. No live setting changed.
+In progress on Core branch `feat/data-api-write-stores`: more database stores can be enrolled for saving, sandbox demo avatars keep the three demo stores, and saves that would use a fee-bearing chain are limited to Wizard avatars. Draft PRs: OASIS-API-Core#78 and OASIS#795. Locally 218 of 218 tests that need no database pass; the database-backed ones have not run. It rebases on the avatar-store port before review. No live setting changed.
