@@ -4009,7 +4009,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var local = new Mock<IOASISStorageProvider>();
         local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         local.SetupAllProperties();
-        var localWallets = local.As<IOASISLocalStorageProvider>();
+        var localWallets = local.As<IOASISLocalStorageProvider>(); local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         local.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         local.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         local.Object.ProviderName = "edge-sqlite";
@@ -4044,7 +4044,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var local = new Mock<IOASISStorageProvider>();
         local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         local.SetupAllProperties();
-        var localWallets = local.As<IOASISLocalStorageProvider>();
+        var localWallets = local.As<IOASISLocalStorageProvider>(); local.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         local.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         local.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         local.Object.ProviderName = "edge-sqlite";
@@ -5748,7 +5748,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = new Mock<IOASISStorageProvider>();
         provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
-        var localWallets = provider.As<IOASISLocalStorageProvider>();
+        var localWallets = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "isolated-wallet-sqlite";
@@ -6041,7 +6041,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var explicitProvider = new Mock<IOASISStorageProvider>();
         explicitProvider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         explicitProvider.SetupAllProperties();
-        var localWallets = explicitProvider.As<IOASISLocalStorageProvider>();
+        var localWallets = explicitProvider.As<IOASISLocalStorageProvider>(); explicitProvider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         explicitProvider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         explicitProvider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         explicitProvider.Object.ProviderName = "wallet-explicit-sqlite";
@@ -6080,7 +6080,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = new Mock<IOASISStorageProvider>();
         provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
-        var localWallets = provider.As<IOASISLocalStorageProvider>();
+        var localWallets = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "async-wallet-sqlite";
@@ -6363,7 +6363,7 @@ public sealed partial class HyperDriveProviderExecutionTests
         var provider = new Mock<IOASISStorageProvider>();
         provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
-        var localWallets = provider.As<IOASISLocalStorageProvider>();
+        var localWallets = provider.As<IOASISLocalStorageProvider>(); provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); /* a private local store, as SQLite is */
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageLocal);
         provider.Object.ProviderName = "async-wallet-sqlite";

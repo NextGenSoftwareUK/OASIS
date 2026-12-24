@@ -42,7 +42,7 @@ public sealed class ProviderWalletDispatchTests
 
         internal Fixture()
         {
-            Local=Storage.As<IOASISLocalStorageProvider>();Nfts=Chain.As<IOASISNFTProvider>();
+            Local=Storage.As<IOASISLocalStorageProvider>(); Storage.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); Nfts=Chain.As<IOASISNFTProvider>(); // a private local store, as SQLite is
             Storage.SetupAllProperties();Storage.Object.ProviderType=new(ProviderType.SQLLiteDBOASIS);
             Storage.Object.ProviderCategory=new(ProviderCategory.StorageLocal);Storage.Object.IsProviderActivated=true;
             Storage.Object.ProviderName="bound-wallet-store";
