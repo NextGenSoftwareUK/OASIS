@@ -151,3 +151,9 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - SDK commit pin to switch to the published version at release: OChat (`c7d1f9e0c04e`) pins `4ba2c808`.
 - Nothing merges to main in the WEB4 SDK and no SDK is published until David says yes (NPM-SDK-PUBLISH in ACTIONS-FOR-DAVID).
 - Still waiting in the local build queue (not compiled or run): paging/names routes, unpublish flag and package store tests, HOLO-24 templates, OMNI-13 test, HOLO-25.
+
+## 2026-12-24 - Device-key lock and Our World scene searches (Claude)
+- Messaging: tabs opened together now create one device key (WEB4 SDK#27, draft, stacked on #23; messaging 65/0, npm 34/0). The reviewer-cleared commit is unchanged.
+- OW-4: remaining per-frame scene searches shared and limited to four a second (Our-World#28, `9d1db6ff`). Not compiled or run; no play-mode test, so it is not counted as fixed.
+- Uncompiled HOLO-24, HOLO-25 and OMNI-13 work is committed locally; the .NET batch was already. All wait for a build slot.
+- Strict count unchanged: **43/74** findings fixed in full on a draft PR. CI results not checked.
