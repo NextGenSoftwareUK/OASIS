@@ -75,6 +75,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 candidate.StripeSubscriptionCreatedAtUtc = existing?.StripeSubscriptionCreatedAtUtc;
                 candidate.AuthorizationVersion = existing?.AuthorizationVersion ?? 0;
                 candidate.CreatedAt = existing?.CreatedAt ?? candidate.CreatedAt;
+                candidate.OveragePaymentBlocked = existing?.OveragePaymentBlocked ?? false;
                 candidate.PaidOverageConsentId=existing?.PaidOverageConsentId;
                 candidate.PaidOverageConsentSchemaVersion=existing?.PaidOverageConsentSchemaVersion ?? 0;
                 candidate.PaidOverageConsentPlanId=existing?.PaidOverageConsentPlanId;
@@ -99,6 +100,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 if(pricing.Version!=pricingVersion || pricing.PricingSha256!=pricingSha256)throw new SubscriptionUsageConflictException("Overage terms changed; review the current published version.");
                 var record=await Subscriptions.Find(session,x=>x.UserId==userId).FirstOrDefaultAsync(ct)
                     ?? throw new KeyNotFoundException("An active paid subscription is required.");
+                PaidOverageConsentRules.RequireNoFailedPayment(record);
                 var now=PersonalChargeConsent.CanonicalUtc(_time.GetUtcNow().UtcDateTime);
                 if(!Guid.TryParseExact(userId,"D",out var avatar) || avatar==Guid.Empty || verifiedPayer==null ||
                     verifiedPayer.UserId!=userId || verifiedPayer.PlanId!=record.PlanId ||

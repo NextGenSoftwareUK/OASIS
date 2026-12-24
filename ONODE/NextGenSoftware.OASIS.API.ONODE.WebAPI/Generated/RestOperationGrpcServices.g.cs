@@ -452,13 +452,13 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> GetKeyStats(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/Keys/stats") }, request, context);
         public override Task<RestResponse> Base58CheckDecode(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/base58-check-decode/{data}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/base58-check-decode") }, request, context);
         public override Task<RestResponse> ClearCache(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/clear-cache") }, request, context);
         public override Task<RestResponse> CreateKey(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/create") }, request, context);
         public override Task<RestResponse> DecodePrivateWif(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/decode-private-wif/{data}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/decode-private-wif") }, request, context);
         public override Task<RestResponse> EncodeSignature(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/encode-signature/{source}") }, request, context);
         public override Task<RestResponse> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail(RestRequest request, ServerCallContext context)
@@ -478,7 +478,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> GenerateKeyPairWithWalletAddressForProvider(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/generate-keypair-with-wallet-address-for-provider/{providerType}") }, request, context);
         public override Task<RestResponse> GetPrivateWif(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/get-private-wifi/{source}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/get-private-wifi") }, request, context);
         public override Task<RestResponse> GetPublicWif(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/get-public-wifi") }, request, context);
         public override Task<RestResponse> LinkProviderPrivateKeyToAvatarByAvatarId(RestRequest request, ServerCallContext context)
@@ -513,6 +513,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/current-avatar/summary") }, request, context);
         public override Task<RestResponse> Groups(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups") }, request, context);
+        public override Task<RestResponse> GroupInvitations(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups/invitations") }, request, context);
         public override Task<RestResponse> GroupMessages(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/groups/{conversationId}/messages") }, request, context);
         public override Task<RestResponse> Presence(RestRequest request, ServerCallContext context)
@@ -525,6 +527,10 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/messaging/sync") }, request, context);
         public override Task<RestResponse> CreateGroup(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups") }, request, context);
+        public override Task<RestResponse> AcceptGroupInvitation(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/accept") }, request, context);
+        public override Task<RestResponse> DeclineGroupInvitation(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/decline") }, request, context);
         public override Task<RestResponse> LeaveGroup(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/messaging/groups/{conversationId}/leave") }, request, context);
         public override Task<RestResponse> AddGroupMembers(RestRequest request, ServerCallContext context)
@@ -711,6 +717,12 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate"), new("POST", "/api/avatar/authenticate-token/{JWTToken}"), new("POST", "/api/avatar/authenticate-token/{JWTToken}/{providerType}/{setGlobally}"), new("POST", "/api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{AutoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}") }, request, context);
         public override Task<RestResponse> AuthenticateWithDID(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate-did") }, request, context);
+        public override Task<RestResponse> ChangeEmail(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/change-email") }, request, context);
+        public override Task<RestResponse> ChangePassword(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/change-password") }, request, context);
+        public override Task<RestResponse> ConfirmEmailChange(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/confirm-email-change") }, request, context);
         public override Task<RestResponse> ForgotPassword(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/forgot-password"), new("POST", "/api/avatar/forgot-password/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> RefreshToken(RestRequest request, ServerCallContext context)

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WEB4 OASIS API (all routes)",
-    "description": "Every WEB4 OASIS API route (875 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
+    "description": "Every WEB4 OASIS API route (881 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,6 +11,34 @@
     },
     {
       "key": "bearerToken",
+      "value": ""
+    },
+    {
+      "key": "oidcClientId",
+      "value": ""
+    },
+    {
+      "key": "oidcClientSecret",
+      "value": ""
+    },
+    {
+      "key": "oidcRedirectUri",
+      "value": ""
+    },
+    {
+      "key": "pkceVerifier",
+      "value": ""
+    },
+    {
+      "key": "pkceChallenge",
+      "value": ""
+    },
+    {
+      "key": "oidcCode",
+      "value": ""
+    },
+    {
+      "key": "oidcAccessToken",
       "value": ""
     }
   ],
@@ -191,6 +219,96 @@
           }
         },
         {
+          "name": "Change Email  [POST /api/avatar/change-email]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/change-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Change Password  [POST /api/avatar/change-password]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/change-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirm Email Change  [POST /api/avatar/confirm-email-change]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/confirm-email-change",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Get D I D Challenge  [GET /api/avatar/did-challenge/{did}]",
           "request": {
             "method": "GET",
@@ -226,9 +344,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/forgot-password",
+            "description": "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list Email.PasswordResetReturnHosts (https, no port, query or fragment, path written as listed); without it the link goes to /reset-password.html on the DNA Email.OASISWebSiteURL site. The emailed token works once, for 1 hour; a repeat request within 2 minutes sends nothing new.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"email\": \"you@yourapp.invalid\",\n  \"returnUrl\": \"https://oportal.oasisomniverse.one/reset-password.html\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -256,6 +375,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/forgot-password/{{providerType}}/{{setGlobally}}",
+            "description": "Always replies 'If an avatar is registered with that email address, password reset instructions have been sent to it.', whether or not the account exists. returnUrl is optional and must be an exact page from the DNA list Email.PasswordResetReturnHosts (https, no port, query or fragment, path written as listed); without it the link goes to /reset-password.html on the DNA Email.OASISWebSiteURL site. The emailed token works once, for 1 hour; a repeat request within 2 minutes sends nothing new.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -346,9 +466,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/register",
+            "description": "Returns the new avatar at result.result. result.result.verificationToken is included only for a Wizard caller, or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no token and verifies through the emailed link.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"title\": \"Mx\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"Buyer\",\n  \"email\": \"buyer01@yourapp.invalid\",\n  \"username\": \"test_buyer_01\",\n  \"password\": \"a-long-test-password\",\n  \"confirmPassword\": \"a-long-test-password\",\n  \"acceptTerms\": true,\n  \"suppressVerificationEmail\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -376,6 +497,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/register/{{providerType}}/{{setGlobally}}",
+            "description": "Returns the new avatar at result.result. result.result.verificationToken is included only for a Wizard caller, or when suppressVerificationEmail:true was honoured (operator switch OASIS_ALLOW_PROGRAMMATIC_VERIFICATION on, a development server and a .invalid email); POST it to /api/avatar/verify-email. Every other registration gets no token and verifies through the emailed link.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -406,9 +528,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/reset-password",
+            "description": "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"a-new-long-password\",\n  \"confirmNewPassword\": \"a-new-long-password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -436,6 +559,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/reset-password/{{providerType}}/{{setGlobally}}",
+            "description": "Set resetToken to the token from the reset email. oldPassword is not needed (the token is the proof). newPassword must be at least 6 characters. A successful reset uses up the token and ends earlier sessions.",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -526,9 +650,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/validate-reset-token",
+            "description": "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error 'The password reset token is invalid or has expired.'",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"token\": \"{{resetToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -556,6 +681,7 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/validate-reset-token/{{providerType}}/{{setGlobally}}",
+            "description": "Returns 'Valid token' for a usable token; an unknown, used, replaced or expired token gets the fixed error 'The password reset token is invalid or has expired.'",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -2182,6 +2308,37 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/avatar/inventory/{{itemId}}/has"
+          }
+        },
+        {
+          "name": "Add Item To Avatar Inventory from catalogue  [POST /api/avatar/inventory]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/avatar/inventory?catalogueItemId={{catalogueItemId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Grants a STARNET inventory catalogue item. Send only quantity (0 to 1000) and stack; any other field is refused with INVENTORY_CATALOGUE_FIELDS_REFUSED. NFT-backed catalogue items are refused."
           }
         },
         {
@@ -10100,7 +10257,7 @@
           }
         },
         {
-          "name": "Base58 Check Decode  [POST /api/Keys/base58-check-decode/{data}]",
+          "name": "Base58 Check Decode  [POST /api/Keys/base58-check-decode]",
           "request": {
             "method": "POST",
             "header": [
@@ -10117,10 +10274,11 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/base58-check-decode/{{data}}",
+            "url": "{{web4BaseUrl}}/api/Keys/base58-check-decode",
+            "description": "Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"data\": \"{{privateKeyWif}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -10190,7 +10348,7 @@
           }
         },
         {
-          "name": "Decode Private Wif  [POST /api/Keys/decode-private-wif/{data}]",
+          "name": "Decode Private Wif  [POST /api/Keys/decode-private-wif]",
           "request": {
             "method": "POST",
             "header": [
@@ -10207,10 +10365,11 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/decode-private-wif/{{data}}",
+            "url": "{{web4BaseUrl}}/api/Keys/decode-private-wif",
+            "description": "Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"data\": \"{{privateKeyWif}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -10762,7 +10921,7 @@
           }
         },
         {
-          "name": "Get Private Wif  [POST /api/Keys/get-private-wifi/{source}]",
+          "name": "Get Private Wif  [POST /api/Keys/get-private-wifi]",
           "request": {
             "method": "POST",
             "header": [
@@ -10779,10 +10938,11 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/get-private-wifi/{{source}}",
+            "url": "{{web4BaseUrl}}/api/Keys/get-private-wifi",
+            "description": "Send the key only in this JSON body, never in the URL: URLs are kept in access and proxy logs, and a key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"source\": \"{{privateKeyBase64}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -12227,6 +12387,83 @@
           }
         },
         {
+          "name": "Group Invitations  [GET /api/messaging/groups/invitations]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/messaging/groups/invitations"
+          }
+        },
+        {
+          "name": "Accept Group Invitation  [POST /api/messaging/groups/{conversationId}/accept]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/messaging/groups/{{conversationId}}/accept",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Decline Group Invitation  [POST /api/messaging/groups/{conversationId}/decline]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/api/messaging/groups/{{conversationId}}/decline",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Leave Group  [POST /api/messaging/groups/{conversationId}/leave]",
           "request": {
             "method": "POST",
@@ -13077,7 +13314,7 @@
             "url": "{{web4BaseUrl}}/api/Nft/collect-geo-nft",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"geoNFTId\": \"{{geoNftId}}\",\n  \"gameSource\": \"Our World\",\n  \"itemType\": 0,\n  \"quantity\": 1,\n  \"stack\": true,\n  \"latitude\": 51.5,\n  \"longitude\": -0.12\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -13107,7 +13344,7 @@
             "url": "{{web4BaseUrl}}/api/Nft/collect-geo-nft/{{providerType}}/{{setGlobally}}",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"geoNFTId\": \"{{geoNftId}}\",\n  \"gameSource\": \"Our World\",\n  \"itemType\": 0,\n  \"quantity\": 1,\n  \"stack\": true,\n  \"latitude\": 51.5,\n  \"longitude\": -0.12\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -13237,36 +13474,6 @@
           }
         },
         {
-          "name": "Export Web4 N F T To File  [POST /api/Nft/export-web4-nft-to-file/{oasisNFTId}/{fullPathToExportTo}]",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/Nft/export-web4-nft-to-file/{{oasisNFTId}}/{{fullPathToExportTo}}",
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
           "name": "Geo N F T Collection Status  [POST /api/Nft/geo-nft-collection-status]",
           "request": {
             "method": "POST",
@@ -13362,36 +13569,6 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Nft/import-web3-nft",
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Import Web4 N F T From File  [POST /api/Nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPathToOASISNFTJsonFile}]",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/Nft/import-web4-nft-from-file/{{importedByAvatarId}}/{{fullPathToOASISNFTJsonFile}}",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -14767,6 +14944,24 @@
           }
         },
         {
+          "name": "Authorize Client  [GET /oauth/authorize/client]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
+              }
+            ],
+            "url": "{{web4BaseUrl}}/oauth/authorize/client?client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email",
+            "description": "What the sign-in hub shows before the avatar approves: { client_id, client_name, redirect_origin, scopes }. Same checks as /oauth/authorize and the avatar's own WEB4 session token; no code is issued. Errors are JSON with the authorize error codes (400 unauthorized_client, invalid_request, invalid_scope; 401 login_required). Hub origins only for CORS."
+          }
+        },
+        {
           "name": "Authorize  [GET /oauth/authorize]",
           "request": {
             "method": "GET",
@@ -14774,9 +14969,14 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/oauth/authorize"
+            "url": "{{web4BaseUrl}}/oauth/authorize?response_type=code&client_id={{oidcClientId}}&redirect_uri={{oidcRedirectUri}}&scope=openid%20profile%20email&state={{$guid}}&nonce={{$guid}}&code_challenge={{pkceChallenge}}&code_challenge_method=S256",
+            "description": "Called with the avatar's own WEB4 session token (bearerToken), by the client's backend or by the OASIS sign-in hub. Every client sends PKCE (S256). Answers 302 to the registered redirect_uri with code and state (or error and state). Only an Origin listed in OASIS.Security.Oidc.HubOrigins with Accept preferring application/json gets { \"redirect_url\": ... } instead; only those origins get CORS headers here. Scopes are limited to the client's AllowedScopes."
           }
         },
         {
@@ -14799,7 +14999,7 @@
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json"
+                "value": "application/x-www-form-urlencoded"
               },
               {
                 "key": "Idempotency-Key",
@@ -14807,14 +15007,35 @@
               }
             ],
             "url": "{{web4BaseUrl}}/oauth/token",
+            "description": "Form-encoded. Exchanges a code (with its PKCE verifier) or a refresh_token (grant_type=refresh_token, optional scope to narrow it). The access token is the avatar's WEB4 session token only when the client was granted oasis_api; otherwise only /oauth/userinfo accepts it. With openid the code exchange also returns an RS256 id_token; verify it with the keys from /oauth/jwks. The refresh token works only for the client it was issued to.",
             "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "authorization_code"
+                },
+                {
+                  "key": "code",
+                  "value": "{{oidcCode}}"
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "{{oidcRedirectUri}}"
+                },
+                {
+                  "key": "code_verifier",
+                  "value": "{{pkceVerifier}}"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{oidcClientId}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{oidcClientSecret}}"
                 }
-              }
+              ]
             }
           }
         },
@@ -14829,10 +15050,11 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
+                "value": "Bearer {{oidcAccessToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/oauth/userinfo"
+            "url": "{{web4BaseUrl}}/oauth/userinfo",
+            "description": "Send the access_token from /oauth/token (oidcAccessToken). Returns the claims of the granted scopes; needs openid."
           }
         }
       ]
@@ -17570,9 +17792,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/social/register-social-provider",
+            "description": "Send providerName, accessToken and optional settings in this JSON body. Values in the query string are not read, so a request without the body is refused (HTTP 400 or 415). Registering the same provider again replaces the earlier registration.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"providerName\": \"Mastodon\",\n  \"accessToken\": \"{{socialProviderAccessToken}}\",\n  \"settings\": {}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -17595,7 +17818,8 @@
                 "value": "Bearer {{bearerToken}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/social/registered-providers"
+            "url": "{{web4BaseUrl}}/api/social/registered-providers",
+            "description": "Lists the current avatar's social providers. Access tokens are never returned: accessToken is \"********\" when a token is stored."
           }
         },
         {
@@ -19777,9 +20001,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/email/{{email}}/import/private-key",
+            "description": "Send the private key only in this JSON body. A request that carries key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"key\": \"{{walletPrivateKey}}\",\n  \"providerToImportTo\": \"EthereumOASIS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -19837,9 +20062,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/email/{{email}}/wallet/{{walletId}}",
+            "description": "Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Main Ethereum wallet\",\n  \"description\": \"Renamed from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20008,9 +20234,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/username/{{username}}/import/private-key",
+            "description": "Send the private key only in this JSON body. A request that carries key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"key\": \"{{walletPrivateKey}}\",\n  \"providerToImportTo\": \"EthereumOASIS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20068,9 +20295,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/username/{{username}}/wallet/{{walletId}}",
+            "description": "Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Main Ethereum wallet\",\n  \"description\": \"Renamed from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20175,9 +20403,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/{{avatarId}}/import/private-key",
+            "description": "Send the private key only in this JSON body. A request that carries key in the query string is refused with HTTP 400 PRIVATE_KEY_IN_URL, because URLs are kept in access and proxy logs.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"key\": \"{{walletPrivateKey}}\",\n  \"providerToImportTo\": \"EthereumOASIS\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -20252,9 +20481,10 @@
               }
             ],
             "url": "{{web4BaseUrl}}/api/Wallet/avatar/{{avatarId}}/wallet/{{walletId}}",
+            "description": "Changes the wallet's name and description. Leave walletProviderType out: a wallet's chain cannot change, and a different chain is refused with HTTP 400 WALLET_CHAIN_IMMUTABLE.",
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"name\": \"Main Ethereum wallet\",\n  \"description\": \"Renamed from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

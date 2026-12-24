@@ -224,41 +224,6 @@ private string ExtractCardanoProperty(string cardanoJson, string propertyName)
 }
 
 /// <summary>
-/// Convert Avatar to Cardano blockchain format
-/// </summary>
-private string ConvertAvatarToCardano(IAvatar avatar)
-{
-    try
-    {
-        // Serialize Avatar to JSON with Cardano blockchain structure
-        var cardanoData = new
-        {
-            stake_address = avatar.Username,
-            email = avatar.Email,
-            first_name = avatar.FirstName,
-            last_name = avatar.LastName,
-            created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-            modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-        };
-
-        return System.Text.Json.JsonSerializer.Serialize(cardanoData, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-        });
-    }
-    catch (Exception)
-    {
-        // Fallback to basic JSON serialization
-        return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-        });
-    }
-}
-
-/// <summary>
 /// Convert Holon to Cardano blockchain format
 /// </summary>
 private string ConvertHolonToCardano(IHolon holon)

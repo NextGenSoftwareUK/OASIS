@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.6.2" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.6.2" />
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\NextGenSoftware.OASIS.KeyRotation\NextGenSoftware.OASIS.KeyRotation.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The committed DNA template: the CLI tests load a copy of it through OASISDNAManager. -->
+    <None Include="..\..\OASIS Architecture\NextGenSoftware.OASIS.API.DNA\Default\OASIS_DNA.json" Link="TemplateDNA\OASIS_DNA.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -92,7 +92,10 @@ public sealed class AvatarSearchProjectionTests
         finally
         {
             Boot.OASISDNA = previousDna;
-            if (previousProvider != null && !ReferenceEquals(previousProvider, provider.Object))
+            // Only while it is still the registered instance: re-activating a provider another test already removed
+            // would register it again for every later test.
+            if (previousProvider != null && !ReferenceEquals(previousProvider, provider.Object)
+                && ReferenceEquals(shared.GetStorageProvider(previousProvider.ProviderType.Value), previousProvider))
                 shared.SetAndActivateCurrentStorageProvider(previousProvider);
             shared.UnRegisterProvider(provider.Object);
         }

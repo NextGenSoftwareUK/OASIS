@@ -1468,7 +1468,7 @@
                 "description": "Optional settings: port, schema, tables.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\"\n  }\n}",
+                  "raw": "{\n  \"connection\": {\n    \"host\": \"{{oracleHost}}\",\n    \"serviceName\": \"{{oracleService}}\",\n    \"username\": \"{{oracleUsername}}\",\n    \"password\": \"{{oraclePassword}}\",\n    \"serverCertDn\": \"{{oracleServerCertDn}}\"\n  }\n}",
                   "options": {
                     "raw": {
                       "language": "json"

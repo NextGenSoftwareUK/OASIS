@@ -29,7 +29,7 @@ The same set in production and dev:
 |---|---|---|
 | `OASIS_DNA_JSON` | yes | The service's whole DNA (see section 3). |
 | `GITHUB_PAT` | yes | Build-time only: lets the Docker build clone pinned private submodules (`Docker/clone-pinned-oasis-dependencies.sh`). |
-| `ENABLE_GENERIC_EXCEPTION_HANDLING` | no | `true` turns unhandled exceptions into generic error results (`OASISControllerBase`, `ServiceExceptionInterceptor`). Currently `false`. |
+| `ENABLE_GENERIC_EXCEPTION_HANDLING` | no | WEB4 and WEB5 only: `true` turns unhandled exceptions into generic error results (`OASISControllerBase`, `ServiceExceptionInterceptor`). WEB6 does not read it: it always returns a fixed message with an error id and logs the detail. Currently `false`. |
 | `OASIS_OFFLINE_GRANT_SIGNING_PRIVATE_KEY` | yes | Signs offline session grants. DNA `OfflineSessionGrants.SigningPrivateKeyEnvironmentVariable` names this variable. |
 | `OASIS_PAUSE_USAGE_SETTLEMENT` | no | `true` pauses the usage-settlement worker (`Core/Services/Subscriptions/Web4UsageExecution.cs`). Queued usage is kept. |
 | `STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | yes (publishable is public) | Stripe for subscriptions (`OASISDNA.Payments.cs`, `SubscriptionStripeConfiguration.cs`). |
@@ -37,6 +37,8 @@ The same set in production and dev:
 | `SUBSCRIPTION_USAGE_ENABLED` | no | `true` turns on usage metering. |
 | `WEB4_API_BASE_URL` | no | Where the service calls WEB4. |
 | `WEB6_API_KEY` (WEB6 only) | yes | **Not read by any code.** Candidate for removal. |
+| `WEB6_VAULT_KEY` (WEB6 only) | yes | Base64 of 32 random bytes that seals the provider keys and orchestrator tokens WEB6 stores. Used only when DNA `OASIS.Web6.VaultKey` is empty; WEB6 does not start without one of them, or when this value is not 32 bytes. |
+| `WEB6_WEBHOOK_SECRET` (WEB6 only) | yes | **No longer read** (each job caller now passes its own `callbackSecret`). Candidate for removal. |
 | `STRIPE_WEBHOOK_TEST_TOKEN` (staging only) | yes | Used only by the test harness and tests. Do not add it to production. |
 
 ### WEB4 OASIS API
@@ -155,7 +157,7 @@ DNA copies that must stay in sync (see the global rule):
 
 ## 5. Clean-up suggested by this audit
 
-1. Delete `WEB6_API_KEY` from WEB6 production and dev. No code reads it.
+1. Delete `WEB6_API_KEY` and `WEB6_WEBHOOK_SECRET` from WEB6 production and dev. No code reads them.
 2. Move the DNA secrets listed in section 3 into sealed Railway variables and make the DNA refer to them by name.
    This needs a small DNA change: an `EnvironmentVariable` indirection, the same as `OfflineSessionGrants`.
 3. Move the Stripe keys, `OASIS_OFFLINE_GRANT_SIGNING_PRIVATE_KEY` and `GITHUB_PAT` to shared variables.

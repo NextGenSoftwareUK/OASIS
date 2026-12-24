@@ -378,3 +378,45 @@ Open PRs (all pushed, CI pending or coverage-only): 556 (tests the gate needed, 
 Pushed, no PR yet: work/tess-coverage-shards (10-shard coverage workflow plus 62 opt-in tests tagged NativeEngineFixture, ENSOffchain LiveNetwork, Elrond/TRON/HoloOASIS skips removed; open after 556 lands, not stacked) and work/tess-startup-auth (startup-authentication fixture runs on a dev-marked host; needs fix/register-verification-token merged to pass).
 
 Next, in order: read the coverage gate on the Development run once it completes and write real tests only for drops still red (Web10, XRPL, Waku, Temporal, Tableland, OasisDnaTrim); open the shards PR; then ONODE WebAPI.UnitTests (292-file project canonical, fold in the older TestProjects one) plus ONODE.Core.UnitTests into the core shard, isolating the shared ProviderManager.Instance state behind the 5 order-dependent failures. Tess now checks CI at most every 30 minutes. Cleaned up: helper worktrees and branches, bin/obj outputs, scratch files.
+
+## 20 Dec 2026 - Tess (Claude): resumed after the weekly reset
+
+- Closed my duplicate PRs 669 (MinIO, same as 667) and 671 (Blockscout live test, same as 668).
+- PR 674: real tests for DenoDeploy (14), PlanetScale (26) and MinIO (59 in project). PR 675: ONODE.Core full unit project (332 tests) added to coverage.yml plus 5 ServerFiles tests; fixed a Linux-only failure in one (host id sanitising: ':' is valid on Linux), `06d71fe82c`.
+- PR 685: the HyperDrive executor replay test leaked a mock provider into ProviderManager.Instance outside the serial "COSMIC hosted global state" collection; it now joins the collection and unregisters. The 5 order-dependent failures reported by another session did not reproduce on Development fe93c79cb5 (two full runs, 0 failed, 1606 passed, 165 skipped), so this is a plausible polluter, not a proven one. Next suspect if they recur: CosmicDataControllerHttpTests.WithHost restores only IsAutoReplicationEnabled.
+- Open: older PRs 556/632/638/646/649 need Development merged in once 667/668/670 land; then shards PR (after 556), then ONODE consolidation PR; startup-auth branch waits on fix/register-verification-token. One timing flake seen once: AccessLogShutdownAcknowledgementTests (5 s waits under CPU starvation), unfixed.
+
+## 23 Dec 2026 - Tess (Claude): CI cost fix, stale NFT tests, local runs
+
+- PR 731 (deep audit finding 17): concurrency groups on the 547 push/PR workflows that had none, a lint that requires them, a docs-only filter for the usage protocol, submodule bump 48/day to 2/day, plus #559's docs-only PR skips for Code coverage and CI/CD (#559 closed, Warp's branch kept). Not moved from #559: Edge Runtime filters/caching and the Espresso test changes. Awaiting the lint in CI, then merge with [skip ci] (341 changed workflows list their own path, so a plain merge would start them all).
+- PR 675: the full ONODE.Core unit project had 9 failing NFTRecipientWalletTests (never in CI, stale after the mint-wallet hotfix). Rewritten for the current contract (`e286f68a34`); only CI can verify it.
+- Local runs while Actions was stalled, all passed: Turso 23, VercelKV 8, DenoDeploy 14, PlanetScale 26, MinIO 59, Supabase 57, Nile 6 (posted on PRs 649, 674, 638). Local builds then stopped on the Tech Lead's instruction (disk and memory).
+- Shards branch rebuilt on current Development (local `work/tess-coverage-shards2`, not pushed or validated); opens after 556 merges, then the ONODE WebAPI test consolidation.
+
+### 23 Dec 2026 (later) - Tess (Claude): CI queue and audit batch 13
+
+- Cancelled 101 superseded and coverage runs on work branches (queued 263 to 187); the queue was back to 256 once new PRs started their checks.
+- PR 735 (audit batch 13): linux-x64 images, .dockerignore test folders, narrower AutoMapper scan and policy query, garden reward index, idle-aware Mongo client with a test, watch-path script, a workflow that builds the seven images. Not compiled locally; waiting on CI.
+- Branch `work/tess-ci-fewer-runs` (`33c1f420b7`): coverage once a day, and pull requests run only the provider jobs they change (ci-cd.yml 55 jobs to 21-23). PR opens after 731 merges. The coverage schedule needs the file on master.
+
+- 23 Dec, Tess (Claude): PR 731 merged (13b0bb05a7). PR 740 open (daily coverage including the large WEB4 suite; PRs run only changed providers). PR 735: a local build found a compile error in the new test, fixed in 88ff4aed94; idle-aware client, garden and access-log tests 37 passed, 1 skipped, 0 failed. Image builds still waiting on CI.
+
+## 24 Dec 2026 (UTC) - PR 709 and coverage follow-ups - Tess (Claude)
+
+- PR 709 (Holochain client pin without the vulnerable YamlDotNet, plus PR 708's Mongo concurrent-save test): Security Scan, Mongo provider job and MinIO pass. Not merged yet: Integration Tests still queued at 02:54 UTC; coverage and Solution Integrity failed (Solution Integrity because the branch is older than Development's submodule pins, per the Tech Lead).
+- Blockscout coverage failure: `Live_explorer_activates_and_returns_mainnet_block_one` calls eth.blockscout.com, which answers 403 with a challenge page (also from the dev PC). PR 668 takes it out of the offline coverage run. A weekly/manual live-explorer workflow is being added, not yet committed or run. The provider's default base URL is that host; the Tech Lead is asking the provider session to check it.
+- Next, after 709 merges: PRs 668, 638, 649 and 674 go onto one branch with the live-explorer workflow, as one PR. Their coverage runs were cancelled, so their floors are not yet confirmed by CI.
+
+## 24 Dec 2026 (UTC) - CI failures from PRs 762 and 727, WEB7 session purge - Tess (Claude)
+
+- PR 788 and OASIS-WEB6 PR 80 regenerate the stale REST transport GraphQL files. The other 727 failures are covered by SDK draft OASIS-API-Javascipt-Package-WEB4 #19 (plus a later SDK pin bump), OASIS #767 (MCP account tools) and #781 (workflow concurrency group). The ledger protocol project is repaired by #781; the MCP catalogue already has a generator and a CI drift check; #775 adds unlisted projects to the solution.
+- PR 735: fixed two real bugs found by CI (`dotnet restore` rejected `--self-contained` in seven Dockerfiles; a ledger test still expected apps without overrides). Not yet CI-verified.
+- PR 792: the WEB7 session purge listed sessions as an anonymous reader and so purged nothing. The review (OASISDocs Security) then found that a record with missing details would have been deleted, including a Permanent one. The fix reads the deciding fields strictly, skips and counts unreadable records, and adds two tests. Tests queued for a local run; not pushed, so 792 must not merge yet. No record found that the purge script was ever run.
+- PR 709: still not merged; Integration Tests was queued at the last check (07:39 UTC).
+
+### 24 Dec 2026, later - Tess (Claude)
+
+- PR 709: Integration Tests and MinIO passed. Not pushed again: Solution Integrity also fails on Development (DenoDeployOASIC and Web7SignalPurge are in no solution) until PR 775 merges; the Development merge is ready (fcc873a8af) and passes the pin checks.
+- Coverage on PR 709: besides Blockscout being unreachable, 11 projects are below floor (ONODE.Core, DenoDeploy, DuckDB, MinIO, Nile, PlanetScale, RavenDB, Solr, Supabase, Turso, VercelKV). "OASIS.Core < 100.01" in the job log is the gate's own unit test, not a real result. Follow-up: the combined coverage PR (668, 638, 649, 674), then tests for what is still below.
+- OASIS-WEB6 PR 80 merged (GraphQL operations and MCP tool catalogue, both were stale output); PR 788 now pins it.
+- PR 792: the strict purge fix and its two tests are waiting on a local test run.

@@ -14,7 +14,15 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.RestTransport
 {
+    /// <summary>These tests switch the process-wide OASIS_REST_TRANSPORT variable on, so nothing else may run beside them.</summary>
+    [CollectionDefinition(Name, DisableParallelization = true)]
+    public sealed class RestTransportStartupCollection
+    {
+        public const string Name = "WEB4 REST transport startup";
+    }
+
     /// <summary>The shipping WEB4 startup with the generated gRPC/GraphQL transport switched on.</summary>
+    [Collection(RestTransportStartupCollection.Name)]
     public sealed class RestTransportStartupTests
     {
         [Fact]

@@ -229,14 +229,14 @@ GET    /api/nft/load-all-nfts/{providerType}/{setGlobally}
 GET    /api/nft/load-all-geo-nfts                                              # All GeoNFTs (admin)
 GET    /api/nft/load-all-geo-nfts/{providerType}/{setGlobally}
 POST   /api/nft/send-nft                                                       # Send NFT
-POST   /api/nft/mint-nft                                                       # Mint Web4 NFT
+POST   /api/nft/mint-nft                                                       # Mint Web4 NFT (Wizard only; at most OASIS.NFT.MaximumNumberToMint per request)
+POST   /api/nft/collect-nft                                                    # Collect NFT into the caller's inventory (Quantity 1-1000)
+POST   /api/nft/collect-geo-nft                                                # Collect GeoNFT into the caller's inventory (Quantity 1-1000)
 POST   /api/nft/place-geo-nft                                                  # Place GeoNFT
 POST   /api/nft/mint-and-place-geo-nft                                         # Mint and place GeoNFT
-POST   /api/nft/remint-nft                                                     # Remint NFT
+POST   /api/nft/remint-nft                                                     # Remint NFT (Wizard only)
 POST   /api/nft/import-web3-nft                                                # Import Web3 NFT
-POST   /api/nft/import-web4-nft-from-file/{importedByAvatarId}/{fullPath}      # Import Web4 NFT from file
-POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object
-POST   /api/nft/export-web4-nft-to-file/{oasisNFTId}/{fullPath}                # Export Web4 NFT to file
+POST   /api/nft/import-web4-nft/{importedByAvatarId}                           # Import Web4 NFT object or NFT JSON file content (new record owned by the importer)
 POST   /api/nft/export-web4-nft                                                # Export Web4 NFT object
 GET    /api/nft/load-web3-nft-by-id/{id}                                       # Load Web3 NFT by ID
 GET    /api/nft/load-web3-nft-by-hash/{onChainNftHash}                         # Load Web3 NFT by hash
@@ -249,7 +249,7 @@ POST   /api/nft/set-collection-size                                            #
 GET    /api/nft/search-web4-nfts/{searchTerm}/{avatarId}                       # Search Web4 NFTs
 GET    /api/nft/search-web4-geo-nfts/{searchTerm}/{avatarId}                   # Search GeoNFTs
 GET    /api/nft/search-web4-nft-collections/{searchTerm}/{avatarId}            # Search NFT collections
-GET    /api/nft/get-nft-provider-from-provider-type/{providerType}             # Get NFT provider
+GET    /api/nft/get-nft-provider-from-provider-type/{providerType}             # Describe the registered NFT provider (auth; nothing is activated)
 ```
 
 ### **Search Controller**
@@ -301,50 +301,49 @@ PUT    /api/wallet/avatar/email/{email}/wallet/{walletId}             # Update w
 
 ### **Keys Controller**
 ```http
-POST   /api/keys/clear_cache                                         # Clear key cache
-POST   /api/keys/link_provider_public_key_to_avatar_by_id            # Link provider public key by ID
-POST   /api/keys/link_provider_public_key_to_avatar_by_username      # Link provider public key by username
-POST   /api/keys/link_provider_public_key_to_avatar_by_email         # Link provider public key by email
-POST   /api/keys/link_provider_private_key_to_avatar_by_id           # Link provider private key by ID
-POST   /api/keys/link_provider_private_key_to_avatar_by_username     # Link provider private key by username
-POST   /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_id        # Generate keypair & link (ID)
-POST   /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_username  # Generate keypair & link (username)
-POST   /api/keys/generate_keypair_and_link_provider_keys_to_avatar_by_email     # Generate keypair & link (email)
-POST   /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_id       # Keypair+wallet & link (ID)
-POST   /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_username # Keypair+wallet & link (username)
-POST   /api/keys/generate_keypair_with_wallet_address_and_link_provider_keys_to_avatar_by_email    # Keypair+wallet & link (email)
-POST   /api/keys/generate_keypair_for_provider/{providerType}         # Generate keypair for provider
-POST   /api/keys/generate_keypair/{keyPrefix}                        # Generate keypair with prefix
-POST   /api/keys/generate_keypair_with_wallet_address_for_provider/{providerType} # Keypair+wallet for provider
-GET    /api/keys/get_provider_unique_storage_key_for_avatar_by_id    # Get unique storage key (ID)
-GET    /api/keys/get_provider_unique_storage_key_for_avatar_by_username # Get unique storage key (username)
-GET    /api/keys/get_provider_unique_storage_key_for_avatar_by_email    # Get unique storage key (email)
-GET    /api/keys/get_provider_private_key_for_avatar_by_id           # Get private keys (ID)
-GET    /api/keys/get_provider_private_key_for_avatar_by_username     # Get private keys (username)
-GET    /api/keys/get_provider_public_keys_for_avatar_by_id           # Get public keys (ID)
-GET    /api/keys/get_provider_public_keys_for_avatar_by_username     # Get public keys (username)
-GET    /api/keys/get_provider_public_keys_for_avatar_by_email        # Get public keys (email)
-GET    /api/keys/get_all_provider_public_keys_for_avatar_by_id/{id}  # All public keys (ID)
-GET    /api/keys/get_all_provider_public_keys_for_avatar_by_username/{username} # All public keys (username)
-GET    /api/keys/get_all_provider_public_keys_for_avatar_by_email/{email}      # All public keys (email)
-GET    /api/keys/get_all_provider_private_keys_for_avatar_by_id/{id} # All private keys (ID)
-GET    /api/keys/get_all_provider_private_keys_for_avatar_by_username/{username} # All private keys (username)
-GET    /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_id/{id}    # All storage keys (ID)
-GET    /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_username/{username} # All storage keys (username)
-GET    /api/keys/get_all_provider_unique_storage_keys_for_avatar_by_email/{email}      # All storage keys (email)
-GET    /api/keys/get_avatar_id_for_provider_unique_storage_key/{providerKey}   # Avatar by unique storage key
-GET    /api/keys/get_avatar_username_for_provider_unique_storage_key/{providerKey}
-GET    /api/keys/get_avatar_email_for_provider_unique_storage_key/{providerKey}
-GET    /api/keys/get_avatar_for_provider_unique_storage_key/{providerKey}
-GET    /api/keys/get_avatar_id_for_provider_public_key/{providerKey}           # Avatar by public key
-GET    /api/keys/get_avatar_username_for_provider_public_key/{providerKey}
-GET    /api/keys/get_avatar_email_for_provider_public_key/{providerKey}
-GET    /api/keys/get_avatar_for_provider_public_key/{providerKey}
-POST   /api/keys/get_private_wifi/{source}                                     # Get private WIF
-POST   /api/keys/get_public_wifi                                              # Get public WIF
-POST   /api/keys/decode_private_wif/{data}                                     # Decode private WIF
-POST   /api/keys/base58_check_decode/{data}                                    # Base58 check decode
-POST   /api/keys/encode_signature/{source}                                     # Encode signature
+POST   /api/keys/clear-cache                                         # Clear key cache
+POST   /api/keys/link-provider-public-key-to-avatar-by-id            # Link provider public key by ID
+POST   /api/keys/link-provider-public-key-to-avatar-by-username      # Link provider public key by username
+POST   /api/keys/link-provider-public-key-to-avatar-by-email         # Link provider public key by email
+POST   /api/keys/link-provider-private-key-to-avatar-by-id           # Link provider private key by ID
+POST   /api/keys/link-provider-private-key-to-avatar-by-username     # Link provider private key by username
+POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id        # Generate keypair & link (ID)
+POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username  # Generate keypair & link (username)
+POST   /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email     # Generate keypair & link (email)
+POST   /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-id       # Keypair+wallet & link (ID)
+POST   /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-username # Keypair+wallet & link (username)
+POST   /api/keys/generate-keypair-with-wallet-address-and-link-provider-keys-to-avatar-by-email    # Keypair+wallet & link (email)
+POST   /api/keys/generate-keypair-for-provider/{providerType}         # Generate keypair for provider
+POST   /api/keys/generate-keypair-with-wallet-address-for-provider/{providerType} # Keypair+wallet for provider
+GET    /api/keys/get-provider-unique-storage-key-for-avatar-by-id    # Get unique storage key (ID)
+GET    /api/keys/get-provider-unique-storage-key-for-avatar-by-username # Get unique storage key (username)
+GET    /api/keys/get-provider-unique-storage-key-for-avatar-by-email    # Get unique storage key (email)
+GET    /api/keys/get-provider-private-key-for-avatar-by-id           # Get private keys (ID)
+GET    /api/keys/get-provider-private-key-for-avatar-by-username     # Get private keys (username)
+GET    /api/keys/get-provider-public-keys-for-avatar-by-id           # Get public keys (ID)
+GET    /api/keys/get-provider-public-keys-for-avatar-by-username     # Get public keys (username)
+GET    /api/keys/get-provider-public-keys-for-avatar-by-email        # Get public keys (email)
+GET    /api/keys/get-all-provider-public-keys-for-avatar-by-id/{id}  # All public keys (ID)
+GET    /api/keys/get-all-provider-public-keys-for-avatar-by-username/{username} # All public keys (username)
+GET    /api/keys/get-all-provider-public-keys-for-avatar-by-email/{email}      # All public keys (email)
+GET    /api/keys/get-all-provider-private-keys-for-avatar-by-id/{id} # All private keys (ID)
+GET    /api/keys/get-all-provider-private-keys-for-avatar-by-username/{username} # All private keys (username)
+GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-id/{id}    # All storage keys (ID)
+GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-username/{username} # All storage keys (username)
+GET    /api/keys/get-all-provider-unique-storage-keys-for-avatar-by-email/{email}      # All storage keys (email)
+GET    /api/keys/get-avatar-id-for-provider-unique-storage-key/{providerKey}   # Avatar by unique storage key (Wizard only)
+GET    /api/keys/get-avatar-username-for-provider-unique-storage-key/{providerKey}
+GET    /api/keys/get-avatar-email-for-provider-unique-storage-key/{providerKey}
+GET    /api/keys/get-avatar-for-provider-unique-storage-key/{providerKey}
+GET    /api/keys/get-avatar-id-for-provider-public-key/{providerKey}           # Avatar by public key (Wizard only)
+GET    /api/keys/get-avatar-username-for-provider-public-key/{providerKey}
+GET    /api/keys/get-avatar-email-for-provider-public-key/{providerKey}
+GET    /api/keys/get-avatar-for-provider-public-key/{providerKey}
+POST   /api/keys/get-private-wifi                                              # Get private WIF (private key in the JSON body: source)
+POST   /api/keys/get-public-wifi                                              # Get public WIF
+POST   /api/keys/decode-private-wif                                            # Decode private WIF (WIF in the JSON body: data)
+POST   /api/keys/base58-check-decode                                           # Base58 check decode (string in the JSON body: data)
+POST   /api/keys/encode-signature/{source}                                     # Encode signature
 ```
 
 ### **OLand Controller**
@@ -426,12 +425,9 @@ PUT    /api/settings/notifications                    # Update notification sett
 
 ### **Seeds Controller**
 ```http
-GET    /api/seeds/balance                              # Get Seeds balance
-GET    /api/seeds/transactions                        # Get Seeds transactions
-POST   /api/seeds/transfer                            # Transfer Seeds
-GET    /api/seeds/earn-opportunities                  # Get earn opportunities
-POST   /api/seeds/claim-reward                        # Claim reward
-GET    /api/seeds/leaderboard                         # Get Seeds leaderboard
+POST   /api/seeds/save-seed-transaction               # Record a SEEDS transaction confirmed on chain (Wizard only; amount > 0, memo <= 256)
+GET    /api/seeds/avatar/{avatarId}/transactions      # SEEDS transaction records of an avatar (your own, or any as a Wizard)
+GET    /api/seeds/me/transactions                     # Your SEEDS transaction records
 ```
 
 ### **Stats Controller**
@@ -553,13 +549,11 @@ POST   /api/files/share                               # Share file
 
 ### **Keys Controller**
 ```http
-GET    /api/keys/load-all-keys/{avatarId}             # Get all keys for avatar
-POST   /api/keys/generate-key                         # Generate new key
-POST   /api/keys/import-key                           # Import key
-POST   /api/keys/export-key                           # Export key
-DELETE /api/keys/delete-key/{keyId}                   # Delete key
-POST   /api/keys/backup-keys                          # Backup keys
-POST   /api/keys/restore-keys                         # Restore keys
+GET    /api/keys/all                                  # List your key records (labels only, no key material)
+POST   /api/keys/create                               # Create a key record
+PUT    /api/keys/{keyId}                              # Update one of your key records (any other id: 404 "Key not found.")
+DELETE /api/keys/{keyId}                              # Delete one of your key records (any other id: 404 "Key not found.")
+GET    /api/keys/stats                                # Statistics of your key records
 ```
 
 ### **Provider Controller**
@@ -834,7 +828,7 @@ pip install oasis-api-client
 ## 📞 **Support**
 
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
-- **Community**: [Discord](https://discord.gg/oasis)
+- **Community**: [Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [github.com/oasisplatform](https://github.com/oasisplatform)
 - **Email**: support@oasisplatform.world
 

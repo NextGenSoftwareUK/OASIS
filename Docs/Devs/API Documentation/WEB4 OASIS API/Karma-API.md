@@ -61,10 +61,13 @@ All responses are wrapped in `OASISResult<T>`.
   - `GET /api/karma/get-karma-for-avatar/{avatarId}`
   - `GET /api/karma/get-karma-for-avatar/{avatarId}/{providerType}/{setGlobally}`
   - Uses `KarmaManager.GetKarmaAsync(avatarId)` via controller.
+  - An avatar that has set `showKarma` to `false` in its privacy settings has its karma hidden from other avatars; the reply is an error result. The avatar itself and wizards can still read it.
 
 - **Get karma Akashic records for avatar**
   - `GET /api/karma/get-karma-akashic-records-for-avatar/{avatarId}`
-  - Returns `IEnumerable<IKarmaAkashicRecord>` from `AvatarDetail.KarmaAkashicRecords`.
+  - Returns `IEnumerable<IKarmaAkashicRecord>` from `AvatarDetail.KarmaAkashicRecords`, newest first.
+  - Optional query arguments `limit` (default 100, at most 500) and `offset` (default 0) page the list. The same arguments apply to the `/{providerType}/{setGlobally}` overload.
+  - The source title of added or removed karma may be at most 200 characters and the description at most 2000.
 
 ---
 

@@ -88,6 +88,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _buckets = database.GetCollection<SubscriptionUsageBucket>("subscription_usage_buckets");
             _audit = database.GetCollection<SubscriptionUsageAuditEntry>("subscription_usage_audit");
             _receipts = database.GetCollection<BsonDocument>("subscription_usage_receipts");
+            StampLegacyGrantCharges();
             EnsureSubscriptionIndexes(_events, new[] {
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.OperationId), new CreateIndexOptions { Unique = true, Name = "ux_operation_id" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_user_authorized" }),
@@ -267,7 +268,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 else
                 {
                     if (operation.GrantId != null)
-                        await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, request.ActualCostUsd.Value, now, ct);
+                        await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), DelegatedUsageGrantAccounting.SettledCharge(operation, request.ActualCostUsd.Value), now, ct);
                     await ApplyDeltaAsync(session, operation, entry, ct);
                 }
                 await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);
@@ -443,7 +444,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
                 entry.ReservedOverageDeltaUsd = -operation.ReservedOverageUsd;
                 entry.ReservedAppRequestOverageDeltaUsd = -operation.ReservedAppRequestOverageUsd;
                 if (operation.GrantId != null)
-                    await ApplyGrantDeltaAsync(session, operation, -operation.ReservedCostUsd, 0m, now, ct);
+                    await ApplyGrantDeltaAsync(session, operation, -DelegatedUsageGrantAccounting.ReservedCharge(operation), 0m, now, ct);
                 await ApplyDeltaAsync(session, operation, entry, ct);
             }            entry.PayloadJson = JsonSerializer.Serialize(new { operation.OperationId, operation.ExpiresAtUtc });
             await _events.ReplaceOneAsync(session, x => x.OperationId == operation.OperationId, operation, cancellationToken: ct);

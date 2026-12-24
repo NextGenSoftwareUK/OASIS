@@ -84,7 +84,7 @@ public sealed partial class MongoSqliteRealProviderRoutingTests
             var stored = await sqlite.LoadAvatarAsync(actor);
             Assert.False(stored.IsError);
             Assert.Contains(stored.Result.RefreshTokens, token => token.IsActive &&
-                token.Token == second.Result.RefreshToken.Split('.')[2]);
+                token.Token == NextGenSoftware.OASIS.API.Core.Helpers.RefreshCredentialStorage.StoredForm(second.Result.RefreshToken.Split('.')[2]));
             Assert.Equal(new[] { ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS },
                 manager.GetProviderAutoFailOverListForAvatarLogin().Select(value => value.Value));
             Console.WriteLine("LOGIN_FAILOVER_NATIVE_PROOF: after one actual primary deadline, a second request used the real SQLite account and acknowledged session; no primary-only suppression. Not every-provider or cross-provider active-session failover acceptance.");

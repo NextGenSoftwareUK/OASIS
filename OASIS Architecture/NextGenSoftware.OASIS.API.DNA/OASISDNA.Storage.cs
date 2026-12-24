@@ -126,6 +126,18 @@ namespace NextGenSoftware.OASIS.API.DNA
         public bool DisableAllEmails { get; set; } //This overrides the SendVerificationEmail setting below. MAKE SURE THIS IS FALSE FOR LIVE!
         public bool SendVerificationEmail { get; set; }
         public string OASISWebSiteURL { get; set; }
+
+        /// <summary>The reset pages a caller-supplied password-reset return address may name: the OASIS portals and approved partner
+        /// apps that keep their own reset page. Each entry is an exact https URL (scheme, host and path); a return address is
+        /// accepted only when its host (case-insensitive) and path (exact) equal an entry's, with no user info, port, query or
+        /// fragment. A host-only entry (no scheme, for example PIPER until its reset page is known) still accepts any path on that
+        /// host. Without a return address the link goes to OASISWebSiteURL/reset-password.html.</summary>
+        // Replaced, not appended: a configured list is the whole list.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> PasswordResetReturnHosts { get; set; } = new List<string>
+        {
+            "https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"
+        };
     }
 
     public class ProviderSettingsBase : IHostedProviderSettings
@@ -378,6 +390,18 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<QuotaNotificationConfig> QuotaNotifications { get; set; } = new List<QuotaNotificationConfig>();
         // Payment provider config for this subscription tier
         public StripeSettings Stripe { get; set; } = new StripeSettings();
+        /// <summary>
+        /// Web origins (scheme, host and optional port, no path) that Stripe may send a subscriber back to after checkout or the billing portal.
+        /// Return URLs on any other origin are refused, so the OASIS-branded Stripe pages cannot redirect to an arbitrary site.
+        /// Deployments may override the list with the STRIPE_RETURN_ORIGINS setting (comma separated).
+        /// </summary>
+        // Replaced, not appended: a configured list is the whole list, so a deployment can leave out any default.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> AllowedReturnOrigins { get; set; } = new List<string>
+        {
+            "https://oasisomniverse.one", "https://www.oasisomniverse.one", "https://web4.oasisomniverse.one",
+            "https://sandbox.oasisomniverse.one", "https://oportal.oasisomniverse.one", "https://oasisweb4.one"
+        };
         /// <summary>What happens to a usage reservation whose provider outcome is still unknown.</summary>
         public PlatformExposureConfig PlatformExposure { get; set; } = new PlatformExposureConfig();
     }
