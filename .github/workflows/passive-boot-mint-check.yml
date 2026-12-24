@@ -1,0 +1,125 @@
+name: Passive boot mint check
+
+# Builds one fixed release commit and runs the Founders mint proof against it, with MongoDB, Redis and a private
+# Solana validator on the runner. Keys are made on the runner and thrown away; email and the SOL price are stubbed.
+# The validator reads the public token metadata program from devnet when it starts; nothing is sent there.
+on:
+  push:
+    branches: [test/founders-mint-proof]
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_COMMIT: 7ab762c5db2e03aaa4c32e91bcf79b019efb1b89
+  CORE_COMMIT: 6b26198f45a1ebda76abcbda7c712b03c4633828
+  ONODE_CORE_COMMIT: 9d3411ba996d7f7d82e8c17c9d59684fd5747368
+  SITE_COMMIT: 1d032b00bbdd22e5a3c0048f0adaa7261726e353
+
+jobs:
+  mint-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the check scripts
+        uses: actions/checkout@v7
+        with:
+          path: proof
+          persist-credentials: false
+
+      - name: Checkout the release commit and its pinned submodules
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+          path: OASIS
+          submodules: recursive
+
+      - name: Resolve recorded sibling dependency revisions
+        id: dependencies
+        run: |
+          set -euo pipefail
+          for key in LIBRARIES_COMMIT HOLOCHAIN_COMMIT; do
+            revision=$(sed -n "s/^${key}=//p" OASIS/Docker/oasis-dependency-versions.env | tr -d '\r')
+            [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid $key"; exit 1; }
+            echo "$key=$revision" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Checkout recorded Libraries dependency
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout recorded Holochain dependency
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+
+      - name: Checkout the Founders site
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NFTFoundersLandingPage
+          ref: ${{ env.SITE_COMMIT }}
+          path: site
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the check's dependencies
+        run: |
+          set -euo pipefail
+          pip install cryptography psutil
+          npm ci --prefix site --no-audit --no-fund
+
+      - name: Confirm the source commits
+        run: |
+          set -euo pipefail
+          test "$(git -C OASIS rev-parse HEAD)" = "$RELEASE_COMMIT"
+          test "$(git -C "OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core" rev-parse HEAD)" = "$CORE_COMMIT"
+          test "$(git -C OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.Core rev-parse HEAD)" = "$ONODE_CORE_COMMIT"
+
+      - name: Build WEB4 in Release
+        run: dotnet build OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj -c Release -m:2 -nr:false -p:UseSharedCompilation=false -v q -nologo
+
+      - name: Check the build was compiled from those commits
+        run: |
+          python proof/Scripts/TestHosts/check_build_stamps.py OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/bin/Release/net10.0 \
+            NextGenSoftware.OASIS.API.Core.dll="$CORE_COMMIT" \
+            NextGenSoftware.OASIS.API.ONODE.Core.dll="$ONODE_CORE_COMMIT" \
+            NextGenSoftware.OASIS.API.ONODE.WebAPI.dll="$RELEASE_COMMIT"
+
+      - name: Run the passive boot mint proof
+        run: |
+          set -euo pipefail
+          python -u proof/Scripts/TestHosts/prove_founders_mint_local.py \
+            --release OASIS --site site --work work \
+            --provider-lists proof/Scripts/TestHosts/Fixtures/passive_boot_provider_lists.json \
+            --admission proof/Scripts/TestHosts/Fixtures/passive_boot_admission.json 2>&1 | tee proof.log
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: passive-boot-mint-check-logs
+          path: |
+            proof.log
+            work/web4.log
+            work/site.log
+          if-no-files-found: warn
+          retention-days: 14

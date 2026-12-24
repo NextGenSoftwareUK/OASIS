@@ -1,0 +1,45 @@
+{
+ "HyperDriveMode": "OASISHyperDrive2",
+ "StorageProviders": {
+  "AutoReplicationEnabled": false,
+  "AutoFailOverEnabled": true,
+  "AutoLoadBalanceEnabled": true,
+  "AutoLoadBalanceReadPollIntervalMins": 10,
+  "AutoLoadBalanceWritePollIntervalMins": 10,
+  "AutoReplicationProviders": "MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASIS, LocalFileOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, HoloOASIS, SolanaOASIS, TelosOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
+  "AutoLoadBalanceProviders": "MongoDBOASIS, ArbitrumOASIS, PolygonOASIS, RootstockOASIS, LocalFileOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, HoloOASIS, SolanaOASIS, TelosOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
+  "AutoFailOverProviders": "MongoDBOASIS, ArbitrumOASIS, LocalFileOASIS, SQLLiteDBOASIS, Neo4jOASIS, IPFSOASIS, HoloOASIS, SolanaOASIS, TelosOASIS, EOSIOOASIS, EthereumOASIS, ThreeFoldOASIS",
+  "AutoFailOverProvidersForAvatarLogin": "MongoDBOASIS, Neo4jOASIS, SQLLiteDBOASIS",
+  "AutoFailOverProvidersForCheckIfEmailAlreadyInUse": "MongoDBOASIS",
+  "AutoFailOverProvidersForCheckIfUsernameAlreadyInUse": "MongoDBOASIS",
+  "AutoFailOverProvidersForCheckIfOASISSystemAccountExists": "MongoDBOASIS",
+  "AutoFailOverLocalProvidersEnabled": true,
+  "AutoFailOverLocalProviders": "SQLLiteDBOASIS, MongoDBOASIS, LocalFileOASIS, HoloOASIS"
+ },
+ "OASISHyperDriveConfig": {
+  "IsEnabled": true,
+  "OfflineSyncEnabled": true,
+  "AutoFailoverEnabled": true,
+  "AutoLoadBalancingEnabled": true,
+  "EnabledProviders": [
+   "MongoDBOASIS",
+   "SQLLiteDBOASIS",
+   "Neo4jOASIS"
+  ],
+  "AutoFailoverProviders": [
+   "MongoDBOASIS",
+   "SQLLiteDBOASIS",
+   "Neo4jOASIS"
+  ],
+  "AutoReplicationProviders": [
+   "SQLLiteDBOASIS"
+  ],
+  "LoadBalancingProviders": [
+   "MongoDBOASIS",
+   "SQLLiteDBOASIS"
+  ],
+  "EnableHostedSync": false,
+  "AutoReplicationEnabled": true,
+  "EnableSyncHistoryCompaction": true
+ }
+}
