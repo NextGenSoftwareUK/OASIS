@@ -3,7 +3,7 @@
 A built WEB4 (Release) runs on 127.0.0.1 with its own MongoDB container, the Founders site's real mint handler runs
 against it with its own Redis container, and the chain is read back from a solana-test-validator container that loads
 the real Metaplex Token Metadata program (a read-only copy taken from devnet at start-up). No Stripe call is made (the
-orders are written as paid), no email is sent, and no key or database from any environment is used.
+card-style orders are written as paid; SOL orders are made by the site and paid on the validator), no email is sent, and no key or database from any environment is used.
 
 Usage:
   python Scripts/TestHosts/prove_founders_mint_local.py --release <checkout built in Release> \
@@ -35,6 +35,7 @@ TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 NO_ID = '00000000-0000-0000-0000-000000000000'
 results = []
 ADMIN_PASSWORD = 'Owned!' + secrets.token_hex(16)
+OWNER = 'owner@proof.invalid'
 
 
 def base58(data):
@@ -214,15 +215,17 @@ def order(wallet):
     return identifier
 
 
-def run_site(arguments, platform, collection, order_id, body=None):
+def run_site(arguments, platform, collection, order_id, body=None, mode='mint', treasury=None):
     environment = {**os.environ, 'TEST_MODE': 'true', 'REDIS_URL': f'redis://127.0.0.1:{REDIS_PORT}',
                    'OASIS_API_URL_TEST': API, 'OASIS_AVATAR_USERNAME_TEST': platform['username'],
                    'OASIS_AVATAR_PASSWORD_TEST': platform['password'], 'OASIS_AVATAR_ID_TEST': str(platform['id']),
                    'COLLECTION_PUBLIC_KEY_TEST': collection, 'EMAIL_FROM': 'proof@proof.invalid', 'RESEND_API_KEY': 'stubbed',
-                   'ADMIN_PASSWORD': ADMIN_PASSWORD, 'SALES_PAUSED': 'false', 'MINT_OPEN': 'true'}
-    environment.pop('OWNER_NOTIFICATION_EMAIL', None)
+                   'ADMIN_PASSWORD': ADMIN_PASSWORD, 'SALES_PAUSED': 'false', 'MINT_OPEN': 'true',
+                   'PROOF_SOLANA_URL': VALIDATOR, 'OWNER_NOTIFICATION_EMAIL': OWNER}
+    if treasury:
+        environment['TREASURY_WALLET_SOL'] = treasury
     driver = Path(__file__).with_name('founders_mint_proof_driver.js')
-    done = subprocess.run(['node', str(driver), str(arguments.site), 'config' if order_id is None else 'mint',
+    done = subprocess.run(['node', str(driver), str(arguments.site), mode,
                            json.dumps(body if body is not None else {'orderId': order_id})], capture_output=True, text=True,
                           env=environment, timeout=900, encoding='utf-8', errors='replace')
     with (arguments.work / 'site.log').open('a', encoding='utf-8') as log:
@@ -234,9 +237,61 @@ def run_site(arguments, platform, collection, order_id, body=None):
     return answer, json.loads(redis('GET', 'test:order:' + order_id)) if order_id else None
 
 
+def buyer_emails(answer):
+    return [to for to in answer['emailedTo'] if to != OWNER]
+
+
+def sol_payment(arguments, platform, collection, treasury):
+    """An order made by the site and paid on chain by a throwaway buyer wallet; the site is not told yet."""
+    buyer = new_keypair()
+    rpc('requestAirdrop', [buyer['public'], 100_000_000_000])
+    until('the buyer airdrop', lambda: rpc('getBalance', [buyer['public'], {'commitment': 'finalized'}])['value'] > 0)
+    answer, _ = run_site(arguments, platform, collection, None, {
+        'wallet': buyer['public'], 'tier': 'supporter', 'email': f'buyer-{secrets.token_hex(5)}@proof.invalid'},
+        mode='create-sol', treasury=treasury)
+    order_id = answer['body'].get('orderId')
+    if not order_id:
+        raise RuntimeError(f'create-sol-order: {answer["status"]} {answer["body"]}')
+    paid, _ = run_site(arguments, platform, collection, None, {
+        'secret': list(decode58(buyer['private'])), 'treasury': treasury, 'lamports': answer['body']['lamports'],
+        'orderId': order_id}, mode='pay')
+    return buyer['public'], order_id, paid['body']['signature']
+
+
+def minted_to_buyer(arguments, platform, collection, wallet, order_id):
+    answer, record = run_site(arguments, platform, collection, order_id)
+    held = [address for address, amount in holdings(wallet).items() if amount == '1']
+    passed = record['status'] == 'minted' and bool(record.get('mintTx')) and bool(record.get('sendTx')) and len(held) == 1
+    return passed, (f'{answer["status"]} status={record["status"]} mint={record.get("mintTx")} send={record.get("sendTx")} '
+                    f'wallet={wallet} nft={",".join(held)} error={record.get("lastMintError") or record.get("mintUnknownReason")}')
+
+
+def sol_payment_scenarios(arguments, platform, collection):
+    treasury = new_keypair()['public']
+    wallet, order_id, signature = sol_payment(arguments, platform, collection, treasury)
+    answer, record = run_site(arguments, platform, collection, order_id, {'orderId': order_id, 'signature': signature},
+                              mode='verify-sol')
+    check('a real SOL payment is verified by the site', answer['status'] == 200 and record['status'] == 'paid'
+          and record.get('signature') == signature, f'{answer["status"]} {answer["body"]} signature={signature}')
+    check('the SOL-paid order mints and the buyer wallet holds the NFT',
+          *minted_to_buyer(arguments, platform, collection, wallet, order_id))
+
+    treasury = new_keypair()['public']
+    wallet, order_id, signature = sol_payment(arguments, platform, collection, treasury)
+    key_signatures = signatures(arguments.node_wallet)
+    redis('DEL', 'test:reconcile:lock')
+    answer, record = run_site(arguments, platform, collection, order_id, {}, mode='reconcile')
+    time.sleep(20)
+    check('a payment whose tab closed is settled by the job, which mints nothing', answer['status'] == 200
+          and record['status'] == 'paid' and record.get('signature') == signature and not record.get('mintTx')
+          and signatures(arguments.node_wallet) == key_signatures and not holdings(wallet),
+          f'{answer["status"]} status={record["status"]} signature={record.get("signature")} paid={signature}')
+    check('the order the job settled then mints normally', *minted_to_buyer(arguments, platform, collection, wallet, order_id))
+
+
 def shop_open(arguments, platform, collection):
     redis('DEL', 'test:mint_account_ok', 'test:mint_account_ok:lock')
-    answer, _ = run_site(arguments, platform, collection, None)
+    answer, _ = run_site(arguments, platform, collection, None, {}, mode='config')
     return answer['status'] == 200 and answer['body'].get('mintOpen'), answer
 
 
@@ -267,7 +322,7 @@ def scenarios(arguments, key, database):
     answer, record = run_site(arguments, wizard, collection, order_id)
     mint, send = record.get('mintTx'), record.get('sendTx')
     check('paid order is minted with both transaction ids', record['status'] == 'minted' and bool(mint) and bool(send),
-          f'{answer["status"]} status={record["status"]} emails={answer["emailsStubbed"]} mint={mint} send={send} '
+          f'{answer["status"]} status={record["status"]} emails={len(buyer_emails(answer))} mint={mint} send={send} '
           f'error={record.get("lastMintError") or record.get("mintUnknownReason")}')
     check('both transactions succeeded on chain', bool(mint) and bool(send) and confirmed(mint) and confirmed(send))
     held = [address for address, amount in holdings(wallet).items() if amount == '1']
@@ -279,6 +334,8 @@ def scenarios(arguments, key, database):
     check('a second call mints nothing more', answer['body'].get('alreadyMinted') is True
           and signatures(key['public']) == before and again.get('mintTx') == mint, f'{answer["status"]} {answer["body"]}')
 
+    sol_payment_scenarios(arguments, wizard, collection)
+
     wallet = new_keypair()['public']
     order_id = order(wallet)
     refused_wallets.add(wallet)
@@ -286,8 +343,8 @@ def scenarios(arguments, key, database):
     time.sleep(20)
     check('a send that fails after the mint leaves the order mint_unknown with the mint transaction and no buyer email',
           record['status'] == 'mint_unknown' and bool(record.get('mintTx')) and not record.get('sendTx')
-          and answer['emailsStubbed'] == 0 and not holdings(wallet),
-          f'{answer["status"]} status={record["status"]} mintTx={record.get("mintTx")} emails={answer["emailsStubbed"]} '
+          and not buyer_emails(answer) and OWNER in answer['emailedTo'] and not holdings(wallet),
+          f'{answer["status"]} status={record["status"]} mintTx={record.get("mintTx")} emails={len(buyer_emails(answer))} ownerTold={OWNER in answer["emailedTo"]} '
           f'reason={record.get("mintUnknownReason")}')
     before = signatures(key['public'])
     answer, record = run_site(arguments, wizard, collection, order_id,
@@ -320,6 +377,7 @@ def main():
     arguments = parser.parse_args()
     from qualify_web4_combined_startup import configuration
     key = new_keypair()
+    arguments.node_wallet = key['public']
     published = next(arguments.release.resolve().glob('ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/bin/Release/net*'))
     arguments.work.mkdir(parents=True, exist_ok=True)
 
