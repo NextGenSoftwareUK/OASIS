@@ -99,13 +99,26 @@ OASISResult<KarmaAkashicRecord>
   - `GET /api/karma/get-karma-stats/{avatarId}/{providerType}/{setGlobally}`
   - Calls `KarmaManager.GetKarmaStatsAsync`
   - Returns `Dictionary<string, object>` with totals, distributions, and recent activity.
+  - `totalEarned` and `totalSpent` add up the whole karma history: Akashic records plus any balance transaction that has no record.
+  - `unrecordedKarma` is the part of `totalKarma` that no entry explains, for example karma from before history was kept. `totalEarned - totalSpent + unrecordedKarma` equals `totalKarma`.
+
+- **Get your own karma activity feed**
+  - `GET /api/karma/activity?limit=50&offset=0`
+  - The signed-in avatar's full karma history, newest first. `limit` is 1 to 200.
+  - Calls `KarmaManager.GetKarmaActivityAsync`
+  - Each entry has `avatarId`, `date`, `karma`, `totalKarma`, `isPositive`, `activityType`, `sourceTitle`, `sourceDescription`, `sourceType`, `provider`, `webLink`, `transactionId` and `relatedEntityId`.
+  - `transactionId` and `relatedEntityId` come from the balance transaction. `transactionId` is null for records written before transactions were kept.
 
 - **Get karma history for avatar**
   - `GET /api/karma/get-karma-history/{avatarId}`
   - Optional query: `limit`, `offset` (if exposed)
   - `GET /api/karma/get-karma-history/{avatarId}/{providerType}/{setGlobally}`
   - Calls `KarmaManager.GetKarmaHistoryAsync`
-  - Returns `List<KarmaTransaction>`
+  - Returns `List<KarmaTransaction>`: the balance ledger only. Use the activity feed for the karma history people should see.
+
+### Ledger and Akashic record
+
+The **ledger** is the list of balance transactions stored with the avatar's karma total; it keeps the total correct. The **Akashic record** is the karma history: what happened, why, and which OAPP or game it came from. `AddKarmaToAvatarAsync` and `RemoveKarmaFromAvatarAsync` write both. `AddKarmaAsync` and `DeductKarmaAsync` write the ledger only, so callers that award karma should use the first pair.
 
 > The original generic `/api/karma` CRUD endpoints described in older docs are **not** part of `KarmaController`.  
 > This file now reflects the actual controller methods implemented in the WEB4 OASIS WebAPI.
