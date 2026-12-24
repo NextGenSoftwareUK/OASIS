@@ -43,6 +43,19 @@ public sealed partial class MessagingSqliteTests
     }
 
     [Fact]
+    public async Task Group_ResendingTheSameRequestMakesOneGroup()
+    {
+        var first = await _messaging.CreateGroupAsync(_alice, "Once", new[] { _bob }, "op-1");
+        var again = await _messaging.CreateGroupAsync(_alice, "Once", new[] { _bob }, "op-1");
+        var other = await _messaging.CreateGroupAsync(_alice, "Once", new[] { _bob }, "op-2");
+
+        Assert.False(again.IsError, again.Message);
+        Assert.Equal(first.Result.Id, again.Result.Id);
+        Assert.NotEqual(first.Result.Id, other.Result.Id);
+        Assert.Equal(2, (await _messaging.GetGroupInvitationsAsync(_bob)).Result.Count());
+    }
+
+    [Fact]
     public async Task Group_DecliningRemovesTheInvitation_AndTheGroupStaysClosed()
     {
         var group = (await _messaging.CreateGroupAsync(_alice, "Declined", new[] { _bob })).Result.Id;

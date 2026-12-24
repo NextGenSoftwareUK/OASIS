@@ -262,7 +262,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request == null)
                 return new OASISResult<ConversationInfo> { IsError = true, Message = "The request body is required." };
-            return MessagingRateLimit.Apply(Response, await MessagingManager.Instance.CreateGroupAsync(Avatar.Id, request.Title, request.ParticipantIds));
+            return MessagingRateLimit.Apply(Response, await MessagingManager.Instance.CreateGroupAsync(Avatar.Id, request.Title, request.ParticipantIds,
+                HttpContext?.Request.Headers["Idempotency-Key"].ToString()));
         }
 
         /// <summary>Groups the caller has been invited to and has not answered: title and inviter only.</summary>
