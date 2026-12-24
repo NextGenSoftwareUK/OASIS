@@ -7,6 +7,8 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
+public enum FounderTier { Genesis, CoreBuilder, EarlySupporter }
+
 /// <summary>The monthly mint allowance of the caller's active paid plan, counted in holons owned by the OASIS system account.</summary>
 public sealed class SubscriptionMintAllowance : IMintAllowance
 {
@@ -15,25 +17,44 @@ public sealed class SubscriptionMintAllowance : IMintAllowance
     private readonly MintLimitsConfig limits;
     private readonly Func<Guid, Task<string>> activePaidPlan;
     private readonly Func<DateTime> clock;
+    private readonly Func<Guid, Task<FounderTier?>> founderTier;
 
     /// <param name="activePaidPlan">The avatar's plan id when it is paid and active, otherwise null.</param>
     public SubscriptionMintAllowance(HolonManager holons, Guid systemAccount, MintLimitsConfig limits,
-        Func<Guid, Task<string>> activePaidPlan, Func<DateTime> utcNow = null)
+        Func<Guid, Task<string>> activePaidPlan, Func<DateTime> utcNow = null,
+        Func<Guid, Task<FounderTier?>> founderTier = null)
     {
         this.holons = holons ?? throw new ArgumentNullException(nameof(holons));
         this.systemAccount = systemAccount != Guid.Empty ? systemAccount : throw new ArgumentException("A system account is required.", nameof(systemAccount));
         this.limits = limits ?? throw new ArgumentNullException(nameof(limits));
         this.activePaidPlan = activePaidPlan ?? throw new ArgumentNullException(nameof(activePaidPlan));
         clock = utcNow ?? (() => DateTime.UtcNow);
+        this.founderTier = founderTier;
     }
 
     private async Task<int> LimitFor(Guid avatarId, MintMeter meter)
+        => Limit(limits, await activePaidPlan(avatarId), founderTier == null ? null : await founderTier(avatarId), meter);
+
+    /// <summary>The month's limit for a paid plan (null when none is active) and a Founder tier (null when none).</summary>
+    public static int Limit(MintLimitsConfig limits, string paidPlan, FounderTier? tier, MintMeter meter)
     {
-        var limit = (await activePaidPlan(avatarId))?.ToLowerInvariant() switch
+        MonthlyMintLimit Of(string plan) => plan?.ToLowerInvariant() switch
         {
             "bronze" => limits.Bronze, "silver" => limits.Silver, "gold" => limits.Gold, "enterprise" => limits.Enterprise, _ => limits.Free
         };
-        return meter == MintMeter.Compressed ? limit.Compressed : limit.Normal;
+        int Value(MonthlyMintLimit limit) => meter == MintMeter.Compressed ? limit.Compressed : limit.Normal;
+        var paid = Value(Of(paidPlan));
+        var grant = !limits.Founders.Enabled ? null : tier switch
+        {
+            FounderTier.Genesis => limits.Founders.Genesis, FounderTier.CoreBuilder => limits.Founders.CoreBuilder,
+            FounderTier.EarlySupporter => limits.Founders.EarlySupporter, _ => null
+        };
+        if (grant == null) return paid;
+        var free = 0;
+        if (grant.FreePlan != null)
+            free = meter == MintMeter.Normal && grant.FreePlanNormal is { } normal ? normal : Value(Of(grant.FreePlan));
+        // A plan the holder pays for is never reduced by the grant; the free plan is never added to it.
+        return Math.Max(paid, free) + (meter == MintMeter.Compressed ? grant.ExtraCompressed : grant.ExtraNormal);
     }
 
     public async Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey, string requestFingerprint)

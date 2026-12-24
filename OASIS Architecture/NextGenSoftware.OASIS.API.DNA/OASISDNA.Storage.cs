@@ -373,6 +373,26 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int Compressed { get; set; }
     }
 
+    /// <summary>What a Founder holder gets on top of the plan they pay for.</summary>
+    public class FounderGrant
+    {
+        public int ExtraNormal { get; set; }
+        public int ExtraCompressed { get; set; }
+        /// <summary>The plan whose limits the holder has free for life, or null for none.</summary>
+        public string FreePlan { get; set; }
+        /// <summary>Replaces the free plan's normal limit. Never applies to a plan the holder pays for.</summary>
+        public int? FreePlanNormal { get; set; }
+    }
+
+    public class FounderGrantsConfig
+    {
+        /// <summary>Off until compressed minting works: holders were promised monthly NFTs that only compressed minting can give.</summary>
+        public bool Enabled { get; set; } = false;
+        public FounderGrant Genesis { get; set; } = new FounderGrant { ExtraCompressed = 1000, FreePlan = "gold", FreePlanNormal = 0 };
+        public FounderGrant CoreBuilder { get; set; } = new FounderGrant { ExtraCompressed = 250 };
+        public FounderGrant EarlySupporter { get; set; } = new FounderGrant { ExtraCompressed = 50 };
+    }
+
     /// <summary>Monthly mint limits by active paid plan.</summary>
     public class MintLimitsConfig
     {
@@ -382,6 +402,7 @@ namespace NextGenSoftware.OASIS.API.DNA
         public MonthlyMintLimit Gold { get; set; } = new MonthlyMintLimit { Normal = 22, Compressed = 1000 };
         /// <summary>Per contract: nothing until a number is entered.</summary>
         public MonthlyMintLimit Enterprise { get; set; } = new MonthlyMintLimit();
+        public FounderGrantsConfig Founders { get; set; } = new FounderGrantsConfig();
     }
 
     public class SubscriptionConfig

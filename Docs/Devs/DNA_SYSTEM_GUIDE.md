@@ -419,3 +419,15 @@ GeoNFTs share each number; nothing rolls over.
 | Silver | 7 | 250 |
 | Gold | 22 | 1,000 |
 | Enterprise | 0 until set | 0 until set |
+
+### MintLimits.Founders
+
+Off (`Enabled: false`) until compressed minting works. Extras are monthly and on top of the plan the holder pays for.
+
+| Tier | ExtraCompressed | ExtraNormal | Free plan |
+|---|---|---|---|
+| Genesis | 1,000 | 0 | Gold, with `FreePlanNormal` 0 (compressed only) |
+| CoreBuilder | 250 | 0 | none |
+| EarlySupporter | 50 | 0 | none |
+
+A Genesis holder therefore gets 2,000 compressed and 0 normal a month. One who also pays for Gold gets Gold's 22 normal.

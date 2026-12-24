@@ -763,7 +763,7 @@
     "EscalationRules": []
   },
   "SubscriptionConfig": {
-    "MintLimits": { "Free": { "Normal": 0, "Compressed": 0 }, "Bronze": { "Normal": 2, "Compressed": 50 }, "Silver": { "Normal": 7, "Compressed": 250 }, "Gold": { "Normal": 22, "Compressed": 1000 }, "Enterprise": { "Normal": 0, "Compressed": 0 } },
+    "MintLimits": { "Free": { "Normal": 0, "Compressed": 0 }, "Bronze": { "Normal": 2, "Compressed": 50 }, "Silver": { "Normal": 7, "Compressed": 250 }, "Gold": { "Normal": 22, "Compressed": 1000 }, "Enterprise": { "Normal": 0, "Compressed": 0 }, "Founders": { "Enabled": false, "Genesis": { "ExtraNormal": 0, "ExtraCompressed": 1000, "FreePlan": "gold", "FreePlanNormal": 0 }, "CoreBuilder": { "ExtraNormal": 0, "ExtraCompressed": 250 }, "EarlySupporter": { "ExtraNormal": 0, "ExtraCompressed": 50 } } },
     "AllowedReturnOrigins": [
       "https://oasisomniverse.one",
       "https://www.oasisomniverse.one",
