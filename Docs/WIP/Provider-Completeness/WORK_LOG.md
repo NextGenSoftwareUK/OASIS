@@ -568,3 +568,9 @@ Still open:
 - Local-validator round trip added (mint to buyer; mint to OASIS wallet then transfer; burn by buyer; refusals), with a test index (Scripts/Solana/cnft/local-das.mjs) built from the chain's own events. Real DAS services remain unproven. CI result not yet seen.
 ## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
 - AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
+
+## 2026-12-24 - Atlas (Claude): compressed NFT retry safety (PR 814)
+
+- Fixed: a mint with no idempotency key got a random journal key, so a retry minted again; default batch entries shared one key and journal, so a batch made one NFT; a failed status read or a lagging node could end in a plain failure or a second signature; transfer/burn trusted the index after an unknown send; a compressed mint without a recipient went to the OASIS wallet.
+- Added: retry, concurrency and batch tests through NFTManager on SQLite; lost-reply round trip on the private chain.
+- NOT built or tested locally (builds paused after PC crashes); GitHub CI is the first build. The normal (uncompressed) Solana mint has no attempt journal: open follow-up.

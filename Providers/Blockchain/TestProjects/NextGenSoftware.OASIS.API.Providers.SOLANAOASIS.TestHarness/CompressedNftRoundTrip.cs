@@ -71,11 +71,15 @@ public static class CompressedNftRoundTrip
         // The chain accepts the mint and the reply is lost: the retry reads the journalled transaction and mints nothing more.
         var lossy = Mint(buyer.PublicKey.Key);
         var journal = (Journal)lossy.MintJournal;
-        var lost = Check(await provider.MintNFTAsync(lossy), "mint before the lost reply");
+        var losing = new CompressedMintService(new LostReplyRpc(new SolanaMintRpc(ClientFactory.GetClient(rpc))),
+            new Account(Required("OASIS_CNFT_PRIVATE_KEY"), oasis), () => settings) { ConfirmTimeout = TimeSpan.Zero };
+        var lost = await losing.MintAsync(lossy);
+        if (!lost.IsError || lost.ErrorCode != CompressedMintService.ReconcileErrorCode)
+            throw new InvalidOperationException($"A mint whose reply was lost must say its outcome is unknown: {lost.Message}");
         var retry = Mint(buyer.PublicKey.Key);
         retry.MintJournal = journal;
         var recovered = Check(await provider.MintNFTAsync(retry), "retry after the lost reply");
-        if (recovered.Result.Web3NFT.NFTTokenAddress != lost.Result.Web3NFT.NFTTokenAddress
+        if (recovered.Result.TransactionResult != journal.PriorAttempt.Signature
             || await TreeMintedAsync(rpc, settings.MerkleTree) != mintedSoFar + 1)
             throw new InvalidOperationException("The retry after a lost reply did not leave exactly one NFT.");
 
@@ -155,6 +159,20 @@ public static class CompressedNftRoundTrip
 
     private static string Required(string name) =>
         Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException($"{name} is required.");
+
+    /// <summary>The real node, except that nothing is heard back about a transaction it was sent.</summary>
+    private sealed class LostReplyRpc(ISolanaMintRpc node) : ISolanaMintRpc
+    {
+        public Task<byte[]> GetAccountDataAsync(PublicKey account) => node.GetAccountDataAsync(account);
+        public Task<bool> AccountExistsAsync(PublicKey account) => node.AccountExistsAsync(account);
+        public Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync() => node.GetLatestBlockhashAsync();
+        public Task<string> SendAsync(byte[] transaction) => node.SendAsync(transaction);
+        public Task<(bool Found, bool Finalized, string Error, ulong Slot)> GetSignatureStatusAsync(string signature) =>
+            throw new InvalidOperationException("The reply was lost.");
+        public Task<(ulong Height, ulong Slot)> GetFinalizedBlockAsync() => node.GetFinalizedBlockAsync();
+        public Task<System.Collections.Generic.IReadOnlyList<byte[]>> GetNoopInstructionDataAsync(string signature) =>
+            node.GetNoopInstructionDataAsync(signature);
+    }
 
     private sealed class Journal : INftMintJournal
     {
