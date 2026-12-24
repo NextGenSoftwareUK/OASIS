@@ -94,6 +94,15 @@ namespace NextGenSoftware.OASIS.API.DNA
         public SolidOASISProviderSettings SOLIDOASIS { get; set; }
         public ActivityPubOASISProviderSettings ActivityPubOASIS { get; set; }
         public GoogleCloudOASISProviderSettings GoogleCloudOASIS { get; set; }
+        public BlockscoutOASISProviderSettings BlockscoutOASIS { get; set; }
+    }
+
+    public class BlockscoutOASISProviderSettings : ProviderSettingsBase
+    {
+        /// <summary>Blockscout REST v2 base URL. The number after the host is the chain id (1 is Ethereum mainnet).</summary>
+        public string BaseUrl { get; set; } = "https://api.blockscout.com/1/api/v2";
+        /// <summary>Blockscout API key (starts proapi_), free from https://dev.blockscout.com. Required for api.blockscout.com. Secret.</summary>
+        public string ApiKey { get; set; } = "";
     }
 
     public class AWSOASISProviderSettings : ProviderSettingsBase

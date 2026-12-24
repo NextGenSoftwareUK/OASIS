@@ -668,7 +668,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // Anonymous Blockscout address observations never enable signed writes.
             if (Configuration["CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON"] is string blockscoutPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
-                    NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.BlockscoutOASIS.FromPublicQueryConfiguration(blockscoutPublicSource),
+                    NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.BlockscoutOASIS.FromPublicQueryConfiguration(blockscoutPublicSource,
+                        OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.StorageProviders?.BlockscoutOASIS?.ApiKey),
                     Services.Cql.CqlReadSourceActivationPolicy.TransientServerErrorOnce));
 
             // Pinned Celestia header reads never enable blob submission or node wallets.

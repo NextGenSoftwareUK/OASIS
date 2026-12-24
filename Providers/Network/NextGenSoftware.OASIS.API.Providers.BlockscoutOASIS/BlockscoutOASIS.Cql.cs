@@ -30,10 +30,10 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
     private bool disposed;
 
     public BlockscoutOASIS(HttpClient client, Uri rest,
-        IEnumerable<string> addresses, Guid sourceOwner, bool ownsClient = false)
+        IEnumerable<string> addresses, Guid sourceOwner, bool ownsClient = false, string apiKey = null)
         : this(client)
     {
-        addressesBackend = new AddressesBackend(client, rest, addresses, sourceOwner, ownsClient);
+        addressesBackend = new AddressesBackend(client, rest, addresses, sourceOwner, ownsClient, apiKey);
         QueryCapabilities = CosmicQueryCapabilities.ForStringMetadataKeyLookup(AddressMetadata, 42, 8);
     }
 
@@ -42,7 +42,7 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
 
     /// <summary>Separate host query-profile configuration, never the existing
     /// explorer API-key settings. Reject unknown fields rather than ignore keys.</summary>
-    public static BlockscoutOASIS FromPublicQueryConfiguration(string json)
+    public static BlockscoutOASIS FromPublicQueryConfiguration(string json, string apiKey = null)
     {
         if (json == null || Encoding.UTF8.GetByteCount(json) > 8192)
             throw new ArgumentException("Bounded explicit Blockscout public source required.");
@@ -67,7 +67,7 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
         {
             return new BlockscoutOASIS(client, new Uri(root.GetProperty("apiUrl").GetString(), UriKind.Absolute),
                 root.GetProperty("addresses").EnumerateArray().Select(value => value.GetString()),
-                root.GetProperty("sourceOwner").GetGuid(), true);
+                root.GetProperty("sourceOwner").GetGuid(), true, apiKey);
         }
         catch { client.Dispose(); throw; }
     }
@@ -84,6 +84,11 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
             cancellationToken.ThrowIfCancellationRequested();
             IsProviderActivated = true;
             return new(true);
+        }
+        catch (BlockscoutRefusedException error)
+        {
+            IsProviderActivated = false;
+            return new() { IsError = true, ErrorCount = 1, ErrorCode = "CQL_SOURCE_UNAVAILABLE", Message = error.Message, Exception = error };
         }
         catch (Exception error)
         {
@@ -129,6 +134,7 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
             cancellationToken.ThrowIfCancellationRequested();
             return new(Array.AsReadOnly(rows)) { IsLoaded = true, LoadedCount = rows.Length };
         }
+        catch (BlockscoutRefusedException error) { return Failure("CQL_QUERY_FAILED", error.Message, error); }
         catch (OperationCanceledException error) { return Failure("CQL_QUERY_CANCELLED", "Blockscout query cancelled; no partial rows.", error); }
         catch (Exception error) { return Failure("CQL_QUERY_FAILED", "Public Blockscout address query failed; no partial rows.", error); }
     }
@@ -225,14 +231,15 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
         private readonly string sourceName;
         private readonly HttpClient client;
         private readonly Uri api;
+        private readonly string apiKey;
         private readonly Guid owner;
         private readonly bool ownsClient;
         public IReadOnlyList<string> Addresses { get; }
 
-        public AddressesBackend(HttpClient client, Uri api, IEnumerable<string> addresses, Guid owner, bool ownsClient)
+        public AddressesBackend(HttpClient client, Uri api, IEnumerable<string> addresses, Guid owner, bool ownsClient, string apiKey = null)
         {
             ArgumentNullException.ThrowIfNull(client);
-            if (api == null || api.Scheme != Uri.UriSchemeHttps || api.AbsolutePath != "/api/v2/" || api.AbsoluteUri.Length > 256 ||
+            if (api == null || api.Scheme != Uri.UriSchemeHttps || !Regex.IsMatch(api.AbsolutePath, @"\A(?:/[1-9][0-9]{0,9})?/api/v2/\z") || api.AbsoluteUri.Length > 256 ||
                 !string.IsNullOrEmpty(api.UserInfo) || !string.IsNullOrEmpty(api.Query) || !string.IsNullOrEmpty(api.Fragment) ||
                 client.DefaultRequestHeaders.Authorization != null || client.DefaultRequestHeaders.Contains("Cookie") ||
                 client.DefaultRequestHeaders.Contains("x-api-key") || owner == Guid.Empty)
@@ -242,6 +249,8 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
                 throw new ArgumentException("One to eight unique addresses required.");
             foreach (string key in keys) Address(key);
             this.client = client; this.api = api; this.owner = owner; this.ownsClient = ownsClient;
+            // The server's PRO API key is only ever sent to the PRO API host.
+            this.apiKey = string.Equals(api.Host, BlockscoutApi.Host, StringComparison.OrdinalIgnoreCase) ? apiKey : null;
             // Include the explorer instance in provenance and projected identity.
             // Same-owner addresses on another configured explorer cannot collide.
             sourceName = "blockscout-public-addresses:" + api.AbsoluteUri;
@@ -263,8 +272,10 @@ public partial class BlockscoutOASIS : ICosmicQueryStorageProvider, ICosmicReadO
             async Task<IHolon> ReadAddressAsync(string address)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(api, "addresses/" + address));
+                BlockscoutApi.RequireKey(api, apiKey);
+                if (!string.IsNullOrWhiteSpace(apiKey)) request.Headers.Authorization = BlockscoutApi.Authorization(apiKey);
                 using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-                response.EnsureSuccessStatusCode();
+                BlockscoutApi.EnsureAnswered(response);
                 await using var stream = await response.Content.ReadAsStreamAsync(deadline.Token);
                 using var body = new MemoryStream(); var buffer = new byte[8192]; int count;
                 while ((count = await stream.ReadAsync(buffer.AsMemory(), deadline.Token)) != 0)

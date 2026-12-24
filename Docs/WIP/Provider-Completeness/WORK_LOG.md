@@ -547,3 +547,13 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Compressed NFTs (Bubblegum v2): design approved (one shared tree, depth 18 / buffer 64 / canopy 10); mint and load being built. Live tree, collection and DAS access need David (ACTIONS-FOR-DAVID SOLANA-DAS-RPC-2026-12-23).
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
+
+## 2026-12-24 - Atlas (Claude): Blockscout needs a key
+
+- Default base URL moved to https://api.blockscout.com/1/api/v2; key sent as a bearer token; typed DNA setting
+  `OASIS.StorageProviders.BlockscoutOASIS` (BaseUrl, ApiKey) in all 25 DNA copies; provider, native reader and CQL source
+  return an error saying what to set on a missing key or a refusal.
+- The live unit test moved out of the unit project (integration tests cover it and now require OASIS_BLOCKSCOUT_API_KEY).
+- Open: David's free key (ACTIONS-FOR-DAVID); live calls with a key are not verified. The CI workflows that still call
+  eth.blockscout.com (public-chain-native-cql, public-service-native-cql, blockscout-native-data) need the new URL and the
+  key as a secret (Tess owns CI).

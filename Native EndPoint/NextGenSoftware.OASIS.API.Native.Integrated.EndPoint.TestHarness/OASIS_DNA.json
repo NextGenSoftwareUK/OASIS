@@ -583,6 +583,13 @@
         "AccountName": "",
         "AccountPrivateKey": ""
       },
+      "BlockscoutOASIS": {
+        "ConnectionMode": "External",
+        "LocalAddress": "",
+        "BaseUrl": "https://api.blockscout.com/1/api/v2",
+        "ApiKey": "",
+        "ConnectionString": ""
+      },
       "ActivityPubOASIS": {
         "ConnectionMode": "External",
         "LocalAddress": "",
