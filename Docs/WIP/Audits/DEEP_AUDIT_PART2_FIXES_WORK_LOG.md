@@ -170,3 +170,6 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 
 ## 2026-12-24 - Our World picture leaks (Claude)
 - OW-5: the remaining sprite leaks (quest artwork, quest popup, Fetch popups, GeoNFT detail) now share one sprite per address through the image cache, which frees unused ones (Our-World#28, `7d93cd47`). Not compiled or run; not counted.
+
+## 2026-12-24 - HoloNET templates (Claude)
+- HOLO-24: Blazor and WinForms templates on .NET 10 and the NuGet client build locally with 0 errors (not run); draft PR to holochain-client-csharp `Development` with a CI build. Progress: **44/74** findings fixed on draft PRs.
