@@ -9,9 +9,9 @@ type Plan = {
 };
 
 const plans: Plan[] = [
-  { id: 'bronze', name: 'Bronze', price: '£9/mo', features: ['Starter API limits', 'Community support'] },
-  { id: 'silver', name: 'Silver', price: '£29/mo', features: ['Higher API limits', 'Email support', 'Basic analytics'] },
-  { id: 'gold', name: 'Gold', price: '£99/mo', features: ['Premium API limits', 'Priority support', 'Advanced analytics'] },
+  { id: 'bronze', name: 'Bronze', price: '£9/mo', features: ['Starter API limits', '50 compressed + 2 normal NFT mints a month', 'Community support'] },
+  { id: 'silver', name: 'Silver', price: '£29/mo', features: ['Higher API limits', '250 compressed + 7 normal NFT mints a month', 'Email support', 'Basic analytics'] },
+  { id: 'gold', name: 'Gold', price: '£99/mo', features: ['Premium API limits', '1,000 compressed + 22 normal NFT mints a month', 'Priority support', 'Advanced analytics'] },
   { id: 'enterprise', name: 'Enterprise', price: 'Contact us', features: ['Custom limits', 'SLA & SSO', 'Dedicated support'] }
 ];
 

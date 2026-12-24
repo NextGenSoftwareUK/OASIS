@@ -32,6 +32,12 @@ WEB4 checks these before any provider work starts. If a limit is hit, the call i
 | Bronze | 300,000 | 10,000 | 250,000 | $4 |
 | Silver | 3,000,000 | 100,000 | 1,000,000 | $14 |
 | Gold | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
+
+### NFT mints a month (compressed + normal)
+
+| Free | Bronze | Silver | Gold | Enterprise |
+|---|---|---|---|---|
+| 0 | 50 + 2 | 250 + 7 | 1,000 + 22 | By contract |
 | Enterprise | Unlimited | Unlimited | Unlimited | Unlimited |
 
 - Daily counters reset at 00:00 UTC. Monthly counters follow the UTC calendar month.
