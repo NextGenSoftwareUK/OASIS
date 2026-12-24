@@ -713,3 +713,4 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Failed swap rollbacks (token and NFT) and failed loads in the holon access check are now reported (draft OASIS#820, OASIS-API-Core#89).
 - Not yet compiled or tested: the compiler on David's PC crashed twice (illegal instruction). GitHub's run decides.
 - Open: the rest of the empty catch blocks (104 found in Core and ONODE.Core, many in the interop providers).
+- OASIS#780: Development merged in and the stale DNA key index fixed. Its other failing checks (projects in no solution, stale REST transport, missing avatar MCP tools, STAR sign-in tests) are on Development itself and are with the Tech Lead to assign.
