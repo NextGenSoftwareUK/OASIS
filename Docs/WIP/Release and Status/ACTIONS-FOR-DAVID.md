@@ -1,3 +1,11 @@
+## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
+Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
+
+- What: OASIS PR 773 (DNA templates: STAR-ODK PR 55) makes the conductor WEB4 starts use a bootstrap and relay server on the same machine instead of Holochain's public ones. No Railway setting is needed; offline is the default.
+- Why: details are in OASISDocs, Security/Holochain-Dependencies/2026-12-23-reachability.md.
+- Step: once its "offline" CI job is green, say yes to merging it and deploying WEB4.
+- Also: HoloNET-ORM and HyperNET CI do not start because of the Actions billing item (GITHUB-ACTIONS-BILLING) below.
+
 ## WEB6-VAULT-ROTATE-2026-12-22 - Provider keys stored in the WEB6 vault must be rotated once the new vault is live (Sonnet session, round 3)
 
 - Context: until now WEB6 sealed stored avatar provider keys with `WEB6_VAULT_KEY` or, when that was missing, a fixed string that is in the public repository. `WEB6_VAULT_KEY` is not set on dev, staging or production, so every stored provider key counts as exposed.

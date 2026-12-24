@@ -72,7 +72,7 @@ OpenRouter provides managed model access and hosted tools. Hermes Agent provides
 | | OpenRouter | Hermes | **WEB6** |
 |---|---|---|---|
 | Software | Free to sign up | Free (open source) | **Free plan available** |
-| Platform fee | About 5.5% on credit purchases. Bring-your-own-key use is charged a fee after a free allowance | $0, but you pay for the server it runs on and for your own time running it | **Flat plans: Free $0 · Bronze $9/mo · Silver $29/mo · Gold $99/mo · Enterprise custom** |
+| Platform fee | About 5.5% on credit purchases. Bring-your-own-key use is charged a fee after a free allowance | $0, but you pay for the server it runs on and for your own time running it | **Flat plans: Free £0 · Bronze £9/mo · Silver £29/mo · Gold £99/mo · Enterprise custom** |
 | Markup on model tokens | None on list price, but the purchase fee applies to every dollar | None (your own keys) | **None: provider list price** |
 | Code sandbox rates | Hosted tool pricing | Deployment and backend costs | **None (see below)** |
 | Markup on speech-to-text | n/a | Your own keys | **None (see below)** |
@@ -83,10 +83,10 @@ A percentage fee grows with every dollar you spend, while the WEB6 plan fee stay
 
 | Plan | Price | Monthly requests | Daily calls | Daily tokens | Monthly AI budget |
 |---|---|---:|---:|---:|---:|
-| Free | $0 | 30,000 | 1,000 | 50,000 | $1 |
-| Bronze | $9/mo | 300,000 | 10,000 | 250,000 | $4 |
-| Silver | $29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
-| Gold | $99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
+| Free | £0 | 30,000 | 1,000 | 50,000 | $1 |
+| Bronze | £9/mo | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | £29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | £99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 
 Karma raises daily call limits by up to 3×. Full details are in [WEB6_Quotas_and_Tiers.md](WEB6_Quotas_and_Tiers.md).
