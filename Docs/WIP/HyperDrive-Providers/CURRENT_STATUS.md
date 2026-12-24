@@ -699,3 +699,17 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Avalanche and Optimism `_Legacy` classes are kept (since fixed and tested by other work); only Fantom and BNB Chain are removed.
 - After merging Development: builds clean, Core unit tests 6,372 passed, 5 skipped. HolonType stored numbers are now pinned by a test.
 - Free-plan failover fix written and tested (branch `work/warp-operator-lists-plan`, local), waiting for the avatar-store hotfix's Development port.
+
+## 24 December 2026: tests no longer open network listeners - Warp (Claude)
+
+- ONODE.Core and both ONODEManager test projects listen on 127.0.0.1 only, proven with netstat (OASIS#780; master version OASIS#786, to go with the next master release).
+- The six ONET, Edge.ONET.Runtime and Edge.NearbySync test and harness projects are collected on work/warp-loopback-side-projects (draft OASIS#787). Not yet compiled or run.
+- Once OASIS#787 merges, close work/warp-loopback-onet-it, work/warp-loopback-edge-onet-it and work/warp-loopback-nearby-it. Those six folders on work/tess-newtests, work/tess-next and work/warp-hd2 are superseded.
+- The PC's hold on network tests stays until OASIS#780 is on Development and master and the active branches have taken it.
+- Update: all six projects on OASIS#787 now compile (0 errors); their tests are left to CI. The Free-plan operator-list fix is OASIS#809 (Core#83, STAR-ODK#62), Core tests 6,479 passed, 5 skipped.
+
+## 24 December 2026: swallowed failures (audit finding 53, first batch) - Warp (Claude)
+
+- Failed swap rollbacks (token and NFT) and failed loads in the holon access check are now reported (draft OASIS#820, OASIS-API-Core#89).
+- Not yet compiled or tested: the compiler on David's PC crashed twice (illegal instruction). GitHub's run decides.
+- Open: the rest of the empty catch blocks (104 found in Core and ONODE.Core, many in the interop providers).
