@@ -431,13 +431,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             new() { IsError = true, Message = message };
 
         [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("mint-nft")]
         public async Task<OASISResult<IWeb4NFT>> MintNftAsync(Models.NFT.MintNFTTransactionRequest request)
         {
-            var permission = await NftMintPermission.CheckAsync(Avatar, HttpContext?.RequestServices);
-            if (permission != NftMintPermission.Outcome.Allowed)
-                return new OASISResult<IWeb4NFT>() { IsError = true, Message = NftMintPermission.Message(permission) };
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "NFT mint request body is required." };
 

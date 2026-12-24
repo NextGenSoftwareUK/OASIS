@@ -7,6 +7,10 @@
     }
   },
   "OASIS": {
+    "NFT": {
+      "PaidPlanMintChains": [ "SolanaOASIS" ],
+      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
+    },
     "UsageVisibility": {
       "OwnerViewEnabled": true,
       "WarningsEnabled": true,
