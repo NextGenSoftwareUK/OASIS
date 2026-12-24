@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 37/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 38/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -80,3 +80,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Retired-site and historical-proposal notes: oasisweb4site#1, NFTMintFrontend#3, oasisweb4#1.
 - Discord links now q9gMKU6: OASIS docs pushed to Development and master; PRs OASIS#776, STARNET#6, STAR-ODK#57, OASISDocsWebsite#6, OASISLearnWebsite#6, Our-World#25, oasisweb4.com#6, OASIS-API-Unity-Package#2, NFTFoundersLandingPage#13 and #15.
 - Open: merges, live-site check, compressed option coming soon (both mint screens), STARNET#4 rewording.
+- PORTAL-8 is on OPORTAL-JS#16 (progress 38/74). NFTFoundersLandingPage#9: test script fixed for the CI runner (824b3ab4). Many private-repo checks did not start: GITHUB-ACTIONS-BILLING.
