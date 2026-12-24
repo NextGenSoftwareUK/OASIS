@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
@@ -24,6 +24,8 @@ public partial class CosmicTrackingTests
     private static (HolonManager Manager, CounterStore Store) CounterFixture()
     {
         var fixture = Fixture(true, conditional: true);
+        fixture.Manager.OASISDNA.OASIS.Security ??= new NextGenSoftware.OASIS.API.DNA.SecuritySettings();
+        fixture.Manager.OASISDNA.OASIS.Security.RecordIdKey = "counter-test-record-id-key-0123456789";
         var store = new CounterStore();
         fixture.Provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
             .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) =>
@@ -155,5 +157,53 @@ public partial class CosmicTrackingTests
         ordered[0].Kilometres.Should().BeLessThan(1);
         GeoHelper.CalculateDistanceKilometres(51.5074, -0.1278, 51.5074, -0.1278).Should().Be(0);
         GeoHelper.CalculateDistanceKilometres(0, 0, 0, 180).Should().BeApproximately(Math.PI * Queries.CosmicQueryGeoDistance.EarthRadiusKilometres, 1e-6);
+    }
+
+    [Fact]
+    public async Task BoundedCounterRefusesToRunWithoutTheRecordIdKey()
+    {
+        var (manager, store) = CounterFixture();
+        manager.OASISDNA.OASIS.Security.RecordIdKey = "";
+        var result = await manager.AddToBoundedCounterAsync("pool", Guid.NewGuid(), "used", 1, 100);
+        result.ErrorCode.Should().Be(SystemRecordIds.KeyMissingCode);
+        store.Record.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task BoundedCounterRefusesARecordItsOwnerDidNotCreate()
+    {
+        var (manager, store) = CounterFixture();
+        store.Record = new Holon { Id = HolonManager.GetBoundedCounterHolonId("counter-test-record-id-key-0123456789", "pool"), CreatedByAvatarId = Guid.NewGuid(), MetaData = new Dictionary<string, object> { ["used"] = 0L } };
+        store.Revision = Guid.NewGuid();
+        var result = await manager.AddToBoundedCounterAsync("pool", Guid.NewGuid(), "used", 1, 100);
+        result.ErrorCode.Should().Be("BOUNDED_COUNTER_FOREIGN_RECORD");
+        store.Record.MetaData["used"].Should().Be(0L);
+    }
+
+    [Fact]
+    public void SystemRecordIdsDependOnTheKeyPurposeAndValue()
+    {
+        var id = SystemRecordIds.Derive("key-one", "a", "value");
+        SystemRecordIds.Derive("key-one", "a", "value").Should().Be(id);
+        SystemRecordIds.Derive("key-two", "a", "value").Should().NotBe(id);
+        SystemRecordIds.Derive("key-one", "b", "value").Should().NotBe(id);
+        SystemRecordIds.Derive("key-one", "a", "other").Should().NotBe(id);
+        var purposeKey = System.Security.Cryptography.HKDF.DeriveKey(System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Text.Encoding.UTF8.GetBytes("key-one"), 32, info: System.Text.Encoding.UTF8.GetBytes("oasis:a:v1"));
+        var hash = System.Security.Cryptography.HMACSHA256.HashData(purposeKey, System.Text.Encoding.UTF8.GetBytes("value"));
+        id.Should().Be(new Guid(hash.AsSpan(0, 16)), "the written-out derivation is standard HKDF then HMAC");
+        var missing = () => SystemRecordIds.Derive(" ", "a", "value");
+        missing.Should().Throw<InvalidOperationException>();
+    }
+
+    [Theory]
+    [InlineData("ourWorldRecord")]
+    [InlineData("boundedCounter")]
+    public void OrdinarySavesCannotWriteOurWorldOrCounterRecords(string entityType)
+    {
+        var holon = new Holon { Id = Guid.NewGuid(), MetaData = new Dictionary<string, object> { ["oasisEntityType"] = entityType } };
+        var ordinary = () => SystemHolonWrites.Demand(holon);
+        ordinary.Should().Throw<SystemHolonWriteDeniedException>();
+        using (SystemHolonWrites.Enter()) ordinary.Should().NotThrow();
     }
 }

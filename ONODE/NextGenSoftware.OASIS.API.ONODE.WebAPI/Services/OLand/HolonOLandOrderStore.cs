@@ -33,8 +33,8 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
     public HolonOLandOrderStore(OurWorldHolonStore store) { this.store = store ?? throw new ArgumentNullException(nameof(store)); }
 
     private static Guid OrderHolonId(string orderId) => Guid.TryParse(orderId, out var id) ? id : Guid.Empty;
-    private static Guid ClaimHolonId(string parcelId) => OurWorldHolonStore.IdFor(ClaimKind, parcelId);
-    private static Guid ReceiptHolonId(string paymentIdentity) => OurWorldHolonStore.IdFor(ReceiptKind, paymentIdentity);
+    private Guid ClaimHolonId(string parcelId) => store.IdFor(ClaimKind, parcelId);
+    private Guid ReceiptHolonId(string paymentIdentity) => store.IdFor(ReceiptKind, paymentIdentity);
     private static OLandCommerceException Conflict(string message) => new("OLAND_CONFLICT", message);
 
     private static OLandOrder ToOrder(Holon holon)
@@ -117,7 +117,7 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
         return (await ClaimRows(unit, parcels, token, false)).ToDictionary(row => row.Str(nameof(OLandParcelClaim.Id)), ToClaim);
     }
 
-    private static async Task<List<Holon>> ClaimRows(OurWorldHolonStore.HolonUnit unit, IEnumerable<string> parcels, CancellationToken token, bool track)
+    private async Task<List<Holon>> ClaimRows(OurWorldHolonStore.HolonUnit unit, IEnumerable<string> parcels, CancellationToken token, bool track)
     {
         var found = new List<Holon>();
         foreach (var chunk in parcels.Distinct(StringComparer.Ordinal).Chunk(MembershipChunk))
@@ -158,6 +158,9 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
                     var candidate = ToOrder(row);
                     if (candidate.State != "quoted" || candidate.ExpiresUtc > order.CreatedUtc) continue;
                     var holon = await unit.Find(row.Id, OrderKind, token) ?? throw Conflict("Order not found.");
+                    // Decide again on the record this unit changes: a checkout may have started since the untracked read.
+                    candidate = ToOrder(holon);
+                    if (candidate.State != "quoted" || candidate.ExpiresUtc > order.CreatedUtc) continue;
                     candidate.State = "expired"; candidate.ActiveAvatar = null;
                     WriteOrder(holon, candidate);
                     unit.Update(holon);
@@ -183,6 +186,9 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
                     if (claim.Owned || !released.Contains(claim.OrderId))
                         throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
                     var tracked = await unit.Find(claimHolon.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
+                    claim = ToClaim(tracked);
+                    if (claim.Owned || !released.Contains(claim.OrderId))
+                        throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
                     claim.OrderId = order.Id; claim.AvatarId = order.AvatarId;
                     WriteClaim(tracked, claim);
                     unit.Update(tracked);
@@ -191,7 +197,10 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
                 foreach (string expired in released)
                     foreach (var stale in await ClaimsOfOrder(unit, expired, token, track: false))
                         if (!stale.Bool(nameof(OLandParcelClaim.Owned)) && !takenOver.Contains(stale.Str(nameof(OLandParcelClaim.Id))))
-                            unit.Remove(await unit.Find(stale.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order."));
+                        {
+                            var stillHeld = await unit.Find(stale.Id, ClaimKind, token) ?? throw Conflict("A selected parcel is reserved/owned, or you already have an unpaid OLAND order.");
+                            if (!stillHeld.Bool(nameof(OLandParcelClaim.Owned)) && stillHeld.Str(nameof(OLandParcelClaim.OrderId)) == expired) unit.Remove(stillHeld);
+                        }
 
                 var holonForOrder = unit.New(OrderKind, orderHolonId);
                 WriteOrder(holonForOrder, order);
@@ -218,8 +227,26 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
             throw Conflict("Checkout session identity changed.");
     }
 
+    /// <summary>Claims the one mint submission, and only for an order whose payment receipt and every parcel's ownership
+    /// are on record.</summary>
     public Task<bool> BeginMint(string id, CancellationToken token)
-        => Change(id, token, o => o.State == "paid" && o.MintState == "not_started", o => o.MintState = "submitting");
+        => store.Run(async unit =>
+        {
+            var holon = await FindOrder(unit, id, token);
+            if (holon == null) return false;
+            var order = ToOrder(holon);
+            if (order.State != "paid" || order.MintState != "not_started" || string.IsNullOrEmpty(order.PaymentIdentity)) return false;
+            var receipt = await unit.Find(ReceiptHolonId(order.PaymentIdentity), ReceiptKind, token);
+            if (receipt == null || receipt.Str("OrderId") != id) return false;
+            var owned = (await ClaimsOfOrder(unit, id, token)).Where(c => c.Bool(nameof(OLandParcelClaim.Owned)))
+                .Select(c => c.Str(nameof(OLandParcelClaim.Id))).ToHashSet(StringComparer.Ordinal);
+            if (order.ParcelIds.Count == 0 || !order.ParcelIds.All(owned.Contains)) return false;
+            order.MintState = "submitting";
+            WriteOrder(holon, order);
+            unit.Update(holon);
+            await unit.Commit(token);
+            return true;
+        }, token, Rules);
 
     public Task CompleteMint(string id, string transactionId, string message, CancellationToken token)
         => Change(id, token, o => o.MintState == "submitting", o =>

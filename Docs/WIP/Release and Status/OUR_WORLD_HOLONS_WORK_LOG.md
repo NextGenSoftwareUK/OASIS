@@ -11,3 +11,12 @@ Split out of PR 651 on the Tech Lead's instruction. Billing, usage outboxes and 
 - Mongo provider: a point lookup by identity uses the `HolonId` index.
 - Railway: nothing to change; the removed DNA key is ignored if still present.
 - Open: test results, native replica-set results from CI.
+
+## 2026-12-23 - Review fixes (Claude)
+
+- All four findings of the private review are addressed (details in OASISDocs, Security).
+- The feature now needs `OASIS.Security.RecordIdKey` (already set for WEB4 in every environment; never rotate it) and refuses to start without it.
+- Core: branch `feat/our-world-system-records`, on top of OASIS-API-Core#73; it replaces the pin of OASIS-API-Core#74's branch.
+- The smaller read-limit and retry-paging notes are left as they are.
+- Before any deploy: the Atlas smoke test must pass (the Tech Lead dispatches it).
+- Unit tests: Core 6384 and WebAPI 2215 passed, 0 failed. Open: the native replica-set tests in CI.

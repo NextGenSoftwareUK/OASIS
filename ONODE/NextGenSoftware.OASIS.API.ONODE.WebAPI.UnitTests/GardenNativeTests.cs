@@ -55,7 +55,7 @@ public sealed class GardenNativeTests
         var request = new PlantSeedRequest { OperationId = plantId, SpeciesId = "wildflower", ParkId = "control:park", Latitude = 21, Longitude = -86, ObservedUtc = DateTime.UtcNow };
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => service.Plant(Actor, request, default)));
         Assert.Equal(plantId, (await One(store, "garden.plant", plantId)).Id);
-        Assert.Equal(0, (await One(store, "garden.gardener", OurWorldHolonStore.IdFor("garden.gardener", a))).Int("seed_wildflower"));
+        Assert.Equal(0, (await One(store, "garden.gardener", store.IdFor("garden.gardener", a))).Int("seed_wildflower"));
         await service.History(Actor, 0, default); // Pending Karma must not hide the saved plant/history.
         Assert.Empty(credited);
         Assert.Single(await Of(store, "garden.reward", a), r => r.Str("state") == "pending");
@@ -63,18 +63,18 @@ public sealed class GardenNativeTests
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => service.BeginVisit(Actor, p, Location(), default)));
         await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => service.CareFor(Actor, p, Action("water"), default)));
-        var gardener = OurWorldHolonStore.IdFor("garden.gardener", a);
+        var gardener = store.IdFor("garden.gardener", a);
         Assert.Equal(4, (await One(store, "garden.gardener", gardener)).Int("water"));
         Assert.Equal(1, (await One(store, "garden.plant", plantId)).Int("water"));
         await service.CareFor(Actor, p, Action("love"), default);
         await service.CloseVisit(Actor, p, default); await service.BeginVisit(Actor, p, Location(), default);
-        Assert.True((await One(store, "garden.care", OurWorldHolonStore.IdFor("garden.care", a + ":" + p + ":" + day))).Bool("closed"));
+        Assert.True((await One(store, "garden.care", store.IdFor("garden.care", a + ":" + p + ":" + day))).Bool("closed"));
         await Assert.ThrowsAsync<ArgumentException>(() => service.CareFor(Actor, p, Action("water", 22), default));
         await service.Refill(Actor, "control:river", Location(), default);
         Assert.Equal(5, (await One(store, "garden.gardener", gardener)).Int("water"));
         await service.BeginVisit(Helper, p, Location(), default);
         foreach (string action in new[] { "water", "love" }) await service.CareFor(Helper, p, Action(action), default);
-        Assert.Equal(4, (await One(store, "garden.gardener", OurWorldHolonStore.IdFor("garden.gardener", b))).Int("water"));
+        Assert.Equal(4, (await One(store, "garden.gardener", store.IdFor("garden.gardener", b))).Int("water"));
         Assert.Equal(5, (await One(store, "garden.gardener", gardener)).Int("water"));
         var helperHistory = await service.History(Helper, 0, default);
         Assert.Equal(1L, helperHistory.GetType().GetProperty("Total")!.GetValue(helperHistory));
@@ -96,7 +96,7 @@ public sealed class GardenNativeTests
         await using var fixture = await OurWorldNativeFixture.Create("gardener");
         var service = new GardenService(fixture.Store, Park, (_, _, _, _, _, _) => Task.FromResult(new OASISResult<long>()));
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => service.Wallet(Actor, default)));
-        var gardener = await One(fixture.Store, "garden.gardener", OurWorldHolonStore.IdFor("garden.gardener", Actor.ToString("D")));
+        var gardener = await One(fixture.Store, "garden.gardener", fixture.Store.IdFor("garden.gardener", Actor.ToString("D")));
         foreach (var species in GardenRules.Species) Assert.Equal(1, gardener.Int("seed_" + species.Id));
         Assert.Equal(GardenRules.WaterCapacity, gardener.Int("water"));
     }

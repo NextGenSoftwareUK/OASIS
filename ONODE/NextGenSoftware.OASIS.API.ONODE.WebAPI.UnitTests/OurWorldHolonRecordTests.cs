@@ -36,11 +36,13 @@ public sealed class OurWorldHolonRecordTests
     }
 
     [Fact]
-    public void NaturalKeysGiveStableDistinctIdentities()
+    public void AFailedFirstUseIsTriedAgainAndASuccessIsKept()
     {
-        Assert.Equal(OurWorldHolonStore.IdFor("garden.gardener", "a"), OurWorldHolonStore.IdFor("garden.gardener", "a"));
-        Assert.NotEqual(OurWorldHolonStore.IdFor("garden.gardener", "a"), OurWorldHolonStore.IdFor("garden.care", "a"));
-        Assert.NotEqual(OurWorldHolonStore.IdFor("garden.gardener", "a"), OurWorldHolonStore.IdFor("garden.gardener", "b"));
-        Assert.NotEqual(Guid.Empty, OurWorldHolonStore.IdFor("k", ""));
+        int calls = 0;
+        var lazy = new SuccessOnlyLazy<string>(() => ++calls == 1 ? throw new InvalidOperationException("not ready") : "ready" + calls);
+        Assert.Throws<InvalidOperationException>(() => lazy.Value);
+        Assert.Equal("ready2", lazy.Value);
+        Assert.Equal("ready2", lazy.Value);
+        Assert.Equal(2, calls);
     }
 }

@@ -29,14 +29,17 @@ public sealed class OurWorldNativeFixture : IAsyncDisposable
     public OurWorldHolonStore Store { get; }
     public NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider Provider { get; }
     public Guid Actor { get; }
+    public HolonManager Manager { get; }
 
     private OurWorldNativeFixture(MongoClient client, string database, MongoSource provider, Guid actor)
     {
         this.client = client; this.database = database; Actor = actor; Provider = provider;
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
-            HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
+            HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false },
+            Security = new SecuritySettings { RecordIdKey = "our-world-test-record-id-key-0123456789" } } };
         var registry = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
-        Store = new OurWorldHolonStore(new HolonManager(provider, dna, registry), provider, actor);
+        Manager = new HolonManager(provider, dna, registry);
+        Store = new OurWorldHolonStore(Manager, provider, actor, "our-world-test-record-id-key-0123456789");
     }
 
     public static async Task<OurWorldNativeFixture> Create(string label)

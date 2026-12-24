@@ -60,10 +60,10 @@ public sealed class GardenService
 
     private static string Actor(Guid actor)=>actor.ToString("D");
     private static string Day=>GardenRules.Day(DateTime.UtcNow);
-    private static Guid GardenerId(Guid actor)=>OurWorldHolonStore.IdFor(GardenerKind,Actor(actor));
-    private static Guid CareId(Guid actor,string plant,string day)=>OurWorldHolonStore.IdFor(CareKind,Actor(actor)+":"+plant+":"+day);
-    private static Guid MatureId(Guid actor,string plant)=>OurWorldHolonStore.IdFor(CareKind,"mature:"+Actor(actor)+":"+plant);
-    private static Guid LeaseId(Guid actor)=>OurWorldHolonStore.IdFor(LeaseKind,Actor(actor));
+    private Guid GardenerId(Guid actor)=>store.IdFor(GardenerKind,Actor(actor));
+    private Guid CareId(Guid actor,string plant,string day)=>store.IdFor(CareKind,Actor(actor)+":"+plant+":"+day);
+    private Guid MatureId(Guid actor,string plant)=>store.IdFor(CareKind,"mature:"+Actor(actor)+":"+plant);
+    private Guid LeaseId(Guid actor)=>store.IdFor(LeaseKind,Actor(actor));
     private static Guid? PlantGuid(string plantId)=>Guid.TryParse(plantId,out var id)?id:null;
     private static string Seed(string species)=>"seed_"+species;
     private static void Location(GardenLocation location)
@@ -317,6 +317,8 @@ public sealed class GardenService
     public async Task<GardenRewardDelivery> Settle(Guid actor,CancellationToken token)
     {
         string holder=Guid.NewGuid().ToString("D");
+        // Nothing to deliver: no lease is taken, so a wallet view writes nothing.
+        if(await PendingAmount(actor,token)==0)return new(){Pending=0};
         try
         {
             await store.Run(async unit=>
