@@ -1,3 +1,11 @@
+## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
+Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
+
+- What: OASIS PR 773 (DNA templates: STAR-ODK PR 55) makes the conductor WEB4 starts use a bootstrap and relay server on the same machine instead of Holochain's public ones. No Railway setting is needed; offline is the default.
+- Why: details are in OASISDocs, Security/Holochain-Dependencies/2026-12-23-reachability.md.
+- Step: once its "offline" CI job is green, say yes to merging it and deploying WEB4.
+- Also: HoloNET-ORM and HyperNET CI do not start because of the Actions billing item (GITHUB-ACTIONS-BILLING) below.
+
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
 
