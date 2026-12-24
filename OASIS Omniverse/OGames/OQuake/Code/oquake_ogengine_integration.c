@@ -160,6 +160,11 @@ static ogengine_config_t g_star_config;
 static oglib_edge_settings_t g_edge_settings = OGLIB_EDGE_SETTINGS_DEFAULT;
 static ogengine_edge_status_t g_edge_status;
 static int g_star_initialized = 0;
+/* The sync pump runs on the game thread. Only one door request can own a reply. */
+static struct {
+    int pending, approved, silver;
+    char target[256], map[256], player[64];
+} oq_door;
 /** 1 only after user has run "star beamin" and it succeeded (or async auth callback). Used to gate mint/add so we do not mint shells/shotgun etc. at startup before beamin. */
 static int g_star_beamed_in = 0;
 /** Obsolete: was used to avoid calling ogengine_refresh_avatar_xp() twice; now we only call ogengine_refresh_avatar_profile() on beam-in. */
@@ -3465,6 +3470,7 @@ void OQuake_STAR_Cleanup(void) {
     ogengine_sync_cleanup();
     if (g_star_initialized) {
         ogengine_cleanup();
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
         Cvar_SetValueQuick(&oasis_star_anorak_face, 0);
         printf("OQuake STAR API: Cleaned up.\n");
@@ -4236,6 +4242,7 @@ void OQuake_STAR_PollItems(void) {
     if (Atomic_LoadUInt32(&g_star_profile_error_pending)) {
         Atomic_StoreUInt32(&g_star_profile_error_pending, 0);
         g_star_beamed_in = 0;
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_username[0] = 0;
         Con_Printf("Beam-in failed: %s\n", ogengine_get_last_error());
         OQ_SetToastMessage(ogengine_get_last_error());
@@ -4517,8 +4524,17 @@ static void OQ_OnUseItemDone(void* user_data) {
     (void)user_data;
     if (!ogengine_sync_use_item_get_result(&success, err_buf, sizeof(err_buf)))
         return;
-    if (success)
+    if (!oq_door.pending) return;
+    oq_door.pending = 0;
+    if (success) {
+        oq_door.approved = 1;
         OQ_RefreshOverlayFromClient();
+        OQ_SetToastMessage("Key accepted. Use the door again to enter.");
+        Con_Printf("Key accepted. Use the door again to enter.\n");
+    } else {
+        OQ_SetToastMessage(oq_door.silver ? "Check your Silver Key and connection." : "Check your connection and open the silver door first.");
+        Con_Printf("Door locked. Check your keys and connection.\n");
+    }
 }
 
 /** 1 if item name (lowercase) contains substring. */
@@ -4545,12 +4561,12 @@ static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size
     for (i = 0; i < list->count; i++) {
         const char* n = list->items[i].name;
         if (!n || !n[0]) continue;
-        if (OQ_ItemNameContains(required_key_name, "silver") && q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0) {
+        if (OQ_ItemNameContains(required_key_name, "silver") && (q_strcasecmp(n, OQUAKE_ITEM_SILVER_KEY) == 0 || q_strcasecmp(n, "Silver Key") == 0)) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
         }
-        if (OQ_ItemNameContains(required_key_name, "gold") && q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0) {
+        if (OQ_ItemNameContains(required_key_name, "gold") && (q_strcasecmp(n, OQUAKE_ITEM_GOLD_KEY) == 0 || q_strcasecmp(n, "Gold Key") == 0)) {
             q_strlcpy(out_name, n, out_size);
             ogengine_free_item_list(list);
             return 1;
@@ -4563,12 +4579,35 @@ static int OQ_FindKeyForDoor(const char* required_key_name, char* out_name, size
 /** Door access: only open and consume when we have a key that matches this door. Uses actual item name from inventory for consumption (like ODOOM). QuakeC should call only when player presses use on the door, not on touch. */
 int OQuake_STAR_CheckDoorAccess(const char* door_targetname, const char* required_key_name) {
     char actual_name[256];
-    if (!g_star_initialized || !required_key_name)
+    const char *target = door_targetname ? door_targetname : "";
+    const char *context;
+    int silver;
+    if (!g_star_initialized || !required_key_name || !g_star_username[0] ||
+        strlen(target) >= sizeof(oq_door.target) || strlen(cl.mapname) >= sizeof(oq_door.map))
         return 0;
-    if (!OQ_FindKeyForDoor(required_key_name, actual_name, sizeof(actual_name)))
+    silver = OQ_ItemNameContains(required_key_name, "silver");
+    if (!silver && !OQ_ItemNameContains(required_key_name, "gold")) return 0;
+    if (oq_door.pending) return 0;
+    if (oq_door.approved) {
+        if (!strcmp(oq_door.map, cl.mapname) && !strcmp(oq_door.player, g_star_username)) {
+            if (silver != oq_door.silver || strcmp(oq_door.target, target)) return 0;
+            oq_door.approved = 0;
+            return 1;
+        }
+        oq_door.approved = 0;
+    }
+    if (ogengine_sync_use_item_in_progress() ||
+        !OQ_FindKeyForDoor(required_key_name, actual_name, sizeof(actual_name)))
         return 0;
-    ogengine_sync_use_item_start(actual_name, door_targetname && door_targetname[0] ? door_targetname : "quake_door", OQ_OnUseItemDone, NULL);
-    return 1;
+    oq_door.pending = 1;
+    oq_door.silver = silver;
+    q_strlcpy(oq_door.target, target, sizeof(oq_door.target));
+    q_strlcpy(oq_door.map, cl.mapname, sizeof(oq_door.map));
+    q_strlcpy(oq_door.player, g_star_username, sizeof(oq_door.player));
+    context = silver ? "oquake_door_silver" : "oquake_door_gold";
+    OQ_SetToastMessage("Checking key...");
+    ogengine_sync_use_item_start(actual_name, context, OQ_OnUseItemDone, NULL);
+    return 0;
 }
 
 /*-----------------------------------------------------------------------------
@@ -4857,6 +4896,7 @@ void OQuake_STAR_Console_f(void) {
         if (star_initialized() && !runtime_user) { Con_Printf("Already logged in. Use 'star beamout' first.\n"); return; }
         if (star_initialized() && runtime_user) {
         ogengine_cleanup();
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
@@ -4988,10 +5028,12 @@ void OQuake_STAR_Console_f(void) {
     if (strcmp(sub, "beamout") == 0) {
         if (!star_initialized()) { Con_Printf("Not logged in. Use 'star beamin' to log in.\n"); return; }
         ogengine_cleanup();
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_initialized = 0;
         g_star_beamed_in = 0;
         OQ_ResetCrossGameBeamTransferState();
         g_star_refresh_xp_called_this_session = 0;  /* Next beam-in will call refresh once. */
+        memset(&oq_door, 0, sizeof(oq_door));
         g_star_username[0] = 0;
         Cvar_SetValueQuick(&oasis_star_anorak_face, 0);
         Con_Printf("Logged out (beamout). Use 'star beamin' to log in again.\n");
