@@ -62,7 +62,8 @@ public class NFTMintPermissionTests
         var owner = Guid.NewGuid();
         var wizard = world.NewWizard();
 
-        (await world.NFTs(owner).RecordCollectionOwnerAsync(Collection, owner)).IsError.Should().BeFalse();
+        var recorded = await world.NFTs(owner).RecordCollectionOwnerAsync(Collection, owner);
+        recorded.IsError.Should().BeFalse(recorded.Message);
 
         (await world.NFTs(owner).RefuseCollectionUseAsync(Collection, owner)).Should().BeNull();
         var other = Guid.NewGuid();

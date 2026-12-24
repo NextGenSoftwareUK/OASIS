@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             if (outcome == NftMintPermission.Outcome.Allowed)
                 return;
 
-            context.Result = new JsonResult(new OASISResult<bool>(false) { IsError = true, Message = NftMintPermission.Message(outcome) })
+            context.Result = new JsonResult(new OASISResult<bool>(false) { IsError = true, ErrorCode = NftMintPermission.ErrorCode(outcome), Message = NftMintPermission.Message(outcome) })
             { StatusCode = NftMintPermission.StatusCode(outcome) };
         }
 

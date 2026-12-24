@@ -184,6 +184,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             return (response.StatusCode, await response.Content.ReadAsStringAsync());
         }
 
+        private static string CodeOf(string body) => System.Text.Json.JsonDocument.Parse(body).RootElement.EnumerateObject()
+            .Single(x => string.Equals(x.Name, "errorCode", StringComparison.OrdinalIgnoreCase)).Value.GetString();
+
         private static string MessageOf(string body) => System.Text.Json.JsonDocument.Parse(body).RootElement.EnumerateObject()
             .Single(p => p.Name.Equals("message", StringComparison.OrdinalIgnoreCase)).Value.GetString();
 
@@ -209,6 +212,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
                 var unknown = await PostForBodyAsync(client, url, "unreadable");
                 unknown.Status.Should().Be(HttpStatusCode.ServiceUnavailable, url);
                 MessageOf(unknown.Body).Should().Be(NftMintPlanRule.PlanUnavailableMessage, url);
+                CodeOf(unknown.Body).Should().Be("NFT_MINT_PLAN_UNAVAILABLE", url);
                 (await PostAsync(client, url, null)).Should().Be(HttpStatusCode.Unauthorized, url);
             }
             solana.Invocations.Should().BeEmpty();
@@ -227,10 +231,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
                 var paid = await PostForBodyAsync(client, url, "paid");
                 paid.Status.Should().Be(HttpStatusCode.ServiceUnavailable, url);
                 MessageOf(paid.Body).Should().Be(NFTManager.PaidMintingNotAvailableMessage, url);
+                CodeOf(paid.Body).Should().Be(NFTManager.PaidMintingNotAvailableErrorCode, url);
 
                 var free = await PostForBodyAsync(client, url, "free");
                 free.Status.Should().Be(HttpStatusCode.Forbidden, url);
                 MessageOf(free.Body).Should().Be(NftMintPlanRule.PlanRequiredMessage, url);
+                CodeOf(free.Body).Should().Be("NFT_MINT_PLAN_REQUIRED", url);
             }
             solana.Invocations.Should().BeEmpty();
         }

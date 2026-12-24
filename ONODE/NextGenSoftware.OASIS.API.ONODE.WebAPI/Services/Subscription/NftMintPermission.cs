@@ -68,6 +68,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _ => NftMintPlanRule.PlanRequiredMessage
         };
 
+        public const string PlanRequiredErrorCode = "NFT_MINT_PLAN_REQUIRED";
+        public const string PlanUnavailableErrorCode = "NFT_MINT_PLAN_UNAVAILABLE";
+
+        /// <summary>The code clients branch on; the message is for people.</summary>
+        public static string ErrorCode(Outcome outcome) => outcome switch
+        {
+            Outcome.Unauthenticated => "AUTH_NOT_AUTHENTICATED",
+            Outcome.PlanUnavailable => PlanUnavailableErrorCode,
+            Outcome.NotYetAvailable => NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidMintingNotAvailableErrorCode,
+            _ => PlanRequiredErrorCode
+        };
+
         public static int StatusCode(Outcome outcome) => outcome switch
         {
             Outcome.Unauthenticated => StatusCodes.Status401Unauthorized,
