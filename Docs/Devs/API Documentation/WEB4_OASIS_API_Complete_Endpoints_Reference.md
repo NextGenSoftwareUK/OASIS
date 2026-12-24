@@ -109,10 +109,10 @@ GET    /api/avatar/get-all-avatars                     # Get all avatars
 GET    /api/avatar/get-all-avatars/{providerType}/{setGlobally} # Get all avatars with provider
 
 # Avatar Names & Grouping
-GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds} # Get all avatar names (Wizard only)
-GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get names with provider (Wizard only)
-GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds} # Get grouped names (Wizard only)
-GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get grouped names with provider (Wizard only)
+GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds} # Get all avatar names (Wizard only) (Wizard only; players use search-directory)
+GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get names with provider (Wizard only) (Wizard only; players use search-directory)
+GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds} # Get grouped names (Wizard only) (Wizard only; players use search-directory)
+GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get grouped names with provider (Wizard only) (Wizard only; players use search-directory)
 ```
 GET    /api/avatar/provider-keys/{id}                 # Get avatar provider keys
 POST   /api/avatar/update-avatar-detail               # Update avatar details
