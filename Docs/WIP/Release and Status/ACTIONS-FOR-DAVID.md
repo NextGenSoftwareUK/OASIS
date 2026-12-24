@@ -3344,4 +3344,4 @@ Your steps (Atlas, only you can do these):
 5. Remove any `readWrite` on `OASISAPI_LIVE`, `OASISAPI_DEV` or `readWriteAnyDatabase` if present, then **Update User**.
 6. Say "staging user is ready". No password or connection string is needed.
 
-What an agent then does, with your yes, in this order: merge 651 (release gate and docs expect `OASISAPI_STAGING`), run `Scripts/Railway/set_staging_database.py --apply` (pull request 812; changes only the database name for the seven staging services, no redeploy), deploy staging and check the start-up logs for MongoDB errors. The old `oasis_staging` database is dropped later, under THREE-DATABASES-2026-12-14.
+What an agent then does, with your yes, in this order: merge 813 (release gate) and 812 (script) together, run `Scripts/Railway/set_staging_database.py --apply` (changes only the database name for the seven staging services, no redeploy), deploy staging and check the start-up logs for MongoDB errors. The old `oasis_staging` database is dropped later, under THREE-DATABASES-2026-12-14.
