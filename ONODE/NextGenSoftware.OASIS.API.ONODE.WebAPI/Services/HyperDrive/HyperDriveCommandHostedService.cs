@@ -21,6 +21,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             _providerAccessor = providerAccessor;
         }
 
+        /// <summary>About 24 hours of retries at the longest delay, so an outage is ridden out.</summary>
+        public const int MaxCommandAttempts = 345;
+
+        /// <summary>The failed outcome for a command that has used all its attempts; null while it may still be retried.</summary>
+        public static HyperDriveCommandOutcome GiveUp(HostedSyncCommandItem command, Exception failure) =>
+            command.AttemptCount < MaxCommandAttempts ? null : new HyperDriveCommandOutcome
+            {
+                OperationId = command.OperationId, Succeeded = false, Code = CodeOf(failure),
+                // The player's device sees this; the detail of an unexpected fault stays in the log.
+                Message = failure is HyperDriveCommandRetryException ? failure.Message : "The command could not be completed.",
+                CompletedUtc = DateTime.UtcNow
+            };
+
+        private static string CodeOf(Exception failure) =>
+            (failure as HyperDriveCommandRetryException)?.Code ?? "COMMAND_EXECUTION_TRANSIENT";
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             if (NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.OASISHyperDriveConfig?.EnableHostedSync != true)
@@ -72,6 +88,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     }
                     var command = claim.Result.Items[0];
                     backoff.NextDelay(true);
+                    HyperDriveCommandOutcome outcome = null;
                     try
                     {
                         var execution = executor.ExecuteAsync(command, stoppingToken);
@@ -90,7 +107,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                                 break;
                             }
                         }
-                        var outcome = await execution.ConfigureAwait(false);
+                        outcome = await execution.ConfigureAwait(false);
                         if (renewalFailure != null) throw renewalFailure;
                         var completed = await store.CompleteCommandAsync(command.OperationId, _workerId, outcome,
                             stoppingToken).ConfigureAwait(false);
@@ -104,8 +121,22 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     {
                         // Specified durable-I/O retry: 2^attempt seconds, capped at five minutes.
                         int seconds = Math.Min(300, 1 << Math.Min(command.AttemptCount, 8));
+                        // Only a command that could not be carried out is given up; one that ran is still waiting to be recorded.
+                        var abandoned = outcome == null ? GiveUp(command, ex) : null;
+                        if (abandoned != null)
+                        {
+                            var closed = await store.CompleteCommandAsync(command.OperationId, _workerId, abandoned,
+                                stoppingToken).ConfigureAwait(false);
+                            if (closed.IsError)
+                                throw new InvalidOperationException(
+                                    $"Command completion could not commit ({closed.ErrorCode}): {closed.Message}",
+                                    closed.Exception ?? ex);
+                            _logger.LogError(ex, "HyperDrive command {OperationId} failed after {Attempts} attempts ({Code}).",
+                                command.OperationId, command.AttemptCount, abandoned.Code);
+                            continue;
+                        }
                         var failed = await store.FailCommandAttemptAsync(command.OperationId, _workerId,
-                            "COMMAND_EXECUTION_TRANSIENT", ex.Message, DateTime.UtcNow.AddSeconds(seconds),
+                            CodeOf(ex), ex.Message, DateTime.UtcNow.AddSeconds(seconds),
                             stoppingToken).ConfigureAwait(false);
                         if (failed.IsError)
                             throw new InvalidOperationException(

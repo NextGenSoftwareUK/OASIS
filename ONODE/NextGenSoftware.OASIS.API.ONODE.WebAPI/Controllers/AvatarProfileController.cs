@@ -1113,11 +1113,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
         }
 
-        // The game client stops resending on 409 and tries again on 503.
+        // The game client stops resending on 409 and 422 (no avatar detail record) and tries again on 503.
         private static OASISHttpResponseMessage<IInventoryItem> InventoryReply(OASISResult<IInventoryItem> result) => result.ErrorCode switch
         {
             NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryItemAlreadyHeldErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.Conflict),
             NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryNotStoredErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.ServiceUnavailable),
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.AvatarDetailNotFoundErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.UnprocessableEntity),
             _ => HttpResponseHelper.FormatResponse(result)
         };
 

@@ -561,6 +561,31 @@ public sealed class HostedMongoSyncTransactionTests
     }
 
     [Fact]
+    public async Task ADeferredCommandHoldsUpOnlyItsOwnAvatar()
+    {
+        string connectionString = RequiredConnectionString();
+        string databaseName = NewDatabaseName("command_avatars");
+        Guid stuck = Guid.NewGuid(), other = Guid.NewGuid(), stuckDevice = Guid.NewGuid(), otherDevice = Guid.NewGuid();
+        var client = new MongoClient(connectionString);
+        try
+        {
+            var provider = new NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS(connectionString, databaseName);
+            await provider.ApplyOperationsAsync(stuck, stuckDevice,
+                new[] { CreateCommand(stuck, stuckDevice, 1), CreateCommand(stuck, stuckDevice, 2) }, default);
+            await provider.ApplyOperationsAsync(other, otherDevice, new[] { CreateCommand(other, otherDevice, 1) }, default);
+            var first = await provider.ClaimCommandsAsync("worker-a", 1, DateTime.UtcNow.AddMinutes(1), default);
+            var head = Assert.Single(first.Result.Items);
+            Assert.Equal(stuck, head.AvatarId);
+            var deferred = await provider.FailCommandAttemptAsync(head.OperationId, "worker-a", "TRANSIENT", "retry",
+                DateTime.UtcNow.AddMinutes(1), default);
+            Assert.False(deferred.IsError, deferred.Message);
+            var next = await provider.ClaimCommandsAsync("worker-a", 2, DateTime.UtcNow.AddMinutes(1), default);
+            Assert.Equal(other, Assert.Single(next.Result.Items).AvatarId);
+        }
+        finally { await client.DropDatabaseAsync(databaseName); }
+    }
+
+    [Fact]
     public async Task DeferredHeadCommandBlocksLaterCommandsAndExpiredProcessingIsReclaimed()
     {
         string connectionString = RequiredConnectionString();
