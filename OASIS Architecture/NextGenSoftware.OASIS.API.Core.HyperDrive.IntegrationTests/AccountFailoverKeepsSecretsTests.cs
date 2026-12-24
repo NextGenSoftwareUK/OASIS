@@ -233,6 +233,51 @@ public sealed class AccountFailoverKeepsSecretsTests
         }
     }
 
+    // No private store is up: a password or key change is refused, the outside store gets no copy of it, and the
+    // private store still holds the original when it is back.
+    [Theory]
+    [InlineData(HyperDriveModes.V2, true)]
+    [InlineData(HyperDriveModes.V2, false)]
+    [InlineData(HyperDriveModes.Legacy, true)]
+    [InlineData(HyperDriveModes.Legacy, false)]
+    public async Task AChangeNoPrivateStoreTakesIsNotSaved(string mode, bool sync)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-account-refused-");
+        var dna = Dna(mode, ProviderType.MongoDBOASIS, ProviderType.IPFSOASIS);
+        var home = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "home.db")};Pooling=False");
+        var outside = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "outside.db")};Pooling=False");
+        outside.ProviderType = new EnumValue<ProviderType>(ProviderType.IPFSOASIS);
+        try
+        {
+            Assert.False((await home.ActivateProviderAsync()).IsError);
+            Assert.False((await outside.ActivateProviderAsync()).IsError);
+            ProviderManager.DeclareQueryOnlyProviders(new[] { ProviderType.IPFSOASIS });
+            var id = Guid.NewGuid();
+            string hash = BCrypt.Net.BCrypt.HashPassword(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)), 4);
+            var seeded = await home.SaveAvatarAsync(Account(id, hash, "original-key", "original-phrase"));
+            Assert.False(seeded.IsError, seeded.Message);
+            var main = new MongoDBOASIS(ClosedMongo, "unreachable", dna);
+            main.IsProviderActivated = true;
+            var avatars = Route(dna, main, outside);
+            var change = Account(id, BCrypt.Net.BCrypt.HashPassword("replacement", 4), "new-key", "new-phrase");
+
+            var saved = sync ? avatars.SaveAvatar(change) : await avatars.SaveAvatarAsync(change);
+
+            Assert.True(saved.IsError);
+            Assert.Equal("AVATAR_PRIVATE_STORE_REQUIRED", saved.ErrorCode);
+            Assert.Null((await outside.LoadAvatarAsync(id)).Result);
+            await AssertWalletAsync(home, id, "original-key", "original-phrase");
+            Assert.Equal(hash, (await home.LoadAvatarAsync(id)).Result.Password);
+        }
+        finally
+        {
+            ProviderManager.DeclareQueryOnlyProviders(Array.Empty<ProviderType>());
+            (home as IDisposable)?.Dispose();
+            (outside as IDisposable)?.Dispose();
+            folder.Delete(recursive: true);
+        }
+    }
+
     private static async Task<(Guid, Avatar)> SeedOutsideAsync(IOASISStorageProvider outside, Guid? existing = null)
     {
         Assert.False((await outside.ActivateProviderAsync()).IsError);

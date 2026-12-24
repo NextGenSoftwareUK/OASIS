@@ -27,20 +27,19 @@ public sealed partial class PublicStoreAccountRecordTests
 
     [Theory]
     [MemberData(nameof(Paths))]
-    public async Task AStoreThatIsNotPrivateGetsNoSecretsAndTheCallerKeepsThem(string mode, bool sync)
+    public async Task AStoreThatIsNotPrivateNeverHoldsTheOnlyCopyOfAnAccountWithSecrets(string mode, bool sync)
     {
         using var rig = new Rig(mode, main: Outside);
         Avatar avatar = Create();
 
         var saved = await rig.SaveAsync(avatar, sync);
 
-        Assert.False(saved.IsError, saved.Message);
-        AssertNoSecrets(Assert.Single(rig.Received[Outside]));
+        Assert.True(saved.IsError);
+        Assert.Equal(Refused, saved.ErrorCode);
+        Assert.Empty(rig.Received[Outside]);
         Assert.Equal("hash", avatar.Password);
         Assert.Equal("encrypted-key", avatar.ProviderWallets[Chain].Single().PrivateKey);
         Assert.Equal("encrypted-phrase", avatar.ProviderWallets[Chain].Single().SecretRecoveryPhrase);
-        Assert.Equal("key-on-" + Outside, saved.Result.ProviderUniqueStorageKey[Outside]);
-        Assert.Equal("hash", saved.Result.Password);
     }
 
     [Theory]
@@ -153,6 +152,8 @@ public sealed partial class PublicStoreAccountRecordTests
         public readonly Dictionary<ProviderType, List<Secrets>> Received = new();
         public readonly Dictionary<ProviderType, IOASISStorageProvider> Stores = new();
         private readonly AvatarManager _avatars;
+        public readonly HashSet<ProviderType> Down = new();
+        public AvatarManager Avatars => _avatars;
         public readonly Dictionary<ProviderType, int> HolonWrites = new();
         public readonly List<IHolon> Written = new();
         public readonly ProviderManager Providers;
@@ -208,9 +209,10 @@ public sealed partial class PublicStoreAccountRecordTests
             store.Setup(p => p.ActivateProviderAsync()).ReturnsAsync(Activate);
             OASISResult<IAvatar> Save(IAvatar avatar)
             {
-                var wallet = avatar.ProviderWallets[Chain].Single();
+                if (Down.Contains(type)) return new OASISResult<IAvatar> { IsError = true, Message = "The store is down." };
+                var wallet = avatar.ProviderWallets?.GetValueOrDefault(Chain)?.SingleOrDefault();
                 received.Add(new Secrets(avatar.Password, avatar.VerificationToken, avatar.ResetToken, avatar.JwtToken,
-                    avatar.RefreshToken, avatar.RefreshTokens?.Count ?? 0, wallet.PrivateKey, wallet.SecretRecoveryPhrase));
+                    avatar.RefreshToken, avatar.RefreshTokens?.Count ?? 0, wallet?.PrivateKey, wallet?.SecretRecoveryPhrase));
                 avatar.ProviderUniqueStorageKey[type] = "key-on-" + type;
                 return new OASISResult<IAvatar>(avatar) { IsSaved = true };
             }

@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS;
 
-public partial class ElasticsearchOASIS : ICosmicQueryStorageProvider
+public partial class ElasticsearchOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static ElasticsearchOASIS ForOwnedSandboxQueries(string key, Guid probeId)
         => new OwnedSandboxReadSource(key, probeId);
