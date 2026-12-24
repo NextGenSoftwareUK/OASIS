@@ -44,7 +44,8 @@ builder.Services
     .AddQueryType<Query>()
     .AddMutationType<Mutation>()
     .AddType<MeshNodeType>()
-    .AddType<MeshLinkType>();
+    .AddType<MeshLinkType>()
+    .UseField(NextGenSoftware.OASIS.Web8.WebAPI.GraphQL.Web8GraphQLCaller.RefuseOtherAvatarIds);
 builder.Services.AddHttpClient();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -172,6 +173,7 @@ app.Use(async (context, next) =>
 
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web8.WebAPI.Middleware.JwtMiddleware>();
+app.RefuseOtherAvatarIds();
 app.UseAuthorization();
 app.UseMiddleware<NextGenSoftware.OASIS.Web8.WebAPI.Middleware.ApiKeyMiddleware>();
 if (subscriptionUsageEnabled)

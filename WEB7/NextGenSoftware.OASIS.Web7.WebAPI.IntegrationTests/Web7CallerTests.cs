@@ -73,7 +73,12 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
         {
             Guid caller = Guid.NewGuid(), named = Guid.NewGuid();
 
-            var (status, body) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions?consentGranted=true&avatarId={named}", caller, avatarIdHeader: named);
+            var (refused, _) = await TestHost.SendAsync(HttpMethod.Post, "/v1/symbiosis/sessions?consentGranted=true", caller, avatarIdHeader: named);
+            Assert.AreEqual(HttpStatusCode.Forbidden, refused);
+            var (refusedByQuery, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions?consentGranted=true&avatarId={named}", caller);
+            Assert.AreEqual(HttpStatusCode.Forbidden, refusedByQuery);
+
+            var (status, body) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions?consentGranted=true&avatarId={caller}", caller, avatarIdHeader: caller);
             Assert.AreEqual(HttpStatusCode.OK, status, body?.ToJsonString());
             Assert.AreEqual(caller.ToString(), body["result"]["avatarId"].GetValue<string>());
             string sessionId = body["result"]["id"].GetValue<string>();
@@ -91,12 +96,15 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
         {
             Guid caller = Guid.NewGuid(), named = Guid.NewGuid();
 
-            var (status, body) = await TestHost.GraphQLAsync($"mutation {{ startSymbiosisSession(avatarId: \"{named}\", consentGranted: true) {{ id avatarId }} }}", caller);
+            var (_, refused) = await TestHost.GraphQLAsync($"mutation {{ startSymbiosisSession(avatarId: \"{named}\", consentGranted: true) {{ id }} }}", caller);
+            Assert.IsNotNull(refused["errors"], refused.ToJsonString());
+
+            var (status, body) = await TestHost.GraphQLAsync($"mutation {{ startSymbiosisSession(avatarId: \"{caller}\", consentGranted: true) {{ id avatarId }} }}", caller);
             Assert.AreEqual(HttpStatusCode.OK, status, body?.ToJsonString());
             JsonNode session = body["data"]["startSymbiosisSession"];
             Assert.AreEqual(caller.ToString(), session["avatarId"].GetValue<string>());
 
-            var (_, other) = await TestHost.GraphQLAsync($"query {{ symbiosisSession(avatarId: \"{caller}\", sessionId: \"{session["id"]}\") {{ id }} }}", named);
+            var (_, other) = await TestHost.GraphQLAsync($"query {{ symbiosisSession(sessionId: \"{session["id"]}\") {{ id }} }}", named);
             Assert.IsNotNull(other["errors"], other.ToJsonString());
             Assert.IsNull(other["data"]?["symbiosisSession"]);
         }
@@ -136,7 +144,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
             Guid owner = Guid.NewGuid(), other = Guid.NewGuid();
             Guid sessionId = await StartSessionAsync(owner);
 
-            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions/{sessionId}/end?avatarId={owner}", other, avatarIdHeader: owner);
+            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions/{sessionId}/end?avatarId={other}", other, avatarIdHeader: other);
             Assert.AreEqual(HttpStatusCode.NotFound, status);
 
             var (_, body) = await TestHost.SendAsync(HttpMethod.Get, $"/v1/symbiosis/sessions/{sessionId}", owner);
@@ -149,7 +157,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
             Guid owner = Guid.NewGuid(), other = Guid.NewGuid();
             Guid sessionId = await StartSessionAsync(owner);
 
-            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions/{sessionId}/signals?avatarId={owner}", other, Samples(1), avatarIdHeader: owner);
+            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/symbiosis/sessions/{sessionId}/signals", other, Samples(1), avatarIdHeader: other);
             Assert.AreEqual(HttpStatusCode.NotFound, status);
         }
 
@@ -190,7 +198,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
             Guid creator = Guid.NewGuid(), member = Guid.NewGuid(), outsider = Guid.NewGuid();
             Guid spaceId = await CreateSpaceAsync(creator);
 
-            var (outsiderStatus, _) = await TestHost.SendAsync(HttpMethod.Get, $"/v1/collective-consciousness/spaces/{spaceId}/field?avatarId={creator}", outsider, avatarIdHeader: creator);
+            var (outsiderStatus, _) = await TestHost.SendAsync(HttpMethod.Get, $"/v1/collective-consciousness/spaces/{spaceId}/field", outsider, avatarIdHeader: outsider);
             Assert.AreEqual(HttpStatusCode.NotFound, outsiderStatus);
 
             Guid memberSession = await StartSessionAsync(member);
@@ -214,7 +222,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.IntegrationTests
             Guid spaceId = await CreateSpaceAsync(creator);
             Guid ownerSession = await StartSessionAsync(owner);
 
-            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/collective-consciousness/spaces/{spaceId}/join/{ownerSession}?avatarId={owner}", other, avatarIdHeader: owner);
+            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/collective-consciousness/spaces/{spaceId}/join/{ownerSession}", other, avatarIdHeader: other);
             Assert.AreNotEqual(HttpStatusCode.OK, status);
 
             var (_, creatorView) = await TestHost.SendAsync(HttpMethod.Get, $"/v1/collective-consciousness/spaces/{spaceId}/field", creator);

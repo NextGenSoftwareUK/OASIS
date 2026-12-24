@@ -39,7 +39,8 @@ builder.Services.AddGrpc();
 builder.Services.AddGraphQLServer()
     .DisableIntrospection(false)
     .AddQueryType<Query>()
-    .AddMutationType<Mutation>();
+    .AddMutationType<Mutation>()
+    .UseField(NextGenSoftware.OASIS.Web7.WebAPI.GraphQL.Web7GraphQLCaller.RefuseOtherAvatarIds);
 builder.Services.AddHttpClient();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -167,6 +168,7 @@ app.Use(async (context, next) =>
 
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web7.WebAPI.Middleware.JwtMiddleware>();
+app.RefuseOtherAvatarIds();
 app.UseAuthorization();
 app.UseMiddleware<NextGenSoftware.OASIS.Web7.WebAPI.Middleware.ApiKeyMiddleware>();
 if (subscriptionUsageEnabled)

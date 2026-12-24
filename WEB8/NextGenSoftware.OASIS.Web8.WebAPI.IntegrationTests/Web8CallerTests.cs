@@ -69,8 +69,12 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.IntegrationTests
         public async Task Rest_NodeBelongsToTheSignedInCallerNotTheNamedAvatar()
         {
             Guid caller = Guid.NewGuid(), named = Guid.NewGuid();
+            var (refused, _) = await TestHost.SendAsync(HttpMethod.Post, "/v1/mesh/nodes", caller,
+                new { name = "mine", type = "Relay", endpointUrl = PublicEndpoint }, avatarIdHeader: named);
+            Assert.AreEqual(HttpStatusCode.Forbidden, refused);
+
             var (status, body) = await TestHost.SendAsync(HttpMethod.Post, "/v1/mesh/nodes", caller,
-                new { name = "mine", type = "Relay", endpointUrl = PublicEndpoint, ownerAvatarId = named }, avatarIdHeader: named);
+                new { name = "mine", type = "Relay", endpointUrl = PublicEndpoint, ownerAvatarId = named }, avatarIdHeader: caller);
 
             Assert.AreEqual(HttpStatusCode.OK, status, body?.ToJsonString());
             Assert.AreEqual(caller.ToString(), body["result"]["ownerAvatarId"].GetValue<string>());
@@ -98,7 +102,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.IntegrationTests
             Guid ownerNode = await RegisterAsync(owner);
             Guid otherNode = await RegisterAsync(other);
 
-            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/mesh/links?nodeAId={ownerNode}&nodeBId={otherNode}&latencyMs=1", other, avatarIdHeader: owner);
+            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/mesh/links?nodeAId={ownerNode}&nodeBId={otherNode}&latencyMs=1", other, avatarIdHeader: other);
             Assert.AreEqual(HttpStatusCode.Forbidden, status);
         }
 
@@ -137,7 +141,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.IntegrationTests
             Guid owner = Guid.NewGuid(), other = Guid.NewGuid();
             Guid nodeId = await RegisterAsync(owner);
 
-            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/mesh/nodes/{nodeId}/heartbeat", other, avatarIdHeader: owner);
+            var (status, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/mesh/nodes/{nodeId}/heartbeat", other, avatarIdHeader: other);
             Assert.AreEqual(HttpStatusCode.Forbidden, status);
 
             var (ownStatus, _) = await TestHost.SendAsync(HttpMethod.Post, $"/v1/mesh/nodes/{nodeId}/heartbeat", owner);
@@ -152,7 +156,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.IntegrationTests
             Guid destination = await RegisterAsync(owner);
 
             var (status, _) = await TestHost.SendAsync(HttpMethod.Post, "/v1/mesh/send", other,
-                new { id = Guid.NewGuid(), sourceNodeId = source, destinationNodeId = destination, payload = "{}", ttl = 4 }, avatarIdHeader: owner);
+                new { id = Guid.NewGuid(), sourceNodeId = source, destinationNodeId = destination, payload = "{}", ttl = 4 }, avatarIdHeader: other);
             Assert.AreEqual(HttpStatusCode.Forbidden, status);
         }
 
