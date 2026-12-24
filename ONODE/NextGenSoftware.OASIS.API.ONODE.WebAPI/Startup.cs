@@ -1029,10 +1029,6 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             }
 
             LoggingManager.Log("Starting up The OASIS... (REST API)", LogType.Info);
-            LoggingManager.Log("Test Debug", LogType.Debug);
-            LoggingManager.Log("Test Info", LogType.Info);
-            LoggingManager.Log("Test Warning", LogType.Warning);
-            LoggingManager.Log("Test Error", LogType.Error);
 
             // migrate database changes on startup (includes initial db creation)
             //context.Database.Migrate();

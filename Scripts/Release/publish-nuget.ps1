@@ -32,8 +32,8 @@ param(
     [string]$ApiKey = $env:NUGET_API_KEY,
     [switch]$SkipPush,
     [string]$Filter = "",
-    [string]$NupkgOutput = "$PSScriptRoot\nupkgs",
-    [string]$Root = $PSScriptRoot
+    [string]$NupkgOutput = "$PSScriptRoot\..\..\nupkgs",
+    [string]$Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 )
 
 $ErrorActionPreference = 'Stop'

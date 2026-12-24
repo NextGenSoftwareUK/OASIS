@@ -229,7 +229,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                             if(delivered.IsError){_logger.LogWarning("Replication delivery {Source} -> {Target} failed: {Message}",sourceType,head.TargetId,delivered.Message);break;}
                             var counts=delivered.Result;
                             if(counts.CompletedCount>0 || counts.DeferredCount>0 || counts.ReconciliationCount>0)
-                                _logger.LogInformation("Replication {Source} -> {Target}: {Completed} delivered, {Deferred} deferred, {Reconcile} need reconciliation.",
+                                _logger.LogDebug("Replication {Source} -> {Target}: {Completed} delivered, {Deferred} deferred, {Reconcile} need reconciliation.",
                                     sourceType,head.TargetId,counts.CompletedCount,counts.DeferredCount,counts.ReconciliationCount);
                             if(counts.ClaimedCount==0 || counts.CompletedCount==0)break;
                         }
