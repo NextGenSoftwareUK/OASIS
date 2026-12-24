@@ -356,7 +356,8 @@ def use_lists(dna, lists, work):
                 settings[key_name] = ''
             elif re.search('ConnectionString|LocalAddress|Endpoint|URI|Url|LookUpIPFSAddress|ConsensusNodes|PodRoot', key_name) and value:
                 settings[key_name] = 'http://127.0.0.1:1'
-    storage['Neo4jOASIS']['ConnectionString'] = 'bolt://127.0.0.1:1'
+    # Made-up sign-in details so it registers, as it does where it is configured, and is then unreachable.
+    storage['Neo4jOASIS'].update(ConnectionString='bolt://127.0.0.1:1', Username='neo4j', Password='made-up')
     storage['SQLLiteDBOASIS']['ConnectionString'] = f'Data Source={(work / "proof.db").resolve().as_posix()}'
     storage['SQLLiteDBOASIS']['NativeImportConnectionString'] = storage['SQLLiteDBOASIS']['ConnectionString']
     storage['LocalFileOASIS']['FilePath'] = (work / 'local-file.json').resolve().as_posix()
@@ -487,7 +488,10 @@ def main():
 
     marker = 'founders_proof_' + secrets.token_hex(4)
     environment = configuration(arguments.release.resolve(), MONGO, marker, 'cql-api')
+    # Boot the ordinary way: the startup harness this borrows from also turns on CQL admission and the sandbox.
+    del environment['PREPARED_STORAGE_ADMISSION_JSON']
     dna = json.loads(environment['OASIS_DNA_JSON'])
+    dna['OASIS']['Sandbox']['Enabled'] = False
     dna['OASIS']['StorageProviders']['SolanaOASIS'] = {'ConnectionString': RELAY, 'PrivateKey': key['private'],
                                                       'PublicKey': key['public'], 'WalletMnemonicWords': ''}
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
