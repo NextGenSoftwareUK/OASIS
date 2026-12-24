@@ -87,7 +87,7 @@ public sealed class NFTAndOLandOwnershipTests
         var nft = world.Seed(Owner, HolonType.Web4NFT);
         var before = world.Snapshot(nft.Id);
 
-        // The acting avatar is the request's ModifiedByAvatarId (set from the authenticated caller by every API layer).
+        // The acting avatar is the caller, whatever id the request names.
         var result = await world.NFTs(Other).UpdateWeb4NFTAsync(new UpdateWeb4NFTRequest { Id = nft.Id, ModifiedByAvatarId = Other, Title = "taken" });
         var collection = world.Seed(Owner, HolonType.Web4NFTCollection);
         var collectionResult = await world.NFTs(Other).UpdateWeb4NFTCollectionAsync(new UpdateWeb4NFTCollectionRequest { Id = collection.Id, ModifiedBy = Other, Title = "taken" });
@@ -95,6 +95,21 @@ public sealed class NFTAndOLandOwnershipTests
         result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
         collectionResult.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
         world.Snapshot(nft.Id).Should().Be(before);
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AnUpdateNamingTheOwnerStillActsAsTheCaller()
+    {
+        using var world = new World();
+        var nft = world.Seed(Owner, HolonType.Web4NFT);
+        var collection = world.Seed(Owner, HolonType.Web4NFTCollection);
+
+        var result = await world.NFTs(Other).UpdateWeb4NFTAsync(new UpdateWeb4NFTRequest { Id = nft.Id, ModifiedByAvatarId = Owner, Title = "taken" });
+        var collectionResult = await world.NFTs(Other).UpdateWeb4NFTCollectionAsync(new UpdateWeb4NFTCollectionRequest { Id = collection.Id, ModifiedBy = Owner, Title = "taken" });
+
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        collectionResult.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
         world.Writes.Should().Be(0);
     }
 
