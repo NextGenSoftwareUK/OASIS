@@ -36,6 +36,7 @@ public sealed class ClientAddressTests
         };
         var offenders = hosts.Select(host => Path.Combine(root, host)).Where(Directory.Exists)
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
+            .Where(file => Path.GetFileName(file) != "ClientAddress.cs") // the one place that reads the connection address
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .SelectMany(file => System.IO.File.ReadAllLines(file).Select((line, index) => (file, line, index)))
             .Where(x => !x.line.TrimStart().StartsWith("//", StringComparison.Ordinal)

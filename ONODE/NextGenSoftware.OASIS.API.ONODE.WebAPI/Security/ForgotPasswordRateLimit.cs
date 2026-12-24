@@ -19,12 +19,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
 
         /// <summary>One fixed one-minute window per client address, with no queue: a request over the limit is answered 429.</summary>
         public static RateLimitPartition<string> Partition(HttpContext context)
-            => RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        {
+            var address = ClientAddress.Of(context);
+            return RateLimitPartition.GetFixedWindowLimiter(address.Length == 0 ? "unknown" : address,
                 _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = PermitsPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 });
+        }
     }
 }
