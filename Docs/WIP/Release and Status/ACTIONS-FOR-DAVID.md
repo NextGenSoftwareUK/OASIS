@@ -3380,3 +3380,9 @@ Your steps (Atlas, only you can do these):
 6. Say "staging user is ready". No password or connection string is needed.
 
 What an agent then does, with your yes, in this order: merge 813 (release gate) and 812 (script) together, run `Scripts/Railway/set_staging_database.py --apply` (changes only the database name for the seven staging services, no redeploy), deploy staging and check the start-up logs for MongoDB errors. The old `oasis_staging` database is dropped later, under THREE-DATABASES-2026-12-14.
+
+## ACTIONS-HOSTED-RUNNER-LIMIT-2026-12-24 (open) - Tess (Claude)
+
+**Ask GitHub Support why so few Actions jobs run at once.** Only your account can raise it: https://support.github.com/contact , category Actions, for the organisation NextGenSoftwareUK.
+
+What to tell them: at 18:35 UTC on 24 Dec 2026 the OASIS repository had 353 runs queued and 5 in progress (about 6 jobs). The organisation is on the Free plan, documented as 20 concurrent standard jobs (https://docs.github.com/en/actions/reference/limits). The queued jobs ask for standard Ubuntu runners and githubstatus.com showed Actions operational. Why: the API gives no reason for a queued hosted job, so only GitHub can say.
