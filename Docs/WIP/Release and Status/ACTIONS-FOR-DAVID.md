@@ -3150,6 +3150,7 @@ Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-calle
 - Context: WEB7 kept earlier signal-derived values in the saved versions of Ephemeral session records. `fix/web7-10-caller-auth` stops new data being stored; what is already on live stays until purged.
 - Steps: after that branch is merged and deployed, say yes to a dry run in the Atlas session (it reads live and only counts), then, having seen the counts, yes to `--apply`. It permanently deletes ended and abandoned Ephemeral session records; this cannot be undone. Script: `Scripts/Web7SignalPurge`.
 - Not covered: database backups and any replica in another storage provider.
+- 2026-12-24 (Tess, Claude): do not do the dry run until PR 792 is merged. Before it, the script read only public sessions, so its counts were wrong. No record found that it has been run.
 - Status: open, 2026-12-23. Script not yet compiled or run.
 
 ## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
