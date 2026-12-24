@@ -27,6 +27,27 @@ public class HolonPermissionsTests
         return resolver;
     }
 
+    [Fact]
+    public async Task ParentsAreAskedForOneLevelAtATimeAndAMissingOneGrantsNothing()
+    {
+        var root = OwnedBy(Stranger);
+        var left = OwnedBy(Owner, root.Id);
+        var right = OwnedBy(Owner);   // its parent is not returned
+        var leaves = new IHolonBase[] { OwnedBy(Owner, left.Id), OwnedBy(Owner, right.Id) };
+        var stored = new[] { root, left, right }.ToDictionary(h => h.Id, h => (IHolon)h);
+        var levels = new List<int>();
+
+        var resolver = new HolonAccessResolver(Stranger, includePublic: false);
+        await resolver.PrimeLevelsAsync(leaves, ids =>
+        {
+            levels.Add(ids.Count);
+            return Task.FromResult<IReadOnlyCollection<IHolon>>(ids.Where(stored.ContainsKey).Select(id => stored[id]).ToList());
+        }, _ => Task.FromResult<IEnumerable<IHolon>>(null));
+
+        levels.Take(2).Should().Equal(2, 1);
+        resolver.Project(right).Should().BeNull();
+    }
+
     // ── whole-holon grants ────────────────────────────────────────────────────
 
     [Fact]
