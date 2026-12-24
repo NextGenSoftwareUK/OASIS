@@ -295,7 +295,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - **Documentation**: [Wiki](https://github.com/your-org/lumina-j5-bootstrap/wiki)
 - **Issues**: [GitHub Issues](https://github.com/your-org/lumina-j5-bootstrap/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/your-org/lumina-j5-bootstrap/discussions)
-- **Discord**: [OASIS Community](https://discord.gg/oasis)
+- **Discord**: [OASIS Community](https://discord.gg/q9gMKU6)
 
 ## 🙏 Acknowledgments
 
