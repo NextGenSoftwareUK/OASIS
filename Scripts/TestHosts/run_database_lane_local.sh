@@ -6,7 +6,7 @@
 #
 # It waits (up to 60 minutes) for start-free-MB before Docker work, and removes its containers if free memory drops
 # below floor-MB or free commit (physical plus page file) below 1024 MB. failover-only skips the unit tests.
-# Docker Desktop is left running. Exit 0 only when every requested test run passes.
+# LANE_LOG=<file> keeps the failover test's full output. Docker Desktop is left running. Exit 0 only when every requested test run passes.
 set -uo pipefail
 CHECKOUT="${1:?usage: run_database_lane_local.sh <checkout> [start-free-MB] [floor-MB]}"
 START="${2:-4500}"
@@ -63,7 +63,7 @@ dotnet test "${CORE}.UnitTests" -c Release --no-build --filter "FullyQualifiedNa
 [ "${PIPESTATUS[0]}" = 0 ] || status=1
 fi
 echo "== account failover (real MongoDB and Neo4j)"
-dotnet test "${CORE}.HyperDrive.IntegrationTests" -c Release --no-build --filter "FullyQualifiedName~AccountFailoverKeepsSecrets" -nologo -v n 2>&1 |
+dotnet test "${CORE}.HyperDrive.IntegrationTests" -c Release --no-build --filter "FullyQualifiedName~AccountFailoverKeepsSecrets" -nologo -v n 2>&1 | tee "${LANE_LOG:-/dev/null}" |
   grep -a -E "^ *(Passed|Failed|Skipped) |Passed!|Failed!|Total tests|Test Run|No test matches|Error Message" -A1 | cut -c1-260 | head -60
 [ "${PIPESTATUS[0]}" = 0 ] || status=1
 echo "free MB after tests $(free)"
