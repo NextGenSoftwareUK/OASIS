@@ -11,27 +11,7 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using Stripe;
 using Xunit;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
-
-public sealed class MongoFactAttribute : FactAttribute
-{
-    public MongoFactAttribute()
-    {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI")))
-            Skip = "Set SUBSCRIPTION_TEST_MONGODB_URI to a MongoDB replica set to run the ledger tests.";
-    }
-}
-
-public sealed class StripeMongoFactAttribute : FactAttribute
-{
-    public StripeMongoFactAttribute()
-    {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI")) ||
-            string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_OVERAGE_STRIPE_TEST_KEY")) ||
-            string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_CUSTOMER")))
-            Skip = "Needs a MongoDB replica set and an owned Stripe TEST-mode customer and subscription; live keys are never used.";
-    }
-}
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Subscription;
 
 /// <summary>Real-database tests for the usage visibility storage, app pool admission and app pay-as-you-go statements. Each uses its own throwaway database.</summary>
 [Collection("PooledFlag")]
@@ -87,7 +67,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         AppId = appId, AppPlanId = AppAccountRules.DefaultPerUserPlanId, PooledAppId = appId, PooledAppPlanId = "silver", AuthorizedAtUtc = DateTime.UtcNow, ExpiresAtUtc = DateTime.UtcNow.AddMinutes(5)
     };
 
-    [MongoFact]
+    [Fact]
     public async Task DailySeriesReadsUserBucketsAndSumsPoolShards()
     {
         var (client, scope, ledger, _) = Make();
@@ -111,7 +91,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    [MongoFact]
+    [Fact]
     public async Task OwnersAreStoredCheckedAndAudited()
     {
         var (client, scope, ledger, _) = Make();
@@ -130,7 +110,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    [MongoFact]
+    [Fact]
     public async Task NotificationSettingsAreSavedAuditedAndTheNotifiedMarkerFiresOnce()
     {
         var (client, scope, ledger, _) = Make();
@@ -151,7 +131,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    [MongoFact]
+    [Fact]
     public async Task AppOverridesArePersisted()
     {
         var (client, scope, ledger, _) = Make();
@@ -167,7 +147,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
 
     private static AppUsageSettingsPatch Patch(string json) => new(JsonDocument.Parse(json).RootElement);
 
-    [MongoFact]
+    [Fact]
     public async Task OnlyOwnersOrAdministratorsMayReadOrChangeAnApp()
     {
         var (client, scope, ledger, _) = Make();
@@ -208,7 +188,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
                 CostSource = "isolated-test-measurement", PricingCatalogueVersion = "fixture-v1" } } }, default);
     }
 
-    [MongoFact]
+    [Fact]
     public async Task AppOverageIsRefusedWithoutConsentAndAdmittedUpToTheCapWithIt()
     {
         var (client, scope, ledger, clock) = Make();
@@ -229,7 +209,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    [MongoFact]
+    [Fact]
     public async Task AFailedOwnerPaymentStopsAdmittingOverage()
     {
         var (client, scope, ledger, clock) = Make();
@@ -249,7 +229,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
 
     private static string ThisMonth() => DateTime.UtcNow.ToString("yyyy-MM");
 
-    [MongoFact]
+    [Fact]
     public async Task OwnerPreparedStatementBillsTheSettledOverageOnce()
     {
         var (client, scope, ledger, clock) = Make();
@@ -271,7 +251,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    [MongoFact]
+    [Fact]
     public async Task NoStatementWithinTheAllowanceOrWithoutConsent()
     {
         var (client, scope, ledger, clock) = Make();
@@ -286,7 +266,7 @@ public sealed class UsageVisibilityMongoTests : IDisposable
         finally { await Drop(client, scope); }
     }
 
-    [StripeMongoFact]
+    [Fact, Trait("Engine", "StripeSandbox")]
     public async Task AppStatementIsCollectedAsOnePaidStripeTestInvoice()
     {
         string key = Environment.GetEnvironmentVariable("OASIS_OVERAGE_STRIPE_TEST_KEY"); Assert.StartsWith("sk_test_", key);

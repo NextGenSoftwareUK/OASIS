@@ -84,6 +84,7 @@ jobs:
         working-directory: OASIS
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          OASIS_MONGO_REPLICA_SET_CONNECTION: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
         run: |
           set -euo pipefail
           test_projects=(
@@ -93,6 +94,7 @@ jobs:
             "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests/NextGenSoftware.OASIS.OASISBootLoader.UnitTests.csproj"
             "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.Tests/NextGenSoftware.OASIS.API.ONODE.Core.Tests.csproj"
             "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj"
+            "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.UnitTests/NextGenSoftware.OASIS.STAR.UnitTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.UnitTests/NextGenSoftware.OASIS.STAR.CLI.UnitTests.csproj"
             "STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests/NextGenSoftware.OASIS.STAR.CLI.Lib.UnitTests.csproj"
@@ -160,6 +162,7 @@ jobs:
             # The public-network tests need a retained source catalogue, so they are not part of this offline run.
             # Native import tests need an owned engine fixture from the qualification workflows, never this offline run.
             filter=(--filter "TestCategory!=NativeEngineFixture")
+            [[ "$project" != *ONODE.WebAPI.IntegrationTests* ]] || filter=(--filter "FullyQualifiedName~IntegrationTests.Subscription&Engine!=StripeSandbox")
             [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \

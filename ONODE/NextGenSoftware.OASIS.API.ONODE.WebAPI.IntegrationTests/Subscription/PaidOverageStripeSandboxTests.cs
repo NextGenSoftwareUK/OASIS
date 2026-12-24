@@ -16,7 +16,7 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using Stripe;
 using Xunit;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Subscription;
 
 public sealed class StripeOverageSandboxFactAttribute : FactAttribute
 {
@@ -34,7 +34,7 @@ public sealed class PaidOverageStripeSandboxTests
         public SubscriptionUsagePolicy GetPolicy(string plan,int karma)=>new(){MonthlyRequestLimit=0,MonthlyBudgetUsd=.1m};
     }
     private sealed class Clock(DateTime time) : TimeProvider {public override DateTimeOffset GetUtcNow()=>new(time);}
-    [StripeOverageSandboxFact]
+    [Fact, Trait("Engine", "StripeSandbox")]
     public async Task ControlledUsageFixtureCollectsOneRealUsdSandboxInvoiceAndCredit()
     {
         Assert.Equal("true",Environment.GetEnvironmentVariable("OASIS_OVERAGE_FIXTURE_ISOLATED"));

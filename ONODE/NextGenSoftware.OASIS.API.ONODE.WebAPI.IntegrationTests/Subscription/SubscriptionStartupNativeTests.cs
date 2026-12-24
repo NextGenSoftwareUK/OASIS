@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Subscription;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Subscription;
 
 /// <summary>
 /// WEB4's own Startup with the subscription ledger configured as on a server, against a real MongoDB replica set: on a new
@@ -77,7 +77,7 @@ public sealed class SubscriptionStartupNativeTests : IDisposable
         return services.BuildServiceProvider();
     }
 
-    [MongoFact]
+    [Fact]
     public async Task StartupBuildsTheLedgerOnAnEmptyDatabase()
     {
         await using var provider = Services(Server(newInstallation: true));
@@ -87,7 +87,7 @@ public sealed class SubscriptionStartupNativeTests : IDisposable
         provider.GetRequiredService<PaidOverageBillingService>().Should().NotBeNull();
     }
 
-    [MongoFact]
+    [Fact]
     public async Task StartupStampsGrantOperationsSavedBeforeTheChargeWasStored()
     {
         var events = new MongoClient(Uri).GetDatabase(_database).GetCollection<BsonDocument>("subscription_usage_events");
@@ -105,7 +105,7 @@ public sealed class SubscriptionStartupNativeTests : IDisposable
     }
 
     /// <summary>The whole host: the request pipeline and every hosted service start too.</summary>
-    [MongoFact]
+    [Fact]
     public async Task TheWholeHostStarts()
     {
         using var host = await new HostBuilder()

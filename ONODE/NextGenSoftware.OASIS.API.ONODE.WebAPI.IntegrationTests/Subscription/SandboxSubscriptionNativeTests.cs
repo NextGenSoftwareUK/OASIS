@@ -3,15 +3,6 @@ using MongoDB.Driver;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
-public sealed class SandboxSubscriptionNativeFactAttribute : FactAttribute
-{
-    public SandboxSubscriptionNativeFactAttribute()
-    {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("OASIS_MONGO_REPLICA_SET_CONNECTION")))
-            Skip = "Requires the owned loopback Mongo replica set; native coverage is reported separately.";
-    }
-}
-
 public class SandboxSubscriptionNativeTests : IAsyncLifetime
 {
     private const string Database = "cosmic_cql_sandbox_subscription_tests";
@@ -51,7 +42,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         await client.DropDatabaseAsync(Database); // Exact owned disposable fixture only; accounting source is never used.
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task IssuanceIsIdempotentAndCannotExtendOrReplaceAnExistingAccount()
     {
         var user = Guid.NewGuid().ToString("D"); var created = clock.Now; var expires = created.AddHours(24);
@@ -67,7 +58,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         Assert.Equal(expires, (await ledger.GetSubscriptionAsync(user)).SandboxExpiresAtUtc);
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task ExpiredUnencumberedFreeRecordIsRetiredButItsAuditAndOtherAccountsRemain()
     {
         var expired = Guid.NewGuid().ToString("D"); var active = Guid.NewGuid().ToString("D"); var ordinary = Guid.NewGuid().ToString("D");
@@ -89,11 +80,11 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         Assert.Equal(new SandboxSubscriptionSweep(0, 0), await ledger.RetireSandboxSubscriptionsAsync(50, default));
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task UnstartedReservationDefersRetirementUntilTheExistingExpiryProtocolResolvesIt()
         => await PendingReservation(false);
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task ExecutingAndRecoveryRequiredReservationsKeepTheSubscriptionForReconciliation()
         => await PendingReservation(true);
 
@@ -117,7 +108,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         Assert.Equal(executing ? "recovery-required" : "expired", persisted["Status"].AsString);
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task ChangedPaidStateIsNeverDeletedByTheDemoMarker()
     {
         var user = Guid.NewGuid().ToString("D");
@@ -130,7 +121,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         Assert.Equal("sub_test", (await ledger.GetSubscriptionAsync(user)).StripeSubscriptionId);
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task APageOfOlderUnresolvedRecordsCannotStarveLaterRetirement()
     {
         var pending = Guid.NewGuid().ToString("D"); var eligible = Guid.NewGuid().ToString("D");
@@ -145,7 +136,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         Assert.NotNull(await ledger.GetSubscriptionAsync(pending)); Assert.Null(await ledger.GetSubscriptionAsync(eligible));
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task IndependentPreparedOperationsSettleWithDistinctPhysicalReceipts()
     {
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).UtcDateTime;
@@ -195,7 +186,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
         Assert.Equal(2L, await database.GetCollection<BsonDocument>("subscription_usage_receipts").CountDocumentsAsync(FilterDefinition<BsonDocument>.Empty));
     }
 
-    [SandboxSubscriptionNativeFact]
+    [Fact]
     public async Task UnreviewedOpeningStateCannotBeBypassedByDemoIssuance()
     {
         var guarded = new MongoSubscriptionUsageRepository(client, Database, clock, initializeEmptyLedger: false);
