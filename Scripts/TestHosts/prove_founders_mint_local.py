@@ -7,7 +7,8 @@ card-style orders are written as paid; SOL orders are made by the site and paid 
 
 Usage:
   python Scripts/TestHosts/prove_founders_mint_local.py --release <checkout built in Release> \
-      --site <NFTFoundersLandingPage copy with node_modules> --work <empty folder for logs>
+      --site <NFTFoundersLandingPage copy with node_modules> --work <empty folder for logs> \
+      --provider-lists <JSON of the deployed provider lists, no secrets>
 
 Requires Docker running, node, and the Python 'cryptography' package. The node key is made for the run and funded on
 the private validator. Containers are removed when the script ends.
@@ -34,7 +35,6 @@ ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 NO_ID = '00000000-0000-0000-0000-000000000000'
 results = []
-FIRST_TRY = 'a new buyer is minted on the first call'
 ADMIN_PASSWORD = 'Owned!' + secrets.token_hex(16)
 OWNER = 'owner@proof.invalid'
 
@@ -240,18 +240,8 @@ def order(wallet):
 
 
 def run_site(arguments, platform, collection, order_id, body=None, mode='mint', treasury=None):
-    """One call of the site. With --retry-unstored-link (diagnosis only) a mint whose wallet link reported a failed save
-    is called a second time, so the steps after it can still be examined; the first-try failure fails the run."""
-    answer, record = run_site_once(arguments, platform, collection, order_id, body, mode, treasury)
-    if (arguments.retry_unstored_link and mode == 'mint' and body is None
-            and 'Mongo record save failed' in str(answer['body'])):
-        if not any(name == FIRST_TRY for name, _ in results):
-            check(FIRST_TRY, False, str(answer['body'].get('error')))
-        return run_site_once(arguments, platform, collection, order_id, body, mode, treasury)
-    return answer, record
-
-
-def run_site_once(arguments, platform, collection, order_id, body, mode, treasury):
+    """One call of the site; how long a mint takes is logged."""
+    started = time.monotonic()
     environment = {**os.environ, 'TEST_MODE': 'true', 'REDIS_URL': f'redis://127.0.0.1:{REDIS_PORT}',
                    'OASIS_API_URL_TEST': API, 'OASIS_AVATAR_USERNAME_TEST': platform['username'],
                    'OASIS_AVATAR_PASSWORD_TEST': platform['password'], 'OASIS_AVATAR_ID_TEST': str(platform['id']),
@@ -270,6 +260,8 @@ def run_site_once(arguments, platform, collection, order_id, body, mode, treasur
     if done.returncode or not lines:
         raise RuntimeError('the site handler did not finish: ' + done.stderr[-800:])
     answer = json.loads(lines[-1].split(' ', 1)[1])
+    if mode == 'mint' and body is None:
+        print(f'PROOF|mint call took|{time.monotonic() - started:.1f} s|{order_id}', flush=True)
     return answer, json.loads(redis('GET', 'test:order:' + order_id)) if order_id else None
 
 
@@ -349,6 +341,34 @@ def shop_open(arguments, platform, collection):
     return answer['status'] == 200 and answer['body'].get('mintOpen'), answer
 
 
+def use_lists(dna, lists, work):
+    """The given provider lists, with real addresses only for the stores this run owns (MongoDB, the validator relay and
+    files under the work folder). Every other provider is pointed at a closed local port and given no credential."""
+    import re
+    storage = dna['OASIS']['StorageProviders']
+    for name, settings in storage.items():
+        if not isinstance(settings, dict) or name in ('MongoDBOASIS', 'SolanaOASIS'):
+            continue
+        for key_name, value in settings.items():
+            if not isinstance(value, str):
+                continue
+            if re.search('PrivateKey|Mnemonic|Secret|Password|Token$|ApiKey|AccountKey|AuthKey|AccessKey', key_name):
+                settings[key_name] = ''
+            elif re.search('ConnectionString|LocalAddress|Endpoint|URI|Url|LookUpIPFSAddress|ConsensusNodes|PodRoot', key_name) and value:
+                settings[key_name] = 'http://127.0.0.1:1'
+    storage['Neo4jOASIS']['ConnectionString'] = 'bolt://127.0.0.1:1'
+    storage['SQLLiteDBOASIS']['ConnectionString'] = f'Data Source={(work / "proof.db").resolve().as_posix()}'
+    storage['SQLLiteDBOASIS']['NativeImportConnectionString'] = storage['SQLLiteDBOASIS']['ConnectionString']
+    storage['LocalFileOASIS']['FilePath'] = (work / 'local-file.json').resolve().as_posix()
+    storage['LocalFileOASIS']['StorageDirectory'] = (work / 'local-files').resolve().as_posix()
+    dna['OASIS']['HyperDriveMode'] = lists['HyperDriveMode']
+    storage.update(lists['StorageProviders'])
+    dna['OASIS']['OASISHyperDriveConfig'].update(lists['OASISHyperDriveConfig'])
+    hyperdrive = lists['OASISHyperDriveConfig']
+    print(f'PROOF|provider lists|{lists["HyperDriveMode"]}|SolanaOASIS in the HyperDrive lists: '
+          f'{"SolanaOASIS" in hyperdrive["EnabledProviders"] + hyperdrive["AutoFailoverProviders"]}', flush=True)
+
+
 def scenarios(arguments, key, database):
     wizard, ordinary, other = avatar(database, True), avatar(database, False), avatar(database, False)
     stored = mongo(f'print(JSON.stringify(db.getSiblingDB("{database}").Avatar.findOne({{Email:"{wizard["email"]}"}}).AvatarType))')
@@ -408,30 +428,56 @@ def scenarios(arguments, key, database):
           and signatures(key['public']) == before, f'{answer["status"]} {answer["body"]}')
     refused_wallets.discard(wallet)
 
-    for name, platform, holder in [
-            ('a non-Wizard platform account is refused and nothing is minted', ordinary, None),
-            ('a wallet belonging to another avatar is refused and nothing is minted', wizard, other)]:
-        wallet = new_keypair()['public']
-        if holder:
-            link = {'WalletId': NO_ID, 'AvatarId': holder['id'], 'ProviderType': 'SolanaOASIS', 'WalletAddress': wallet}
-            status, reply = call('/api/keys/link-provider-wallet-address-to-avatar-by-id', link, holder['token'])
-            if arguments.retry_unstored_link and 'Mongo record save failed' in str(reply):
-                status, reply = call('/api/keys/link-provider-wallet-address-to-avatar-by-id', link, holder['token'])
-            check('the other avatar linked the wallet first', status == 200 and find(reply, 'isError') in (None, False), str(status))
-        order_id = order(wallet)
-        before = signatures(key['public'])
-        answer, record = run_site(arguments, platform, collection, order_id)
-        time.sleep(20)
-        check(name, record['status'] == 'paid' and not record.get('mintTx') and not holdings(wallet)
-              and signatures(key['public']) == before,
-              f'{answer["status"]} status={record["status"]} reason={record.get("lastMintError") or answer["body"]}')
+    wallet = new_keypair()['public']
+    order_id = order(wallet)
+    before = signatures(key['public'])
+    answer, record = run_site(arguments, ordinary, collection, order_id)
+    time.sleep(20)
+    check('a non-Wizard platform account is refused and nothing is minted', record['status'] == 'paid'
+          and not record.get('mintTx') and not holdings(wallet) and signatures(key['public']) == before,
+          f'{answer["status"]} status={record["status"]} reason={record.get("lastMintError") or answer["body"]}')
+
+    shared_wallet(arguments, wizard, other, collection, database)
+
+
+def linked(database, wallet):
+    """Every avatar that has this address, with whether OASIS holds a private key for it (never the key itself)."""
+    return json.loads(mongo(f'const out=db.getSiblingDB("{database}").Avatar.find().toArray().map(a=>{{const hits=[];'
+                            f'(function walk(x){{if(x&&typeof x==="object"){{if(x.WalletAddress==="{wallet}")hits.push(x);'
+                            'Object.values(x).forEach(walk)}})(a.ProviderWallets);'
+                            'return {email:a.Email,version:a.Version,list:JSON.stringify(a.ProviderWallets),'
+                            'links:hits.length,proven:hits.some(w=>!!w.PrivateKey)}}).filter(a=>a.links>0);'
+                            'print(JSON.stringify(out.map(a=>({email:a.email,version:a.version,links:a.links,proven:a.proven,'
+                            'fingerprint:require("crypto").createHash("sha256").update(a.list).digest("hex")}))))'))
+
+
+def shared_wallet(arguments, wizard, other, collection, database):
+    """An address another avatar has linked proves nothing, so the NFT goes where the buyer asked (a gift or a shared
+    wallet). The other account must be untouched and neither link may count as proven control."""
+    wallet = new_keypair()['public']
+    status, reply = call('/api/keys/link-provider-wallet-address-to-avatar-by-id',
+                         {'WalletId': NO_ID, 'AvatarId': other['id'], 'ProviderType': 'SolanaOASIS', 'WalletAddress': wallet},
+                         other['token'])
+    check('the other avatar linked the wallet first', status == 200 and find(reply, 'isError') in (None, False), str(status))
+    before = linked(database, wallet)
+    order_id = order(wallet)
+    passed, detail = minted_to_buyer(arguments, wizard, collection, wallet, order_id)
+    check('an address another avatar has linked still gets the NFT', passed, detail)
+    after = linked(database, wallet)
+    others = [a for a in after if a['email'] == other['email']]
+    check('the other avatar record and wallets are unchanged', len(before) == 1 and others == before,
+          f'before={before} after={others}')
+    buyers = [a for a in after if a['email'] != other['email']]
+    check('the address link counts as proven control on neither account', len(buyers) == 1
+          and not any(a['proven'] for a in after), f'accounts={len(after)} proven={[a["proven"] for a in after]}')
 
 
 def main():
     parser = argparse.ArgumentParser()
     for name in ('--release', '--site', '--work'):
         parser.add_argument(name, type=Path, required=True)
-    parser.add_argument('--retry-unstored-link', action='store_true')
+    parser.add_argument('--provider-lists', type=Path, required=True,
+                        help='JSON with HyperDriveMode and the StorageProviders and OASISHyperDriveConfig lists to prove')
     arguments = parser.parse_args()
     from qualify_web4_combined_startup import configuration
     key = new_keypair()
@@ -445,11 +491,7 @@ def main():
     dna['OASIS']['StorageProviders']['SolanaOASIS'] = {'ConnectionString': RELAY, 'PrivateKey': key['private'],
                                                       'PublicKey': key['public'], 'WalletMnemonicWords': ''}
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
-    # Warm boot registers only listed providers, as in a deployed DNA. Failover is off, so nothing is stored there.
-    dna['OASIS']['StorageProviders']['AutoFailOverProviders'] = 'MongoDBOASIS,SolanaOASIS'
-    # Under HyperDrive V2 these lists replace the ones above, so the provider has to be named here too.
-    for name in ('EnabledProviders', 'AutoFailoverProviders'):
-        dna['OASIS']['OASISHyperDriveConfig'][name] = ['MongoDBOASIS', 'SolanaOASIS']
+    use_lists(dna, json.loads(arguments.provider_lists.read_text(encoding='utf-8-sig')), arguments.work)
     environment.update(OASIS_DNA_JSON=json.dumps(dna), PORT='18080', ASPNETCORE_URLS=API)
     settings = published / 'OASIS_DNA.json'
     original = settings.read_bytes() if settings.exists() else None
@@ -495,7 +537,7 @@ def main():
             try:
                 scenarios(arguments, key, marker + '_avatars')
             finally:
-                errors = mongo(f'db.getSiblingDB("{marker}_avatars").system.profile.find({{ok:0}},'
+                errors = mongo(f'db.getSiblingDB("{marker}_avatars").system.profile.find({{errMsg:{{$exists:true}}}},'
                                '{_id:0,op:1,ns:1,errName:1,errMsg:1,ts:1}).limit(20).forEach(x=>print(JSON.stringify(x)))')
                 print('PROOF|database errors|' + (errors[:3000] or 'none'), flush=True)
     finally:
