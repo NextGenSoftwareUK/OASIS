@@ -1,8 +1,8 @@
 # WEB6 — Plans, Quotas & Metering
 
-*Plan limits and karma multipliers verified against source: 2026-12-06. Other sections: 2026-09-28.*
+*Enforcement verified against source: 2026-12-24. Plan limits and karma multipliers: 2026-12-06. Other sections: 2026-09-28.*
 
-Every WEB6 plan, limit and billing rule described here is enforced by **WEB4**, which is the single subscription and usage authority for WEB5–WEB10. WEB6 does not keep its own counters. It reserves each billable operation with WEB4, runs the provider call, measures what was used, and settles that usage back to WEB4's transactional ledger.
+**WEB4**, which holds the WEB6 plans, limits and billing, is the single subscription and usage authority for WEB5–WEB10. WEB6 does not keep its own counters. It reserves each billable operation with WEB4, runs the provider call, measures what was used, and settles that usage back to WEB4's transactional ledger.
 
 For the full protocol see [WEB4 Subscription Usage Ledger](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_LEDGER.md) and the [operations runbook](../../../WIP/Subscriptions/WEB4_SUBSCRIPTION_USAGE_OPERATIONS.md).
 
@@ -24,7 +24,7 @@ Plans are listed by `GET /api/subscription/plans` on WEB4 and purchased through 
 
 ## 2. Usage limits
 
-WEB4 checks these before any provider work starts. If a limit is hit, the call is rejected and nothing is executed.
+Where subscription metering is enabled on a deployment (`SUBSCRIPTION_USAGE_ENABLED=true`), WEB6 reserves each metered call with WEB4 before any provider work starts. A call that would go over a limit below is refused and nothing is executed. Metered calls are the endpoint families in section 5, requests that change data, and MCP, GraphQL, gRPC and WebSocket operations. A read that makes no provider call is not counted.
 
 | Plan | Monthly requests | Daily calls (before karma) | Daily tokens | Monthly AI budget (USD) |
 |---|---:|---:|---:|---:|
@@ -93,11 +93,13 @@ Each model in the catalogue carries a minimum plan.
 | Bronze | Cheap cloud: gpt-4o-mini, claude-haiku, gemini-flash, groq, mistral-small, deepseek-chat, cerebras, Venice, OrcaRouter |
 | Silver | Mid-tier: gpt-4o, claude-sonnet, gemini-pro, mistral-large, command-r+, llama-3.1-70b, Bedrock, Azure OpenAI |
 | Gold | Premium: gpt-5, o1, o3, claude-opus, gemini-ultra, grok-3 |
-| Enterprise | All models + priority routing |
+| Enterprise | All models; priority routing (planned) |
 
 `GET /v1/models?plan=<Plan>` lists the models reachable on a plan, with each model's required plan and its input/output price per million tokens.
 
-> **Note:** the automatic downgrade rules (`KarmaGateManager`) are implemented and unit-tested, but as of 2026-09-28 they are **not wired into the request path**. Plan-based model gating is therefore advertised by the catalogue and not yet enforced at call time. Enforcement is bounded by the daily-token and monthly-budget limits above.
+Where metering is enabled, each provider call is checked against the plan WEB4 authorises: a model whose minimum plan is higher is not called, and automatic model selection only picks models the plan includes. The catalogue is authoritative for each model's minimum plan; the table above is a guide.
+
+Planned: automatic downgrade rules based on karma, and priority routing for Enterprise.
 
 ---
 
@@ -154,6 +156,6 @@ The following are no longer part of WEB6 and should not be relied on:
 
 ## Open items
 
-1. Plan-based model gating is not yet enforced at call time (see section 4).
+1. Automatic karma-based downgrade rules and Enterprise priority routing are planned (see section 4).
 2. Provider measurements and reviewed price catalogues must be configured before paid execution is enabled in each environment.
 3. Enterprise pricing and limits are set per contract.
