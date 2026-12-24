@@ -425,3 +425,8 @@ Next, in order: read the coverage gate on the Development run once it completes 
 
 - PR 792: strict purge fix and two tests pushed (f3d1ed6cd8). STAR WebAPI test fixture fix is STAR-ODK PR 65. Neither is compiled or run locally: the .NET 10.0.404 compiler crashes on this PC (ExecutionEngineException, "Illegal instruction") building Core and HoloNET-ORM. CI must pass before either merges.
 - YamlDotNet advisory is covered by PR 709. PR 709 stays unpushed until PR 775 merges.
+
+### 24 Dec 2026, late - Tess (Claude)
+
+- CI queue: draft PR 824 stops a dependency pin change starting every provider workflow (on a push to Development, Core 97 to 16, Libraries 78 to 12). The other 120 run on the following night, or by hand with Scripts/CI/pin_full_run.py until the workflow reaches master. Approved by the Tech Lead; merge waits for secret scan run 51643734368.
+- PR 792 and STAR-ODK PR 65 still wait for CI. PR 709 still waits for PR 775.
