@@ -1123,3 +1123,5 @@ MultiversX uses the canonical `ElrondOASIS` identity in Core. The roadmap keeps 
 ## 2026-12-23 - Sandy (Claude): stores open for saving
 
 In progress on Core branch `feat/data-api-write-stores`: more database stores can be enrolled for saving, sandbox demo avatars keep the three demo stores, and saves that would use a fee-bearing chain are limited to Wizard avatars. Draft PRs: OASIS-API-Core#78 and OASIS#795. Locally 219 of 219 tests that need no database pass; the database-backed ones have not run. It rebases on the avatar-store port before review. No live setting changed.
+
+- 2026-12-24. Merged current Development into PR 683 and its Core and WEB6 branches; WEB4 and WEB6 APIs build with 0 errors locally. The outbox startup fix needs no separate PR: the file it repairs is not on Development. [API image build for cf67d8329f](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51556351992) is dispatched; the browser run follows it with that commit as api_source. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
