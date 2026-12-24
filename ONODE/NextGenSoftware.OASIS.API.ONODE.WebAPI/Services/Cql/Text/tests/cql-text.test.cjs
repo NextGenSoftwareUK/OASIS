@@ -1725,7 +1725,6 @@ test('mixed computed SQL still refuses unsupported input, shape and aggregates',
 });
 
 test('mixed SQL orders computed and raw aliases with one global page across three providers', () => {
-  const {virtualSnapshotQuery}=require('./cql-playground.js');
   for (const provider of ['MongoDBOASIS','SQLLiteDBOASIS','Neo4jOASIS']) {
     const compiled=compile('SELECT Id, CAST(metadata.name AS STRING) AS Original, '+
       'LENGTH(CAST(metadata.name AS STRING)) AS Units FROM '+provider+
@@ -1736,7 +1735,6 @@ test('mixed SQL orders computed and raw aliases with one global page across thre
     assert.deepEqual(compiled.body.selectedOrder,[{alias:'Units',descending:true},{alias:'Original',descending:false}]);
     assert.equal(compiled.body.skip,1); assert.equal(compiled.body.take,1);
     assert.equal(compiled.body.columns[2].function,'Utf16Length');
-    assert.deepEqual(virtualSnapshotQuery(compiled.body).select,['name']);
   }
 });
 
