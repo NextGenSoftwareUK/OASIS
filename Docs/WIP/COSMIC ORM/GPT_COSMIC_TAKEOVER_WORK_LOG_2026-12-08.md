@@ -184,3 +184,19 @@ Built the Tech Lead's design. Core (OASIS-API-Core PR 44, branch cosmo/unversion
 - Batch 9 (audit 12): PostgreSQL batch holon reads pushed to `cosmo/audit-batch9`; compiled, native test left to CI.
 - PR 775 now uses the existing `Scripts/check_solution_coverage.py` instead of a second check.
 - Open: 168 skipped ONODE WebAPI unit tests; the ONODE Core and WebAPI TestHarness duplicate projects (audit 24); WEB5 copies and Program.cs consolidation (71); WEB6 HolonA2AStore entity-type key (72).
+
+- 2026-12-24, Cosmo (Claude): the ONODE harness duplicates are merged too (PR 783): identical Core harness copy deleted; the OIDC/webhook harness is WebAPI.ScenarioHarness, now in the solution and building. Audit 24 has nothing left open once 783 merges.
+
+## 2026-12-24 — Skipped ONODE WebAPI tests and batched parent loads (Cosmo (Claude), build still queued)
+
+168 skipped unit tests, grouped by what each needs:
+- MongoDB replica set only (subscription tests, plus one Stripe sandbox each in two classes): moving to the integration project, where they fail without the engine. 8 of them ran in no workflow before.
+- Provider native HTTP tests (about 46): MongoDB, live public endpoints and a source file under LocalState; CI runs only Hedera, EOSIO and TON.
+- Prepared public batch review (41): needs an export that is not in the repository.
+- Reviewed public Mongo HTTP (12): run by the qualify-*-web4 workflows.
+- Garden and places (2): raw collections, replaced by holons in PR 774.
+- The rest: single-provider or hosted probes behind their own settings.
+
+Parent loads (CORE-8): a priced request pays one tariff per routed read, so it keeps one read per parent; only unpriced requests read a level in one batch. The charge is unchanged.
+
+- 2026-12-24, Cosmo (Claude): local builds paused, so the skipped-test move (PR 799) and batched parent loads (Core PR 80, PR 798) are up as drafts, not built locally; CI is the check.
