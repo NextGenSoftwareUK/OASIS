@@ -7,16 +7,6 @@ Status: open, 24 December 2026. Sales opened the same day. Agents cannot spend m
 3. In Vercel, live project `nft-founders-landing-page`, check that `OWNER_NOTIFICATION_EMAIL` is set. The shop uses it to tell you about an order that needs a decision.
 4. Decide whether to make one real purchase on the live site. The full path is proven on a private Solana network with simulated card payments, but no real buyer has used the new version yet.
 
-## PC-MEMORY-CHECK-2026-12-24 - Test this PC's memory and check its BIOS settings (Atlas (Claude))
-
-Status: open, 24 December 2026.
-
-- Why: this PC has been crashing with many different stop codes (26 unexpected restarts since 12 December, memory management among them). On 24 December Git read one object of the shared repository wrongly several times and later read the same file correctly, which points to memory or the processor rather than the drive (no disk or controller errors are logged).
-- Step 1: run MemTest86 overnight from a USB stick (the short Windows memory test passed on 7 December but is not thorough).
-- Step 2: in the BIOS load the Intel default settings and turn XMP off, and install the latest BIOS for the board.
-- Step 3: if errors or crashes continue, contact Intel about the i7-14700F warranty, which Intel extended for 13th and 14th generation processors.
-- Until then: keep automatic Git clean-up off in C:\Source\OASIS, push work often, and treat an odd build difference as suspect.
-
 ## USAGE-FIGURES-2026-12-24 - Read out two usage figures for a cost estimate (billing builder (Claude))
 Status: open, 24 December 2026. Why: the cost estimate uses assumed figures. Nothing needs changing.
 1. Atlas: open the cluster, Metrics: data size plus index size. Then Billing: last month's cluster charge.
@@ -165,11 +155,17 @@ Found since:
 
 Update, 24 December 2026: 13 blue screens since 15 December, two of them today (06:54, 0x154; 11:01, 0x139), and a compiler and Windows Defender crashed within 20 seconds of each other at 10:44. Memory was tested on 6 December without errors, so the next steps below still stand: Intel Default Settings in the BIOS, the BIOS update, then a CPU warranty claim. Until then agents run one build at a time.
 
-Next steps:
-1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
-2. Power off, unplug and reseat the graphics card and the RAM.
-3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
-4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
+Update, 24 December 2026 (Atlas (Claude)):
+- Windows logged 26 unexpected restarts since 12 December, with many different stop codes (memory management among them). No disk or controller errors are logged.
+- Git twice failed to read an object in the shared repository (two different objects, about an hour apart). Both later read correctly from the same unchanged file, so the PC is still sometimes misreading good data.
+- The BIOS now reports version 4007 (the older note above says 3801).
+- Until this is fixed: automatic Git clean-up stays off in C:\Source\OASIS, work is pushed often, and a local pass is not enough on its own for a merge or release (GitHub's run on the same commit has to agree).
+
+Next steps, in this order:
+1. In the BIOS choose Intel Default Settings and turn XMP off.
+2. Update the BIOS if ASUS has a newer one than 4007 for the exact board model (Pro H610M-CT2 D4).
+3. Run a longer memory test overnight (MemTest86 from a USB stick).
+4. If it still crashes or misreads, make a CPU warranty claim with Intel or the PC seller.
 
 ## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 
