@@ -184,3 +184,11 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - 2 blockers and 8 should-fix items. Fixes pushed, **not compiled or run**: OASIS `655389d5`, STAR-ODK `4b4749f4`, Core `4686dcb1`, ONODE-Core `0c4c8115`.
 - Behaviour change: the four `get-all-avatar-names` routes are now Wizard-only; bulk names show only usernames shared with the caller.
 - Open: paging/counts still load the whole list (S2); names still load one avatar at a time (S3); re-review and CI pending; WEB6 and OGEngineClient pins need a reviewer. Progress **44/74**.
+
+## 2026-12-24 - Second and third reviews, reward delivery, Founders wording (Claude)
+- OASIS#800 no longer pins OGEngineClient. Password and email-change routes are out of MCP; the MCP location search and the GeoNFT near-me search take decimal degrees and metres.
+- Reward delivery: OGEngineClient#19 (per-avatar waiting items, request limit) and OASIS#801 (one Idempotency-Key is one reward; a failed save answers 503; one reward at a time per avatar, held by a temporary claim holon). Route tests run two requests at once on SQLite. **Not compiled or run**: one compile is queued. Do not pin #19 until #801 is merged.
+- #801 needs `OASIS.Security.RecordIdKey` in the DNA (map visits already need it).
+- Founders draft PR 11: monthly allowances now say compressed NFTs only (1,000 / 250 / 50). No OPORTAL or price page draft with the old wording was found in open PRs or pushed branches.
+- Open: CI and the reviewer's re-check; HyperDrive-Client, the Learn avatar tutorial and two MCP tools still name the now Wizard-only `get-all-avatar-names` route. Progress **44/74**.
+- Cleanup: earlier build outputs and temporary worktrees removed (about 7.7 GB); branches kept.
