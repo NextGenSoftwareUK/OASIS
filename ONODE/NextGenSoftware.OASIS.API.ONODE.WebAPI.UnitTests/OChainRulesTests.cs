@@ -139,7 +139,7 @@ public sealed class OChainRulesTests : IAsyncLifetime
         hidden.Description = "second";
         await SaveAsync(hidden);
         Assert.Equal(1, await SqlAsync("UPDATE Holon SET MetaDataJson=json_remove(MetaDataJson,'$.oasis_ochain','$.oasis_ochain_window') WHERE upper(Id)=upper($id)", ("$id", hidden.Id.ToString())));
-        Assert.Equal(1, await SqlAsync("UPDATE CosmicHolonRevision SET RecordDigest='damaged' WHERE upper(HolonId)=upper($id)", ("$id", hidden.Id.ToString())));
+        Assert.Equal(1, await SqlAsync("UPDATE CosmicHolonRevision SET RecordDigest=replace(hex(zeroblob(32)),'0','f') WHERE upper(HolonId)=upper($id)", ("$id", hidden.Id.ToString())));
         var own = await _manager.VerifyOChainAsync(parent.Id);
         Assert.Contains(hidden.Id.ToString(), own.Message, StringComparison.OrdinalIgnoreCase);
         var answer = await _manager.VerifyOChainForAvatarAsync(parent.Id, Guid.NewGuid());

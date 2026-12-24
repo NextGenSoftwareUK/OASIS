@@ -48,7 +48,7 @@ public sealed class CqlV1ResourceFilter : IAsyncResourceFilter
 public static partial class CqlV1Endpoint
 {
     public const int MaximumResponseBytes = 1024 * 1024;
-    internal static bool OChainIsOn => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OChain?.Enabled == true;
+    internal static bool OChainIsOn => NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA?.OASIS?.OChain?.Enabled == true;
     internal const string OChainOffMessage = "OCHAIN is off on this node (OASIS.OChain.Enabled), so there are no proofs. Nothing was read.";
     private static IActionResult OChainOff() => Failure(409, OChainException.OffCode, OChainOffMessage);
 
