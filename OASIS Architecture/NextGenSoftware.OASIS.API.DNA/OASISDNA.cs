@@ -20,6 +20,20 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// <summary>OASIS.NFT: minting settings.</summary>
     public class NFTSettings
     {
+        public const int DefaultMaximumNumberToMint = 1024;
+        public const int DefaultPaidPlanMaximumNumberToMint = 10;
+
+        /// <summary>Whether avatars on a paid plan may mint yet. While false only Wizards mint, and a paid user is told
+        /// it is not available yet.</summary>
+        public bool PaidPlanMintingEnabled { get; set; } = false;
+
+        /// <summary>The most NFTs one mint or remint request may create for a Wizard or this node's own work, counting every
+        /// Web3 entry and its NumberToMint. The default matches the largest OLAND order. Below 1 means the default.</summary>
+        public int MaximumNumberToMint { get; set; } = DefaultMaximumNumberToMint;
+
+        /// <summary>The most NFTs one request may create for an avatar that is not a Wizard. Below 1 means the default.</summary>
+        public int PaidPlanMaximumNumberToMint { get; set; } = DefaultPaidPlanMaximumNumberToMint;
+
         /// <summary>The chains (ProviderType names) an avatar that is not a Wizard may mint on, because this node pays the
         /// fee. An array, so a configured list replaces the default rather than adding to it.</summary>
         public string[] PaidPlanMintChains { get; set; } = { "SolanaOASIS" };

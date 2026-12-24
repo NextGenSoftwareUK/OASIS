@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DaprOASIS
     /// Stores OASIS avatars and holons in a Dapr state store (any Dapr state component: Redis, Cosmos DB, Postgres, ...)
     /// through the Dapr sidecar using the official Dapr .NET SDK.
     /// </summary>
-    public class DaprOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public class DaprOASIS : KeyValueStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         /// <param name="storeName">Name of the Dapr state store component.</param>
         /// <param name="daprGrpcEndpoint">Sidecar gRPC endpoint; null uses DAPR_GRPC_ENDPOINT / DAPR_GRPC_PORT.</param>

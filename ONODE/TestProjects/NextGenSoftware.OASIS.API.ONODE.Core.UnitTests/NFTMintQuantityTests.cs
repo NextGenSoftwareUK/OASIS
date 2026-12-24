@@ -18,6 +18,7 @@ public sealed class NFTMintQuantityTests
         var dna = new NextGenSoftware.OASIS.API.DNA.OASISDNA();
         // The caller is allowed the chain and store, so the request's own validation is what refuses it.
         dna.OASIS.NFT.PaidPlanMintChains = new[] { "SuiOASIS" };
+        dna.OASIS.NFT.PaidPlanMintingEnabled = true;
         dna.OASIS.NFT.PaidPlanMintStorageProviders = new[] { "LocalFileOASIS" };
         var manager = new NFTManager((IOASISStorageProvider)null!, Guid.NewGuid(), dna);
         var later = new MintWeb3NFTRequest { NumberToMint = 0 };

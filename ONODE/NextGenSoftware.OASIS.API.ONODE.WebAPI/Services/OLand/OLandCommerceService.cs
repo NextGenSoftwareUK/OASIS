@@ -25,15 +25,24 @@ public sealed class OLandCommerceService
     private readonly Func<IEnumerable<IOASISProvider>> providers;
     private readonly Func<DateTime> now;
     public OLandCommerceService(OLandCommerceSettings settings, IOLandOrderStore store, IOLandPaymentGateway payments,
-        IOLandNftIssuer issuer, Func<int, Task<int>> price, Func<IEnumerable<IOASISProvider>> providers, Func<DateTime> now = null)
+        IOLandNftIssuer issuer, Func<int, Task<int>> price, Func<IEnumerable<IOASISProvider>> providers, Func<DateTime> now = null, Func<int> mintMaximum = null)
     {
+        this.mintMaximum = mintMaximum ?? ConfiguredMintMaximum;
         this.settings = settings; this.store = store; this.payments = payments; this.issuer = issuer;
         this.price = price; this.providers = providers; this.now = now ?? (() => DateTime.UtcNow);
+    }
+    private readonly Func<int> mintMaximum;
+    // An order is minted in one request, so a quote never takes more parcels than one mint may create.
+    private int MaximumParcels => Math.Min(settings.MaximumParcelsPerOrder, mintMaximum());
+    private static int ConfiguredMintMaximum()
+    {
+        int configured = OASISDNAManager.OASISDNA?.OASIS?.NFT?.MaximumNumberToMint ?? 0;
+        return configured > 0 ? configured : NFTSettings.DefaultMaximumNumberToMint;
     }
     public object Options() => new
     {
         Enabled = settings.Enabled, ParcelWidthMetres = 1, ParcelHeightMetres = 1, Currency = "usd",
-        MaximumParcelsPerOrder = settings.MaximumParcelsPerOrder,
+        MaximumParcelsPerOrder = MaximumParcels,
         PaymentMethods = new[] { new { Id = "stripe", Name = "Stripe / Card", Available = settings.Enabled && payments.StripeAvailable },
             new { Id = "blockchain", Name = "Blockchain wallet", Available = settings.Enabled && Chains().Any(c => NativeEnabled(c.ProviderType)) } },
         Chains = Chains(), DefaultProvider = "SolanaOASIS"
@@ -74,7 +83,7 @@ public sealed class OLandCommerceService
             throw Error("OLAND_REQUEST_INVALID", "Authenticated avatar and UUID Idempotency-Key required.");
         if (settings.MaximumParcelsPerOrder < 1 || settings.MaximumParcelsPerOrder > 1024 || settings.QuoteMinutes < 1 || settings.QuoteMinutes > 60)
             throw Error("OLAND_CONFIGURATION_INVALID", "OLAND quote limits are invalid.");
-        if (request?.ParcelIds == null || request.ParcelIds.Count < 1 || request.ParcelIds.Count > settings.MaximumParcelsPerOrder ||
+        if (request?.ParcelIds == null || request.ParcelIds.Count < 1 || request.ParcelIds.Count > MaximumParcels ||
             request.ParcelIds.Distinct(StringComparer.Ordinal).Count() != request.ParcelIds.Count)
             throw Error("OLAND_SELECTION_INVALID", "Select distinct parcels within the order limit.");
         foreach (string parcel in request.ParcelIds) OLandParcelGrid.Parse(parcel);

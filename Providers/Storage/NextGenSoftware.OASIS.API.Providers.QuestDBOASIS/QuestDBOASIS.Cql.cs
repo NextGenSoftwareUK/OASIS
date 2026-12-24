@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.QuestDBOASIS;
 
-public partial class QuestDBOASIS : ICosmicQueryStorageProvider
+public partial class QuestDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.QuestDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => QuestDBCqlCompiler.Capabilities;
