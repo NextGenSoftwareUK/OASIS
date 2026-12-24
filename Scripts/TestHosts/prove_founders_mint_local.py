@@ -561,7 +561,12 @@ def main():
                '--ulimit', 'nofile=1000000:1000000', '-p', '127.0.0.1:8899:8899', '-p', '127.0.0.1:8900:8900', '--entrypoint', 'solana-test-validator',
                VALIDATOR_IMAGE, '--reset', '--ledger', '/tmp/ledger', '--limit-ledger-size', '10000', '--bind-address', '0.0.0.0',
                '--url', CLONE_FROM, '--clone-upgradeable-program', TOKEN_METADATA_PROGRAM)
-        until('the validator', lambda: rpc('getHealth', []) == 'ok', 180)
+        try:
+            until('the validator', lambda: rpc('getHealth', []) == 'ok', 180)
+        except RuntimeError:
+            logs = subprocess.run(['docker', 'logs', '--tail', '40', VALIDATOR_NAME], capture_output=True, text=True)
+            raise RuntimeError('The private validator did not start. It reads the token metadata program from '
+                               f'{CLONE_FROM} at start, so check that download first. Its last output:\n{logs.stdout}{logs.stderr}')
         rpc('requestAirdrop', [key['public'], 20_000_000_000])
         until('the airdrop', lambda: rpc('getBalance', [key['public'], {'commitment': 'confirmed'}])['value'] > 0)
         print(f'PROOF|node wallet|{key["public"]}|funded on the private validator', flush=True)
