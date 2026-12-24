@@ -19,7 +19,7 @@ public class HyperDriveRecordingTests
 
     private sealed record Sample(ProviderType Provider, PerformanceDataPoint Point);
 
-    // Ages sit well away from the 5 minute, 24 hour and 7 day window edges, which are exact only to the minute.
+    // Ages sit well away from the 5 minute, 24 hour and 7 day window edges.
     private static List<Sample> Samples(int count)
     {
         var random = new Random(17);
@@ -106,6 +106,31 @@ public class HyperDriveRecordingTests
             new AnalyticsDataPoint { Timestamp = now, ResponseTimeMs = 1, Success = true }));
         report = await engine.GetAnalyticsReportAsync(ProviderType.MongoDBOASIS, TimeRange.Last24Hours);
         Assert.Equal(AdvancedAnalyticsEngine.MaxDataPointsPerProvider, Assert.Single(report.ProviderAnalytics).TotalRequests);
+    }
+
+    [Fact]
+    public async Task ATimeInTheFutureCountsAsNowAndHidesNothing()
+    {
+        static PerformanceDataPoint Point(DateTime at, bool success) =>
+            new() { Success = success, Duration = TimeSpan.FromMilliseconds(100), Timestamp = at };
+
+        var withFuture = new AIOptimizationEngine();
+        var allNow = new AIOptimizationEngine();
+        var now = DateTime.UtcNow;
+        for (int i = 0; i < 20; i++)
+        {
+            withFuture.RecordPerformanceData(ProviderType.MongoDBOASIS, Point(DateTime.MaxValue, false));
+            allNow.RecordPerformanceData(ProviderType.MongoDBOASIS, Point(now, false));
+        }
+        for (int i = 0; i < 20; i++)
+        {
+            withFuture.RecordPerformanceData(ProviderType.MongoDBOASIS, Point(DateTime.UtcNow, true));
+            allNow.RecordPerformanceData(ProviderType.MongoDBOASIS, Point(now, true));
+        }
+        await withFuture.TrainAsync();
+        await allNow.TrainAsync();
+
+        Assert.Equal((await Scores(allNow))[ProviderType.MongoDBOASIS], (await Scores(withFuture))[ProviderType.MongoDBOASIS], 9);
     }
 
     [Fact]
