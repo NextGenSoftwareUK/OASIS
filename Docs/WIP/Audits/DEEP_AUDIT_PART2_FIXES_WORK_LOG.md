@@ -192,3 +192,7 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - Founders draft PR 11: monthly allowances now say compressed NFTs only (1,000 / 250 / 50). No OPORTAL or price page draft with the old wording was found in open PRs or pushed branches.
 - Open: CI and the reviewer's re-check; HyperDrive-Client, the Learn avatar tutorial and two MCP tools still name the now Wizard-only `get-all-avatar-names` route. Progress **44/74**.
 - Cleanup: earlier build outputs and temporary worktrees removed (about 7.7 GB); branches kept.
+
+## 2026-12-24 - Ledger format and Genesis wording (Claude)
+- Review T5: the inventory operation ledger is saved again as an object of operation id to item id (limit 200), which the MongoDB provider reads. Tests added in the MongoDB provider unit tests. OASIS#801 `ac9a34c4d1`, Core `8b5c22db`. **Not compiled or run**.
+- Founders draft PR 11: Genesis reads as Gold features for life with 750 compressed mints a month in total, 3 million API requests, $1 AI and 10 GB, differing from paid Gold. OPORTAL and price page wording is drafted in the shared notes only; no draft branch exists for those pages.
