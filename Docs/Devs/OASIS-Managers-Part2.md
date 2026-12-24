@@ -27,6 +27,15 @@ public async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchP
 public async Task<OASISResult<List<IHolon>>> SearchHolonsAsync(string searchTerm)
 ```
 
+#### Who the list loaders read for
+
+`LoadAllHolons`, `LoadHolonsForParent` and `LoadHolonsByMetaData` (sync and async) take the reader as `avatarId` and
+return only what that avatar may see: their own holons, holons shared with them (directly, through a group or through a
+parent's grant) and, with `includePublic: true`, public holons, each cut down to the fields they may read. A Wizard sees
+everything. Leaving `avatarId` out (`Guid.Empty`) is an anonymous read: public holons only. API code passes the
+authenticated caller. OASIS's own internal reads (object graphs, indexes, managers that apply their own access rules)
+pass `systemRead: true`, which returns every matching holon; never use it for a request made on a caller's behalf.
+
 #### Usage Example:
 
 ```csharp
@@ -119,10 +128,16 @@ The `SearchManager` provides comprehensive search capabilities across the OASIS 
 
 #### Main Methods:
 
+Searches run as a caller. `SearchForCallerAsync` returns only the holons the caller may read, cut down to the fields
+they may read, and other avatars as public directory entries (id, username, first and last name), never tokens, password
+hashes or key material. A caller id is required (`Guid.Empty` is refused). The unscoped `Search` and `SearchAsync` are
+internal to Core, for OASIS's own reads.
+
 ```csharp
-// Global Search
-public async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams)
-public async Task<OASISResult<ISearchResults>> SearchAvatarsAsync(string searchTerm)
+// Search as the caller
+public async Task<OASISResult<ISearchResults>> SearchForCallerAsync(Guid callerId, ISearchParams searchParams, ProviderType providerType = ProviderType.Default, bool recursive = true)
+// AvatarManager: avatars by username or name, as the caller may see them
+public async Task<OASISResult<IEnumerable<IAvatar>>> SearchAvatarsAsync(Guid callerId, string searchTerm, ProviderType providerType = ProviderType.Default)
 public async Task<OASISResult<ISearchResults>> SearchHolonsAsync(string searchTerm)
 
 // Advanced Search
@@ -140,7 +155,7 @@ var searchParams = new SearchParams
     SearchType = SearchType.Avatar
 };
 
-var searchResult = await SearchManager.Instance.SearchAsync(searchParams);
+var searchResult = await SearchManager.Instance.SearchForCallerAsync(callerId, searchParams);
 
 if (!searchResult.IsError && searchResult.Result != null)
 {

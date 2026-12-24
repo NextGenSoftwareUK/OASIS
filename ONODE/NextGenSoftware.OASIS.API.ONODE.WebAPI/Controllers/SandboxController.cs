@@ -42,7 +42,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return NotFound();
 
             // The demo button is public, so cap how many avatars one address and the whole sandbox can create.
-            if (!SessionLimiter.Value.TryAcquire(HttpContext.Connection.RemoteIpAddress?.ToString(), out var limit))
+            if (!SessionLimiter.Value.TryAcquire(NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext), out var limit))
                 return StatusCode(429, new OASISResult<IAvatar> { IsError = true, Message = limit });
 
             string suffix = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
@@ -83,7 +83,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             // A failed issuance leaves the temporary avatar for the existing expiry sweep, with no token published.
             await subscriptions.ProvisionAsync(avatar, HttpContext.RequestAborted);
 
-            OASISResult<IAvatar> authResult = await Program.AvatarManager.AuthenticateAsync(username, password, HttpContext.Connection.RemoteIpAddress?.ToString());
+            OASISResult<IAvatar> authResult = await Program.AvatarManager.AuthenticateAsync(username, password, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext));
 
             if (authResult?.IsError == false)
             {

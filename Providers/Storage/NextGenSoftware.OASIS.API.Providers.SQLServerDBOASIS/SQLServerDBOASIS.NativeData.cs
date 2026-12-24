@@ -350,12 +350,15 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS
             var trust = string.Equals(supplied.Optional("trustServerCertificate"), "true", StringComparison.OrdinalIgnoreCase);
             if (trust && !NativeConnectionGuard.AllowPrivate)
                 throw new NativeConnectionRefusedException("The server certificate must be valid; 'trustServerCertificate' is only for private development hosts.");
-            await NativeConnectionGuard.EnsurePublicHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
+            // The host is resolved once, through the guard, and the driver connects to that address; the certificate is still
+            // checked against the name the caller gave.
+            var address = await NativeConnectionGuard.ResolvePinnedAddressAsync(target.Host, cancellationToken).ConfigureAwait(false);
             var settings = new SqlConnectionStringBuilder
             {
-                // "tcp:host,port" rules out named pipes, shared memory, named instances and LocalDB.
-                DataSource = $"tcp:{target.Host},{target.Port}", InitialCatalog = target.Database, UserID = username, Password = password,
-                Encrypt = true, TrustServerCertificate = trust, Pooling = false, ApplicationIntent = ApplicationIntent.ReadOnly,
+                // "tcp:address,port" rules out named pipes, shared memory, named instances and LocalDB.
+                DataSource = $"tcp:{address},{target.Port}", InitialCatalog = target.Database, UserID = username, Password = password,
+                Encrypt = true, TrustServerCertificate = trust, HostNameInCertificate = target.Host, Pooling = false,
+                ApplicationIntent = ApplicationIntent.ReadOnly,
                 ConnectTimeout = (int)Math.Ceiling(NativeImportOptions.ConnectTimeout.TotalSeconds)
             };
             var connection = new SqlConnection(settings.ConnectionString);

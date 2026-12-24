@@ -366,7 +366,8 @@ public sealed partial class BaseOASIS_Legacy
 
         try
         {
-            string avatarInfo = JsonSerializer.Serialize(avatar);
+            // A chain record is public and permanent: it holds only the avatar's storage record.
+            string avatarInfo = JsonSerializer.Serialize(AvatarStorageRecord.From(avatar));
             int avatarEntityId = HashUtility.GetNumericHash(avatar.Id.ToString());
             string avatarId = avatar.AvatarId.ToString();
 

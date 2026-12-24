@@ -10,7 +10,7 @@ namespace SubscriptionLedger.ProtocolTests;
 public sealed class AppPolicyOverridesNativeTests
 {
     [Fact]
-    public async Task CompletePolicyProjectionIncludesAppsBeyondAdminPageWithoutAccountSecrets()
+    public async Task PolicyProjectionReadsOnlyAppsWithOverridesBeyondAdminPageWithoutAccountSecrets()
     {
         const string uri = "mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000";
         if (Environment.GetEnvironmentVariable("SUBSCRIPTION_TEST_MONGODB_URI") != uri)
@@ -42,13 +42,12 @@ public sealed class AppPolicyOverridesNativeTests
             }).ToArray();
             await client.GetDatabase(databaseName).GetCollection<AppAccountRecord>("subscription_app_accounts").InsertManyAsync(records);
             var policies = await repository.ListAppPolicyOverridesAsync();
-            Assert.Equal(501, policies.Count);
+            // Apps with no overrides inherit the defaults, so they are not read at all.
+            Assert.Equal(500, policies.Count);
             var last = Assert.Single(policies.Where(policy => policy.AppId == "app-0500"));
             Assert.True(last.AccessLogEnabled);
             Assert.True(last.SealedHistoryEnabled);
-            var inherited = Assert.Single(policies.Where(policy => policy.AppId == "app-0000"));
-            Assert.Null(inherited.AccessLogEnabled);
-            Assert.Null(inherited.SealedHistoryEnabled);
+            Assert.DoesNotContain(policies, policy => policy.AppId == "app-0000");
             var command = Assert.Single(finds);
             Assert.True(!command.Contains("limit") || command["limit"].ToInt64() == 0);
             var projection = command["projection"].AsBsonDocument;

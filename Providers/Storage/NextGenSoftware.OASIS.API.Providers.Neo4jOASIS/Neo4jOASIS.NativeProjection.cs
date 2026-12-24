@@ -173,7 +173,7 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                 await transaction.CommitAsync();
                 return NativeProjectionResults.Capture(sourceName, selected, rows, limit, cancellationToken: cancellationToken);
             }
-            catch (NativeConnectionRefusedException)
+            catch (Exception cause) when (NativeConnectionGuard.IsRefusal(cause))
             { return NativeProjectionError("NATIVE_IMPORT_CONNECTION_REFUSED", "The native Neo4j connection cannot be used."); }
             catch (Neo4jException cause)
             { return NativeProjectionError("NATIVE_PROJECTION_QUERY_FAILED", "The native Neo4j projection failed (" + cause.Code + ")."); }

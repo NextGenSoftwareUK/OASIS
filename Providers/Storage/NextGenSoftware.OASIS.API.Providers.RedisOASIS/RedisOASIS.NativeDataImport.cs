@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -182,7 +183,8 @@ public partial class RedisOASIS : INativeDataImportProvider
             "false" when NativeConnectionGuard.AllowPrivate => false,
             _ => throw new NativeConnectionRefusedException("'tls' must be 'true': native import does not send credentials unencrypted.")
         };
-        await NativeConnectionGuard.EnsurePublicHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
+        // The host is resolved once, through the guard, and the client connects to that address; SslHost keeps the name for TLS.
+        var address = await NativeConnectionGuard.ResolvePinnedAddressAsync(target.Host, cancellationToken).ConfigureAwait(false);
         var options = new ConfigurationOptions
         {
             User = connection.Optional("username"),
@@ -203,7 +205,7 @@ public partial class RedisOASIS : INativeDataImportProvider
             // server accepts writes.
             CommandMap = CommandMap.Create(new HashSet<string> { "CLUSTER", "SENTINEL", "CONFIG", "INFO", "SET", "SETEX", "PSETEX", "DEL" }, available: false)
         };
-        options.EndPoints.Add(target.Host, target.Port);
+        options.EndPoints.Add(new IPEndPoint(address, target.Port));
         return await ConnectionMultiplexer.ConnectAsync(options).ConfigureAwait(false);
     }
 

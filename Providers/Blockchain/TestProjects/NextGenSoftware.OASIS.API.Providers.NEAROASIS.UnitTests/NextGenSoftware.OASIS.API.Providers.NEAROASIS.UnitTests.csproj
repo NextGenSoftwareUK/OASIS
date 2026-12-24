@@ -31,6 +31,7 @@
     <None Include="Fixtures\storage-mutation-outcome.mjs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Fixtures\token-escrow.mjs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Fixtures\prepared-action.mjs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures\echo-identity.mjs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

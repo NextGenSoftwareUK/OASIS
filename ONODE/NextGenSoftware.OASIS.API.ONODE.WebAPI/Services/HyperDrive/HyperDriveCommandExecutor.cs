@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
@@ -167,9 +167,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private async Task<object> ExecuteInventoryGrantAsync(HostedSyncCommandItem command)
         {
             var payload = Deserialize<HyperDriveInventoryGrantCommand>(command);
+            if (payload.CatalogueItemId != Guid.Empty)
+                return await ExecuteCatalogueInventoryGrantAsync(command, payload).ConfigureAwait(false);
             if (!Enum.IsDefined(typeof(InventoryItemType), payload.ItemType))
                 throw new HyperDriveCommandRejectedException("COMMAND_PAYLOAD_INVALID",
                     $"Inventory item type '{payload.ItemType}' is invalid.");
+            string refused = InventoryClientGrantPolicy.Check(payload.NftId, payload.GeoNftId, payload.Rarity,
+                payload.Value, payload.Quantity, payload.Properties?.Keys);
+            if (refused != null)
+                throw new HyperDriveCommandRejectedException(InventoryClientGrantPolicy.ErrorCode, refused);
             Uri image2DUri = ParseOptionalAbsoluteUri(payload.Image2DUri, "Image2DUri");
             Uri object3DUri = ParseOptionalAbsoluteUri(payload.Object3DUri, "Object3DUri");
             var item = new InventoryItem
@@ -194,6 +200,34 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             return ProjectInventoryItem(applied.Result);
         }
 
+        /// <summary>
+        /// A grant from the STARNET inventory catalogue: every field comes from the catalogue item, the command supplies only
+        /// the quantity and stacking. A command that also carries its own fields is refused rather than partly ignored.
+        /// </summary>
+        private async Task<object> ExecuteCatalogueInventoryGrantAsync(HostedSyncCommandItem command, HyperDriveInventoryGrantCommand payload)
+        {
+            string callerField = InventoryCatalogueGrant.FirstCallerField(payload.Name, payload.Description,
+                payload.Image2D != null && payload.Image2D.Length > 0, payload.Image2DUri,
+                payload.Object3D != null && payload.Object3D.Length > 0, payload.Object3DUri,
+                payload.GameSource, payload.NftId, payload.GeoNftId, payload.Rarity, payload.MaxQuantity, payload.Weight,
+                payload.IsUsable, payload.IsTradeable, payload.Value, payload.ThumbnailUrl, payload.Properties?.Keys);
+            if (callerField != null)
+                throw new HyperDriveCommandRejectedException(InventoryCatalogueGrant.FieldsRefusedErrorCode,
+                    InventoryCatalogueGrant.FieldsRefused(callerField));
+            EnsureStarDna();
+            var catalogue = await new InventoryItemManager(_provider, command.AvatarId, STARDNAManager.STARDNA, _oasisDna)
+                .LoadAsync(command.AvatarId, payload.CatalogueItemId).ConfigureAwait(false);
+            InventoryItem item = InventoryCatalogueGrant.Derive(catalogue?.IsError == false ? catalogue.Result : null,
+                command.EntityId, payload.Quantity, payload.Stack, out string errorCode, out string error);
+            if (item == null)
+                throw new HyperDriveCommandRejectedException(errorCode, error);
+            var applied = await new AvatarManager(_provider, _oasisDna)
+                .AddItemToAvatarInventoryAsync(command.AvatarId, item, operationId: command.OperationId)
+                .ConfigureAwait(false);
+            RejectIfError(applied?.IsError == true, "INVENTORY_GRANT_REJECTED", applied?.Message);
+            return ProjectInventoryItem(applied.Result);
+        }
+
         private async Task<object> ExecuteGeoNftCollectionAsync(HostedSyncCommandItem command)
         {
             var request = Deserialize<HyperDriveGeoNftCollectionCommand>(command);
@@ -205,6 +239,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var loaded = await nftManager.LoadWeb4GeoNftAsync(command.EntityId).ConfigureAwait(false);
             RejectIfError(loaded?.IsError == true || loaded?.Result == null, "GEONFT_NOT_FOUND", loaded?.Message);
             var nft = loaded.Result;
+            string locationError = NextGenSoftware.OASIS.API.Core.Objects.NFT.GeoNFTCollectionPolicy
+                .CheckCollectLocation(nft, request.Latitude, request.Longitude);
+            RejectIfError(locationError != null, "GEONFT_COLLECT_LOCATION_REFUSED", locationError);
             var item = new InventoryItem
             {
                 Name = nft.Title, Description = nft.Description, Image2D = nft.Image,

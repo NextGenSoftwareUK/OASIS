@@ -145,7 +145,7 @@ RUN test -f "/src/STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/OASIS_DNA.json
         "/src/STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA/DNA/OASIS_DNA.json")
 
 WORKDIR "/src/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI"
-RUN dotnet restore "NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" -r linux-x64 --self-contained false -p:Configuration=Release -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
+RUN dotnet restore "NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" -r linux-x64 -p:SelfContained=false -p:Configuration=Release -p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false
 # Two workers (the repo bound), no compiler server, and errors-only output: the warning flood otherwise fills the build log and hides the real error.
 RUN dotnet publish "NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" -r linux-x64 --self-contained false --no-restore -c Release -o /app/publish /p:UseAppHost=false -m:2 -nr:false -p:UseSharedCompilation=false -v:q -clp:ErrorsOnly
 
