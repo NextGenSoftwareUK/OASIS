@@ -115,6 +115,10 @@ jobs:
           }
       - name: WEB4 transactions, ownership, migration and failure injection
         run: dotnet test ONODE/Tests/SubscriptionLedger.ProtocolTests/SubscriptionLedger.ProtocolTests.csproj -m:1 --logger trx --results-directory TestResults/authority
+      - name: Holon billing ledger on a real replica set
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Ledger.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.Ledger.IntegrationTests.csproj -m:1 --logger trx --results-directory TestResults/ledger
+          dotnet run --project ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Ledger.TestHarness/NextGenSoftware.OASIS.API.ONODE.WebAPI.Ledger.TestHarness.csproj
       - name: WEB4 application unit tests
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj -m:1 --filter "Category!=LocalMongoSoak" --logger trx --results-directory TestResults/web4
       - name: Shared SDK, durable outbox and HTTP lifecycle

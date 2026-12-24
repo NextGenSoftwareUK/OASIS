@@ -80,6 +80,7 @@ public static class Program
                 passed &= failed[holon] == 0 && Percentile(samples[holon], 0.50) <= Percentile(samples[raw], 0.50)
                     && Percentile(samples[holon], 0.95) <= Percentile(samples[raw], 0.95);
             }
+            report.AppendLine().AppendLine("The holon side reads and writes the same records but skips the repository's validation: this can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges.");
             Console.WriteLine(report.ToString());
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), report.ToString());
             return passed ? 0 : 1;
