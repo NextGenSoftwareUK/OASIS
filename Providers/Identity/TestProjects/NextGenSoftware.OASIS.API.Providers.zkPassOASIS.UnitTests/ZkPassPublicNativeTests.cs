@@ -22,7 +22,9 @@ public sealed class ZkPassPublicNativeTests
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(path));
         var owner = document.RootElement.GetProperty("sourceOwner").GetGuid();
         var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
-        using var source = new ZkPassPublicAttestationQuerySource(owner, ids);
+        using var source = new ZkPassPublicAttestationQuerySource(owner, ids,
+            Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY")
+                ?? throw new InvalidOperationException("NOT RUN: set OASIS_BLOCKSCOUT_API_KEY."));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var activation = await source.ActivateQuerySourceAsync(deadline.Token);
         Assert.IsFalse(activation.IsError, activation.Message + " " + activation.Exception);

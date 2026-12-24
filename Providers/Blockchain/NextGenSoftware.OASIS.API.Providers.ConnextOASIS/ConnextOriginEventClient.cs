@@ -5,11 +5,12 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.ConnextOASIS;
 
 /// <summary>Exact Ethereum Connext origin events observed by Blockscout.</summary>
-public sealed class ConnextOriginEventClient(HttpClient client)
+public sealed class ConnextOriginEventClient(HttpClient client, string apiKey = null)
 {
     public const string ContractAddress = "0x8898b472c54c31894e3b9bb83cea802a5d0e63c6";
     private const string EventTopic = "0xed8e6ba697dd65259e5ce532ac08ff06d1a3607bcec58f8f0937fe36a5666c54";
@@ -25,12 +26,14 @@ public sealed class ConnextOriginEventClient(HttpClient client)
             !Hash.IsMatch(expected.BlockHash) || expected.BlockNumber <= 0 || expected.LogIndex < 0)
             throw new ArgumentException("A canonical Connext origin event identity is required.", nameof(expected));
 
-        using var request = new HttpRequestMessage(HttpMethod.Get,
-            "https://eth.blockscout.com/api/v2/transactions/" + expected.TransactionHash + "/logs");
+        var endpoint = new Uri(BlockscoutApi.BaseUrl(1) + "transactions/" + expected.TransactionHash + "/logs");
+        BlockscoutApi.RequireKey(endpoint, apiKey);
+        using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+        request.Headers.Authorization = BlockscoutApi.Authorization(apiKey);
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.UserAgent.ParseAdd("OASIS-ConnextRead/1.0");
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        response.EnsureSuccessStatusCode();
+        BlockscoutApi.EnsureAnswered(response);
         if (response.Content.Headers.ContentLength > MaximumResponseBytes)
             throw new InvalidDataException("Connext transaction logs exceed the response budget.");
         using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);

@@ -529,7 +529,8 @@ public static class CqlReviewedNetworkReadSourceRegistration
             if (!sandboxEnabled)
                 throw new InvalidOperationException("Reviewed Orion settlement metadata requires sandbox mode.");
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
-                ReviewedNativeCatalogueQuerySource.OrionSettlements(orionSettlements)));
+                ReviewedNativeCatalogueQuerySource.OrionSettlements(orionSettlements,
+                    NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.StorageProviders?.BlockscoutOASIS?.ApiKey)));
         }
 
         if (configuration["CQL_AZTEC_FINALIZED_CATALOGUE_OWNER"] is string aztecOwner)
@@ -557,7 +558,8 @@ public static class CqlReviewedNetworkReadSourceRegistration
             if (ids.Length != 3 || ids.Any(id => !Guid.TryParseExact(id, "D", out var key) || key.ToString("D") != id))
                 throw new InvalidOperationException("The zkPass attestation reader requires three canonical teaching identities.");
             services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
-                new Providers.zkPassOASIS.ZkPassPublicAttestationQuerySource(owner, ids.Select(Guid.Parse).ToArray())));
+                new Providers.zkPassOASIS.ZkPassPublicAttestationQuerySource(owner, ids.Select(Guid.Parse).ToArray(),
+                    NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.StorageProviders?.BlockscoutOASIS?.ApiKey)));
         }
 
         var telegramOwner = configuration["CQL_TELEGRAM_POST_OWNER"];

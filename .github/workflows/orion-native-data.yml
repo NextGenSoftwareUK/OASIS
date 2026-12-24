@@ -16,6 +16,7 @@ on:
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/OrionTradeClient.cs'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.csproj'
       - '.github/workflows/orion-native-data.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/BlockscoutApi.cs'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/OrionNativeTradeReader.cs'
       - 'Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.UnitTests/OrionNativeTradeImportTests.cs'
 permissions:
@@ -27,9 +28,33 @@ concurrency:
   cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      blockscout: ${{ steps.plan.outputs.blockscout }}
+    steps:
+      - id: plan
+        env:
+          HAS_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY != '' }}
+        run: echo "blockscout=$HAS_KEY" >> "$GITHUB_OUTPUT"
+  blockscout-not-run:
+    name: NOT RUN - Orion settlement import, virtual mapping and WEB4 CQL (missing OASIS_BLOCKSCOUT_API_KEY)
+    needs: plan
+    if: needs.plan.outputs.blockscout != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report what did not run
+        run: |
+          message="NOT RUN: Orion settlement import, virtual mapping and WEB4 CQL. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set, so nothing was verified against Blockscout."
+          echo "::warning title=Blockscout NOT RUN::$message"
+          echo "### $message" >> "$GITHUB_STEP_SUMMARY"
   native:
+    needs: plan
+    if: needs.plan.outputs.blockscout == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      OASIS_BLOCKSCOUT_API_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY }}
     defaults:
       run:
         working-directory: OASIS
@@ -79,7 +104,7 @@ jobs:
           dotnet test Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.UnitTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~OrionNativeTradeImportTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=orion.trx"
-          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/orion.trx"
+          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/orion.trx"
       - name: Verify the Orion WEB4 native settlement catalogue
         if: inputs.scenario == 'web4-cql'
         env:

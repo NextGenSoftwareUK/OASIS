@@ -22,7 +22,9 @@ public sealed class CqlOrionNativeSettlementCatalogueTests
             receipt => SettlementId(receipt.GetProperty("transactionHash").GetString()!, receipt.GetProperty("logIndex").GetInt32()));
         Assert.Equal(3, expected.Count);
 
-        var source = ReviewedNativeCatalogueQuerySource.OrionSettlements(configuration);
+        var source = ReviewedNativeCatalogueQuerySource.OrionSettlements(configuration,
+            Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY")
+                ?? throw new InvalidOperationException("NOT RUN: set OASIS_BLOCKSCOUT_API_KEY."));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var activation = await source.ActivateQuerySourceAsync(deadline.Token);
         Assert.True(activation.Result && !activation.IsError, activation.ErrorCode);

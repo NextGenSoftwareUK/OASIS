@@ -13,6 +13,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Core.Serialization;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using NextGenSoftware.Utilities;
 using PType = NextGenSoftware.OASIS.API.Core.Enums.ProviderType;
@@ -30,8 +31,8 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
     private bool disposed;
 
     public ConnextPublicOriginMetadataSource(HttpClient client,
-        IEnumerable<ConnextOriginEventClient.Identity> events, Guid sourceOwner, bool ownsClient = false)
-        : this(new MessagesBackend(client, events, sourceOwner, ownsClient)) { }
+        IEnumerable<ConnextOriginEventClient.Identity> events, Guid sourceOwner, bool ownsClient = false, string apiKey = null)
+        : this(new MessagesBackend(client, events, sourceOwner, ownsClient, apiKey)) { }
 
     private ConnextPublicOriginMetadataSource(MessagesBackend backend) : base(backend, backend.Prefix)
     {
@@ -48,7 +49,7 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
 
     /// <summary>Separate host query-profile configuration, never the existing
     /// cross-chain tracker settings. Reject unknown fields rather than ignore keys.</summary>
-    public static ConnextPublicOriginMetadataSource FromJson(string json)
+    public static ConnextPublicOriginMetadataSource FromJson(string json, string apiKey = null)
     {
         if (json == null || Encoding.UTF8.GetByteCount(json) > 8192)
             throw new ArgumentException("Bounded explicit Connext public source required.");
@@ -72,7 +73,7 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
                     value.GetProperty("transferId").GetString(), value.GetProperty("transactionHash").GetString(),
                     value.GetProperty("blockHash").GetString(), value.GetProperty("blockNumber").GetInt64(),
                     value.GetProperty("logIndex").GetInt32())),
-                root.GetProperty("sourceOwner").GetGuid(), true);
+                root.GetProperty("sourceOwner").GetGuid(), true, apiKey);
         }
         catch { client.Dispose(); throw; }
     }
@@ -91,7 +92,7 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
         {
             IsProviderActivated = false;
             return new() { IsError = true, ErrorCount = 1, ErrorCode = error is OperationCanceledException
-                ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE", Message = "Public Connext message source activation failed.", Exception = error };
+                ? "CQL_QUERY_CANCELLED" : "CQL_SOURCE_UNAVAILABLE", Message = error is BlockscoutRefusedException ? error.Message : "Public Connext message source activation failed.", Exception = error };
         }
     }
 
@@ -172,7 +173,7 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
         public IReadOnlyList<string> MessageIds { get; }
         public string Prefix => "connext-public-metadata/";
 
-        public MessagesBackend(HttpClient client, IEnumerable<ConnextOriginEventClient.Identity> events, Guid owner, bool ownsClient)
+        public MessagesBackend(HttpClient client, IEnumerable<ConnextOriginEventClient.Identity> events, Guid owner, bool ownsClient, string apiKey)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(events);
@@ -187,7 +188,7 @@ public sealed class ConnextPublicOriginMetadataSource : KeyValueStorageProviderB
             if (client.DefaultRequestHeaders.Authorization != null || client.DefaultRequestHeaders.Contains("Cookie"))
                 throw new ArgumentException("Connext public event reads require an anonymous client.");
             this.client = client;
-            origin = new ConnextOriginEventClient(client);
+            origin = new ConnextOriginEventClient(client, apiKey);
             catalogue = captured.ToDictionary(entry => entry.TransferId, StringComparer.Ordinal);
             this.owner = owner;
             this.ownsClient = ownsClient;
