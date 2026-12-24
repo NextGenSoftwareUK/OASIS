@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Helpers.Crypto;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -109,6 +110,29 @@ public sealed partial class PublicStoreAccountRecordTests
         Assert.Empty(import.Rig.Received[Main]);
     }
 
+    [Theory]
+    [InlineData(true, "already linked to another avatar")]
+    [InlineData(false, "could not check whether another avatar already holds it")]
+    public async Task AKeyThatMayBelongToAnotherAvatarRefusesTheFile(bool held, string why)
+    {
+        var (key, publicKey, phrase) = NewSecrets();
+        using var files = new WalletFile(true, Wallet(key, publicKey, phrase));
+        using var import = new ImportRig();
+        import.KeyHolder = () => new()
+        {
+            IsError = true, Message = "The store could not be read.",
+            ErrorCode = held ? OASISResultErrorCodes.AmbiguousIdentity : null
+        };
+
+        var (error, message) = await import.ImportAsync(files.Path, whole: true, sync: false);
+
+        Assert.True(error);
+        Assert.Contains(why, message);
+        Assert.Contains("Nothing was imported", message);
+        Assert.DoesNotContain(key, message);
+        Assert.Empty(import.Rig.Received[Main]);
+    }
+
     [Fact]
     public async Task AnExportFromThisNodeImportsBack()
     {
@@ -145,17 +169,21 @@ public sealed partial class PublicStoreAccountRecordTests
         Assert.Empty(import.Rig.Received[Main]);
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Addresses = new();
+
     private static (string Key, string PublicKey, string Phrase) NewSecrets()
     {
-        var key = new NBitcoin.Key();
-        return (Convert.ToHexString(key.ToBytes()).ToLowerInvariant(), key.PubKey.ToHex(),
-            new Mnemonic(Wordlist.English, WordCount.Twelve).ToString());
+        string key = Convert.ToHexString(new NBitcoin.Key().ToBytes()).ToLowerInvariant();
+        // The import check works the public key and address out from the key, so a wallet file has to name the real ones.
+        ChainIdentity identity = ChainAddress.FromPrivateKey(Chain, key, Network.Main);
+        Addresses[identity.PublicKey] = identity.Address;
+        return (key, identity.PublicKey, new Mnemonic(Wordlist.English, WordCount.Twelve).ToString());
     }
 
     private static ProviderWallet Wallet(string key, string publicKey, string phrase) => new()
     {
         WalletId = Guid.NewGuid(), Id = Guid.NewGuid(), Name = "from-file", ProviderType = Chain,
-        PublicKey = publicKey, WalletAddress = "address-" + Guid.NewGuid().ToString("N"), PrivateKey = key, SecretRecoveryPhrase = phrase
+        PublicKey = publicKey, WalletAddress = Addresses[publicKey], PrivateKey = key, SecretRecoveryPhrase = phrase
     };
 
     private static string Encrypt(string value, string nodeKey) => Rijndael.Encrypt(value, nodeKey, KeySize.Aes256);
@@ -179,6 +207,9 @@ public sealed partial class PublicStoreAccountRecordTests
         public readonly Rig Rig;
         public readonly WalletManager Wallets;
 
+        /// <summary>What the store answers when asked who holds a public key; nobody, unless a test says otherwise.</summary>
+        public Func<OASISResult<IAvatar>> KeyHolder = () => new() { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound };
+
         public ImportRig(params ProviderWallet[] held)
         {
             Account.ProviderWallets = new() { [Chain] = held.Cast<IProviderWallet>().ToList() };
@@ -186,6 +217,8 @@ public sealed partial class PublicStoreAccountRecordTests
             {
                 store.Setup(p => p.LoadAvatar(Account.Id, It.IsAny<int>())).Returns(() => new OASISResult<IAvatar>(Account));
                 store.Setup(p => p.LoadAvatarAsync(Account.Id, It.IsAny<int>())).ReturnsAsync(() => new OASISResult<IAvatar>(Account));
+                store.Setup(p => p.LoadAvatarByPublicKey(It.IsAny<string>(), It.IsAny<int>())).Returns(() => KeyHolder());
+                store.Setup(p => p.LoadAvatarByPublicKeyAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync(() => KeyHolder());
             });
             Rig.Dna.OASIS.Security.OASISProviderPrivateKeys = new EncryptionSettings { Rijndael256Key = NodeKey };
             Wallets = new WalletManager(Rig.Stores[Main], Rig.Dna, Rig.Providers, Rig.Avatars);

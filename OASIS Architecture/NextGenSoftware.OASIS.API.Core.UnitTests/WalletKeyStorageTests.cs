@@ -40,8 +40,12 @@ public sealed class WalletKeyStorageTests
         public Func<int, bool> RefusesSave = _ => false;
         private int _attempts;
 
-        public Store(ProviderType type, ProviderCategory category, bool walletFiles = false)
+        /// <param name="isPublic">A store that does not declare itself private, so it is never given an account's secrets.</param>
+        public Store(ProviderType type, ProviderCategory category, bool walletFiles = false, bool isPublic = false)
         {
+            if (!isPublic)
+                Provider.As<IPrivateAccountStore>();
+
             Provider.SetupAllProperties();
             if (walletFiles)
             {
@@ -208,7 +212,7 @@ public sealed class WalletKeyStorageTests
     // The three kinds of store: one that is given keys on every save (V2), one that never is (Legacy, a network store), and one
     // that is but drops them.
     private static Rig KeepsKeys() => new(HyperDriveModes.V2, new Store(ProviderType.MongoDBOASIS, ProviderCategory.StorageAndNetwork));
-    private static Rig NeverGivenKeys() => new(HyperDriveModes.Legacy, new Store(ProviderType.MongoDBOASIS, ProviderCategory.StorageAndNetwork));
+    private static Rig NeverGivenKeys() => new(HyperDriveModes.Legacy, new Store(ProviderType.MongoDBOASIS, ProviderCategory.StorageAndNetwork, isPublic: true));
     private static Rig LosesKeys() => new(HyperDriveModes.V2, new Store(ProviderType.MongoDBOASIS, ProviderCategory.StorageAndNetwork) { LosesKeys = true });
     private static Rig WithWalletFiles() => new(HyperDriveModes.Legacy, new Store(ProviderType.LocalFileOASIS, ProviderCategory.StorageLocal, walletFiles: true));
 
@@ -381,7 +385,8 @@ public sealed class WalletKeyStorageTests
     [InlineData("all")]
     public async Task ASecretThatAnExportShowsIsStoredEncrypted(string selector)
     {
-        const string phrase = "one two three four five six seven eight nine ten eleven twelve";
+        // A valid recovery phrase: anything else is refused on import.
+        const string phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
         Rig rig = KeepsKeys();
         Avatar avatar = rig.Seed();
         ProviderWallet shown = Exported(keyInClearText: true);
@@ -486,13 +491,28 @@ public sealed class WalletKeyStorageTests
     [InlineData("id")] [InlineData("id-async")]
     public async Task AWatchOnlyWalletNeedsNoStoredKey(string selector)
     {
-        Rig rig = NeverGivenKeys();
+        Rig rig = KeepsKeys();
         Avatar avatar = rig.Seed();
 
         var created = await rig.CreateWallet(avatar, selector, isDefault: false, generateKeyPair: false);
 
         Assert.False(created.IsError, created.Message);
         Assert.Single(rig.Store.Wallets(avatar.Id));
+    }
+
+    // The wallet holds no key, but it is saved as part of the account, and an account is only saved to a private store.
+    [Theory]
+    [InlineData("id")] [InlineData("id-async")]
+    public async Task AWatchOnlyWalletIsNotSavedWhenNoStoreIsPrivate(string selector)
+    {
+        Rig rig = NeverGivenKeys();
+        Avatar avatar = rig.Seed();
+
+        var created = await rig.CreateWallet(avatar, selector, isDefault: false, generateKeyPair: false);
+
+        Assert.True(created.IsError);
+        Assert.Empty(rig.Store.Wallets(avatar.Id));
+        Assert.Empty(rig.Store.Saves);
     }
 
     [Theory]
@@ -578,17 +598,16 @@ public sealed class WalletKeyStorageTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task SignUpSucceedsWithoutWalletsWhenNoStoreIsGivenKeys(bool sync)
+    public async Task SignUpIsRefusedWhenNoStoreIsPrivate(bool sync)
     {
         Rig rig = NeverGivenKeys();
 
         var registered = await rig.SignUp(sync);
 
-        Assert.False(registered.IsError, registered.Message);
-        Assert.NotNull(registered.Result);
-        Assert.Empty(rig.Store.Wallets(registered.Result.Id));
-        Assert.Single(registered.InnerMessages, message => message.Contains(NotStored) && message.Contains(Chain.ToString()));
-        Assert.Single(rig.Store.Saves);
+        // An account is never saved without its password and keys, so there is nowhere to put this one.
+        Assert.True(registered.IsError);
+        Assert.Null(registered.Result);
+        Assert.Empty(rig.Store.Saves);
     }
 
     [Theory]
