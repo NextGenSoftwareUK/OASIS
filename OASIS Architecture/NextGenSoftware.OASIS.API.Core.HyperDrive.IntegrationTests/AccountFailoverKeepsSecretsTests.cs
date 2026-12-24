@@ -201,6 +201,59 @@ public sealed class AccountFailoverKeepsSecretsTests
         }
     }
 
+    // A wallet the caller really takes off the list goes, also while the main store is down; the one kept is whole.
+    [Fact]
+    public async Task ARemovedWalletStaysRemovedOnTheSpare()
+    {
+        string uri = Required("SUBSCRIPTION_TEST_MONGODB_URI");
+        string database = "hyperdrive_account_removal_" + Guid.NewGuid().ToString("N");
+        var dna = Dna(HyperDriveModes.V2, ProviderType.Neo4jOASIS, ProviderType.MongoDBOASIS);
+        dna.OASIS.StorageProviders.MongoDBOASIS = new() { ConnectionString = uri, DBName = database, NativeImportDBName = database };
+        var spare = new MongoDBOASIS(uri, database, dna);
+        try
+        {
+            Assert.False((await spare.ActivateProviderAsync()).IsError);
+            var id = Guid.NewGuid();
+            var account = Account(id, BCrypt.Net.BCrypt.HashPassword("made-up", 4), "kept-key", "kept-phrase");
+            var removed = new ProviderWallet
+            {
+                WalletId = Guid.NewGuid(), AvatarId = id, ProviderType = Chain, WalletAddress = "removed-address",
+                PublicKey = "removed-public-key", PrivateKey = "removed-key", SecretRecoveryPhrase = "removed-phrase"
+            };
+            account.ProviderWallets[Chain].Add(removed);
+            var seeded = await spare.SaveAvatarAsync(account);
+            Assert.False(seeded.IsError, seeded.Message);
+            var main = new Neo4jOASIS("bolt://127.0.0.1:1", "neo4j", "unreachable") { IsProviderActivated = true };
+            var avatars = Route(dna, main, spare);
+            var update = await LoadAsCallerAsync(avatars, id, wallets: 2);
+            Assert.Equal(1, update.ProviderWallets[Chain].RemoveAll(x => x.WalletId == removed.WalletId));
+
+            var saved = await avatars.SaveAvatarAsync(update);
+
+            Assert.False(saved.IsError, saved.Message);
+            await AssertWalletAsync(spare, id, "kept-key", "kept-phrase");
+        }
+        finally
+        {
+            await spare.DeActivateProviderAsync();
+            await new MongoClient(uri).DropDatabaseAsync(database);
+        }
+    }
+
+    // What a signed-in caller holds: the wallets are there, without their private key or recovery phrase.
+    private static async Task<IAvatar> LoadAsCallerAsync(AvatarManager avatars, Guid id, int wallets = 1)
+    {
+        var loaded = await avatars.LoadAvatarAsync(id);
+        Assert.False(loaded.IsError, loaded.Message);
+        Assert.Equal(wallets, loaded.Result.ProviderWallets[Chain].Count);
+        Assert.All(loaded.Result.ProviderWallets[Chain], wallet =>
+        {
+            Assert.True(string.IsNullOrEmpty(wallet.PrivateKey));
+            Assert.True(string.IsNullOrEmpty(wallet.SecretRecoveryPhrase));
+        });
+        return loaded.Result;
+    }
+
     // Only the outside store answers: nothing is taken from it and the save is refused.
     [Theory]
     [InlineData(HyperDriveModes.V2, true)]
@@ -305,9 +358,8 @@ public sealed class AccountFailoverKeepsSecretsTests
             await SeedOutsideAsync(outside, id);
             unreachable.IsProviderActivated = true;
             var avatars = Route(dna, unreachable, spare, outside);
-            var update = (await spare.LoadAvatarAsync(id)).Result;
-            update.Password = null;
-            update.ProviderWallets = new();
+            var seededWallet = Assert.Single((await spare.LoadAvatarAsync(id)).Result.ProviderWallets[Chain]);
+            var update = await LoadAsCallerAsync(avatars, id);
             update.Title = "changed";
 
             var saved = sync ? avatars.SaveAvatar(update) : await avatars.SaveAvatarAsync(update);
@@ -317,6 +369,8 @@ public sealed class AccountFailoverKeepsSecretsTests
             Assert.Equal("changed", stored.Title);
             Assert.Equal(hash, stored.Password);
             var wallet = Assert.Single(stored.ProviderWallets[Chain]);
+            Assert.Equal(seededWallet.WalletId, wallet.WalletId);
+            Assert.Equal(seededWallet.WalletAddress, wallet.WalletAddress);
             Assert.Equal(key, wallet.PrivateKey);
             Assert.Equal(phrase, wallet.SecretRecoveryPhrase);
         }
