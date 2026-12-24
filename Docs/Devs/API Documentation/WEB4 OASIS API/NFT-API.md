@@ -141,6 +141,7 @@ Minting is paid for by this node's own key. It is open to a **Wizard**, or to an
 - **Place an existing Web4 NFT as GeoNFT**
   - `POST /api/nft/place-geo-nft`
   - Body: `PlaceGeoSpatialNFTRequest`
+  - No plan is needed, but only Wizards may have the hotspot saved to a chain: a `GeoNFTMetaDataProvider` outside `OASIS.NFT.PaidPlanMintStorageProviders` is refused (HTTP 403, `errorCode` `NFT_MINT_STORAGE_NOT_ON_PLAN`) before anything is saved.
 
 - **Mint & Place GeoNFT in one step**
   - `POST /api/nft/mint-and-place-geo-nft`

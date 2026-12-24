@@ -168,6 +168,13 @@ public class NFTMintPermissionTests
             GeoNFTMetaDataProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SolanaOASIS)
         });
         placed.ErrorCode.Should().Be(NFTManager.StorageNotOnPlanErrorCode);
+        var published = await nfts.PlaceWeb4GeoNFTAsync(new PlaceWeb4GeoSpatialNFTRequest
+        {
+            PlacedByAvatarId = user,
+            OriginalWeb4OASISNFTId = Guid.NewGuid(),
+            GeoNFTMetaDataProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.EthereumOASIS)
+        });
+        published.ErrorCode.Should().Be(NFTManager.StorageNotOnPlanErrorCode);
         (await nfts.RefuseMintStorageAsync(false, new[] { ProviderType.MongoDBOASIS, ProviderType.IPFSOASIS })).Should().BeNull();
         world.Writes.Should().Be(0);
 

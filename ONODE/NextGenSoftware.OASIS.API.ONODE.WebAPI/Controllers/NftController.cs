@@ -616,7 +616,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 GeoNFTMetaDataProvider = new EnumValue<ProviderType>(geoNFTMetaDataProvider)
             };
 
-            return await NFTManager.PlaceWeb4GeoNFTAsync(placeRequest, Core.Enums.ResponseFormatType.SimpleText);
+            var placed = await NFTManager.PlaceWeb4GeoNFTAsync(placeRequest, Core.Enums.ResponseFormatType.SimpleText);
+            if (Response != null && placed.ErrorCode == NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.StorageNotOnPlanErrorCode)
+                Response.StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden;
+            return placed;
         }
 
         [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
