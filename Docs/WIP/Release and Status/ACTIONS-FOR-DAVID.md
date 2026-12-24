@@ -1,3 +1,21 @@
+## STAGING-RESET-LINK-2026-12-24 - Give staging its own portal address so its email links work (Security audit 3 (Claude))
+
+Status: open, not urgent, 24 December 2026. Only people testing on staging are affected. Production is fine.
+
+- Problem: staging emails link to the live portal, because `OASIS.Email.OASISWebSiteURL` is https://oportal.oasisomniverse.one there. The portal chooses its API from its own address: `dev.` uses the dev APIs and every other address uses production (OPORTAL-JS `assets/js/config.js`, line 5). So a password reset link from staging sends a staging token to the production API, which does not know it, and the reset fails. Email verification links fail the same way. Found by reading the code, not tried on staging.
+- Right staging value: `https://staging.oportal.oasisomniverse.one`. That address does not exist yet, so the order below matters.
+- Why you: steps 2 and 3 need your Vercel, DNS and Railway accounts.
+
+Steps:
+
+1. Agent, after your go-ahead: in OPORTAL-JS `assets/js/config.js`, change line 5 to `window.apiEnvPrefix = (/^(dev|staging)\./i.exec(window.location.hostname) || [''])[0].toLowerCase();`. On staging, WEB5 must use `staging.api.web5`, because `staging.api.starnet` has no DNS record (lines 50 and 220). Add the staging address to `scripts/test-api-environments.mjs`, then release to `main`. Founders has no staging site, so that part of the portal will not work on staging.
+2. You, in Vercel: open the project that serves oportal.oasisomniverse.one, then Settings, Domains. Add `staging.oportal.oasisomniverse.one` to the production (`main`) deployment and create the DNS record Vercel shows.
+3. You, in Railway, staging only: in `OASIS_DNA_JSON` on all 7 API services, set `OASIS.Email.OASISWebSiteURL` to `https://staging.oportal.oasisomniverse.one` and add `https://staging.oportal.oasisomniverse.one/reset-password.html` to `OASIS.Email.PasswordResetReturnHosts`. If that list is not there, add it with just this entry.
+4. Agent: request a reset on staging, open the emailed link and check that the new password works.
+
+- Until then, a tester can finish a reset by posting `token` (from the emailed link), `newPassword` and `confirmNewPassword` to `https://staging.api.web4.oasisomniverse.one/api/avatar/reset-password`.
+- Dev may have the same fault: the committed `OASIS_DNA.Development.json` also names the live portal. The live dev value has not been checked. The right one is `https://dev.oportal.oasisomniverse.one`, which already exists, so only the DNA would need changing.
+
 ## FOUNDERS-LIVE-2026-12-24 - Four steps now that Founders sales are open (Tech Lead (Claude))
 
 Status: open, 24 December 2026. Sales opened the same day. Agents cannot spend money or sign with a wallet.
@@ -3197,7 +3215,7 @@ Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-calle
 Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 
 - Say yes in the DNA session for production `OASIS.Email.PasswordResetReturnHosts`.
-- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway).
+- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway). The `OASISWebSiteURL` check is DONE, 24 December 2026 (Tech Lead (Claude), read only): it is https://oportal.oasisomniverse.one, plain https, on all 7 API services in production and staging.
 - Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
 - Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
