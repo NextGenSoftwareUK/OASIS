@@ -235,3 +235,15 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - `quinn-proto`: listed by Holochain only to pin the version; its networking does not use it. Upstream holds it back on purpose (Windows connection regression).
 - `opentelemetry_sdk`: nothing reads the header the flaw needs.
 - None can be updated on our side without forking Holochain. Fuller notes are in the private docs repo.
+
+- **23 December, hosted HoloOASIS conductor offline (draft, Cosmo (Claude)):** OASIS PR 773 (and STAR-ODK PR 55 for the DNA templates) make the conductor WEB4 starts use a bootstrap and relay server on the same computer, with a new DNA key `HoloOASIS.HostedConductorNetwork` (`Offline` default). CI proof added; result pending. Not merged or deployed.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** returned record contents are no longer written to the log (part of audit HOLO-14), with a test. CI pending.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** entry field attributes are read once per type and mapping no longer waits on a second thread (part of audit HOLO-15). Existing mapping tests; CI pending.
+
+- **23 December, socket close (Cosmo (Claude)):** two HoloNET PR 38 test failures were a shared-library bug: closing threw when the other side dropped the connection, because the handler caught a library class with the same name as the .NET exception. Fixed with a test in NextGenSoftware-Libraries PR 4; PR 38 CI uses Libraries main, so it needs that merge. CI pending.
+
+- **24 December, UI stage 4 (Cosmo (Claude)):** holochain-client-csharp PR 39 has 477/477 Firefox, WebKit and Chromium baselines and gallery. Not green: the last run passed 7 of 9 jobs; webkit desktop and phone failed on the standalone dev sandbox answering "The conductor did not answer in time" (cause not yet known). Not merged.
+
+- **24 December, sandbox false conductor error (Cosmo (Claude)):** dev logs show calls taking 10 to 22 s and queuing one at a time, so the 3 s status ping reported a busy conductor as broken. Fixed with a unit test on holochain-client-csharp PR 39 (f3ed0a57); CI pending, and the dev service needs a redeploy to run it. Why calls get that slow is still open (likely audit HOLO-6).
