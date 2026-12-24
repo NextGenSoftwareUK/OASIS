@@ -101,6 +101,11 @@ class ReleaseChainTests(unittest.TestCase):
 
 
 class FreshCheckoutTests(unittest.TestCase):
+    def test_the_program_run_is_the_one_on_the_path(self):
+        found = with_fresh_checkout.on_path(["git", "--version"])
+        self.assertEqual(found, [shutil.which("git"), "--version"])
+        self.assertEqual(with_fresh_checkout.on_path(["no-such-program"]), ["no-such-program"])
+
     def test_a_file_git_never_took_is_not_in_the_checkout(self):
         with tempfile.TemporaryDirectory() as root:
             origin, work = os.path.join(root, "origin.git"), os.path.join(root, "work")

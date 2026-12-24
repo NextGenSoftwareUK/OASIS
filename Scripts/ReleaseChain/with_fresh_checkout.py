@@ -9,6 +9,7 @@ The commit must be on origin. Exit code is the command's, or 1 when the checkout
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,11 @@ def run(repo, *args):
     if done.returncode:
         raise SystemExit(f"git {' '.join(args)} failed: {done.stderr.strip()}")
     return done.stdout.strip()
+
+
+def on_path(command):
+    """The command with its program found on PATH. Windows otherwise looks in System32 first, where "bash" is WSL's."""
+    return [shutil.which(command[0]) or command[0], *command[1:]]
 
 
 def main(argv=None):
@@ -47,7 +53,7 @@ def main(argv=None):
         if present:
             run(checkout, "submodule", "update", "--init", "-q", "--", *present)
         print(f"fresh checkout of {sha} at {checkout}", flush=True)
-        return subprocess.run(argv[split + 1:], cwd=checkout).returncode
+        return subprocess.run(on_path(argv[split + 1:]), cwd=checkout).returncode
     finally:
         git(repo, "worktree", "remove", "--force", "--force", checkout)
         if os.path.exists(checkout):
