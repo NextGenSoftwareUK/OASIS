@@ -38,8 +38,8 @@ public static class GatewaySyncOverTcp
         try
         {
             var avatar = Guid.NewGuid();
-            using var gatewayLink = new TcpNearbyLink(NearbyLinkKind.Lan, 1400);
-            using var deviceLink = new TcpNearbyLink(NearbyLinkKind.Lan, 1400);
+            using var gatewayLink = new TcpNearbyLink(NearbyLinkKind.Lan, 1400, listenAddress: System.Net.IPAddress.Loopback);
+            using var deviceLink = new TcpNearbyLink(NearbyLinkKind.Lan, 1400, listenAddress: System.Net.IPAddress.Loopback);
             gatewayLink.Start();
             deviceLink.Start();
             await deviceLink.ConnectAsync("127.0.0.1", gatewayLink.Port, CancellationToken.None);
