@@ -166,7 +166,9 @@ public sealed class OidcSignInChecksTests
         var text = OidcTestHost.Json(await Exchange(host, Form(code))).GetRawText();
 
         Assert.DoesNotContain(host.Signer.RefreshToken, text);
-        Assert.DoesNotContain(RefreshCredentialStorage.StoredPrefix, text);
+        // A stored credential would be a value beginning with the prefix. The prefix alone is three characters, which
+        // a random token can contain by chance.
+        Assert.DoesNotContain("\"" + RefreshCredentialStorage.StoredPrefix, text);
     }
 
     [Fact]

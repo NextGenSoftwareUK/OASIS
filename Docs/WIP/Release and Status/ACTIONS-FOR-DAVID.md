@@ -3254,3 +3254,9 @@ Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
 
 - **Permanent Android signing key for Our World.** The project has no release keystore (builds use the debug key), and a key can never be changed once the app is published. In your own terminal run `keytool -genkeypair -v -keystore ourworld-release.keystore -alias ourworld -keyalg RSA -keysize 4096 -validity 10000`, keep the file and both passwords in your password manager with an offline backup, then tell the Tech Lead. The build will read them from GitHub Actions secrets, which you add yourself.
 - **Offline sign-in for games (optional).** Games now sign in online unless a public offline-grant key is configured. To turn offline play on, confirm that WEB4 has `OfflineSessionGrants` enabled with its signing key pair, and give the Tech Lead the public key only.
+
+## FOUNDERS-MINT-2026-12-23 — Merge the Founders mint fix and retry stuck paid orders (open, 2026-12-23)
+
+- Why: paid mints on the live Founders site are refused until this is merged.
+- Steps: 1. Approve and merge https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/9 (merging deploys the site). 2. On the admin page, for each order waiting on a mint decision whose reason is about the recipient address or wallet, check the wallet on chain, then press Retry mint (allowed 15 minutes after the last attempt). 3. A buyer whose OASIS account was first created by a failed attempt gets no activation link; they need a password reset.
+- 2026-12-23: before merging, a test mint on the dev site: set MINT_OPEN=true on the Vercel project nft-founders-landing-page-dev, then place one order there with the Stripe test card, a disposable Devnet wallet and the simulated email.

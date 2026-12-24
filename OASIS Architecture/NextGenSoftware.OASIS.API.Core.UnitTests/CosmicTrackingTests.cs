@@ -930,7 +930,8 @@ public partial class CosmicTrackingTests
         var rejected = new OASISResult<IHolon> { IsError = true, Message = "primary rejected", Exception = originalFailure };
         f.Provider.Setup(p => p.SaveHolon(It.IsAny<IHolon>(), true, true, 0, true, false)).Returns(rejected);
         f.Provider.Setup(p => p.SaveHolonAsync(It.IsAny<IHolon>(), true, true, 0, true, false)).ReturnsAsync(rejected);
-        var secondary = new Mock<IOASISStorageProvider>(); secondary.SetupAllProperties();
+        var secondary = new Mock<IOASISStorageProvider>();
+        secondary.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); secondary.SetupAllProperties();
         secondary.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.LocalFileOASIS);
         secondary.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
         secondary.Object.ProviderName = "secondary"; secondary.Object.IsProviderActivated = true;
@@ -1061,7 +1062,8 @@ public partial class CosmicTrackingTests
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = v2 ? HyperDriveModes.V2 : HyperDriveModes.Legacy,
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
-        var p = new Mock<IOASISStorageProvider>(); p.SetupAllProperties();
+        var p = new Mock<IOASISStorageProvider>();
+        p.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); p.SetupAllProperties();
         if (conditional) p.As<IConditionalHolonStorageProvider>();
         if (property) p.As<IConditionalHolonPropertyStorageProvider>();
         if (atomicReplication) p.As<IAtomicHolonReplicationStorageProvider>();
