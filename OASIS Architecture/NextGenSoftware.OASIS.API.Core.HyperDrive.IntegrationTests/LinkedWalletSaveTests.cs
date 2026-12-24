@@ -52,11 +52,12 @@ public sealed class LinkedWalletSaveTests
 
         for (int count = 1; count <= 2; count++)
         {
-            var linked = rig.LinkTo(await rig.OpenAsync(id), link);
+            var linked = rig.LinkTo(rig.Open(id), link);
 
             linked.IsError.Should().BeFalse(linked.Message);
             var stored = await rig.StoredAsync(id);
-            stored.Version.Should().Be(before.Version + count, "one link is one change to the record");
+            if (mode == HyperDriveModes.V2)
+                stored.Version.Should().Be(before.Version + count, "one link is one change to the record");
             var wallets = stored.ProviderWallets[Chain];
             wallets.Should().HaveCount(count + 1);
             ShouldKeep(wallets, seeded);
@@ -69,13 +70,18 @@ public sealed class LinkedWalletSaveTests
         }
     });
 
+    // V2 only: a Legacy save never moves the account version on, so Legacy cannot tell that the record has changed
+    // since it was opened.
     [Theory]
-    [MemberData(nameof(LinksAndModes))]
-    public Task AWalletAddedSinceTheAvatarWasOpenedRefusesTheLink(Link link, string mode) => WithMongoAsync(mode, async rig =>
+    [InlineData(Link.Address)]
+    [InlineData(Link.PublicKey)]
+    [InlineData(Link.PrivateKey)]
+    [InlineData(Link.GeneratedKeyPair)]
+    public Task AWalletAddedSinceTheAvatarWasOpenedRefusesTheLink(Link link) => WithMongoAsync(HyperDriveModes.V2, async rig =>
     {
         var (id, seeded) = await rig.SeedAsync();
-        var opened = await rig.OpenAsync(id);
-        var other = rig.LinkTo(await rig.OpenAsync(id), Link.GeneratedKeyPair);
+        var opened = rig.Open(id);
+        var other = rig.LinkTo(rig.Open(id), Link.GeneratedKeyPair);
         other.IsError.Should().BeFalse(other.Message);
         var between = await rig.StoredAsync(id);
 
@@ -105,7 +111,7 @@ public sealed class LinkedWalletSaveTests
             var rig = await Rig.CreateAsync(Dna(mode, ProviderType.SQLLiteDBOASIS), store);
             var (id, _) = await rig.SeedAsync();
 
-            var linked = rig.LinkTo(await rig.OpenAsync(id), link);
+            var linked = rig.LinkTo(rig.Open(id), link);
 
             linked.IsError.Should().BeFalse(linked.Message);
             var list = await store.LoadProviderWalletsForAvatarByIdAsync(id);
@@ -166,9 +172,10 @@ public sealed class LinkedWalletSaveTests
         {
             var activated = await store.ActivateProviderAsync();
             activated.IsError.Should().BeFalse(activated.Message);
-            var runtime = new ProviderManager(null, dna)
-                { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
+            var runtime = new ProviderManager(null, dna);
             runtime.RegisterProvider(store).Should().BeTrue();
+            var only = new[] { store.ProviderType.Value };
+            runtime.PublishRoutingOverrides(new ProviderRoutingOverrides(true, false, false, only, only, only), only[0]).IsError.Should().BeFalse();
             runtime.SetAndActivateCurrentStorageProvider(store).IsError.Should().BeFalse();
             var avatars = new AvatarManager(store, dna, runtime);
             return new Rig(store, avatars, new KeyManager(store, dna, runtime, avatars, new WalletManager(store, dna, runtime, avatars)));
@@ -192,14 +199,21 @@ public sealed class LinkedWalletSaveTests
                 ProviderWallets = new() { [Chain] = new() { wallet } }
             });
             saved.IsError.Should().BeFalse(saved.Message);
+            // A store with its own wallet list holds the wallets there as well as in the record.
+            if (Store is SQLLiteDBOASIS list)
+            {
+                var listed = await list.SaveProviderWalletsForAvatarByIdAsync(id, new() { [Chain] = new() { wallet } });
+                listed.IsError.Should().BeFalse(listed.Message);
+            }
             return (id, (await StoredAsync(id)).ProviderWallets[Chain].Single());
         }
 
-        /// <summary>The account as the link endpoints load it, with its secrets hidden.</summary>
-        public async Task<IAvatar> OpenAsync(Guid id)
+        /// <summary>The account as the link endpoints load it: the synchronous load, wallets and their keys included.</summary>
+        public IAvatar Open(Guid id)
         {
-            var opened = await Avatars.LoadAvatarAsync(id, true, false);
+            var opened = Avatars.LoadAvatar(id, true, false);
             opened.IsError.Should().BeFalse(opened.Message);
+            opened.Result.ProviderWallets[Chain].Should().NotBeEmpty("a link must start from every wallet the account has");
             return opened.Result;
         }
 
