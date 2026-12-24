@@ -186,6 +186,29 @@ public sealed class RewardRouteTests
     });
 
     [Fact]
+    public Task AnUnstackableItemAlreadyHeldAnswers409() => WithStore(async store =>
+    {
+        await store.Request(NewKey()).AddItemToAvatarInventory(Ammo());
+        var again = Ammo();
+        again.Stack = false;
+
+        var reply = await store.Request(NewKey()).AddItemToAvatarInventory(again);
+
+        Assert.Equal(HttpStatusCode.Conflict, reply.StatusCode);
+        Assert.Equal(3, Assert.Single((await store.LoadAsync()).Inventory).Quantity);
+    });
+
+    [Fact]
+    public Task AFailedItemSaveAnswers503() => WithStore(async store =>
+    {
+        store.Provider.SaveFails = true;
+
+        var reply = await store.Request(NewKey()).AddItemToAvatarInventory(Ammo());
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, reply.StatusCode);
+    });
+
+    [Fact]
     public Task AFailedXpSaveAnswers503AndTheRetryAddsOnce() => WithStore(async store =>
     {
         var key = NewKey();
