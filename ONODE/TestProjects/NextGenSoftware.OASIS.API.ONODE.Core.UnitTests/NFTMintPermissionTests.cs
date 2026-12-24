@@ -7,6 +7,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects.NFT;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Request;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
@@ -177,6 +178,58 @@ public class NFTMintPermissionTests
         var wizard = world.NewWizard();
         world.SignIn(wizard);
         (await world.NFTs(wizard).RefuseMintStorageAsync(true, new[] { ProviderType.EthereumOASIS })).Should().BeNull();
+    }
+
+    /// <summary>Every route that saves to a store the caller names, called with that store.</summary>
+    private static IEnumerable<(string Route, Func<Task<(string? Code, bool Error)>> Call)> NamedStoreRoutes(
+        NFTManager nfts, Guid user, ProviderType store)
+    {
+        static (string?, bool) Outcome<T>(NextGenSoftware.OASIS.Common.OASISResult<T> result) => (result.ErrorCode, result.IsError);
+        NextGenSoftware.Utilities.EnumValue<ProviderType> Named() => new(store);
+        ImportWeb3NFTRequest Import() => new() { ImportedByAvatarId = user, OffChainProvider = Named() };
+        PlaceWeb4GeoSpatialNFTRequest Place() => new()
+        {
+            PlacedByAvatarId = user, OriginalWeb4OASISNFTId = Guid.NewGuid(), GeoNFTMetaDataProvider = Named(),
+            OriginalWeb4OASISNFTOffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS)
+        };
+
+        yield return ("import-web3-nft", async () => Outcome(await nfts.ImportWeb3NFTAsync(Import())));
+        yield return ("import-web3-nft, sync", async () => Outcome(await nfts.ImportWeb3NFT(Import())));
+        yield return ("import-web4-nft", async () => Outcome(await nfts.ImportWeb4NFTAsync(user, new Web4NFT(), store)));
+        yield return ("import geo nft", async () => Outcome(await nfts.ImportWeb4GeoNFTAsync(user, new Web4OASISGeoSpatialNFT(), store)));
+        yield return ("place-geo-nft", async () => Outcome(await nfts.PlaceWeb4GeoNFTAsync(Place())));
+        yield return ("place-geo-nft, sync", () => Task.FromResult(Outcome(nfts.PlaceWeb4GeoNFT(Place()))));
+        yield return ("update-web4-nft", async () => Outcome(await nfts.UpdateWeb4NFTAsync(
+            new UpdateWeb4NFTRequest { Id = Guid.NewGuid(), ModifiedByAvatarId = user }, store)));
+        yield return ("update-web4-geo-nft", async () => Outcome(await nfts.UpdateWeb4GeoNFTAsync(
+            new UpdateWeb4GeoNFTRequest { Id = Guid.NewGuid(), ModifiedByAvatarId = user }, store)));
+    }
+
+    [Fact]
+    public async Task APlanUserCannotNameAChainAsTheStoreOfAnImportPlacementOrUpdate()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+
+        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(user), user, ProviderType.SolanaOASIS))
+            (await call()).Code.Should().Be(NFTManager.StorageNotOnPlanErrorCode, route);
+        world.Writes.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.Default, false)]
+    [InlineData(ProviderType.None, false)]
+    [InlineData(ProviderType.MongoDBOASIS, false)]
+    [InlineData(ProviderType.SolanaOASIS, true)]
+    public async Task OrdinaryStoresStayOpenToEveryoneAndAWizardMayNameAChain(ProviderType store, bool wizardOnly)
+    {
+        using var world = new NFTTestWorld();
+        var caller = wizardOnly ? world.NewWizard() : Guid.NewGuid();
+        world.SignIn(caller);
+
+        foreach (var (route, call) in NamedStoreRoutes(world.NFTs(caller), caller, store))
+            (await call()).Code.Should().NotBe(NFTManager.StorageNotOnPlanErrorCode, route);
     }
 
     [Fact]

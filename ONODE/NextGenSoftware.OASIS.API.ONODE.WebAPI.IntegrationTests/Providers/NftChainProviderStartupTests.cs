@@ -1,7 +1,11 @@
+using System.Net;
+using System.Net.Sockets;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using Newtonsoft.Json;
+using NextGenSoftware.OASIS.API.Core;
+using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -41,6 +45,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Providers
             string files = Directory.CreateTempSubdirectory("nft-chain-startup").FullName;
             var dna = ProductionLists(uri, database, files);
             var errors = new Errors();
+            using var chain = new ChainEndpoint();
+            dna.OASIS.StorageProviders.SolanaOASIS.ConnectionString = chain.Address;
+            dna.OASIS.SubscriptionConfig = new() { PlanType = null };
             var solana = dna.OASIS.StorageProviders.SolanaOASIS;
             var (endpoint, privateKey, publicKey) = (solana.ConnectionString, solana.PrivateKey, solana.PublicKey);
 
@@ -95,6 +102,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Providers
                          })
                     list.Select(x => x.Value).Should().NotContain(ProviderType.SolanaOASIS);
                 errors.Messages.Should().BeEmpty();
+
+                await AnAvatarCannotRouteItsAccountToTheChain(registered, chain);
+                await ANodeThatNamesTheChainStillStoresToIt(chain);
             }
             finally
             {
@@ -103,6 +113,98 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Providers
                 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
                 Directory.Delete(files, true);
             }
+        }
+
+        /// <summary>Solana is registered for minting and the node's lists do not name it, with no plan set.</summary>
+        private static async Task AnAvatarCannotRouteItsAccountToTheChain(
+            NextGenSoftware.OASIS.API.Core.Interfaces.IOASISProvider registered, ChainEndpoint chain)
+        {
+            var providers = ProviderManager.Instance;
+            var chosen = new Dictionary<string, object>
+            {
+                [AvatarHyperDriveSettings.AutoFailoverProviders] = "SolanaOASIS",
+                [AvatarHyperDriveSettings.AutoReplicationProviders] = "SolanaOASIS, SQLLiteDBOASIS",
+                [AvatarHyperDriveSettings.LoadBalancingProviders] = "SolanaOASIS, MongoDBOASIS"
+            };
+
+            var refused = await SettingsManager.Instance.UpdateHyperDriveSettingsAsync(Guid.NewGuid(), new(chosen));
+            refused.IsError.Should().BeTrue();
+            refused.Message.Should().Contain("SolanaOASIS").And.Contain("does not store to");
+
+            var nodeFailover = providers.GetProviderAutoFailOverList().Select(x => x.Value).ToList();
+
+            // Settings saved before this rule are still on the account; they are ignored when applied.
+            OASISRequestContext.AvatarRoutingOverrides = AvatarHyperDriveSettings.FromSettings(chosen).Result;
+            try
+            {
+                foreach (var manager in new[] { providers, providers.CreateRoutingScope(new ProviderRoutingOverrides()).Result })
+                {
+                    manager.GetProviderAutoFailOverList().Select(x => x.Value).Should().Equal(nodeFailover);
+                    manager.GetProvidersThatAreAutoReplicating().Select(x => x.Value).Should().Equal(ProviderType.SQLLiteDBOASIS);
+                    manager.GetProviderAutoLoadBalanceList().Select(x => x.Value).Should().Equal(ProviderType.MongoDBOASIS);
+                }
+
+                var saved = await AvatarManager.Instance.SaveAvatarAsync(NewAvatar());
+                saved.IsError.Should().BeFalse(saved.Message);
+            }
+            finally { OASISRequestContext.AvatarRoutingOverrides = null; }
+
+            var preferred = await AvatarManager.Instance.SaveAvatarAsync(NewAvatar(), providerType: ProviderType.SolanaOASIS);
+            preferred.IsError.Should().BeTrue($"an account is never written to a chain the node does not name: {preferred.Message}");
+            preferred.IsSaved.Should().BeFalse();
+
+            registered.IsProviderActivated.Should().BeFalse();
+            chain.Connections.Should().Be(0, "nothing may be sent to the chain");
+        }
+
+        private static async Task ANodeThatNamesTheChainStillStoresToIt(ChainEndpoint chain)
+        {
+            var providers = ProviderManager.Instance;
+            var named = providers.PublishRoutingOverrides(new ProviderRoutingOverrides(replicationProviders:
+                new[] { ProviderType.SolanaOASIS }));
+            named.IsError.Should().BeFalse(named.Message);
+
+            providers.GetProvidersThatAreAutoReplicating().Select(x => x.Value).Should().Equal(ProviderType.SolanaOASIS);
+            providers.IsChainOutsideNodeRouting(ProviderType.SolanaOASIS).Should().BeFalse();
+            var saved = await AvatarManager.Instance.SaveAvatarAsync(NewAvatar(), providerType: ProviderType.SolanaOASIS);
+            chain.Connections.Should().BeGreaterThan(0, "a chain the node names is used as before: " + saved.Message);
+        }
+
+        private static NextGenSoftware.OASIS.API.Core.Holons.Avatar NewAvatar()
+        {
+            var id = Guid.NewGuid();
+            return new() { Id = id, Username = "chain-" + id.ToString("N"), Email = id.ToString("N") + "@example.invalid", Password = Guid.NewGuid().ToString("N") };
+        }
+
+        /// <summary>A local port standing for the chain: it counts who connects and answers nothing.</summary>
+        private sealed class ChainEndpoint : IDisposable
+        {
+            private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+            private int _connections;
+
+            public ChainEndpoint()
+            {
+                _listener.Start();
+                _ = CountAsync();
+            }
+
+            public string Address => "http://127.0.0.1:" + ((IPEndPoint)_listener.LocalEndpoint).Port;
+            public int Connections => Volatile.Read(ref _connections);
+
+            private async Task CountAsync()
+            {
+                try
+                {
+                    while (true)
+                    {
+                        using var client = await _listener.AcceptTcpClientAsync();
+                        Interlocked.Increment(ref _connections);
+                    }
+                }
+                catch (Exception e) when (e is SocketException or ObjectDisposedException) { }
+            }
+
+            public void Dispose() => _listener.Stop();
         }
 
         /// <summary>The shipped DNA with the provider lists production runs. Only the test's own MongoDB and files are
@@ -126,7 +228,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Providers
             storage.SQLLiteDBOASIS.ConnectionString = "Data Source=" + Path.Combine(files, "start.db");
             (storage.Neo4jOASIS.ConnectionString, storage.Neo4jOASIS.Username, storage.Neo4jOASIS.Password) = ("bolt://127.0.0.1:1", "neo4j", "made-up");
             var key = new Solnet.Wallet.Account();
-            storage.SolanaOASIS.ConnectionString = "http://127.0.0.1:1";
             storage.SolanaOASIS.PrivateKey = key.PrivateKey.Key;
             storage.SolanaOASIS.PublicKey = key.PublicKey.Key;
 
