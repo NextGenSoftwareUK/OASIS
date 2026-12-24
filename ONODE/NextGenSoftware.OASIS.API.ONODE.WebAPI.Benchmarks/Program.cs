@@ -42,6 +42,8 @@ public static class Program
         int blocks = IntArg(args, "--blocks", 4), perBlock = IntArg(args, "--block-size", 250), warmup = IntArg(args, "--warmup", 100);
         string output = StringArg(args, "--out", "benchmark-results");
         Directory.CreateDirectory(output);
+        int history = IntArg(args, "--history", 0);
+        if (history > 0) LoadHistory(history);
         int minThreads = IntArg(args, "--min-threads", 0);
         if (minThreads > 0) ThreadPool.SetMinThreads(minThreads, minThreads);
 
@@ -128,6 +130,21 @@ public static class Program
         if (values.Count == 0) return double.NaN;
         var sorted = values.OrderBy(v => v).ToArray();
         return sorted[Math.Max(0, (int)Math.Ceiling(q * sorted.Length) - 1)];
+    }
+
+    /// <summary>Fills HyperDrive's in-memory records as a node that has run for seven days would have them.</summary>
+    private static void LoadHistory(int records)
+    {
+        var start = DateTime.UtcNow.AddDays(-6.9);
+        var step = TimeSpan.FromTicks(TimeSpan.FromDays(6.9).Ticks / records);
+        for (int i = 0; i < records; i++)
+        {
+            var at = start + step * i;
+            NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.AIOptimizationEngine.Instance.RecordPerformanceData(ProviderType.MongoDBOASIS,
+                new NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.PerformanceDataPoint { Success = true, Duration = TimeSpan.FromMilliseconds(5), Timestamp = at });
+            NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.AdvancedAnalyticsEngine.Instance.RecordAnalyticsData(ProviderType.MongoDBOASIS,
+                new NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.AnalyticsDataPoint { Success = true, Timestamp = at });
+        }
     }
 
     private static int IntArg(string[] args, string name, int fallback) =>

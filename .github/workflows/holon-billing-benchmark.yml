@@ -2,6 +2,8 @@ name: Holon billing benchmark
 
 on:
   workflow_dispatch:
+  push:
+    branches: [bench/holon-lock]
 
 permissions:
   contents: read
@@ -9,23 +11,63 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
+    env:
+      BENCH_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=rs0
+      CORE: OASIS Architecture/NextGenSoftware.OASIS.API.Core
+      CORE_AFTER: cbcc0bfd4dbc371b083abd9771e6c3b86fef21bf
+      PROJECT: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
       - name: Check out the pinned submodules
-        run: git submodule update --init "OASIS Architecture/NextGenSoftware.OASIS.API.Core" "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" HoloNET-ORM
+        run: git submodule update --init "$CORE" "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" HoloNET-ORM
+      - name: Build both versions
+        run: |
+          dotnet publish "$PROJECT" -c Release -o "$RUNNER_TEMP/before"
+          git -C "$CORE" fetch origin "$CORE_AFTER"
+          git -C "$CORE" checkout "$CORE_AFTER"
+          dotnet publish "$PROJECT" -c Release -o "$RUNNER_TEMP/after"
       - name: Start a single-node MongoDB replica set
         run: |
           docker run -d --name bench-mongo -p 127.0.0.1:27029:27029 mongo:8 --replSet rs0 --port 27029 --bind_ip_all
           for i in $(seq 1 60); do docker exec bench-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand("ping")' && break; sleep 2; done
           docker exec bench-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27029"}]})'
-      - name: Run the benchmark
-        env:
-          BENCH_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=rs0
-        run: bash Scripts/Benchmarks/run_holon_billing_benchmark.sh benchmark-results
+      - name: Run every version three times in alternating order
+        run: |
+          mkdir -p benchmark-results
+          for rep in 1 2 3; do
+            runs="before:0 after:0 before:100000 after:100000"
+            if [ $((rep % 2)) -eq 0 ]; then runs="after:100000 before:100000 after:0 before:0"; fi
+            for run in $runs; do
+              name="${run%%:*}-history${run##*:}-rep$rep"
+              echo "== $name"
+              # Exit 1 means holons were slower, which is a result; 2 is a failed benchmark.
+              rc=0
+              dotnet "$RUNNER_TEMP/${run%%:*}"/*ONODE.WebAPI.Benchmarks.dll --out "benchmark-results/$name" --blocks 2 --block-size 150 --warmup 50 --history "${run##*:}" > "benchmark-results/$name.log" 2>&1 || rc=$?
+              grep -E "^\||at once:|retries" "benchmark-results/$name.log" || true
+              if [ $rc -gt 1 ]; then tail -50 "benchmark-results/$name.log"; exit 1; fi
+            done
+          done
+      - name: Summarise (median of the three repeats)
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, glob, re, statistics
+          rows = collections.defaultdict(list)
+          for path in glob.glob('benchmark-results/*.log'):
+              version, history = re.match(r'.*/(\w+)-history(\d+)-rep', path).groups()
+              for line in open(path):
+                  cells = [c.strip() for c in line.strip().strip('|').split('|')]
+                  if line.startswith('|') and len(cells) == 6 and cells[1].isdigit():
+                      name = cells[0] if cells[0].startswith('raw') else f'{cells[0]}, {version} the fix, history {history}'
+                      rows[(name, int(cells[1]))].append((float(cells[3]), float(cells[4])))
+          print('| Path | At once | Median ms | p95 ms | Runs |\n|---|---|---|---|---|')
+          for (name, at_once), values in sorted(rows.items()):
+              print(f'| {name} | {at_once} | {statistics.median(v[0] for v in values):.1f} | {statistics.median(v[1] for v in values):.1f} | {len(values)} |')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
