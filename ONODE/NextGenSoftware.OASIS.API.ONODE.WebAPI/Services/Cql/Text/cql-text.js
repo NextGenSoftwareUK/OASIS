@@ -83,7 +83,9 @@
     const profiles = Object.create(null);
     for (const source of sources) {
       const { provider, textKeyProfile } = source;
-      if (!source.available || !source.queryOnly ||
+      // An ordinary writable source also needs an enrolled native read profile and an exact reviewed Id example.
+      const ordinaryIdentityCatalogue = source.federationAvailable && !textKeyProfile;
+      if (!source.available || (!source.queryOnly && !ordinaryIdentityCatalogue) ||
           (providers.includes(provider) && !dualModeHeaders.has(provider)) ||
           !/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(provider) || ['Default', 'None'].includes(provider)) continue;
       if (!textKeyProfile) {
