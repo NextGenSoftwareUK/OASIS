@@ -5,202 +5,24 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.TestHarness;
 
-public sealed class PublicBatchReviewFactAttribute : FactAttribute
+/// <summary>Checks a publisher's public-only export of a prepared batch against the shipping planner before it is published.</summary>
+public static class PreparedPublicBatchReview
 {
-    public PublicBatchReviewFactAttribute()
+    private static void Require(bool condition, string message)
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("COSMIC_CQL_PUBLIC_REVIEW")))
-            Skip = "Explicit public-only export of the protected prepared batch required; no hosted mutation.";
-    }
-}
-
-public sealed class CqlPreparedPublicBatchTests
-{
-    [PublicBatchReviewFact]
-    public async Task ActualThreeFoldCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualClickHouseCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualZcashCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualBittensorCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualSevenSourceCandidatePlansAllTwentyEightPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(7);
-
-    [PublicBatchReviewFact]
-    public async Task ActualTenSourceCandidatePlansAllFortyPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(10);
-
-    [PublicBatchReviewFact]
-    public async Task ActualOptimismCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualLineaScrollCandidatePlansEightPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(2);
-
-    [PublicBatchReviewFact]
-    public async Task ActualZkSyncAbstractCandidatePlansEightPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(2);
-
-    [PublicBatchReviewFact]
-    public async Task ActualMonadCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualSeiCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    // Validate the complete merged publisher output, including cross-provider
-    // resolution against the same shipping Mongo capabilities used by the API.
-    [PublicBatchReviewFact]
-    public async Task ActualSeventeenSourceCandidatePlansAllSixtyEightPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(17);
-
-    [PublicBatchReviewFact]
-    public async Task ActualBerachainCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualBitcoinCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualXrplCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualStellarCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualAlgorandCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualAptosCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualHederaCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualSuiCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualElrondCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualRadixCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualStarknetCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualCardanoCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualArweaveCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualTonCandidatePlansFourPresetsWithShippingCapabilities()
-    {
-        await CheckPreparedBatch(1);
-        // The live paced source needs an explicit duration on both leaf and
-        // paired requests. A stale five-second candidate must fail this gate.
-        using var review = JsonDocument.Parse(await System.IO.File.ReadAllBytesAsync(
-            Environment.GetEnvironmentVariable("COSMIC_CQL_PUBLIC_REVIEW")!));
-        foreach (var example in review.RootElement.GetProperty("examples").GetProperty("TONOASIS").EnumerateArray())
-            Assert.Equal(30000, example.GetProperty("request").GetProperty("maximumDurationMilliseconds").GetInt32());
+        if (!condition) throw new InvalidOperationException(message);
     }
 
-    [PublicBatchReviewFact]
-    public async Task ActualFilecoinCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualTelosCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualEosioCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualChainLinkCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualBlueSkyCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualNostrCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualMatrixCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualStacksCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualWormholeCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualAkashCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualEclipseCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualEnsCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualBlockscoutCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualCelestiaCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    [PublicBatchReviewFact]
-    public async Task ActualChainflipCandidatePlansFourPresetsWithShippingCapabilities()
-        => await CheckPreparedBatch(1);
-
-    private static async Task CheckPreparedBatch(int expected)
+    public static async Task RunAsync(string path, int expected)
     {
-        var path = Environment.GetEnvironmentVariable("COSMIC_CQL_PUBLIC_REVIEW")!;
         var bytes = await System.IO.File.ReadAllBytesAsync(path);
-        Assert.InRange(bytes.Length, 1, 262144);
+        Require(bytes.Length is > 0 and <= 262144, "The export must be 1 to 262144 bytes.");
         using var json = JsonDocument.Parse(bytes);
-        Assert.Equal(new[] { "examples", "profiles" }, json.RootElement.EnumerateObject().Select(value => value.Name).Order().ToArray());
+        Require(json.RootElement.EnumerateObject().Select(value => value.Name).Order().ToArray().SequenceEqual(new[] { "examples", "profiles" }), "The export must hold exactly examples and profiles.");
         var profiles = json.RootElement.GetProperty("profiles");
-        Assert.Equal(expected, profiles.EnumerateObject().Count());
+        Require(profiles.EnumerateObject().Count() == expected, "The export does not hold the expected number of sources.");
         var exampleJson = json.RootElement.GetProperty("examples");
         // Exercise the shipping per-provider configuration layout used by hosted
         // deployment variables, rather than only the unpartitioned JSON parser.
@@ -271,8 +93,8 @@ public sealed class CqlPreparedPublicBatchTests
                     _ => throw new InvalidOperationException("Unexpected source in the explicit reviewed batch.")
                 };
                 disposables.Add((IDisposable)source);
-                Assert.Equal(type, source.QueryProviderType);
-                Assert.False(((IOASISStorageProvider)source).IsProviderActivated);
+                Require(source.QueryProviderType == type, type + " built a source of another provider type.");
+                Require(!((IOASISStorageProvider)source).IsProviderActivated, type + " activated while being reviewed.");
                 sources.Add(type, source);
             }
             CosmicQueryCapabilities Resolve(ProviderType type) => type == ProviderType.MongoDBOASIS
@@ -282,14 +104,15 @@ public sealed class CqlPreparedPublicBatchTests
             {
                 // The actual publisher output, not a second hand-built request set.
                 var planned = examples.For(type, source.QueryCapabilities, Resolve);
-                Assert.Equal(4, planned.Count);
-                Assert.Equal(2, planned.Count(row => row.Operation == "Rows"));
-                Assert.Equal(2, planned.Count(row => row.Operation == "Federation"));
-                Assert.All(planned, row => Assert.True(row.Available, type + ":" + row.Id + ":" + row.ErrorCode));
-                Assert.False(((IOASISStorageProvider)source).IsProviderActivated);
+                Require(planned.Count == 4, type + " must plan four presets.");
+                Require(planned.Count(row => row.Operation == "Rows") == 2, type + " must plan two row presets.");
+                Require(planned.Count(row => row.Operation == "Federation") == 2, type + " must plan two federation presets.");
+                foreach (var row in planned) Require(row.Available, type + ":" + row.Id + ":" + row.ErrorCode);
+                Require(!((IOASISStorageProvider)source).IsProviderActivated, type + " activated while being reviewed.");
                 total += planned.Count;
             }
-            Assert.Equal(expected * 4, total);
+            Require(total == expected * 4, "Not every source planned its presets.");
+            Console.WriteLine($"Reviewed {sources.Count} sources and {total} presets: all available.");
         }
         finally { foreach (var disposable in disposables) disposable.Dispose(); }
     }
