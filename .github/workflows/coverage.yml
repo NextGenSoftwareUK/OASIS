@@ -4,12 +4,10 @@ name: Code coverage
 # artifact and in the job summary, and a gate that fails when any project's coverage falls below
 # Scripts/CI/coverage-baseline.json. Raise the baseline by dispatching with update_baseline and committing the result.
 on:
-  push:
-    branches: [ Development, master ]
-    paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
-  pull_request:
-    branches: [ Development, master ]
-    paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
+  # A full run takes over an hour and does not block merges, so it runs once a day on Development (and on request),
+  # not on every push and pull request. GitHub reads schedules from the default branch: this file must also be there.
+  schedule:
+    - cron: '23 2 * * *'
   workflow_dispatch:
     inputs:
       update_baseline:
@@ -18,8 +16,8 @@ on:
         default: false
 
 concurrency:
-  group: coverage-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  group: coverage-${{ github.event_name == 'schedule' && 'Development' || github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -32,6 +30,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: OASIS
+          # A scheduled run starts on the default branch; measure Development.
+          ref: ${{ github.event_name == 'schedule' && 'Development' || github.ref }}
           submodules: recursive
           token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
           persist-credentials: false
@@ -59,7 +59,7 @@ jobs:
       - name: Start the owned replica-set Mongo the provider unit tests require
         run: |
           set -euo pipefail
-          docker run --detach --name coverage-mongo -p 127.0.0.1:27029:27029 -p 127.0.0.1:27017:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          docker run --detach --name coverage-mongo -p 127.0.0.1:27029:27029 -p 127.0.0.1:27017:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1
           for attempt in $(seq 1 60); do
             if docker exec coverage-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
             sleep 1
@@ -84,9 +84,13 @@ jobs:
         working-directory: OASIS
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          # The native garden and places tests need the owned replica set; without this they skip.
+          OURWORLD_PLACES_NATIVE_TEST_MONGO_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          OASIS_OWNED_RECOVERY_REPLICA_URI: mongodb://127.0.0.1:27029/?directConnection=true&serverSelectionTimeoutMS=2000
         run: |
           set -euo pipefail
           test_projects=(
+            "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj"
             "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj"
             "OASIS Architecture/NextGenSoftware.OASIS.API.DNA.UnitTests/NextGenSoftware.OASIS.API.DNA.UnitTests.csproj"
             "OASIS Architecture/NextGenSoftware.OASIS.Common.UnitTests/NextGenSoftware.OASIS.Common.UnitTests.csproj"
@@ -162,6 +166,7 @@ jobs:
             filter=(--filter "TestCategory!=NativeEngineFixture")
             [[ "$project" != *AWSOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=LocalNative&TestCategory!=AwsS3PublicNative")
             [[ "$project" != *SOLANAOASIS.UnitTests* ]] || filter=(--filter "TestCategory!=NativeEngineFixture&TestCategory!=SolanaPublicAccountsNative&TestCategory!=SolanaPublicCSharpDemoNative")
+            [[ "$project" != "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj" ]] || filter=(--filter "Category!=LocalMongoSoak")
             dotnet test "$project" --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false "${filter[@]}" \
               --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/coverage" || failed+=("$project")
           done
