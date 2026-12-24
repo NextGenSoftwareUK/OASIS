@@ -1,3 +1,12 @@
+## FOUNDERS-LIVE-2026-12-24 - Four steps now that Founders sales are open (Tech Lead (Claude))
+
+Status: open, 24 December 2026. Sales opened the same day. Agents cannot spend money or sign with a wallet.
+
+1. Top up the OASIS minting wallet `Hoy9VvULRVG16UUvP97D7FkdjFqzTd9uHfr1rYE6wPMd`. It held about 0.45 SOL, enough for roughly 75 of the 170 places at about 0.006 SOL each. About 1 SOL in total covers them all with some to spare.
+2. Confirm that `HrpG81jRD99G3dBrLAXozUM8uJA7jC7jhM7ob9CYWCj4` is your wallet: buyers' SOL goes there.
+3. In Vercel, live project `nft-founders-landing-page`, check that `OWNER_NOTIFICATION_EMAIL` is set. The shop uses it to tell you about an order that needs a decision.
+4. Decide whether to make one real purchase on the live site. The full path is proven on a private Solana network with simulated card payments, but no real buyer has used the new version yet.
+
 ## USAGE-FIGURES-2026-12-24 - Read out two usage figures for a cost estimate (billing builder (Claude))
 Status: open, 24 December 2026. Why: the cost estimate uses assumed figures. Nothing needs changing.
 1. Atlas: open the cluster, Metrics: data size plus index size. Then Billing: last month's cluster charge.
@@ -143,6 +152,8 @@ Found since:
 - The CPU is an Intel i7-14700F, from the 13th/14th generation desktop range with the Vmin Shift instability. Microcode 0x12F, Intel's fix, is already loaded, but it cannot repair a chip that was damaged earlier.
 - Windows logged 10 corrected PCI Express errors in two weeks on the CPU root port 0:1:0, normally the graphics card slot.
 - No disk errors were logged in that time.
+
+Update, 24 December 2026: 13 blue screens since 15 December, two of them today (06:54, 0x154; 11:01, 0x139), and a compiler and Windows Defender crashed within 20 seconds of each other at 10:44. Memory was tested on 6 December without errors, so the next steps below still stand: Intel Default Settings in the BIOS, the BIOS update, then a CPU warranty claim. Until then agents run one build at a time.
 
 Next steps:
 1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
