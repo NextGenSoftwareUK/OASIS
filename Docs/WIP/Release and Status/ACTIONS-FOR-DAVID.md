@@ -1,3 +1,12 @@
+## NPM-SDK-PUBLISH-2026-12-24 - Let the SDKs publish to npm, when you are ready to release (deep audit part 2 session, Claude)
+
+Status: waiting on David, 24 December 2026. No rush: nothing should be published until the server routes are live.
+
+- What: npm refused the last uploads of `@oasisomniverse/web4-api` and `web6-api` (E404, "not found or you do not have permission").
+- Why: the SDK release cannot publish until npm accepts the workflow.
+- Steps: on npmjs.com, for each `@oasisomniverse` SDK package, Settings, Trusted publishing, add GitHub Actions with that package's repository and workflow `publish.yml`. Then say yes to the release when asked.
+- Until then: no SDK repository pull request is merged to main or master.
+
 ## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
 Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
 
