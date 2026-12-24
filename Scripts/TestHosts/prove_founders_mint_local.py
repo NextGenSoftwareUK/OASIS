@@ -27,6 +27,7 @@ RELAY_PORT = 8898
 RELAY = f'http://127.0.0.1:{RELAY_PORT}'
 VALIDATOR_IMAGE, VALIDATOR_NAME = 'anzaxyz/agave:v2.1.21', 'founders-proof-solana'
 refused_wallets = set()
+chain_requests = []  # everything WEB4 sent to the chain
 API = 'http://127.0.0.1:18080'
 MONGO_PORT, REDIS_PORT = 27031, 16379
 MONGO_NAME, REDIS_NAME = 'founders-proof-mongo', 'founders-proof-redis'
@@ -93,6 +94,7 @@ class Relay(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers['Content-Length']))
         request = json.loads(body)
+        chain_requests.append(body)
         refused = False
         if isinstance(request, dict) and request.get('method') in ('sendTransaction', 'simulateTransaction'):
             encoded = request['params'][0]
@@ -370,6 +372,34 @@ def use_lists(dna, lists, work):
           f'{"SolanaOASIS" in hyperdrive["EnabledProviders"] + hyperdrive["AutoFailoverProviders"]}', flush=True)
 
 
+def buyers_stay_off_the_chain(arguments, database):
+    """Each buyer's account is in MongoDB, and nothing that identifies a buyer was in any request to Solana."""
+    import uuid
+    accounts = json.loads(mongo(f'print(JSON.stringify(db.getSiblingDB("{database}").Avatar.find({{Email:/^buyer-/}}).toArray()'
+                                '.map(a=>({email:a.Email,username:a.Username,id:a.HolonId&&a.HolonId.buffer?Buffer.from(a.HolonId.buffer).toString("hex"):String(a.HolonId||"").replace(/-/g,"")}))))'))
+    sent = bytearray()
+    for body in chain_requests:
+        sent += body
+        request = json.loads(body)
+        if isinstance(request, dict) and request.get('method') in ('sendTransaction', 'simulateTransaction'):
+            options = request['params'][1] if len(request['params']) > 1 else {}
+            encoded = request['params'][0]
+            sent += base64.b64decode(encoded) if options.get('encoding') == 'base64' else decode58(encoded)
+    marks = []
+    for account in accounts:
+        marks += [value.encode() for value in (account['email'], account['username']) if value]
+        if len(account['id']) == 32:
+            identifier = uuid.UUID(account['id'])
+            marks += [str(identifier).encode(), identifier.hex.encode(), identifier.bytes, identifier.bytes_le]
+    found = sum(1 for mark in marks if mark in sent)
+    check('buyer accounts are in MongoDB and nothing identifying them went to Solana', bool(accounts) and not found,
+          f'buyerAccounts={len(accounts)} chainRequests={len(chain_requests)} identifiersSearched={len(marks)} found={found}')
+    copies = {str(path.relative_to(arguments.work)): sum(a['email'].encode() in path.read_bytes() for a in accounts)
+              for path in arguments.work.rglob('*') if path.is_file() and path.suffix in ('.db', '.db-wal', '.json')
+              and path.name != 'collection.json'}
+    print(f'PROOF|buyer emails found in other local stores|{json.dumps(copies)}|production replicates to SQLite', flush=True)
+
+
 def scenarios(arguments, key, database):
     wizard, ordinary, other = avatar(database, True), avatar(database, False), avatar(database, False)
     stored = mongo(f'print(JSON.stringify(db.getSiblingDB("{database}").Avatar.findOne({{Email:"{wizard["email"]}"}}).AvatarType))')
@@ -479,6 +509,9 @@ def main():
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument('--provider-lists', type=Path, required=True,
                         help='JSON with HyperDriveMode and the StorageProviders and OASISHyperDriveConfig lists to prove')
+    parser.add_argument('--admission', type=Path,
+                        help='PREPARED_STORAGE_ADMISSION_JSON to boot the passive way with the sandbox on; else an ordinary boot')
+    parser.add_argument('--omit-query-source', help='leave this provider out of the admission query sources')
     arguments = parser.parse_args()
     from qualify_web4_combined_startup import configuration
     key = new_keypair()
@@ -488,10 +521,20 @@ def main():
 
     marker = 'founders_proof_' + secrets.token_hex(4)
     environment = configuration(arguments.release.resolve(), MONGO, marker, 'cql-api')
-    # Boot the ordinary way: the startup harness this borrows from also turns on CQL admission and the sandbox.
+    # The startup harness this borrows from makes up its own admission and turns the sandbox on; use the given shape.
     del environment['PREPARED_STORAGE_ADMISSION_JSON']
+    if arguments.admission:
+        admission = json.loads(arguments.admission.read_text(encoding='utf-8-sig'))
+        if arguments.omit_query_source:
+            admission['queryOnlyProviders'].remove(arguments.omit_query_source)
+            admission['queryTariffs'] = [t for t in admission['queryTariffs'] if t['provider'] != arguments.omit_query_source]
+        environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(admission, separators=(',', ':'))
+    # Only local services: web requests to anywhere else go to a closed port.
+    environment.update(HTTP_PROXY='http://127.0.0.1:1', HTTPS_PROXY='http://127.0.0.1:1', NO_PROXY='127.0.0.1,localhost')
     dna = json.loads(environment['OASIS_DNA_JSON'])
-    dna['OASIS']['Sandbox']['Enabled'] = False
+    dna['OASIS']['Sandbox']['Enabled'] = bool(arguments.admission)
+    print(f'PROOF|boot|{"passive (admitted storage), sandbox on" if arguments.admission else "ordinary"}|'
+          f'omitted query source: {arguments.omit_query_source}', flush=True)
     dna['OASIS']['StorageProviders']['SolanaOASIS'] = {'ConnectionString': RELAY, 'PrivateKey': key['private'],
                                                       'PublicKey': key['public'], 'WalletMnemonicWords': ''}
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
@@ -540,6 +583,7 @@ def main():
             mongo(f'db.getSiblingDB("{marker}_avatars").setProfilingLevel(2)')
             try:
                 scenarios(arguments, key, marker + '_avatars')
+                buyers_stay_off_the_chain(arguments, marker + '_avatars')
             finally:
                 errors = mongo(f'db.getSiblingDB("{marker}_avatars").system.profile.find({{errMsg:{{$exists:true}}}},'
                                '{_id:0,op:1,ns:1,errName:1,errMsg:1,ts:1}).limit(20).forEach(x=>print(JSON.stringify(x)))')
