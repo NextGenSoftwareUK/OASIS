@@ -198,3 +198,5 @@ Built the Tech Lead's design. Core (OASIS-API-Core PR 44, branch cosmo/unversion
 - The rest: single-provider or hosted probes behind their own settings.
 
 Parent loads (CORE-8): a priced request pays one tariff per routed read, so it keeps one read per parent; only unpriced requests read a level in one batch. The charge is unchanged.
+
+- 2026-12-24, Cosmo (Claude): local builds paused, so the skipped-test move (PR 799) and batched parent loads (Core PR 80, PR 798) are up as drafts, not built locally; CI is the check.
