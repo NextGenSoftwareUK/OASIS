@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
     /// </summary>
     public sealed class ServerPaidChainWriteAttribute : global::AuthorizeAttribute
     {
-        public const string MintingRefusal = "Minting needs a Wizard account.";
+        public const string MintingRefusal = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature.";
 
         /// <summary>What a signed-in caller without a Wizard account is told.</summary>
         public string Refusal { get; set; } = MintingRefusal;

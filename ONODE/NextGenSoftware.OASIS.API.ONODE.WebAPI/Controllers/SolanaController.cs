@@ -13,7 +13,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Minting and sending from this server's wallet need a Wizard account.")]
     public class SolanaController : OASISControllerBase
     {
         private readonly ISolanaService _solanaService;
@@ -30,6 +29,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns>Mint NFT Transaction Hash</returns>
         [HttpPost]
         [Route("Mint")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite]
         public async Task<OASISResult<MintNftResult>> MintNft([FromBody] MintWeb3NFTRequest request)
         {
             if (request == null)
@@ -45,6 +45,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns>Send Transaction Hash</returns>
         [HttpPost]
         [Route("Send")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Sending from this server's wallet requires an active subscription. Please upgrade to a paid plan to use this feature.")]
         public async Task<OASISResult<SendTransactionResult>> SendTransaction([FromBody] SendTransactionRequest request)
         {
             if (request == null)

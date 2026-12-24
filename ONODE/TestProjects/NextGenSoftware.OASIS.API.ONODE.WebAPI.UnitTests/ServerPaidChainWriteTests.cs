@@ -35,14 +35,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
     {
         public static IEnumerable<object[]> Routes => new[]
         {
-            new object[] { "/api/Nft/mint-and-place-geo-nft" },
-            new object[] { "/api/Nft/remint-nft" },
-            new object[] { "/api/Nft/set-collection-size" },
-            new object[] { "/api/v1/bridge/orders" },
-            new object[] { "/api/v1/bridge/orders/private" },
-            new object[] { "/api/Nft/mint-on-chain-collection-nft" },
-            new object[] { "/api/Solana/Mint" },
-            new object[] { "/api/Solana/Send" },
+            new object[] { "/api/Nft/mint-and-place-geo-nft", "NFT minting requires an active subscription." },
+            new object[] { "/api/Nft/remint-nft", "NFT minting requires an active subscription." },
+            new object[] { "/api/Nft/set-collection-size", "Changing a collection's size requires an active subscription." },
+            new object[] { "/api/v1/bridge/orders", "Bridge orders require an active subscription." },
+            new object[] { "/api/v1/bridge/orders/private", "Bridge orders require an active subscription." },
+            new object[] { "/api/Nft/mint-on-chain-collection-nft", "NFT minting requires an active subscription." },
+            new object[] { "/api/Solana/Mint", "NFT minting requires an active subscription." },
+            new object[] { "/api/Solana/Send", "Sending from this server's wallet requires an active subscription." },
         };
 
         [Fact]
@@ -65,7 +65,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             });
 
             Assert.True(result.IsError);
-            Assert.Contains("Wizard", result.Message);
+            Assert.Equal("Sending tokens between two chains requires an active subscription. Please upgrade to a paid plan to use this feature.", result.Message);
             Assert.Equal(403, controller.Response.StatusCode);
         }
 
@@ -133,7 +133,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 
         [Theory]
         [MemberData(nameof(Routes))]
-        public async Task OnlyAWizardGetsPastTheRoute(string route)
+        public async Task OnlyAWizardGetsPastTheRoute(string route, string refusal)
         {
             var solana = new Mock<ISolanaService>(MockBehavior.Strict);
             var (app, client) = await HostAsync(solana.Object);
@@ -143,7 +143,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             {
                 var refused = await PostForBodyAsync(client, url, "user");
                 refused.Status.Should().Be(HttpStatusCode.Forbidden, url);
-                refused.Body.Should().Contain("Wizard account", url);
+                System.Text.Json.JsonDocument.Parse(refused.Body).RootElement.EnumerateObject()
+                    .Single(p => p.Name.Equals("message", StringComparison.OrdinalIgnoreCase)).Value.GetString()
+                    .Should().Be(refusal + " Please upgrade to a paid plan to use this feature.", url);
                 (await PostAsync(client, url, null)).Should().Be(HttpStatusCode.Unauthorized, url);
             }
             solana.Invocations.Should().BeEmpty();
@@ -195,7 +197,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 
             var refusal = (await RunAsync(AvatarType.User)).Errors.Should().ContainSingle(e => e.Code == "AUTH_NOT_AUTHORIZED").Subject;
             if (field.Contains("mint", StringComparison.OrdinalIgnoreCase))
-                refusal.Message.Should().Contain("Minting needs a Wizard account.");
+                refusal.Message.Should().Be("NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature.");
             (await RunAsync(AvatarType.Wizard)).Errors.Should().BeNullOrEmpty();
         }
 

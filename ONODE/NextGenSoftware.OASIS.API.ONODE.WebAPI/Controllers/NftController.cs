@@ -1129,7 +1129,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Sets the collectionDetails size on an existing on-chain collection NFT.
         /// Use this to fix an existing collection NFT that is missing collectionDetails (required by Helius DAS API).
         /// </summary>
-        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Changing a collection's size needs a Wizard account.")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Changing a collection's size requires an active subscription. Please upgrade to a paid plan to use this feature.")]
         [HttpPost]
         [Route("set-collection-size")]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status200OK)]

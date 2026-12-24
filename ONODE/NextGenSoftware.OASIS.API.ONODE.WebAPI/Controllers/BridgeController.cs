@@ -49,7 +49,7 @@ public class BridgeController : OASISControllerBase
     /// <param name="request">Order creation request with token details</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Order creation response with transaction details</returns>
-    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Bridge orders need a Wizard account.")]
+    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Bridge orders require an active subscription. Please upgrade to a paid plan to use this feature.")]
     [HttpPost("orders")]
     [ProducesResponseType(typeof(CreateBridgeOrderResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -207,7 +207,7 @@ public class BridgeController : OASISControllerBase
     /// <summary>
     /// Creates a private bridge order with viewing key audit and proof verification enabled.
     /// </summary>
-    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Bridge orders need a Wizard account.")]
+    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Bridge orders require an active subscription. Please upgrade to a paid plan to use this feature.")]
     [HttpPost("orders/private")]
     [ProducesResponseType(typeof(CreateBridgeOrderResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

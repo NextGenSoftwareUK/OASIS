@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
         public static string Message(Decision decision, string? operation = null) => decision == Decision.Unauthenticated
             ? "Unauthorized. Send a valid JWT in the Authorization: Bearer header (authenticate first)."
             : operation != null && operation.Contains("Mint", StringComparison.OrdinalIgnoreCase)
-                ? "Forbidden. " + ServerPaidChainWriteAttribute.MintingRefusal
+                ? ServerPaidChainWriteAttribute.MintingRefusal
                 : "Forbidden. This operation requires a Wizard avatar.";
     }
 }

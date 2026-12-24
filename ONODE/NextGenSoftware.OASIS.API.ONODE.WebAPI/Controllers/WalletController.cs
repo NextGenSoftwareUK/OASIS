@@ -101,7 +101,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 Response.StatusCode = StatusCodes.Status403Forbidden;
                 return new OASISResult<ISendWeb4TokenResponse> { IsError = true, ErrorCode = "AVATAR_OPERATION_FORBIDDEN",
-                    Message = "Sending tokens between two chains needs a Wizard account." };
+                    Message = "Sending tokens between two chains requires an active subscription. Please upgrade to a paid plan to use this feature." };
             }
             return await WalletManager.SendTokenAsync(AvatarId, request);
         }
