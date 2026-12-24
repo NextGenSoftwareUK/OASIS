@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NextGenSoftware.Logging;
 using NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.Entities.DTOs.AbiBinToJson;
 using NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.Entities.DTOs.AbiJsonToBin;
@@ -115,6 +116,26 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.Infrastructure.EOSClien
         {
             return await SendRequest<string, GetRequiredKeysRequestDto>(getRequiredKeysRequestDto, HttpMethod.Post,
                 new Uri(_eosHostNodeUri + "v1/chain/get_required_keys"));
+        }
+
+        /// <inheritdoc />
+        public async Task<TransactionReceiptDto> GetTransactionReceipt(string transactionId)
+        {
+            using var request = new StringContent(JsonConvert.SerializeObject(new { id = transactionId }), System.Text.Encoding.UTF8, "application/json");
+            using var response = await _httpClient.PostAsync(new Uri(_eosHostNodeUri + "v1/history/get_transaction"), request).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+                return body.Contains("tx_not_found", StringComparison.Ordinal)
+                    ? null
+                    : throw new HttpRequestException($"the node's history service did not answer (HTTP {(int)response.StatusCode}).");
+
+            var transaction = JObject.Parse(body);
+            var receipt = new TransactionReceiptDto((string)transaction["id"], (string)transaction.SelectToken("trx.receipt.status"), (long?)transaction["block_num"] ?? 0);
+
+            return string.Equals(receipt.Id, transactionId, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(receipt.Status)
+                ? receipt
+                : throw new HttpRequestException("the node's history service returned no receipt for this transaction.");
         }
 
         /// <summary>

@@ -55,7 +55,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         public override OASISResult<IEnumerable<IHolon>> ExportAll(int version = 0) => _store != null ? _store.ExportAll(version) : NoRecordStore<IEnumerable<IHolon>>();
 
 
-
         OASISResult<IEnumerable<IAvatar>> IOASISNETProvider.GetAvatarsNearMe(long geoLat, long geoLong, int radiusInMeters)
         {
             var result = new OASISResult<IEnumerable<IAvatar>>();
@@ -157,33 +156,12 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         }
 
 
-
         public OASISResult<ITransactionResponse> SendToken(ISendWeb3TokenRequest request)
         {
             return SendTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (request == null || string.IsNullOrWhiteSpace(request.FromWalletAddress) || 
-                    string.IsNullOrWhiteSpace(request.ToWalletAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "FromWalletAddress and ToWalletAddress are required");
-                    return result;
-                }
-
-                // Use the existing SendTransactionAsync implementation
-                return await SendTransactionAsync(request.FromWalletAddress, request.ToWalletAddress, request.Amount, request.MemoText);
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending token: {ex.Message}", ex);
-                return result;
-            }
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTokenAsync(ISendWeb3TokenRequest request) => ViaEvm(e => e.SendTokenAsync(request));
 
         public OASISResult<double> GetBalance(IGetWeb3WalletBalanceRequest request) => GetBalanceAsync(request).GetAwaiter().GetResult();
         public async Task<OASISResult<double>> GetBalanceAsync(IGetWeb3WalletBalanceRequest request)
@@ -315,296 +293,44 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return SendTransactionAsync(fromWalletAddress, toWalletAddress, amount, memoText).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // Convert decimal amount to wei (1 LINK = 10^18 wei)
-                var amountInWei = (long)(amount * 1000000000000000000);
-
-                // Get account balance and nonce using ChainLink API
-                var accountResponse = await _httpClient.GetAsync($"/api/v1/account/{fromWalletAddress}");
-                if (!accountResponse.IsSuccessStatusCode)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to get account info for ChainLink address {fromWalletAddress}: {accountResponse.StatusCode}");
-                    return result;
-                }
-
-                var accountContent = await accountResponse.Content.ReadAsStringAsync();
-                var accountData = JsonSerializer.Deserialize<JsonElement>(accountContent);
-
-                var balance = accountData.GetProperty("balance").GetInt64();
-                if (balance < amountInWei)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Insufficient balance. Available: {balance} wei, Required: {amountInWei} wei");
-                    return result;
-                }
-
-                var nonce = accountData.GetProperty("nonce").GetInt64();
-
-                // Create ChainLink ERC-20 transfer transaction
-                var transferRequest = new
-                {
-                    from = fromWalletAddress,
-                    to = toWalletAddress,
-                    value = $"0x{amountInWei:x}",
-                    gas = "0x7530", // 30000 gas for ERC-20 transfer
-                    gasPrice = "0x3b9aca00", // 1 gwei
-                    nonce = $"0x{nonce:x}",
-                    data = "0xa9059cbb" + toWalletAddress.Substring(2).PadLeft(64, '0') + amountInWei.ToString("x").PadLeft(64, '0') // ERC-20 transfer function
-                };
-
-                // Submit transaction to ChainLink network
-                var jsonContent = JsonSerializer.Serialize(transferRequest);
-                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
-                var submitResponse = await _httpClient.PostAsync("/api/v1/sendRawTransaction", content);
-                if (submitResponse.IsSuccessStatusCode)
-                {
-                    var responseContent = await submitResponse.Content.ReadAsStringAsync();
-                    var responseData = JsonSerializer.Deserialize<JsonElement>(responseContent);
-
-                    result.Result = new ChainLinkTransactionResponse
-                    {
-                        TransactionResult = responseData.GetProperty("result").GetString(),
-                        MemoText = memoText
-                    };
-                    result.IsError = false;
-                    result.Message = $"ChainLink transaction sent successfully. TX Hash: {result.Result.TransactionResult}";
-                }
-                else
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to submit ChainLink transaction: {submitResponse.StatusCode}");
-                }
-            }
-            catch (Exception ex)
-            {
-                result.Exception = ex;
-                OASISErrorHandling.HandleError(ref result, $"Error sending ChainLink transaction: {ex.Message}");
-            }
-
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionAsync(string fromWalletAddress, string toWalletAddress, decimal amount, string memoText) => ViaEvm(e => e.SendTransactionAsync(fromWalletAddress, toWalletAddress, amount, memoText));
 
         public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount)
         {
             return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // Get wallet addresses for avatars
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, fromAvatarId);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, toAvatarId);
-
-                if (fromWalletResult.IsError || toWalletResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromWalletResult.Message} {toWalletResult.Message}");
-                    return result;
-                }
-
-                // Use the main SendTransactionAsync method
-                return await SendTransactionAsync(fromWalletResult.Result, toWalletResult.Result, amount, "");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending transaction via ChainLink: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount) => ViaEvm(e => e.SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount));
 
         public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
         {
             return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByIdAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token) => ViaEvm(e => e.SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token));
 
-                // Get wallet addresses for avatars
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, fromAvatarId);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, toAvatarId);
-
-                if (fromWalletResult.IsError || toWalletResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromWalletResult.Message} {toWalletResult.Message}");
-                    return result;
-                }
-
-                // For ChainLink, token transactions are handled the same as regular transactions
-                // since ChainLink is an ERC-20 token itself
-                return await SendTransactionAsync(fromWalletResult.Result, toWalletResult.Result, amount, $"Token: {token}");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending token transaction via ChainLink: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // Get wallet addresses for avatars by username
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, fromAvatarUsername);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, toAvatarUsername);
-
-                if (fromWalletResult.IsError || toWalletResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromWalletResult.Message} {toWalletResult.Message}");
-                    return result;
-                }
-
-                // Use the main SendTransactionAsync method
-                return await SendTransactionAsync(fromWalletResult.Result, toWalletResult.Result, amount, "");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending transaction via ChainLink: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount) => ViaEvm(e => e.SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount));
 
         public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount)
         {
             return SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // Get wallet addresses for avatars by username
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, fromAvatarUsername);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByUsernameAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, toAvatarUsername);
-
-                if (fromWalletResult.IsError || toWalletResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromWalletResult.Message} {toWalletResult.Message}");
-                    return result;
-                }
-
-                // For ChainLink, token transactions are handled the same as regular transactions
-                return await SendTransactionAsync(fromWalletResult.Result, toWalletResult.Result, amount, $"Token: {token}");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending token transaction via ChainLink: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByUsernameAsync(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token) => ViaEvm(e => e.SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, token));
 
         public OASISResult<ITransactionResponse> SendTransactionByUsername(string fromAvatarUsername, string toAvatarUsername, decimal amount, string token)
         {
             return SendTransactionByUsernameAsync(fromAvatarUsername, toAvatarUsername, amount, token).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // Get wallet addresses for avatars by email
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, fromAvatarEmail);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, toAvatarEmail);
-
-                if (fromWalletResult.IsError || toWalletResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromWalletResult.Message} {toWalletResult.Message}");
-                    return result;
-                }
-
-                // Use the main SendTransactionAsync method
-                return await SendTransactionAsync(fromWalletResult.Result, toWalletResult.Result, amount, "");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending transaction via ChainLink: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount) => ViaEvm(e => e.SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount));
 
         public OASISResult<ITransactionResponse> SendTransactionByEmail(string fromAvatarEmail, string toAvatarEmail, decimal amount)
         {
             return SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // Get wallet addresses for avatars by email
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, fromAvatarEmail);
-                var toWalletResult = await WalletHelper.GetWalletAddressForAvatarByEmailAsync(WalletManager.Instance, Core.Enums.ProviderType.ChainLinkOASIS, toAvatarEmail);
-
-                if (fromWalletResult.IsError || toWalletResult.IsError)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Error getting wallet addresses: {fromWalletResult.Message} {toWalletResult.Message}");
-                    return result;
-                }
-
-                // For ChainLink, token transactions are handled the same as regular transactions
-                return await SendTransactionAsync(fromWalletResult.Result, toWalletResult.Result, amount, $"Token: {token}");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending token transaction via ChainLink: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByEmailAsync(string fromAvatarEmail, string toAvatarEmail, decimal amount, string token) => ViaEvm(e => e.SendTransactionByEmailAsync(fromAvatarEmail, toAvatarEmail, amount, token));
 
     }
 }

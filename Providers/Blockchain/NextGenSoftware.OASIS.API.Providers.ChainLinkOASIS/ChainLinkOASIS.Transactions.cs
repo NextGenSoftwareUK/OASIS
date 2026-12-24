@@ -54,12 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return SendTransactionByDefaultWalletAsync(fromAvatarId, toAvatarId, amount).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount)
-        {
-            // Use the default wallet for the avatar
-            return await SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount);
-        }
-
+        public Task<OASISResult<ITransactionResponse>> SendTransactionByDefaultWalletAsync(Guid fromAvatarId, Guid toAvatarId, decimal amount) => ViaEvm(e => e.SendTransactionByDefaultWalletAsync(fromAvatarId, toAvatarId, amount));
 
 
         public OASISResult<IWeb3NFTTransactionResponse> SendNFT(ISendWeb3NFTRequest request)
@@ -67,58 +62,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             return SendNFTAsync(request).Result;
         }
 
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest request)
-        {
-            var result = new OASISResult<IWeb3NFTTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                    return result;
-                }
-
-                // ChainLink runs on Ethereum, so use ERC-721 standard for NFT transfers
-                // Create ChainLink NFT transfer transaction using ERC-721 transferFrom
-                var nftTransferRequest = new
-                {
-                    from = request.FromWalletAddress,
-                    to = request.ToWalletAddress,
-                    tokenId = request.TokenId,
-                    gas = "0x7530", // 30000 gas for NFT transfer
-                    gasPrice = "0x3b9aca00", // 1 gwei
-                    data = $"0x23b872dd{request.FromWalletAddress.Substring(2).PadLeft(64, '0')}{request.ToWalletAddress.Substring(2).PadLeft(64, '0')}{(System.Numerics.BigInteger.TryParse(request.TokenId, out var tid) ? tid.ToString("x") : request.TokenId ?? "0").PadLeft(64, '0')}" // ERC-721 transferFrom function
-                };
-
-                var jsonContent = JsonSerializer.Serialize(nftTransferRequest);
-                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
-
-                var response = await _httpClient.PostAsync("/api/v1/sendRawTransaction", content);
-                if (response.IsSuccessStatusCode)
-                {
-                    var responseContent = await response.Content.ReadAsStringAsync();
-                    var responseData = JsonSerializer.Deserialize<JsonElement>(responseContent);
-
-                    result.Result = new Web3NFTTransactionResponse
-                    {
-                        TransactionResult = responseData.GetProperty("result").GetString()
-                    };
-                    result.IsError = false;
-                    result.Message = $"ChainLink NFT transfer sent successfully. TX Hash: {result.Result.TransactionResult}";
-                }
-                else
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to send ChainLink NFT transfer: {response.StatusCode}");
-                }
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error sending ChainLink NFT transfer: {ex.Message}", ex);
-            }
-            return result;
-        }
-
-
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest request) => ViaEvm(e => e.SendNFTAsync(request));
 
 
         /// <summary>
@@ -295,7 +239,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         }
 
 
-
     public class ChainLinkOracleResult
     {
         public ChainLinkOracleData data { get; set; }
@@ -316,149 +259,16 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
         return LockNFTAsync(request).Result;
     }
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
-    {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                return result;
-            }
-
-            var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = string.Empty,
-                ToWalletAddress = bridgePoolAddress,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error locking NFT: {ex.Message}", ex);
-        }
-        return result;
-    }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request) => ViaEvm(e => e.LockNFTAsync(request));
 
     public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request)
     {
         return UnlockNFTAsync(request).Result;
     }
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
-    {
-        var result = new OASISResult<IWeb3NFTTransactionResponse>(new Web3NFTTransactionResponse());
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                return result;
-            }
-
-            var bridgePoolAddress = _contractAddress ?? "0x0000000000000000000000000000000000000000";
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = bridgePoolAddress,
-                ToWalletAddress = string.Empty,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to unlock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error unlocking NFT: {ex.Message}", ex);
-        }
-        return result;
-    }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request) => ViaEvm(e => e.UnlockNFTAsync(request));
 
     // NFT Bridge Methods
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated || _web3Client == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "ChainLink provider is not activated");
-                return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(tokenId) || 
-                string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "NFT token address, token ID, sender address, and private key are required");
-                return result;
-            }
-
-            var lockRequest = new LockWeb3NFTRequest
-            {
-                NFTTokenAddress = nftTokenAddress,
-                Web3NFTId = Guid.TryParse(tokenId, out var guid) ? guid : Guid.NewGuid(),
-                LockedByAvatarId = Guid.Empty
-            };
-
-            var lockResult = await LockNFTAsync(lockRequest);
-            if (lockResult.IsError || lockResult.Result == null)
-            {
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = lockResult.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-                OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {lockResult.Message}");
-                return result;
-            }
-
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = lockResult.Result.TransactionResult ?? string.Empty,
-                IsSuccessful = !lockResult.IsError,
-                Status = BridgeTransactionStatus.Pending
-            };
-            result.IsError = false;
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error withdrawing NFT: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-        }
-        return result;
-    }
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey) => ViaEvm(e => e.WithdrawNFTAsync(nftTokenAddress, tokenId, senderAccountAddress, senderPrivateKey));
     }
 }

@@ -32,7 +32,7 @@ public sealed class BridgeOrderCallerTests : IDisposable
     private readonly Guid _caller = Guid.NewGuid();
 
     // A well-formed order without a proof of its source transaction, so the bridge itself refuses it.
-    private const string Destination = "account_tdx_2_destination";
+    private const string Destination = "account_tdx_2_12yqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qaxs7jyz";
     private const string Refusal = "BRIDGE_PROOF_REQUIRED";
 
     public BridgeOrderCallerTests()

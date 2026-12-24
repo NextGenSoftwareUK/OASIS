@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../../Blockchain/TestProjects/Shared/UnsupportedTransferChecks.cs" Link="UnsupportedTransferChecks.cs" />
     <Compile Include="../../../Shared/TestSupport/LocalHttpRecorder.cs" Link="TestSupport/LocalHttpRecorder.cs" />
   </ItemGroup>
 </Project>

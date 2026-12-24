@@ -164,7 +164,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 var manager = CreateHolonManager();
 
                 // DeleteHolonAsync(Guid id, Guid avatarId, bool softDelete, ProviderType)
-                var result = await manager.DeleteHolonAsync(id, Guid.Empty, request.SoftDelete);
+                var result = await manager.DeleteHolonAsync(id, AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()), request.SoftDelete);
 
                 return new OASISDataResponse { IsError = result.IsError, Message = result.Message };
             }
@@ -174,38 +174,38 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             }
         }
 
-        public override Task<OASISDataResponse> SaveData(SaveDataGrpcRequest request, ServerCallContext context)
+        public override async Task<OASISDataResponse> SaveData(SaveDataGrpcRequest request, ServerCallContext context)
         {
             try
             {
-                // AvatarManager.Instance.SaveData is a sync key-value store method
-                var result = AvatarManager.Instance.SaveData(request.Key, request.Value, Guid.Empty);
+                // The value belongs to the signed-in avatar, as on the REST route.
+                var result = await AvatarManager.Instance.SaveDataAsync(request.Key, request.Value, AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()));
 
-                return Task.FromResult(new OASISDataResponse
+                return new OASISDataResponse
                 {
                     IsError = result.IsError,
                     Message = result.Message ?? string.Empty
-                });
+                };
             }
             catch (Exception ex)
             {
-                return Task.FromResult(new OASISDataResponse { IsError = true, Message = ex.Message });
+                return new OASISDataResponse { IsError = true, Message = ex.Message };
             }
         }
 
-        public override Task<LoadDataGrpcResponse> LoadData(LoadDataGrpcRequest request, ServerCallContext context)
+        public override async Task<LoadDataGrpcResponse> LoadData(LoadDataGrpcRequest request, ServerCallContext context)
         {
             try
             {
-                var result = AvatarManager.Instance.LoadData(request.Key, Guid.Empty);
+                var result = await AvatarManager.Instance.LoadDataAsync(request.Key, AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()));
 
-                return Task.FromResult(result.IsError
+                return result.IsError
                     ? new LoadDataGrpcResponse { IsError = true, Message = result.Message }
-                    : new LoadDataGrpcResponse { Value = result.Result ?? string.Empty });
+                    : new LoadDataGrpcResponse { Value = result.Result ?? string.Empty };
             }
             catch (Exception ex)
             {
-                return Task.FromResult(new LoadDataGrpcResponse { IsError = true, Message = ex.Message });
+                return new LoadDataGrpcResponse { IsError = true, Message = ex.Message };
             }
         }
 

@@ -457,9 +457,6 @@ DELETE /api/data/delete-holon/{id}/{softDelete}/{providerType}/{setGlobally}/{au
 #### **File Operations**
 ```http
 POST /api/data/save-file
-GET /api/data/save-file/{data}
-GET /api/data/save-file/{data}/{providerType}/{setGlobally}
-GET /api/data/save-file/{data}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}
 POST /api/data/load-file
 GET /api/data/load-file/{id}
 GET /api/data/load-file/{id}/{providerType}/{setGlobally}
@@ -469,9 +466,6 @@ GET /api/data/load-file/{id}/{providerType}/{setGlobally}/{autoReplicationMode}/
 #### **Data Operations**
 ```http
 POST /api/data/save-data
-GET /api/data/save-data/{key}/{value}
-GET /api/data/save-data/{key}/{value}/{providerType}/{setGlobally}
-GET /api/data/save-data/{key}/{value}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}
 POST /api/data/load-data
 GET /api/data/load-data/{key}/{value}
 GET /api/data/load-data/{key}/{value}/{providerType}/{setGlobally}

@@ -204,8 +204,14 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                // Use transfer repository to send EOS to bridge pool
-                var bridgePoolAddress = EOSAccountName ?? "oasispool"; // Use OASIS account as bridge pool
+                // The OASIS account of the DNA receives bridge withdrawals. Without one there is nowhere to send them.
+                var bridgePoolAddress = EOSAccountName;
+                if (string.IsNullOrWhiteSpace(bridgePoolAddress))
+                {
+                    OASISErrorHandling.HandleError(ref result, $"{ChainProviderName} has no OASIS account configured to receive a bridge withdrawal. Nothing was submitted.");
+                    return result;
+                }
+
                 var transferResult = await _transferRepository.TransferEosToken(
                     senderAccountAddress,
                     senderPrivateKey, // the sender signs with their own key
@@ -247,80 +253,21 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
             return result;
         }
 
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = ActivateProvider();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate EOSIO provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-                if (_transferRepository == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "EOSIO transfer repository is not initialized");
-                    return result;
-                }
+        // A transfer is signed only by the sender's own key (EosTransferRepository). The server account never signs, so it can neither issue
+        // tokens nor hold them for a later release: locking would take tokens that nothing here could give back.
+        private const string NoServerSignatureReason = "OASIS signs a transfer only with the sender's own key and never with a server account.";
 
-                if (string.IsNullOrWhiteSpace(receiverAccountAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Receiver account address is required");
-                    return result;
-                }
+        // The token code moves an amount of the chain's own coin. An NFT is a row of an NFT contract (AtomicAssets, SimpleAssets), which is not implemented.
+        private const string NoNftStandardReason = "No NFT contract standard is implemented for this chain.";
 
-                if (amount <= 0)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Amount must be greater than zero");
-                    return result;
-                }
+        /// <summary>The provider the caller is using: TelosOASIS when Telos runs on this code.</summary>
+        private string ChainProviderName => _storageProviderType.ToString();
 
-                // Use transfer repository to send EOS from OASIS account to receiver
-                var fromAccount = EOSAccountName ?? "oasispool";
-                var transferResult = await _transferRepository.TransferEosToken(
-                    fromAccount,
-                    null, // no caller key on this path: the repository refuses rather than sign with the server account
-                    receiverAccountAddress,
-                    amount);
+        private OASISResult<T> NoServerSignature<T>(string operation) => UnsupportedProviderOperation.Refuse<T>(ChainProviderName, operation, NoServerSignatureReason);
 
-                if (transferResult.IsError)
-                {
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = transferResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    OASISErrorHandling.HandleError(ref result, transferResult.Message, transferResult.Exception);
-                    return result;
-                }
+        private OASISResult<T> NoNftStandard<T>(string operation) => UnsupportedProviderOperation.Refuse<T>(ChainProviderName, operation, NoNftStandardReason);
 
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = transferResult.Result?.TransactionResult ?? string.Empty,
-                    IsSuccessful = !transferResult.IsError,
-                    Status = BridgeTransactionStatus.Pending
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error depositing: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
-        }
+        public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => Task.FromResult(UnsupportedProviderOperation.RefuseBridge(ChainProviderName, "pay out from the bridge", NoServerSignatureReason));
 
         public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
         {
@@ -348,12 +295,19 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
                     return result;
                 }
 
-                // EOSIO transactions are typically irreversible after confirmation
-                // For simplicity, we'll check if the transaction exists
-                // In production, you'd query the blockchain for transaction status
-                result.Result = BridgeTransactionStatus.Completed; // EOSIO transactions are typically fast
-                result.IsError = false;
-                result.Message = "EOSIO transaction status retrieved (assuming completed after confirmation).";
+                // Executed is not final: a block can still be dropped until it is irreversible.
+                var receipt = await _eosClient.GetTransactionReceipt(transactionHash);
+                var node = await _eosClient.GetNodeInfo();
+
+                switch (receipt?.Status)
+                {
+                    case null: result.Result = BridgeTransactionStatus.NotFound; break;
+                    case "executed" when receipt.BlockNumber > 0 && receipt.BlockNumber <= node.LastIrreversibleBlockNum: result.Result = BridgeTransactionStatus.Completed; break;
+                    case "executed" or "delayed": result.Result = BridgeTransactionStatus.Pending; break;
+                    case "soft_fail" or "hard_fail": result.Result = BridgeTransactionStatus.Failed; break;
+                    case "expired": result.Result = BridgeTransactionStatus.Expired; break;
+                    default: throw new InvalidOperationException($"unknown receipt status '{receipt.Status}'.");
+                }
             }
             catch (Exception ex)
             {

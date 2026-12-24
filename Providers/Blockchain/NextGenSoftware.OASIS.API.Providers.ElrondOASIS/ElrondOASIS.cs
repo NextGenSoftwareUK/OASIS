@@ -36,13 +36,7 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
 {
-    public class ElrondTransactionResponse : TransactionResponse
-    {
-        public string TransactionResult { get; set; }
-        public string MemoText { get; set; }
-        public string TransactionHash { get; set; }
-        public bool Success { get; set; }
-    }
+
     public partial class ElrondOASIS : NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar
     {
         private readonly HttpClient _httpClient;
@@ -50,8 +44,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
         private readonly string _network;
         private readonly string _chainId;
         private WalletManager _walletManager;
-        private string _contractAddress;
-        private dynamic _config;
 
         public WalletManager WalletManager
         {

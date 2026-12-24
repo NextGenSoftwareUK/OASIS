@@ -28,4 +28,36 @@ public class TelosOASISTests
         Assert.IsTrue(result.IsError);
         Assert.IsFalse(provider.IsProviderActivated);
     }
+
+    [TestMethod]
+    public async Task ACreatedKeyIsRestoredFromItsRecoverySecret()
+    {
+        var created = await Provider().CreateAccountAsync();
+        Assert.IsFalse(created.IsError, created.Message);
+        StringAssert.StartsWith(created.Result.PublicKey, "EOS");
+
+        var restored = await Provider().RestoreAccountAsync(created.Result.SeedPhrase);
+        Assert.IsFalse(restored.IsError, restored.Message);
+        Assert.AreEqual(created.Result.PublicKey, restored.Result.PublicKey);
+        Assert.AreEqual(created.Result.PrivateKey, restored.Result.PrivateKey);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("abandon ability able about above absent absorb abstract absurd abuse access accident")]
+    public async Task TextThatIsNotAPrivateKeyIsRefusedInsteadOfGivingANewKey(string secret)
+    {
+        var restored = await Provider().RestoreAccountAsync(secret);
+        Assert.IsTrue(restored.IsError);
+        Assert.IsNull(restored.Result.PrivateKey);
+        Assert.IsFalse(restored.Message.Contains("activate"), restored.Message);
+    }
+
+    [TestMethod]
+    public async Task KeyGenerationReportsTheErrorWhenTheChainCannotBeReached()
+    {
+        var generated = await Provider().GenerateKeyPairAsync();
+        Assert.IsTrue(generated.IsError);
+        Assert.IsNull(generated.Result);
+    }
 }

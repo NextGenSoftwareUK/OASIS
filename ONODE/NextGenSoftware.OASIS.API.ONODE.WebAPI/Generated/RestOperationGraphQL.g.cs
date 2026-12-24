@@ -1928,16 +1928,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}"), new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}/{loadChildren}/{recursive}/{maxChildDepth}/{continueOnError}/{version}"), new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}/{loadChildren}/{recursive}/{maxChildDepth}/{continueOnError}/{version}/{providerType}/{setGlobally}"), new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}/{loadChildren}/{recursive}/{maxChildDepth}/{continueOnError}/{version}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}"), new("POST", "/api/data/load-holons-for-parent") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("dataSaveData")]
-        public Task<RestOperationResult> DataSaveData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/data/save-data/{key}/{value}"), new("GET", "/api/data/save-data/{key}/{value}/{providerType}/{setGlobally}"), new("GET", "/api/data/save-data/{key}/{value}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}"), new("POST", "/api/data/save-data") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
-        [GraphQLName("dataSaveFile")]
-        public Task<RestOperationResult> DataSaveFile([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
-            string? path = null, string? query = null, string? body = null)
-            => dispatcher.InvokeAsync(new RestRoute[] { new("GET", "/api/data/save-file/{data}"), new("GET", "/api/data/save-file/{data}/{providerType}/{setGlobally}"), new("GET", "/api/data/save-file/{data}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}"), new("POST", "/api/data/save-file") },
-                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("dataSearchHolons")]
         public Task<RestOperationResult> DataSearchHolons([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
@@ -1987,6 +1977,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public Task<RestOperationResult> DataRecoverConditionalOperation([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
             string? path = null, string? query = null, string? body = null)
             => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/data/recover-conditional-operation") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("dataSaveData")]
+        public Task<RestOperationResult> DataSaveData([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/data/save-data") },
+                RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
+        [GraphQLName("dataSaveFile")]
+        public Task<RestOperationResult> DataSaveFile([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,
+            string? path = null, string? query = null, string? body = null)
+            => dispatcher.InvokeAsync(new RestRoute[] { new("POST", "/api/data/save-file") },
                 RestOperationDispatcher.ReadValues(path), RestOperationDispatcher.ReadValues(query), body, cancellation);
         [GraphQLName("dataSaveFileChunk")]
         public Task<RestOperationResult> DataSaveFileChunk([Service] RestOperationDispatcher dispatcher, CancellationToken cancellation,

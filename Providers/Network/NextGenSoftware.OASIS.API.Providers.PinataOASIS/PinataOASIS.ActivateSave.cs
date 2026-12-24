@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
+using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.Search;
 using NextGenSoftware.OASIS.API.Core.Helpers;
 
@@ -668,8 +669,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PinataOASIS
             
             try
             {
-                // Upload avatar data to Pinata
-                var uploadResult = await UploadJsonToPinataAsync(avatar, $"Avatar_{avatar.Id}");
+                // IPFS is public and permanent, so only the avatar's storage record is uploaded, never its credentials or wallets.
+                var uploadResult = await UploadJsonToPinataAsync(AvatarStorageRecord.From(avatar), $"Avatar_{avatar.Id}");
                 
                 if (uploadResult.IsError || string.IsNullOrEmpty(uploadResult.Result))
                 {

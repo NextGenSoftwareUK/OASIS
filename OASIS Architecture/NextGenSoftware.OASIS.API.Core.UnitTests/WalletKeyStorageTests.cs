@@ -1,6 +1,7 @@
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Helpers.Crypto;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -290,7 +291,8 @@ public sealed class WalletKeyStorageTests
         {
             foreach ((Rig rig, bool kept) in new[] { (KeepsKeys(), true), (NeverGivenKeys(), false), (LosesKeys(), false) })
             {
-                ProviderWallet current = Keyed(isDefault: true), imported = Keyed(isDefault: true);
+                ProviderWallet current = Keyed(isDefault: true), imported = Exported(keyInClearText: false);
+                imported.IsDefaultWallet = true;
                 Avatar avatar = rig.Seed(current);
                 File.WriteAllText(file, Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<ProviderType, List<ProviderWallet>> { [Chain] = new() { imported } }));
 
@@ -326,6 +328,140 @@ public sealed class WalletKeyStorageTests
         {
             File.Delete(file);
         }
+    }
+
+    /// <summary>A wallet as an export file holds it: a real key with its own public key and address, encrypted or shown.</summary>
+    private static ProviderWallet Exported(bool keyInClearText)
+    {
+        string key = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+        ChainIdentity identity = ChainAddress.FromPrivateKey(Chain, key, null);
+        return new ProviderWallet
+        {
+            WalletId = Guid.NewGuid(), ProviderType = Chain, WalletAddress = identity.Address, PublicKey = identity.PublicKey,
+            PrivateKey = keyInClearText ? key : Encrypt(key)
+        };
+    }
+
+    private static string Encrypt(string secret) => Rijndael256.Rijndael.Encrypt(secret, new string('k', 32), Rijndael256.KeySize.Aes256);
+    private static string Decrypt(string secret) => Rijndael256.Rijndael.Decrypt(secret, new string('k', 32), Rijndael256.KeySize.Aes256);
+
+    private static async Task<(bool IsError, string ErrorCode, string Message)> Import(Rig rig, Avatar avatar, ProviderWallet wallet, string selector, ProviderType? listedUnder = null)
+    {
+        string file = Path.Combine(Path.GetTempPath(), "wallet-import-" + Guid.NewGuid().ToString("N") + ".json");
+
+        try
+        {
+            if (selector == "all")
+            {
+                File.WriteAllText(file, Newtonsoft.Json.JsonConvert.SerializeObject(new Dictionary<ProviderType, List<ProviderWallet>> { [listedUnder ?? wallet.ProviderType] = new() { wallet } }));
+                var all = await rig.Wallets.ImportAllWalletsUsingJSONFileByIdAsync(avatar.Id, file);
+                return (all.IsError, all.ErrorCode, all.Message);
+            }
+
+            File.WriteAllText(file, Newtonsoft.Json.JsonConvert.SerializeObject(wallet));
+            var one = selector switch
+            {
+                "id" => rig.Wallets.ImportWalletUsingJSONFileById(avatar.Id, file),
+                "id-async" => await rig.Wallets.ImportWalletUsingJSONFileByIdAsync(avatar.Id, file),
+                "username" => rig.Wallets.ImportWalletUsingJSONFileByUsername(avatar.Username, file),
+                "username-async" => await rig.Wallets.ImportWalletUsingJSONFileByUsernameAsync(avatar.Username, file),
+                "email" => rig.Wallets.ImportWalletUsingJSONFileByEmail(avatar.Email, file),
+                _ => await rig.Wallets.ImportWalletUsingJSONFileByEmailAsync(avatar.Email, file)
+            };
+            return (one.IsError, one.ErrorCode, one.Message);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Selectors))]
+    [InlineData("all")]
+    public async Task ASecretThatAnExportShowsIsStoredEncrypted(string selector)
+    {
+        const string phrase = "one two three four five six seven eight nine ten eleven twelve";
+        Rig rig = KeepsKeys();
+        Avatar avatar = rig.Seed();
+        ProviderWallet shown = Exported(keyInClearText: true);
+        shown.SecretRecoveryPhrase = phrase;
+
+        var result = await Import(rig, avatar, shown, selector);
+
+        Assert.False(result.IsError, result.Message);
+        IProviderWallet stored = rig.Store.Wallet(avatar.Id, shown.WalletId);
+        Assert.NotEqual(shown.PrivateKey, stored.PrivateKey);
+        Assert.Equal(shown.PrivateKey, Decrypt(stored.PrivateKey));
+        Assert.NotEqual(phrase, stored.SecretRecoveryPhrase);
+        Assert.Equal(phrase, Decrypt(stored.SecretRecoveryPhrase));
+    }
+
+    [Theory]
+    [InlineData("another address", "WALLET_KEY_MISMATCH")]
+    [InlineData("another public key", "WALLET_KEY_MISMATCH")]
+    [InlineData("another key", "WALLET_KEY_MISMATCH")]
+    [InlineData("no public key", "WALLET_KEY_MISMATCH")]
+    [InlineData("unreadable key", "WALLET_KEY_FORMAT_UNSUPPORTED")]
+    [InlineData("chain without a rule", "WALLET_KEY_FORMAT_UNSUPPORTED")]
+    public async Task AWalletWhoseKeyDoesNotBelongToItIsNotImported(string fault, string code)
+    {
+        foreach (string selector in new[] { "id", "id-async", "all" })
+        {
+            Rig rig = KeepsKeys();
+            Avatar avatar = rig.Seed();
+            ProviderWallet wallet = Exported(keyInClearText: false), other = Exported(keyInClearText: false);
+
+            switch (fault)
+            {
+                case "another address": wallet.WalletAddress = other.WalletAddress; break;
+                case "another public key": wallet.PublicKey = other.PublicKey; break;
+                case "another key": wallet.PrivateKey = other.PrivateKey; break;
+                case "no public key": wallet.PublicKey = null; break;
+                case "unreadable key": wallet.PrivateKey = "not-a-key"; break;
+                default: wallet.ProviderType = ProviderType.CardanoOASIS; break;
+            }
+
+            var result = await Import(rig, avatar, wallet, selector);
+
+            Assert.True(result.IsError);
+            Assert.Equal(code, result.ErrorCode);
+            Assert.Contains(wallet.WalletId.ToString(), result.Message);
+            Assert.DoesNotContain(wallet.PrivateKey, result.Message);
+            Assert.Empty(rig.Store.Saves);
+            Assert.Empty(rig.Store.Wallets(avatar.Id));
+        }
+    }
+
+    [Fact]
+    public async Task AWalletListedUnderAnotherChainIsNotImported()
+    {
+        Rig rig = KeepsKeys();
+        Avatar avatar = rig.Seed();
+
+        var result = await Import(rig, avatar, Exported(keyInClearText: false), "all", listedUnder: ProviderType.PolygonOASIS);
+
+        Assert.True(result.IsError);
+        Assert.Equal("WALLET_KEY_MISMATCH", result.ErrorCode);
+        Assert.Empty(rig.Store.Saves);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AKeyThatIsAlreadyLinkedIsNotImportedAgain(bool toAnotherAvatar)
+    {
+        Rig rig = KeepsKeys();
+        ProviderWallet linked = Exported(keyInClearText: false);
+        Avatar holder = rig.Seed(linked), avatar = toAnotherAvatar ? rig.Seed() : holder;
+        ProviderWallet copy = Exported(keyInClearText: false);
+        (copy.PublicKey, copy.WalletAddress, copy.PrivateKey) = (linked.PublicKey, linked.WalletAddress, linked.PrivateKey);
+
+        var result = await Import(rig, avatar, copy, "id-async");
+
+        Assert.True(result.IsError);
+        Assert.Equal("WALLET_KEY_ALREADY_LINKED", result.ErrorCode);
+        Assert.Empty(rig.Store.Saves);
     }
 
     [Theory]

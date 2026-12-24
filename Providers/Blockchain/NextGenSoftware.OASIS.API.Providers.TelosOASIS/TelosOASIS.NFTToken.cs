@@ -40,132 +40,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TelosOASIS
 {
     public partial class TelosOASIS
     {
-        public async Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Telos provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
+        public Task<OASISResult<BridgeTransactionResponse>> WithdrawNFTAsync(string nftTokenAddress, string tokenId, string senderAccountAddress, string senderPrivateKey) => EOSIOOASIS.WithdrawNFTAsync(nftTokenAddress, tokenId, senderAccountAddress, senderPrivateKey);
 
-                if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(tokenId) || 
-                    string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address, token ID, sender address, and private key are required");
-                    return result;
-                }
-
-                var lockRequest = new LockWeb3NFTRequest
-                {
-                    NFTTokenAddress = nftTokenAddress,
-                    Web3NFTId = Guid.TryParse(tokenId, out var guid) ? guid : Guid.NewGuid(),
-                    LockedByAvatarId = Guid.Empty
-                };
-
-                var lockResult = await LockNFTAsync(lockRequest);
-                if (lockResult.IsError || lockResult.Result == null)
-                {
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = lockResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {lockResult.Message}");
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = lockResult.Result.TransactionResult ?? string.Empty,
-                    IsSuccessful = !lockResult.IsError,
-                    Status = BridgeTransactionStatus.Pending
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error withdrawing NFT: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
-        }
-
-        public async Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null)
-        {
-            var result = new OASISResult<BridgeTransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Telos provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(nftTokenAddress) || string.IsNullOrWhiteSpace(receiverAccountAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "NFT token address and receiver address are required");
-                    return result;
-                }
-
-                var mintRequest = new MintWeb3NFTRequest
-                {
-                    SendToAddressAfterMinting = receiverAccountAddress,
-                };
-
-                var mintResult = await MintNFTAsync(mintRequest);
-                if (mintResult.IsError || mintResult.Result == null)
-                {
-                    result.Result = new BridgeTransactionResponse
-                    {
-                        TransactionId = string.Empty,
-                        IsSuccessful = false,
-                        ErrorMessage = mintResult.Message,
-                        Status = BridgeTransactionStatus.Canceled
-                    };
-                    OASISErrorHandling.HandleError(ref result, $"Failed to deposit/mint NFT: {mintResult.Message}");
-                    return result;
-                }
-
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = mintResult.Result.TransactionResult ?? string.Empty,
-                    IsSuccessful = !mintResult.IsError,
-                    Status = BridgeTransactionStatus.Pending
-                };
-                result.IsError = false;
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error depositing NFT: {ex.Message}", ex);
-                result.Result = new BridgeTransactionResponse
-                {
-                    TransactionId = string.Empty,
-                    IsSuccessful = false,
-                    ErrorMessage = ex.Message,
-                    Status = BridgeTransactionStatus.Canceled
-                };
-            }
-            return result;
-        }
+        public Task<OASISResult<BridgeTransactionResponse>> DepositNFTAsync(string nftTokenAddress, string tokenId, string receiverAccountAddress, string sourceTransactionHash = null) => EOSIOOASIS.DepositNFTAsync(nftTokenAddress, tokenId, receiverAccountAddress, sourceTransactionHash);
 
         public OASISResult<IWeb3NFT> LoadOnChainNFTData(string nftTokenAddress)
         {
@@ -244,40 +121,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TelosOASIS
             return SendTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Telos provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Delegate to EOSIOOASIS for token minting
-                var eosResult = await _eosioOASIS?.MintTokenAsync(request);
-                if (eosResult != null && !eosResult.IsError)
-                {
-                    result.Result = eosResult.Result;
-                    result.IsError = false;
-                    result.Message = "Token minted successfully on Telos";
-                }
-                else
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to mint token: {eosResult?.Message ?? "Unknown error"}");
-                }
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error minting token on Telos: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> MintTokenAsync(IMintWeb3TokenRequest request) => EOSIOOASIS.MintTokenAsync(request);
 
         public OASISResult<ITransactionResponse> MintToken(IMintWeb3TokenRequest request)
         {
@@ -324,97 +168,14 @@ namespace NextGenSoftware.OASIS.API.Providers.TelosOASIS
             return BurnTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Telos provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Lock token by transferring to bridge pool account on Telos
-                var bridgePoolAccount = "oasispool";
-                var sendRequest = new SendWeb3TokenRequest
-                {
-                    FromWalletAddress = request.FromWalletAddress,
-                    ToWalletAddress = bridgePoolAccount,
-                    FromTokenAddress = request.TokenAddress,
-                    OwnerPrivateKey = request.FromWalletPrivateKey, // the locker signs with their own key
-                    Amount = 0 // ILockWeb3TokenRequest doesn't have Amount property
-                };
-
-                var sendResult = await SendTokenAsync(sendRequest);
-                if (sendResult.IsError || sendResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to lock token: {sendResult.Message}", sendResult.Exception);
-                    return result;
-                }
-
-                result.Result = sendResult.Result;
-                result.IsError = false;
-                result.Message = "Token locked successfully on Telos";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error locking token on Telos: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request) => EOSIOOASIS.LockTokenAsync(request);
 
         public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
         {
             return LockTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>();
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Telos provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Unlock token by transferring from bridge pool account on Telos
-                var bridgePoolAccount = "oasispool";
-                var sendRequest = new SendWeb3TokenRequest
-                {
-                    FromWalletAddress = bridgePoolAccount,
-                    ToWalletAddress = "", // IUnlockWeb3TokenRequest doesn't have ToWalletAddress property
-                    FromTokenAddress = request.TokenAddress,
-                    Amount = 0 // IUnlockWeb3TokenRequest doesn't have Amount property
-                };
-
-                var sendResult = await SendTokenAsync(sendRequest);
-                if (sendResult.IsError || sendResult.Result == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"Failed to unlock token: {sendResult.Message}", sendResult.Exception);
-                    return result;
-                }
-
-                result.Result = sendResult.Result;
-                result.IsError = false;
-                result.Message = "Token unlocked successfully on Telos";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error unlocking token on Telos: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request) => EOSIOOASIS.UnlockTokenAsync(request);
 
         public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
         {

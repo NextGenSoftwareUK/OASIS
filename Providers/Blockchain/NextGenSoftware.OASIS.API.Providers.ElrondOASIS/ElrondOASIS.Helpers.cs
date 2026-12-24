@@ -75,45 +75,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
         }
 
         /// <summary>
-        /// Save avatar detail data to Elrond smart contract (separate from Avatar).
-        /// </summary>
-        private async Task<string> SaveAvatarDetailToElrondAsync(IAvatarDetail avatarDetail)
-        {
-            try
-            {
-                var json = JsonSerializer.Serialize(avatarDetail, new JsonSerializerOptions
-                {
-                    WriteIndented = false,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-                var transactionData = new
-                {
-                    nonce = await GetAccountNonceAsync(),
-                    value = "0",
-                    receiver = GetOASISContractAddress(),
-                    sender = await GetWalletAddressAsync(),
-                    gasPrice = 1000000000,
-                    gasLimit = 10000000,
-                    data = $"saveAvatarDetail@{Convert.ToHexString(Encoding.UTF8.GetBytes(json))}"
-                };
-                var response = await _httpClient.PostAsync("/transaction/send",
-                    new StringContent(JsonSerializer.Serialize(transactionData), Encoding.UTF8, "application/json"));
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-                    var result = JsonSerializer.Deserialize<ElrondTransactionResult>(content);
-                    return result?.txHash;
-                }
-                return null;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error saving avatar detail to Elrond: {ex.Message}");
-                return null;
-            }
-        }
-
-        /// <summary>
         /// Load avatar by provider key from Elrond smart contract (getAvatarByProviderKey view).
         /// </summary>
         private async Task<string> LoadAvatarByProviderKeyFromElrondAsync(string providerKey, int version = 0)
@@ -324,49 +285,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
         }
 
         /// <summary>
-        /// Save holon data to Elrond smart contract
-        /// </summary>
-        private async Task<string> SaveHolonToElrondAsync(IHolon holon)
-        {
-            try
-            {
-                var holonJson = JsonSerializer.Serialize(holon, new JsonSerializerOptions
-                {
-                    WriteIndented = false,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-
-                var transactionData = new
-                {
-                    nonce = await GetAccountNonceAsync(),
-                    value = "0",
-                    receiver = GetOASISContractAddress(),
-                    sender = await GetWalletAddressAsync(),
-                    gasPrice = 1000000000,
-                    gasLimit = 10000000,
-                    data = $"saveHolon@{Convert.ToHexString(Encoding.UTF8.GetBytes(holonJson))}"
-                };
-
-                var response = await _httpClient.PostAsync("/transaction/send",
-                    new StringContent(JsonSerializer.Serialize(transactionData), Encoding.UTF8, "application/json"));
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-                    var result = JsonSerializer.Deserialize<ElrondTransactionResult>(content);
-                    return result?.txHash;
-                }
-
-                return null;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving holon to Elrond: {ex.Message}");
-                return null;
-            }
-        }
-
-        /// <summary>
         /// Get OASIS smart contract address
         /// </summary>
         private string GetOASISContractAddress()
@@ -374,66 +292,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
             // This would be the deployed OASIS smart contract address on Elrond
             return "erd1qqqqqqqqqqqqqpgq7ykazrzd905zvnlr8dpfw0jp7r4q0v4s2zzqs0zp5s";
         }
-
-        /// <summary>
-        /// Get account nonce for transaction
-        /// </summary>
-        private async Task<long> GetAccountNonceAsync()
-        {
-            try
-            {
-                var address = await GetWalletAddressAsync();
-                var response = await _httpClient.GetAsync($"/address/{address}/nonce");
-                
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-                    var result = JsonSerializer.Deserialize<ElrondAccountResult>(content);
-                    return result?.nonce ?? 0;
-                }
-                
-                return 0;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error getting account nonce: {ex.Message}");
-                return 0;
-            }
-        }
-
-        /// <summary>
-        /// Get wallet address for transactions using real WalletManager API
-        /// </summary>
-        private async Task<string> GetWalletAddressAsync(Guid? avatarId = null)
-        {
-            try
-        {
-                // If avatar ID is provided, get wallet for that avatar
-                if (avatarId.HasValue && avatarId.Value != Guid.Empty)
-                {
-                    var walletResult = await WalletHelper.GetWalletAddressForAvatarAsync(
-                        WalletManager.Instance, 
-                        Core.Enums.ProviderType.ElrondOASIS, 
-                        avatarId.Value);
-                    
-                    if (!walletResult.IsError && !string.IsNullOrWhiteSpace(walletResult.Result))
-                    {
-                        return walletResult.Result;
-                    }
-                }
-                
-                // Fallback: no default wallet available; caller should provide avatarId or configure wallet
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError($"Error getting wallet address: {ex.Message}", ex);
-            }
-            
-            // Final fallback: return empty string (caller should handle this)
-            return "";
-        }
-
-
 
     public class ElrondQueryResult
     {
@@ -444,17 +302,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
     {
         public string[] returnData { get; set; }
     }
-
-    public class ElrondTransactionResult
-    {
-        public string txHash { get; set; }
-    }
-
-    public class ElrondAccountResult
-    {
-        public long nonce { get; set; }
-    }
-
 
     }
 }

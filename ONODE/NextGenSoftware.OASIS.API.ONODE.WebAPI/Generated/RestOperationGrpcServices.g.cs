@@ -203,8 +203,6 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/data/load-holons-for-parent-by-providerkey/{providerKey}"), new("GET", "/api/data/load-holons-for-parent-by-providerkey/{providerKey}/{holonType}") }, request, context);
         public override Task<RestResponse> LoadHolonsForParent(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}"), new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}/{loadChildren}/{recursive}/{maxChildDepth}/{continueOnError}/{version}"), new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}/{loadChildren}/{recursive}/{maxChildDepth}/{continueOnError}/{version}/{providerType}/{setGlobally}"), new("GET", "/api/data/load-holons-for-parent/{id}/{holonType}/{loadChildren}/{recursive}/{maxChildDepth}/{continueOnError}/{version}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}"), new("POST", "/api/data/load-holons-for-parent") }, request, context);
-        public override Task<RestResponse> SaveFile(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/data/save-file/{data}"), new("GET", "/api/data/save-file/{data}/{providerType}/{setGlobally}"), new("GET", "/api/data/save-file/{data}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}"), new("POST", "/api/data/save-file") }, request, context);
         public override Task<RestResponse> SearchHolons(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/data/search-holons/{searchTerm}"), new("GET", "/api/data/search-holons/{searchTerm}/{holonType}"), new("POST", "/api/data/search-holons") }, request, context);
         public override Task<RestResponse> CompleteChunkedFile(RestRequest request, ServerCallContext context)
@@ -225,6 +223,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/data/purge-holons") }, request, context);
         public override Task<RestResponse> RecoverConditionalOperation(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/data/recover-conditional-operation") }, request, context);
+        public override Task<RestResponse> SaveFile(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/data/save-file") }, request, context);
         public override Task<RestResponse> SaveFileChunk(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/data/save-file-chunk") }, request, context);
         public override Task<RestResponse> SaveHolonOffChain(RestRequest request, ServerCallContext context)

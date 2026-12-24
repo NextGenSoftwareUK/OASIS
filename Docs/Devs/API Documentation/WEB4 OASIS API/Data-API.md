@@ -1007,8 +1007,8 @@ Every route below exists on `api/data/...`; they are listed here so the referenc
 | GET/POST | `/api/data/load-holons-by-metadata` | Loads all holons whose metadata contains the given key/value pair. |
 | GET/POST | `/api/data/load-holons-for-parent` | Load's all holons for the given parent and the given HolonType. |
 | GET | `/api/data/load-holons-for-parent-by-providerkey/{providerKey}` | Loads all child holons for the parent identified by the given provider key. |
-| GET/POST | `/api/data/save-data` | Saves custom data with a given key to the current logged in avatar. |
-| GET/POST | `/api/data/save-file` | Saves a file and returns the id linked to the holon that it is stored in. |
+| POST | `/api/data/save-data` | Saves custom data with a given key to the current logged in avatar. Keys that start with `oasis_` are reserved (`METADATA_KEY_RESERVED`). |
+| POST | `/api/data/save-file` | Saves a file and returns the id linked to the holon that it is stored in. |
 | POST | `/api/data/save-file-chunk` | Saves one chunk of a large file and returns its id. |
 | POST | `/api/data/save-holon` | Save's a holon data object. |
 | POST | `/api/data/save-holon-off-chain` | Save's a holon data object (meta data) to the given off-chain provider and then links its hash to the on-chain provider. |

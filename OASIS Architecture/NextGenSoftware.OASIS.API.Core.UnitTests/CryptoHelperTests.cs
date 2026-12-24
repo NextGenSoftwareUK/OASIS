@@ -25,6 +25,22 @@ public sealed class CryptoHelperTests
     [InlineData("1pzry9x0s0muk")]            // empty hrp
     public void Bech32RejectsInvalidStrings(string invalid) => Assert.ThrowsAny<FormatException>(() => Bech32.Decode(invalid));
 
+    // BIP-350 valid bech32m strings, and an account address published in the Radix documentation.
+    [Theory]
+    [InlineData("a1lqfn3a", "a", 0)]
+    [InlineData("abcdef1l7aum6echk45nj3s0wdvt2fg8x9yrzpqzd3ryx", "abcdef", 20)]
+    [InlineData("account_rdx129970k0h0x37rq60vk8fzrftxluzc4f39j9gzqpwmd3z3luvmtacrw", "account_rdx", 30)]
+    public void Bech32MReadsPublishedVectors(string valid, string hrp, int bytes)
+    {
+        var decoded = Bech32.DecodeM(valid);
+        Assert.Equal(hrp, decoded.Hrp);
+        Assert.Equal(bytes, decoded.Data.Length);
+        Assert.ThrowsAny<FormatException>(() => Bech32.Decode(valid));
+    }
+
+    [Fact]
+    public void Bech32MRefusesABech32Checksum() => Assert.ThrowsAny<FormatException>(() => Bech32.DecodeM("a12uel5l"));
+
     // SLIP-0010 ed25519 test vector 1.
     [Fact]
     public void Slip10MatchesPublishedEd25519Vector()

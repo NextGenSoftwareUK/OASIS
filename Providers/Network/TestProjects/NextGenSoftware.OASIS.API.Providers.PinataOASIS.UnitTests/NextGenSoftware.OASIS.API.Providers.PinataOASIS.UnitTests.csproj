@@ -20,5 +20,6 @@
   </ItemGroup>
 
   <ItemGroup><ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../Shared/TestSupport/LocalHttpRecorder.cs" Link="TestSupport/LocalHttpRecorder.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../../../Examples/CosmicCqlDemo/NativeIdentityWalkthrough.cs" Link="Demo/NativeIdentityWalkthrough.cs" /></ItemGroup>
 </Project>

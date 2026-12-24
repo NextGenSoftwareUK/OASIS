@@ -125,7 +125,6 @@ service RestDataService {
   rpc LoadHolonsByMetaData (RestRequest) returns (RestResponse);
   rpc LoadHolonsForParentByProviderKey (RestRequest) returns (RestResponse);
   rpc LoadHolonsForParent (RestRequest) returns (RestResponse);
-  rpc SaveFile (RestRequest) returns (RestResponse);
   rpc SearchHolons (RestRequest) returns (RestResponse);
   rpc CompleteChunkedFile (RestRequest) returns (RestResponse);
   rpc CopyHolon (RestRequest) returns (RestResponse);
@@ -136,6 +135,7 @@ service RestDataService {
   rpc LoadFileInfo (RestRequest) returns (RestResponse);
   rpc PurgeHolons (RestRequest) returns (RestResponse);
   rpc RecoverConditionalOperation (RestRequest) returns (RestResponse);
+  rpc SaveFile (RestRequest) returns (RestResponse);
   rpc SaveFileChunk (RestRequest) returns (RestResponse);
   rpc SaveHolonOffChain (RestRequest) returns (RestResponse);
   rpc SaveHolons (RestRequest) returns (RestResponse);

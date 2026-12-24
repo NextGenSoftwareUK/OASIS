@@ -85,7 +85,7 @@ Every check runs before anything is sent. A refused order returns HTTP 400 with 
 | `BRIDGE_SOURCE_NOT_CONFIRMED` | The source transaction is not confirmed. The destination was not paid; keep the transaction id. |
 | `BRIDGE_DESTINATION_FAILED`, `BRIDGE_DESTINATION_NOT_CONFIRMED` | The source moved but the payout failed or is not confirmed. The order needs reconciling by its transaction ids. |
 
-No proof verifier exists yet, so every order is refused with one of the two proof codes, and `GET /api/v1/bridge/networks` reports every network as `unavailable`. `GET /api/v1/bridge/orders/{orderId}/check-balance` returns HTTP 404 for an order it cannot find.
+No proof verifier exists yet, so every order is refused with one of the two proof codes, and `GET /api/v1/bridge/networks` reports every network as `unavailable`. Every order is recorded before anything moves; if it cannot be, it is refused with `BRIDGE_ORDER_NOT_RECORDED`. `GET /api/v1/bridge/orders/{orderId}/check-balance` returns one of the signed-in avatar's own orders: its recorded `status` (`Pending`, `Completed`, `Failed` when nothing moved, or `NeedsReconciliation` when something may have moved), its transaction ids and what each chain says about them now. It returns HTTP 404 (`BRIDGE_ORDER_NOT_FOUND`) for any other id, including another avatar's order.
 
 ---
 

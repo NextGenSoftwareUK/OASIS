@@ -226,37 +226,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
             return SendNFTAsync(request).Result;
         }
 
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest request)
-        {
-            try
-            {
-                if (!IsProviderActivated)
-                {
-                    var activateResult = await ActivateProviderAsync();
-                    if (activateResult.IsError)
-                    {
-                        var result = new OASISResult<IWeb3NFTTransactionResponse>(null);
-                        OASISErrorHandling.HandleError(ref result, $"Failed to activate Moralis provider: {activateResult.Message}");
-                        return result;
-                    }
-                }
-
-                // Moralis Web3 Data API is read-only - it doesn't support minting NFTs
-                // For minting NFTs, you need to use a blockchain SDK (like Nethereum for EVM chains)
-                // or interact directly with the blockchain
-                // Moralis can be used to query NFT data after the transaction
-                return new OASISResult<IWeb3NFTTransactionResponse>(null) 
-                { 
-                    Message = "Moralis Web3 Data API is read-only. Use blockchain SDK (e.g., Nethereum) to mint NFTs, then query results via Moralis." 
-                };
-            }
-            catch (Exception ex)
-            {
-                var result = new OASISResult<IWeb3NFTTransactionResponse>(null);
-                OASISErrorHandling.HandleError(ref result, $"Error minting NFT: {ex.Message}", ex);
-                return result;
-            }
-        }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> MintNFTAsync(IMintWeb3NFTRequest request) => Task.FromResult(Unsupported<IWeb3NFTTransactionResponse>("mint an NFT"));
 
     }
 }

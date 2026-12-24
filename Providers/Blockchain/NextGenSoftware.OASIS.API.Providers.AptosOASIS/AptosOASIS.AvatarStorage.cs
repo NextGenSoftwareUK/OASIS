@@ -68,7 +68,8 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
                 if (!await EnsureActivatedAsync(result)) return result;
                 if (avatar.Id == Guid.Empty) avatar.Id = Guid.NewGuid();
                 avatar.ProviderUniqueStorageKey[Core.Enums.ProviderType.AptosOASIS] = avatar.Id.ToString();
-                await UpsertRecordAsync(AvatarRecordType, avatar.Id.ToString(), avatar);
+                // The chain is public and permanent, so only the avatar's storage record is written, never its credentials or wallets.
+                await UpsertRecordAsync(AvatarRecordType, avatar.Id.ToString(), AvatarStorageRecord.From(avatar));
                 result.Result = avatar;
                 result.IsSaved = true;
                 result.SavedCount = 1;
@@ -190,7 +191,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
                 {
                     var avatar = await GetRecordAsync<Avatar>(AvatarRecordType, providerKey);
                     avatar.DeletedDate = DateTime.UtcNow;
-                    await UpsertRecordAsync(AvatarRecordType, providerKey, avatar);
+                    await UpsertRecordAsync(AvatarRecordType, providerKey, AvatarStorageRecord.From(avatar));
                 }
                 else
                 {

@@ -456,9 +456,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return result.IsError ? 0m : result.Result;
         }
 
-        public async Task<BridgeOrderBalanceResponse?> GetBridgeOrderBalance(Guid orderId)
+        public async Task<BridgeOrderBalanceResponse?> GetBridgeOrderBalance(Guid orderId, [Service] IHttpContextAccessor http)
         {
-            var result = await BridgeManager.Instance.CheckOrderBalanceAsync(orderId);
+            var result = await BridgeManager.Instance.CheckOrderBalanceAsync(orderId, Helpers.AuthenticatedRequestAvatar.RequireId(http.HttpContext));
             return result.IsError ? null : result.Result;
         }
 

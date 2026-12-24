@@ -764,7 +764,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         /// <summary>The first metadata key a caller may not write: keys starting "oasis_" belong to the server (session cut-off, linked accounts, reset state).</summary>
         public static string? ReservedMetaDataKey(IDictionary<string, object>? metaData)
-            => metaData?.Keys.FirstOrDefault(key => key != null && key.StartsWith("oasis_", StringComparison.OrdinalIgnoreCase));
+            => metaData?.Keys.FirstOrDefault(AvatarManager.IsReservedMetaDataKey);
 
         /// <summary>Applies the request to the avatar; returns the reason it was refused, or null when it was applied.</summary>
         private string? ApplyProfileUpdate(IAvatar existingAvatar, UpdateRequest avatar)

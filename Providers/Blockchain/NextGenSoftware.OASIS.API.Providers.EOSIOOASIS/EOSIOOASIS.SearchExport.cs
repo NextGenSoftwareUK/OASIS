@@ -135,7 +135,6 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
         }
 
 
-
         public OASISResult<ITransactionResponse> SendTransactionById(Guid fromAvatarId, Guid toAvatarId, decimal amount, string token)
         {
             return SendTransactionByIdAsync(fromAvatarId, toAvatarId, amount, token).Result;
@@ -459,57 +458,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
         }
 
 
+        public OASISResult<IWeb3NFTTransactionResponse> SendNFT(ISendWeb3NFTRequest transation) => NoNftStandard<IWeb3NFTTransactionResponse>("send an NFT");
 
-        public OASISResult<IWeb3NFTTransactionResponse> SendNFT(ISendWeb3NFTRequest transation)
-        {
-            return SendNFTAsync(transation).Result;
-        }
-
-        public async Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest transation)
-        {
-            if (_transferRepository == null)
-            {
-                var notActivated = new OASISResult<IWeb3NFTTransactionResponse>();
-                OASISErrorHandling.HandleError(ref notActivated, "EOSIOOASIS is not activated; ActivateProvider must succeed before sending NFTs.");
-                return notActivated;
-            }
-
-            OASISResult<IWeb3NFTTransactionResponse> result = new OASISResult<IWeb3NFTTransactionResponse>();
-
-            OASISResult<ITransactionResponse> transferResult = await _transferRepository.TransferEosNft(
-                transation.FromWalletAddress,
-                transation.OwnerPrivateKey,
-                transation.ToWalletAddress,
-                transation.Amount,
-                "SYS");
-
-            OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<ITransactionResponse, IWeb3NFTTransactionResponse>(transferResult, result);
-            //OASISResultHelper.CopyResult<ITransactionResponse, IWeb4NFTTransactionRespone>(transferResult, result);
-            result.Result.TransactionResult = transferResult.Result.TransactionResult;
-            // Look up NFT metadata from transaction result
-            if (transferResult.Result != null && transferResult.Result.TransactionResult != null)
-            {
-                // Try to extract NFT data from transaction
-                result.Result.Web3NFT = new Web3NFT
-                {
-                    Title = "EOSIO NFT",
-                    Description = "NFT transferred via OASIS",
-                    NFTTokenAddress = transation.TokenAddress ?? transation.FromNFTTokenAddress
-                };
-            }
-            else
-            {
-                result.Result.Web3NFT = null;
-            }
-
-            return result;
-
-            //return await _transferRepository.TransferEosNft(
-            //    transation.FromWalletAddress,
-            //    transation.ToWalletAddress,
-            //    transation.Amount,
-            //    "SYS");
-        }
+        public Task<OASISResult<IWeb3NFTTransactionResponse>> SendNFTAsync(ISendWeb3NFTRequest transation) => Task.FromResult(SendNFT(transation));
 
     }
 }

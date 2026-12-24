@@ -1,0 +1,84 @@
+name: Provider transfer tests
+
+# What a chain provider reports about a transfer must be true: an operation it cannot sign for the caller is refused, and a
+# transaction is completed only when the chain says so. Every endpoint here is a stub on 127.0.0.1; no chain is contacted.
+on:
+  push:
+    branches: [Development]
+    paths:
+      - '.github/workflows/provider-transfer-tests.yml'
+      - 'Providers/Blockchain/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.UnitTests/**'
+  pull_request:
+    paths:
+      - '.github/workflows/provider-transfer-tests.yml'
+      - 'Providers/Blockchain/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.MoralisOASIS.UnitTests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: provider-transfer-tests-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: OASIS
+          submodules: true
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependency
+        working-directory: OASIS
+        run: grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Run the transfer tests of each chain
+        working-directory: OASIS
+        shell: bash
+        run: |
+          failed=()
+          # A project without a matching test is a failure: the lane must never pass by running nothing.
+          check() {
+            echo "::group::$2"
+            dotnet test "Providers/$1/TestProjects/NextGenSoftware.OASIS.API.Providers.$2.UnitTests" --filter "$3" \
+              -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=minimal" \
+              -- RunConfiguration.TreatNoTestsAsError=true || failed+=("$2")
+            echo "::endgroup::"
+          }
+          check Blockchain AztecOASIS 'FullyQualifiedName~AztecTransferTests'
+          check Blockchain BitcoinOASIS 'FullyQualifiedName~BitcoinTokenLockTests'
+          check Blockchain BlockStackOASIS 'FullyQualifiedName~BlockStackTransferTests'
+          check Blockchain CardanoOASIS 'FullyQualifiedName~CardanoTransferTests'
+          check Blockchain ChainLinkOASIS 'FullyQualifiedName~ChainLinkTransferTests'
+          check Blockchain ElrondOASIS 'FullyQualifiedName~ElrondTransferTests'
+          check Blockchain EOSIOOASIS 'FullyQualifiedName~EosioTransferTests|FullyQualifiedName~EosioCallerKeySigningTests|FullyQualifiedName~EosioDefaultWalletSendTests'
+          check Blockchain MidenOASIS 'FullyQualifiedName~MidenTransferTests'
+          check Blockchain RadixOASIS 'FullyQualifiedName~RadixTransferTests'
+          check Blockchain SOLANAOASIS 'FullyQualifiedName~SolanaEscrowCapabilityTests|FullyQualifiedName~SolanaSplMintTests|FullyQualifiedName~SolanaTokenIssuerTests'
+          check Blockchain TelosOASIS 'FullyQualifiedName~TelosTransferTests'
+          check Blockchain ZcashOASIS 'FullyQualifiedName~ZcashTransferTests'
+          check Network MoralisOASIS 'FullyQualifiedName~MoralisNftCustodyTests'
+          if [ "${#failed[@]}" -gt 0 ]; then echo "::error::Failed: ${failed[*]}"; exit 1; fi

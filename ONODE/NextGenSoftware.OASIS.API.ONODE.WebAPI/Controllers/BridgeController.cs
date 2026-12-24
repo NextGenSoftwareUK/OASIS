@@ -86,7 +86,7 @@ public class BridgeController : OASISControllerBase
     }
 
     /// <summary>
-    /// Checks the balance and status of an existing bridge order.
+    /// Checks the balance and status of one of the signed-in avatar's own bridge orders.
     /// </summary>
     /// <param name="orderId">Unique identifier of the order</param>
     /// <param name="cancellationToken">Cancellation token</param>
@@ -103,7 +103,7 @@ public class BridgeController : OASISControllerBase
         {
             _logger.LogInformation("Checking balance for order: {OrderId}", orderId);
 
-            var result = await BridgeManager.CheckOrderBalanceAsync(orderId, cancellationToken);
+            var result = await BridgeManager.CheckOrderBalanceAsync(orderId, AvatarId, cancellationToken);
 
             if (result.IsError)
             {

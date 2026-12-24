@@ -44,7 +44,6 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.TestHarness
 
             // Transferring
             await Run_SendTransactionAsync();
-            await Run_SendNftAsync();
             
             // Account Examples
             await Run_GetEOSIOAccountAsync();
@@ -433,32 +432,6 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.TestHarness
 
         #region Transfer Example
 
-        private static async Task Run_SendNftAsync()
-        {
-            var eosioOasis = new EOSIOOASIS(_chainUrl, _oasisEosAccount, _chainId, _accountPk);
-
-            Console.WriteLine("Run_SendNftAsync-->ActivateProvider()");
-            eosioOasis.ActivateProvider();
-
-            var sendNftRequest = new SendWeb3NFTRequest()
-            {
-                Amount = 0.001m,
-                FromWalletAddress = _oasisEosAccount,
-                ToWalletAddress = _oasisEosAccount2
-            };
-            Console.WriteLine("Run_SendNftAsync-->SendNFTAsync()-->Sending...");
-            var sendNftResult = await eosioOasis.SendNFTAsync(sendNftRequest);
-            if (sendNftResult.IsError)
-            {
-                Console.WriteLine("Run_SendNftAsync-->SendNFTAsync()-->Failed...");
-                Console.WriteLine(sendNftResult.Message);
-                return;
-            }
-            Console.WriteLine("Run_SendNftAsync-->SendNFTAsync()-->Completed...");
-
-            Console.WriteLine("Run_SendNftAsync-->ActivateProvider()");
-            eosioOasis.DeActivateProvider();
-        }
 
         private static async Task Run_SendTransactionAsync()
         {

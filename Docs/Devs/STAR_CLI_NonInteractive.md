@@ -122,7 +122,7 @@ For entities such as **oapp**, **oapp template**, **nft**, **nft collection**, *
   **`inventoryitem`:** scripted params skip image/object wizards when `CustomCreateParams` are supplied.  
   Examples: `runtime create MyRt "Desc" Console`, `oapp template create MyTpl "Desc" Console /tmp/oapp-templates`, `oapp create MyOapp "Desc" OAPPTemplate`, `library create MyLib "Desc" Console CSharp`.  
   If `parentFolder` is omitted, the STARDNA default source path is used (no path prompts).  
-  **Wallet (import):** **`wallet import <file.json>`** (path must exist, `.json`) for a single exported wallet; **`wallet import all <file.json>`** for export-all; legacy **`wallet import json …`** still works.  
+  **Wallet (import):** **`wallet import <file.json>`** (path must exist, `.json`) for a single exported wallet; **`wallet import all <file.json>`** for export-all; legacy **`wallet import json …`** still works. Every key in the file must belong to the wallet next to it, and if one wallet is refused none is imported (see `STAR_CLI_DOCUMENTATION.md`, Wallet Commands).  
   **Still not argv-complete:** **NFT/GeoNFT convert** (needs ONODE/API). **Clone** is wired to **`STARNETManager.CloneAsync`**. **Light** from JSON supports **`skipStarnetOappCreate`** when there is no **`CelestialBody`** (e.g. **`ZomesAndHolonsOnly`**).
 
 Web4/Web3 variants: for `show` / `update` / `delete` with `web3` or `web4`, the id token is the argument **after** that keyword (same as interactive parsing).

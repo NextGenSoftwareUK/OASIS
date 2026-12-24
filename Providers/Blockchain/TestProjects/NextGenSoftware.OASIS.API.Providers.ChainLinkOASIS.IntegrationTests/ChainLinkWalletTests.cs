@@ -56,6 +56,12 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS.IntegrationTests
 
             var withdraw = await provider.WithdrawAsync(0.25m, funded, AnvilKey0);
             Assert.False(withdraw.IsError, withdraw.Message);
+
+            // A payment that names only an address has no owner's key, and the server's own key does not sign it.
+            var unsigned = await provider.SendTransactionAsync(funded, AnvilAccount1, 0.5m, "memo");
+            Assert.True(unsigned.IsError);
+            Assert.Equal("OWNER_KEY_REQUIRED", unsigned.ErrorCode);
+            Assert.Equal(afterDeposit, (await reader.Eth.GetBalance.SendRequestAsync(AnvilAccount1)).Value);
         }
 
         [Fact]

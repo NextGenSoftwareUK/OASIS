@@ -61,7 +61,6 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
         private AvatarManager _avatarManager;
         private KeyManager _keyManager;
         private WalletManager _walletManager;
-        private string _contractAddress;
 
         public ChainAPI ChainAPI => new ChainAPI();
 

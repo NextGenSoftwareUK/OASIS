@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.OrderId, out var orderId))
                     return new JsonResponse { IsError = true, Message = "Invalid order ID." };
-                var result = await BridgeManager.Instance.CheckOrderBalanceAsync(orderId);
+                var result = await BridgeManager.Instance.CheckOrderBalanceAsync(orderId, Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()));
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
                     : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };

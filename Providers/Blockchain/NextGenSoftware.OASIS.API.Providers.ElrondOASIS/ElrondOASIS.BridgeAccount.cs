@@ -123,108 +123,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
         return Task.FromResult(result);
     }
 
-    public async Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated || _httpClient == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Elrond provider is not activated");
-                return result;
-            }
+    public Task<OASISResult<BridgeTransactionResponse>> WithdrawAsync(decimal amount, string senderAccountAddress, string senderPrivateKey) => Task.FromResult(UnsupportedBridge("withdraw to the bridge"));
 
-            if (string.IsNullOrWhiteSpace(senderAccountAddress) || string.IsNullOrWhiteSpace(senderPrivateKey))
-            {
-                OASISErrorHandling.HandleError(ref result, "Sender account address and private key are required");
-                return result;
-            }
-
-            if (amount <= 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "Amount must be greater than zero");
-                return result;
-            }
-
-            // Convert amount to wei
-            var weiAmount = (ulong)(amount * 1_000_000_000_000_000_000m);
-            // Get bridge pool address from config or use default
-            var bridgePoolAddress = _config?.BridgePoolAddress ?? "erd1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq";
-
-            // Create Elrond transfer transaction
-            // In production, use Elrond SDK to build and sign transactions
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = Guid.NewGuid().ToString(),
-                IsSuccessful = true,
-                Status = BridgeTransactionStatus.Pending
-            };
-            result.IsError = false;
-            result.Message = "Elrond withdrawal transaction created (requires full transaction signing implementation)";
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error withdrawing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-        }
-        return result;
-    }
-
-    public async Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress)
-    {
-        var result = new OASISResult<BridgeTransactionResponse>();
-        try
-        {
-            if (!IsProviderActivated || _httpClient == null)
-            {
-                OASISErrorHandling.HandleError(ref result, "Elrond provider is not activated");
-                return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(receiverAccountAddress))
-            {
-                OASISErrorHandling.HandleError(ref result, "Receiver account address is required");
-                return result;
-            }
-
-            if (amount <= 0)
-            {
-                OASISErrorHandling.HandleError(ref result, "Amount must be greater than zero");
-                return result;
-            }
-
-            // Convert amount to wei
-            var weiAmount = (ulong)(amount * 1_000_000_000_000_000_000m);
-
-            // Create Elrond transfer transaction from bridge pool to receiver
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = Guid.NewGuid().ToString(),
-                IsSuccessful = true,
-                Status = BridgeTransactionStatus.Pending
-            };
-            result.IsError = false;
-            result.Message = "Elrond deposit transaction created (requires full transaction signing implementation)";
-        }
-        catch (Exception ex)
-        {
-            OASISErrorHandling.HandleError(ref result, $"Error depositing: {ex.Message}", ex);
-            result.Result = new BridgeTransactionResponse
-            {
-                TransactionId = string.Empty,
-                IsSuccessful = false,
-                ErrorMessage = ex.Message,
-                Status = BridgeTransactionStatus.Canceled
-            };
-        }
-        return result;
-    }
+    public Task<OASISResult<BridgeTransactionResponse>> DepositAsync(decimal amount, string receiverAccountAddress) => Task.FromResult(UnsupportedBridge("pay out from the bridge"));
 
     public async Task<OASISResult<BridgeTransactionStatus>> GetTransactionStatusAsync(string transactionHash, CancellationToken token = default)
     {
@@ -243,31 +144,31 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                 return result;
             }
 
-            // Query Elrond API for transaction status
-            var response = await _httpClient.GetAsync($"/transaction/{transactionHash}", token);
-            var content = await response.Content.ReadAsStringAsync(token);
-            var jsonDoc = JsonDocument.Parse(content);
+            // "process-status" is the outcome on every shard; the plain status is "success" as soon as the sender's shard has handled the
+            // transaction. See https://docs.multiversx.com/integrators/querying-the-blockchain/
+            using var response = await _httpClient.GetAsync($"/transaction/{Uri.EscapeDataString(transactionHash)}/process-status", token);
+            using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+            var error = answer.RootElement.TryGetProperty("error", out var errorElement) ? errorElement.GetString() : null;
 
-            if (jsonDoc.RootElement.TryGetProperty("data", out var dataElement) &&
-                dataElement.TryGetProperty("transaction", out var transactionElement))
-            {
-                if (transactionElement.TryGetProperty("status", out var statusElement))
-                {
-                    var status = statusElement.GetString();
-                    result.Result = status == "success" ? BridgeTransactionStatus.Completed : BridgeTransactionStatus.Canceled;
-                    result.IsError = false;
-                }
-                else
-                {
-                    result.Result = BridgeTransactionStatus.Pending;
-                    result.IsError = false;
-                }
-            }
-            else
+            if (error?.Contains("transaction not found", StringComparison.OrdinalIgnoreCase) == true)
             {
                 result.Result = BridgeTransactionStatus.NotFound;
-                result.IsError = true;
-                result.Message = "Transaction not found";
+                result.Message = "MultiversX does not know this transaction.";
+                return result;
+            }
+
+            var status = response.IsSuccessStatusCode && answer.RootElement.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+                && data.TryGetProperty("status", out var statusElement) ? statusElement.GetString() : null;
+
+            switch (status)
+            {
+                case "success": result.Result = BridgeTransactionStatus.Completed; break;
+                case "pending": result.Result = BridgeTransactionStatus.Pending; break;
+                case "fail": result.Result = BridgeTransactionStatus.Failed; break;
+                default:
+                    OASISErrorHandling.HandleError(ref result, $"MultiversX did not say what became of the transaction. Status: '{status}'. {error}");
+                    result.Result = BridgeTransactionStatus.NotFound;
+                    break;
             }
         }
         catch (Exception ex)

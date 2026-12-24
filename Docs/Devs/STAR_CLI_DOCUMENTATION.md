@@ -487,6 +487,12 @@ wallet balance {walletId}                   # Get wallet balance
 wallet balance                              # Get total balance for all wallets
 ```
 
+`wallet import json` checks every wallet in the file before it saves any. A wallet with a private key is kept only when that key
+belongs to the public key and address next to it (`WALLET_KEY_MISMATCH` otherwise). On a chain where OASIS can't work out an address
+from a key, or when the key can't be read, the file is refused with `WALLET_KEY_FORMAT_UNSUPPORTED`; one that is already linked gives
+`WALLET_KEY_ALREADY_LINKED`. If one wallet is refused, none is imported. Private keys and recovery phrases are encrypted before they
+are stored.
+
 ### **Map Commands**
 ```bash
 # Map Management

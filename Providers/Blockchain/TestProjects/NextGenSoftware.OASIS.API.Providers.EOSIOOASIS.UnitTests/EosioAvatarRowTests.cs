@@ -35,5 +35,8 @@ public sealed class EosioAvatarRowTests
             Assert.IsFalse(info.Contains(secret), $"the chain row must not hold {secret}");
         StringAssert.Contains(info, "rowuser");
         StringAssert.Contains(info, avatar.Id.ToString());
+
+        var read = (IAvatar)NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.OasisJson.Deserialize(info, typeof(NextGenSoftware.OASIS.API.Core.Holons.Avatar));
+        Assert.AreEqual(avatar.Id, read.Id);
     }
 }

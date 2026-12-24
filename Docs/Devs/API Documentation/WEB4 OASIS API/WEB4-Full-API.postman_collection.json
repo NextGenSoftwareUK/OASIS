@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "WEB4 OASIS API (all routes)",
-    "description": "Every WEB4 OASIS API route (882 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
+    "description": "Every WEB4 OASIS API route (876 requests), generated from the ONODE WebAPI controllers by Scripts/generate_web4_full_postman.py. Set web4BaseUrl (production https://api.web4.oasisomniverse.one, dev https://dev.api.web4.oasisomniverse.one) and bearerToken (from POST /api/avatar/authenticate). Most request bodies are left as {}; see the controller or Swagger for each model. Do not run money, crypto or minting requests against production.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -5743,57 +5743,6 @@
           }
         },
         {
-          "name": "Save Data  [GET /api/data/save-data/{key}/{value}]",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/save-data/{{key}}/{{value}}"
-          }
-        },
-        {
-          "name": "Save Data  [GET /api/data/save-data/{key}/{value}/{providerType}/{setGlobally}]",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/save-data/{{key}}/{{value}}/{{providerType}}/{{setGlobally}}"
-          }
-        },
-        {
-          "name": "Save Data  [GET /api/data/save-data/{key}/{value}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}]",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/save-data/{{key}}/{{value}}/{{providerType}}/{{setGlobally}}/{{autoReplicationMode}}/{{autoFailOverMode}}/{{autoLoadBalanceMode}}/{{autoReplicationProviders}}/{{autoFailOverProviders}}/{{autoLoadBalanceProviders}}/{{waitForAutoReplicationResult}}/{{showDetailedSettings}}"
-          }
-        },
-        {
           "name": "Save File  [POST /api/data/save-file]",
           "request": {
             "method": "POST",
@@ -5851,57 +5800,6 @@
                 }
               }
             }
-          }
-        },
-        {
-          "name": "Save File  [GET /api/data/save-file/{data}]",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/save-file/{{data}}"
-          }
-        },
-        {
-          "name": "Save File  [GET /api/data/save-file/{data}/{providerType}/{setGlobally}]",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/save-file/{{data}}/{{providerType}}/{{setGlobally}}"
-          }
-        },
-        {
-          "name": "Save File  [GET /api/data/save-file/{data}/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{autoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}]",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bearerToken}}"
-              }
-            ],
-            "url": "{{web4BaseUrl}}/api/data/save-file/{{data}}/{{providerType}}/{{setGlobally}}/{{autoReplicationMode}}/{{autoFailOverMode}}/{{autoLoadBalanceMode}}/{{autoReplicationProviders}}/{{autoFailOverProviders}}/{{autoLoadBalanceProviders}}/{{waitForAutoReplicationResult}}/{{showDetailedSettings}}"
           }
         },
         {

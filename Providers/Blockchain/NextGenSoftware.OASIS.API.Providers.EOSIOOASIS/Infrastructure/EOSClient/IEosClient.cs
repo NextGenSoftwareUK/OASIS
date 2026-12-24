@@ -28,6 +28,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.Infrastructure.EOSClien
         public Task<GetBlockResponseDto> GetBlock(GetBlockRequestDto getBlockRequestDto);
         public Task<GetBlockHeaderStateResponseDto> GetBlockHeaderState(GetBlockRequestDto getBlockRequestDto);
         public Task<string> GetRequiredKeys(GetRequiredKeysRequestDto getRequiredKeysRequestDto);
+
+        /// <summary>The transaction's receipt from the node's history service, or null when that service does not know the transaction.</summary>
+        public Task<TransactionReceiptDto> GetTransactionReceipt(string transactionId);
         public Task<GetAccountResponseDto> GetAccountAsync(GetAccountDtoRequest getAccountDtoRequest);
         public Task<string[]> GetCurrencyBalanceAsync(GetCurrencyBalanceRequestDto getCurrencyBalanceRequestDto);
         public Task<object> GetHolonByProviderKeyAsync(string providerKey);
