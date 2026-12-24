@@ -81,6 +81,7 @@ public static class Program
                     && Percentile(samples[holon], 0.95) <= Percentile(samples[raw], 0.95);
             }
             report.AppendLine().AppendLine("The holon side reads and writes the same records but skips the repository's validation: this can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges.");
+            report.AppendLine().Append(await holon.Profile(users, 1)).Append(await holon.Profile(users, Users));
             Console.WriteLine(report.ToString());
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), report.ToString());
             return passed ? 0 : 1;
@@ -185,7 +186,9 @@ public static class Program
             Grants = Kind("subscription_usage_grants"), GrantBuckets = Kind("subscription_usage_grant_buckets");
         private static readonly string Payload = new('x', 600);
         private readonly LedgerStore ledger;
-        private HolonSide(LedgerStore ledger) { this.ledger = ledger; }
+        private HolonSide(LedgerStore ledger, string uri, string database) { this.ledger = ledger; profiled = new MongoClient(uri).GetDatabase(database); }
+        private readonly IMongoDatabase profiled;
+        private int retries;
         public string Name => "holons (same records)";
 
         public static async Task<HolonSide> Create(string uri, string database, string[] users)
@@ -205,7 +208,7 @@ public static class Program
                     s.Insert(Grants, new Row { Id = "grant:" + user, UserId = user, Status = "active" });
                     return Task.FromResult(true);
                 }, default);
-            return new HolonSide(ledger);
+            return new HolonSide(ledger, uri, database);
         }
 
         public async Task Charge(string userId)
@@ -214,7 +217,7 @@ public static class Program
             string month = DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
             string day = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-            await ledger.RunAsync(async (s, ct) =>
+            await Unit(async (s, ct) =>
             {
                 if (await s.GetAsync(Events, op, ct) != null) throw new InvalidOperationException("Duplicate operation.");
                 var subscription = await s.GetAsync(Subscriptions, userId, ct);
@@ -226,18 +229,18 @@ public static class Program
                 s.Insert(Events, new Row { Id = op, UserId = userId, Status = "authorized", Reserved = 0.001m, Payload = Payload });
                 s.Insert(Audit, new Row { Id = op + ":authorized", UserId = userId, Status = "authorized", Payload = Payload });
                 return true;
-            }, default);
+            });
 
-            await ledger.RunAsync(async (s, ct) =>
+            await Unit(async (s, ct) =>
             {
                 var operation = await s.GetAsync(Events, op, ct);
                 operation.Status = "started";
                 s.Replace(Events, operation);
                 s.Insert(Audit, new Row { Id = op + ":started", UserId = userId, Status = "started", Payload = Payload });
                 return true;
-            }, default);
+            });
 
-            await ledger.RunAsync(async (s, ct) =>
+            await Unit(async (s, ct) =>
             {
                 var operation = await s.GetAsync(Events, op, ct);
                 await Add(s, Buckets, userId + ":m:" + month, userId, 0, -0.001m, 0.001m, ct);
@@ -248,7 +251,30 @@ public static class Program
                 s.Replace(Events, operation);
                 s.Insert(Audit, new Row { Id = op + ":succeeded", UserId = userId, Status = "succeeded", Payload = Payload });
                 return true;
-            }, default);
+            });
+        }
+
+        private Task<bool> Unit(Func<LedgerSession, CancellationToken, Task<bool>> work) =>
+            ledger.RunAsync(work, default, () => Interlocked.Increment(ref retries));
+
+        /// <summary>Server commands, time and documents examined for a few charges, by command and collection (MongoDB profiler).</summary>
+        public async Task<string> Profile(string[] users, int atOnce)
+        {
+            retries = 0;
+            await profiled.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
+            await profiled.DropCollectionAsync("system.profile");
+            await profiled.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
+            var watch = Stopwatch.StartNew();
+            await Task.WhenAll(Enumerable.Range(0, atOnce).Select(i => Charge(users[i % users.Length])));
+            double wall = watch.Elapsed.TotalMilliseconds;
+            await profiled.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
+            var rows = await profiled.GetCollection<BsonDocument>("system.profile").Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
+            var text = new StringBuilder($"{atOnce} charges at once: {wall:F0} ms wall, {retries} retries, {rows.Count / (double)atOnce:F1} commands and {rows.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce:F1} server ms per charge\n");
+            var groups = rows.GroupBy(r => r.GetValue("ns", "").AsString.Split('.', 2).Last() + " " + r.GetValue("op", "").AsString + " " +
+                (r.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0 ? c.AsBsonDocument.GetElement(0).Name : "") + " " + r.GetValue("planSummary", "").AsString);
+            foreach (var g in groups.OrderByDescending(g => g.Sum(r => r.GetValue("millis", 0).ToDouble())).Take(20))
+                text.AppendLine($"  {g.Count() / (double)atOnce,6:F1}x {g.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce,8:F1} ms {g.Sum(r => r.GetValue("docsExamined", 0).ToInt64()) / atOnce,8} docs  {g.Key}");
+            return text.ToString();
         }
 
         private static async Task Add(LedgerSession session, LedgerKind<Row> kind, string key, string userId, long count, decimal reserved, decimal settled, CancellationToken token)
