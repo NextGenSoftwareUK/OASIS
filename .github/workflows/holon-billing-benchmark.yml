@@ -1,0 +1,33 @@
+name: Holon billing benchmark
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Check out the pinned submodules
+        run: git submodule update --init "OASIS Architecture/NextGenSoftware.OASIS.API.Core" "ONODE/NextGenSoftware.OASIS.API.ONODE.Core" HoloNET-ORM
+      - name: Start a single-node MongoDB replica set
+        run: |
+          docker run -d --name bench-mongo -p 127.0.0.1:27029:27029 mongo:8 --replSet rs0 --port 27029 --bind_ip_all
+          for i in $(seq 1 60); do docker exec bench-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand("ping")' && break; sleep 2; done
+          docker exec bench-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+      - name: Run the benchmark
+        env:
+          BENCH_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=rs0
+        run: bash Scripts/Benchmarks/run_holon_billing_benchmark.sh benchmark-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: holon-billing-benchmark
+          path: benchmark-results

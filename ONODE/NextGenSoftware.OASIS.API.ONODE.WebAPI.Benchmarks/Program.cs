@@ -1,0 +1,262 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using MongoDB.Bson;
+using MongoDB.Driver;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.OurWorld;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.Ledger;
+using MongoSource = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks;
+
+/// <summary>
+/// One billed charge (authorize, start, settle) under a delegated grant, on one loopback MongoDB replica set:
+/// the current raw-collection billing repository against the same record reads and writes made as holons through
+/// <see cref="LedgerStore"/>. The holon side stands in for the billing repository until it is ported; it runs one unit of
+/// work per phase and touches the same records, but none of the repository's validation, so it is a floor for the port.
+/// The two sides alternate in blocks after a warm-up. Exit code 0 when holons are no slower at median and p95, else 1.
+/// </summary>
+public static class Program
+{
+    private const int Users = 50;
+    private const string Service = "WEB5";
+    private const string Endpoint = "GET /benchmark";
+
+    public static async Task<int> Main(string[] args)
+    {
+        try { return await Run(args); }
+        catch (Exception error) { Console.Error.WriteLine("BENCHMARK ERROR: " + error); return 2; }
+    }
+
+    private static async Task<int> Run(string[] args)
+    {
+        string uri = Environment.GetEnvironmentVariable("BENCH_MONGODB_URI")
+            ?? throw new InvalidOperationException("Set BENCH_MONGODB_URI to a local MongoDB replica set.");
+        if (new MongoUrl(uri).Servers.Any(s => s.Host != "127.0.0.1" && s.Host != "localhost"))
+            throw new InvalidOperationException("The benchmark runs only against a loopback MongoDB replica set, never a shared cluster.");
+        int blocks = IntArg(args, "--blocks", 4), perBlock = IntArg(args, "--block-size", 250), warmup = IntArg(args, "--warmup", 100);
+        string output = StringArg(args, "--out", "benchmark-results");
+        Directory.CreateDirectory(output);
+
+        var client = new MongoClient(uri);
+        string suffix = Guid.NewGuid().ToString("N")[..12];
+        string rawDatabase = "bench_raw_" + suffix, holonDatabase = "bench_holon_" + suffix;
+        var users = Enumerable.Range(0, Users).Select(_ => Guid.NewGuid().ToString("D")).ToArray();
+        try
+        {
+            var raw = await RawSide.Create(client, rawDatabase, users);
+            var holon = await HolonSide.Create(uri, holonDatabase, users);
+            var sides = new ISide[] { raw, holon };
+            foreach (var side in sides)
+                for (int i = 0; i < warmup; i++) await side.Charge(users[i % Users]);
+
+            var report = new StringBuilder("| Path | At once | Charges | Median ms | p95 ms | Failed |\n|---|---|---|---|---|---|\n");
+            bool passed = true;
+            foreach (int atOnce in new[] { 1, Users })
+            {
+                var samples = sides.ToDictionary(s => s, _ => new List<double>());
+                var failed = sides.ToDictionary(s => s, _ => 0);
+                for (int block = 0; block < blocks; block++)
+                    foreach (var side in block % 2 == 0 ? sides : sides.Reverse().ToArray())
+                        for (int done = 0; done < perBlock; done += atOnce)
+                        {
+                            var wave = Enumerable.Range(done, Math.Min(atOnce, perBlock - done)).Select(async i =>
+                            {
+                                var watch = Stopwatch.StartNew();
+                                try { await side.Charge(users[i % Users]); return (Ms: watch.Elapsed.TotalMilliseconds, Error: (Exception)null); }
+                                catch (SubscriptionUsageConflictException conflict) { return (Ms: 0d, Error: (Exception)conflict); }
+                            });
+                            foreach (var result in await Task.WhenAll(wave))
+                                if (result.Error == null) samples[side].Add(result.Ms); else failed[side]++;
+                        }
+                foreach (var side in sides)
+                    report.AppendLine(string.Format(CultureInfo.InvariantCulture, "| {0} | {1} | {2} | {3:F1} | {4:F1} | {5} |",
+                        side.Name, atOnce, samples[side].Count, Percentile(samples[side], 0.50), Percentile(samples[side], 0.95), failed[side]));
+                passed &= failed[holon] == 0 && Percentile(samples[holon], 0.50) <= Percentile(samples[raw], 0.50)
+                    && Percentile(samples[holon], 0.95) <= Percentile(samples[raw], 0.95);
+            }
+            Console.WriteLine(report.ToString());
+            await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), report.ToString());
+            return passed ? 0 : 1;
+        }
+        finally
+        {
+            await client.DropDatabaseAsync(rawDatabase);
+            await client.DropDatabaseAsync(holonDatabase);
+        }
+    }
+
+    private static double Percentile(List<double> values, double q)
+    {
+        if (values.Count == 0) return double.NaN;
+        var sorted = values.OrderBy(v => v).ToArray();
+        return sorted[Math.Max(0, (int)Math.Ceiling(q * sorted.Length) - 1)];
+    }
+
+    private static int IntArg(string[] args, string name, int fallback) =>
+        int.Parse(StringArg(args, name, fallback.ToString(CultureInfo.InvariantCulture)), CultureInfo.InvariantCulture);
+
+    private static string StringArg(string[] args, string name, string fallback)
+    {
+        int at = Array.IndexOf(args, name);
+        return at >= 0 && at + 1 < args.Length ? args[at + 1] : fallback;
+    }
+
+    private interface ISide
+    {
+        string Name { get; }
+        Task Charge(string userId);
+    }
+
+    private sealed class Policy : ISubscriptionUsagePolicyProvider
+    {
+        public SubscriptionUsagePolicy GetPolicy(string plan, int karma) =>
+            new() { MonthlyRequestLimit = -1, DailyCallLimit = 0, DailyTokenLimit = 0, MonthlyBudgetUsd = 1_000_000m };
+    }
+
+    private sealed class RawSide : ISide
+    {
+        private readonly MongoSubscriptionUsageRepository repo;
+        private readonly SubscriptionService service;
+        private readonly Dictionary<string, string> grants = new();
+        private RawSide(MongoSubscriptionUsageRepository repo) { this.repo = repo; service = new SubscriptionService(null, repo, repo); }
+        public string Name => "raw collections (current)";
+
+        public static async Task<RawSide> Create(MongoClient client, string database, string[] users)
+        {
+            var db = client.GetDatabase(database);
+            await db.GetCollection<BsonDocument>("subscription_usage_migrations").InsertOneAsync(new BsonDocument
+            { { "_id", "v1-opening-balance" }, { "InitializationMode", "benchmark" }, { "Actor", "benchmark" }, { "CompletedAtUtc", DateTime.UtcNow } });
+            foreach (string user in users)
+                await db.GetCollection<SubscriptionRecord>("subscription_records").InsertOneAsync(new() { UserId = user, PlanId = "enterprise", Status = "free" });
+            var side = new RawSide(new MongoSubscriptionUsageRepository(client, database, TimeProvider.System, new Policy(), initializeEmptyLedger: true));
+            foreach (string user in users)
+                side.grants[user] = (await side.repo.CreateGrantAsync(user, new CreateDelegatedUsageGrantRequest
+                {
+                    ConsumingService = Service, Scope = "benchmark", Endpoints = new() { Endpoint },
+                    MonthlyBudgetUsd = 100_000m, MaxOperationCostUsd = 10m, ExpiresAtUtc = DateTime.UtcNow.AddDays(30)
+                }, default)).GrantId;
+            return side;
+        }
+
+        public async Task Charge(string userId)
+        {
+            string op = Guid.NewGuid().ToString("D");
+            var decision = await service.AuthorizeUsageAsync(userId, 0, new UsageAuthorizationRequest
+            {
+                OperationId = op, ConsumingService = Service, Endpoint = Endpoint, MeterCategory = "api.request", RequestedUnits = 1,
+                EstimatedCostUsd = 0.001m, RequestFingerprint = new string('a', 64), GrantId = grants[userId]
+            }, default);
+            if (!decision.Allowed) throw new InvalidOperationException("Denied: " + decision.Code + " " + decision.Message);
+            await repo.StartAsync(new() { OperationId = op, UserId = userId, ConsumingService = Service }, default);
+            await service.SettleUsageAsync(userId, new UsageSettlementRequest
+            {
+                OperationId = op, UserId = userId, ConsumingService = Service, Outcome = "succeeded", Provider = "benchmark", Model = "benchmark",
+                ProviderRequestId = op, PromptTokens = 1, ActualCostUsd = 0.001m, EstimatedCostUsd = 0.001m, Units = 1,
+                CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1",
+                ProviderReceipts = new() { new() { Provider = "benchmark", Model = "benchmark", ProviderRequestId = op, PromptTokens = 1, Units = 1,
+                    ActualCostUsd = 0.001m, CostSource = "benchmark-measurement", PricingCatalogueVersion = "benchmark-v1" } }
+            }, default);
+        }
+    }
+
+    private sealed class Row
+    {
+        public string Id { get; set; }
+        public string UserId { get; set; }
+        public string Status { get; set; }
+        public long Count { get; set; }
+        public decimal Reserved { get; set; }
+        public decimal Settled { get; set; }
+        public string Payload { get; set; }
+    }
+
+    private sealed class HolonSide : ISide
+    {
+        private static LedgerKind<Row> Kind(string name) => new(name, row => row.Id, (fields, row) => fields.Text("UserId", row.UserId).Text("Status", row.Status));
+        private static readonly LedgerKind<Row> Events = Kind("subscription_usage_events"), Audit = Kind("subscription_usage_audit"),
+            Buckets = Kind("subscription_usage_buckets"), Subscriptions = Kind("subscription_records"),
+            Grants = Kind("subscription_usage_grants"), GrantBuckets = Kind("subscription_usage_grant_buckets");
+        private static readonly string Payload = new('x', 600);
+        private readonly LedgerStore ledger;
+        private HolonSide(LedgerStore ledger) { this.ledger = ledger; }
+        public string Name => "holons (same records)";
+
+        public static async Task<HolonSide> Create(string uri, string database, string[] users)
+        {
+            var provider = new MongoSource(uri, database);
+            var activated = await provider.ActivateProviderAsync();
+            if (activated.IsError) throw new InvalidOperationException(activated.Message);
+            var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
+                HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
+            var registry = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
+            var ledger = new LedgerStore(new OurWorldHolonStore(new HolonManager(provider, dna, registry), provider, Guid.NewGuid(),
+                Convert.ToBase64String(Guid.NewGuid().ToByteArray()) + Convert.ToBase64String(Guid.NewGuid().ToByteArray())));
+            foreach (string user in users)
+                await ledger.RunAsync((s, ct) =>
+                {
+                    s.Insert(Subscriptions, new Row { Id = user, UserId = user, Status = "free" });
+                    s.Insert(Grants, new Row { Id = "grant:" + user, UserId = user, Status = "active" });
+                    return Task.FromResult(true);
+                }, default);
+            return new HolonSide(ledger);
+        }
+
+        public async Task Charge(string userId)
+        {
+            string op = Guid.NewGuid().ToString("D");
+            string month = DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            string day = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+            await ledger.RunAsync(async (s, ct) =>
+            {
+                if (await s.GetAsync(Events, op, ct) != null) throw new InvalidOperationException("Duplicate operation.");
+                var subscription = await s.GetAsync(Subscriptions, userId, ct);
+                s.Replace(Subscriptions, subscription);
+                await s.GetAsync(Grants, "grant:" + userId, ct);
+                await Add(s, Buckets, userId + ":m:" + month, userId, 1, 0.001m, 0, ct);
+                await Add(s, Buckets, userId + ":d:" + day, userId, 1, 0.001m, 0, ct);
+                await Add(s, GrantBuckets, userId + ":" + month, userId, 1, 0.001m, 0, ct);
+                s.Insert(Events, new Row { Id = op, UserId = userId, Status = "authorized", Reserved = 0.001m, Payload = Payload });
+                s.Insert(Audit, new Row { Id = op + ":authorized", UserId = userId, Status = "authorized", Payload = Payload });
+                return true;
+            }, default);
+
+            await ledger.RunAsync(async (s, ct) =>
+            {
+                var operation = await s.GetAsync(Events, op, ct);
+                operation.Status = "started";
+                s.Replace(Events, operation);
+                s.Insert(Audit, new Row { Id = op + ":started", UserId = userId, Status = "started", Payload = Payload });
+                return true;
+            }, default);
+
+            await ledger.RunAsync(async (s, ct) =>
+            {
+                var operation = await s.GetAsync(Events, op, ct);
+                await Add(s, Buckets, userId + ":m:" + month, userId, 0, -0.001m, 0.001m, ct);
+                await Add(s, Buckets, userId + ":d:" + day, userId, 0, -0.001m, 0.001m, ct);
+                await Add(s, GrantBuckets, userId + ":" + month, userId, 0, -0.001m, 0.001m, ct);
+                operation.Status = "succeeded";
+                operation.Settled = 0.001m;
+                s.Replace(Events, operation);
+                s.Insert(Audit, new Row { Id = op + ":succeeded", UserId = userId, Status = "succeeded", Payload = Payload });
+                return true;
+            }, default);
+        }
+
+        private static async Task Add(LedgerSession session, LedgerKind<Row> kind, string key, string userId, long count, decimal reserved, decimal settled, CancellationToken token)
+        {
+            var bucket = await session.GetOrCreateAsync(kind, key, () => new Row { Id = key, UserId = userId, Status = "open" }, token);
+            bucket.Count += count;
+            bucket.Reserved += reserved;
+            bucket.Settled += settled;
+            session.Replace(kind, bucket);
+        }
+    }
+}
