@@ -4,9 +4,9 @@ name: OCHAIN stamps, proofs, replica repair and anchoring
 # with OCHAIN off and on, and anchoring on a local EVM chain and a local Solana validator. Uses only throwaway stores and chains
 # on these runners.
 on:
-  push:
-    branches: [work/ochain]
-    paths: &paths
+  pull_request:
+    branches: [Development]
+    paths:
       - '.github/workflows/ochain.yml'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness/**'
@@ -23,9 +23,6 @@ on:
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/**'
       - 'Scripts/TestHosts/run-local-ochain-evm-anchor.cjs'
       - 'Scripts/TestHosts/with-local-agave.sh'
-  pull_request:
-    branches: [Development]
-    paths: *paths
   workflow_dispatch:
 
 permissions:

@@ -111,7 +111,7 @@ Polygon and Arbitrum use the active profile’s key. For the reviewed finalized-
 
 ## OCHAIN proofs
 
-Set `includeProofs` to `true` in `POST /api/data/query-cql`, in a named federation source, or beside `query` or `question` in the `/sql` and `/ask` requests. Each row then carries `oChain`: `status` (`Intact`, `Mismatch` or `NoStamp`) and, when it is `Intact`, a `proof` of that version. The check reads nothing more from the database.
+Set `includeProofs` to `true` in `POST /api/data/query-cql`, in a named federation source, or beside `query` or `question` in the `/sql` and `/ask` requests. Each row then carries `oChain`: `status` (`Intact`, `Mismatch` or `NoStamp`) and, when it is `Intact`, a `proof` of that version. The check reads nothing more from the database. `Intact` means that the row matches its own stamp. It does not show that the row is the newest version or that its history was not made again; for that, use the verify call with a value you kept. While OCHAIN is off, a query with `includeProofs` answers 409 with `OCHAIN_OFF` and is not run.
 
 Only queries that return whole holons can carry proofs, such as `SELECT * FROM MongoDBOASIS`. Selected columns, totals and joins return `CQL_PROOFS_UNSUPPORTED`, and indexed sources refuse the option. For a proof up to a subtree root use the [OCHAIN API](OChain-API.md).
 
