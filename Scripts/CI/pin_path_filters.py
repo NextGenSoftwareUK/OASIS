@@ -33,6 +33,9 @@ PRIORITY = {
     'sqlite-chinook-native-import',   # priority provider: SQLite
     'web4-place-transport-schema',
     'web7-integration',
+    'mongodb-native-storage',         # priority provider: MongoDB
+    'neo4j-native-storage',           # priority provider: Neo4j
+    'local-stores-native-storage',    # priority provider: SQLite
     'publish-mcp',                    # release pipeline, needs a version: never started by the nightly run
 }
 
