@@ -793,6 +793,47 @@ public sealed class STARNETManagerOwnershipTests
 
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PackageIsRecordedWhereItWasAcceptedAndCanBeReadBack(bool useAsync)
+    {
+        using var world = new World();
+        world.AddRefusingStore(ProviderType.IPFSOASIS);
+        var (manager, dna, path, bytes) = world.Package(Guid.NewGuid());
+
+        var uploaded = useAsync ? await manager.UploadToOASISAsync(dna.CreatedByAvatarId, dna, path, true, false, ProviderType.IPFSOASIS)
+                                : manager.UploadToOASIS(dna.CreatedByAvatarId, dna, path, true, false, ProviderType.IPFSOASIS);
+
+        Assert.False(uploaded.IsError, uploaded.Message);
+        Assert.Equal(nameof(ProviderType.MongoDBOASIS), dna.MetaData["PackageHolonProviderType"]);
+        Assert.Equal(nameof(ProviderType.MongoDBOASIS), dna.PublishedProviderType);
+        Assert.Equal(bytes, await World.ReadPackage(manager, dna));
+
+        // An item published before this change names IPFS although another store holds its package.
+        dna.MetaData["PackageHolonProviderType"] = nameof(ProviderType.IPFSOASIS);
+        Assert.Equal(bytes, await World.ReadPackage(manager, dna));
+        File.Delete(path);
+    }
+
+    [Fact]
+    public async Task UploadFailsClearlyWhenEveryStoreRefuses()
+    {
+        using var world = new World();
+        world.AddRefusingStore(ProviderType.IPFSOASIS);
+        world.RefuseSaves();
+        var (manager, dna, path, _) = world.Package(Guid.NewGuid());
+        dna.PublishedOnSTARNET = true;
+
+        var uploaded = await manager.UploadToOASISAsync(dna.CreatedByAvatarId, dna, path, true, false, ProviderType.IPFSOASIS);
+
+        Assert.True(uploaded.IsError);
+        Assert.Contains("No storage provider accepted the package", uploaded.Message);
+        Assert.False(dna.PublishedOnSTARNET);
+        Assert.False(dna.MetaData.ContainsKey("PackageHolonId"));
+        File.Delete(path);
+    }
+
     private sealed class World : IDisposable
     {
         private readonly Dictionary<Guid, (Type Type, string Json)> _store = new();
@@ -856,6 +897,46 @@ public sealed class STARNETManagerOwnershipTests
         }
 
         public OASISDNA Dna { get; }
+
+        public void AddRefusingStore(ProviderType type)
+        {
+            var refusing = new Mock<IOASISStorageProvider>();
+            refusing.SetupAllProperties();
+            refusing.Object.ProviderType = new EnumValue<ProviderType>(type);
+            refusing.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
+            refusing.Object.ProviderName = "no node";
+            refusing.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool> { IsError = true, Message = "No node is running." });
+            refusing.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool> { IsError = true, Message = "No node is running." });
+            ProviderManager.Instance.UnRegisterProvider(type);
+            ProviderManager.Instance.RegisterProvider(refusing.Object);
+            ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(new[] { new EnumValue<ProviderType>(ProviderType.MongoDBOASIS) });
+            ProviderManager.Instance.IsAutoFailOverEnabled = true;
+        }
+
+        public void RefuseSaves() =>
+            _provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "The store is full." });
+
+        public (STARHolonManager Manager, STARNETDNA Dna, string Path, byte[] Bytes) Package(Guid owner)
+        {
+            var bytes = new byte[] { 1, 2, 3, 4 };
+            string path = System.IO.Path.GetTempFileName();
+            File.WriteAllBytes(path, bytes);
+            var dna = new STARNETDNA { Id = Guid.NewGuid(), Name = "package", Version = "1.0.0", CreatedByAvatarId = owner, PublishedPath = path };
+            return (ManagerFor(owner), dna, path, bytes);
+        }
+
+        public static Task<byte[]> ReadPackage(STARHolonManager manager, STARNETDNA dna)
+        {
+            var type = manager.GetType();
+            System.Reflection.MethodInfo? read = null;
+            while (read == null && type != null)
+            {
+                read = type.GetMethod("LoadLinkedPackageBytesAsync", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+                type = type.BaseType;
+            }
+            return (Task<byte[]>)read!.Invoke(manager, new object[] { dna })!;
+        }
 
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
