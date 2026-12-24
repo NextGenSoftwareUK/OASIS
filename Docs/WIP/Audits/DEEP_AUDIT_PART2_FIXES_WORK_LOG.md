@@ -90,3 +90,11 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - SAND-1: still open in Web4Site. Against the current engine its page tests fail widely (cql-ask 63 of 73, cql-playground 16 of 67, sandbox-api 4 of 14), and two engine cases in cql-text are out of date (LIKE patterns are now supported). Needs the sandbox owner; no CI added.
 - SDK commit pins to switch to published versions at release: OPORTAL-JS#18 web4-api af202b9842ec5d0878e4530b52935d16ff73f1f7; STARNET#7 web4-api a1b80cd7d82d47bb968e9a057b7849e1e49b9bb1.
 - Not started: batch 9 (Our World, needs Unity) and the rest of batches 4, 10, 11 and 12.
+
+## 24 December 2026: STARNET store review follow-ups
+
+- STARNET#9 (review S1-S3, R1, R2) cleared on code by the reviewer; head 20194a0c, 244 tests. Not viewed in a browser.
+- Package store (review B1 follow-up), committed locally and **not compiled or run**: a package is recorded against the store that accepted it; publish fails when no store takes it; older records naming IPFS are read from the other stores. Tests cover fail-over, refusal and old records at upload level, not a whole publish.
+- Release checklist: on the released STAR, publish an item, find it in the store, download it, unpublish it.
+- Also local and waiting for a build slot: unpublish flag (B2), GeoNFT decimals (S4), list paging and names, store summary.
+- Batch 8 still open: PORTAL-1 (popups on demand), PORTAL-7 and OCHAT-2 (need server routes), OCHAT-6 and STARNET-5 (parts).
