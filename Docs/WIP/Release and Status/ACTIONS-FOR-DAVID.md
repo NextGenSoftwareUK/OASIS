@@ -229,11 +229,17 @@ Found since:
 
 Update, 24 December 2026: 13 blue screens since 15 December, two of them today (06:54, 0x154; 11:01, 0x139), and a compiler and Windows Defender crashed within 20 seconds of each other at 10:44. Memory was tested on 6 December without errors, so the next steps below still stand: Intel Default Settings in the BIOS, the BIOS update, then a CPU warranty claim. Until then agents run one build at a time.
 
-Next steps:
-1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
-2. Power off, unplug and reseat the graphics card and the RAM.
-3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
-4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
+Update, 24 December 2026 (Atlas (Claude)):
+- Windows logged 26 unexpected restarts since 12 December, with many different stop codes (memory management among them). No disk or controller errors are logged.
+- Git twice failed to read an object in the shared repository (two different objects, about an hour apart). Both later read correctly from the same unchanged file, so the PC is still sometimes misreading good data.
+- The BIOS now reports version 4007 (the older note above says 3801).
+- Until this is fixed: automatic Git clean-up stays off in C:\Source\OASIS, work is pushed often, and a local pass is not enough on its own for a merge or release (GitHub's run on the same commit has to agree).
+
+Next steps, in this order:
+1. In the BIOS choose Intel Default Settings and turn XMP off.
+2. Update the BIOS if ASUS has a newer one than 4007 for the exact board model (Pro H610M-CT2 D4).
+3. Run a longer memory test overnight (MemTest86 from a USB stick).
+4. If it still crashes or misreads, make a CPU warranty claim with Intel or the PC seller.
 
 ## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 

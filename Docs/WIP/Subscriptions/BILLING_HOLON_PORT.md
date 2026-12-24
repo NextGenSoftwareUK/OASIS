@@ -34,3 +34,13 @@ before and after timings and the month-bucket layout from #651 is carried over.
 
 ## Timing
 The foundation benchmark (`ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks`, on #816) makes the same record reads and writes as holons but skips the billing repository's validation. It can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges. No figures yet: not run.
+
+### First figures, 24 December 2026: holons are slower
+One charge (authorize, start, settle under a delegated grant), Release build, one local replica set capped at 2 GB, 1,000 charges each, none failed.
+
+| At once | Raw collections, median / p95 ms | Holons, median / p95 ms |
+|---|---|---|
+| 1 | 32.2 / 46.4 | 95.5 / 195.5 |
+| 50 (50 different accounts) | 131.0 / 148.8 | 2575.1 / 3000.9 |
+
+The money core is on hold until holons are at least as fast as the raw collections. The fix goes into Core and the Mongo provider.
