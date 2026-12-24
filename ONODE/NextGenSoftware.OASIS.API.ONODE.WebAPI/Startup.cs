@@ -920,6 +920,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 .AddMutationType<Mutation>()
                 .AddRestOperationFields()
                 .UseField<Security.OASISGraphQLAuthorizationMiddleware>()
+                .UseField<Security.SavedProviderKeyFieldMiddleware>()
                 .AddType<GraphQL.Types.AvatarType>()
                 .AddType<GraphQL.Types.HolonType>()
                 .AddOasisDataTypes()

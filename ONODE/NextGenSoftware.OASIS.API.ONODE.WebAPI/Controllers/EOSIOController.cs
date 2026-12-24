@@ -134,7 +134,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-eosio-account-private-key-for-avatar")]
         public OASISResult<string> GetTelosAccountPrivateKeyForAvatar(Guid avatarId)
         {
-            if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (avatarId != AvatarId)
                 return new OASISResult<string> { IsError = true, Message = "Unauthorized. You can only access your own private keys." };
             return new(EOSIOOASIS.GetEOSIOAccountPrivateKeyForAvatar(avatarId));
         }
@@ -225,7 +225,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="eosioAccountName"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-avatar-for-eosio-account-name")]
         public OASISResult<IAvatar> GetAvatarForEOSIOAccountName(string eosioAccountName)
         {

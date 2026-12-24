@@ -49,7 +49,7 @@ public class BridgeController : OASISControllerBase
     /// <param name="request">Order creation request with token details</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Order creation response with transaction details</returns>
-    [Authorize]
+    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Bridge orders need a Wizard account.")]
     [HttpPost("orders")]
     [ProducesResponseType(typeof(CreateBridgeOrderResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -207,7 +207,7 @@ public class BridgeController : OASISControllerBase
     /// <summary>
     /// Creates a private bridge order with viewing key audit and proof verification enabled.
     /// </summary>
-    [Authorize]
+    [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.ServerPaidChainWrite(Refusal = "Bridge orders need a Wizard account.")]
     [HttpPost("orders/private")]
     [ProducesResponseType(typeof(CreateBridgeOrderResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -250,6 +250,10 @@ public class BridgeController : OASISControllerBase
     {
         if (entry == null)
             return BadRequest(new { error = "The request body is required. Please provide a valid viewing key audit entry.", isError = true });
+        // The record says who viewed: the signed-in avatar, unless a Wizard is recording for someone else.
+        var caller = HttpContext.Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar;
+        if (caller?.AvatarType?.Value != NextGenSoftware.OASIS.API.Core.Enums.AvatarType.Wizard)
+            entry.UserId = caller?.Id;
         try
         {
             var result = await BridgeManager.RecordViewingKeyAsync(entry, cancellationToken);

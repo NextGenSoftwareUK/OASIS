@@ -186,7 +186,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var leftover = 0;
             foreach (var chunkId in manifest.ChunkIds)
             {
-                var chunk = await HolonManager.DeleteHolonAsync(chunkId, AvatarId, false);
+                var chunk = await HolonManager.DeleteHolonForCallerAsync(chunkId, AvatarId,
+                    Avatar?.AvatarType?.Value == AvatarType.Wizard, false);
                 if (chunk == null || chunk.IsError) leftover++;
             }
             if (leftover > 0)

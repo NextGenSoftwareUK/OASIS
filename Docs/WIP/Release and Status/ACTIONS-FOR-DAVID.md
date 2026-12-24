@@ -196,15 +196,7 @@ Related, still waiting on you from 30 November: may the X10 hosted check create 
 Status: open, 1 December 2026, for production only. Dev and staging DONE (1 December): the Tech Lead session set
 `IdleSleep` in OASIS_DNA_JSON for WEB4 to WEB10, keeping backups. It applies on each service's next deploy; dev WEB8 was verified to sleep after 5 idle minutes and wake on a request.
 
-What only you can do:
-- Production, after this code reaches master: Railway > service > Variables > OASIS_DNA_JSON, for WEB7, WEB8, WEB9 and
-  WEB10 only. Inside "OASIS" > "ONODE" > "HostProfile" (create where missing) add:
-
-      "IdleSleep": { "Enabled": true, "IdleMinutes": 5 }
-
-  Do NOT add it to production WEB4, WEB5 or WEB6: billing expiry, schedules and replication must run on time there.
-- Switch on App Sleeping (service Settings > Serverless) for every service that has IdleSleep, if it is not already on;
-  Railway does not sleep them otherwise.
+Update 20 December 2026 (Claude, Railway sleep takeover): David said all of production sleeps, WEB4 to WEB6 included. Production OASIS_DNA_JSON already has IdleSleep Enabled (5 minutes) on WEB4 to WEB10 and App Sleeping is on for every service, so nothing is left for David to change. The only missing piece was the idle-sleep fix code on master; it ships with release/2026-12-20 (Promote Development to master run 50651382086). Billing expiry, schedules and replication on WEB4 to WEB6 now pause while the service sleeps and resume on the next request.
 
 ## COSMIC-M20-TPT-DEFINITION-2026-11-25 - Decide what table-per-type inheritance means on document/graph stores
 
@@ -3020,3 +3012,29 @@ Open 15 December 2026, Lumen (GPT). The STARNET CI runner starts disposable WEB4
 David action — authorize the existing Stripe Sandbox for Track 11 and configure a sandbox-only server credential through the OASIS Actions secret store. Provide the active recurring Sandbox price IDs for Bronze, Silver and Gold through the protected runner configuration. The WEB4 deployment settings are `STRIPE_SECRET_KEY`, `STRIPE_PRICE_BRONZE`, `STRIPE_PRICE_SILVER` and `STRIPE_PRICE_GOLD`. The owned CI uses repository secrets `STARNET_STRIPE_TEST_SECRET` (Sandbox checkout, recurring-price reads, webhook listener and test-object cleanup access) and `STARNET_STRIPE_TEST_PRICE_IDS` (JSON keys `bronze`, `silver`, `gold`). Configure the Sandbox webhook event API version to match the shipping WEB4 Stripe SDK. Report setup completion without sending any credentials in chat. [Stripe API keys](https://docs.stripe.com/keys) · [OASIS Actions secrets](https://github.com/NextGenSoftwareUK/OASIS/settings/secrets/actions)
 
 Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
+
+## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
+Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
+
+- Say yes in the DNA session for production `OASIS.Email.PasswordResetReturnHosts`.
+- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway).
+- Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
+- Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
+- Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
+- Done 22 December: David said to turn off the "Team keeper (every 20 min)" scheduled task; it is disabled.
+- Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
+- Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
+- Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
+- Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## DEEP-AUDIT-2-2026-12-23 - Android signing key and offline-grant key (Claude)
+Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
+
+- **Permanent Android signing key for Our World.** The project has no release keystore (builds use the debug key), and a key can never be changed once the app is published. In your own terminal run `keytool -genkeypair -v -keystore ourworld-release.keystore -alias ourworld -keyalg RSA -keysize 4096 -validity 10000`, keep the file and both passwords in your password manager with an offline backup, then tell the Tech Lead. The build will read them from GitHub Actions secrets, which you add yourself.
+- **Offline sign-in for games (optional).** Games now sign in online unless a public offline-grant key is configured. To turn offline play on, confirm that WEB4 has `OfflineSessionGrants` enabled with its signing key pair, and give the Tech Lead the public key only.
+
+## FOUNDERS-MINT-2026-12-23 — Merge the Founders mint fix and retry stuck paid orders (open, 2026-12-23)
+
+- Why: paid mints on the live Founders site are refused until this is merged.
+- Steps: 1. Approve and merge https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/9 (merging deploys the site). 2. On the admin page, for each order waiting on a mint decision whose reason is about the recipient address or wallet, check the wallet on chain, then press Retry mint (allowed 15 minutes after the last attempt). 3. A buyer whose OASIS account was first created by a failed attempt gets no activation link; they need a password reset.
+- 2026-12-23: before merging, a test mint on the dev site: set MINT_OPEN=true on the Vercel project nft-founders-landing-page-dev, then place one order there with the Stripe test card, a disposable Devnet wallet and the simulated email.

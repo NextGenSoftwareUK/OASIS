@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Enums;
@@ -57,6 +58,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("collect-nft")]
         public async Task<OASISResult<IInventoryItem>> CollectNFTAsync(CollectGeoNFTRequest request)
         {
+            request.CollectedByAvatarId = AvatarId;
             return await NFTManager.CollectNFTAsync(request);
         }
 
@@ -430,12 +432,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             new() { IsError = true, Message = message };
 
         [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("mint-nft")]
         public async Task<OASISResult<IWeb4NFT>> MintNftAsync(Models.NFT.MintNFTTransactionRequest request)
         {
-            if (Avatar?.AvatarType.Value != AvatarType.Wizard)
-                return new OASISResult<IWeb4NFT>() { IsError = true, Message = "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." };
             if (request == null)
                 return new OASISResult<IWeb4NFT> { IsError = true, Message = "NFT mint request body is required." };
 
@@ -523,15 +524,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await NFTManager.MintNftAsync(mintRequest, false, Core.Enums.ResponseFormatType.SimpleText);
         }
 
+        // Only a Wizard may name an avatar other than its own as the minter.
+        private bool NamesAnotherMinter(string mintedByAvatarId) =>
+            Avatar?.AvatarType?.Value != AvatarType.Wizard &&
+            Guid.TryParse(mintedByAvatarId, out Guid other) && other != Guid.Empty && other != AvatarId;
+
         private static Guid ResolveMintActorAvatarId(Guid authenticatedAvatarId, bool callerIsWizard, string suppliedAvatarId)
         {
             if (authenticatedAvatarId == Guid.Empty)
                 throw new UnauthorizedAccessException("A nonempty authenticated avatar ID is required for NFT minting.");
             if (string.IsNullOrEmpty(suppliedAvatarId)) return authenticatedAvatarId;
-            if (!callerIsWizard)
-                throw new UnauthorizedAccessException("Only Wizards can supply MintedByAvatarId to mint on behalf of an avatar.");
             if (!Guid.TryParse(suppliedAvatarId, out var actor) || actor == Guid.Empty)
                 throw new ArgumentException("MintedByAvatarId must be a nonempty valid GUID when supplied.");
+            if (!callerIsWizard && actor != authenticatedAvatarId)
+                throw new UnauthorizedAccessException("Only Wizards can supply MintedByAvatarId to mint on behalf of an avatar.");
             return actor;
         }
 
@@ -613,11 +619,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await NFTManager.PlaceWeb4GeoNFTAsync(placeRequest, Core.Enums.ResponseFormatType.SimpleText);
         }
 
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("mint-and-place-geo-nft")]
         public async Task<OASISResult<IWeb4GeoSpatialNFT>> MintAndPlaceGeoNFTAsync(Models.NFT.MintAndPlaceGeoSpatialNFTRequest request)
         {
+            if (NamesAnotherMinter(request.MintedByAvatarId))
+                return new OASISResult<IWeb4GeoSpatialNFT> { IsError = true, Message = NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintAsAnotherAvatarMessage };
+
             ProviderType onChainProvider = ProviderType.None;
             ProviderType offChainProvider = ProviderType.None;
             ProviderType geoNFTMetaDataProvider = ProviderType.None;
@@ -748,7 +757,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="request">The remint request containing NFT details.</param>
         /// <returns>OASIS result containing the reminted NFT or error information.</returns>
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("remint-nft")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
@@ -1039,7 +1048,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Creates an on-chain collection NFT (Metaplex standard) and sets its collection size.
         /// Required for Phantom wallet to display minted NFTs under the Collections tab via the Helius DAS API.
         /// </summary>
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("mint-on-chain-collection-nft")]
         [ProducesResponseType(typeof(OASISResult<IWeb4NFT>), StatusCodes.Status200OK)]
@@ -1072,6 +1081,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             var mintedByAvatarId = AvatarId;
             bool callerIsWizard = Avatar?.AvatarType.Value == AvatarType.Wizard;
+            if (NamesAnotherMinter(request.MintedByAvatarId))
+                return new OASISResult<IWeb4NFT> { IsError = true, Message = NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintAsAnotherAvatarMessage };
             if (callerIsWizard && !string.IsNullOrEmpty(request.MintedByAvatarId) && Guid.TryParse(request.MintedByAvatarId, out Guid requestedMintedByAvatarId) && requestedMintedByAvatarId != Guid.Empty)
                 mintedByAvatarId = requestedMintedByAvatarId;
             else if (mintedByAvatarId == Guid.Empty && sendToAvatarAfterMintingId != Guid.Empty)
@@ -1129,7 +1140,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Sets the collectionDetails size on an existing on-chain collection NFT.
         /// Use this to fix an existing collection NFT that is missing collectionDetails (required by Helius DAS API).
         /// </summary>
-        [Authorize]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Security.NftMint]
         [HttpPost]
         [Route("set-collection-size")]
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status200OK)]
@@ -1138,6 +1149,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             if (request == null || string.IsNullOrWhiteSpace(request.CollectionMintAddress))
                 return new OASISResult<string> { IsError = true, Message = "CollectionMintAddress is required." };
+
+            string refusal = await NFTManager.RefuseCollectionUseAsync(request.CollectionMintAddress, AvatarId);
+            if (refusal != null)
+                return new OASISResult<string> { IsError = true, Message = refusal };
 
             ProviderType providerType = ProviderType.SolanaOASIS;
 
