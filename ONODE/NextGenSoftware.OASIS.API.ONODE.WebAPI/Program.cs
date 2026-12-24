@@ -95,6 +95,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
 
         public static async Task Main(string[] args)
         {
+            // A shared API host: only the avatar of the current request may sign or read its keys, never the
+            // process-wide signed-in avatar. Set first, before anything can run on behalf of an avatar.
+            NextGenSoftware.OASIS.API.Core.OASISCallerIdentity.UseApiHostMode();
+
             // Explicit shell-only repair command. It never starts the HTTP host or
             // grants repair through a public API route.
             if (args.Length > 0 && args[0] == "--cosmic-repair-baseline")
@@ -117,6 +121,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 Environment.ExitCode = await Services.HyperDrive.HeldHeadRearmCommand.RunAsync(args);
                 return;
             }
+
+            // WEB4 is shared, so the managers keep every file inside this host's own folders and never at a path a
+            // caller names (ServerFiles is server mode unless a process opts out). Fail at startup if anything opted out.
+            NextGenSoftware.OASIS.API.ONODE.Core.Managers.ServerFiles.RequireServerMode();
+
             var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
             var conductor = Services.Cql.HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
             try

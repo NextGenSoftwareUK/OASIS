@@ -26,6 +26,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The API key gate contract every host's integration tests run, and the deploy health checks it reads. -->
+    <Compile Include="..\..\OASIS Architecture\HostMiddleware\TestSupport\*.cs" LinkBase="HostMiddleware" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.ONODE.WebAPI\NextGenSoftware.OASIS.API.ONODE.WebAPI.csproj" />
   </ItemGroup>
 

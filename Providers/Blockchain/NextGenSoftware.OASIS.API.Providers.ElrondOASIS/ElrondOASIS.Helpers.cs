@@ -114,49 +114,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
         }
 
         /// <summary>
-        /// Save avatar data to Elrond smart contract
-        /// </summary>
-        private async Task<string> SaveAvatarToElrondAsync(IAvatar avatar)
-        {
-            try
-            {
-                var avatarJson = JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = false,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-
-                var transactionData = new
-                {
-                    nonce = await GetAccountNonceAsync(),
-                    value = "0",
-                    receiver = GetOASISContractAddress(),
-                    sender = await GetWalletAddressAsync(),
-                    gasPrice = 1000000000,
-                    gasLimit = 10000000,
-                    data = $"saveAvatar@{Convert.ToHexString(Encoding.UTF8.GetBytes(avatarJson))}"
-                };
-
-                var response = await _httpClient.PostAsync("/transaction/send",
-                    new StringContent(JsonSerializer.Serialize(transactionData), Encoding.UTF8, "application/json"));
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var content = await response.Content.ReadAsStringAsync();
-                    var result = JsonSerializer.Deserialize<ElrondTransactionResult>(content);
-                    return result?.txHash;
-                }
-
-                return null;
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving avatar to Elrond: {ex.Message}");
-                return null;
-            }
-        }
-
-        /// <summary>
         /// Load avatar by provider key from Elrond smart contract (getAvatarByProviderKey view).
         /// </summary>
         private async Task<string> LoadAvatarByProviderKeyFromElrondAsync(string providerKey, int version = 0)
@@ -457,8 +414,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
                     var walletResult = await WalletHelper.GetWalletAddressForAvatarAsync(
                         WalletManager.Instance, 
                         Core.Enums.ProviderType.ElrondOASIS, 
-                        avatarId.Value, 
-                        _httpClient);
+                        avatarId.Value);
                     
                     if (!walletResult.IsError && !string.IsNullOrWhiteSpace(walletResult.Result))
                     {

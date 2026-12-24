@@ -49,6 +49,82 @@ using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.AvalancheOASIS;
 
+public sealed partial class AvalancheOASIS_Legacy : OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider, IOASISSuperStar, IOASISBlockchainStorageProvider, IOASISNFTProvider
+{
+    private readonly string _hostURI;
+    private readonly string _chainPrivateKey;
+    private readonly BigInteger _chainId;
+    private readonly string _contractAddress;
+    private readonly HexBigInteger _gasLimit = new(500000);
+
+    // Function names for Avalanche smart contract
+    private const string GetAvatarByIdFuncName = "GetAvatarById";
+    private const string GetAvatarDetailByIdFuncName = "GetAvatarDetailById";
+    private const string GetHolonByIdFuncName = "GetHolonById";
+    private const string GetAvatarsCountFuncName = "GetAvatarsCount";
+    private const string GetAvatarDetailsCountFuncName = "GetAvatarDetailsCount";
+    private const string GetHolonsCountFuncName = "GetHolonsCount";
+    private const string GetNFTDataFuncName = "GetNFTData";
+
+    // Struct definitions for Avalanche smart contract
+    public struct AvatarStruct
+    {
+        [Parameter("uint256", "EntityId", 1)]
+        public BigInteger EntityId { get; set; }
+
+        [Parameter("string", "AvatarId", 2)]
+        public string AvatarId { get; set; }
+
+        [Parameter("string", "Info", 3)]
+        public string Info { get; set; }
+    }
+
+    public struct AvatarDetailStruct
+    {
+        [Parameter("uint256", "EntityId", 1)]
+        public BigInteger EntityId { get; set; }
+
+        [Parameter("string", "AvatarId", 2)]
+        public string AvatarId { get; set; }
+
+        [Parameter("string", "Info", 3)]
+        public string Info { get; set; }
+    }
+
+    public struct HolonStruct
+    {
+        [Parameter("uint256", "EntityId", 1)]
+        public BigInteger EntityId { get; set; }
+
+        [Parameter("string", "HolonId", 2)]
+        public string HolonId { get; set; }
+
+        [Parameter("string", "Info", 3)]
+        public string Info { get; set; }
+    }
+
+    public struct NFTStruct
+    {
+        [Parameter("uint256", "EntityId", 1)]
+        public BigInteger EntityId { get; set; }
+
+        [Parameter("string", "TokenId", 2)]
+        public string TokenId { get; set; }
+
+        [Parameter("string", "Info", 3)]
+        public string Info { get; set; }
+    }
+
+    private Web3 _web3Client;
+    private Account _oasisAccount;
+    private Contract _contract;
+    private ContractHandler _contractHandler;
+    private HttpClient _httpClient;
+    private string _apiBaseUrl = "https://api.avax.network";
+    private object _nextGenSoftwareOasisService;
+    private object _avalancheClient;
+
+}
 
 /// <summary>
 /// AvalancheOASIS provider using the shared Web3CoreOASISBaseProvider and generic Web3Core contract.

@@ -79,38 +79,19 @@ public partial class HashgraphOASIS
                 using (System.Text.Json.JsonDocument.Parse(metadata)) { }
             if (request.MintedByAvatarId == Guid.Empty)
                 throw new ArgumentException("The minting avatar's real Hedera wallet is required.");
-            // Resolve every supplied selector before minting; conflicting destinations must not mint first.
-            var targets = new List<string>();
-            if (!string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting)) targets.Add(request.SendToAddressAfterMinting);
-            if (request.SendToAvatarAfterMintingId != Guid.Empty)
-            {
-                var target = await WalletManager.GetAvatarDefaultWalletByIdAsync(request.SendToAvatarAfterMintingId, ChainProvider.HashgraphOASIS);
-                if (target.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<Core.Interfaces.IProviderWallet,IWeb3NFTTransactionResponse>(target);
-                if (target.Result == null || target.Result.AvatarId != request.SendToAvatarAfterMintingId) throw new InvalidOperationException("Exact recipient avatar wallet required.");
-                targets.Add(target.Result.WalletAddress);
-            }
-            if (!string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingUsername))
-            {
-                var target = await WalletManager.GetAvatarDefaultWalletByUsernameAsync(request.SendToAvatarAfterMintingUsername, providerType: ChainProvider.HashgraphOASIS);
-                if (target.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<Core.Interfaces.IProviderWallet,IWeb3NFTTransactionResponse>(target);
-                if (target.Result == null) throw new InvalidOperationException("Recipient username wallet lookup failed.");
-                targets.Add(target.Result.WalletAddress);
-            }
-            if (!string.IsNullOrWhiteSpace(request.SendToAvatarAfterMintingEmail))
-            {
-                var target = await WalletManager.GetAvatarDefaultWalletByEmailAsync(request.SendToAvatarAfterMintingEmail, ChainProvider.HashgraphOASIS);
-                if (target.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<Core.Interfaces.IProviderWallet,IWeb3NFTTransactionResponse>(target);
-                if (target.Result == null) throw new InvalidOperationException("Recipient email wallet lookup failed.");
-                targets.Add(target.Result.WalletAddress);
-            }
-            if (targets.Any(target => !System.Text.RegularExpressions.Regex.IsMatch(target ?? "", @"\A[0-9]+\.[0-9]+\.[1-9][0-9]*\z"))
-                || targets.Distinct(StringComparer.Ordinal).Count() > 1)
-                throw new ArgumentException("All recipient selectors must resolve to the same numeric Hedera account.");
             var walletResult = await WalletManager.GetAvatarDefaultWalletByIdAsync(request.MintedByAvatarId, ChainProvider.HashgraphOASIS, showPrivateKeys: true);
             if (walletResult.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<Core.Interfaces.IProviderWallet,IWeb3NFTTransactionResponse>(walletResult);
             if (walletResult.Result == null || walletResult.Result.AvatarId != request.MintedByAvatarId || string.IsNullOrWhiteSpace(walletResult.Result.PrivateKey))
                 throw new InvalidOperationException("Exact minting avatar signing wallet required.");
             var wallet = walletResult.Result;
+            // NFTManager.ValidateNFTRequest is the one recipient rule (any wallet linked to the recipient avatar, or its single
+            // default) and sets SendToAddressAfterMinting; this provider looks up no recipient wallet. Checked before minting.
+            var resolvedRecipient = NftMintRecipient.Resolve(request, wallet.WalletAddress);
+            if (resolvedRecipient.IsError)
+                return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<string,IWeb3NFTTransactionResponse>(resolvedRecipient);
+            var recipient = resolvedRecipient.Result;
+            if (recipient != wallet.WalletAddress && !System.Text.RegularExpressions.Regex.IsMatch(recipient, @"\A[0-9]+\.[0-9]+\.[1-9][0-9]*\z"))
+                throw new ArgumentException("The NFT recipient must be a numeric Hedera account.");
             var requestedMintId = HederaSdkClient.CreateTransactionId(wallet.WalletAddress);
             var committed = await InvokeOwnedNftMutationAsync("nftMint", new
             {
@@ -129,7 +110,7 @@ public partial class HashgraphOASIS
                 NFTTokenAddress = tokenId + "/" + serials[0], CollectionPublicKey = tokenId, MintTransactionHash = mintId,
                 NFTStandardType = new EnumValue<Core.Enums.NFTStandardType>(Core.Enums.NFTStandardType.HederaHTS),
                 NFTMintedUsingWalletAddress = wallet.WalletAddress, MintedByAvatarId = request.MintedByAvatarId,
-                SendToAddressAfterMinting = targets.FirstOrDefault() ?? wallet.WalletAddress,
+                SendToAddressAfterMinting = recipient,
                 Title = request.Title, Description = request.Description, JSONMetaData = request.JSONMetaData,
                 JSONMetaDataURL = request.JSONMetaDataURL, Image = request.Image, ImageUrl = request.ImageUrl,
                 Thumbnail = request.Thumbnail, ThumbnailUrl = request.ThumbnailUrl, Tags = request.Tags,
@@ -144,8 +125,7 @@ public partial class HashgraphOASIS
             };
             nft.MetaData["HederaSerials"] = System.Text.Json.JsonSerializer.Serialize(serials);
             result.Result = CreateHederaMintResponse(nft, serials, mintId);
-            var recipient = targets.FirstOrDefault();
-            if (recipient != null && recipient != wallet.WalletAddress)
+            if (recipient != wallet.WalletAddress)
             {
                 requestedDeliveryId=HederaSdkClient.CreateTransactionId(wallet.WalletAddress);
                 var sent = await InvokeOwnedNftMutationAsync("nftTransfer", new

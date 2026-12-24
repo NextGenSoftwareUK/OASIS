@@ -2,7 +2,7 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 36/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 37/74 findings fixed on a draft PR (none merged or CI-green yet)
 
 | Batch | Fixed | State |
 |---|---|---|
@@ -46,3 +46,27 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OMNI-3 and OMNI-5 partly on OGEngineClient branch fix/deep-audit-b10-freeze: quest tracking saves in the background and the top-level quest text is cached; tests queued.
 - SITE-7 mostly: unused files removed on draft PRs (OGEngineSite#2, trust#3, NFTMintFrontend#2; OASISOmniverseSite#3 and OASIS#751 earlier), and Web6Site has a main-into-Development PR. Open: Web6Site whitepaper-pdf.html.
 - OCHAT-5 and OCHAT-6 (part): OChat draft PR to Development; 39 tests and the build pass locally.
+- SAND-3 and SAND-4: Web6Site draft PR to main (not tried in a browser).
+- OW-6 finding confirmed, note: the WEB4 add-karma route does not dedupe retries, so an idempotency key from the app alone would not stop a double award. It needs a server change first.
+- OCHAT-2 and OCHAT-4 (part): WEB4 SDK draft PR stacked on #21; 53 messaging tests pass. No bulk key route yet; OCHAT-3 (IndexedDB) open.
+- OCHAT-5: "Sign in again" button and sign-in progress added on OChat#3; 39 tests and build pass. Open: client id for new groups (server).
+- SITE-7: Web6Site draft PR removes the unlinked whitepaper-pdf.html (close it if the page is used by hand).
+- OCHAT-3 (part) on WEB4 SDK#23: saved history limited to 3,000 messages plus unsent; 54 messaging tests pass. Open: IndexedDB and row-by-row screen updates.
+- Tech Lead request: OASIS#755 (draft) runs the health path tests for WEB6 and WEB8-10 in CI and adds curl to the STAR image; the WEB6-WEB10 Dockerfile paths were already correct.
+
+## 2026-12-23 Founders site: paid mints refused (put ahead of the audit by the Tech Lead)
+
+- Fix: NFTFoundersLandingPage#9 (to main, not merged; merging deploys the live site). The buyer's wallet is linked to their avatar before the mint; a refusal mints nothing and keeps the order retryable; orders now need an email before payment.
+- Checks: `npm test` 208 pass with doubles. Not run against a live or deployed WEB4, and no live orders were read.
+- WEB4 release that first required the recipient address to belong to the avatar: master 324415f082 (31 October 2026).
+- Open: David's go-ahead to merge, then retry the stuck orders from the admin page.
+- Later the same day: sales paused on the live site by the Tech Lead. PR 9 rebased onto it (212 tests pass, sales stay paused). PR 5 (the same fix) merged into dev for a Devnet mint test, which has not run: the dev site still reports mintOpen false.
+- OW-9 on Our-World#23: each model load has its own result, returns only a finished model (otherwise the picture), templates stay hidden, caches keyed by content or address. Not compiled or run (no Unity); no test added for the same reason.
+- STARNET-3 part: STARNET#3 removes ARCHIVE (375 unreferenced files). The unreachable src files and unused packages wait for work/lumen-track11 to merge. Not counted as fixed.
+- OMNI-12 part: OASIS#765 (draft) removes the unused NativeWrapper (example not compiled). Other committed game libraries need versioned downloads first. Not counted as fixed.
+- Tech Lead request: STARNET#4 (draft) tells non-Wizard accounts up front that minting needs a Wizard and removes an unused method that posted to a missing route. 11 tests and type check pass; not viewed in a browser. Conflicts with work/lumen-track11 in NFTMintingPage.tsx.
+- HOLO-25 part: OASIS-Holochain-hApp draft PR removes three coordinator files that are not compiled (not built here). The NLog recursion fix is written with tests and waiting for a build. Not counted as fixed.
+- Tech Lead request (token sends): drafts oasisweb4.com#4, OASISLearnWebsite#5, STARNET#5 and OASIS-API-Javascipt-Package-WEB4#25; Wallet-API.md updated. STARNET's wallet page Send button still posts placeholder values to a route that does not exist (as do its other /Wallets/ calls); left for work/lumen-track11.
+- OW-11 part: Our-World draft PR removes 473 exact duplicate files under lfs/objects (no checkout, Unity not opened). Build output, .gitignore and unused packs remain.
+- Batch 10 freeze: OGEngineClient#19 (draft) queues tracker saves and reads quest text from the cache. 84 client tests pass, 2 skipped; native build and games not run.
+- HOLO-25 part: NextGenSoftware-Libraries draft PR fixes the NLog colour-log recursion, with unit, integration and harness projects, all passing.

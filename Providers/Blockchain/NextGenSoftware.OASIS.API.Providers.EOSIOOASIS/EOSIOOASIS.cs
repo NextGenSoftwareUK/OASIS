@@ -46,6 +46,7 @@ using System.Text.Json;
 
 // GenerateAssemblyInfo is off for this project, so the attribute is declared here rather than in the csproj.
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.TelosOASIS")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests")]
 
 namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
 {
