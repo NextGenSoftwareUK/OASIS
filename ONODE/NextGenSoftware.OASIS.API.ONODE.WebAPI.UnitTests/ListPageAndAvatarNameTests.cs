@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         }
 
         private static Task<OASISResult<IAvatar>> Found(Guid id, string name) =>
-            Task.FromResult(new OASISResult<IAvatar> { Result = new Avatar { Id = id, Username = name, Email = "private@example.test" } });
+            Task.FromResult(new OASISResult<IAvatar> { Result = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = id, Username = name, Email = "private@example.test" } });
 
         [Fact]
         public async Task Names_answer_only_the_ids_asked_for_once_each()
