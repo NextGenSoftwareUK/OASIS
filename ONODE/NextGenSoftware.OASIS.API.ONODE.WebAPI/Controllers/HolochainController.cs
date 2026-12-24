@@ -137,7 +137,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="agentId"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-avatar-for-holochain-agentid")]
         public OASISResult<IAvatar> GetAvatarForHolochainAgentId(string agentId)
         {
