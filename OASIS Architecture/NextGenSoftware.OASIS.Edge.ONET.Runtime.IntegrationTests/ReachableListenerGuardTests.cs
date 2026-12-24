@@ -2,14 +2,15 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
-using Xunit;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace NextGenSoftware.OASIS.Edge.ONET.Runtime.IntegrationTests
 {
+    [TestClass]
     public class ReachableListenerGuardTests
     {
         // Windows asks the person at the PC to allow any test host that listens beyond loopback.
-        [Fact]
+        [TestMethod]
         public void NoSourceInThisProjectListensOnEveryInterface()
         {
             var reachable = new Regex(@"IPAddress\.(Any|IPv6Any)\b|ListenAnyIP|https?://(0\.0\.0\.0|\*|\+)[:/]|new\s+UdpClient\s*\(\s*\d|new\s+TcpNearbyLink\s*\((?![^;]*listenAddress)");
@@ -21,7 +22,7 @@ namespace NextGenSoftware.OASIS.Edge.ONET.Runtime.IntegrationTests
                 .Select(Path.GetFileName)
                 .ToList();
 
-            Assert.True(offenders.Count == 0, "Listen on IPAddress.Loopback in: " + string.Join(", ", offenders));
+            Assert.IsTrue(offenders.Count == 0, "Listen on IPAddress.Loopback in: " + string.Join(", ", offenders));
         }
 
         private static string SourcePath([CallerFilePath] string path = "") => path;
