@@ -430,3 +430,8 @@ Next, in order: read the coverage gate on the Development run once it completes 
 
 - CI queue: draft PR 824 stops a dependency pin change starting every provider workflow (on a push to Development, Core 97 to 16, Libraries 78 to 12). The other 120 run on the following night, or by hand with Scripts/CI/pin_full_run.py until the workflow reaches master. Approved by the Tech Lead; merge waits for secret scan run 51643734368.
 - PR 792 and STAR-ODK PR 65 still wait for CI. PR 709 still waits for PR 775.
+
+### 24 Dec 2026, CI speed - Tess (Claude)
+
+- One snapshot: 353 runs queued, about 6 jobs running; the Free plan documents 20. Cause not explained; support question in ACTIONS-FOR-DAVID.
+- Draft PR 827 (WEB7 tests once per commit), PR 828 (drafts not tested and say so; native CQL restarts only when affected; marked ready), draft PR 829 (ONODE and STAR unit tests once; waits for a green Code coverage on Development). None has passed CI yet.
