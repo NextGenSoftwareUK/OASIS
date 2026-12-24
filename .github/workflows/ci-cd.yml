@@ -664,6 +664,7 @@ jobs:
 
       - name: MongoDB revision archive migration tests
         if: matrix.backend.name == 'MongoDB'
+        working-directory: OASIS
         run: |
           python3 -m venv "$RUNNER_TEMP/mongo-migration"
           "$RUNNER_TEMP/mongo-migration/bin/pip" install --quiet pymongo==4.10.1
