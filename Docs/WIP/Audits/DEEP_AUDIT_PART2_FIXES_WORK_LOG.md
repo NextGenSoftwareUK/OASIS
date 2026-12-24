@@ -225,3 +225,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - 24 December: review of PR 810 changed the rule: the first provider asked decides whether a record is missing. Reworked and pushed; not yet compiled or run.
 
 - 24 December: surfaces left behind by the Wizard-only name routes. Learn avatar tutorial now uses the directory search (OASISLearnWebsite#7, draft). HyperDrive client search changed the same way; its tests are running, not yet pushed. The two MCP tools already require a Wizard: no change needed.
+
+- 24 December: PORTAL-7, the portal now uploads files as multipart (OPORTAL-JS draft, fix/multipart-upload). Merge only after OASIS#800 is deployed. Browser test updated, not run. No percentage progress bar (spinner only).
