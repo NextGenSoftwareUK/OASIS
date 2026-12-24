@@ -105,11 +105,10 @@ public sealed class LeaderboardTests
         var instance = Instance(store, false);
         await Score(instance.Boards, Guid.NewGuid(), 1);
         var entry = store.Records().Single(h => h.MetaData.ContainsKey("leaderboardBoard"));
-        var provider = new Mock<IOASISStorageProvider>();
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = HyperDriveModes.Legacy,
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
-        provider = store.NewProvider(ProviderType.SQLLiteDBOASIS, "leaderboard-large");
+        var provider = store.NewProvider(ProviderType.SQLLiteDBOASIS, "leaderboard-large");
         provider.Setup(p => p.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(),
                 It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync(new OASISResult<IEnumerable<IHolon>>(Enumerable.Range(0, CompetitionManager.MaxBoardWindow + 1)
