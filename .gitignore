@@ -328,6 +328,8 @@ scripts/deployed-addresses.json
 *secret*
 !ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/AvatarSecretJsonContracts.cs
 !OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime/LinuxSecretServiceSecureSessionStore.cs
+!ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/WalletSecrets.cs
+!ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/WalletSecretTests.cs
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/vcruntime140_1.dll
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/vcruntime140.dll
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/star.pdb
