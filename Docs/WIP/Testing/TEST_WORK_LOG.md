@@ -420,3 +420,8 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Coverage on PR 709: besides Blockscout being unreachable, 11 projects are below floor (ONODE.Core, DenoDeploy, DuckDB, MinIO, Nile, PlanetScale, RavenDB, Solr, Supabase, Turso, VercelKV). "OASIS.Core < 100.01" in the job log is the gate's own unit test, not a real result. Follow-up: the combined coverage PR (668, 638, 649, 674), then tests for what is still below.
 - OASIS-WEB6 PR 80 merged (GraphQL operations and MCP tool catalogue, both were stale output); PR 788 now pins it.
 - PR 792: the strict purge fix and its two tests are waiting on a local test run.
+
+### 24 Dec 2026, evening - Tess (Claude)
+
+- PR 792: strict purge fix and two tests pushed (f3d1ed6cd8). STAR WebAPI test fixture fix is STAR-ODK PR 65. Neither is compiled or run locally: the .NET 10.0.404 compiler crashes on this PC (ExecutionEngineException, "Illegal instruction") building Core and HoloNET-ORM. CI must pass before either merges.
+- YamlDotNet advisory is covered by PR 709. PR 709 stays unpushed until PR 775 merges.
