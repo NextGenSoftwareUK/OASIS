@@ -342,6 +342,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await GetAllAvatarNamesGroupedByName(includeUsernames, includeIds);
         }
 
+        private Guid RewardOperationId => RewardOperation.Id(Request.Headers["Idempotency-Key"].ToString());
+
         private bool IsWizard => Avatar?.AvatarType?.Value == AvatarType.Wizard;
 
         // Avatars are private: the person themselves (and a Wizard) get everything, anyone else gets only the fields the avatar
@@ -605,20 +607,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var avatarId = Avatar?.Id ?? Guid.Empty;
             if (avatarId == Guid.Empty)
                 return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = "Not authenticated." }, HttpStatusCode.Unauthorized);
+            if (RewardOperationId == Guid.Empty)
+                return await ApplyXpAsync(avatarId, request.Amount);
+            var claimed = await Program.AvatarManager.WithRewardClaimAsync(avatarId, () => ApplyXpAsync(avatarId, request.Amount));
+            return claimed.IsError ? RewardNotSaved<AddXpResponse>(claimed.ErrorCode, claimed.Message) : claimed.Result;
+        }
+
+        private async Task<OASISHttpResponseMessage<AddXpResponse>> ApplyXpAsync(Guid avatarId, int amount)
+        {
             var loadResult = await Program.AvatarManager.LoadAvatarDetailAsync(avatarId);
             if (loadResult.IsError || loadResult.Result == null)
-                return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = loadResult.Message ?? "Failed to load avatar detail." }, HttpStatusCode.BadRequest);
+                return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = loadResult.Message ?? "Failed to load avatar detail." }, HttpStatusCode.ServiceUnavailable);
             var detail = loadResult.Result;
-            if (request.Amount > 0)
+            if (amount > 0 && RewardOperation.AddXp(detail, amount, RewardOperationId))
             {
-                detail.XP = detail.XP + request.Amount;
-                if (detail.XP < 0) detail.XP = 0;
                 var updateResult = await Program.AvatarManager.UpdateAvatarDetailAsync(avatarId, detail);
                 if (updateResult.IsError)
-                    return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = updateResult.Message ?? "Failed to update avatar XP." }, HttpStatusCode.BadRequest);
+                    return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = updateResult.Message ?? "Failed to update avatar XP." }, HttpStatusCode.ServiceUnavailable);
             }
             return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { Result = new AddXpResponse { NewTotal = detail.XP }, IsError = false });
         }
+
+        private static OASISHttpResponseMessage<T> RewardNotSaved<T>(string errorCode, string message) =>
+            HttpResponseHelper.FormatResponse(new OASISResult<T> { IsError = true, ErrorCode = errorCode, Message = message }, HttpStatusCode.ServiceUnavailable);
 
         /// <summary>
         /// Sets the active quest and objective for the logged-in avatar.
@@ -1072,6 +1083,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
         public async Task<OASISHttpResponseMessage<IInventoryItem>> AddItemToAvatarInventory([FromBody] InventoryItem inventoryItem, [FromQuery] Guid catalogueItemId = default)
         {
+            if (AvatarId == Guid.Empty || RewardOperationId == Guid.Empty)
+                return await ApplyInventoryItemAsync(inventoryItem, catalogueItemId);
+            var claimed = await AvatarManager.WithRewardClaimAsync(AvatarId, () => ApplyInventoryItemAsync(inventoryItem, catalogueItemId));
+            return claimed.IsError ? RewardNotSaved<IInventoryItem>(claimed.ErrorCode, claimed.Message) : claimed.Result;
+        }
+
+        private async Task<OASISHttpResponseMessage<IInventoryItem>> ApplyInventoryItemAsync(InventoryItem inventoryItem, Guid catalogueItemId)
+        {
             try
             {
                 if (AvatarId == Guid.Empty)
@@ -1079,20 +1098,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (inventoryItem == null)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = "The request body is required. Please provide a valid Inventory Item object with Name, Description, and optional HolonSubType." }, HttpStatusCode.BadRequest);
                 if (catalogueItemId != Guid.Empty)
-                    return HttpResponseHelper.FormatResponse(await AddCatalogueItemToAvatarInventoryAsync(inventoryItem, catalogueItemId));
+                    return InventoryReply(await AddCatalogueItemToAvatarInventoryAsync(inventoryItem, catalogueItemId));
                 string refusedField = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(inventoryItem.NftId, inventoryItem.GeoNFTId, inventoryItem.Rarity, 0m, inventoryItem.Quantity, inventoryItem.Properties?.Keys);
                 if (refusedField != null)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, ErrorCode = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.ErrorCode, Message = refusedField }, HttpStatusCode.BadRequest);
                 if (inventoryItem.HolonType == HolonType.None)
                     inventoryItem.HolonType = HolonType.InventoryItem;
-                var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem);
-                return HttpResponseHelper.FormatResponse(result);
+                var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem, operationId: RewardOperationId);
+                return InventoryReply(result);
             }
             catch (Exception ex)
             {
                 return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = $"Error adding item to inventory: {ex.Message}", Exception = ex }, HttpStatusCode.InternalServerError);
             }
         }
+
+        // The game client stops resending on 409 and tries again on 503.
+        private static OASISHttpResponseMessage<IInventoryItem> InventoryReply(OASISResult<IInventoryItem> result) => result.ErrorCode switch
+        {
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryItemAlreadyHeldErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.Conflict),
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryNotStoredErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.ServiceUnavailable),
+            _ => HttpResponseHelper.FormatResponse(result)
+        };
 
         /// <summary>
         /// Grants a STARNET inventory catalogue item: every field comes from the catalogue, the body supplies only Quantity (and
@@ -1131,7 +1158,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 result.IsError = true; result.ErrorCode = errorCode; result.Message = error;
                 return result;
             }
-            return await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, item);
+            return await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, item, operationId: RewardOperationId);
         }
 
         [HttpPut("inventory/{itemId}")]

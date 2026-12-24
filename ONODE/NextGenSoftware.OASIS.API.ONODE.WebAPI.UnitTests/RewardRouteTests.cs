@@ -1,0 +1,226 @@
+using System.Net;
+using System.Reflection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Avatar;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.Utilities;
+
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+
+using CoreAvatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
+
+/// <summary>
+/// The real reward routes on a private SQLite store: one Idempotency-Key is one reward, also when the two requests
+/// arrive together, and a failed save can be retried.
+/// </summary>
+[Collection("COSMIC hosted global state")]
+public sealed class RewardRouteTests
+{
+    private sealed class FailableStore : SQLLiteDBOASIS
+    {
+        public bool SaveFails;
+
+        public FailableStore(string connection) : base(connection) { }
+
+        public override Task<OASISResult<IAvatarDetail>> SaveAvatarDetailAsync(IAvatarDetail detail) => SaveFails
+            ? Task.FromResult(new OASISResult<IAvatarDetail> { IsError = true, Message = "The store is down." })
+            : base.SaveAvatarDetailAsync(detail);
+    }
+
+    private sealed record Store(FailableStore Provider, Guid AvatarId, Func<string, AvatarProfileController> Request)
+    {
+        public async Task<IAvatarDetail> LoadAsync()
+        {
+            var loaded = await Provider.LoadAvatarDetailAsync(AvatarId);
+            Assert.False(loaded.IsError, loaded.Message);
+            return loaded.Result;
+        }
+    }
+
+    private static async Task WithStore(Func<Store, Task> test)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-rewards-");
+        var field = typeof(Program).GetField("_avatarManager", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previous = field.GetValue(null);
+        try
+        {
+            var dna = new OASISDNA
+            {
+                OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+                {
+                    HyperDriveMode = HyperDriveModes.V2,
+                    StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 },
+                    Security = new SecuritySettings { SecretKey = "reward-test-secret-key-0123456789012", RecordIdKey = "reward-test-record-id-key-012345678" }
+                }
+            };
+            // Managers built from a provider and a DNA also read the shared provider manager's DNA, as they do in a booted host.
+            var sharedDna = ProviderManager.Instance.OASISDNA;
+            ProviderManager.Instance.OASISDNA = dna;
+            using var provider = new FailableStore($"Data Source={Path.Combine(folder.FullName, "rewards.db")};Pooling=False");
+            var activation = await provider.ActivateProviderAsync();
+            Assert.False(activation.IsError, activation.Message);
+            var routing = new ProviderManager(null, dna)
+                { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
+            Assert.True(routing.RegisterProvider(provider));
+            try
+            {
+                Assert.False(routing.SetAndActivateCurrentStorageProvider(provider).IsError);
+                field.SetValue(null, Activator.CreateInstance(typeof(AvatarManager),
+                    BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { provider, dna, routing }, null));
+
+                var avatarId = Guid.NewGuid();
+                var seeded = await provider.SaveAvatarDetailAsync(new AvatarDetail
+                    { Id = avatarId, Username = "player", Email = "player@example.org", XP = 10, Inventory = new List<IInventoryItem>(), MetaData = new() });
+                Assert.False(seeded.IsError, seeded.Message);
+
+                AvatarProfileController Request(string key)
+                {
+                    var context = new DefaultHttpContext();
+                    context.Items["Avatar"] = new CoreAvatar { Id = avatarId, AvatarType = new EnumValue<AvatarType>(AvatarType.User) };
+                    context.Request.Headers["Idempotency-Key"] = key;
+                    return new AvatarProfileController(null!, null!, null!) { ControllerContext = new ControllerContext { HttpContext = context } };
+                }
+
+                await test(new Store(provider, avatarId, Request));
+            }
+            finally
+            {
+                var shared = ProviderManager.Instance;
+                if (ReferenceEquals(shared.GetStorageProvider(ProviderType.SQLLiteDBOASIS), provider))
+                    shared.UnRegisterProvider(provider);
+                shared.OASISDNA = sharedDna;
+            }
+        }
+        finally
+        {
+            field.SetValue(null, previous);
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static string NewKey() => Guid.NewGuid().ToString("D");
+
+    private static AddXpRequest Five() => new() { Amount = 5 };
+
+    private static InventoryItem Ammo() => new() { Name = "Ammo", GameSource = "ODOOM", Quantity = 3, Stack = true };
+
+    [Fact]
+    public Task AddXpWithOneKeyTwiceAtOnceAddsOnce() => WithStore(async store =>
+    {
+        var key = NewKey();
+        var replies = await Task.WhenAll(
+            Task.Run(() => store.Request(key).AddXp(Five())),
+            Task.Run(() => store.Request(key).AddXp(Five())));
+
+        Assert.All(replies, reply => Assert.False(reply.Result.IsError, reply.Result.Message));
+        Assert.Equal(15, (await store.LoadAsync()).XP);
+    });
+
+    [Fact]
+    public Task TwoDifferentRewardsAtOnceBothCount() => WithStore(async store =>
+    {
+        var replies = await Task.WhenAll(
+            Task.Run(() => store.Request(NewKey()).AddXp(Five())),
+            Task.Run(() => store.Request(NewKey()).AddXp(Five())));
+
+        Assert.All(replies, reply => Assert.False(reply.Result.IsError, reply.Result.Message));
+        Assert.Equal(20, (await store.LoadAsync()).XP);
+    });
+
+    [Fact]
+    public Task AddItemWithOneKeyTwiceAtOnceAddsOnce() => WithStore(async store =>
+    {
+        var key = NewKey();
+        var replies = await Task.WhenAll(
+            Task.Run(() => store.Request(key).AddItemToAvatarInventory(Ammo())),
+            Task.Run(() => store.Request(key).AddItemToAvatarInventory(Ammo())));
+
+        Assert.All(replies, reply => Assert.False(reply.Result.IsError, reply.Result.Message));
+        Assert.Equal(3, Assert.Single((await store.LoadAsync()).Inventory).Quantity);
+    });
+
+    private static async Task<bool> ClaimExistsAsync(Store store)
+    {
+        var id = (Guid)typeof(AvatarManager).GetMethod("RewardClaimId", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(Program.AvatarManager, new object[] { store.AvatarId })!;
+        var loaded = await store.Provider.LoadHolonAsync(id);
+        return loaded.Result != null;
+    }
+
+    [Fact]
+    public Task NoClaimIsLeftAfterAReward() => WithStore(async store =>
+    {
+        await store.Request(NewKey()).AddXp(Five());
+
+        Assert.False(await ClaimExistsAsync(store));
+    });
+
+    [Fact]
+    public Task AnExpiredClaimIsTakenOverAndTheLateHolderLeavesTheNewOne() => WithStore(async store =>
+    {
+        var manager = Program.AvatarManager;
+        typeof(AvatarManager).GetProperty("RewardClaimLifetime", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(manager, TimeSpan.Zero);
+        var firstHolds = new TaskCompletionSource();
+        var firstMayEnd = new TaskCompletionSource();
+        var secondHolds = new TaskCompletionSource();
+        var secondMayEnd = new TaskCompletionSource();
+
+        var first = manager.WithRewardClaimAsync(store.AvatarId, async () => { firstHolds.SetResult(); await firstMayEnd.Task; return true; });
+        await firstHolds.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var second = manager.WithRewardClaimAsync(store.AvatarId, async () => { secondHolds.SetResult(); await secondMayEnd.Task; return true; });
+        await secondHolds.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        firstMayEnd.SetResult();
+        Assert.False((await first).IsError);
+        Assert.True(await ClaimExistsAsync(store));
+
+        secondMayEnd.SetResult();
+        Assert.False((await second).IsError);
+        Assert.False(await ClaimExistsAsync(store));
+    });
+
+    [Fact]
+    public Task AnUnstackableItemAlreadyHeldAnswers409() => WithStore(async store =>
+    {
+        await store.Request(NewKey()).AddItemToAvatarInventory(Ammo());
+        var again = Ammo();
+        again.Stack = false;
+
+        var reply = await store.Request(NewKey()).AddItemToAvatarInventory(again);
+
+        Assert.Equal(HttpStatusCode.Conflict, reply.StatusCode);
+        Assert.Equal(3, Assert.Single((await store.LoadAsync()).Inventory).Quantity);
+    });
+
+    [Fact]
+    public Task AFailedItemSaveAnswers503() => WithStore(async store =>
+    {
+        store.Provider.SaveFails = true;
+
+        var reply = await store.Request(NewKey()).AddItemToAvatarInventory(Ammo());
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, reply.StatusCode);
+    });
+
+    [Fact]
+    public Task AFailedXpSaveAnswers503AndTheRetryAddsOnce() => WithStore(async store =>
+    {
+        var key = NewKey();
+        store.Provider.SaveFails = true;
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await store.Request(key).AddXp(Five())).StatusCode);
+
+        store.Provider.SaveFails = false;
+        Assert.False((await store.Request(key).AddXp(Five())).Result.IsError);
+        Assert.Equal(15, (await store.LoadAsync()).XP);
+    });
+}
