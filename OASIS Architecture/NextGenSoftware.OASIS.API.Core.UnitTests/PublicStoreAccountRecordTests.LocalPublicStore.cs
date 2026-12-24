@@ -51,6 +51,23 @@ public sealed partial class PublicStoreAccountRecordTests
         Assert.Single(outside.Account.ProviderWallets[Chain]); // a load does not change the account's own list
     }
 
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task AnEarlierDefaultWalletNeverAddsASecondDefaultToItsChain(string mode, bool sync)
+    {
+        using var outside = new LocalOutsideRig(mode);
+        outside.Earlier[Chain] = new()
+        {
+            new ProviderWallet { Id = Guid.NewGuid(), ProviderType = Chain, WalletAddress = "earlier-default", IsDefaultWallet = true },
+            new ProviderWallet { Id = Guid.NewGuid(), ProviderType = Chain, WalletAddress = "earlier-other", IsDefaultWallet = true }
+        };
+
+        var loaded = await outside.LoadAsync(sync);
+
+        Assert.Equal(3, loaded.Count);
+        Assert.Equal("address", Assert.Single(loaded, x => x.IsDefaultWallet).WalletAddress);
+    }
+
     // Nothing is named, and the local public store is the current one. HyperDrive V2 only: a Legacy load that names no
     // store switches back to the configured main store first.
     [Theory]
