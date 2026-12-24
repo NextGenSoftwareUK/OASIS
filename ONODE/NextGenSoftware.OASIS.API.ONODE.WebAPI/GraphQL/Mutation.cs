@@ -88,14 +88,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return result.IsError ? null : result.Result;
         }
 
+        /// <summary>
+        /// Updates the signed-in avatar's own name fields (a Wizard may update any avatar's). The sign-in name and the email
+        /// address are not changed here: neither has a verified change path on this surface, and an unverified email change
+        /// lets the new address reset the password.
+        /// </summary>
         public async Task<IAvatar?> UpdateAvatar(
+            [Service] IHttpContextAccessor httpContext,
             Guid id,
             string? title = null,
             string? firstName = null,
-            string? lastName = null,
-            string? email = null,
-            string? username = null)
+            string? lastName = null)
         {
+            var caller = httpContext?.HttpContext?.Items["Avatar"] as IAvatar;
+            if (caller == null || caller.Id == Guid.Empty)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage("Sign in to change an avatar.").SetCode("AUTH_NOT_AUTHENTICATED").Build());
+            if (caller.Id != id && caller.AvatarType?.Value != AvatarType.Wizard)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage("An avatar may change only its own profile.").SetCode("AVATAR_NOT_CALLER").Build());
             // Loaded with its credentials because the avatar is saved back; the save reply is hidden.
             var loadResult = await AvatarManager.LoadAvatarAsync(id, false, false);
             if (loadResult.IsError || loadResult.Result == null)
@@ -104,8 +113,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             if (title != null) avatar.Title = title;
             if (firstName != null) avatar.FirstName = firstName;
             if (lastName != null) avatar.LastName = lastName;
-            if (email != null) avatar.Email = email;
-            if (username != null) avatar.Username = username;
             var saveResult = await AvatarManager.SaveAvatarAsync(avatar);
             return saveResult.IsError ? null : saveResult.Result;
         }
