@@ -27,15 +27,46 @@ Pull requests that move the same gitlink conflict with each other: merge them on
 | Provider Integration (MongoDB), concurrent save test | OASIS 708 |
 | `gitleaks` in OASIS | OASIS 790 / 794 |
 | `gitleaks` in submodules | Cause not checked |
-| Solution Integrity, Code Quality, `ledger`, `coverage`, STAR ODK tests | No fix identified in this pass |
+| Code Quality (ledger tests project) | OASIS 781 |
+| Solution Integrity | OASIS 775 |
+| STAR sign-in tests | Test setup fix queued with Tess |
+| `ledger`, `coverage` | No fix identified in this pass |
 
 Development itself failed Code Quality (missing `PaidOverageConsentRules`), STAR sign-in tests and Solution
-Integrity on its last full run (commit `2747f09b99`, 23 December). Settle these before cutting the release.
+Integrity on its last full run (commit `2747f09b99`, 23 December). Their fixes are in the table below (781, 775 and the
+queued STAR test setup fix); land them before cutting the release.
 
 "Ready" below means: not a draft, no conflict reported, nothing running, and no failing check other than those with a
-fix listed above. It does not mean reviewed. Review status was not collected. A failure with a known name can still
+fix listed above. It does not mean reviewed. Review status is in its own section. A failure with a known name can still
 have a second cause; only 640, 648, 650, 668 and 691 had their logs read (650 has a fault of its own: two ONODE unit
 tests in `ledger`).
+
+## One variable to add before deploying
+
+Production WEB4 has neither `OASIS_WEB6_BASE_URL` nor `OASIS.Web6.Web6BaseUrl`, so the ask route would report that it
+is not configured. Add on the **WEB4 OASIS API** service, production environment (not yet applied):
+
+```
+OASIS_WEB6_BASE_URL=https://api.web6.oasisomniverse.one
+```
+
+Staging WEB4 is also missing it; its value is `https://staging.api.web6.oasisomniverse.one`.
+
+## Review status
+
+From the Security reports in OASISDocs as of 24 December 04:22 (commit `1802122`). A result applies to the commit that
+was reviewed; check the pull request has not moved since. Details are in the private reports.
+
+| Pull request | Status |
+|---|---|
+| OASIS 774, Core 74, STAR-ODK 56 | Cleared on code |
+| OASIS 800, STAR-ODK 60, Core 81, ONODE Core 38, WEB6 79 | Cleared once CI passes |
+| OASIS 801 (with its Core change) | Cleared once one remaining item and its test are in and CI passes |
+| OGEngineClient 19 | Code cleared; merge once build and tests pass, pin only after 801 is deployed |
+| OASIS 739, Core 61 | Not cleared to merge yet |
+| OASIS 792 | Not cleared yet |
+| OASIS 711 and the external sign-in Core change | Rechecked; items remain before sign-in is switched on |
+| Every other pull request listed here | No review report found |
 
 ## Settings and defaults: Development against production
 
