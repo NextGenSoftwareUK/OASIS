@@ -766,11 +766,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public static string? ReservedMetaDataKey(IDictionary<string, object>? metaData)
             => metaData?.Keys.FirstOrDefault(key => key != null && key.StartsWith("oasis_", StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>Whether the request changes how the avatar signs in: its email, password or DID login key.</summary>
+        internal static bool ChangesSignInDetails(IAvatar existing, UpdateRequest update)
+        {
+            static bool Changes(string requested, string current, StringComparison comparison = StringComparison.Ordinal)
+                => !string.IsNullOrEmpty(requested) && !string.Equals(requested, current, comparison);
+
+            return !string.IsNullOrEmpty(update.Password)
+                || Changes(update.Email, existing.Email, StringComparison.OrdinalIgnoreCase)
+                || Changes(update.DID, existing.DID)
+                || Changes(update.DIDPublicKey, existing.DIDPublicKey);
+        }
+
         /// <summary>Applies the request to the avatar; returns the reason it was refused, or null when it was applied.</summary>
         private string? ApplyProfileUpdate(IAvatar existingAvatar, UpdateRequest avatar)
         {
             if (ReservedMetaDataKey(avatar.MetaData) is string reserved)
                 return $"The metadata key '{reserved}' is reserved.";
+            if (ChangesSignInDetails(existingAvatar, avatar) && !Filters.RequireRecentSignInAttribute.IsRecent(User))
+                return Filters.RequireRecentSignInAttribute.Refusal;
             if (!string.IsNullOrEmpty(avatar.Title)) existingAvatar.Title = avatar.Title;
             if (!string.IsNullOrEmpty(avatar.FirstName)) existingAvatar.FirstName = avatar.FirstName;
             if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
@@ -969,6 +983,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpDelete("{id:Guid}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public async Task<OASISHttpResponseMessage<bool>> Delete(Guid id)
         {
             if (id != Avatar.Id && Avatar.AvatarType.Value != AvatarType.Wizard)
@@ -978,6 +993,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpDelete("{id:Guid}/{providerType}/{setGlobally}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public async Task<OASISHttpResponseMessage<bool>> Delete(Guid id, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
@@ -986,6 +1002,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpDelete("delete-by-username/{username}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public async Task<OASISHttpResponseMessage<bool>> DeleteByUsername(string username)
         {
             if (username != Avatar.Username && Avatar.AvatarType.Value != AvatarType.Wizard)
@@ -995,6 +1012,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpDelete("delete-by-username/{username}/{providerType}/{setGlobally}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public async Task<OASISHttpResponseMessage<bool>> DeleteByUsername(string username, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
@@ -1003,6 +1021,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpDelete("delete-by-email/{email}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public async Task<OASISHttpResponseMessage<bool>> DeleteByEmail(string email)
         {
             if (email != Avatar.Email && Avatar.AvatarType.Value != AvatarType.Wizard)
@@ -1012,6 +1031,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpDelete("delete-by-email/{email}/{providerType}/{setGlobally}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public async Task<OASISHttpResponseMessage<bool>> DeleteByEmail(string email, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);

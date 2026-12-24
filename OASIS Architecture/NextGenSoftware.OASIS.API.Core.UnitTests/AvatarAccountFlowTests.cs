@@ -129,6 +129,36 @@ public class AvatarAccountFlowTests
     }
 
     [Fact]
+    public async Task ASessionSaysWhenThePersonSignedInAndARefreshKeepsThatTime()
+    {
+        var manager = CreateManager();
+        const string password = "fixture-password-1";
+        var registered = await manager.RegisterAsync("Mx", "Flow", "Tester", "flow3@example.invalid", password, "flowtester3", AvatarType.User, OASISType.OASISAPIREST, callerIsWizard: true);
+        Assert.False(manager.VerifyEmail(registered.Result.VerificationToken).IsError);
+
+        var signedIn = await manager.AuthenticateAsync("flowtester3", password, "127.0.0.1");
+        Assert.False(signedIn.IsError, signedIn.Message);
+        long signInTime = AuthTime(signedIn.Result.JwtToken);
+        Assert.InRange(signInTime, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60, DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 1);
+
+        // A changed time no longer matches the stored hash.
+        string token = signedIn.Result.RefreshToken;
+        string changed = token.Substring(0, token.LastIndexOf('~') + 1) + (signInTime + 3600);
+        Assert.True(manager.RefreshToken(changed, "127.0.0.1").IsError);
+
+        await Task.Delay(1100);
+        var refreshed = manager.RefreshToken(token, "127.0.0.1");
+        Assert.False(refreshed.IsError, refreshed.Message);
+        Assert.Equal(signInTime, AuthTime(refreshed.Result.JwtToken));
+        await Task.Delay(1100);
+        var again = manager.RefreshToken(refreshed.Result.RefreshToken, "127.0.0.1");
+        Assert.Equal(signInTime, AuthTime(again.Result.JwtToken));
+    }
+
+    private static long AuthTime(string jwt)
+        => long.Parse(new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(jwt).Claims.Single(c => c.Type == "auth_time").Value);
+
+    [Fact]
     public async Task AnOrdinaryCallerRegistrationWithTheEmailSentHidesTheToken()
     {
         var manager = CreateManager();

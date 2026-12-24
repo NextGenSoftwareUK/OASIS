@@ -160,20 +160,29 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return !result.IsError;
         }
 
-        public async Task<bool> DeleteAvatar(Guid id)
+        private static void RequireRecentSignIn(Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
+            if (!Filters.RequireRecentSignInAttribute.IsRecent(http.HttpContext?.User))
+                throw new GraphQLException(Filters.RequireRecentSignInAttribute.Refusal);
+        }
+
+        public async Task<bool> DeleteAvatar(Guid id, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+        {
+            RequireRecentSignIn(http);
             var result = await AvatarManager.DeleteAvatarAsync(id);
             return !result.IsError;
         }
 
-        public async Task<bool> DeleteAvatarByEmail(string email)
+        public async Task<bool> DeleteAvatarByEmail(string email, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
+            RequireRecentSignIn(http);
             var result = await AvatarManager.DeleteAvatarByEmailAsync(email);
             return !result.IsError;
         }
 
-        public async Task<bool> DeleteAvatarByUsername(string username)
+        public async Task<bool> DeleteAvatarByUsername(string username, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor http)
         {
+            RequireRecentSignIn(http);
             var result = await AvatarManager.DeleteAvatarByUsernameAsync(username);
             return !result.IsError;
         }

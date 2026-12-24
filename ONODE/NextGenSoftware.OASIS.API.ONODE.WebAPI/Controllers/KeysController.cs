@@ -243,6 +243,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpGet("get-provider-private-key-for-avatar-by-id")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISResult<List<string>> GetProviderPrivateKeyForAvatarById(ProviderKeyForAvatarParams providerKeyForAvatarParams)
         {
             (bool isValid, ProviderType providerType, Guid avatarID, string errorMessage) = ValidateParams(providerKeyForAvatarParams);
@@ -253,6 +254,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpGet("get-provider-private-key-for-avatar-by-username")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISResult<List<string>> GetProviderPrivateKeyForAvatarByUsername(ProviderKeyForAvatarParams providerKeyForAvatarParams)
         {
             (bool isValid, ProviderType providerType, Guid avatarID, string errorMessage) = ValidateParams(providerKeyForAvatarParams);
@@ -320,6 +322,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpGet("get-all-provider-private-keys-for-avatar-by-id/{id}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISResult<Dictionary<ProviderType, List<string>>> GetAllProviderPrivateKeysForAvatarById(Guid id)
         {
             if (id != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
@@ -329,6 +332,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         [Authorize]
         [HttpGet("get-all-provider-private-keys-for-avatar-by-username/{username}")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISResult<Dictionary<ProviderType, List<string>>> GetAllProviderPrivateKeysForAvatarByUsername(string username)
         {
             if (username != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)

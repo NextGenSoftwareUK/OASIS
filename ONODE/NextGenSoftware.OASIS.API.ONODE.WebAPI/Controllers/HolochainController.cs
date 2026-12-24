@@ -112,6 +112,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("get-holochain-agent-private-keys-for-avatar")]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISResult<List<string>> GetHolochainAgentPrivateKeysForAvatar(Guid avatarId)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)

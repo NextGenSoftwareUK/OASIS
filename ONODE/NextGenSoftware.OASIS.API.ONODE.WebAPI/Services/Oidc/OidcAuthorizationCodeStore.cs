@@ -9,7 +9,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
     /// <summary>What an authorisation code was issued for: the avatar, client and redirect URI, the PKCE challenge, the scope granted
     /// (space-separated), the nonce the client sent, if any, and when the avatar approved the sign-in (the ID token's auth_time).</summary>
     public sealed record OidcAuthorizationGrant(Guid AvatarId, string ClientId, string RedirectUri, string CodeChallenge, DateTime ExpiresUtc,
-        string Scope = "", string Nonce = null, DateTime AuthTimeUtc = default);
+        string Scope = "", string Nonce = null, DateTime AuthTimeUtc = default, DateTime? SignedInUtc = null);
 
     /// <summary>
     /// Authorisation codes: random, short-lived, single-use and bound to one avatar, client and redirect URI. Only the SHA-256 of
@@ -30,14 +30,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Oidc
         public int Count => _grants.Count;
 
         public string Issue(Guid avatarId, string clientId, string redirectUri, string codeChallenge, int lifetimeSeconds,
-            string scope = "", string nonce = null)
+            string scope = "", string nonce = null, DateTime? signedInUtc = null)
         {
             if (lifetimeSeconds <= 0) lifetimeSeconds = 60;
             Prune();
             string code = Base64Url(RandomNumberGenerator.GetBytes(32));
             var now = _clock();
             _grants[Hash(code)] = new OidcAuthorizationGrant(avatarId, clientId, redirectUri, codeChallenge ?? "", now.AddSeconds(lifetimeSeconds),
-                scope ?? "", nonce, now);
+                scope ?? "", nonce, signedInUtc ?? now, signedInUtc);
             return code;
         }
 

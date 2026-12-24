@@ -141,6 +141,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<List<string>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISHttpResponseMessage<List<string>> GetProviderPrivateKeysById(Guid avatarId, ProviderType providerType = ProviderType.Default)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
@@ -156,6 +157,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<List<string>>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
+        [NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters.RequireRecentSignIn]
         public OASISHttpResponseMessage<List<string>> GetProviderPrivateKeysByUsername(string username, ProviderType providerType = ProviderType.Default)
         {
             if (username != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
