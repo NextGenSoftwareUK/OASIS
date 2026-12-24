@@ -709,6 +709,10 @@ GET    /api/star/config              # Get STAR configuration
 PUT    /api/star/config              # Update STAR configuration
 ```
 
+### Store summary
+
+`GET /api/store/summary?top=4` returns, for each of the 21 STARNET catalogues, the number of public items and the most downloaded ones, plus total downloads and creators.
+
 ### Counts and paging
 
 ```http
