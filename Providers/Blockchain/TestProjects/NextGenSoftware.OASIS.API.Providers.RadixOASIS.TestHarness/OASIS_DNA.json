@@ -722,6 +722,7 @@
       "EscalationRules": []
     },
     "SubscriptionConfig": {
+      "MintLimits": { "Free": { "Normal": 0, "Compressed": 0 }, "Bronze": { "Normal": 2, "Compressed": 50 }, "Silver": { "Normal": 7, "Compressed": 250 }, "Gold": { "Normal": 22, "Compressed": 1000 }, "Enterprise": { "Normal": 0, "Compressed": 0 } },
       "AllowedReturnOrigins": [
         "https://oasisomniverse.one",
         "https://www.oasisomniverse.one",

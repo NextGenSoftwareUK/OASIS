@@ -366,8 +366,28 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<EscalationRuleConfig> EscalationRules { get; set; } = new List<EscalationRuleConfig>();
     }
 
+    /// <summary>NFTs one avatar may mint in a UTC month. NFTs and GeoNFTs share a number; nothing rolls over.</summary>
+    public class MonthlyMintLimit
+    {
+        public int Normal { get; set; }
+        public int Compressed { get; set; }
+    }
+
+    /// <summary>Monthly mint limits by active paid plan.</summary>
+    public class MintLimitsConfig
+    {
+        public MonthlyMintLimit Free { get; set; } = new MonthlyMintLimit();
+        public MonthlyMintLimit Bronze { get; set; } = new MonthlyMintLimit { Normal = 2, Compressed = 50 };
+        public MonthlyMintLimit Silver { get; set; } = new MonthlyMintLimit { Normal = 7, Compressed = 250 };
+        public MonthlyMintLimit Gold { get; set; } = new MonthlyMintLimit { Normal = 22, Compressed = 1000 };
+        /// <summary>Per contract: nothing until a number is entered.</summary>
+        public MonthlyMintLimit Enterprise { get; set; } = new MonthlyMintLimit();
+    }
+
     public class SubscriptionConfig
     {
+        /// <summary>Monthly mint limits per plan.</summary>
+        public MintLimitsConfig MintLimits { get; set; } = new MintLimitsConfig();
         /// <summary>
         /// Enables the legacy process-local HyperDrive quota counter. Disabled by default because this counter
         /// has no authenticated subscription identity; hosted runtimes must enforce quotas through the

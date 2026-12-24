@@ -406,3 +406,16 @@ star profile-dependencies oapp "My Game"
 ---
 
 *The DNA system enables unlimited creativity by allowing any Smart Brick to depend on any other Smart Brick, creating unique and complex applications.*
+
+## SubscriptionConfig.MintLimits
+
+NFTs one avatar may mint in a UTC month, by active paid plan. `Normal` and `Compressed` are counted separately; NFTs and
+GeoNFTs share each number; nothing rolls over.
+
+| Plan | Normal | Compressed |
+|---|---|---|
+| Free | 0 | 0 |
+| Bronze | 2 | 50 |
+| Silver | 7 | 250 |
+| Gold | 22 | 1,000 |
+| Enterprise | 0 until set | 0 until set |
