@@ -1998,6 +1998,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
 ### G7. GitHub Actions billing (all CI is blocked)
+- Still blocking 24 Dec 2026 (Atlas, Claude): OPORTAL-JS drafts 21 and 22 and STAR-ODK draft 61 have jobs refused with the same billing message, so those checks cannot run.
 - Status 13 Dec 2026: every OChat, STARNET and other private-repo job fails before its first step with "recent account payments have failed or your spending limit needs to be increased".
 - Steps: GitHub, Settings, Billing and plans: fix the failed payment or raise the Actions spending limit.
 - Why: no CI result (including the OChat Android, iOS and desktop builds and the BLE compile job) can be trusted until jobs run.
