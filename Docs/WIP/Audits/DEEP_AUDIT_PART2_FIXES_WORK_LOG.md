@@ -215,3 +215,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - Still open: CI result on the price drafts; OASIS 801 compile (queued).
 
 - 24 December: review follow-up E1. An offline inventory grant or GeoNFT collection that could not be stored was rejected for good; it is now retried (draft OASIS PR 805, with its Core change). Not yet compiled or run. OASIS 801 is cleared by review once CI passes; merge 800, then 801.
+
+- 24 December: review of PR 805 found the retry could hold up the shared command queue. Now ordered per avatar, given up after about a day, a missing avatar record refused at once, and other load faults retried. Sent back for review; not yet compiled or run.
