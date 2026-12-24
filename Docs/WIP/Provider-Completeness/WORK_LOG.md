@@ -553,3 +553,11 @@ Still open:
 - NFTFoundersLandingPage `lib/mint.js` must send `Compressed: false` before a tree is set in the DNA.
 - No test of the holon journal itself or of the DAS load against a real DAS service.
 - Creating the live tree and collection, and going to production, need David's yes.
+## 2026-12-23 to 2026-12-24 - Atlas (Claude): audit batch 16, Mongo version records, Solana bridge and compressed NFTs
+
+- PR 727 (Mongo version records): CI found two real faults (version collection created mid-transaction; an overlapping holon save lost the compare-and-set). Both fixed, C# Mongo tests passed; migration-test CI step fixed (ed9f4751cd). Merges after Core 56 and STAR-ODK 47.
+- PR 762 (audit batch 16, Core 70 first): key-value index keys, native PostgreSQL/SQLite/Neo4j lookups, pooled HTTP, parallel federation (head 8af27f9e68). CI not yet green. Follow-up in progress: Neo4j/PostgreSQL metadata indexes, finding 68, plan for Core load-all callers.
+- PR 777 (Solana NFT bridge): the four routes passed empty sender, recipient or mint request; they now refuse before any chain call. Follow-up in progress: both chains confirm support before anything is locked.
+- Compressed NFTs (Bubblegum v2): design approved (one shared tree, depth 18 / buffer 64 / canopy 10); mint and load being built. Live tree, collection and DAS access need David (ACTIONS-FOR-DAVID SOLANA-DAS-RPC-2026-12-23).
+- Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
+- Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
