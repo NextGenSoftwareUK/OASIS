@@ -241,3 +241,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, manager method review.** Route check and SeedsManager check done; record is in private OASISDocs (Security). Manifest rows for the three documented methods still wait for the Tech Lead. OASIS-API-Core#90 still needs a CI build with ONODE Core.
 
 **2026-12-24, manifest rows added.** OASIS#833 (aea4eff64a) lists the remaining methods and pins OASIS-API-Core#90. CI and a hand-started API build (run 51651840716) are pending; review of the private route record requested.
+
+**2026-12-24, portal account forms.** Draft Oportal-Old#1 and oasisweb4.com#10: ask for the current password when changing password or email. 17 browser tests pass locally against a stand-in API; not yet tested against the new API build. OPORTAL profile page waits for the API to accept the field.
