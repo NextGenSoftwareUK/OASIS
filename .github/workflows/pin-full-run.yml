@@ -1,0 +1,49 @@
+name: Full run after a dependency pin change
+
+# Provider workflows do not start on a shared pin change (Scripts/CI/pin_path_filters.py). On the night after one, this
+# starts all of them on Development. GitHub runs schedules, and allows starting by hand, only from the default branch.
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      always:
+        description: Start them even if no shared pin changed in the last day
+        type: boolean
+        default: true
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: pin-full-run
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: Development
+          fetch-depth: 300
+          persist-credentials: false
+      - name: Start the workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALWAYS: ${{ inputs.always }}
+        run: |
+          set -euo pipefail
+          changed="$(git log --since='25 hours ago' --format=%h -- Docker/oasis-dependency-versions.env 'OASIS Architecture/NextGenSoftware.OASIS.API.Core')"
+          if [[ -z "$changed" && "$ALWAYS" != "true" ]]; then
+            echo "No shared dependency pin changed in the last day."
+            exit 0
+          fi
+          failed=0
+          while read -r name; do
+            gh workflow run "$name.yml" --repo "$GITHUB_REPOSITORY" --ref Development || failed=1
+            sleep 2
+          done < Scripts/CI/pin-full-run.txt
+          exit "$failed"
