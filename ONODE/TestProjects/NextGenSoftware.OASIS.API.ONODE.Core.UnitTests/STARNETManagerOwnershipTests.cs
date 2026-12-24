@@ -855,6 +855,25 @@ public sealed class STARNETManagerOwnershipTests
         File.Delete(path);
     }
 
+    private sealed class UnknownOutcome : Exception, NextGenSoftware.OASIS.API.Core.Interfaces.INativeMutationReconciliationRequired
+    {
+        public string OriginalTransactionId => "tx";
+    }
+
+    [Fact]
+    public async Task UploadTriesNoOtherStoreWhenTheOutcomeIsUnknown()
+    {
+        using var world = new World();
+        world.AddUnknownOutcomeStore(ProviderType.IPFSOASIS);
+        var (manager, dna, path, _) = world.Package(Guid.NewGuid());
+
+        var uploaded = await manager.UploadToOASISAsync(dna.CreatedByAvatarId, dna, path, true, false, ProviderType.IPFSOASIS);
+
+        Assert.True(uploaded.IsError);
+        Assert.False(dna.MetaData.ContainsKey("PackageHolonId"));
+        File.Delete(path);
+    }
+
     private sealed class World : IDisposable
     {
         private readonly Dictionary<Guid, (Type Type, string Json)> _store = new();
@@ -930,6 +949,25 @@ public sealed class STARNETManagerOwnershipTests
             refusing.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool> { IsError = true, Message = "No node is running." });
             ProviderManager.Instance.UnRegisterProvider(type);
             ProviderManager.Instance.RegisterProvider(refusing.Object);
+            ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(new[] { new EnumValue<ProviderType>(ProviderType.MongoDBOASIS) });
+            ProviderManager.Instance.IsAutoFailOverEnabled = true;
+        }
+
+        /// <summary>A store that may or may not have saved, with the working store next on the fail-over list.</summary>
+        public void AddUnknownOutcomeStore(ProviderType type)
+        {
+            var store = new Mock<IOASISStorageProvider>();
+            store.SetupAllProperties();
+            store.Object.ProviderType = new EnumValue<ProviderType>(type);
+            store.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
+            store.Object.ProviderName = "unknown outcome";
+            store.Object.IsProviderActivated = true;
+            store.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+            store.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+            store.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
+                .ReturnsAsync(new OASISResult<IHolon> { IsError = true, Message = "Timed out.", Exception = new UnknownOutcome() });
+            ProviderManager.Instance.UnRegisterProvider(type);
+            ProviderManager.Instance.RegisterProvider(store.Object);
             ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(new[] { new EnumValue<ProviderType>(ProviderType.MongoDBOASIS) });
             ProviderManager.Instance.IsAutoFailOverEnabled = true;
         }
