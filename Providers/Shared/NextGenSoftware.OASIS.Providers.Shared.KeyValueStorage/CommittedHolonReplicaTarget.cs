@@ -78,7 +78,14 @@ public sealed class CommittedHolonReplicaTarget : IHyperDriveIdempotentReplicati
     }
 
     public Task<OASISResult<bool>> ApplyReplicatedMutationAsync(HostedSyncFanOutItem item, CancellationToken cancellationToken)
-        => _policy == null ? ApplyFrozenMutationAsync(item, cancellationToken) : ApplyAuthorizedMutationAsync(item, cancellationToken);
+    {
+        // The outbox delivers later with no caller and does not pass through HyperDrive's routing.
+        if (NextGenSoftware.OASIS.API.Core.Managers.ServerPaidWrites.Skips(_targetAuthority))
+            return Task.FromResult(new OASISResult<bool> { IsError = true, ErrorCount = 1,
+                ErrorCode = NextGenSoftware.OASIS.API.Core.Managers.ServerPaidWrites.ForbiddenCode,
+                Message = NextGenSoftware.OASIS.API.Core.Managers.ServerPaidWrites.Refusal(_targetAuthority) });
+        return _policy == null ? ApplyFrozenMutationAsync(item, cancellationToken) : ApplyAuthorizedMutationAsync(item, cancellationToken);
+    }
 
     private async Task<OASISResult<bool>> ApplyAuthorizedMutationAsync(HostedSyncFanOutItem item, CancellationToken cancellationToken)
     {
