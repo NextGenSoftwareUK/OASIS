@@ -19,7 +19,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 [Collection("ProviderManagerSingleton")]
 public sealed class NFTMintRulesTests
 {
-    private const string WizardRefusal = "Wizard";
+    private const string WizardRefusal = NextGenSoftware.OASIS.API.Core.Services.Subscriptions.NftMintPlanRule.PlanRequiredMessage;
 
     private static MintWeb4NFTRequest Request(Guid mintedBy, int numberToMint, params IMintWeb3NFTRequest[] entries) => new()
     {

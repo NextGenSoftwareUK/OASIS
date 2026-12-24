@@ -570,7 +570,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             {
                 switch (result.ErrorCode)
                 {
-                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintRequiresWizardErrorCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintPlanRequiredErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectForbiddenErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.ImportForbiddenErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.CollectionOwnerRequiredErrorCode:

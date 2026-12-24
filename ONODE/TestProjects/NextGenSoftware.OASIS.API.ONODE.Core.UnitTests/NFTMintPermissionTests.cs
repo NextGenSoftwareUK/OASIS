@@ -1,3 +1,4 @@
+using System.Linq;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Responses;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT;
@@ -29,7 +30,7 @@ public class NFTMintPermissionTests
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
 
         var result = await world.NFTs(user).MintNftAsync(Request(Guid.NewGuid()));
 
@@ -38,22 +39,61 @@ public class NFTMintPermissionTests
         world.Writes.Should().Be(0);
     }
 
+    // A host that forgets the plan check gets a refusal, however the avatar and the request are filled in.
+    [Fact]
+    public async Task ANonWizardIsRefusedUnlessThePlanCheckPassedForThatAvatar()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+        // A pass for another avatar does not count.
+        NextGenSoftware.OASIS.API.Core.OASISRequestContext.RecordNftMintPlanCheck(Guid.NewGuid());
+
+        var refused = await world.NFTs(user).MintNftAsync(Request(user));
+
+        refused.ErrorCode.Should().Be(NFTManager.MintPlanRequiredErrorCode);
+        refused.Message.Should().Be(NextGenSoftware.OASIS.API.Core.Services.Subscriptions.NftMintPlanRule.PlanRequiredMessage);
+        world.Writes.Should().Be(0);
+
+        world.SignInWithPlan(user);
+        (await world.NFTs(user).MintNftAsync(Request(user))).ErrorCode.Should().NotBe(NFTManager.MintPlanRequiredErrorCode);
+    }
+
+    // A collection needs both the minted record and the owner record; an older one with only one of them is explained.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnOlderCollectionWithOneRecordMissingIsRefusedWithAnExplanation(bool hasMintedRecord)
+    {
+        using var world = new NFTTestWorld();
+        var owner = Guid.NewGuid();
+        world.SignInWithPlan(owner);
+        if (hasMintedRecord)
+            world.Seed(owner, HolonType.Web3NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
+        else
+            (await world.NFTs(owner).RecordCollectionOwnerAsync(Collection, owner)).IsError.Should().BeFalse();
+
+        var message = await world.NFTs(owner).RefuseCollectionUseAsync(Collection, owner);
+
+        message.Should().Contain("no complete record").And.Contain("contact support");
+    }
+
     [Fact]
     public async Task SomeoneElsesCollectionIsRefusedEvenWithAnImportedRecordForItsAddress()
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
         // What an import of the on-chain NFT would leave: a record the caller created, carrying the address.
         world.Seed(user, HolonType.Web3NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
         var nfts = world.NFTs(user);
 
-        (await nfts.RefuseCollectionUseAsync(Collection, user)).Should().Be(NFTManager.NotYourCollectionMessage);
-        (await nfts.MintNftAsync(Request(user, Collection))).Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+        (await nfts.RefuseCollectionUseAsync(Collection, user)).Should().Contain("Only the avatar that minted collection");
+        (await nfts.MintNftAsync(Request(user, Collection))).Message.Should().Contain("Only the avatar that minted collection");
 
         var perItem = Request(user);
         perItem.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { CollectionPublicKey = Collection } };
-        (await nfts.MintNftAsync(perItem)).Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+        (await nfts.MintNftAsync(perItem)).Message.Should().Contain("Only the avatar that minted collection");
     }
 
     [Fact]
@@ -64,10 +104,11 @@ public class NFTMintPermissionTests
         var wizard = world.NewWizard();
 
         (await world.NFTs(owner).RecordCollectionOwnerAsync(Collection, owner)).IsError.Should().BeFalse();
+        world.Seed(owner, HolonType.Web3NFT, metaData: new Dictionary<string, object> { ["NFT.NFTTokenAddress"] = Collection });
 
         (await world.NFTs(owner).RefuseCollectionUseAsync(Collection, owner)).Should().BeNull();
         var other = Guid.NewGuid();
-        (await world.NFTs(other).RefuseCollectionUseAsync(Collection, other)).Should().Be(NFTManager.NotYourCollectionMessage);
+        (await world.NFTs(other).RefuseCollectionUseAsync(Collection, other)).Should().Contain("Only the avatar that minted collection");
         (await world.NFTs(wizard).RefuseCollectionUseAsync(Collection, wizard)).Should().BeNull();
     }
 
@@ -95,7 +136,7 @@ public class NFTMintPermissionTests
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
         var own = world.Seed(user, HolonType.Web4NFT);
 
         var result = await world.NFTs(user).RemintNftAsync(new RemintWeb4NFTRequest
@@ -105,7 +146,7 @@ public class NFTMintPermissionTests
         });
 
         result.IsError.Should().BeTrue();
-        result.Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+        result.Message.Should().Contain("Only the avatar that minted collection");
     }
 
     private static MintWeb4NFTRequest OnChain(Guid mintedBy, ProviderType chain) => new()
@@ -119,7 +160,7 @@ public class NFTMintPermissionTests
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
         var nfts = world.NFTs(user);
 
         var whole = await nfts.MintNftAsync(OnChain(user, ProviderType.EthereumOASIS));
@@ -150,7 +191,7 @@ public class NFTMintPermissionTests
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
         var nfts = world.NFTs(user);
 
         var onChain = OnChain(user, ProviderType.SolanaOASIS);
@@ -210,7 +251,7 @@ public class NFTMintPermissionTests
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
 
         foreach (var (route, call) in NamedStoreRoutes(world.NFTs(user), user, ProviderType.SolanaOASIS))
             (await call()).Code.Should().Be(NFTManager.StorageNotOnPlanErrorCode, route);
@@ -238,7 +279,7 @@ public class NFTMintPermissionTests
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         var wizard = world.NewWizard();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
 
         (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.SolanaOASIS })).Should().BeNull();
         world.Dna.OASIS.NFT.PaidPlanMintChains = new[] { "SolanaOASIS", "PolygonOASIS" };
@@ -256,7 +297,7 @@ public class NFTMintPermissionTests
         using var world = new NFTTestWorld();
         world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
 
         var result = await world.NFTs(user).MintNftAsync(Request(user));
 
@@ -266,7 +307,7 @@ public class NFTMintPermissionTests
 
         var wizard = world.NewWizard();
         world.SignIn(wizard);
-        (await world.NFTs(wizard).RefusePaidPlanMintingAsync()).Should().BeNull();
+        (await world.NFTs(wizard).MintNftAsync(Request(wizard))).ErrorCode.Should().NotBe(NFTManager.PaidMintingNotAvailableErrorCode);
     }
 
     [Fact]
@@ -279,7 +320,7 @@ public class NFTMintPermissionTests
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
         var wizard = world.NewWizard();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
         var nfts = world.NFTs(user);
 
         var tooMany = Request(user);
@@ -293,22 +334,30 @@ public class NFTMintPermissionTests
         (await nfts.MintNftAsync(perEntry)).ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
         world.Writes.Should().Be(0);
 
-        (await nfts.RefuseMintQuantityAsync(10, null!)).Should().BeNull();
+        var atTheLimit = Request(user);
+        atTheLimit.NumberToMint = 10;
+        (await nfts.MintNftAsync(atTheLimit)).ErrorCode.Should().NotBe(NFTManager.MintQuantityOutOfRangeErrorCode);
+
         world.SignIn(wizard);
-        (await world.NFTs(wizard).RefuseMintQuantityAsync(1024, null!)).Should().BeNull();
-        (await world.NFTs(wizard).RefuseMintQuantityAsync(1025, null!)).Should().Contain("at most 1024");
+        var overTheServerLimit = Request(wizard);
+        overTheServerLimit.NumberToMint = 1025;
+        var refused = await world.NFTs(wizard).MintNftAsync(overTheServerLimit);
+        refused.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        refused.Message.Should().Contain("1024");
     }
 
     [Fact]
     public void EveryNftARequestWouldCreateIsCounted()
     {
         var unset = new MintWeb3NFTRequest();
-        NFTManager.CountMints(0, null!).Should().Be(1);
-        NFTManager.CountMints(7, new List<IMintWeb3NFTRequest>()).Should().Be(7);
-        NFTManager.CountMints(5, new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 1 } }).Should().Be(5);
+        static long Count(int number, params IMintWeb3NFTRequest[] entries) =>
+            NFTManager.CountPlannedMints(new MintWeb4NFTRequest { NumberToMint = number, Web3NFTs = entries.ToList() });
+
+        Count(7).Should().Be(7);
+        Count(5, new MintWeb3NFTRequest { NumberToMint = 1 }).Should().Be(5);
         // An entry without a count may take the one an earlier entry set.
-        NFTManager.CountMints(3, new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 100 }, unset, unset }).Should().Be(300);
-        NFTManager.CountMints(int.MaxValue, new List<IMintWeb3NFTRequest> { unset, unset }).Should().BeGreaterThan(int.MaxValue);
+        Count(3, new MintWeb3NFTRequest { NumberToMint = 100 }, unset, unset).Should().Be(300);
+        Count(int.MaxValue, unset, unset).Should().BeGreaterThan(int.MaxValue);
     }
 
     // The REST filter picks the status from the code, so placing a geo-NFT must carry the mint's code through.
@@ -317,7 +366,7 @@ public class NFTMintPermissionTests
     {
         using var world = new NFTTestWorld();
         var user = Guid.NewGuid();
-        world.SignIn(user);
+        world.SignInWithPlan(user);
 
         var result = await world.NFTs(user).MintAndPlaceWeb4GeoNFTAsync(
             new MintAndPlaceWeb4GeoSpatialNFTRequest
@@ -389,7 +438,8 @@ public class NFTMintPermissionTests
 
             // And the exemption ends with the delivery.
             NextGenSoftware.OASIS.API.Core.OASISRequestContext.IsNodeWork.Should().BeFalse();
-            (await world.NFTs(buyer).RefusePaidPlanMintingAsync()).Should().Be(NFTManager.PaidMintingNotAvailableMessage);
+            world.SignIn(buyer);
+            (await world.NFTs(buyer).MintNftAsync(Order())).ErrorCode.Should().Be(NFTManager.PaidMintingNotAvailableErrorCode);
         }
         finally
         {

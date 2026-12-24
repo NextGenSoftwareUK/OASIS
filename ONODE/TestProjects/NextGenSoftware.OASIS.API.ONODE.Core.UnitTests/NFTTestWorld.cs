@@ -121,6 +121,13 @@ internal sealed class NFTTestWorld : IDisposable
         };
     }
 
+    /// <summary>Signs the avatar in as a request whose paid-plan check ran and passed, as the API hosts record it.</summary>
+    public void SignInWithPlan(Guid avatarId)
+    {
+        SignIn(avatarId);
+        OASISRequestContext.RecordNftMintPlanCheck(avatarId);
+    }
+
     public Holon Seed(Guid createdBy, HolonType type, Guid parent = default, IDictionary<string, object>? metaData = null)
     {
         var holon = new Holon(type) { Id = Guid.NewGuid(), Name = type.ToString(), CreatedByAvatarId = createdBy, ParentHolonId = parent };
