@@ -76,6 +76,21 @@ class ReleaseChainTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("UNCHECKED", statuses)
 
+    def test_a_commit_the_checkout_lacks_is_fetched(self):
+        core = os.path.join(self.repo, CORE)
+        origin = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, origin, onerror=writable)
+        git(origin, "clone", "-q", core, "copy")
+        copy = os.path.join(origin, "copy")
+        later = commit(copy, "c", "only upstream")
+        git(core, "remote", "add", "origin", copy)
+        git(core, "checkout", "-q", self.core[1])
+        old = self.release(self.core[1], self.core[1])
+        git(core, "merge-base", "--is-ancestor", self.core[0], self.core[1])
+        new = self.release(later, later)
+        rows, _ = chain.check(self.repo, old, new)
+        self.assertNotIn("UNCHECKED", {status for status, *_ in rows})
+
     def test_an_earlier_parent_commit_fails(self):
         old = self.release(self.core[0], self.core[0])
         new = self.release(self.core[1], self.core[1])

@@ -31,9 +31,12 @@ def git(repo, *args):
 
 
 def contains(repo, older, newer):
-    """True when newer contains older, False when it does not, None when either commit is not in this repository."""
+    """True when newer contains older, False when it does not, None when either commit cannot be had."""
     if older == newer:
         return True
+    for sha in (older, newer):  # a stale checkout is not a failed release: fetch what it has not got yet
+        if git(repo, "cat-file", "-e", sha + "^{commit}").returncode:
+            git(repo, "fetch", "-q", "origin", sha)
     code = git(repo, "merge-base", "--is-ancestor", older, newer).returncode
     return True if code == 0 else False if code == 1 else None
 
