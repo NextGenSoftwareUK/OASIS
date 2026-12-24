@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS;
 
-public partial class ArangoDBOASIS : ICosmicQueryStorageProvider
+public partial class ArangoDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static ArangoDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
         => new OwnedSandboxReadSource(password, probeId);

@@ -14,7 +14,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS;
 
-public partial class CassandraOASIS : ICosmicQueryStorageProvider
+public partial class CassandraOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static CassandraOASIS ForOwnedSandboxQueries(string password, Guid probeId)
         => new OwnedSandboxReadSource(password, probeId);

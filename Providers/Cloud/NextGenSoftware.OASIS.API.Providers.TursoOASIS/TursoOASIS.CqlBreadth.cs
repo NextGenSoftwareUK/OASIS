@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS;
 
 /// <summary>Native CQL breadth over <c>oasis_holons.data_json</c> in Turso (libSQL): one parameterized SELECT
 /// applies selection, ordering and paging through the shared SQLite-dialect compiler; rows are decoded only afterwards.</summary>
-public partial class TursoOASIS : ICosmicQueryStorageProvider
+public partial class TursoOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public virtual ProviderType QueryProviderType => Core.Enums.ProviderType.TursoOASIS;
     public virtual CosmicQueryCapabilities QueryCapabilities => SqliteDialectCqlCompiler.Capabilities;

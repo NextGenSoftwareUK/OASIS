@@ -141,6 +141,7 @@ internal sealed class PasswordResetRig
     private static IOASISStorageProvider CreateProvider(ProviderType type, PasswordResetRig rig)
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupAllProperties();
         provider.SetupGet(p => p.ProviderType).Returns(new EnumValue<ProviderType>(type));
         provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));

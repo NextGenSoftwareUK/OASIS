@@ -38,7 +38,8 @@ public class SettingsSystemRecordTests
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = HyperDriveModes.Legacy,
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
-        var provider = new Mock<IOASISStorageProvider>(); provider.SetupAllProperties();
+        var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>(); provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
         provider.Object.ProviderName = "settings-controlled-store"; provider.Object.IsProviderActivated = true;
@@ -331,5 +332,34 @@ public class SettingsSystemRecordTests
         holon.DeletedByAvatar.Should().BeNull();
         var mapped = JsonConvert.SerializeObject(holon);
         mapped.Should().NotContain("DeletedByAvatar\"");
+    }
+
+    // Setting names are the caller's ------------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(false, "Web6ChannelBindingKey", "chat:1")] [InlineData(true, "Web6ChannelBindingKey", "chat:1")]
+    [InlineData(false, "a2aRecordId", "record")] [InlineData(true, "a2aRecordId", "record")]
+    [InlineData(false, "oasisEntityType", "chatSession")] [InlineData(true, "oasisEntityType", "chatSession")]
+    public async Task ASettingNameCannotTurnSettingsIntoAnotherManagersRecord(bool synchronous, string name, string value)
+    {
+        var rig = CreateRig();
+        var avatar = Guid.NewGuid();
+        var settings = new Dictionary<string, object> { [name] = value };
+
+        // The conditional save needs a transactional store; it is covered against SQLite in SettingsRecordReclaimTests.
+        var results = new[]
+        {
+            synchronous ? rig.Holons.SaveSetting(avatar, "subscription", name, value)
+                : await rig.Holons.SaveSettingAsync(avatar, "subscription", name, value),
+            synchronous ? rig.Holons.SaveSettings(avatar, "subscription", settings)
+                : await rig.Holons.SaveSettingsAsync(avatar, "subscription", settings)
+        };
+
+        foreach (var saved in results)
+        {
+            saved.IsError.Should().BeTrue();
+            saved.ErrorCode.Should().Be("SYSTEM_HOLON_WRITE_DENIED");
+        }
+        rig.Store.Values.Should().NotContain(json => json.Contains(value));
     }
 }

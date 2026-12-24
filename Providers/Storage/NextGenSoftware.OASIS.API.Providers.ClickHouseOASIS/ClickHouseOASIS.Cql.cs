@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS;
 
-public partial class ClickHouseOASIS : ICosmicQueryStorageProvider
+public partial class ClickHouseOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static ClickHouseOASIS ForOwnedSandboxQueries(string password, Guid probeId)
         => new OwnedSandboxReadSource(password, probeId);
