@@ -183,7 +183,10 @@ public sealed class LeaderboardTests
         await boards.UpdateAvatarScoreAsync(Guid.NewGuid(), CompetitionType.ChatSessions, SeasonType.Daily, 2,
             new Dictionary<string, object> { ["note"] = "internal" });
 
-        var json = System.Text.Json.JsonSerializer.Serialize((await Page(boards)).Single());
+        var entry = (await Page(boards)).Single();
+        entry.RankChange.Should().BeNull();
+        entry.PreviousRank.Should().BeNull();
+        var json = System.Text.Json.JsonSerializer.Serialize(entry);
 
         json.Should().NotContain("internal").And.NotContain("GainToday").And.NotContain("GainDay")
             .And.NotContain("Stats").And.NotContain("Metadata");

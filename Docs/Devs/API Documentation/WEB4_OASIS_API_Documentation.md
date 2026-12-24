@@ -633,7 +633,7 @@ GET /api/competition/stats/{competitionType}/{seasonType}
 Each score is its own system-owned record per board, season and avatar. A leaderboard page takes `limit` (1 to 100;
 larger values give 100) and `offset` (top 10,000 places). Higher scores come first and equal scores keep a fixed order.
 An entry holds the avatar id, score, rank, season and league fields; it carries no statistics, metadata or daily-limit
-fields. `rankChange` and `previousRank` are always 0.
+fields. `rankChange` and `previousRank` are `null`: rank history is not tracked.
 
 ### **Gifts API**
 

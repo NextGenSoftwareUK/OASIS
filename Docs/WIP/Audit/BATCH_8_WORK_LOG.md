@@ -40,5 +40,5 @@ Release note: **existing leaderboards start empty.** Old season records are left
 users; no migration). No finished season is shown anywhere or decides a reward.
 
 Open: Core has no per-type version-history switch (versioning is provider-wide), so entries follow the provider's
-setting. `rankChange`/`previousRank` are no longer computed. MongoDB reads change, so the bounded Atlas smoke workflow
+setting. `rankChange`/`previousRank` are no longer computed and are returned as `null`. MongoDB reads change, so the bounded Atlas smoke workflow
 (`mongo-atlas-smoke.yml`) must pass before this is deployed.
