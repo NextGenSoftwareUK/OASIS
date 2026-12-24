@@ -19,3 +19,13 @@ Findings 10, 20, 28, 32, 38 of the 23 December 2026 deep audit. Branch `fix/audi
 - First local run found: synchronous saves going through async calls, save warnings dropped, leaderboard failures
   not reported on the karma result. All fixed; two tests had wrong fixtures and were corrected.
 - Open: avatar saves have no revision check; the authentication provider lock (CDRIFT-9) is unchanged.
+
+## 23 December 2026: karma history paging (Core)
+
+The karma record keeps at most 199 transactions. At 200 the oldest 100 are written to a page record of their own
+(written once, never changed) and then removed from the karma record; nothing is deleted. History and statistics read
+the pages; gardening replays of paged-out rewards are still refused a second credit. Full Core suite: 6381 pass, 0 fail,
+5 skipped (before merging the latest Development).
+
+Open: the place-visit ledger (`placeVisits.v1`) still lives in the karma record and grows with each visit; the sorted
+leaderboard query is not started.

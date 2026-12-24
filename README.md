@@ -1313,7 +1313,7 @@ This license does not grant permission to use OASIS trademarks, branding, logos,
 
 ### Community Support
 - **Telegram**: [Join our community](https://t.me/ourworldthegamechat)
-- **Discord**: [Discord Server](https://discord.gg/oasis)
+- **Discord**: [Discord Server](https://discord.gg/q9gMKU6)
 - **GitHub Issues**: [Report bugs or request features](https://github.com/NextGenSoftwareUk/OASIS/issues)
 
 ### Enterprise Support
@@ -3288,7 +3288,7 @@ https://www.thejusticeleagueaccademy.icu <br/>
 |Facebook| http://www.facebook.com/ourworldthegame  |
 |Twitter | http://www.twitter.com/ourworldthegame |
 |YouTube| https://www.youtube.com/channel/UC0_O4RwdY3lq1m3-K-njUxA | 
-|Discord| https://discord.gg/RU6Z8YJ |
+|Discord| https://discord.gg/q9gMKU6 |
 |Hylo| https://www.hylo.com/c/ourworld |
 |Telegram| https://t.me/ourworldthegamechat (General Chat) |
 || https://t.me/ourworldthegame (Announcements) |

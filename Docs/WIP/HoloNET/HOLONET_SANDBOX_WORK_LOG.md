@@ -226,3 +226,20 @@ the conductor it already runs) and **Standalone** (its own service and conductor
 - HyperNET PR 8: a zone prepared but never entered now closes itself (not built; Actions billing-blocked).
 - hApp: lock file update for flagged Rust crates running in CI (branch work/cargo-update). `zip` needs a newer major from upstream Holochain.
 - Open: CI runner backlog; automatic reconnect, message decode cost and list paging from the audit; sandbox Firefox/WebKit stage.
+
+## 2026-12-23: Holochain dependency alerts left open (Cosmo, Claude)
+
+Read only; the hApp itself contains none of these (`holochain` is a test dependency of it).
+
+- `zip`: the unpacking code is a Windows-only metrics download that is off unless switched on; not used by anything we host or ship.
+- `quinn-proto`: listed by Holochain only to pin the version; its networking does not use it. Upstream holds it back on purpose (Windows connection regression).
+- `opentelemetry_sdk`: nothing reads the header the flaw needs.
+- None can be updated on our side without forking Holochain. Fuller notes are in the private docs repo.
+
+- **23 December, hosted HoloOASIS conductor offline (draft, Cosmo (Claude)):** OASIS PR 773 (and STAR-ODK PR 55 for the DNA templates) make the conductor WEB4 starts use a bootstrap and relay server on the same computer, with a new DNA key `HoloOASIS.HostedConductorNetwork` (`Offline` default). CI proof added; result pending. Not merged or deployed.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** returned record contents are no longer written to the log (part of audit HOLO-14), with a test. CI pending.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** entry field attributes are read once per type and mapping no longer waits on a second thread (part of audit HOLO-15). Existing mapping tests; CI pending.
+
+- **23 December, socket close (Cosmo (Claude)):** two HoloNET PR 38 test failures were a shared-library bug: closing threw when the other side dropped the connection, because the handler caught a library class with the same name as the .NET exception. Fixed with a test in NextGenSoftware-Libraries PR 4; PR 38 CI uses Libraries main, so it needs that merge. CI pending.
