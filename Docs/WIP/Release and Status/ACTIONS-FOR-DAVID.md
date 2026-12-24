@@ -3329,3 +3329,19 @@ Needed to prove a Founders mint locally before sales open. Nothing here uses a r
    (a throwaway wallet made for this test; the automatic faucet refuses, and the web page has a human check).
 
 Status: waiting on David (2026-12-24). - Atlas (Claude)
+
+## STAGING-DATABASE-2026-12-24 - Staging database user rights (batch 8 builder, Claude)
+
+Status: open, 24 December 2026.
+
+Why: staging is not running on MongoDB. At start-up WEB4 and WEB6 report that `createIndex` is not allowed on `oasis_staging.Holon` and carry on with a local SQLite file, so staging data does not last past a deployment. The DNA signs in as `oasis_staging` (not the `oasis_staging_gate` user planned in October). The rule since 14 December is that staging uses `OASISAPI_STAGING`; there is no approved exception.
+
+Your steps (Atlas, only you can do these):
+1. Sign in at [cloud.mongodb.com](https://cloud.mongodb.com/), open the OASIS project, then **Security > Database Access**.
+2. Edit the user `oasis_staging` (keep the password, so no connection string changes).
+3. Under **Specific Privileges** add `readWrite` on database `OASISAPI_STAGING` (leave Collection empty).
+4. Until the single-database change (OASIS pull request 651) is deployed to staging, also keep or add `readWrite` on `oasis_subscription_accounting_staging`.
+5. Remove any `readWrite` on `OASISAPI_LIVE`, `OASISAPI_DEV` or `readWriteAnyDatabase` if present, then **Update User**.
+6. Say "staging user is ready". No password or connection string is needed.
+
+What an agent then does, with your yes, in this order: merge 651 (release gate and docs expect `OASISAPI_STAGING`), run `Scripts/Railway/set_staging_database.py --apply` (pull request 812; changes only the database name for the seven staging services, no redeploy), deploy staging and check the start-up logs for MongoDB errors. The old `oasis_staging` database is dropped later, under THREE-DATABASES-2026-12-14.
