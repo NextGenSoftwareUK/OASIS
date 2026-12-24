@@ -31,3 +31,6 @@ Atomic unit of work over several holons with unique claims and revision checks (
 `LedgerStore`); current-version-only history for transient ledger holons (OASIS-API-Core#76, not merged; the Mongo provider
 side is on #651). Speed: #651's last benchmark met the storage budget and missed the latency budget, so every PR reports
 before and after timings and the month-bucket layout from #651 is carried over.
+
+## Timing
+The foundation benchmark (`ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Benchmarks`, on #816) makes the same record reads and writes as holons but skips the billing repository's validation. It can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges. No figures yet: not run.
