@@ -62,6 +62,9 @@ public sealed class RewardRouteTests
                     Security = new SecuritySettings { SecretKey = "reward-test-secret-key-0123456789012", RecordIdKey = "reward-test-record-id-key-012345678" }
                 }
             };
+            // Managers built from a provider and a DNA also read the shared provider manager's DNA, as they do in a booted host.
+            var sharedDna = ProviderManager.Instance.OASISDNA;
+            ProviderManager.Instance.OASISDNA = dna;
             using var provider = new FailableStore($"Data Source={Path.Combine(folder.FullName, "rewards.db")};Pooling=False");
             var activation = await provider.ActivateProviderAsync();
             Assert.False(activation.IsError, activation.Message);
@@ -94,6 +97,7 @@ public sealed class RewardRouteTests
                 var shared = ProviderManager.Instance;
                 if (ReferenceEquals(shared.GetStorageProvider(ProviderType.SQLLiteDBOASIS), provider))
                     shared.UnRegisterProvider(provider);
+                shared.OASISDNA = sharedDna;
             }
         }
         finally
