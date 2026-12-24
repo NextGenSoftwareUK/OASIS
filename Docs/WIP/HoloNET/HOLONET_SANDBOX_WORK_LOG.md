@@ -239,3 +239,5 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - **23 December, hosted HoloOASIS conductor offline (draft, Cosmo (Claude)):** OASIS PR 773 (and STAR-ODK PR 55 for the DNA templates) make the conductor WEB4 starts use a bootstrap and relay server on the same computer, with a new DNA key `HoloOASIS.HostedConductorNetwork` (`Offline` default). CI proof added; result pending. Not merged or deployed.
 
 - **23 December, HoloNET PR 38 (Cosmo (Claude)):** returned record contents are no longer written to the log (part of audit HOLO-14), with a test. CI pending.
+
+- **23 December, HoloNET PR 38 (Cosmo (Claude)):** entry field attributes are read once per type and mapping no longer waits on a second thread (part of audit HOLO-15). Existing mapping tests; CI pending.
