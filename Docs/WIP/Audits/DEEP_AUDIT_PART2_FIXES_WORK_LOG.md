@@ -179,3 +179,8 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - Sent to the reviewer: paging/names/device keys, STARNET unpublish and package store, GeoNFT decimals.
 - Open: check CI on all of these; ONODE.Core tests run in CI only (firewall hold). Progress stays **44/74** until CI passes on these.
 - Merge order: submodule PRs first, then OASIS#800 (its Railway pins point at the submodule branch commits).
+
+## 2026-12-24 - Review of OASIS#800, STAR-ODK#60, Core#81, ONODE-Core#38 (Claude)
+- 2 blockers and 8 should-fix items. Fixes pushed, **not compiled or run**: OASIS `655389d5`, STAR-ODK `4b4749f4`, Core `4686dcb1`, ONODE-Core `0c4c8115`.
+- Behaviour change: the four `get-all-avatar-names` routes are now Wizard-only; bulk names show only usernames shared with the caller.
+- Open: paging/counts still load the whole list (S2); names still load one avatar at a time (S3); re-review and CI pending; WEB6 and OGEngineClient pins need a reviewer. Progress **44/74**.
