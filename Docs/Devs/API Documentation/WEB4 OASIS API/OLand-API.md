@@ -105,6 +105,16 @@ GET /api/oland/{olandId}/price
 Authorization: Bearer YOUR_TOKEN
 ```
 
+## OLand order delivery (Wizard only)
+
+An order's parcels are minted one at a time and each result is saved as it happens (`ParcelMints`: `pending`, `submitting`,
+`minted`, `not_minted`, `unknown`).
+
+| Call | What it does |
+|---|---|
+| `POST /api/oland/orders/{orderId}/mint-retry` | Sends only parcels never sent or proven not minted. 409 `OLAND_MINT_NOTHING_TO_RETRY` if there are none. |
+| `POST /api/oland/orders/{orderId}/parcels/{parcelId}/mint-check` | Body `{"transactionId":"..."}`: what a check on chain found for an `unknown` parcel. Empty means nothing was minted. 409 `OLAND_MINT_CHECK_NOT_EXPECTED` otherwise. |
+
 ## Error Responses
 
 ### OLand Not Found
