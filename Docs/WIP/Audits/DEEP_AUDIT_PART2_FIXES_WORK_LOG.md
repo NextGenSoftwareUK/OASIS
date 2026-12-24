@@ -66,3 +66,17 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OMNI-12 part: OASIS#765 (draft) removes the unused NativeWrapper (example not compiled). Other committed game libraries need versioned downloads first. Not counted as fixed.
 - Tech Lead request: STARNET#4 (draft) tells non-Wizard accounts up front that minting needs a Wizard and removes an unused method that posted to a missing route. 11 tests and type check pass; not viewed in a browser. Conflicts with work/lumen-track11 in NFTMintingPage.tsx.
 - HOLO-25 part: OASIS-Holochain-hApp draft PR removes three coordinator files that are not compiled (not built here). The NLog recursion fix is written with tests and waiting for a build. Not counted as fixed.
+- Tech Lead request (token sends): drafts oasisweb4.com#4, OASISLearnWebsite#5, STARNET#5 and OASIS-API-Javascipt-Package-WEB4#25; Wallet-API.md updated. STARNET's wallet page Send button still posts placeholder values to a route that does not exist (as do its other /Wallets/ calls); left for work/lumen-track11.
+- OW-11 part: Our-World draft PR removes 473 exact duplicate files under lfs/objects (no checkout, Unity not opened). Build output, .gitignore and unused packs remain.
+- Batch 10 freeze: OGEngineClient#19 (draft) queues tracker saves and reads quest text from the cache. 84 client tests pass, 2 skipped; native build and games not run.
+- HOLO-25 part: NextGenSoftware-Libraries draft PR fixes the NLog colour-log recursion, with unit, integration and harness projects, all passing.
+- Tech Lead request (Founders tiers): NFTFoundersLandingPage#11 (draft to dev, not merged) spells out the monthly Solana NFT mint allowance on the tier cards and FAQ. Must not go live until the limit is built. 263 tests pass; checked in a desktop browser only.
+- Tech Lead check (Founders double mint): a retry after a 400 was not ruled out, so NFTFoundersLandingPage#9 now treats only 401, 403, 429 and request validation as a refusal. 220 tests pass. Whether the Founders mint account is a Wizard is not verified (on David's list).
+- Tech Lead request: NFTFoundersLandingPage#12 (to dev, not merged by me) puts the narrowed mint refusal on dev for David's test order. 271 tests pass.
+- Tech Lead request (bigger Founders limits): NFTFoundersLandingPage#11 (draft) now says 1,000 / 250 / 50 compressed mints a month, with normal NFTs limited to 22 / 11 / 7. Goes live only with compressed minting and the limits.
+
+## 2026-12-23: prices, credits, historical notes, Discord links
+- Plan fees shown in pounds: oasisweb4.com#5, Web6Site#9 (held, not merged). #5 also removes the dead Buy credits section and fixes the pricing page on phones.
+- Retired-site and historical-proposal notes: oasisweb4site#1, NFTMintFrontend#3, oasisweb4#1.
+- Discord links now q9gMKU6: OASIS docs pushed to Development and master; PRs OASIS#776, STARNET#6, STAR-ODK#57, OASISDocsWebsite#6, OASISLearnWebsite#6, Our-World#25, oasisweb4.com#6, OASIS-API-Unity-Package#2, NFTFoundersLandingPage#13 and #15.
+- Open: merges, live-site check, compressed option coming soon (both mint screens), STARNET#4 rewording.
