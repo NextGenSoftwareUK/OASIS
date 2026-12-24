@@ -342,6 +342,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await GetAllAvatarNamesGroupedByName(includeUsernames, includeIds);
         }
 
+        private Guid RewardOperationId => RewardOperation.Id(Request.Headers["Idempotency-Key"].ToString());
+
         private bool IsWizard => Avatar?.AvatarType?.Value == AvatarType.Wizard;
 
         // Avatars are private: the person themselves (and a Wizard) get everything, anyone else gets only the fields the avatar
@@ -607,15 +609,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = "Not authenticated." }, HttpStatusCode.Unauthorized);
             var loadResult = await Program.AvatarManager.LoadAvatarDetailAsync(avatarId);
             if (loadResult.IsError || loadResult.Result == null)
-                return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = loadResult.Message ?? "Failed to load avatar detail." }, HttpStatusCode.BadRequest);
+                return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = loadResult.Message ?? "Failed to load avatar detail." }, HttpStatusCode.ServiceUnavailable);
             var detail = loadResult.Result;
-            if (request.Amount > 0)
+            if (request.Amount > 0 && RewardOperation.AddXp(detail, request.Amount, RewardOperationId))
             {
-                detail.XP = detail.XP + request.Amount;
-                if (detail.XP < 0) detail.XP = 0;
                 var updateResult = await Program.AvatarManager.UpdateAvatarDetailAsync(avatarId, detail);
                 if (updateResult.IsError)
-                    return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = updateResult.Message ?? "Failed to update avatar XP." }, HttpStatusCode.BadRequest);
+                    return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = updateResult.Message ?? "Failed to update avatar XP." }, HttpStatusCode.ServiceUnavailable);
             }
             return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { Result = new AddXpResponse { NewTotal = detail.XP }, IsError = false });
         }
@@ -1085,7 +1085,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, ErrorCode = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.ErrorCode, Message = refusedField }, HttpStatusCode.BadRequest);
                 if (inventoryItem.HolonType == HolonType.None)
                     inventoryItem.HolonType = HolonType.InventoryItem;
-                var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem);
+                var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem, operationId: RewardOperationId);
                 return HttpResponseHelper.FormatResponse(result);
             }
             catch (Exception ex)
@@ -1131,7 +1131,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 result.IsError = true; result.ErrorCode = errorCode; result.Message = error;
                 return result;
             }
-            return await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, item);
+            return await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, item, operationId: RewardOperationId);
         }
 
         [HttpPut("inventory/{itemId}")]
