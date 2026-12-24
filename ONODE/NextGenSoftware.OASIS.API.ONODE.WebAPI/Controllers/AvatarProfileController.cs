@@ -308,17 +308,18 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpPost("names")]
         public async Task<OASISHttpResponseMessage<List<AvatarName>>> GetNames([FromBody] List<Guid> ids)
         {
-            return HttpResponseHelper.FormatResponse(await AvatarNameLookup.ResolveAsync(ids, id => Program.AvatarManager.LoadAvatarAsync(id)));
+            return HttpResponseHelper.FormatResponse(await AvatarNameLookup.ResolveAsync(ids, id => Program.AvatarManager.LoadAvatarAsync(id),
+                avatar => AvatarManager.ViewAsAsync(avatar, Avatar.Id, IsWizard)));
         }
 
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names/{includeUsernames}/{includeIds}")]
         public async Task<OASISHttpResponseMessage<IEnumerable<string>>> GetAllAvatarNames(bool includeUsernames = true, bool includeIds = true)
         {
             return HttpResponseHelper.FormatResponse(await Program.AvatarManager.LoadAllAvatarNamesAsync(includeUsernames, includeIds));
         }
 
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names/{includeUsernames}/{includeIds}/{providerType}/{setGlobally}")]
         public async Task<OASISHttpResponseMessage<IEnumerable<string>>> GetAllAvatarNames(bool includeUsernames, bool includeIds, ProviderType providerType, bool setGlobally = false)
         {
@@ -326,14 +327,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await GetAllAvatarNames(includeUsernames, includeIds);
         }
 
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}")]
         public async Task<OASISHttpResponseMessage<Dictionary<string, List<string>>>> GetAllAvatarNamesGroupedByName(bool includeUsernames = true, bool includeIds = true)
         {
             return HttpResponseHelper.FormatResponse(await Program.AvatarManager.LoadAllAvatarNamesGroupedByNameAsync(includeUsernames, includeIds));
         }
 
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}/{providerType}/{setGlobally}")]
         public async Task<OASISHttpResponseMessage<Dictionary<string, List<string>>>> GetAllAvatarNamesGroupedByName(bool includeUsernames, bool includeIds, ProviderType providerType, bool setGlobally = false)
         {

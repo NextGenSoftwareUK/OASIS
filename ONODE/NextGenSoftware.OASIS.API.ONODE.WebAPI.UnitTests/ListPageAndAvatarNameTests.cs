@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             {
                 lock (asked) asked.Add(id);
                 return id == known ? Found(id, "alice") : Task.FromResult(new OASISResult<IAvatar> { IsError = true });
-            });
+            }, Task.FromResult);
 
             Assert.Equal(new[] { new AvatarName(known, "alice") }, result.Result);
             Assert.Equal(2, asked.Count);
@@ -67,8 +67,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         public async Task Names_refuse_more_than_the_limit_without_loading_anything()
         {
             var ids = Enumerable.Range(0, AvatarNameLookup.MaxIds + 1).Select(_ => Guid.NewGuid()).ToList();
-            var result = await AvatarNameLookup.ResolveAsync(ids, _ => throw new InvalidOperationException("loaded"));
+            var result = await AvatarNameLookup.ResolveAsync(ids, _ => throw new InvalidOperationException("loaded"), Task.FromResult);
             Assert.True(result.IsError);
+        }
+
+        [Fact]
+        public async Task A_name_that_was_not_shared_with_the_caller_is_left_out()
+        {
+            var shared = Guid.NewGuid();
+            var hidden = Guid.NewGuid();
+            var fieldHidden = Guid.NewGuid();
+            var result = await AvatarNameLookup.ResolveAsync(new[] { shared, hidden, fieldHidden }, id => Found(id, "alice"),
+                avatar => Task.FromResult(
+                    avatar.Id == shared ? avatar
+                    : avatar.Id == hidden ? null
+                    : (IAvatar)new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = avatar.Id, Username = null }));
+
+            Assert.Equal(new[] { new AvatarName(shared, "alice") }, result.Result);
         }
 
         [Fact]

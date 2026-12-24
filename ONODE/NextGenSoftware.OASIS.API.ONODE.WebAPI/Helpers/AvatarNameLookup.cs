@@ -18,9 +18,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
 
         /// <summary>
         /// Looks up the usernames of the given avatars. Only those ids can be answered, so this cannot be used to list
-        /// users. An id with no avatar, or one that fails to load, is left out so the caller can ask again later.
+        /// users. An id with no avatar, one that has not shared its username, or one that fails to load, is left out so the caller can ask again later.
         /// </summary>
-        public static async Task<OASISResult<List<AvatarName>>> ResolveAsync(IReadOnlyCollection<Guid> ids, Func<Guid, Task<OASISResult<IAvatar>>> load)
+        public static async Task<OASISResult<List<AvatarName>>> ResolveAsync(IReadOnlyCollection<Guid> ids, Func<Guid, Task<OASISResult<IAvatar>>> load,
+            Func<IAvatar, Task<IAvatar>> view)
         {
             var wanted = (ids ?? Array.Empty<Guid>()).Where(id => id != Guid.Empty).Distinct().ToList();
             if (wanted.Count > MaxIds)
@@ -33,7 +34,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers
                 try
                 {
                     var avatar = await load(id);
-                    return avatar.IsError || string.IsNullOrEmpty(avatar.Result?.Username) ? null : new AvatarName(id, avatar.Result.Username);
+                    if (avatar.IsError || avatar.Result == null)
+                        return null;
+
+                    // Only what the caller may see. A username that was not shared looks like an id with no avatar.
+                    var shown = await view(avatar.Result);
+                    return string.IsNullOrEmpty(shown?.Username) ? null : new AvatarName(id, shown.Username);
                 }
                 finally
                 {

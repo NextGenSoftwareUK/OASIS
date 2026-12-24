@@ -56,6 +56,16 @@ public sealed partial class MessagingSqliteTests
     }
 
     [Fact]
+    public async Task Group_AReusedKeyForADifferentRequestIsRefused()
+    {
+        var first = await _messaging.CreateGroupAsync(_alice, "Once", new[] { _bob }, "op-1");
+        var renamed = await _messaging.CreateGroupAsync(_alice, "Twice", new[] { _bob }, "op-1");
+
+        Assert.False(first.IsError, first.Message);
+        Assert.True(renamed.IsError);
+    }
+
+    [Fact]
     public async Task Group_DecliningRemovesTheInvitation_AndTheGroupStaysClosed()
     {
         var group = (await _messaging.CreateGroupAsync(_alice, "Declined", new[] { _bob })).Result.Id;

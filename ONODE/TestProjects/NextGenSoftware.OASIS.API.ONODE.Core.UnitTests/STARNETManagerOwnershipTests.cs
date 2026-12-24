@@ -234,7 +234,7 @@ public sealed class STARNETManagerOwnershipTests
     public async Task PublishedItemCanBeUnpublishedAndRepublishedOnlyByItsOwner()
     {
         using var world = new World();
-        var item = world.SeedStarHolon(AvatarA, "An item published before the change");
+        var item = world.SeedStarHolon(AvatarA, "An item published before the change", published: true);
         (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, item)).IsError.Should().BeFalse();
 
         (await world.ManagerFor(AvatarB).UnpublishAsync(AvatarB, item)).IsError.Should().BeTrue();
@@ -249,6 +249,27 @@ public sealed class STARNETManagerOwnershipTests
         var republished = world.Load(item.Id).STARNETDNA;
         republished.PublishedOnSTARNET.Should().BeTrue();
         republished.PublishedOn.Should().NotBe(DateTime.MinValue);
+    }
+
+    [Fact]
+    public async Task AnItemThatWasNeverPublishedCannotBeRepublished()
+    {
+        using var world = new World();
+        var draft = world.SeedStarHolon(AvatarA, "A draft");
+
+        (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, draft)).IsError.Should().BeTrue();
+        world.Load(draft.Id).STARNETDNA.PublishedOnSTARNET.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AnItemWithoutAPublicationDateIsHiddenFromAnonymousCallers()
+    {
+        using var world = new World();
+        var item = world.SeedStarHolon(AvatarA, "Unpublished by an older version", published: true);
+        item.STARNETDNA.PublishedOn = DateTime.MinValue;
+
+        NextGenSoftware.OASIS.API.ONODE.Core.Managers.Base.STARNETManagerBase<STARHolon, DownloadedHolon, InstalledHolon, STARNETDNA>
+            .IsVisibleToAvatar(item, Guid.Empty).Should().BeFalse();
     }
 
     // ---- create ----------------------------------------------------------------------------------------------

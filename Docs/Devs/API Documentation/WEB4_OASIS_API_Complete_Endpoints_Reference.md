@@ -109,10 +109,10 @@ GET    /api/avatar/get-all-avatars                     # Get all avatars
 GET    /api/avatar/get-all-avatars/{providerType}/{setGlobally} # Get all avatars with provider
 
 # Avatar Names & Grouping
-GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds} # Get all avatar names
-GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get names with provider
-GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds} # Get grouped names
-GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get grouped names with provider
+GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds} # Get all avatar names (Wizard only)
+GET    /api/avatar/get-all-avatar-names/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get names with provider (Wizard only)
+GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds} # Get grouped names (Wizard only)
+GET    /api/avatar/get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}/{providerType}/{setGlobally} # Get grouped names with provider (Wizard only)
 ```
 GET    /api/avatar/provider-keys/{id}                 # Get avatar provider keys
 POST   /api/avatar/update-avatar-detail               # Update avatar details
@@ -750,10 +750,10 @@ POST   /api/provider/test-connection                  # Test provider connection
 ```http
 GET    /api/nft/count-nfts-for-avatar/{avatarId}       # How many NFTs (own avatar, or Wizard)
 GET    /api/nft/count-geo-nfts-for-avatar/{avatarId}   # How many GeoNFTs (own avatar, or Wizard)
-POST   /api/avatar/names                               # Body: array of up to 100 avatar ids; returns id and username only
+POST   /api/avatar/names                               # Body: array of up to 100 avatar ids; id and username of those who share it with you
 ```
 
-`load-all-nfts-for-avatar` and `load-all-geo-nfts-for-avatar` take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned.
+`load-all-nfts-for-avatar` and `load-all-geo-nfts-for-avatar` take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned. The page is cut from the loaded list and the count routes load the list to count it, so paging makes the reply smaller but not the storage work.
 
 ## 🔧 **Common Operations**
 

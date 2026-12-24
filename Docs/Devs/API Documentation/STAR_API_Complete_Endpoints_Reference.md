@@ -723,7 +723,7 @@ GET    /api/games/count-for-avatar
 GET    /api/games/count
 ```
 
-The matching lists (`quests/all-for-avatar`, `load-all-for-avatar` on missions, OAPPs and games, and `GET /api/games`) take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned.
+The matching lists (`quests/all-for-avatar`, `load-all-for-avatar` on missions, OAPPs and games, and `GET /api/games`) take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned. The page is cut from the loaded list and the count routes load the list to count it, so paging makes the reply smaller but not the storage work.
 
 ## 🔧 **Metadata Controllers**
 
