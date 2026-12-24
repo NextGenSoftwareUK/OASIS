@@ -45,6 +45,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return Task.FromResult(new StringResponse { IsError = true, Message = "Invalid avatar ID." });
+                if (!Helpers.WalletSecrets.IsCaller(avatarId))
+                    return Task.FromResult(new StringResponse { IsError = true, Message = "You can only access your own private keys." });
                 var eosio = CreateEOSIOOASIS();
                 var key = eosio.GetEOSIOAccountPrivateKeyForAvatar(avatarId);
                 return Task.FromResult(new StringResponse { Value = key ?? "" });

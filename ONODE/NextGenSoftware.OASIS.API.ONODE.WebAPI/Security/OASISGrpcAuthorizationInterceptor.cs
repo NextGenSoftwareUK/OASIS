@@ -47,7 +47,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
         {
             Authorize(context);
             AuthorizeRouting(request, context);
-            return continuation(request, context);
+            return WithoutSavedKeys(continuation(request, context));
+        }
+
+        private static async Task<TResponse> WithoutSavedKeys<TResponse>(Task<TResponse> call)
+        {
+            var response = await call;
+            if (response is Google.Protobuf.IMessage message) SavedProviderKeyReplies.Remove(message);
+            return response;
         }
 
         public override Task<TResponse> ClientStreamingServerHandler<TRequest, TResponse>(IAsyncStreamReader<TRequest> requestStream,

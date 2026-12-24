@@ -114,7 +114,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-holochain-agent-private-keys-for-avatar")]
         public OASISResult<List<string>> GetHolochainAgentPrivateKeysForAvatar(Guid avatarId)
         {
-            if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (avatarId != AvatarId)
                 return new OASISResult<List<string>> { IsError = true, Message = "Unauthorized. You can only access your own private keys." };
             return KeyManager.GetProviderPrivateKeysForAvatarById(avatarId, ProviderType.HoloOASIS);
         }
@@ -137,7 +137,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="agentId"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-avatar-for-holochain-agentid")]
         public OASISResult<IAvatar> GetAvatarForHolochainAgentId(string agentId)
         {

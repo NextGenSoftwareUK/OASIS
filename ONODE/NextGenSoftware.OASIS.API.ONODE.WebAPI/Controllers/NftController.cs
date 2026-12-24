@@ -57,6 +57,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Route("collect-nft")]
         public async Task<OASISResult<IInventoryItem>> CollectNFTAsync(CollectGeoNFTRequest request)
         {
+            request.CollectedByAvatarId = AvatarId;
             return await NFTManager.CollectNFTAsync(request);
         }
 

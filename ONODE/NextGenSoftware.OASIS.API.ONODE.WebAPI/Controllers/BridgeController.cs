@@ -250,6 +250,10 @@ public class BridgeController : OASISControllerBase
     {
         if (entry == null)
             return BadRequest(new { error = "The request body is required. Please provide a valid viewing key audit entry.", isError = true });
+        // The record says who viewed: the signed-in avatar, unless a Wizard is recording for someone else.
+        var caller = HttpContext.Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar;
+        if (caller?.AvatarType?.Value != NextGenSoftware.OASIS.API.Core.Enums.AvatarType.Wizard)
+            entry.UserId = caller?.Id;
         try
         {
             var result = await BridgeManager.RecordViewingKeyAsync(entry, cancellationToken);

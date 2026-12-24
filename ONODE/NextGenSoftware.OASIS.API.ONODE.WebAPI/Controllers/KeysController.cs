@@ -230,7 +230,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public OASISResult<List<string>> GetProviderPrivateKeyForAvatarById(ProviderKeyForAvatarParams providerKeyForAvatarParams)
         {
             (bool isValid, ProviderType providerType, Guid avatarID, string errorMessage) = ValidateParams(providerKeyForAvatarParams);
-            if (isValid && avatarID != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (isValid && avatarID != AvatarId)
                 return new OASISResult<List<string>>() { IsError = true, Message = "Unauthorized. You can only access keys for your own avatar." };
             return isValid ? KeyManager.GetProviderPrivateKeysForAvatarById(avatarID, providerType) : new OASISResult<List<string>>() { IsError = true, Message = errorMessage };
         }
@@ -240,7 +240,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public OASISResult<List<string>> GetProviderPrivateKeyForAvatarByUsername(ProviderKeyForAvatarParams providerKeyForAvatarParams)
         {
             (bool isValid, ProviderType providerType, Guid avatarID, string errorMessage) = ValidateParams(providerKeyForAvatarParams);
-            if (isValid && providerKeyForAvatarParams.AvatarUsername != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (isValid && providerKeyForAvatarParams.AvatarUsername != Avatar?.Username)
                 return new OASISResult<List<string>>() { IsError = true, Message = "Unauthorized. You can only access keys for your own avatar." };
             return isValid ? KeyManager.GetProviderPrivateKeysForAvatarByUsername(providerKeyForAvatarParams.AvatarUsername, providerType) : new OASISResult<List<string>>() { IsError = true, Message = errorMessage };
         }
@@ -306,7 +306,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-all-provider-private-keys-for-avatar-by-id/{id}")]
         public OASISResult<Dictionary<ProviderType, List<string>>> GetAllProviderPrivateKeysForAvatarById(Guid id)
         {
-            if (id != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (id != AvatarId)
                 return new OASISResult<Dictionary<ProviderType, List<string>>>() { IsError = true, Message = "Unauthorized. You can only access keys for your own avatar." };
             return KeyManager.GetAllProviderPrivateKeysForAvatarById(id);
         }
@@ -315,7 +315,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [HttpGet("get-all-provider-private-keys-for-avatar-by-username/{username}")]
         public OASISResult<Dictionary<ProviderType, List<string>>> GetAllProviderPrivateKeysForAvatarByUsername(string username)
         {
-            if (username != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (username != Avatar?.Username)
                 return new OASISResult<Dictionary<ProviderType, List<string>>>() { IsError = true, Message = "Unauthorized. You can only access keys for your own avatar." };
             return KeyManager.GetAllProviderPrivateKeysForAvatarByUsername(username);
         }

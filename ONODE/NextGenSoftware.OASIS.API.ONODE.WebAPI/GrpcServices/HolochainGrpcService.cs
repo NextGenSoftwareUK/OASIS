@@ -37,6 +37,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return Task.FromResult(new StringListResponse { IsError = true, Message = "Invalid avatar ID." });
+                if (!Helpers.WalletSecrets.IsCaller(avatarId))
+                    return Task.FromResult(new StringListResponse { IsError = true, Message = "You can only access your own private keys." });
                 var result = CreateKeyManager().GetProviderPrivateKeysForAvatarById(avatarId, ProviderType.HoloOASIS);
                 var response = new StringListResponse();
                 if (result != null && !result.IsError && result.Result != null)

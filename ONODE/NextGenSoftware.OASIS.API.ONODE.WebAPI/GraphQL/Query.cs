@@ -753,6 +753,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
 
         public IEnumerable<string> GetHolochainAgentPrivateKeysForAvatar(Guid avatarId)
         {
+            if (!Helpers.WalletSecrets.IsCaller(avatarId)) return Enumerable.Empty<string>();
             var r = CreateKeyManagerQ().GetProviderPrivateKeysForAvatarById(avatarId, NextGenSoftware.OASIS.API.Core.Enums.ProviderType.HoloOASIS);
             return r == null || r.IsError || r.Result == null ? Enumerable.Empty<string>() : r.Result;
         }

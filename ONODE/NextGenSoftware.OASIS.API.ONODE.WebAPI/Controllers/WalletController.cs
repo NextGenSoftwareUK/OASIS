@@ -346,6 +346,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<IProviderWallet>> GetAvatarDefaultWalletByIdAsync(Guid id, ProviderType providerType)
         {
+            if (!OwnsWalletAvatar(id) && !IsWizard)
+                return RejectWalletAccess<IProviderWallet>("Only the wallet owner, or a Wizard, can look up this wallet.");
+
             return await WalletManager.GetAvatarDefaultWalletByIdAsync(id, providerType);
         }
 
@@ -373,11 +376,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 : await WalletManager.GetAvatarDefaultWalletByUsernameAsync(username, showOnlyDefault, false, false, providerType);
         }
 
-        private bool OwnsWalletAvatar(Guid id) => id != Guid.Empty && AvatarId == id;
+        private bool IsWizard => Avatar?.AvatarType?.Value == AvatarType.Wizard;
+
+        private bool OwnsWalletAvatar(Guid id) => OwnWallets(id != Guid.Empty && AvatarId == id);
 
         private bool OwnsWalletIdentity(string requested, string authenticated) =>
-            AvatarId != Guid.Empty && !string.IsNullOrWhiteSpace(authenticated) &&
-            string.Equals(requested, authenticated, StringComparison.OrdinalIgnoreCase);
+            OwnWallets(AvatarId != Guid.Empty && !string.IsNullOrWhiteSpace(authenticated) &&
+            string.Equals(requested, authenticated, StringComparison.OrdinalIgnoreCase));
+
+        // What an owner asks for is theirs, keys included, even where an old record does not name its avatar.
+        private bool OwnWallets(bool owns)
+        {
+            if (owns && HttpContext != null) HttpContext.Items[Helpers.WalletSecrets.OwnWalletsItem] = true;
+            return owns;
+        }
 
         private OASISResult<T> RejectWalletKeyRead<T>() =>
             RejectWalletAccess<T>("Only the authenticated wallet owner can request private keys.");
@@ -409,6 +421,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<IProviderWallet>> GetAvatarDefaultWalletByEmailAsync(string email, ProviderType providerType)
         {
+            if (!OwnsWalletIdentity(email, Avatar?.Email) && !IsWizard)
+                return RejectWalletAccess<IProviderWallet>("Only the wallet owner, or a Wizard, can look up this wallet.");
+
             return await WalletManager.GetAvatarDefaultWalletByEmailAsync(email, providerType);
         }
 

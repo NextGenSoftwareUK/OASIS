@@ -72,7 +72,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         private sealed class OnlyTheseControllers : ControllerFeatureProvider
         {
             protected override bool IsController(TypeInfo type) =>
-                type.AsType() == typeof(NftController) || type.AsType() == typeof(BridgeController) || type.AsType() == typeof(SolanaController);
+                type.AsType() == typeof(NftController) || type.AsType() == typeof(BridgeController) || type.AsType() == typeof(SolanaController) ||
+                type.AsType() == typeof(EOSIOController) || type.AsType() == typeof(HolochainController);
         }
 
         private static AvatarType? CallerOf(HttpContext context) => context.Request.Headers.Authorization.ToString() switch
@@ -162,6 +163,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             foreach (var url in new[] { route, "/as-generated-operation?route=" + Uri.EscapeDataString(route) })
                 (await PostAsync(client, url, "wizard")).Should().NotBe(HttpStatusCode.Unauthorized).And.NotBe(HttpStatusCode.Forbidden, url);
         }
+
+        [Theory]
+        [InlineData("/api/eosio/get-avatar-for-eosio-account-name?eosioAccountName=name")]
+        [InlineData("/api/holochain/get-avatar-for-holochain-agentid?agentId=agent")]
+        public async Task LookingAnAvatarUpByItsKeyIsForWizards(string route)
+        {
+            var (app, client) = await HostAsync(Mock.Of<ISolanaService>());
+            await using var _ = app;
+
+            foreach (var (caller, expected) in new[] { ("user", HttpStatusCode.Forbidden), (null, HttpStatusCode.Unauthorized) })
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, route);
+                if (caller != null)
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", caller);
+                using var response = await client.SendAsync(request);
+                response.StatusCode.Should().Be(expected, route);
+            }
+        }
+
+        [Theory]
+        [InlineData("/oasis.web4.EOSIOService/GetAvatarForEOSIOAccountName")]
+        [InlineData("/oasis.web4.HolochainService/GetAvatarForHolochainAgentId")]
+        public void TheGrpcKeyLookupsAreNotOpenToEveryAvatar(string method) =>
+            ApiSurfaceAuthorization.AvatarGrpcMethods.Should().NotContain(method);
 
         public class HandWrittenFields
         {
