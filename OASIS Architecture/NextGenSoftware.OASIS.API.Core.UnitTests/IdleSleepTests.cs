@@ -88,7 +88,7 @@ public class IdleSleepTests : IDisposable
 
         _now = _now.AddMinutes(6);
         Assert.True(IdleSleep.SleepIfIdle());
-        while (await first.GetStream().ReadAsync(buffer, deadline.Token) > 0) { }
+        await ReadUntilClosedAsync(first.GetStream(), buffer, deadline.Token);
 
         using var quiet = new CancellationTokenSource(TimeSpan.FromMilliseconds(1500));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
@@ -103,6 +103,13 @@ public class IdleSleepTests : IDisposable
             Assert.True(await resumed.GetStream().ReadAsync(buffer, wakeDeadline.Token) > 0);
         }
         Assert.False(IdleSleep.IsAsleep);
+    }
+
+    // The driver may retire the socket with a clean close or a reset (Windows reports either); both mean it is closed.
+    private static async Task ReadUntilClosedAsync(NetworkStream stream, byte[] buffer, CancellationToken token)
+    {
+        try { while (await stream.ReadAsync(buffer, token) > 0) { } }
+        catch (IOException ex) when (ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionReset }) { }
     }
 
     [Fact]
