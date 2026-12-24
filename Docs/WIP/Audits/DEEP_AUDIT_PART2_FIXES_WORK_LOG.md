@@ -134,3 +134,14 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 | 46, 64, 77, 79, 86, 98, 112 | Nobody, except 64 (lumen merge) and 86 (versioned library downloads) |
 | 78 | A Unity build report |
 | 107 | The sandbox branch `work/sandbox-web4` |
+
+## 2026-12-24: the findings that waited on nothing
+
+Progress: 43/74 findings fixed in full on a draft PR. CI results for these drafts have not been checked.
+
+- Fixed in full: OCHAT-3, OCHAT-4, OCHAT-6 (WEB4 SDK and OChat drafts; the storage change is with the reviewer), PORTAL-1, PORTAL-3 (OPORTAL draft; all portal check scripts pass locally).
+- Fixed in part: OCHAT-5 (token renewal before the first lookup not verified); SDK-13 (one module can be imported alone and README counts are tested; MCP README tool count not checked); SITE-5 (providers page only: OASIS#785, OASISOmniverseSite#5); HOLO-22 (holochain-client-csharp#11; conductors are not yet downloaded at build time); OW-13 (Our-World#27 removes 49 unused scripts; no new tests); OW-2, OW-3, OW-4, OW-5, OW-10 (Our-World#28, not compiled); OMNI-3 and OMNI-5 (OGEngineClient tracker and quest text); OMNI-4 (Hub preloads one game and pauses it; files are not yet split by game).
+- Waiting in the build queue, not pushed: HOLO-24, HOLO-25 (NLog recursion), OMNI-13, and the .NET batch.
+- Not done: OW-8, and the server side of OW-3 and OW-6.
+- Found: Our-World's .gitignore ignores *.meta, so many script metas are not in git and a fresh clone may lose scene references. Not verified.
+- Leftover to remove by hand: empty folders under C:\c, made by a mistyped path.
