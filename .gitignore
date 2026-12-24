@@ -326,10 +326,13 @@ scripts/deployed-addresses.json
 *.pem
 *private*
 *secret*
-!ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/AvatarSecretJsonContracts.cs
-!OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime/LinuxSecretServiceSecureSessionStore.cs
-!ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Helpers/WalletSecrets.cs
-!ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/WalletSecretTests.cs
+# Source code that handles keys is named after them: it is never ignored for its name alone.
+!*[Pp]rivate*.cs
+!*[Ss]ecret*.cs
+!*[Pp]rivate*.csproj
+!*[Ss]ecret*.csproj
+!*[Pp]rivate*.proto
+!*[Ss]ecret*.proto
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/vcruntime140_1.dll
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/vcruntime140.dll
 STAR ODK/NextGenSoftware.OASIS.STAR.CLI/publishwin-x64/star.pdb

@@ -13,6 +13,10 @@ public static class WalletSecrets
 
     private static readonly IHttpContextAccessor Http = new HttpContextAccessor();
 
+    public static Guid CallerId => Http.HttpContext?.Items["Avatar"] is IAvatar caller ? caller.Id : Guid.Empty;
+
+    public static bool OwnWallets => Http.HttpContext?.Items.ContainsKey(OwnWalletsItem) == true;
+
     public static bool IsSecret(string property) =>
         string.Equals(property, nameof(IProviderWallet.PrivateKey), StringComparison.OrdinalIgnoreCase) ||
         string.Equals(property, nameof(IProviderWallet.SecretRecoveryPhrase), StringComparison.OrdinalIgnoreCase);
