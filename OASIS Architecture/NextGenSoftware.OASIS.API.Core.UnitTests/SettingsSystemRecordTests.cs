@@ -32,11 +32,14 @@ public class SettingsSystemRecordTests
         public void Put(IHolon holon) => Store[holon.Id] = StoredRecordJson.Serialize(holon);
     }
 
+    private const string RecordIdKey = "unit-test-record-id-key-0123456789abcdef0123456789";
+
     private static Rig CreateRig()
     {
         var rig = new Rig();
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = HyperDriveModes.Legacy,
+            Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings { RecordIdKey = RecordIdKey },
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
         var provider = new Mock<IOASISStorageProvider>(); provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
@@ -71,8 +74,13 @@ public class SettingsSystemRecordTests
         return rig;
     }
 
-    // MD5 of "settings:{avatar}:{category}", the id every settings reader loads.
+    // The keyed id every settings reader loads.
     private static Guid SettingsId(Guid avatarId, string category)
+        => NextGenSoftware.OASIS.API.Core.Helpers.KeyedRecordId.Derive(RecordIdKey,
+            NextGenSoftware.OASIS.API.Core.Helpers.KeyedRecordId.SettingsPurpose, $"settings:{avatarId:D}:{category}");
+
+    // Where settings were kept before ids were keyed: MD5 of "settings:{avatar}:{category}".
+    private static Guid UnkeyedSettingsId(Guid avatarId, string category)
     {
         using var md5 = System.Security.Cryptography.MD5.Create();
         return new Guid(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes($"settings:{avatarId}:{category}")));
@@ -226,7 +234,7 @@ public class SettingsSystemRecordTests
         var avatar = global ? Guid.Empty : Guid.NewGuid();
         const string category = "karma";
         // exactly what the old CreateSettingsHolon wrote: created as the avatar the manager saved it as, no marker
-        var legacy = new Holon { Id = SettingsId(avatar, category), CreatedByAvatarId = avatar, Name = $"settings_avatar_{avatar}_{category}" };
+        var legacy = new Holon { Id = UnkeyedSettingsId(avatar, category), CreatedByAvatarId = avatar, Name = $"settings_avatar_{avatar}_{category}" };
         legacy.MetaData["totalKarma"] = 42L;
         rig.Put(legacy);
 
@@ -234,11 +242,12 @@ public class SettingsSystemRecordTests
         read.Result["totalKarma"].Should().Be(42L);
         rig.Holons.ReadAllSettings(avatar, category).Result["totalKarma"].Should().Be(42L);
         if (!global) (await rig.KarmaManager.GetKarmaAsync(avatar)).Result.Should().Be(42L);
-        rig.Stored(legacy.Id)!.MetaData.Should().NotContainKey(SystemHolonWrites.EntityTypeKey);
 
         (await rig.Holons.SaveSettingAsync(avatar, category, "other", "x")).IsError.Should().BeFalse();
 
-        var after = rig.Stored(legacy.Id)!;
+        // the old record is never changed; its content now lives at the keyed id
+        rig.Stored(legacy.Id)!.MetaData.Should().NotContainKey(SystemHolonWrites.EntityTypeKey).And.NotContainKey("other");
+        var after = rig.Stored(SettingsId(avatar, category))!;
         after.MetaData[SystemHolonWrites.EntityTypeKey].Should().Be("settings");
         after.MetaData[SystemHolonWrites.SettingsAvatarIdKey].Should().Be(avatar.ToString());
         after.MetaData["totalKarma"].Should().Be(42L);

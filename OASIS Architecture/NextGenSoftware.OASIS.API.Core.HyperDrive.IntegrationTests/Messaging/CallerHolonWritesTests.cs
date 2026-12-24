@@ -130,7 +130,7 @@ public sealed partial class MessagingSqliteTests
     public async Task CallerBatchSave_RefusesWhenTheOwnershipLookupFails()
     {
         // A manager whose storage cannot be reached: every lookup fails, so the save must be refused.
-        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings() } };
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" } } };
         var unreachable = new HolonManager(null, dna, new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false });
 

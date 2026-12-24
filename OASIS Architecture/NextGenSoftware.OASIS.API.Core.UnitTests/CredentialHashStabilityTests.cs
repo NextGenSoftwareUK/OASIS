@@ -21,10 +21,15 @@ public class CredentialHashStabilityTests
     }
 
     [Fact]
-    public void AMessagingAllowanceRecordIdIsTheFirst16BytesOfItsSha256()
+    public void AKeyedRecordIdIsHmacUnderAnHkdfPurposeKey()
     {
         var avatar = Guid.Parse("6f1f6c1e-0d3b-4d36-9a55-2f9b8c1f0a11");
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"oasis-messaging-quota|{MessageSendQuota.SendKind}|{avatar:D}"));
-        Assert.Equal(new Guid(hash.AsSpan(0, 16)), MessageSendQuota.RecordId(MessageSendQuota.SendKind, avatar));
+        const string key = "a-record-id-key";
+        // .NET's own HKDF, which the netstandard2.1 build of Core does not have, must give the same bytes.
+        var purposeKey = HKDF.DeriveKey(HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(key), 32,
+            info: Encoding.UTF8.GetBytes("oasis:message-quota:v1"));
+        var hash = HMACSHA256.HashData(purposeKey, Encoding.UTF8.GetBytes($"oasis-messaging-quota|{MessageSendQuota.SendKind}|{avatar:D}"));
+        Assert.Equal(new Guid(hash.AsSpan(0, 16)), MessageSendQuota.RecordId(key, MessageSendQuota.SendKind, avatar));
+        Assert.Throws<InvalidOperationException>(() => MessageSendQuota.RecordId("", MessageSendQuota.SendKind, avatar));
     }
 }

@@ -75,7 +75,7 @@ public sealed partial class MessagingSqliteTests
     {
         const int limit = 5;
         var legacyDna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { StorageProviders = new StorageProviderSettings(), Messaging = new MessagingSettings { MaxSendsPerMinute = limit, MaxSendsPerDay = 1000 } } };
+            { StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" }, Messaging = new MessagingSettings { MaxSendsPerMinute = limit, MaxSendsPerDay = 1000 } } };
         var waiting = new MessagingManager(_provider, legacyDna, _legacyProviders);
         var other = new MessagingManager(_provider, legacyDna, _legacyProviders);
         CompeteOnce(hook => waiting.BeforeRecordWrite = hook, () => SendManyAsync(other, _alice, _bob, limit, "other"));
@@ -93,7 +93,7 @@ public sealed partial class MessagingSqliteTests
         const int limit = 5;
         var settings = new MessagingSettings { MaxSendsPerMinute = limit, MaxSendsPerDay = 1000 };
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Messaging = settings } };
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" }, Messaging = settings } };
         var chat = new ChatManager(_provider, dna, _providers, null);
         var session = await chat.StartNewChatSessionAsync(new List<Guid> { _alice, _bob });
         Assert.False(session.IsError, session.Message);
@@ -113,7 +113,7 @@ public sealed partial class MessagingSqliteTests
         const int limit = 3;
         var settings = new MessagingSettings { MaxSendsPerMinute = limit, MaxSendsPerDay = 1000 };
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Messaging = settings } };
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" }, Messaging = settings } };
         var chat = new ChatManager(_provider, dna, _providers, null);
         var session = await chat.StartNewChatSessionAsync(new List<Guid> { _alice, _bob });
         Assert.False(session.IsError, session.Message);
@@ -166,7 +166,7 @@ public sealed partial class MessagingSqliteTests
     {
         var manager = NewMessaging(new MessagingSettings { MaxSendsPerMinute = 1, MaxSendsPerDay = 1000 });
         Assert.False((await manager.SendMessageAsync(_alice, Direct(_bob, "one"))).IsError);
-        var allowance = MessageSendQuota.RecordId(MessageSendQuota.SendKind, _alice);
+        var allowance = MessageSendQuota.RecordId(_holons.OASISDNA.OASIS.Security.RecordIdKey, MessageSendQuota.SendKind, _alice);
 
         var reset = Record(allowance, ("oasisEntityType", "messagingQuota"));
         var forged = Record(Guid.NewGuid(), ("oasisEntityType", "messagingQuota"));

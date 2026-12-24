@@ -4,6 +4,7 @@ using FluentAssertions;
 
 namespace NextGenSoftware.OASIS.API.DNA.UnitTests
 {
+    [Collection("OASISDNAManager")]
     public class DNATests
     {
         [Theory]

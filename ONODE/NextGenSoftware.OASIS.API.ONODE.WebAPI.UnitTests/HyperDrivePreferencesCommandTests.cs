@@ -17,6 +17,7 @@ public sealed class HyperDriveCommandExecutorTests
     {
         var dna = new OASISDNA();
         dna.OASIS.HyperDriveMode = HyperDriveModes.V2;
+        dna.OASIS.Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings { RecordIdKey = "preferences-record-id-key-0123456789" };
         return dna;
     }
 

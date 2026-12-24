@@ -1903,3 +1903,14 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.IsProduction` | bool | `false` |
 
 <!-- dna-key-index:end -->
+
+## OASIS.Security.RecordIdKey
+
+A secret that fixes where the server keeps the records it makes itself: settings (karma, competitions, stats, eggs and the other per-avatar settings), message allowances, direct conversation records and map visit scores. It is separate from `SecretKey`. It is never logged.
+
+- **Local installs** (ONODE, STAR CLI, test harnesses): when it is empty and the DNA is a file, the server generates it at boot, saves it in the file under a lock, and only then uses it. It does not generate one when the database already holds keyed records (the key was lost or the DNA replaced): it warns instead. If the file cannot be written, the server says so and does not use a temporary key.
+- **Hosted servers** whose DNA comes from `OASIS_DNA_JSON`: nothing is generated. Set it in the variable. Without it sign-in and boot still work, and reading or writing the records above returns an error naming the setting.
+- **Several servers on one database** (or replicating between databases) need the same value. Each database keeps a check value, which does not reveal the key; a server with another key, or with none where records exist, warns at boot.
+- **Changing it** moves every keyed record: settings appear empty (apart from anything still at its pre-key place), message allowances start again, map visit scores and their daily and season caps restart, and direct conversations started under the key get a second record. Change it only together with a migration. Keep a backup of it with the database.
+
+Records written before this key existed are read once from their old place, accepted only when they are the avatar's own, copied to the new place and left where they were. Direct conversations started earlier stay where they are. Client-visible conversation ids do not change.

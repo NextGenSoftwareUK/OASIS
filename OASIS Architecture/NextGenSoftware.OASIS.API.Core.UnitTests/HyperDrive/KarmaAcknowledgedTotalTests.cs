@@ -1,3 +1,4 @@
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using System.Security.Cryptography;
 using System.Text;
 using Moq;
@@ -22,7 +23,7 @@ public sealed partial class HyperDriveProviderExecutionTests
     public async Task KarmaProjectionUsesAcknowledgedTotalWithoutPostCommitRead(bool sync, bool remove, bool facade)
     {
         var actor = Guid.NewGuid();
-        var ledgerId = new Guid(MD5.HashData(Encoding.UTF8.GetBytes($"settings:{actor}:karma")));
+        var ledgerId = KeyedRecordId.Derive(RecordIdKey, KeyedRecordId.SettingsPurpose, $"settings:{actor:D}:karma");
         var detail = new AvatarDetail { Id = actor, Karma = 1000, XP = 222 };
         var stored = new Dictionary<Guid,string> { [ledgerId] = StoredRecordJson.Serialize(new Holon {
             Id = ledgerId, Name = $"settings_avatar_{actor}_karma", CreatedByAvatarId = actor,

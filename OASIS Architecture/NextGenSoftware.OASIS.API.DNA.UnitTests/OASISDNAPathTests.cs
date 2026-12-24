@@ -10,6 +10,7 @@ namespace NextGenSoftware.OASIS.API.DNA.UnitTests
     /// the folder was not writable (including a folder that did not exist yet), so a save could land in a different file
     /// from the one configured. Read-only installs now set OASIS_DNA_PATH instead.
     /// </summary>
+    [Collection("OASISDNAManager")]
     public sealed class OASISDNAPathTests : IDisposable
     {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "oasis-dna-path-" + Guid.NewGuid().ToString("N"));

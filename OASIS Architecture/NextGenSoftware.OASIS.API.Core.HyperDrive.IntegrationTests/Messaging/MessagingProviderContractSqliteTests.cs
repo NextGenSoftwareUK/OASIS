@@ -22,7 +22,7 @@ public sealed partial class MessagingSqliteTests
         var manager = NewMessaging(new MessagingSettings { MaxSendsPerMinute = 2, MaxSendsPerDay = 100, MaxGroupInvitesPerDay = 100 });
         manager.StoreQueryObserver = (query, counted) => queries.Add((query, counted));
         var chat = new ChatManager(_provider, new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } }, _providers);
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" } } }, _providers);
         chat.StoreQueryObserver = (query, counted) => queries.Add((query, counted));
 
         var group = (await manager.CreateGroupAsync(_alice, "Planned", new[] { _bob })).Result.Id;
@@ -63,7 +63,7 @@ public sealed partial class MessagingSqliteTests
     public async Task ProviderContract_AStoreThatCannotAnswerTheQueries_RefusesInsteadOfAnsweringAnEmptyInbox()
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
+            { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(), Security = new SecuritySettings { RecordIdKey = "messaging-test-record-id-key" } } };
         var providers = new ProviderManager(_failover, dna) { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(_failover);
         var manager = new MessagingManager(_failover, dna, providers);
