@@ -170,3 +170,66 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 
 ## 2026-12-24 - Our World picture leaks (Claude)
 - OW-5: the remaining sprite leaks (quest artwork, quest popup, Fetch popups, GeoNFT detail) now share one sprite per address through the image cache, which frees unused ones (Our-World#28, `7d93cd47`). Not compiled or run; not counted.
+
+## 2026-12-24 - HoloNET templates (Claude)
+- HOLO-24: Blazor and WinForms templates on .NET 10 and the NuGet client build locally with 0 errors (not run); draft PR to holochain-client-csharp `Development` with a CI build. Progress: **44/74** findings fixed on draft PRs.
+
+## 2026-12-24 - Unbuilt work pushed as drafts (Claude)
+- Local builds are paused, so queued builds were stopped and the work pushed **not compiled or run**: OASIS#800, OASIS-API-Core#81, OASIS-ONODE-Core#38, STAR-ODK#60, OGEngineClient#20 (stacked on #19); updates to OGEngineClient#19, Hub#9 and OASIS-WEB6#79.
+- Sent to the reviewer: paging/names/device keys, STARNET unpublish and package store, GeoNFT decimals.
+- Open: check CI on all of these; ONODE.Core tests run in CI only (firewall hold). Progress stays **44/74** until CI passes on these.
+- Merge order: submodule PRs first, then OASIS#800 (its Railway pins point at the submodule branch commits).
+
+## 2026-12-24 - Review of OASIS#800, STAR-ODK#60, Core#81, ONODE-Core#38 (Claude)
+- 2 blockers and 8 should-fix items. Fixes pushed, **not compiled or run**: OASIS `655389d5`, STAR-ODK `4b4749f4`, Core `4686dcb1`, ONODE-Core `0c4c8115`.
+- Behaviour change: the four `get-all-avatar-names` routes are now Wizard-only; bulk names show only usernames shared with the caller.
+- Open: paging/counts still load the whole list (S2); names still load one avatar at a time (S3); re-review and CI pending; WEB6 and OGEngineClient pins need a reviewer. Progress **44/74**.
+
+## 2026-12-24 - Second and third reviews, reward delivery, Founders wording (Claude)
+- OASIS#800 no longer pins OGEngineClient. Password and email-change routes are out of MCP; the MCP location search and the GeoNFT near-me search take decimal degrees and metres.
+- Reward delivery: OGEngineClient#19 (per-avatar waiting items, request limit) and OASIS#801 (one Idempotency-Key is one reward; a failed save answers 503; one reward at a time per avatar, held by a temporary claim holon). Route tests run two requests at once on SQLite. **Not compiled or run**: one compile is queued. Do not pin #19 until #801 is merged.
+- #801 needs `OASIS.Security.RecordIdKey` in the DNA (map visits already need it).
+- Founders draft PR 11: monthly allowances now say compressed NFTs only (1,000 / 250 / 50). No OPORTAL or price page draft with the old wording was found in open PRs or pushed branches.
+- Open: CI and the reviewer's re-check; HyperDrive-Client, the Learn avatar tutorial and two MCP tools still name the now Wizard-only `get-all-avatar-names` route. Progress **44/74**.
+- Cleanup: earlier build outputs and temporary worktrees removed (about 7.7 GB); branches kept.
+
+## 2026-12-24 - Ledger format and Genesis wording (Claude)
+- Review T5: the inventory operation ledger is saved again as an object of operation id to item id (limit 200), which the MongoDB provider reads. Tests added in the MongoDB provider unit tests. OASIS#801 `ac9a34c4d1`, Core `8b5c22db`. **Not compiled or run**.
+- Founders draft PR 11: Genesis reads as Gold features for life with 750 compressed mints a month in total, 3 million API requests, $1 AI and 10 GB, differing from paid Gold. OPORTAL and price page wording is drafted in the shared notes only; no draft branch exists for those pages.
+
+## 2026-12-24 - Prices and limits sweep; review T6, T7 (Claude)
+- OASIS#801: the reward claim is released only by its holder, and a missing RecordIdKey answers 503. Not compiled or run.
+- Corrections true today (pounds, storage marked planned, AI allowances): oasisweb4.com#5, new drafts on STAR-ODK and OASIS, oasisweb4#1. Web6Site#9 already covered Web6.
+- New limits and Founders wording (live only with the feature): oasisweb4.com and OASIS stacked drafts, Founders#11.
+- No change needed: OPORTAL-JS (amounts come from the API), docs and Learn websites, SDK repo (no matches in the search), STARNET ARCHIVE (STARNET#3 removes it), oasisweb4site (retired).
+- Nothing published.
+
+## 2026-12-24 - Review T8 (Claude)
+- OASIS#801 `00704560c6`, Core `7c1ce737`: an item already held answers 409 (the game stops resending) and a failed load or save answers 503, with route tests. **Not compiled or run**.
+
+## 24 December 2026: price wording follow-up (Claude)
+
+- oasisweb4.com PR 5 and Web6Site PR 9 are merged. The "(planned)" storage commit had missed PR 5, so it is re-raised as draft oasisweb4.com PR 9; draft PR 8 (mint limits) is rebased onto it.
+- Read through: WEB6 Partner Overview, the npm and SDK READMEs. Postman collections were filtered for plan, price, limit, storage and mint wording (no figures found). Nothing published.
+- Partner Overview daily call limits were wrong (20/100/500/2,000); corrected to 1,000/10,000/100,000/1,000,000 in draft OASIS PR 804. Python SDK README was already right.
+- Still open: CI result on the price drafts; OASIS 801 compile (queued).
+
+- 24 December: review follow-up E1. An offline inventory grant or GeoNFT collection that could not be stored was rejected for good; it is now retried (draft OASIS PR 805, with its Core change). Not yet compiled or run. OASIS 801 is cleared by review once CI passes; merge 800, then 801.
+
+- 24 December: review of PR 805 found the retry could hold up the shared command queue. Now ordered per avatar, given up after about a day, a missing avatar record refused at once, and other load faults retried. Sent back for review; not yet compiled or run.
+
+- 24 December: review fixes E4 and E5 pushed to PR 805 (missing GeoNFT refused at once, queue ordering no longer reads payloads), with ONODE-Core PR 39. Merge order: 800, 801, 805 once CI passes. OASIS 804 cleared by review.
+
+- 24 December: PR 805 cleared by review once CI passes, with its status code changed to 422 (e195d54705). Follow-up pushed as a draft: a holon is reported missing only when every provider asked says so. Not yet compiled or run.
+
+- 24 December: review of PR 810 changed the rule: the first provider asked decides whether a record is missing. Reworked and pushed; not yet compiled or run.
+
+- 24 December: surfaces left behind by the Wizard-only name routes. Learn avatar tutorial now uses the directory search (OASISLearnWebsite#7, draft). HyperDrive client search changed the same way; its tests are running, not yet pushed. The two MCP tools already require a Wizard: no change needed.
+
+- 24 December: PORTAL-7, the portal now uploads files as multipart (OPORTAL-JS draft, fix/multipart-upload). Merge only after OASIS#800 is deployed. Browser test updated, not run. No percentage progress bar (spinner only).
+
+- 24 December: OCHAT-2, WEB4 messaging now fetches recipients' keys in one bulk call (draft, fix/messaging-key-lookup; 66/66 messaging tests). Merge only after OASIS#800 is deployed. OChat picks it up when its SDK pin moves.
+
+**2026-12-24, local verification on this PC.** Compile: WEB4, STAR and HyperDrive test projects built; MongoDB inventory ledger tests 3/3. Reward route tests failed 7 of 12: the SQLite provider shared one DbContext across concurrent calls (OASIS#822, draft, not built) and the tests relied on another test configuring the shared provider manager (fixed on OASIS#801). Two compile faults in new tests fixed (OASIS#800, OGEngineClient#19, not rebuilt). The C# compiler now crashes on this PC, so CI is the only verification. Hold OASIS#801, 805, 810 until 822 is in and the reward tests pass.
+
+**2026-12-24, WEB4 SDK surface gaps (Tech Lead job, outside the 74 findings).** Ten routes added on SDK draft PR 30 (npm test 28 pass, 1 skipped); none is live in production in this form, so all ten wait for a deploy. Draft OASIS#826 pins that commit and keeps the three password and email-change routes out of MCP. Nothing published or merged.
