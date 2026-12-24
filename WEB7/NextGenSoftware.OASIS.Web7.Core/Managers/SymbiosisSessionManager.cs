@@ -181,7 +181,6 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
         public async Task<OASISResult<SessionPurgeReport>> PurgeStoredEphemeralSessionsAsync(bool apply, DateTime nowUtc)
         {
             var result = new OASISResult<SessionPurgeReport>();
-            // Every avatar's sessions: an operator purge, not a read on behalf of an avatar.
             var all = await Data.LoadAllHolonsAsync(HolonType.SymbiosisSession, loadChildren: false, systemRead: true);
 
             if (all.IsError || all.Result == null)
@@ -195,11 +194,17 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
 
             foreach (IHolon holon in all.Result.Where(h => h.HolonType == HolonType.SymbiosisSession).ToList())
             {
-                SymbiosisSession session = ReadSessionFromMetaData(holon);
                 report.Sessions++;
 
-                if (session.Retention != Enums.RetentionMode.Ephemeral
-                    || (session.IsActive && nowUtc - session.StartedUtc <= AbandonedAfter))
+                // A record whose own details cannot be read is never deleted: it may be a Permanent session.
+                if (!TryReadPurgeFields(holon, out Guid owner, out Enums.RetentionMode retention, out bool isActive, out DateTime startedUtc))
+                {
+                    report.Skipped++;
+                    continue;
+                }
+
+                if (retention != Enums.RetentionMode.Ephemeral
+                    || (isActive && nowUtc - startedUtc <= AbandonedAfter))
                     continue;
 
                 report.Matched++;
@@ -207,7 +212,7 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
                 if (!apply)
                     continue;
 
-                var deleted = await Data.DeleteHolonAsync(holon.Id, session.AvatarId, softDelete: false);
+                var deleted = await Data.DeleteHolonAsync(holon.Id, owner, softDelete: false);
 
                 if (deleted.IsError)
                 {
@@ -395,6 +400,25 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
             holon.MetaData["LastIntentionState"] = session.LastIntentionState != null ? JsonSerializer.Serialize(session.LastIntentionState) : null;
             holon.MetaData["AuditLog"] = JsonSerializer.Serialize(session.AuditLog);
             holon.MetaData["AuditEntriesDropped"] = session.AuditEntriesDropped;
+        }
+
+        /// <summary>
+        /// Reads only what the purge decides on, with no defaults. False when any of it is missing or unreadable. It does
+        /// not parse the audit log or intention state, so a damaged one cannot stop the purge.
+        /// </summary>
+        private static bool TryReadPurgeFields(IHolon holon, out Guid avatarId, out Enums.RetentionMode retention, out bool isActive, out DateTime startedUtc)
+        {
+            avatarId = Guid.Empty;
+            retention = default;
+            isActive = false;
+            startedUtc = default;
+
+            string Text(string key) => holon.MetaData != null && holon.MetaData.TryGetValue(key, out object value) ? value?.ToString() : null;
+
+            return Guid.TryParse(Text("AvatarId"), out avatarId)
+                && Enum.TryParse(Text("Retention"), true, out retention) && Enum.IsDefined(typeof(Enums.RetentionMode), retention)
+                && bool.TryParse(Text("IsActive"), out isActive)
+                && DateTime.TryParse(Text("StartedUtc"), null, System.Globalization.DateTimeStyles.RoundtripKind, out startedUtc);
         }
 
         private static SymbiosisSession ReadSessionFromMetaData(IHolon holon)
