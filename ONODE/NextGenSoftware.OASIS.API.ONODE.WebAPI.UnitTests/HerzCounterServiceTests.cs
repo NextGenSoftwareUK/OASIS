@@ -8,16 +8,24 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
 public sealed class HerzCounterServiceTests
 {
-    private static DistributedHerzCounterService Instance(ConditionalHolonStore store)
+    private static DistributedHerzCounterService Instance(ConditionalHolonStore store, bool conditionalWrites = true)
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = HyperDriveModes.Legacy,
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
-        var provider = store.NewProvider(ProviderType.SQLLiteDBOASIS, "herz-counter");
+        var provider = store.NewProvider(ProviderType.SQLLiteDBOASIS, "herz-counter", conditionalWrites);
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(provider.Object);
         providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
         return new DistributedHerzCounterService(new HolonManager(null, dna, providers));
+    }
+
+    [Fact]
+    public async Task WithoutConditionalWritesNoNumberIsIssued()
+    {
+        var store = new ConditionalHolonStore();
+        var service = Instance(store, false);
+        await FluentActions.Awaiting(() => service.NextValueAsync()).Should().ThrowAsync<InvalidOperationException>();
     }
 
     [Fact]
