@@ -29,3 +29,16 @@ the pages; gardening replays of paged-out rewards are still refused a second cre
 
 Open: the place-visit ledger (`placeVisits.v1`) still lives in the karma record and grows with each visit; the sorted
 leaderboard query is not started.
+
+## 24 December 2026: sorted leaderboard query (branch feat/leaderboard-query, stacked on batch 8)
+
+One system-owned holon per board, season and avatar replaces the single growing season record. Typed-query stores sort,
+page and count; other stores use the same holons sorted in Core (up to 10,000, then a clear error). The public entry no
+longer carries `Stats`, `Metadata`, `GainDay` or `GainToday`.
+
+Release note: **existing leaderboards start empty.** Old season records are left untouched and are not read (no live
+users; no migration). No finished season is shown anywhere or decides a reward.
+
+Open: Core has no per-type version-history switch (versioning is provider-wide), so entries follow the provider's
+setting. `rankChange`/`previousRank` are no longer computed. MongoDB reads change, so the bounded Atlas smoke workflow
+(`mongo-atlas-smoke.yml`) must pass before this is deployed.

@@ -28,11 +28,12 @@ internal sealed class ConditionalHolonStore
         _barrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name, bool conditionalWrites = true)
+    public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name, bool conditionalWrites = true, bool typedQueries = false)
     {
         var provider = new Mock<IOASISStorageProvider>();
         // As<T> must precede any use of provider.Object.
         var conditional = conditionalWrites ? provider.As<IConditionalHolonStorageProvider>() : null;
+        if (typedQueries) provider.As<NextGenSoftware.OASIS.API.Core.Queries.ICosmicQueryScalarStorageProvider>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(type);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
@@ -49,6 +50,12 @@ internal sealed class ConditionalHolonStore
         conditional?.Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ConditionalHolonWriteRequest request, CancellationToken _) => Write(request));
         return provider;
+    }
+
+    /// <summary>A decoded copy of every stored record.</summary>
+    public IReadOnlyList<IHolon> Records()
+    {
+        lock (_sync) return _rows.Values.Select(row => (IHolon)StoredRecordJson.Deserialize<Holon>(row.Json)).ToList();
     }
 
     private async Task<OASISResult<IHolon>> ReadAsync(Guid id, ProviderType type)

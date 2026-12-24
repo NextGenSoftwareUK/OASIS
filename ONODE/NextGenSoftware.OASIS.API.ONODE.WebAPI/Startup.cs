@@ -945,6 +945,14 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                 .UseField<Security.OASISGraphQLAuthorizationMiddleware>()
                 .AddType<GraphQL.Types.AvatarType>()
                 .AddType<GraphQL.Types.HolonType>()
+                // Stored with the score for the service's own use; not part of a public leaderboard.
+                .AddType(new HotChocolate.Types.ObjectType<NextGenSoftware.OASIS.API.Core.Objects.LeaderboardEntry>(type =>
+                {
+                    type.Ignore(entry => entry.Stats);
+                    type.Ignore(entry => entry.Metadata);
+                    type.Ignore(entry => entry.GainDay);
+                    type.Ignore(entry => entry.GainToday);
+                }))
                 .AddOasisDataTypes()
                 // Removes the IHolon persistence methods that HotChocolate would otherwise infer as fields
                 // taking an 'IHolon (Input)' argument, which made the whole schema fail to build.
