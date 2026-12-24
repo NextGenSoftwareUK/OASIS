@@ -100,8 +100,11 @@ public partial class HolonRepository
                 if (conditional != null)
                 {
                     await MongoHolonMigrationFence.AssertUnfencedAsync(database, session, entries.Select(row => row.HolonId), cancellation).ConfigureAwait(false);
-                    var receipt = await receipts.Find(session, new BsonDocument("_id", conditional.Plan.OperationId.ToString("D")))
-                        .SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
+                    // An observed write already read this exact receipt in this exact transaction (Require above proves
+                    // the same session and operation) and nothing has written it since: read it once, not twice.
+                    var receipt = concreteObservation != null ? concreteObservation.Receipt
+                        : await receipts.Find(session, new BsonDocument("_id", conditional.Plan.OperationId.ToString("D")))
+                            .SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
                     if (receipt != null)
                     {
                         if (receipt.GetValue("Fingerprint", BsonNull.Value) != conditional.Plan.Fingerprint)
@@ -256,7 +259,7 @@ public partial class HolonRepository
                     if (replica == null && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
                         MongoHolonSeal.Apply(body, original, MongoHolonSeal.Owner(holon.CreatedByAvatarId));
                     if (original != null)
-                        MongoNativeHolonHistory.Stage(body, original);
+                        MongoNativeHolonHistory.Stage(body, original, holon.MetaData);
                 }
                 // Validate the actual BSON representation before any native mutation or receipt.
                 if(replica!=null)
@@ -277,6 +280,22 @@ public partial class HolonRepository
                         Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)));
                 }
                 cancellation.ThrowIfCancellationRequested();
+                if(staged.Count>1&&conditional?.Plan.Operation!=ConditionalHolonOperation.HardDelete
+                    &&!staged.Any(entry=>physicalConcreteCapture?.Routes.ContainsKey(Guid.Parse(entry.Body["HolonId"].AsString))==true))
+                {
+                    // No record of this write has a concrete payload to move: every insert and replacement goes out in ONE
+                    // ordered bulk command (same operations, same order, same acknowledgement checks as one by one).
+                    mutationsStarted=true;
+                    var written=await raw.BulkWriteAsync(session,staged.Select(entry=>entry.New
+                        ?(WriteModel<BsonDocument>)new InsertOneModel<BsonDocument>(entry.Body)
+                        :new ReplaceOneModel<BsonDocument>(new BsonDocument("_id",entry.Body["_id"]),entry.Body)),
+                        new BulkWriteOptions{IsOrdered=true},cancellation).ConfigureAwait(false);
+                    if(!written.IsAcknowledged||written.InsertedCount!=staged.Count(entry=>entry.New))
+                        throw new InvalidOperationException("Imported insertion was not acknowledged.");
+                    if(written.MatchedCount!=staged.Count(entry=>!entry.New))
+                        throw new InvalidOperationException("Imported replacement was not acknowledged.");
+                    staged.Clear();
+                }
                 foreach(var entry in staged)
                 {
                     mutationsStarted=true;
@@ -338,7 +357,9 @@ public partial class HolonRepository
                 else if(cause is MongoConditionalReceiptException) result.ErrorCode="COSMIC_RECEIPT_INVALID";
                 else if(cause is StorageIdentityAmbiguousException) result.ErrorCode=OASISResultErrorCodes.AmbiguousIdentity;
                 else if(!commitAttempted && (MongoTransactionFailure.IsWriteConflict(cause)
-                    || conditional!=null && cause is MongoWriteException write && write.WriteError?.Category==ServerErrorCategory.DuplicateKey))
+                    || conditional!=null && cause is MongoWriteException write && write.WriteError?.Category==ServerErrorCategory.DuplicateKey
+                    || conditional!=null && cause is MongoBulkWriteException bulkWrite
+                        && bulkWrite.WriteErrors.Any(error=>error.Category==ServerErrorCategory.DuplicateKey)))
                     result.ErrorCode=conditional==null ? StorageLifecycleConflictException.ErrorCode : "COSMIC_CONCURRENT_WRITE";
                 else if(!mutationsStarted && (cause is ArgumentException || validatingPayload && cause is BsonSerializationException))
                     result.ErrorCode="HYPERDRIVE_PAYLOAD_INVALID";

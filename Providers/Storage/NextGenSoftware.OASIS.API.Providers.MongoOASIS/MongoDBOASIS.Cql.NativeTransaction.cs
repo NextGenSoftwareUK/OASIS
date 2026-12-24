@@ -36,7 +36,7 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionIsolationStorageProvid
             Message="The MongoDB native transaction could not start.",Exception=cause};}
     }
 
-    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider,ICosmicNativeRoutineStorageProvider
+    private sealed class MongoHeldTransactionCommands:ICosmicNativeTransactionStorageIdentityCommands,ICosmicNativeTransactionBatchAuthorityCommands,ICosmicNativePessimisticWriteLockCommands,ICosmicNativeTransactionIsolationCommands,ICosmicQueryStorageProvider,ICosmicQueryScalarStorageProvider,ICosmicQueryProjectionStorageProvider,ICosmicQueryGroupedStorageProvider,ICosmicSetQueryStorageProvider,ICosmicQueryJoinStorageProvider,ICosmicSetCountQueryStorageProvider,ICosmicQueryEntityCompositionStorageProvider,ICosmicQueryEntityProjectionStorageProvider,ICosmicQuerySetProjectionStorageProvider,ICosmicQueryEntityCountStorageProvider,ICosmicQueryProjectionCompositionStorageProvider,ICosmicQueryProjectedAllStorageProvider,ICosmicQueryEntityProjectionCardinalityStorageProvider,ICosmicQueryEntityProjectionNumericStorageProvider,ICosmicQueryEntityProjectedAllStorageProvider,ICosmicQuerySetProjectionCompositionStorageProvider,ICosmicQueryProjectedSetCountStorageProvider,ICosmicQueryProjectedSetNumericStorageProvider,ICosmicUniqueKeyStorageProvider,ICosmicHistoricalVersionStorageProvider,ICosmicNativeRoutineStorageProvider
     {
         private readonly MongoDBOASIS provider;
         private readonly CosmicNativeTransactionOptions options;
@@ -314,6 +314,16 @@ public partial class MongoDBOASIS:ICosmicNativeTransactionIsolationStorageProvid
             if(plan.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=plan.ErrorCode,Message=plan.Message,Exception=plan.Exception};
             var result=await provider.ExecuteCqlRowsAsync(plan.Result,2,cancellation.Token,held:this,authorityRead:true).ConfigureAwait(false);
             return CosmicNativeTransactionAuthorityRead.Capture(id,result);
+        }
+        /// <summary>One native find for the private authority snapshots of every requested identity (the same plan,
+        /// translator, concrete-type capture and held session as the point read, with an identity membership).</summary>
+        public async Task<OASISResult<IReadOnlyList<IHolon>>> ReadAuthorityRecordsAsync(IReadOnlyList<Guid> ids,CancellationToken token)
+        {
+            using var cancellation=Bounded(token);
+            var plan=CosmicNativeTransactionAuthorityRead.PlanMany(ids,Authority,CqlCapabilities);
+            if(plan.IsError)return new(){IsError=true,ErrorCount=1,ErrorCode=plan.ErrorCode,Message=plan.Message,Exception=plan.Exception};
+            var result=await provider.ExecuteCqlRowsAsync(plan.Result,ids.Count+1,cancellation.Token,held:this,authorityRead:true).ConfigureAwait(false);
+            return CosmicNativeTransactionAuthorityRead.CaptureMany(ids,result);
         }
         public async Task<OASISResult<CosmicStagedUnitOfWork>> StageUnitOfWorkAsync(ConditionalHolonUnitOfWorkRequest request,CancellationToken token)
         {
