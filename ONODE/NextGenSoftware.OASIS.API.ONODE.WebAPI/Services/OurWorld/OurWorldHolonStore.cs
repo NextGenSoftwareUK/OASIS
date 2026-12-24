@@ -221,6 +221,19 @@ public sealed class OurWorldHolonStore
             return rows.Result;
         }
 
+        /// <summary>The oldest matching records created after a point, filtered, ordered and limited by the store itself.</summary>
+        public async Task<IReadOnlyList<Holon>> Oldest(Expression<Func<Holon, bool>> filter, DateTime after, int take, CancellationToken token = default)
+        {
+            var root = Session.Linq<Holon>(CosmicQueryTrackingMode.NoTracking, 10000);
+            if (root.IsError) throw new HolonStoreException(root.ErrorCode, root.Message, root.Exception);
+            var actor = owner.Actor;
+            var since = after;
+            var rows = await root.Result.Where(row => row.CreatedByAvatarId == actor && row.CreatedDate > since).Where(filter)
+                .OrderBy(row => row.CreatedDate).Take(take).ToCosmicListAsync(token);
+            if (rows.IsError) throw new HolonStoreException(rows.ErrorCode, rows.Message, rows.Exception);
+            return rows.Result;
+        }
+
         public async Task Commit(CancellationToken token = default)
         {
             if (!HasChanges) return;

@@ -273,14 +273,15 @@ public sealed class GardenService
         Name=p.Str("speciesName"),ParkName=p.Str("parkName"),Latitude=p.Dbl("latitude"),Longitude=p.Dbl("longitude"),
         PlantedUtc=p.Utc("plantedUtc"),Water=p.Int("water"),Love=p.Int("love"),Progress=Progress(p),Stage=GardenRules.Stage(Progress(p))};
 
-    /// <summary>Plants within 2 km, nearest first. The radius is the native COSMIC geo predicate; an over-budget result is an error, never a truncated list.</summary>
-    public async Task<object> Nearby(double latitude,double longitude,CancellationToken token)
+    /// <summary>Plants within 2 km, nearest first, one page at a time. The radius is the native COSMIC geo predicate.</summary>
+    public async Task<object> Nearby(double latitude,double longitude,CancellationToken token,int offset=0,int limit=200)
     {
         WorldscapePlaceCatalogue.ValidateCoordinates(latitude,longitude);
+        if(offset<0||limit<1||limit>500)throw new ArgumentException("Invalid page: offset from 0, limit from 1 to 500.");
         using var unit=store.Begin();
         var rows=await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==PlantKind
-            &&CosmicQueryGeo.WithinKilometres(CosmicQueryMetadata.Value<double>(row,"latitude"),CosmicQueryMetadata.Value<double>(row,"longitude"),latitude,longitude,2),token,maximum:500);
-        return GeoHelper.OrderByDistance(rows,latitude,longitude,p=>(p.Dbl("latitude"),p.Dbl("longitude"))).Select(p=>View(p.Item)).ToArray();
+            &&CosmicQueryGeo.WithinKilometres(CosmicQueryMetadata.Value<double>(row,"latitude"),CosmicQueryMetadata.Value<double>(row,"longitude"),latitude,longitude,2),token);
+        return GeoHelper.OrderByDistance(rows,latitude,longitude,p=>(p.Dbl("latitude"),p.Dbl("longitude"))).Skip(offset).Take(limit).Select(p=>View(p.Item)).ToArray();
     }
 
     public async Task<object> History(Guid actor,int offset,CancellationToken token)
@@ -370,12 +371,28 @@ public sealed class GardenService
     }
     private sealed class LeaseHeldException:Exception{}
 
+    // Where the last retry pass stopped. In memory only: losing it on a restart just starts again from the oldest reward.
+    private DateTime retriedUpTo=DateTime.MinValue;
+
+    /// <summary>Settles up to 20 gardeners with pending rewards, reading one page of the oldest rewards after the last pass
+    /// rather than every pending one, so a reward that keeps failing cannot hold back the others.</summary>
     public async Task<int> RetryPending(CancellationToken token)
     {
-        List<Guid> actors;
-        using(var unit=store.Begin())
-            actors=(await unit.Query(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==RewardKind&&CosmicQueryMetadata.Value<string>(row,"state")==Pending,token))
-                .Select(r=>r.Str("avatar")).Distinct().Take(20).Select(Guid.Parse).ToList();
-        int pending=0;foreach(var actor in actors){var delivery=await Settle(actor,token);if(delivery.Pending>0)pending++;}return pending;
+        var page=await PendingPage(retriedUpTo,token);
+        if(page.Count==0&&retriedUpTo!=DateTime.MinValue)page=await PendingPage(retriedUpTo=DateTime.MinValue,token);
+        var actors=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var reward in page)
+        {
+            if(actors.Count==20&&!actors.Contains(reward.Str("avatar")))break;
+            actors.Add(reward.Str("avatar"));retriedUpTo=reward.CreatedDate;
+        }
+        int pending=0;foreach(var actor in actors){var delivery=await Settle(Guid.Parse(actor),token);if(delivery.Pending>0)pending++;}return pending;
+    }
+
+    private async Task<IReadOnlyList<Holon>> PendingPage(DateTime after,CancellationToken token)
+    {
+        using var unit=store.Begin();
+        return await unit.Oldest(row=>CosmicQueryMetadata.Value<string>(row,OurWorldHolonStore.KindKey)==RewardKind
+            &&CosmicQueryMetadata.Value<string>(row,"state")==Pending,after,200,token);
     }
 }
