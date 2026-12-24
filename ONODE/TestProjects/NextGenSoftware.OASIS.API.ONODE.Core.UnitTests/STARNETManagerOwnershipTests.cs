@@ -238,15 +238,15 @@ public sealed class STARNETManagerOwnershipTests
         (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, item)).IsError.Should().BeFalse();
 
         (await world.ManagerFor(AvatarB).UnpublishAsync(AvatarB, item)).IsError.Should().BeTrue();
-        world.Load(item.Id).STARNETDNA.PublishedOnSTARNET.Should().BeTrue();
+        ((STARHolon)world.Load(item.Id)).STARNETDNA.PublishedOnSTARNET.Should().BeTrue();
 
         (await world.ManagerFor(AvatarA).UnpublishAsync(AvatarA, item)).IsError.Should().BeFalse();
-        var unpublished = world.Load(item.Id).STARNETDNA;
+        var unpublished = ((STARHolon)world.Load(item.Id)).STARNETDNA;
         unpublished.PublishedOnSTARNET.Should().BeFalse();
         unpublished.PublishedOn.Should().Be(DateTime.MinValue);
 
         (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, item)).IsError.Should().BeFalse();
-        var republished = world.Load(item.Id).STARNETDNA;
+        var republished = ((STARHolon)world.Load(item.Id)).STARNETDNA;
         republished.PublishedOnSTARNET.Should().BeTrue();
         republished.PublishedOn.Should().NotBe(DateTime.MinValue);
     }
@@ -258,7 +258,7 @@ public sealed class STARNETManagerOwnershipTests
         var draft = world.SeedStarHolon(AvatarA, "A draft");
 
         (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, draft)).IsError.Should().BeTrue();
-        world.Load(draft.Id).STARNETDNA.PublishedOnSTARNET.Should().BeFalse();
+        ((STARHolon)world.Load(draft.Id)).STARNETDNA.PublishedOnSTARNET.Should().BeFalse();
     }
 
     [Fact]
