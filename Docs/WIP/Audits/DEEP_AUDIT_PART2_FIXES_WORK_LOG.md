@@ -213,3 +213,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - Read through: WEB6 Partner Overview, the npm and SDK READMEs. Postman collections were filtered for plan, price, limit, storage and mint wording (no figures found). Nothing published.
 - Partner Overview daily call limits were wrong (20/100/500/2,000); corrected to 1,000/10,000/100,000/1,000,000 in draft OASIS PR 804. Python SDK README was already right.
 - Still open: CI result on the price drafts; OASIS 801 compile (queued).
+
+- 24 December: review follow-up E1. An offline inventory grant or GeoNFT collection that could not be stored was rejected for good; it is now retried (draft OASIS PR 805, with its Core change). Not yet compiled or run. OASIS 801 is cleared by review once CI passes; merge 800, then 801.
