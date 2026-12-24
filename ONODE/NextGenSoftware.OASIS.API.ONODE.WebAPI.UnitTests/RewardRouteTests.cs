@@ -144,6 +144,47 @@ public sealed class RewardRouteTests
         Assert.Equal(3, Assert.Single((await store.LoadAsync()).Inventory).Quantity);
     });
 
+    private static async Task<bool> ClaimExistsAsync(Store store)
+    {
+        var id = (Guid)typeof(AvatarManager).GetMethod("RewardClaimId", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(Program.AvatarManager, new object[] { store.AvatarId })!;
+        var loaded = await store.Provider.LoadHolonAsync(id);
+        return loaded.Result != null;
+    }
+
+    [Fact]
+    public Task NoClaimIsLeftAfterAReward() => WithStore(async store =>
+    {
+        await store.Request(NewKey()).AddXp(Five());
+
+        Assert.False(await ClaimExistsAsync(store));
+    });
+
+    [Fact]
+    public Task AnExpiredClaimIsTakenOverAndTheLateHolderLeavesTheNewOne() => WithStore(async store =>
+    {
+        var manager = Program.AvatarManager;
+        typeof(AvatarManager).GetProperty("RewardClaimLifetime", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(manager, TimeSpan.Zero);
+        var firstHolds = new TaskCompletionSource();
+        var firstMayEnd = new TaskCompletionSource();
+        var secondHolds = new TaskCompletionSource();
+        var secondMayEnd = new TaskCompletionSource();
+
+        var first = manager.WithRewardClaimAsync(store.AvatarId, async () => { firstHolds.SetResult(); await firstMayEnd.Task; return true; });
+        await firstHolds.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        var second = manager.WithRewardClaimAsync(store.AvatarId, async () => { secondHolds.SetResult(); await secondMayEnd.Task; return true; });
+        await secondHolds.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        firstMayEnd.SetResult();
+        Assert.False((await first).IsError);
+        Assert.True(await ClaimExistsAsync(store));
+
+        secondMayEnd.SetResult();
+        Assert.False((await second).IsError);
+        Assert.False(await ClaimExistsAsync(store));
+    });
+
     [Fact]
     public Task AFailedXpSaveAnswers503AndTheRetryAddsOnce() => WithStore(async store =>
     {
