@@ -38,6 +38,14 @@ public sealed class NFTMintQuantityTests
         Assert.Equal(0, later.NumberToMint);
     }
 
+    [Fact]
+    public void ARemintCountsACarriedOverNumberForEveryEntryWithoutItsOwn()
+    {
+        var entries = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 10 }, new MintWeb3NFTRequest(), new MintWeb3NFTRequest() };
+        var method = typeof(NFTManager).GetMethod("CountPlannedRemints", BindingFlags.Static | BindingFlags.NonPublic)!;
+        Assert.Equal(30L, method.Invoke(null, new object[] { entries }));
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(0, true)]
