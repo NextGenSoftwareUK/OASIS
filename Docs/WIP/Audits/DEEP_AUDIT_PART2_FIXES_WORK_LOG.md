@@ -203,3 +203,6 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - New limits and Founders wording (live only with the feature): oasisweb4.com and OASIS stacked drafts, Founders#11.
 - No change needed: OPORTAL-JS (amounts come from the API), docs and Learn websites, SDK repo (no matches in the search), STARNET ARCHIVE (STARNET#3 removes it), oasisweb4site (retired).
 - Nothing published.
+
+## 2026-12-24 - Review T8 (Claude)
+- OASIS#801 `00704560c6`, Core `7c1ce737`: an item already held answers 409 (the game stops resending) and a failed load or save answers 503, with route tests. **Not compiled or run**.
