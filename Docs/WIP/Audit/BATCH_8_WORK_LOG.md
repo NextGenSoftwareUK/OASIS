@@ -6,7 +6,7 @@ Findings 10, 20, 28, 32, 38 of the 23 December 2026 deep audit. Branch `fix/audi
 | Item | State |
 |---|---|
 | Guarded record updates (karma, leaderboard scores, settings, GeoNFT counts, HerzID) | Done; Core suite 5879 pass, 0 fail, 5 need live fixtures; HerzID 3/3 |
-| Sorted, indexed, paged leaderboard query | Not started |
+| Sorted, indexed, paged leaderboard query | Done; local tests pass, CI pending |
 | Karma history moved out of the rewritten record, read in pages | Not started |
 | Settings migration (finding 20) with dry run; running it needs David | Not started |
 | Provider call timeout 99 s -> 15 s | Done in repo copies; Railway step in ACTIONS-FOR-DAVID; STAR-ODK PR 50 open |
@@ -42,3 +42,6 @@ users; no migration). No finished season is shown anywhere or decides a reward.
 Open: Core has no per-type version-history switch (versioning is provider-wide), so entries follow the provider's
 setting. `rankChange`/`previousRank` are no longer computed and are returned as `null`. MongoDB reads change, so the bounded Atlas smoke workflow
 (`mongo-atlas-smoke.yml`) must pass before this is deployed.
+
+Tested: Core unit tests 6394 passed, 0 failed, 5 skipped. Two faults found and fixed first: the GraphQL lines hiding
+the private fields did not compile, and stores without typed queries showed only the caller's own entries.
