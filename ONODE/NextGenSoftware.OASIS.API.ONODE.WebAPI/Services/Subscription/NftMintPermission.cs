@@ -37,9 +37,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
 
                 var dna = services.GetService<NextGenSoftware.OASIS.API.DNA.OASISDNA>()
                     ?? NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA;
-                return NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidPlanMintingOpen(dna)
-                    ? Outcome.Allowed
-                    : Outcome.NotYetAvailable;
+                if (!NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidPlanMintingOpen(dna))
+                    return Outcome.NotYetAvailable;
+
+                // The minting rule admits a caller that is not a Wizard only when this check has passed for them.
+                NextGenSoftware.OASIS.API.Core.OASISRequestContext.RecordNftMintPlanCheck(avatar.Id);
+                return Outcome.Allowed;
             }
             catch (Exception exception)
             {
