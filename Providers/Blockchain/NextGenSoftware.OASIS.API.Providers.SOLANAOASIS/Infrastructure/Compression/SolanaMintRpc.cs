@@ -17,9 +17,9 @@ public interface ISolanaMintRpc
     Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync();
     /// <summary>Null when the node accepted the transaction, otherwise why it refused it.</summary>
     Task<string> SendAsync(byte[] transaction);
-    /// <summary>Null when the node does not know the signature.</summary>
-    Task<(bool Finalized, string Error)?> GetSignatureStatusAsync(string signature);
-    Task<ulong> GetFinalizedBlockHeightAsync();
+    /// <summary>Whether the node knows the signature, and the slot it had reached when it answered.</summary>
+    Task<(bool Found, bool Finalized, string Error, ulong Slot)> GetSignatureStatusAsync(string signature);
+    Task<(ulong Height, ulong Slot)> GetFinalizedBlockAsync();
     Task<IReadOnlyList<byte[]>> GetNoopInstructionDataAsync(string signature);
 }
 
@@ -51,14 +51,18 @@ public sealed class SolanaMintRpc(IRpcClient client) : ISolanaMintRpc
             : response.Reason;
     }
 
-    public async Task<(bool Finalized, string Error)?> GetSignatureStatusAsync(string signature)
+    public async Task<(bool Found, bool Finalized, string Error, ulong Slot)> GetSignatureStatusAsync(string signature)
     {
-        var status = Read(await client.GetSignatureStatusesAsync(new List<string> { signature }, true), "read the transaction status").Value?.FirstOrDefault();
-        return status == null ? null : (status.ConfirmationStatus == "finalized", status.Error?.Type.ToString());
+        var response = Read(await client.GetSignatureStatusesAsync(new List<string> { signature }, true), "read the transaction status");
+        var status = response.Value?.FirstOrDefault();
+        return (status != null, status?.ConfirmationStatus == "finalized", status?.Error?.Type.ToString(), response.Context.Slot);
     }
 
-    public async Task<ulong> GetFinalizedBlockHeightAsync() =>
-        Read(await client.GetBlockHeightAsync(Commitment.Finalized), "read the block height");
+    public async Task<(ulong Height, ulong Slot)> GetFinalizedBlockAsync()
+    {
+        var epoch = Read(await client.GetEpochInfoAsync(Commitment.Finalized), "read the finalized block");
+        return (epoch.BlockHeight, epoch.AbsoluteSlot);
+    }
 
     public async Task<IReadOnlyList<byte[]>> GetNoopInstructionDataAsync(string signature)
     {

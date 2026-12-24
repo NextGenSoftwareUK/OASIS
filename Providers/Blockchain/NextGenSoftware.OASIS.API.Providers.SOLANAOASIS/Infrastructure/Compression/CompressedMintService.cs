@@ -60,6 +60,10 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
             return Error("A compressed mint needs a mint journal (NFTManager provides it). Nothing was sent.");
         if (request.RoyaltyPercentage is < 0 or > 100)
             return Error("NFT royalty percentage must be between 0 and 100 inclusive. Nothing was sent.");
+        if (Address(request.SendToAddressAfterMinting) is not PublicKey recipient)
+            return Error(string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting)
+                ? "A compressed mint needs the recipient's address (SendToAddressAfterMinting). Nothing was sent."
+                : $"'{request.SendToAddressAfterMinting}' is not a Solana address. Nothing was sent.");
 
         NftMintAttempt attempt = journal.PriorAttempt;
         string warning = null;
@@ -81,10 +85,6 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
 
         var (tree, treeWarning) = await SelectTreeAsync();
         warning = treeWarning;
-        var recipient = string.IsNullOrWhiteSpace(request.SendToAddressAfterMinting) ? payer.PublicKey : new PublicKey(request.SendToAddressAfterMinting);
-        if (!recipient.IsValid())
-            return Error($"'{recipient.Key}' is not a Solana address. Nothing was sent.");
-
         var blockhash = await rpc.GetLatestBlockhashAsync();
         var builder = new TransactionBuilder().SetRecentBlockHash(blockhash.Blockhash).SetFeePayer(payer);
         if (settings().PriorityFeeMicroLamports > 0)
@@ -118,32 +118,67 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
         return await ConfirmAsync(attempt, warning);
     }
 
-    /// <summary>Reads the block height before the status, so "not found after expiry" cannot be a race.</summary>
-    public async Task<RecordedMintState> CheckAsync(NftMintAttempt attempt)
+    public Task<RecordedMintState> CheckAsync(NftMintAttempt attempt) =>
+        CheckAsync(rpc, attempt.Signature, attempt.LastValidBlockHeight);
+
+    /// <summary>
+    /// What became of a signed transaction. It is only "never landed" when the node answering for the signature has
+    /// reached the finalized slot at which its blockhash had already expired, so neither a race nor a node that is
+    /// behind can make a landed transaction look absent.
+    /// </summary>
+    public static async Task<RecordedMintState> CheckAsync(ISolanaMintRpc rpc, string signature, ulong lastValidBlockHeight)
     {
-        var height = await rpc.GetFinalizedBlockHeightAsync();
-        var status = await rpc.GetSignatureStatusAsync(attempt.Signature);
-        if (status == null)
-            return height > attempt.LastValidBlockHeight ? RecordedMintState.NeverLanded : RecordedMintState.Unknown;
-        if (!status.Value.Finalized) return RecordedMintState.Unknown;
-        return status.Value.Error == null ? RecordedMintState.Succeeded : RecordedMintState.Failed;
+        var (height, slot) = await rpc.GetFinalizedBlockAsync();
+        var status = await rpc.GetSignatureStatusAsync(signature);
+        if (!status.Found)
+            return height > lastValidBlockHeight && status.Slot >= slot ? RecordedMintState.NeverLanded : RecordedMintState.Unknown;
+        if (!status.Finalized) return RecordedMintState.Unknown;
+        return status.Error == null ? RecordedMintState.Succeeded : RecordedMintState.Failed;
+    }
+
+    /// <summary>Waits for a sent transaction's outcome. A read that fails is tried again; it never decides anything.</summary>
+    public static async Task<RecordedMintState> ConfirmAsync(ISolanaMintRpc rpc, string signature, ulong lastValidBlockHeight,
+        TimeSpan pollInterval, TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        do
+        {
+            try
+            {
+                var state = await CheckAsync(rpc, signature, lastValidBlockHeight);
+                if (state != RecordedMintState.Unknown) return state;
+            }
+            catch (Exception e) when (e is InvalidOperationException or System.Net.Http.HttpRequestException or TaskCanceledException)
+            {
+            }
+            await Task.Delay(pollInterval);
+        } while (DateTime.UtcNow < deadline);
+        return RecordedMintState.Unknown;
     }
 
     private async Task<OASISResult<CompressedMintResult>> ConfirmAsync(NftMintAttempt attempt, string warning)
     {
-        var deadline = DateTime.UtcNow + ConfirmTimeout;
-        do
+        switch (await ConfirmAsync(rpc, attempt.Signature, attempt.LastValidBlockHeight, PollInterval, ConfirmTimeout))
         {
-            switch (await CheckAsync(attempt))
-            {
-                case RecordedMintState.Succeeded: return await ResultAsync(attempt, warning);
-                case RecordedMintState.Failed: return Error($"The compressed mint transaction {attempt.Signature} failed on chain. Nothing was minted.");
-                case RecordedMintState.NeverLanded: return Error($"The compressed mint transaction {attempt.Signature} expired without landing. Nothing was minted.");
-            }
-            await Task.Delay(PollInterval);
-        } while (DateTime.UtcNow < deadline);
+            case RecordedMintState.Succeeded: return await ResultAsync(attempt, warning);
+            case RecordedMintState.Failed: return Error($"The compressed mint transaction {attempt.Signature} failed on chain. Nothing was minted.");
+            case RecordedMintState.NeverLanded: return Error($"The compressed mint transaction {attempt.Signature} expired without landing. Nothing was minted.");
+            default: return Unconfirmed($"The compressed mint {attempt.Signature} is not finalized yet, so its outcome is unknown. Reconcile it before retrying; it is not minted again.");
+        }
+    }
 
-        return Unconfirmed($"The compressed mint {attempt.Signature} is not finalized yet, so its outcome is unknown. Reconcile it before retrying; it is not minted again.");
+    private static PublicKey Address(string address)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        try
+        {
+            var key = new PublicKey(address);
+            return key.KeyBytes.Length == 32 && key.IsValid() ? key : null;
+        }
+        catch (Exception e) when (e is ArgumentException or FormatException)
+        {
+            return null;
+        }
     }
 
     private async Task<OASISResult<CompressedMintResult>> ResultAsync(NftMintAttempt attempt, string warning)

@@ -11,8 +11,8 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Compres
 
 /// <summary>
 /// Transfer and burn of a compressed NFT by its owner. The owner is read before every send, and another transaction
-/// is only signed once the previous one is known not to have happened. A leaf can only be moved or burnt once by the
-/// same owner, so a second transaction can never do it twice.
+/// is only signed once the previous one is known not to have happened. An index that lags cannot cause a second move:
+/// the owner is part of the leaf the program checks against the tree on chain, so a stale owner or proof is refused.
 /// </summary>
 public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Func<SolanaOASISSettings> settings)
 {
@@ -34,7 +34,7 @@ public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Fun
     private async Task<OASISResult<string>> RunAsync(string assetId, Account owner, PublicKey newOwner)
     {
         var what = newOwner == null ? "burn" : "transfer";
-        string problem = null, previous = null;
+        string problem = null;
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
@@ -45,8 +45,6 @@ public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Fun
             try
             {
                 asset = await das.GetAssetAsync(assetId);
-                if (previous != null && Done(asset, newOwner))
-                    return Success(previous);
                 if (!asset.Compressed)
                     return Error($"{assetId} is not a compressed NFT. Nothing was sent.");
                 if (asset.Burnt)
@@ -83,28 +81,19 @@ public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Fun
                 continue;
             }
 
-            switch (await ConfirmAsync(signature, blockhash.LastValidBlockHeight))
+            // Only a finalized status, or an expiry proven final, ends the wait. The index is never asked whether it
+            // happened: it can lag the send.
+            switch (await CompressedMintService.ConfirmAsync(rpc, signature, blockhash.LastValidBlockHeight, PollInterval, ConfirmTimeout))
             {
                 case RecordedMintState.Succeeded:
                     return Success(signature);
                 case RecordedMintState.Failed:
                     problem = $"transaction {signature} failed on chain";
-                    previous = signature;
                     continue;
                 case RecordedMintState.NeverLanded:
                     problem = $"transaction {signature} expired without landing";
-                    previous = signature;
                     continue;
                 default:
-                    try
-                    {
-                        if (Done(await das.GetAssetAsync(assetId), newOwner))
-                            return Success(signature);
-                    }
-                    catch (Exception e)
-                    {
-                        problem = e.Message;
-                    }
                     return new OASISResult<string> { IsError = true, ErrorCode = UnconfirmedErrorCode,
                         Message = $"The compressed NFT {what} {signature} of {assetId} is not finalized yet, so its outcome is unknown. Nothing else was sent; check the owner before retrying." };
             }
@@ -112,9 +101,6 @@ public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Fun
 
         return Error($"Compressed NFT {what} of {assetId} was not done after {MaxAttempts} attempts: {problem}");
     }
-
-    private static bool Done(DasAsset asset, PublicKey newOwner) =>
-        newOwner == null ? asset.Burnt : asset.Owner == newOwner.Key;
 
     private async Task<CompressedLeaf> LeafAsync(DasAsset asset)
     {
@@ -133,21 +119,6 @@ public sealed class CompressedLeafService(ISolanaMintRpc rpc, DasClient das, Fun
 
     private static byte[] Hash(string base58) =>
         string.IsNullOrWhiteSpace(base58) ? throw new InvalidOperationException("The DAS answer lacks a leaf hash.") : new PublicKey(base58).KeyBytes;
-
-    /// <summary>Reads the block height before the status, so "not found after expiry" cannot be a race.</summary>
-    private async Task<RecordedMintState> ConfirmAsync(string signature, ulong lastValidBlockHeight)
-    {
-        var deadline = DateTime.UtcNow + ConfirmTimeout;
-        do
-        {
-            var height = await rpc.GetFinalizedBlockHeightAsync();
-            var status = await rpc.GetSignatureStatusAsync(signature);
-            if (status == null && height > lastValidBlockHeight) return RecordedMintState.NeverLanded;
-            if (status is { Finalized: true }) return status.Value.Error == null ? RecordedMintState.Succeeded : RecordedMintState.Failed;
-            await Task.Delay(PollInterval);
-        } while (DateTime.UtcNow < deadline);
-        return RecordedMintState.Unknown;
-    }
 
     private static OASISResult<string> Success(string signature) => new(signature) { IsSaved = true };
     private static OASISResult<string> Error(string message) => new() { IsError = true, Message = message };

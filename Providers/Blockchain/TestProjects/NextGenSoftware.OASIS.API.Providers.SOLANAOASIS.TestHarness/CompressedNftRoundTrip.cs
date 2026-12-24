@@ -54,9 +54,33 @@ public static class CompressedNftRoundTrip
         var das = new DasClient(new HttpClient(), dasUrl);
         var direct = minted.Result.Web3NFT.NFTTokenAddress;
         await OwnedBy(das, direct, buyer.PublicKey.Key, "minted straight to the buyer");
+        if (buyer.PublicKey.Key == oasis || (await das.GetAssetAsync(direct)).Owner == oasis)
+            throw new InvalidOperationException("The NFT minted to a buyer must not be the OASIS wallet's.");
+
+        // A missing or invalid buyer is refused before anything is sent: the tree's mint count does not move.
+        var mintedSoFar = await TreeMintedAsync(rpc, settings.MerkleTree);
+        foreach (var address in new[] { null, "", "not-an-address" })
+        {
+            var refused = await provider.MintNFTAsync(Mint(address));
+            if (!refused.IsError || !refused.Message.Contains("Nothing was sent"))
+                throw new InvalidOperationException($"A mint to '{address}' must be refused: {refused.Message}");
+        }
+        if (await TreeMintedAsync(rpc, settings.MerkleTree) != mintedSoFar)
+            throw new InvalidOperationException("A refused mint still minted.");
+
+        // The chain accepts the mint and the reply is lost: the retry reads the journalled transaction and mints nothing more.
+        var lossy = Mint(buyer.PublicKey.Key);
+        var journal = (Journal)lossy.MintJournal;
+        var lost = Check(await provider.MintNFTAsync(lossy), "mint before the lost reply");
+        var retry = Mint(buyer.PublicKey.Key);
+        retry.MintJournal = journal;
+        var recovered = Check(await provider.MintNFTAsync(retry), "retry after the lost reply");
+        if (recovered.Result.Web3NFT.NFTTokenAddress != lost.Result.Web3NFT.NFTTokenAddress
+            || await TreeMintedAsync(rpc, settings.MerkleTree) != mintedSoFar + 1)
+            throw new InvalidOperationException("The retry after a lost reply did not leave exactly one NFT.");
 
         // Mint to the OASIS wallet, then transfer to the buyer.
-        var held = Check(await provider.MintNFTAsync(Mint(null)), "mint to the OASIS wallet").Result.Web3NFT.NFTTokenAddress;
+        var held = Check(await provider.MintNFTAsync(Mint(oasis)), "mint to the OASIS wallet").Result.Web3NFT.NFTTokenAddress;
         await OwnedBy(das, held, oasis, "minted to the OASIS wallet");
         Check(await provider.SendNFTAsync(Send(oasis, buyer.PublicKey.Key, held)), "transfer");
         await OwnedBy(das, held, buyer.PublicKey.Key, "transferred to the buyer");
@@ -106,6 +130,12 @@ public static class CompressedNftRoundTrip
         NFTTokenAddress = asset, OwnerPrivateKey = owner?.PrivateKey.Key ?? "",
         OwnerPublicKey = owner?.PublicKey.Key ?? "", OwnerSeedPhrase = ""
     };
+
+    private static async Task<ulong> TreeMintedAsync(string rpc, string tree)
+    {
+        var chain = new SolanaMintRpc(ClientFactory.GetClient(rpc));
+        return BubblegumV2.ReadTreeConfig(await chain.GetAccountDataAsync(BubblegumV2.TreeConfigAddress(new PublicKey(tree)))).Minted;
+    }
 
     private static async Task OwnedBy(DasClient das, string asset, string owner, string when)
     {

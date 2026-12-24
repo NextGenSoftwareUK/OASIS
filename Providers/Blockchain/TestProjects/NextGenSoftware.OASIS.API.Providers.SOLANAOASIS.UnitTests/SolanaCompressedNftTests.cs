@@ -12,7 +12,7 @@ using Solnet.Wallet;
 namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests;
 
 [TestClass]
-public class SolanaCompressedNftTests
+public partial class SolanaCompressedNftTests
 {
     /// <summary>Written by Scripts/Solana/cnft/generate-fixtures.mjs from the official Metaplex SDK.</summary>
     private static readonly JsonElement Fixtures = JsonDocument.Parse(File.ReadAllText(
@@ -265,11 +265,53 @@ public class SolanaCompressedNftTests
         Assert.AreEqual(CompressedLeafService.UnconfirmedErrorCode, result.ErrorCode, result.Message);
         Assert.AreEqual(1, world.Rpc.Sent.Count);
 
-        world = new World();                        // timed out, but the owner shows it happened
-        world.Rpc.Status = null;
+        world = new World();                        // the index already shows it, but the status is not final
+        world.Rpc.Status = (false, null);
         result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
-        Assert.IsFalse(result.IsError, result.Message);
+        Assert.AreEqual(CompressedLeafService.UnconfirmedErrorCode, result.ErrorCode, result.Message);
         Assert.AreEqual(1, world.Rpc.Sent.Count);
+
+        world = new World();                        // the status cannot be read after the send
+        world.Rpc.LoseReplies = true;
+        result = await world.Service.BurnAsync(world.AssetId, world.Owner);
+        Assert.AreEqual(CompressedLeafService.UnconfirmedErrorCode, result.ErrorCode, result.Message);
+        Assert.AreEqual(1, world.Rpc.Sent.Count);
+    }
+
+    [TestMethod]
+    public async Task AnExpiredSendIsOnlyRepeatedByANodeThatHasSeenTheExpiry()
+    {
+        var world = new World();                    // the answering node is behind the finalized slot
+        world.Rpc.Status = null;
+        world.Rpc.Height = 1_000;
+        world.Rpc.StatusSlot = 0;
+        world.Rpc.ExpireAtOnce = true;
+        var result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+        Assert.AreEqual(CompressedLeafService.UnconfirmedErrorCode, result.ErrorCode, result.Message);
+        Assert.AreEqual(1, world.Rpc.Sent.Count);
+
+        world = new World();                        // proven expired: a new transaction, at most MaxAttempts times
+        world.Rpc.Status = null;
+        world.Rpc.ExpireAtOnce = true;
+        world.Rpc.OnSend = null;
+        result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(CompressedLeafService.MaxAttempts, world.Rpc.Sent.Count);
+    }
+
+    [TestMethod]
+    public async Task AMissingOrInvalidRecipientIsRefusedBeforeAnythingIsSent()
+    {
+        foreach (var address in new[] { null, "", "not-an-address", "0x52908400098527886E0F7030069857D2E4169EE7" })
+        {
+            var (rpc, journal, service, request) = Setup();
+            request.SendToAddressAfterMinting = address;
+            var result = await service.MintAsync(request);
+            Assert.IsTrue(result.IsError, address);
+            StringAssert.Contains(result.Message, "Nothing was sent");
+            Assert.IsNull(journal.Attempt);
+            Assert.AreEqual(0, rpc.Sent.Count);
+        }
     }
 
     [TestMethod]
@@ -364,7 +406,8 @@ public class SolanaCompressedNftTests
         var journal = new Journal();
         return (rpc, journal, Service(rpc, settings), new MintWeb3NFTRequest
         {
-            Title = "N", Symbol = "S", JSONMetaDataURL = "https://example.invalid/n.json", Compressed = true, MintJournal = journal
+            Title = "N", Symbol = "S", JSONMetaDataURL = "https://example.invalid/n.json", Compressed = true, MintJournal = journal,
+            SendToAddressAfterMinting = new Account().PublicKey.Key
         });
     }
 
@@ -402,7 +445,12 @@ public class SolanaCompressedNftTests
         public readonly Queue<string> Rejections = new();
         public Action? OnSend;
         public Task<bool> AccountExistsAsync(PublicKey account) => Task.FromResult(false);
-        public Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync() => Task.FromResult((Blockhash, Height + 150));
+        public bool LoseReplies;
+        public bool ExpireAtOnce;
+        public ulong StatusSlot = 500;
+        public Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync() =>
+            Task.FromResult((NewBlockhashes ? new Account().PublicKey.Key : Blockhash, ExpireAtOnce ? Height - 1 : Height + 150));
+        public bool NewBlockhashes;
         public Task<string> SendAsync(byte[] transaction)
         {
             Sent.Add(transaction);
@@ -410,8 +458,10 @@ public class SolanaCompressedNftTests
             OnSend?.Invoke();
             return Task.FromResult<string>(null!);
         }
-        public Task<(bool Finalized, string Error)?> GetSignatureStatusAsync(string signature) => Task.FromResult<(bool, string)?>(Status!);
-        public Task<ulong> GetFinalizedBlockHeightAsync() => Task.FromResult(Height);
+        public Task<(bool Found, bool Finalized, string Error, ulong Slot)> GetSignatureStatusAsync(string signature) =>
+            LoseReplies ? throw new InvalidOperationException("Solana RPC could not read the transaction status: timed out")
+            : Task.FromResult((Status != null, Status?.Finalized ?? false, (string)Status?.Error!, StatusSlot));
+        public Task<(ulong Height, ulong Slot)> GetFinalizedBlockAsync() => Task.FromResult((Height, 500UL));
         public Task<IReadOnlyList<byte[]>> GetNoopInstructionDataAsync(string signature) => Task.FromResult<IReadOnlyList<byte[]>>(new[] { LeafEvent() });
     }
 }
