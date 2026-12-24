@@ -1,3 +1,12 @@
+## GITHUB-SECRET-SCANNING-2026-12-24 - Optional: turn on GitHub's secret scanning and push protection for the OASIS repo (Atlas (Claude))
+
+Status: optional, not urgent, 24 December 2026. Nothing waits on it.
+
+- What it does: secret scanning checks the repository's whole git history, all branches, for keys and tokens in formats GitHub knows, and raises an alert for each. Push protection stops a push that contains one before it reaches GitHub; someone with write access can override it by giving a reason. It adds to the gitleaks check we already run.
+- Cost: GitHub's docs say secret scanning is free for public repositories ([About secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/about-secret-scanning), [Enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enabling-push-protection-for-your-repository)). The OASIS repository currently reports it as turned off.
+- Steps: (1) open https://github.com/NextGenSoftwareUK/OASIS; (2) Settings (under the repository name); (3) in the sidebar, under "Security and quality", Advanced Security; (4) to the right of "Secret Protection", Enable, then Enable Secret Protection; (5) in the "Secret Protection" section, to the right of "Push protection", Enable.
+- Expect: after turning it on it will probably list older values from the history that are already dealt with. Check them against what has already been handled before doing anything; they are not new.
+
 ## NPM-SDK-PUBLISH-2026-12-24 - Let the SDKs publish to npm, when you are ready to release (deep audit part 2 session, Claude)
 
 Status: waiting on David, 24 December 2026. No rush: nothing should be published until the server routes are live.
