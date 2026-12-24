@@ -167,3 +167,6 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - OCHAT-5: a resent group create (same Idempotency-Key, which the SDK already sends) returns the group it made. Committed locally with a test (Core and OASIS), queued for a build slot. Token renewal before lookups is covered by the SDK's renew-and-retry on 401 (code reading).
 - SDK-13: MCP READMEs no longer say passthrough is omitted; package text says 531 tools (OASIS-WEB6, branch `fix/deep-audit-b4-mcp-ids`). ES module build and smaller tool sets remain.
 - Paging/names test build found a wrong type in the new test; fixed locally, queued again.
+
+## 2026-12-24 - Our World picture leaks (Claude)
+- OW-5: the remaining sprite leaks (quest artwork, quest popup, Fetch popups, GeoNFT detail) now share one sprite per address through the image cache, which frees unused ones (Our-World#28, `7d93cd47`). Not compiled or run; not counted.
