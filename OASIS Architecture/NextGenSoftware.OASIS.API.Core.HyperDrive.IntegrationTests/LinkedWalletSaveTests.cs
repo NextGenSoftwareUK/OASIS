@@ -213,7 +213,7 @@ public sealed class LinkedWalletSaveTests
         {
             var opened = Avatars.LoadAvatar(id, true, false);
             opened.IsError.Should().BeFalse(opened.Message);
-            opened.Result.ProviderWallets[Chain].Should().NotBeEmpty("a link must start from every wallet the account has");
+            opened.Result.ProviderWallets[Chain].Should().Contain(x => x.WalletAddress == "seeded-" + id.ToString("N"), "a link must start from every wallet the account has");
             return opened.Result;
         }
 
