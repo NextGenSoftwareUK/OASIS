@@ -1,3 +1,4 @@
+using NextGenSoftware.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -33,6 +34,23 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         private readonly ISubscriptionUsagePolicyProvider _policyProvider;
         private readonly bool _initializeEmptyLedger;
         private readonly PaidOveragePricing _overagePricing;
+        /// <summary>EnsureOpeningBalanceAsync looks for legacy operations (no RequestFingerprint) on every charge.</summary>
+        private static async Task EnsureLegacyOperationIndexAsync(IMongoCollection<UsageEventDocument> events)
+        {
+            try
+            {
+                await VerifiedMongoIndexes.EnsureAsync(events, new[] {
+                    new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending("RequestFingerprint"),
+                        new CreateIndexOptions { Name = "ix_request_fingerprint" })
+                }, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                LoggingManager.Log("Subscription usage index ix_request_fingerprint was not created; every charge scans " +
+                    $"subscription_usage_events until it is. {error.Message}", LogType.Error);
+            }
+        }
+
         private static readonly TransactionOptions TransactionOptions = new(
             readConcern: ReadConcern.Snapshot, readPreference: ReadPreference.Primary, writeConcern: WriteConcern.WMajority.With(journal: true));
 
@@ -71,14 +89,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _receipts = database.GetCollection<BsonDocument>("subscription_usage_receipts");
             StampLegacyGrantCharges();
             EnsureSubscriptionIndexes(_events, new[] {
-                // EnsureOpeningBalanceAsync looks for legacy operations (no RequestFingerprint) on every charge.
-                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending("RequestFingerprint"), new CreateIndexOptions { Name = "ix_request_fingerprint" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.OperationId), new CreateIndexOptions { Unique = true, Name = "ux_operation_id" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_user_authorized" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.Status).Ascending(x => x.ExpiresAtUtc), new CreateIndexOptions { Name = "ix_status_expiry" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.ConsumingService).Ascending(x => x.Status).Ascending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_service_recovery" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.PooledAppId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions<UsageEventDocument> { Name = "ix_pool_app_authorized", PartialFilterExpression = new MongoDB.Bson.BsonDocument("PooledAppId", new MongoDB.Bson.BsonDocument("$type", "string")) })
             });
+            // Not awaited: building it on an existing collection must not hold up start-up, and the service is correct
+            // (only slower) without it.
+            _ = EnsureLegacyOperationIndexAsync(_events);
             EnsureSubscriptionIndexes(_audit, new[] {
                 new CreateIndexModel<SubscriptionUsageAuditEntry>(Builders<SubscriptionUsageAuditEntry>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.OccurredAtUtc).Descending(x => x.Id), new CreateIndexOptions { Name = "ix_user_audit_cursor" }),
                 new CreateIndexModel<SubscriptionUsageAuditEntry>(Builders<SubscriptionUsageAuditEntry>.IndexKeys.Ascending(x => x.OperationId).Ascending(x => x.Kind), new CreateIndexOptions { Name = "ix_operation_audit" }),
