@@ -23,5 +23,6 @@ Split out of PR 651 on the Tech Lead's instruction. Billing, usage outboxes and 
 
 ## 24 December 2026 - follow-up branch claude/oland-mint-results (billing builder (Claude))
 OLAND delivery mints and saves one parcel at a time; Wizard-only `mint-retry` and `parcels/{parcelId}/mint-check`; nearby gardens paged
-(`offset`, `limit`); reward retry reads one page. Written, not yet compiled or run. Open: SDK, MCP, Postman and docs for the two new
+(`offset`, `limit`); reward retry reads one page. Compiled and unit tests run together with claude/mint-limits: WebAPI 2227 and Core 6392 passed, 0 failed
+(real-Mongo tests run only in CI). Open: SDK, MCP, Postman and docs for the two new
 endpoints and the paging parameters.
