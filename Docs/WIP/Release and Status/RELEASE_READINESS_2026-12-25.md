@@ -8,6 +8,9 @@ tested or changed. One look at GitHub per pull request; states move, so recheck 
 Development does not yet contain all production changes; merge the release back first. No production release
 from Development until `merge/release-to-development-unbuilt` is in it.
 
+Also check before that release: `UniqueAvatarNames` on all 7 API services in production and staging (False on
+24 December).
+
 ## Merge order
 
 1. **Checks that block everything else:** [709](https://github.com/NextGenSoftwareUK/OASIS/pull/709) (Security Scan,
