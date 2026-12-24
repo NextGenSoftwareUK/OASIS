@@ -135,7 +135,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Gets all private keys stored on an avatar (by avatar ID) for the given provider type. Wizard only.
+        /// Gets all private keys stored on an avatar (by avatar ID) for the given provider type. The avatar's own only, Wizards included.
         /// </summary>
         [HttpGet("provider-private-keys/by-id/{avatarId}/{providerType}")]
         [Authorize]
@@ -143,14 +143,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
         public OASISHttpResponseMessage<List<string>> GetProviderPrivateKeysById(Guid avatarId, ProviderType providerType = ProviderType.Default)
         {
-            if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (avatarId != AvatarId)
                 return HttpResponseHelper.FormatResponse(new OASISResult<List<string>> { IsError = true, Message = "Unauthorized. You can only access keys for your own avatar." }, HttpStatusCode.Unauthorized);
             var result = Keys.GetProviderPrivateKeysForAvatarById(avatarId, providerType);
             return HttpResponseHelper.FormatResponse(result, result.IsError ? HttpStatusCode.BadRequest : HttpStatusCode.OK);
         }
 
         /// <summary>
-        /// Gets all private keys stored on an avatar (by username) for the given provider type. Wizard only.
+        /// Gets all private keys stored on an avatar (by username) for the given provider type. The avatar's own only, Wizards included.
         /// </summary>
         [HttpGet("provider-private-keys/by-username/{username}/{providerType}")]
         [Authorize]
@@ -158,7 +158,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
         public OASISHttpResponseMessage<List<string>> GetProviderPrivateKeysByUsername(string username, ProviderType providerType = ProviderType.Default)
         {
-            if (username != Avatar?.Username && Avatar?.AvatarType?.Value != AvatarType.Wizard)
+            if (username != Avatar?.Username)
                 return HttpResponseHelper.FormatResponse(new OASISResult<List<string>> { IsError = true, Message = "Unauthorized. You can only access keys for your own avatar." }, HttpStatusCode.Unauthorized);
             var result = Keys.GetProviderPrivateKeysForAvatarByUsername(username, providerType);
             return HttpResponseHelper.FormatResponse(result, result.IsError ? HttpStatusCode.BadRequest : HttpStatusCode.OK);

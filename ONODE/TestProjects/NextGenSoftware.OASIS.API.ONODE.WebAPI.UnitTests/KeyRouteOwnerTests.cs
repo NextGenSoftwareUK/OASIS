@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Keys;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.Utilities;
 using Xunit;
@@ -40,6 +41,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             Refused(As<KeysController>(type).GetAllProviderPrivateKeysForAvatarByUsername("someone-else"));
             Refused(As<EOSIOController>(type).GetTelosAccountPrivateKeyForAvatar(Guid.NewGuid()));
             Refused(As<HolochainController>(type).GetHolochainAgentPrivateKeysForAvatar(Guid.NewGuid()));
+            Refused(As<KeysController>(type).GetProviderPrivateKeyForAvatarById(
+                new ProviderKeyForAvatarParams { AvatarID = Guid.NewGuid().ToString(), ProviderType = "SolanaOASIS" }));
+            Refused(As<KeysController>(type).GetProviderPrivateKeyForAvatarByUsername(
+                new ProviderKeyForAvatarParams { AvatarUsername = "someone-else", ProviderType = "SolanaOASIS" }));
+            Refused(As<AvatarKeyController>(type).GetProviderPrivateKeysById(Guid.NewGuid()).Result);
+            Refused(As<AvatarKeyController>(type).GetProviderPrivateKeysByUsername("someone-else").Result);
         }
 
         [Theory]
