@@ -2,7 +2,9 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 36/74 findings fixed on a draft PR (recounted 23 December; none merged by this session)
+## Progress: 44/74 findings fixed on draft PRs (none merged by this session)
+
+The table below is the 23 December recount (36/74). The 8 counted since are described in the dated entries.
 
 | Batch | Fixed | Left (report numbers) |
 |---|---|---|
