@@ -607,11 +607,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var avatarId = Avatar?.Id ?? Guid.Empty;
             if (avatarId == Guid.Empty)
                 return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = "Not authenticated." }, HttpStatusCode.Unauthorized);
+            if (RewardOperationId == Guid.Empty)
+                return await ApplyXpAsync(avatarId, request.Amount);
+            var claimed = await Program.AvatarManager.WithRewardClaimAsync(avatarId, () => ApplyXpAsync(avatarId, request.Amount));
+            return claimed.IsError ? RewardNotSaved<AddXpResponse>(claimed.ErrorCode, claimed.Message) : claimed.Result;
+        }
+
+        private async Task<OASISHttpResponseMessage<AddXpResponse>> ApplyXpAsync(Guid avatarId, int amount)
+        {
             var loadResult = await Program.AvatarManager.LoadAvatarDetailAsync(avatarId);
             if (loadResult.IsError || loadResult.Result == null)
                 return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { IsError = true, Message = loadResult.Message ?? "Failed to load avatar detail." }, HttpStatusCode.ServiceUnavailable);
             var detail = loadResult.Result;
-            if (request.Amount > 0 && RewardOperation.AddXp(detail, request.Amount, RewardOperationId))
+            if (amount > 0 && RewardOperation.AddXp(detail, amount, RewardOperationId))
             {
                 var updateResult = await Program.AvatarManager.UpdateAvatarDetailAsync(avatarId, detail);
                 if (updateResult.IsError)
@@ -619,6 +627,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             }
             return HttpResponseHelper.FormatResponse(new OASISResult<AddXpResponse> { Result = new AddXpResponse { NewTotal = detail.XP }, IsError = false });
         }
+
+        private static OASISHttpResponseMessage<T> RewardNotSaved<T>(string errorCode, string message) =>
+            HttpResponseHelper.FormatResponse(new OASISResult<T> { IsError = true, ErrorCode = errorCode, Message = message }, HttpStatusCode.ServiceUnavailable);
 
         /// <summary>
         /// Sets the active quest and objective for the logged-in avatar.
@@ -1071,6 +1082,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISHttpResponseMessage<IInventoryItem>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(OASISHttpResponseMessage<string>), StatusCodes.Status400BadRequest)]
         public async Task<OASISHttpResponseMessage<IInventoryItem>> AddItemToAvatarInventory([FromBody] InventoryItem inventoryItem, [FromQuery] Guid catalogueItemId = default)
+        {
+            if (AvatarId == Guid.Empty || RewardOperationId == Guid.Empty)
+                return await ApplyInventoryItemAsync(inventoryItem, catalogueItemId);
+            var claimed = await AvatarManager.WithRewardClaimAsync(AvatarId, () => ApplyInventoryItemAsync(inventoryItem, catalogueItemId));
+            return claimed.IsError ? RewardNotSaved<IInventoryItem>(claimed.ErrorCode, claimed.Message) : claimed.Result;
+        }
+
+        private async Task<OASISHttpResponseMessage<IInventoryItem>> ApplyInventoryItemAsync(InventoryItem inventoryItem, Guid catalogueItemId)
         {
             try
             {
