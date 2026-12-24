@@ -11,6 +11,8 @@ on:
       - 'Scripts/Web7SignalPurge/**'
       - '.github/workflows/web7-integration.yml'
   push:
+    # Work branches are tested by their pull request; without this every commit ran twice.
+    branches: [ Development, master ]
     paths: *paths
   workflow_dispatch:
 
