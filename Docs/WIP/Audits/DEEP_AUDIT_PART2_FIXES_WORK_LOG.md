@@ -235,3 +235,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, WEB4 SDK surface gaps (Tech Lead job, outside the 74 findings).** Ten routes added on SDK draft PR 30 (npm test 28 pass, 1 skipped); none is live in production in this form, so all ten wait for a deploy. Draft OASIS#826 pins that commit and keeps the three password and email-change routes out of MCP. Nothing published or merged.
 
 **2026-12-24, HyperDrive manager manifest (Tech Lead job).** Draft OASIS#833 stacked on #831: 22 rows added, 2 changed signatures replaced, 4 methods held for a decision, so the check stays red until then. #831 covers the ledger link and the three projects missing from solutions. The PowerShell verifier has not run.
+
+**2026-12-24, manager methods (Tech Lead follow-up).** Draft OASIS-API-Core#90: caller responsibilities documented on three manager methods; the stored-avatar read is internal, visible to ONODE.Core. Not compiled. The three documented methods are not yet in the OASIS#833 manifest (waiting for the Tech Lead).
