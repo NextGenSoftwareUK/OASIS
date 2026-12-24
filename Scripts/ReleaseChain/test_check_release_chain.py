@@ -27,6 +27,20 @@ def commit(repo, name, text):
     return git(repo, "rev-parse", "HEAD")
 
 
+def pushed_repository(root):
+    """A clone holding one pushed commit with kept.txt."""
+    origin, work = os.path.join(root, "origin.git"), os.path.join(root, "work")
+    subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+    subprocess.run(["git", "clone", "-q", origin, work], check=True, capture_output=True)
+    for args in (["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
+        subprocess.run(["git", "-C", work, *args], check=True)
+    open(os.path.join(work, "kept.txt"), "w").close()
+    subprocess.run(["git", "-C", work, "add", "kept.txt"], check=True)
+    subprocess.run(["git", "-C", work, "commit", "-qm", "one"], check=True)
+    subprocess.run(["git", "-C", work, "push", "-q", "origin", "HEAD"], check=True, capture_output=True)
+    return work
+
+
 def writable(function, path, _):
     os.chmod(path, stat.S_IWRITE)
     function(path)
@@ -106,17 +120,19 @@ class FreshCheckoutTests(unittest.TestCase):
         self.assertEqual(found, [shutil.which("git"), "--version"])
         self.assertEqual(with_fresh_checkout.on_path(["no-such-program"]), ["no-such-program"])
 
+    def test_the_checkout_is_made_beside_the_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = pushed_repository(folder)
+            where = os.path.join(folder, "where.txt")
+            code = with_fresh_checkout.main(["HEAD", "--repo", work, "--", sys.executable, "-c",
+                                             f"import os; open({where!r}, 'w').write(os.path.dirname(os.getcwd()))"])
+            self.assertEqual(code, 0)
+            with open(where) as made:
+                self.assertEqual(os.path.realpath(made.read()), os.path.realpath(os.path.dirname(work)))
+
     def test_a_file_git_never_took_is_not_in_the_checkout(self):
         with tempfile.TemporaryDirectory() as root:
-            origin, work = os.path.join(root, "origin.git"), os.path.join(root, "work")
-            subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
-            subprocess.run(["git", "clone", "-q", origin, work], check=True, capture_output=True)
-            for args in (["config", "user.email", "t@example.org"], ["config", "user.name", "t"]):
-                subprocess.run(["git", "-C", work, *args], check=True)
-            open(os.path.join(work, "kept.txt"), "w").close()
-            subprocess.run(["git", "-C", work, "add", "kept.txt"], check=True)
-            subprocess.run(["git", "-C", work, "commit", "-qm", "one"], check=True)
-            subprocess.run(["git", "-C", work, "push", "-q", "origin", "HEAD"], check=True, capture_output=True)
+            work = pushed_repository(root)
             open(os.path.join(work, "left-out.txt"), "w").close()
 
             seen = "import os,sys; sys.exit(0 if os.path.exists('kept.txt') and not os.path.exists('left-out.txt') else 3)"

@@ -5,7 +5,8 @@
 
 A branch can build and pass in its author's folder while the commit does not: an ignore rule or a forgotten "git add"
 leaves a file on disk that git never took. So before a production batch is called final, build and test it this way.
-The commit must be on origin. Exit code is the command's, or 1 when the checkout cannot be made.
+The checkout is made beside DIR (default: the current folder), because projects reach sibling repositories with
+relative paths such as ..\\..\\holochain-client-csharp. The commit must be on origin. Exit code is the command's, or 1 when the checkout cannot be made.
 """
 import argparse
 import os
@@ -45,7 +46,7 @@ def main(argv=None):
     if not run(repo, "branch", "-r", "--contains", sha):
         raise SystemExit(f"{sha} is on no origin branch: push it first")
 
-    checkout = os.path.join(tempfile.mkdtemp(prefix="oasis-fresh-"), "OASIS")
+    checkout = tempfile.mkdtemp(prefix="oasis-fresh-", dir=os.path.dirname(repo))
     run(repo, "worktree", "add", "-q", "--detach", checkout, sha)
     try:
         links = run(checkout, "ls-tree", "-r", sha)
