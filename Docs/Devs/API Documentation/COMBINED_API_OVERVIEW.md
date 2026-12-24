@@ -356,7 +356,7 @@ await star.starODK.deploy(build.id, ['Web', 'Mobile', 'VR']);
 ## 🆘 **Support & Community**
 
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
-- **Community**: [Discord](https://discord.gg/oasis)
+- **Community**: [Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [github.com/oasisplatform](https://github.com/oasisplatform)
 - **Email**: support@oasisplatform.world
 
