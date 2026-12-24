@@ -526,6 +526,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             services.TryAddSingleton<NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IHolonReplicationAuthorizationPolicy,
                 Services.HyperDrive.CommittedOwnerReplicationPolicy>();
             Services.Operations.HostedMongoWorkerControl.AddHyperDriveWorker<Services.HyperDrive.HolonReplicationDeliveryHostedService>(services, Configuration);
+            // Gardens, places and OLAND are holons in the environment's one database, saved through one holon store.
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton(services, _ => Services.OurWorld.OurWorldHolonStore.ForHost());
             Services.OLand.OLandCommerceRegistration.AddOLandCommerce(services, Configuration);
             services.AddSingleton<Services.Places.WorldscapePlaceCatalogue>();
             services.AddSingleton<Services.Places.PlaceVisitService>();
