@@ -24,6 +24,15 @@ All responses are wrapped in `OASISResult<T>`.
 
 ---
 
+## Who may mint
+
+Minting is paid for by this node's own key. It is open to a **Wizard**, or to an avatar with an **active paid plan** (Bronze, Silver, Gold or Enterprise, status `active`, period not ended, including a plan an administrator granted). Free, trial, cancelled, expired and late-payment (`past_due`) plans do not count. The plan is read from the server's subscription records for the signed-in avatar.
+
+- It applies to `mint-nft`, `mint-and-place-geo-nft`, `mint-on-chain-collection-nft`, `remint-nft`, `set-collection-size`, `POST /api/solana/mint`, the matching GraphQL and gRPC operations and the WEB6 MCP mint tools.
+- Refusal: "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." (403; `mint-nft` returns it in the `OASISResult`). If the plan cannot be read: "We couldn't check your plan, so nothing was minted. Please try again." (503).
+- A paid plan mints only as itself (`MintedByAvatarId` may not name another avatar), may only remint its own NFTs, and may only mint into or resize a collection it minted through `mint-on-chain-collection-nft`.
+- Sending, bridge orders and burning with the node's key stay Wizard only.
+
 ## Core Endpoints
 
 - **Load Web4 NFT by ID**
@@ -56,7 +65,7 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Mint Web4 NFT**
   - `POST /api/nft/mint-nft`
-  - Wizard avatars only.
+  - **Mint rule** (see "Who may mint").
   - Body: `MintNFTTransactionRequest`
   - Calls `NFTManager.MintNftAsync(IMintWeb4NFTRequest, ...)`
   - **Recipient rule** (web4, geo and collection mints all use it):
@@ -68,7 +77,7 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Remint NFT**
   - `POST /api/nft/remint-nft`
-  - **Wizard avatars only** (403 otherwise): the node's own key can pay for this.
+  - **Mint rule** (see "Who may mint").
   - Body: `RemintWeb4NFTRequest`
   - Calls `NFTManager.RemintNftAsync(IRemintWeb4NFTRequest, ...)`
 
@@ -133,7 +142,7 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Mint & Place GeoNFT in one step**
   - `POST /api/nft/mint-and-place-geo-nft`
-  - **Wizard avatars only** (403 otherwise): the node's own key can pay for this.
+  - **Mint rule** (see "Who may mint").
   - To publish an NFT you already own, use `place-geo-nft`.
   - Body: `MintAndPlaceGeoSpatialNFTRequest`
 
@@ -143,31 +152,15 @@ All responses are wrapped in `OASISResult<T>`.
 
 - **Mint into an on-chain collection**
   - `POST /api/nft/mint-on-chain-collection-nft`
-  - **Wizard avatars only** (403 otherwise): the node's own key can pay for this.
+  - **Mint rule** (see "Who may mint").
 
 - **Create Web4 NFT Collection**
   - `POST /api/nft/create-web4-nft-collection`
   - Body: `ICreateWeb4NFTCollectionRequest`
 
-- **Create Collection NFT** *(Solana/Metaplex on-chain)*
-  - `POST /api/nft/create-collection-nft`
-  - Auth: required
-  - Body:
-    ```json
-    {
-      "title": "My Collection",
-      "symbol": "MYCOL",
-      "metadataUri": "https://arweave.net/your-collection-metadata.json",
-      "initialSize": 0,
-      "onChainProvider": "SolanaOASIS"
-    }
-    ```
-  - Returns: `OASISResult<IWeb3NFTTransactionResponse>` — `Web3NFT.NFTTokenAddress` = collection mint address; `VerifyCollectionTransactionHash` = SetCollectionSize tx hash
-  - **Why:** Mints a Metaplex collection parent NFT with `collectionDetails` set. Required for the Helius DAS API (used by Phantom on mainnet) to group child NFTs under the Collections tab.
-
 - **Set Collection Size** *(Solana/Metaplex on-chain)*
   - `POST /api/nft/set-collection-size`
-  - Auth: required
+  - **Mint rule** (see "Who may mint").
   - Body:
     ```json
     {
