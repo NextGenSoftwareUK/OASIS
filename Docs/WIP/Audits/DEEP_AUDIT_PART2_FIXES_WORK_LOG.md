@@ -81,3 +81,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Discord links now q9gMKU6: OASIS docs pushed to Development and master; PRs OASIS#776, STARNET#6, STAR-ODK#57, OASISDocsWebsite#6, OASISLearnWebsite#6, Our-World#25, oasisweb4.com#6, OASIS-API-Unity-Package#2, NFTFoundersLandingPage#13 and #15.
 - Open: merges, live-site check, compressed option coming soon (both mint screens), STARNET#4 rewording.
 - PORTAL-8 is on OPORTAL-JS#16 (progress 38/74). NFTFoundersLandingPage#9: test script fixed for the CI runner (824b3ab4). Many private-repo checks did not start: GITHUB-ACTIONS-BILLING.
+- NFTMintFrontend#4: compressed option shows coming soon; 58 tests, checked at three sizes; merging deploys no site. STARNET#4: paid-plan wording, 11 tests. NextGenSoftware-Libraries#5: MetaDataHelper.cs (all commented) deleted, not built since. All unmerged.
