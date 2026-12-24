@@ -7,6 +7,16 @@ Status: open, 24 December 2026. Sales opened the same day. Agents cannot spend m
 3. In Vercel, live project `nft-founders-landing-page`, check that `OWNER_NOTIFICATION_EMAIL` is set. The shop uses it to tell you about an order that needs a decision.
 4. Decide whether to make one real purchase on the live site. The full path is proven on a private Solana network with simulated card payments, but no real buyer has used the new version yet.
 
+## PC-MEMORY-CHECK-2026-12-24 - Test this PC's memory and check its BIOS settings (Atlas (Claude))
+
+Status: open, 24 December 2026.
+
+- Why: this PC has been crashing with many different stop codes (26 unexpected restarts since 12 December, memory management among them). On 24 December Git read one object of the shared repository wrongly several times and later read the same file correctly, which points to memory or the processor rather than the drive (no disk or controller errors are logged).
+- Step 1: run MemTest86 overnight from a USB stick (the short Windows memory test passed on 7 December but is not thorough).
+- Step 2: in the BIOS load the Intel default settings and turn XMP off, and install the latest BIOS for the board.
+- Step 3: if errors or crashes continue, contact Intel about the i7-14700F warranty, which Intel extended for 13th and 14th generation processors.
+- Until then: keep automatic Git clean-up off in C:\Source\OASIS, push work often, and treat an odd build difference as suspect.
+
 ## USAGE-FIGURES-2026-12-24 - Read out two usage figures for a cost estimate (billing builder (Claude))
 Status: open, 24 December 2026. Why: the cost estimate uses assumed figures. Nothing needs changing.
 1. Atlas: open the cluster, Metrics: data size plus index size. Then Billing: last month's cluster charge.
