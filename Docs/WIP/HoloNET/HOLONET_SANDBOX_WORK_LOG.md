@@ -241,3 +241,5 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - **23 December, HoloNET PR 38 (Cosmo (Claude)):** returned record contents are no longer written to the log (part of audit HOLO-14), with a test. CI pending.
 
 - **23 December, HoloNET PR 38 (Cosmo (Claude)):** entry field attributes are read once per type and mapping no longer waits on a second thread (part of audit HOLO-15). Existing mapping tests; CI pending.
+
+- **23 December, socket close (Cosmo (Claude)):** two HoloNET PR 38 test failures were a shared-library bug: closing threw when the other side dropped the connection, because the handler caught a library class with the same name as the .NET exception. Fixed with a test in NextGenSoftware-Libraries PR 4; PR 38 CI uses Libraries main, so it needs that merge. CI pending.
