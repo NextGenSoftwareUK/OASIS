@@ -967,7 +967,7 @@ GET /api/eosio/get-eosio-account-private-key-for-avatar
 GET /api/eosio/get-eosio-account
 GET /api/eosio/get-eosio-account-for-avatar
 GET /api/eosio/get-avatar-id-for-eosio-account-name
-GET /api/eosio/get-avatar-for-eosio-account-name
+GET /api/eosio/get-avatar-for-eosio-account-name    # Wizard avatars only: returns the whole avatar
 GET /api/eosio/get-balance-for-eosio-account
 GET /api/eosio/get-balance-for-avatar
 POST /api/eosio/{avatarId}/{eosioAccountName}
@@ -980,7 +980,7 @@ POST /api/eosio/{avatarId}/{eosioAccountName}
 GET /api/holochain/get-holochain-agentids-for-avatar
 GET /api/holochain/get-holochain-agent-private-keys-for-avatar
 GET /api/holochain/get-avatar-id-for-holochain-agentid
-GET /api/holochain/get-avatar-for-holochain-agentid
+GET /api/holochain/get-avatar-for-holochain-agentid    # Wizard avatars only: returns the whole avatar
 GET /api/holochain/get-holo-fuel-balance-for-agentId
 GET /api/holochain/get-holo-fuel-balance-for-avatar
 POST /api/holochain/{avatarId}/{holochainAgentId}

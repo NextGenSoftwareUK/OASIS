@@ -225,7 +225,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// </summary>
         /// <param name="eosioAccountName"></param>
         /// <returns></returns>
-        [Authorize]
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-avatar-for-eosio-account-name")]
         public OASISResult<IAvatar> GetAvatarForEOSIOAccountName(string eosioAccountName)
         {
