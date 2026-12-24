@@ -157,3 +157,8 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - OW-4: remaining per-frame scene searches shared and limited to four a second (Our-World#28, `9d1db6ff`). Not compiled or run; no play-mode test, so it is not counted as fixed.
 - Uncompiled HOLO-24, HOLO-25 and OMNI-13 work is committed locally; the .NET batch was already. All wait for a build slot.
 - Strict count unchanged: **43/74** findings fixed in full on a draft PR. CI results not checked.
+
+## 2026-12-24 - Hub signals per game (Claude)
+- OMNI-4: arrivals name their game, games behind the one played are paused by their own signal, games are asked to close before being killed, and the last played game is preloaded. Committed locally (Hub, OGEngineClient branch `fix/deep-audit-b10-hub-signals`, protocol doc with the OASIS .NET batch). Tests are queued for a build slot; not compiled, not pushed, not counted.
+- Still open: OW-8; OW-3 and OW-6 need server work (the STAR nearby route returns only id and name after loading every GeoNFT, and WEB4 has no nearby route).
+- Strict count: **43/74** on draft PRs.
