@@ -31,3 +31,5 @@ Atomic unit of work over several holons with unique claims and revision checks (
 `LedgerStore`); current-version-only history for transient ledger holons (OASIS-API-Core#76, not merged; the Mongo provider
 side is on #651). Speed: #651's last benchmark met the storage budget and missed the latency budget, so every PR reports
 before and after timings and the month-bucket layout from #651 is carried over.
+
+**Correction and progress, 24 December:** the profiler counts every item of a bulk write, so "91 commands" is database operations, not round trips. The repeated per-holon read is now one read (OASIS#821). Lock fix OASIS#818, index OASIS#819 (needs David's yes at release: it builds an index on production), flaky test OASIS#823. All drafts, none verified by CI yet; before/after benchmark queued (run 51641902197).
