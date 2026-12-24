@@ -1,3 +1,8 @@
+## USAGE-FIGURES-2026-12-24 - Read out two usage figures for a cost estimate (billing builder (Claude))
+Status: open, 24 December 2026. Why: the cost estimate uses assumed figures. Nothing needs changing.
+1. Atlas: open the cluster, Metrics: data size plus index size. Then Billing: last month's cluster charge.
+2. Railway: workspace, Usage, this billing period: CPU, memory and egress cost for the WEB4 service; and from the service's Metrics, its request count for the same period.
+
 ## OCHAIN-SWITCH-ON-2026-12-24 - Decide when OCHAIN is switched on (Olly (Claude))
 
 Status: not urgent, 24 December 2026. Nothing to do until OASIS PR 739 is reviewed, merged and deployed to dev. It ships switched off.
