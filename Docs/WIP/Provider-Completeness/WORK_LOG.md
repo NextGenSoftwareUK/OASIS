@@ -535,3 +535,8 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Neo4jOASIS2: a duplicate nothing registers but published on NuGet; decision with David. Neo4jOASIS had no PackageId, added in OASIS#830 (not pack-tested).
 - Unpublished provider projects listed for David in ACTIONS-FOR-DAVID.
 - Open: OASIS#727, 762, 777, 830, 832 wait for OASIS#831 before Development is merged in.
+
+## 2026-12-24 (evening) - Atlas (Claude)
+
+- NFTFoundersLandingPage draft PR 18 (d0bb5d0): the order id is sent as the mint request key, and the admin retry needs a wallet check. 241/243 stand-in tests pass locally; 2 need installed dependencies (CI). Draft until David approves: merging deploys the live shop.
+- The live WEB4 code (7ab762c5db) ignores the extra request field; OASIS#835 reads it. #835, ONODE-Core#42 and #814 are not yet tested or merged.
