@@ -708,7 +708,7 @@ const published = await spaceGame.publish({
 ## 📞 **Support**
 
 - **Documentation**: [docs.oasisplatform.world/star/oapp-builder](https://docs.oasisplatform.world/star/oapp-builder)
-- **Community**: [Discord](https://discord.gg/oasis)
+- **Community**: [Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [github.com/oasisplatform/star](https://github.com/oasisplatform/star)
 - **Email**: star-support@oasisplatform.world
 

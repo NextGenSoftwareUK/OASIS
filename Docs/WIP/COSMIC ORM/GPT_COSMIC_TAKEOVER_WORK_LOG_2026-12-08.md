@@ -170,3 +170,17 @@ Built the Tech Lead's design. Core (OASIS-API-Core PR 44, branch cosmo/unversion
 - Core PR 58 and OASIS PR 734 (branch cosmo/audit-batch9): Mongo child graphs read one level per query, batch reads by id and by parent, cached reflection, one serialisation per cached row.
 - Not built or run locally (no local builds); waiting on CI.
 - Still open: batched ancestor loads for visibility (CORE-8), PostgreSQL batch reads, finding 42.
+
+## 2026-12-23 — Audit batch 17 and fixes (Cosmo (Claude))
+
+- Batch 17 opened as [OASIS PR 775](https://github.com/NextGenSoftwareUK/OASIS/pull/775) and [Core PR 75](https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/75) (merge Core first): generated test inventory (57), shared WEB7-10 host library (71), one list of manager-owned record types with push subscriptions now protected (72), solution check and vendored-library record (73, 75). Local, on the merged tree: Core 6390 passed/5 skipped, WebHost 7 unit + 1 integration, SubscriptionServiceAdapters 77, WEB7-10, harness and CQL demo build.
+- Fixed a race in eight native restart runners (a descriptor closing while being listed failed the Dragonfly restart check).
+- Merged Development into PR 676 (WEB6 pin had fallen behind) and PR 592.
+- Open: WEB5 copies and Program.cs consolidation (71); merging the duplicate ONODE test projects (24, waits for PR 713); WEB6 HolonA2AStore still repeats the entity-type key (72).
+
+## 2026-12-24 — Batch 17 follow-ups (Cosmo (Claude))
+
+- Audit 24: [OASIS PR 783](https://github.com/NextGenSoftwareUK/OASIS/pull/783) merges the duplicate ONODE WebAPI test projects. Counts before and after: unit 2517/2517, integration 90/90. Merged unit run: 2365 passed, 168 skipped, 0 failed. Integration tests are left to CI.
+- Batch 9 (audit 12): PostgreSQL batch holon reads pushed to `cosmo/audit-batch9`; compiled, native test left to CI.
+- PR 775 now uses the existing `Scripts/check_solution_coverage.py` instead of a second check.
+- Open: 168 skipped ONODE WebAPI unit tests; the ONODE Core and WebAPI TestHarness duplicate projects (audit 24); WEB5 copies and Program.cs consolidation (71); WEB6 HolonA2AStore entity-type key (72).

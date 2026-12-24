@@ -2,18 +2,18 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 37/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 36/74 findings fixed on a draft PR (recounted 23 December; none merged by this session)
 
-| Batch | Fixed | State |
+| Batch | Fixed | Left (report numbers) |
 |---|---|---|
-| 1 release blockers | 3/3 | Our-World#20, OGEngineClient#17, OASIS#741 |
-| 2 no lost XP or items | 8/8 | OASIS-API-Core#63 (merge first), OASIS#745, OGEngineClient#18 |
-| 4 shared SDK core and MCP | 7/11 | WEB4 SDK#21 and #22 (#22 after feat/inventory-catalogue-item), WEB5 to WEB10 SDK PRs; MCP operation ids and reconnect in testing; shared package (SDK-9) and SDK-13 open |
-| 8 web apps | 0/16 | OPORTAL cache headers (OPORTAL-JS#15) and STARNET hosting rules in progress |
-| 9 Our World | 0/9 | not started |
-| 10 games and Hub | 0/5 | not started |
-| 11 websites and sandboxes | 4/10 | NFTFoundersLandingPage#8, OASISOmniverseSite#3, oasisweb4.com#2 and #3 |
-| 12 dead code | 0/12 | not started |
+| 1 release blockers | 3/3 | |
+| 2 no lost XP or items | 8/8 | |
+| 4 SDK core and MCP | 9/11 | 52, 100 |
+| 8 web apps | 3/16 | 22, 23, 59, 60, 61, 63, 66, 68, 69, 70, 71, 102, 104 |
+| 9 Our World | 2/9 | 24, 25, 26, 27, 28, 74, 76 |
+| 10 games and Hub | 1/5 | 30, 31, 32, 87 |
+| 11 websites and sandboxes | 7/10 | 72, 73, 107 |
+| 12 dead code | 3/12 | 46, 64, 77, 78, 79, 86, 97, 98, 112 |
 
 ## 23 December 2026
 
@@ -64,3 +64,84 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - OW-9 on Our-World#23: each model load has its own result, returns only a finished model (otherwise the picture), templates stay hidden, caches keyed by content or address. Not compiled or run (no Unity); no test added for the same reason.
 - STARNET-3 part: STARNET#3 removes ARCHIVE (375 unreferenced files). The unreachable src files and unused packages wait for work/lumen-track11 to merge. Not counted as fixed.
 - OMNI-12 part: OASIS#765 (draft) removes the unused NativeWrapper (example not compiled). Other committed game libraries need versioned downloads first. Not counted as fixed.
+- Tech Lead request: STARNET#4 (draft) tells non-Wizard accounts up front that minting needs a Wizard and removes an unused method that posted to a missing route. 11 tests and type check pass; not viewed in a browser. Conflicts with work/lumen-track11 in NFTMintingPage.tsx.
+- HOLO-25 part: OASIS-Holochain-hApp draft PR removes three coordinator files that are not compiled (not built here). The NLog recursion fix is written with tests and waiting for a build. Not counted as fixed.
+- Tech Lead request (token sends): drafts oasisweb4.com#4, OASISLearnWebsite#5, STARNET#5 and OASIS-API-Javascipt-Package-WEB4#25; Wallet-API.md updated. STARNET's wallet page Send button still posts placeholder values to a route that does not exist (as do its other /Wallets/ calls); left for work/lumen-track11.
+- OW-11 part: Our-World draft PR removes 473 exact duplicate files under lfs/objects (no checkout, Unity not opened). Build output, .gitignore and unused packs remain.
+- Batch 10 freeze: OGEngineClient#19 (draft) queues tracker saves and reads quest text from the cache. 84 client tests pass, 2 skipped; native build and games not run.
+- HOLO-25 part: NextGenSoftware-Libraries draft PR fixes the NLog colour-log recursion, with unit, integration and harness projects, all passing.
+- Tech Lead request (Founders tiers): NFTFoundersLandingPage#11 (draft to dev, not merged) spells out the monthly Solana NFT mint allowance on the tier cards and FAQ. Must not go live until the limit is built. 263 tests pass; checked in a desktop browser only.
+- Tech Lead check (Founders double mint): a retry after a 400 was not ruled out, so NFTFoundersLandingPage#9 now treats only 401, 403, 429 and request validation as a refusal. 220 tests pass. Whether the Founders mint account is a Wizard is not verified (on David's list).
+- Tech Lead request: NFTFoundersLandingPage#12 (to dev, not merged by me) puts the narrowed mint refusal on dev for David's test order. 271 tests pass.
+- Tech Lead request (bigger Founders limits): NFTFoundersLandingPage#11 (draft) now says 1,000 / 250 / 50 compressed mints a month, with normal NFTs limited to 22 / 11 / 7. Goes live only with compressed minting and the limits.
+
+## 2026-12-23: prices, credits, historical notes, Discord links
+- Plan fees shown in pounds: oasisweb4.com#5, Web6Site#9 (held, not merged). #5 also removes the dead Buy credits section and fixes the pricing page on phones.
+- Retired-site and historical-proposal notes: oasisweb4site#1, NFTMintFrontend#3, oasisweb4#1.
+- Discord links now q9gMKU6: OASIS docs pushed to Development and master; PRs OASIS#776, STARNET#6, STAR-ODK#57, OASISDocsWebsite#6, OASISLearnWebsite#6, Our-World#25, oasisweb4.com#6, OASIS-API-Unity-Package#2, NFTFoundersLandingPage#13 and #15.
+- Open: merges, live-site check, compressed option coming soon (both mint screens), STARNET#4 rewording.
+- PORTAL-8 is on OPORTAL-JS#16 (progress 38/74). NFTFoundersLandingPage#9: test script fixed for the CI runner (824b3ab4). Many private-repo checks did not start: GITHUB-ACTIONS-BILLING.
+- NFTMintFrontend#4: compressed option shows coming soon; 58 tests, checked at three sizes; merging deploys no site. STARNET#4: paid-plan wording, 11 tests. NextGenSoftware-Libraries#5: MetaDataHelper.cs (all commented) deleted, not built since. All unmerged.
+- SAND-2: FAHRN Solve fixed on OASIS#751 and Web6Site#10 (SDK README was already fixed). HOLO-22 part: holochain-client-csharp draft PR deletes 31.9 MB of unused files; template copies and history remain.
+- PORTAL-4/5: OPORTAL-JS#17, WEB4 SDK#26, WEB5 SDK#5 (drafts). WEB4 and STAR count, paging and names routes written with tests, not compiled yet (build queue). OCHAT-1: OPORTAL-JS#18 and STARNET#7. STARNET-1 part: STARNET#8, stacked on work/lumen-track11 (which holds the STARNET-2 fix, finding 63).
+- STARNET-1: WEB5 `GET /api/store/summary` (21 catalogues) written with tests, committed locally, not compiled. SDK (WEB5 SDK#5), MCP catalogue (OASIS-WEB6#79), Postman and docs updated. STARNET#8 reads it on the store home (231 tests pass; viewed at three sizes in demo mode only). Merge only after the route is deployed.
+- PORTAL-3: OPORTAL-JS#19 (stacked on #15) adds the "waking the service" elapsed-time message. Still open: the long limit covers only the listed read routes, and there is no retry button.
+- Batch 8 still open or part: PORTAL-1 (popups still loaded up front), PORTAL-7 (binary upload route), OCHAT-2 (bulk key route), OCHAT-6 and STARNET-5 (parts).
+- SAND-1: still open in Web4Site. Against the current engine its page tests fail widely (cql-ask 63 of 73, cql-playground 16 of 67, sandbox-api 4 of 14), and two engine cases in cql-text are out of date (LIKE patterns are now supported). Needs the sandbox owner; no CI added.
+- SDK commit pins to switch to published versions at release: OPORTAL-JS#18 web4-api af202b9842ec5d0878e4530b52935d16ff73f1f7; STARNET#7 web4-api a1b80cd7d82d47bb968e9a057b7849e1e49b9bb1.
+- Not started: batch 9 (Our World, needs Unity) and the rest of batches 4, 10, 11 and 12.
+
+## 24 December 2026: STARNET store review follow-ups
+
+- STARNET#9 (review S1-S3, R1, R2) cleared on code by the reviewer; head 20194a0c, 244 tests. Not viewed in a browser.
+- Package store (review B1 follow-up), committed locally and **not compiled or run**: a package is recorded against the store that accepted it; publish fails when no store takes it; older records naming IPFS are read from the other stores. Tests cover fail-over, refusal and old records at upload level, not a whole publish.
+- Release checklist: on the released STAR, publish an item, find it in the store, download it, unpublish it.
+- Also local and waiting for a build slot: unpublish flag (B2), GeoNFT decimals (S4), list paging and names, store summary.
+- Batch 8 still open: PORTAL-1 (popups on demand), PORTAL-7 and OCHAT-2 (need server routes), OCHAT-6 and STARNET-5 (parts).
+
+## 24 December 2026: more findings
+
+- Progress: about 43/74 on draft PRs (last full recount was 36 on 23 December; not recounted line by line since).
+- SITE-2: OASISOmniverseSite#4. SITE-3 and SITE-4: oasisweb4.com#7. Neither viewed in a browser; the redirect needs a Vercel preview.
+- PORTAL-1 (part): OPORTAL-JS#20 fetches popups on first open; all opened once locally with stubbed data. Bundling, defer and the background GIF remain.
+- PORTAL-7 and OCHAT-2 (part): multipart file routes and a bulk device-key lookup, committed locally and **not compiled**. The portal, the engine and the SDKs do not call them yet.
+- OCHAT-6 (part): OChat#3 now runs CI on pull requests to Development, builds native apps only when they change, and keeps browser tests in tests/e2e.
+- Portal upload limit lowered to 10 MB (OPORTAL-JS#15 branch): a larger file cannot be stored as one record.
+- Batch 4: SDK-1, 2, 3, 5, 6, 11, 12 already have draft PRs.
+- STARNET-5 rest waits for the work/lumen-track11 merge and a published SDK.
+- Still open and not waiting on anyone: OMNI-13, SAND-6, OW-12, HOLO-24, SAND-1, and wiring the new routes into the portal, engine and SDKs.
+
+## 24 December 2026: full recount, 38/74
+
+- Strict count of findings fully fixed on a draft PR: **38/74**. The earlier "about 43" counted part fixes and was too high.
+- SAND-1 fixed: Web4Site#4 (page tests pass locally, CI workflow, `.vercelignore`) and OASIS#752 (the engine's own tests). Merge OASIS#752 with Web4Site#4.
+- OW-12 part: Our-World#26 (WRLD resources removed, impact sprite imported at 2048). The sample scene stays: `MainMenuManager` loads it. Not built.
+- OMNI-13 part, written and not compiled: one reader for the teleport arrive file (the old one read `targetMap`; the Hub writes `map`). The audit was wrong that nothing calls it.
+- HOLO-24, written and not compiled: Blazor and WinForms templates on .NET 10 and the NuGet client, with CI; the others out of the solutions.
+- MCP catalogue (OASIS-WEB6#79) and WEB4 SDK (SDK#26) have the device-key lookup and file routes; Postman updated in the local OASIS commit.
+
+| Left (report numbers) | Waits on |
+|---|---|
+| 23, 60, 61 | Queued .NET builds, then PR and review |
+| 87, 97 | Queued builds; 87 also needs game builds in CI for the rest |
+| 68, 102 | Queued build, then wiring the portal and engine |
+| 22, 59, 69, 70, 71, 104 | Nobody: not finished |
+| 63, 66 | Merge of work/lumen-track11 (66 also a published SDK) |
+| 52 | Publishing a shared package |
+| 100 | Nobody: not finished |
+| 24, 25, 26, 27, 28, 74, 76 | Unity builds in CI; 28 also a server change |
+| 30, 31, 32 | Game client and Hub builds |
+| 46, 64, 77, 79, 86, 98, 112 | Nobody, except 64 (lumen merge) and 86 (versioned library downloads) |
+| 78 | A Unity build report |
+| 107 | The sandbox branch `work/sandbox-web4` |
+
+## 2026-12-24: the findings that waited on nothing
+
+Progress: 43/74 findings fixed in full on a draft PR. CI results for these drafts have not been checked.
+
+- Fixed in full: OCHAT-3, OCHAT-4, OCHAT-6 (WEB4 SDK and OChat drafts; the storage change is with the reviewer), PORTAL-1, PORTAL-3 (OPORTAL draft; all portal check scripts pass locally).
+- Fixed in part: OCHAT-5 (token renewal before the first lookup not verified); SDK-13 (one module can be imported alone and README counts are tested; MCP README tool count not checked); SITE-5 (providers page only: OASIS#785, OASISOmniverseSite#5); HOLO-22 (holochain-client-csharp#11; conductors are not yet downloaded at build time); OW-13 (Our-World#27 removes 49 unused scripts; no new tests); OW-2, OW-3, OW-4, OW-5, OW-10 (Our-World#28, not compiled); OMNI-3 and OMNI-5 (OGEngineClient tracker and quest text); OMNI-4 (Hub preloads one game and pauses it; files are not yet split by game).
+- Waiting in the build queue, not pushed: HOLO-24, HOLO-25 (NLog recursion), OMNI-13, and the .NET batch.
+- Not done: OW-8, and the server side of OW-3 and OW-6.
+- Found: Our-World's .gitignore ignores *.meta, so many script metas are not in git and a fresh clone may lose scene references. Not verified.
+- Leftover to remove by hand: empty folders under C:\c, made by a mistyped path.

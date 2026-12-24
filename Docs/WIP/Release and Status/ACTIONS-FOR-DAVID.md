@@ -1,3 +1,11 @@
+## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
+Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
+
+- What: OASIS PR 773 (DNA templates: STAR-ODK PR 55) makes the conductor WEB4 starts use a bootstrap and relay server on the same machine instead of Holochain's public ones. No Railway setting is needed; offline is the default.
+- Why: details are in OASISDocs, Security/Holochain-Dependencies/2026-12-23-reachability.md.
+- Step: once its "offline" CI job is green, say yes to merging it and deploying WEB4.
+- Also: HoloNET-ORM and HyperNET CI do not start because of the Actions billing item (GITHUB-ACTIONS-BILLING) below.
+
 ## WEB6-VAULT-ROTATE-2026-12-22 - Provider keys stored in the WEB6 vault must be rotated once the new vault is live (Sonnet session, round 3)
 
 - Context: until now WEB6 sealed stored avatar provider keys with `WEB6_VAULT_KEY` or, when that was missing, a fixed string that is in the public repository. `WEB6_VAULT_KEY` is not set on dev, staging or production, so every stored provider key counts as exposed.
@@ -3250,3 +3258,21 @@ Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
 - Why: paid mints on the live Founders site are refused until this is merged.
 - Steps: 1. Approve and merge https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/9 (merging deploys the site). 2. On the admin page, for each order waiting on a mint decision whose reason is about the recipient address or wallet, check the wallet on chain, then press Retry mint (allowed 15 minutes after the last attempt). 3. A buyer whose OASIS account was first created by a failed attempt gets no activation link; they need a password reset.
 - 2026-12-23: before merging, a test mint on the dev site: set MINT_OPEN=true on the Vercel project nft-founders-landing-page-dev, then place one order there with the Stripe test card, a disposable Devnet wallet and the simulated email.
+- 2026-12-23: also check that the avatar the Founders site mints with (the live and test OASIS avatar usernames in its Vercel settings) is a Wizard. WEB4 refuses a non-Wizard mint, and the order then waits for a mint decision on the admin page. Not verified.
+
+## SOLANA-DAS-RPC-2026-12-23 - DAS access for compressed NFTs, needed before staging, not before (Atlas (Claude))
+
+Context: compressed Solana mints need an RPC with the DAS API (`getAsset`, `getAssetProof`) for transfer, burn and ownership checks. Local validator tests do not need it. Status: waiting on David, 23 December 2026; nothing has been signed up for.
+
+1. First check whether our QuickNode account already covers it: sign in at QuickNode, open https://dashboard.quicknode.com/metaplex-digital-asset-api and see whether Metaplex DAS is enabled for our Solana endpoint (or `Add-ons` on the endpoint). Each add-on shows its price before you enable it. If it is available, enable it on the Solana endpoint (devnet for staging, mainnet for live); the endpoint URL does not change.
+2. Only if QuickNode does not suit: open a free account at https://dashboard.helius.dev and create an API key.
+3. Where the key or URL goes: the typed DNA setting `OASIS.StorageProviders.SOLANAOASIS.DasRpcUrl` in `OASIS_DNA_JSON` for each environment (Railway, hidden-input script). The setting arrives with the compressed NFT build. Never put it in git or chat.
+
+Sizing (assumes about 1.5 DAS calls and 10 other RPC calls per mint; real use may differ):
+
+| Mints a month | DAS calls | Helius (all RPC through it) | Helius (DAS only) | QuickNode DAS |
+|---|---|---|---|---|
+| 5,000 | 7,500 | $0 (about 125k of 1M free credits) | $0 | $0 (10,000 free) |
+| 50,000 | 75,000 | $49 a month (about 1.25M credits, over the free 1M) | $0 (750k credits) | $49 a month (over the 50,000 in the $10 tier) |
+
+Prices read 23 December 2026 from helius.dev/pricing and quicknode.com/metaplex-das-api. QuickNode's figures are from a page FAQ and may be account-plan tiers: confirm on the dashboard.

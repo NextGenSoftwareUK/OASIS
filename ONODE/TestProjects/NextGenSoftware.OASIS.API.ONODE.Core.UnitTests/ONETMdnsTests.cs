@@ -10,8 +10,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
     /// <summary>
     /// Regression tests for real mDNS discovery. Previously SendMDNSQueryAsync was a stub that always
     /// returned an empty MDNSResponse, and there was no responder at all - so mDNS could never find a node
-    /// even on the same machine. These tests run a real responder (joining the actual 224.0.0.251:5353
-    /// multicast group) and a real querier in the same process to confirm the genuine UDP/DNS exchange works.
+    /// even on the same machine. The real UDP exchange is covered by ONETMdnsMulticastTests in the integration
+    /// project; a unit test never joins a multicast group.
     /// </summary>
     public class ONETMdnsTests
     {
@@ -22,27 +22,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests
         }
 
         [Fact]
-        public async Task SendMDNSQueryAsync_RealResponderRunning_DiscoversItOverRealMulticastUdp()
+        public void StartMdnsResponder_OnALoopbackNode_OpensNoMulticastSocket()
         {
-            var responderNode = new ONETDiscovery(storageProvider: null) { MdnsAdvertisedAddress = "127.0.0.1:9999" };
-            responderNode.StartMdnsResponder();
+            var node = new ONETDiscovery(storageProvider: null) { MdnsAdvertisedAddress = "127.0.0.1:9999" };
+            node.StartMdnsResponder();
 
-            try
-            {
-                await Task.Delay(300); // let the responder join the multicast group
-
-                var querier = new ONETDiscovery(storageProvider: null);
-                var query = new MDNSQuery { ServiceType = "_onet._tcp.local", Timeout = 2000 };
-
-                var resultTask = (Task<MDNSResponse>)InvokePrivate(querier, "SendMDNSQueryAsync", query);
-                var response = await resultTask;
-
-                response.Services.Should().Contain(s => s.Address == "127.0.0.1" && s.Port == 9999);
-            }
-            finally
-            {
-                responderNode.StopMdnsResponder();
-            }
+            typeof(ONETDiscovery).GetField("_mdnsResponderClient", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetValue(node).Should().BeNull();
         }
 
         [Fact]

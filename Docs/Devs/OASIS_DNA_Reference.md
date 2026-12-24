@@ -468,6 +468,7 @@ ONET is the OASIS peer-to-peer network that allows ONODE instances to discover a
 |---|---|---|---|
 | `BootstrapServers` | `["https://dev.api.web4..."]` | ✅ | Known nodes used to bootstrap P2P discovery. Must point to live API in production. |
 | `NetworkType` | `Internal` | ✅ | `Internal` uses the built-in Kademlia/mDNS/TCP transport; `HoloNET` uses the configured Holochain conductor. |
+| `ListenAddress` | `0.0.0.0` | ✅ | Local address the ONET TCP and mDNS responders listen on. A loopback address keeps the node private to the machine and turns mDNS discovery off. |
 | `NodeId` | `""` | ⚠️ | Unique identifier for this node. Empty = auto-generated at startup. Set explicitly for stable node identity. |
 | `NodePublicKey` | `""` | ⚠️ | This node's public key for P2P authentication. Empty = auto-generated. |
 | `NodePrivateKey` | `""` | ⚠️ | This node's private key. Empty = auto-generated. **If set, keep secret.** |
@@ -1503,6 +1504,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.ONET` | section |  |
 | `OASIS.ONET.BootstrapServers` | list | `["https://api.web4.oasisomniverse.one"]` |
 | `OASIS.ONET.NetworkType` | string | `"Internal"` |
+| `OASIS.ONET.ListenAddress` | string | `"0.0.0.0"` |
 | `OASIS.ONET.NodeId` | string | `""` |
 | `OASIS.ONET.NodePublicKey` | string | `""` |
 | `OASIS.ONET.NodePrivateKey` | string | `""` |
