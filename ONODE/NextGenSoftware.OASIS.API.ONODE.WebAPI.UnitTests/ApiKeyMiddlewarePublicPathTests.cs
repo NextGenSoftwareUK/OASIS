@@ -68,7 +68,7 @@ public class ApiKeyMiddlewarePublicPathTests
     }
 
     [Theory]
-    [InlineData("/api/avatar/authenticate-token/abc")]
+    [InlineData("/api/avatar/authenticate-token")]
     [InlineData("/api/avatar/forgot-passwordx")]
     [InlineData("/api/avatar/forgotpassword")]
     [InlineData("/api/avatar/resetpassword")]

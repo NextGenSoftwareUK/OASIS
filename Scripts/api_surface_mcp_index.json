@@ -1180,7 +1180,7 @@
    "POST /api/keys/base58-check-decode",
    "POST /api/keys/clear-cache",
    "POST /api/keys/create",
-   "POST /api/keys/encode-signature/{}",
+   "POST /api/keys/encode-signature",
    "POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-email",
    "POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-id",
    "POST /api/keys/generate-keypair-and-link-provider-keys-to-avatar-by-username",

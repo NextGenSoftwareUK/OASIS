@@ -22,6 +22,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces.Search;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects;
 using NextGenSoftware.OASIS.API.Core.Objects.Search;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Filters;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Helpers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Interfaces;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Models;
@@ -404,31 +405,31 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         /// <summary>
-        /// Authenticate and log in using the given JWT Token.
+        /// Authenticate and log in using the given JWT Token. The token is sent in the request body, never in the URL, so it
+        /// stays out of access logs, proxies and browser history.
         /// </summary>
-        /// <param name="JWTToken"></param>
-        /// <returns></returns>
-        [HttpPost("authenticate-token/{JWTToken}")]
-        public async Task<OASISHttpResponseMessage<string>> Authenticate(string JWTToken)
+        [RejectKeyInQueryString("jwtToken")]
+        [HttpPost("authenticate-token")]
+        public async Task<OASISHttpResponseMessage<string>> AuthenticateToken([FromBody] AuthenticateTokenRequest request)
         {
+            if (string.IsNullOrWhiteSpace(request?.JWTToken))
+                return HttpResponseHelper.FormatResponse(new OASISResult<string> { IsError = true, Message = "The request body must carry jwtToken." });
+
             // Use AvatarManager for JWT token validation
-            var result = AvatarManager.ValidateAccountToken(JWTToken);
+            var result = AvatarManager.ValidateAccountToken(request.JWTToken);
             return HttpResponseHelper.FormatResponse(result);
         }
 
         /// <summary>
-        /// Authenticate and log in using the given JWT Token.
-        /// Pass in the provider you wish to use. Set the setglobally flag to false for this provider to be used only for this request or true for it to be used for all future requests too.
+        /// As authenticate-token, using the given provider. Set the setglobally flag to false for this provider to be used only
+        /// for this request or true for it to be used for all future requests too.
         /// </summary>
-        /// <param name="JWTToken"></param>
-        /// <param name="providerType"></param>
-        /// <param name="setGlobally"></param>
-        /// <returns></returns>
-        [HttpPost("authenticate-token/{JWTToken}/{providerType}/{setGlobally}")]
-        public async Task<OASISHttpResponseMessage<string>> Authenticate(string JWTToken, ProviderType providerType = ProviderType.Default, bool setGlobally = false)
+        [RejectKeyInQueryString("jwtToken")]
+        [HttpPost("authenticate-token/{providerType}/{setGlobally}")]
+        public async Task<OASISHttpResponseMessage<string>> AuthenticateToken([FromBody] AuthenticateTokenRequest request, ProviderType providerType, bool setGlobally = false)
         {
             await GetAndActivateProviderAsync(providerType, setGlobally);
-            return await Authenticate(JWTToken);
+            return await AuthenticateToken(request);
         }
 
         /// <summary>

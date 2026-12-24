@@ -512,10 +512,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         }
 
         [Authorize]
-        [HttpPost("encode-signature/{source}")]
-        public OASISResult<string> EncodeSignature(byte[] source)
+        [RejectKeyInQueryString("source")]
+        [HttpPost("encode-signature")]
+        public OASISResult<string> EncodeSignature([FromBody] EncodeSignatureRequest request)
         {
-            return KeyManager.EncodeSignature(source);
+            if (request?.Source == null || request.Source.Length == 0)
+                return new OASISResult<string> { IsError = true, Message = "The request body must carry source, the bytes to encode." };
+            return KeyManager.EncodeSignature(request.Source);
         }
 
         // ── CREATE / UPDATE / DELETE (CRUD) ───────────────────────────────────

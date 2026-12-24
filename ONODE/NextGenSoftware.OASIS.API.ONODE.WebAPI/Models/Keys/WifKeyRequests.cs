@@ -8,6 +8,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.Keys
         public byte[] Source { get; set; }
     }
 
+    /// <summary>Body of POST api/keys/encode-signature.</summary>
+    public class EncodeSignatureRequest
+    {
+        /// <summary>The bytes to encode (base64 in JSON).</summary>
+        public byte[] Source { get; set; }
+    }
+
     /// <summary>Body of POST api/keys/decode-private-wif. The private key travels in the body, never in the URL.</summary>
     public class DecodePrivateWifRequest
     {

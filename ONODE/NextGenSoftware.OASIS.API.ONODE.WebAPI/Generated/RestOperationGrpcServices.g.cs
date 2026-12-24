@@ -460,7 +460,7 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> DecodePrivateWif(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/decode-private-wif") }, request, context);
         public override Task<RestResponse> EncodeSignature(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/encode-signature/{source}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/encode-signature") }, request, context);
         public override Task<RestResponse> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarEmail(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/Keys/generate-keypair-and-link-provider-keys-to-avatar-by-email") }, request, context);
         public override Task<RestResponse> GenerateKeyPairAndLinkProviderKeysToAvatarByAvatarId(RestRequest request, ServerCallContext context)
@@ -712,9 +712,11 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
         public override Task<RestResponse> VerifyEmail(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/avatar/verify-email"), new("GET", "/api/avatar/verify-email/{providerType}/{setGlobally}"), new("POST", "/api/avatar/verify-email"), new("POST", "/api/avatar/verify-email/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> Authenticate(RestRequest request, ServerCallContext context)
-            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate"), new("POST", "/api/avatar/authenticate-token/{JWTToken}"), new("POST", "/api/avatar/authenticate-token/{JWTToken}/{providerType}/{setGlobally}"), new("POST", "/api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{AutoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}") }, request, context);
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate"), new("POST", "/api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{AutoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}") }, request, context);
         public override Task<RestResponse> AuthenticateWithDID(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate-did") }, request, context);
+        public override Task<RestResponse> AuthenticateToken(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/authenticate-token"), new("POST", "/api/avatar/authenticate-token/{providerType}/{setGlobally}") }, request, context);
         public override Task<RestResponse> ChangeEmail(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/avatar/change-email") }, request, context);
         public override Task<RestResponse> ChangePassword(RestRequest request, ServerCallContext context)

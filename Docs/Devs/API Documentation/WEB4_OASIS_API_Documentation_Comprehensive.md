@@ -231,11 +231,11 @@ POST /api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}
 
 #### **Token Authentication**
 ```http
-POST /api/avatar/authenticate-token/{JWTToken}
+POST /api/avatar/authenticate-token
 ```
 
 **Parameters:**
-- `JWTToken` (string): JWT token for authentication
+- Body: `{ "jwtToken": "..." }` (the token is never sent in the URL)
 
 #### **Refresh Token**
 ```http

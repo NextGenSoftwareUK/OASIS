@@ -188,8 +188,8 @@ POST /api/avatar/verify-email
 POST /api/avatar/verify-email/{providerType}/{setGlobally}
 POST /api/avatar/authenticate
 POST /api/avatar/authenticate/{providerType}/{setGlobally}/{autoReplicationMode}/{autoFailOverMode}/{autoLoadBalanceMode}/{autoReplicationProviders}/{autoFailOverProviders}/{AutoLoadBalanceProviders}/{waitForAutoReplicationResult}/{showDetailedSettings}
-POST /api/avatar/authenticate-token/{JWTToken}
-POST /api/avatar/authenticate-token/{JWTToken}/{providerType}/{setGlobally}
+POST /api/avatar/authenticate-token
+POST /api/avatar/authenticate-token/{providerType}/{setGlobally}
 POST /api/avatar/refresh-token
 POST /api/avatar/refresh-token/{providerType}/{setGlobally}
 POST /api/avatar/revoke-token
@@ -582,7 +582,7 @@ POST /api/keys/get-private-wifi
 POST /api/keys/get-public-wifi
 POST /api/keys/decode-private-wif
 POST /api/keys/base58-check-decode
-POST /api/keys/encode-signature/{source}
+POST /api/keys/encode-signature
 ```
 
 #### **Key CRUD**

@@ -129,7 +129,7 @@
           }
         },
         {
-          "name": "Authenticate  [POST /api/avatar/authenticate-token/{JWTToken}]",
+          "name": "Authenticate Token  [POST /api/avatar/authenticate-token]",
           "request": {
             "method": "POST",
             "header": [
@@ -146,7 +146,7 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/avatar/authenticate-token/{{JWTToken}}",
+            "url": "{{web4BaseUrl}}/api/avatar/authenticate-token",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -159,7 +159,7 @@
           }
         },
         {
-          "name": "Authenticate  [POST /api/avatar/authenticate-token/{JWTToken}/{providerType}/{setGlobally}]",
+          "name": "Authenticate Token  [POST /api/avatar/authenticate-token/{providerType}/{setGlobally}]",
           "request": {
             "method": "POST",
             "header": [
@@ -176,7 +176,7 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/avatar/authenticate-token/{{JWTToken}}/{{providerType}}/{{setGlobally}}",
+            "url": "{{web4BaseUrl}}/api/avatar/authenticate-token/{{providerType}}/{{setGlobally}}",
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -10379,7 +10379,7 @@
           }
         },
         {
-          "name": "Encode Signature  [POST /api/Keys/encode-signature/{source}]",
+          "name": "Encode Signature  [POST /api/Keys/encode-signature]",
           "request": {
             "method": "POST",
             "header": [
@@ -10396,7 +10396,7 @@
                 "value": "{{$guid}}"
               }
             ],
-            "url": "{{web4BaseUrl}}/api/Keys/encode-signature/{{source}}",
+            "url": "{{web4BaseUrl}}/api/Keys/encode-signature",
             "body": {
               "mode": "raw",
               "raw": "{}",
