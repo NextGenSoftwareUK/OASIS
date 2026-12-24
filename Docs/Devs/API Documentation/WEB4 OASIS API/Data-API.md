@@ -960,7 +960,7 @@ Authorization: Bearer YOUR_TOKEN
 
 Every save keeps the earlier version, and an API delete is a soft delete (a tombstone version), so a deleted record's history normally remains. The purge feature removes ALL saved versions permanently. It is OFF by default (`OASIS.VersionPurge.Enabled`); see `Docs/Devs/HOLON_VERSION_PURGE.md` for what it removes, what it cannot, and how the node, avatar and app settings combine.
 
-`DELETE /api/data/purge-holon/{id}?allowLive=false` - purge one holon. Caller must be the holon's creator or hold a Delete grant. The holon must already be deleted unless `allowLive=true`. Refused with 409 while a legal hold is set. Result: `status` (`Purged`, `PurgedPartially`, `AlreadyPurged`, `NotFound`, `Forbidden`, `Disabled`, `OnHold`, `NotDeleted`, `Failed`), `versionsRemoved`, `purgedAtUtc`, `stores[]`, `unpurgedStores[]`, `backupNote`. Cannot be undone.
+`DELETE /api/data/purge-holon/{id}?allowLive=false` - purge one holon. Caller must be the holon's creator or hold a Delete grant. The holon must already be deleted unless `allowLive=true`. Refused with 409 while a legal hold is set, and with 403 for a record only OASIS itself may delete (a gift, a message, settings and the like). Result: `status` (`Purged`, `PurgedPartially`, `AlreadyPurged`, `NotFound`, `Forbidden`, `Disabled`, `OnHold`, `NotDeleted`, `Failed`), `versionsRemoved`, `purgedAtUtc`, `stores[]`, `unpurgedStores[]`, `backupNote`. Cannot be undone.
 
 `POST /api/data/purge-holons` body `{"ids":["..."],"allowLive":false}` - batch (max 100). HTTP 200 when the batch ran; read each `results[i].status`.
 

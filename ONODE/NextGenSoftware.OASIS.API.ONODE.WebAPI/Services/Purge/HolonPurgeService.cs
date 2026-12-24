@@ -123,6 +123,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Purge
                 }
                 if (!await _backend.CanDeleteAsync(subject, caller.AvatarId, c).ConfigureAwait(false))
                     return Fail(result, HolonPurgeStatus.Forbidden, "Only the holon's creator, or an avatar with a Delete grant on it, may purge it.");
+                // The sender of a gift or message is its creator, but the record is also the recipient's history.
+                if (subject.IsSystemRecord)
+                    return Fail(result, HolonPurgeStatus.Forbidden, "This record is kept by OASIS and cannot be purged.");
                 if (entry?.Hold == true)
                     return Fail(result, HolonPurgeStatus.OnHold, "A legal hold is set on this holon; release it before purging.");
                 if (!subject.IsDeleted && !allowLive)

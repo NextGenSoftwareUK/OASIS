@@ -4587,10 +4587,14 @@ public sealed partial class HyperDriveProviderExecutionTests
         var selected = CreateActiveProvider(ProviderType.SQLLiteDBOASIS, "avatar-delete-matrix");
         selected.Setup(x => x.DeleteAvatar(avatarId, false)).Returns(DeleteResult);
         selected.Setup(x => x.DeleteAvatarAsync(avatarId, false)).ReturnsAsync(DeleteResult);
-        selected.Setup(x => x.DeleteAvatarByUsername("edge", false)).Returns(DeleteResult);
-        selected.Setup(x => x.DeleteAvatarByUsernameAsync("edge", false)).ReturnsAsync(DeleteResult);
-        selected.Setup(x => x.DeleteAvatarByEmail("edge@example.test", false)).Returns(DeleteResult);
-        selected.Setup(x => x.DeleteAvatarByEmailAsync("edge@example.test", false)).ReturnsAsync(DeleteResult);
+        // A hard delete by name is resolved to the id first: no store is asked to delete by username or email.
+        OASISResult<IAvatar> Found() => new(new Avatar { Id = avatarId, Username = "edge", Email = "edge@example.test" }) { IsLoaded = true };
+        selected.Setup(x => x.LoadAvatarByUsername("edge", It.IsAny<int>())).Returns(Found);
+        selected.Setup(x => x.LoadAvatarByUsernameAsync("edge", It.IsAny<int>())).ReturnsAsync(Found);
+        selected.Setup(x => x.LoadAvatarByEmail("edge@example.test", It.IsAny<int>())).Returns(Found);
+        selected.Setup(x => x.LoadAvatarByEmailAsync("edge@example.test", It.IsAny<int>())).ReturnsAsync(Found);
+        selected.Setup(x => x.LoadAvatar(avatarId, It.IsAny<int>())).Returns(Found);
+        selected.Setup(x => x.LoadAvatarAsync(avatarId, It.IsAny<int>())).ReturnsAsync(Found);
         selected.Setup(x => x.DeleteAvatarDetail(avatarId, false)).Returns(DeleteResult);
         selected.Setup(x => x.DeleteAvatarDetailAsync(avatarId, false)).ReturnsAsync(DeleteResult);
         selected.Setup(x => x.DeleteAvatarDetailByUsername("edge", false)).Returns(DeleteResult);
@@ -4623,7 +4627,8 @@ public sealed partial class HyperDriveProviderExecutionTests
             !result.IsError && result.Result && result.IsDeleted && result.WarningCount == 1 &&
             result.DeletedCount == 1 && result.DetailedMessage == "authoritative avatar delete detail" &&
             result.MetaData.ContainsKey("provider"));
-        selected.VerifyAll();
+        selected.Verify(x => x.DeleteAvatarByUsername(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        selected.Verify(x => x.DeleteAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
     }
 
     [Fact]

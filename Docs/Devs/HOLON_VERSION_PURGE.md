@@ -81,7 +81,7 @@ The policy only ever applies to holons that have been deleted. The scheduled wor
 - `status` / HTTP: `Purged` 200, `PurgedPartially` 200 (read `unpurgedStores`), `AlreadyPurged` 200 (owner only), `NotFound` 404, `Forbidden` 403, `Disabled` 403, `OnHold` 409, `NotDeleted` 409, `Failed` 500.
 
 `POST api/data/purge-holons`  body `{ "ids": ["guid", ...], "allowLive": false }`
-- At most 100 ids (extras ignored, counted in `ignoredBeyondLimit`). HTTP 200 whenever the batch ran; read each `results[i].status`. Also `purged`, `purgedPartially`, `refused` counts.
+- At most 100 ids (extras ignored, counted in `ignoredBeyondLimit`). Records that only OASIS itself may delete (gifts, messages, settings and the like) are answered `Forbidden` by both purge calls, whoever asks. HTTP 200 whenever the batch ran; read each `results[i].status`. Also `purged`, `purgedPartially`, `refused` counts.
 
 `POST api/data/holon-purge-hold/{id}`  body `{ "reason": "parent access request" }` and `DELETE api/data/holon-purge-hold/{id}`
 - Legal hold: blocks both the worker and both purge calls until released. Allowed before or after the holon is deleted and even while the master switch is off (a hold only protects data). Statuses `HoldSet` / `HoldReleased`.
