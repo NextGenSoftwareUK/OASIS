@@ -31,6 +31,7 @@ public sealed class OLandNftIssuer(OLandCommerceSettings settings) : IOLandNftIs
             OnChainProvider = new EnumValue<ProviderType>(Enum.Parse<ProviderType>(order.ProviderType)),
             OffChainProvider = new EnumValue<ProviderType>(ProviderManager.Instance.CurrentStorageProviderType.Value),
             MemoText = "oland:" + order.Id,
+            IdempotencyKey = "oland:" + order.Id,
             MetaData = new Dictionary<string, string> { { "olandOrderId", order.Id }, { "olandParcelIds", JsonSerializer.Serialize(order.ParcelIds) },
                 { "olandParcelAreaSquareMetres", "1" }, { "olandPaymentIdentity", order.PaymentIdentity } }
         });

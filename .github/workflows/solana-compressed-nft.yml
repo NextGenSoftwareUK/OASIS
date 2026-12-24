@@ -1,0 +1,101 @@
+name: Solana compressed NFT
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/solana-compressed-nft.yml'
+      - 'Scripts/Solana/cnft/**'
+      - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/**'
+      - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.*/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solana-compressed-nft-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: OASIS
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Read the recorded Libraries revision
+        id: dependencies
+        shell: bash
+        run: |
+          revision="$(sed -n 's/^LIBRARIES_COMMIT=//p' Docker/oasis-dependency-versions.env)"
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$revision" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Mint on a local validator with the real Bubblegum programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          fixture="$(mktemp -d "$RUNNER_TEMP/oasis-cnft.XXXXXXXX")"
+          validator_pid=""
+          trap '[[ -n "$validator_pid" ]] && kill "$validator_pid" 2>/dev/null; rm -rf -- "$fixture"' EXIT
+          curl --fail --silent --show-error --location --max-time 120 \
+            https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
+            --output "$fixture/agave.tar.bz2"
+          echo "c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8  $fixture/agave.tar.bz2" | sha256sum --check
+          tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
+          bin="$fixture/solana-release/bin"
+          rpc=http://127.0.0.1:8899
+          # The programs are read from mainnet; nothing is sent there.
+          "$bin/solana-test-validator" --ledger "$fixture/ledger" --quiet --url mainnet-beta \
+            --clone-upgradeable-program BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY \
+            --clone-upgradeable-program mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW \
+            --clone-upgradeable-program mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3 \
+            --clone-upgradeable-program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d \
+            >"$fixture/validator.log" 2>&1 &
+          validator_pid=$!
+          for attempt in {1..90}; do
+            kill -0 "$validator_pid" || { tail -40 "$fixture/validator.log"; exit 1; }
+            "$bin/solana" slot --url "$rpc" --commitment finalized 2>/dev/null | grep -qE '^[1-9]' && break
+            [[ "$attempt" == 90 ]] && { tail -40 "$fixture/validator.log"; exit 1; }
+            sleep 2
+          done
+
+          (cd Scripts/Solana/cnft && npm install --no-audit --no-fund)
+          read -r public private < <(node Scripts/Solana/cnft/new-local-payer.mjs "$fixture/payer.json")
+          echo "::add-mask::$private"
+          "$bin/solana" airdrop 100 "$public" --url "$rpc" --commitment finalized
+          created="$(node Scripts/Solana/cnft/create-tree.mjs --rpc "$rpc" --keypair "$fixture/payer.json" --confirm | grep '^{')"
+
+          export OASIS_CNFT_RPC="$rpc" OASIS_CNFT_PUBLIC_KEY="$public" OASIS_CNFT_PRIVATE_KEY="$private"
+          export OASIS_CNFT_TREE="$(jq -r .MerkleTree <<<"$created")"
+          export OASIS_CNFT_COLLECTION="$(jq -r .CoreCollection <<<"$created")"
+
+          unit=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS
+          dotnet test "$unit.UnitTests" --filter "FullyQualifiedName~SolanaCompressedNftTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet test "$unit.IntegrationTests" --filter "TestCategory=CompressedNft" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
+          dotnet run --project "$unit.TestHarness" -p:UseSharedCompilation=false

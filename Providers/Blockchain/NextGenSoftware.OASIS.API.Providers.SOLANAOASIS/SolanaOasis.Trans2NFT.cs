@@ -76,6 +76,9 @@ public partial class SolanaOASIS
 
         try
         {
+            if (transaction.Compressed == true)
+                return await MintCompressedNFTAsync(transaction);
+
             OASISResult<MintNftResult> solanaNftTransactionResult
                 = await _solanaService.MintNftAsync(transaction);
 
@@ -296,11 +299,18 @@ public partial class SolanaOASIS
             OASISResult<GetNftResult> response =
                 await _solanaService.LoadNftAsync(new(nftTokenAddress));
 
-            result.IsLoaded = true;
-            result.IsError = false;
-
             if (response.IsLoaded)
+            {
                 result.Result = response.Result.ToOasisNft();
+                result.IsLoaded = true;
+                return result;
+            }
+
+            var dasUrl = CompressionSettings()?.DasRpcUrl;
+            if (!string.IsNullOrWhiteSpace(dasUrl))
+                return await LoadCompressedNFTAsync(nftTokenAddress, dasUrl);
+
+            OASISErrorHandling.HandleError(ref result, $"Error occured in SolanaOASIS Provider. Reason: {response.Message} A compressed NFT needs SOLANAOASIS DasRpcUrl to be set.");
         }
         catch (Exception e)
         {

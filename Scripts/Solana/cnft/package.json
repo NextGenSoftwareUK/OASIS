@@ -1,0 +1,14 @@
+{
+  "name": "oasis-solana-cnft-scripts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@metaplex-foundation/mpl-bubblegum": "6.0.0",
+    "@metaplex-foundation/mpl-core": "^1",
+    "@metaplex-foundation/umi": "^1",
+    "@metaplex-foundation/umi-bundle-defaults": "^1",
+    "@metaplex-foundation/mpl-toolbox": "^0",
+    "@metaplex-foundation/mpl-account-compression": "^0",
+    "@metaplex-foundation/spl-account-compression": "^0"
+  }
+}

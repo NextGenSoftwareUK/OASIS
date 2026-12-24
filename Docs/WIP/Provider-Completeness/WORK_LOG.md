@@ -538,3 +538,18 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Follow-up: the avatar data the legacy Arbitrum and Avalanche providers write on chain is to be reduced in a later batch.
 - Open: the on-chain avatar data follow-up (above). Native-coin bridge withdraw and deposit on the EVM providers, and the Web3Core NFT deposit (an operator mint), still need a reviewed escrow design. On a minter-signed OLAND chain (Ethereum, Optimism legacy) the buyer needs a custodial signing wallet; the default chain, Solana, is not affected. Some non-key uses of the signed-in avatar remain (holon save attribution, provider delete attribution, some WEB4 controllers). The save path also clears wallet private keys on the in-memory avatar. The Web3Core test that imports finalized Ethereum blocks needs a configured chain. Docs are on this branch only until it is merged to Development and master. Not yet run in CI.
 - 2026-12-22 Atlas (Claude): fixed two Development failures that blocked PR 613. (1) Security Scan: the NuGet audit was right, not broken. YamlDotNet 13.7.1 (High, GHSA-r5w3-c3gf-w53h, fixed in 18.1.2) came from holochain-client-csharp, where no code uses it; removed in holochain-client-csharp PR 8 (client builds in Release). The OASIS gitlink and Railway manifest for that repo move after Tech Lead merges PR 8. (2) MongoDB ConcurrentSavesOfOneHolon_BothSucceed: MongoNativeRecordWriter replaces a record only if it is still the exact document it observed, because history, seal and children derive from that observation, so two simultaneous saves can both observe one document and the loser gets the typed OASIS_LIFECYCLE_CONFLICT. Both-succeed needs a retry loop, which the owner's commit d4eb68785c deliberately avoids for revision conflicts. Tech Lead chose to change the test to the real contract (at most one typed conflict, stored record consistent): OASIS PR 708. Local compile blocked by the Core pin being behind (IOASISAvatarNameStore; Warp's PR 707 bumps it), so CI after that bump is the evidence. PR 613 (be4b3b5697 merged to 5e00d75844) waits on these, the Core/STAR ODK pins and Tess's PR 632.
+
+## 23 December 2026: Solana compressed NFTs, mint and load - Atlas (Claude)
+
+Built on branch `work/atlas-solana-cnft` (Bubblegum v2): `Compressed` and `IdempotencyKey` on mint requests, one
+resolver (`NftCompression.ResolveCompressed`), hand-built `mintV2` checked byte for byte against the official SDK,
+a signed-transaction journal in a `nftMintAttempt` system holon written before sending, next-tree switch and 90%
+warning, DAS load, DNA settings in every copy, operator script `Scripts/Solana/cnft`, unit, integration and harness
+tests, and the `solana-compressed-nft` workflow (local validator, real programs).
+
+Still open:
+- The workflow has not run yet; the on-chain mint is unproven until it passes.
+- Compressed transfer and burn are a later stage.
+- NFTFoundersLandingPage `lib/mint.js` must send `Compressed: false` before a tree is set in the DNA.
+- No test of the holon journal itself or of the DAS load against a real DAS service.
+- Creating the live tree and collection, and going to production, need David's yes.

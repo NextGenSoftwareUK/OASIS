@@ -83,6 +83,8 @@ These rules live in `NFTManager`, so REST, gRPC, GraphQL, MCP and the STAR CLI a
     - `SendToAddressAfterMinting` without any recipient avatar is used as given.
     - The rule is checked once, in `NFTManager`, before any provider is called, and the manager then sets `SendToAddressAfterMinting`. Providers mint to that address; a provider reached with a recipient avatar but no address refuses the mint with an `OASISResult` error and never falls back to the minter's wallet.
 
+  - **Compressed NFTs (Solana)**: `Compressed` (`true`, `false` or omitted). Omitted means compressed for a `SolanaOASIS` mint once the node's DNA names a Merkle tree (`Scripts/Solana/cnft/README.md`), unless `CollectionPublicKey` names another collection; otherwise normal. A compressed NFT is minted straight to the recipient, its `NFTTokenAddress` is the asset id, and it is not a token account: wallets need the DAS API to show it, and this version cannot transfer or burn it. A failed compressed mint is an error, never a normal mint instead. Send the same `IdempotencyKey` to finish an unconfirmed one without minting twice; error code `SOLANA_COMPRESSED_MINT_UNCONFIRMED` means the outcome is unknown.
+
 - **Remint NFT**
   - `POST /api/nft/remint-nft`
   - Body: `RemintWeb4NFTRequest`
