@@ -71,6 +71,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             _receipts = database.GetCollection<BsonDocument>("subscription_usage_receipts");
             StampLegacyGrantCharges();
             EnsureSubscriptionIndexes(_events, new[] {
+                // EnsureOpeningBalanceAsync looks for legacy operations (no RequestFingerprint) on every charge.
+                new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending("RequestFingerprint"), new CreateIndexOptions { Name = "ix_request_fingerprint" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.OperationId), new CreateIndexOptions { Unique = true, Name = "ux_operation_id" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.UserId).Descending(x => x.AuthorizedAtUtc), new CreateIndexOptions { Name = "ix_user_authorized" }),
                 new CreateIndexModel<UsageEventDocument>(Builders<UsageEventDocument>.IndexKeys.Ascending(x => x.Status).Ascending(x => x.ExpiresAtUtc), new CreateIndexOptions { Name = "ix_status_expiry" }),
