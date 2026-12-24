@@ -25,7 +25,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
         private static void Register(ProviderType type, ILogger logger)
         {
             if (ProviderManager.Instance.IsProviderRegistered(type))
+            {
+                logger.LogInformation("{Provider} was already registered at start-up.", type);
                 return;
+            }
 
             bool registered;
             try
@@ -39,7 +42,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services
             }
 
             // The reason is left out on purpose: it can repeat what is configured for the provider.
-            if (!registered)
+            if (registered)
+                logger.LogInformation("{Provider} registered at start-up.", type);
+            else
                 logger.LogError("{Provider} could not be registered, so minting on it will be refused. Check its settings on this server.", type);
         }
     }

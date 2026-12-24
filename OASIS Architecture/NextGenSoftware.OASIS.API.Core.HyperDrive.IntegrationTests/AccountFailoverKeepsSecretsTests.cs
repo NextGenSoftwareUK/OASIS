@@ -208,6 +208,90 @@ public sealed class AccountFailoverKeepsSecretsTests
         }
     }
 
+    // The same update with SQLite as the private spare, so it runs without a database server.
+    [Theory]
+    [InlineData(HyperDriveModes.V2, true)]
+    [InlineData(HyperDriveModes.V2, false)]
+    [InlineData(HyperDriveModes.Legacy, true)]
+    [InlineData(HyperDriveModes.Legacy, false)]
+    public async Task AnUpdateWithMongoDown_KeepsTheSecretsInSqlite(string mode, bool sync)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-account-spare-");
+        var dna = Dna(mode, ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS, ProviderType.IPFSOASIS);
+        var spare = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "spare.db")};Pooling=False");
+        try { await VerifyUpdateAsync(dna, new MongoDBOASIS(ClosedMongo, "unreachable", dna), spare, sync, ProviderType.IPFSOASIS); }
+        finally { (spare as IDisposable)?.Dispose(); folder.Delete(recursive: true); }
+    }
+
+    // A second private store gets the same whole account when the first save is replicated.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALegacyReplicaOfACallerUpdateKeepsTheSecrets(bool sync)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-account-replica-");
+        var dna = Dna(HyperDriveModes.Legacy, ProviderType.SQLLiteDBOASIS, ProviderType.LocalFileOASIS);
+        dna.OASIS.StorageProviders.AutoReplicationProviders = ProviderType.LocalFileOASIS.ToString();
+        var main = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "main.db")};Pooling=False");
+        var replica = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "replica.db")};Pooling=False");
+        replica.ProviderType = new EnumValue<ProviderType>(ProviderType.LocalFileOASIS);
+        try
+        {
+            Assert.False((await main.ActivateProviderAsync()).IsError);
+            Assert.False((await replica.ActivateProviderAsync()).IsError);
+            var id = Guid.NewGuid();
+            string hash = BCrypt.Net.BCrypt.HashPassword("made-up", 4);
+            var account = Account(id, hash, "kept-key", "kept-phrase");
+            Assert.False((await main.SaveAvatarAsync(account)).IsError);
+            var avatars = Route(dna, main, replica);
+            var update = await LoadAsCallerAsync(avatars, id);
+            update.Title = "changed";
+
+            var saved = sync
+                ? avatars.SaveAvatar(update, autoReplicationMode: AutoReplicationMode.True)
+                : await avatars.SaveAvatarAsync(update, autoReplicationMode: AutoReplicationMode.True);
+
+            Assert.False(saved.IsError, saved.Message);
+            await AssertWalletAsync(main, id, "kept-key", "kept-phrase");
+            await AssertWalletAsync(replica, id, "kept-key", "kept-phrase");
+            Assert.Equal(hash, (await replica.LoadAvatarAsync(id)).Result.Password);
+        }
+        finally
+        {
+            (main as IDisposable)?.Dispose();
+            (replica as IDisposable)?.Dispose();
+            folder.Delete(recursive: true);
+        }
+    }
+
+    // An account asked for with its keys comes back with its wallets, whichever single-account or list load is used.
+    [Theory]
+    [InlineData(HyperDriveModes.V2)]
+    [InlineData(HyperDriveModes.Legacy)]
+    public async Task AnAccountLoadedWithKeysHasItsWallets(string mode)
+    {
+        var folder = Directory.CreateTempSubdirectory("oasis-account-keys-");
+        var dna = Dna(mode, ProviderType.SQLLiteDBOASIS);
+        var store = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "keys.db")};Pooling=False");
+        try
+        {
+            Assert.False((await store.ActivateProviderAsync()).IsError);
+            var id = Guid.NewGuid();
+            var seeded = await store.SaveAvatarAsync(Account(id, BCrypt.Net.BCrypt.HashPassword("made-up", 4), "kept-key", "kept-phrase"));
+            Assert.False(seeded.IsError, seeded.Message);
+            var avatars = Route(dna, store);
+
+            var one = await avatars.LoadAvatarAsync(id, loadPrivateKeys: true);
+            var all = await avatars.LoadAllAvatarsAsync(loadPrivateKeys: true);
+
+            Assert.False(one.IsError, one.Message);
+            Assert.Single(one.Result.ProviderWallets[Chain]);
+            Assert.False(all.IsError, all.Message);
+            Assert.Single(Assert.Single(all.Result, x => x.Id == id).ProviderWallets[Chain]);
+        }
+        finally { (store as IDisposable)?.Dispose(); folder.Delete(recursive: true); }
+    }
+
     // A wallet the caller really takes off the list goes, also while the main store is down; the one kept is whole.
     [Fact]
     public async Task ARemovedWalletStaysRemovedOnTheSpare()
@@ -350,10 +434,11 @@ public sealed class AccountFailoverKeepsSecretsTests
     }
 
     private static async Task VerifyUpdateAsync(OASISDNA dna, IOASISStorageProvider unreachable,
-        IOASISStorageProvider spare, bool sync)
+        IOASISStorageProvider spare, bool sync, ProviderType? outsideType = null)
     {
         var folder = Directory.CreateTempSubdirectory("oasis-account-outside-");
         var outside = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "outside.db")};Pooling=False");
+        if (outsideType != null) outside.ProviderType = new EnumValue<ProviderType>(outsideType.Value);
         try
         {
             Assert.False((await spare.ActivateProviderAsync()).IsError);

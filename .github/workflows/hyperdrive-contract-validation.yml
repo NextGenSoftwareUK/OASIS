@@ -46,7 +46,7 @@ on:
       native_test_filter:
         description: 'Select the changed real-provider test.'
         required: false
-        default: 'FullyQualifiedName~SealVerificationPreservesNativeRouting'
+        default: 'FullyQualifiedName~SealVerificationPreservesNativeRouting|FullyQualifiedName~LinkedWalletSaveTests|FullyQualifiedName~AccountFailoverKeepsSecretsTests'
         type: string
       contract_filter:
         description: 'VSTest filter; select changed contracts to avoid repeating accepted cases.'
@@ -190,7 +190,7 @@ jobs:
           OASIS_OWNED_NEO4J_URI: bolt://127.0.0.1:17687
           OASIS_OWNED_NEO4J_PASSWORD: oasis-local-test-only
           OASIS_NATIVE_PROJECT: ${{ inputs.native_project || 'integration' }}
-          OASIS_NATIVE_PROVIDER_TEST_FILTER: ${{ inputs.native_test_filter || 'FullyQualifiedName~SealVerificationPreservesNativeRouting' }}
+          OASIS_NATIVE_PROVIDER_TEST_FILTER: ${{ inputs.native_test_filter || 'FullyQualifiedName~SealVerificationPreservesNativeRouting|FullyQualifiedName~LinkedWalletSaveTests|FullyQualifiedName~AccountFailoverKeepsSecretsTests' }}
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner seal-routing-native-ci -Operation {
             $project = if ($env:OASIS_NATIVE_PROJECT -eq 'subscription_ledger') { 'ONODE/Tests/SubscriptionLedger.ProtocolTests/SubscriptionLedger.ProtocolTests.csproj' } else { 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests' }

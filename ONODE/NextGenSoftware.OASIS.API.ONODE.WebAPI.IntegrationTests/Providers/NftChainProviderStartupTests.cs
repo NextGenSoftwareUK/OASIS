@@ -28,11 +28,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Providers
         private sealed class Errors : ILogger<OASISInitializationHostedService>
         {
             public List<string> Messages { get; } = new();
+            public List<string> Notes { get; } = new();
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
             public bool IsEnabled(LogLevel logLevel) => true;
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
                 if (logLevel >= LogLevel.Error) Messages.Add(formatter(state, exception) + exception);
+                else if (logLevel == LogLevel.Information) Notes.Add(formatter(state, exception) + exception);
             }
         }
 
@@ -78,6 +80,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Providers
                 await start.StartAsync(CancellationToken.None);
 
                 errors.Messages.Should().BeEmpty();
+                // The registration is logged, naming the provider and none of its settings.
+                errors.Notes.Where(x => x.Contains("SolanaOASIS")).Should().Equal("SolanaOASIS registered at start-up.");
                 var registered = ProviderManager.Instance.GetAllRegisteredProviders()
                     .Single(x => x.ProviderType.Value == ProviderType.SolanaOASIS);
                 registered.IsProviderActivated.Should().BeFalse();
