@@ -1,0 +1,65 @@
+name: Deploy health paths
+
+# Every deploy health check must reach a route its host really serves. The host tests request each path in the
+# Dockerfiles, Railway files and compose file through the real pipeline. WEB4 and STAR run theirs in ci-cd.yml and
+# WEB7 in web7-integration.yml; this covers WEB6, WEB8, WEB9 and WEB10.
+
+on:
+  pull_request:
+    branches: [ Development, master ]
+    paths: &paths
+      - 'Docker/**'
+      - 'WEB6'
+      - 'WEB8/**'
+      - 'WEB9/**'
+      - 'WEB10/**'
+      - 'OASIS Architecture/HostMiddleware/**'
+      - '.github/workflows/deploy-health-paths.yml'
+  push:
+    branches: [ Development, master ]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-health-paths-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  health-paths:
+    strategy:
+      fail-fast: false
+      matrix:
+        web: [6, 8, 9, 10]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Request every deploy health path
+        working-directory: OASIS
+        run: dotnet test "WEB${{ matrix.web }}/NextGenSoftware.OASIS.Web${{ matrix.web }}.WebAPI.IntegrationTests" --filter FullyQualifiedName~ApiKeyGate --configuration Release -m:2 -nr:false -p:UseSharedCompilation=false
