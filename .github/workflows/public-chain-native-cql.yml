@@ -17,6 +17,8 @@ on:
     secrets:
       PRIVATE_SUBMODULE_PAT:
         required: true
+      OASIS_BLOCKSCOUT_API_KEY:
+        required: false
   push:
     branches: [Development, work/cosmic-cql-ton-public]
     paths:
@@ -88,13 +90,46 @@ concurrency:
   cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') && contains(github.workflow_ref, '/public-chain-native-cql.yml@') }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      chains: ${{ steps.plan.outputs.chains }}
+      blockscout: ${{ steps.plan.outputs.blockscout }}
+    steps:
+      - id: plan
+        name: Leave out the chains that need Blockscout when there is no key
+        env:
+          CHAINS: ${{ toJSON(inputs.fixture == 'legacy-zksync-sso' && fromJSON('["zksyncsso"]') || inputs.fixture == 'arweave' && fromJSON('["arweave"]') || inputs.fixture == 'ritual' && fromJSON('["ritual"]') || fromJSON('["solana","stellar","xrpl","bitcoin","cardano","arweave","tron","starknet","bittensor","algorand","elrond","hedera","cosmos","radix","eosio","ton","espresso","ritual","axelar","fhenix","eigenlayer","debridge","chainlink","eas","blockscout","wormhole","miden","flow","sign","stargate","gitcoin","lit","layerzerov2","lensv2","ensoffchain","threefold","blockstack","tenderly","zcash","synapse"]')) }}
+          HAS_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY != '' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          chains = json.loads(os.environ["CHAINS"])
+          has_key = os.environ["HAS_KEY"] == "true"
+          if not has_key:
+              chains = [c for c in chains if c not in ("blockscout", "eigenlayer")]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write("chains=%s\nblockscout=%s\n" % (json.dumps(chains), "true" if has_key else "false"))
+          PY
+  blockscout-not-run:
+    name: NOT RUN - Blockscout and EigenLayer native public-chain CQL (missing OASIS_BLOCKSCOUT_API_KEY)
+    needs: plan
+    if: needs.plan.outputs.blockscout != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report what did not run
+        run: |
+          message="NOT RUN: Blockscout and EigenLayer native public-chain CQL. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set, so nothing was verified against Blockscout."
+          echo "::warning title=Blockscout NOT RUN::$message"
+          echo "### $message" >> "$GITHUB_STEP_SUMMARY"
   native-cql:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
         # The old Era Sepolia endpoint no longer returns the pinned legacy bytecode at its finalized head.
         # Keep that real check available explicitly and retain the separate current ZKsync OS qualification.
-        chain: ${{ inputs.fixture == 'legacy-zksync-sso' && fromJSON('["zksyncsso"]') || inputs.fixture == 'arweave' && fromJSON('["arweave"]') || inputs.fixture == 'ritual' && fromJSON('["ritual"]') || fromJSON('["solana","stellar","xrpl","bitcoin","cardano","arweave","tron","starknet","bittensor","algorand","elrond","hedera","cosmos","radix","eosio","ton","espresso","ritual","axelar","fhenix","eigenlayer","debridge","chainlink","eas","blockscout","wormhole","miden","flow","sign","stargate","gitcoin","lit","layerzerov2","lensv2","ensoffchain","threefold","blockstack","tenderly","zcash","synapse"]') }}
+        chain: ${{ fromJSON(needs.plan.outputs.chains) }}
     name: native-cql (${{ matrix.chain }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -135,15 +170,19 @@ jobs:
         env:
           CHAIN: ${{ matrix.chain }}
           TRONGRID_API_KEY: ${{ matrix.chain == 'tron' && secrets.TRONGRID_API_KEY || '' }}
+          OASIS_BLOCKSCOUT_API_KEY: ${{ (matrix.chain == 'blockscout' || matrix.chain == 'eigenlayer') && secrets.OASIS_BLOCKSCOUT_API_KEY || '' }}
         run: |
           set -euo pipefail
           catalogue="$RUNNER_TEMP/$CHAIN-public-source.json"
           python3 - "$CHAIN" "$catalogue" <<'PY'
-          import json, sys, uuid, urllib.request, urllib.error
+          import json, os, sys, uuid, urllib.request, urllib.error
           chain, path = sys.argv[1], sys.argv[2]
           def get(url, body=None):
               data = json.dumps(body).encode() if body is not None else None
-              request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "oasis-ci"})
+              headers = {"Content-Type": "application/json", "User-Agent": "oasis-ci"}
+              if url.startswith("https://api.blockscout.com/"):
+                  headers["Authorization"] = "Bearer " + os.environ["OASIS_BLOCKSCOUT_API_KEY"]  # never in the URL
+              request = urllib.request.Request(url, data=data, headers=headers)
               # Public endpoints rate-limit and briefly fail on shared runner addresses: three spaced attempts, then fail.
               for attempt in range(3):
                   try:
@@ -269,7 +308,7 @@ jobs:
               config = dict(schema=1, chainIds=["1", "11155111", "84532"], endpoints={"1": "https://ethereum-rpc.publicnode.com"}, sourceOwner=owner)
           elif chain == "eigenlayer":
               # Three operators registered with the EigenLayer DelegationManager, listed from its OperatorRegistered events.
-              logs = get("https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=19000000&toBlock=latest&address=0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A&topic0=0x8e8485583a2310d41f7c82b9427d0bd49bad74bb9cff9d3402a29d8f9b28a0e2")["result"]
+              logs = get("https://api.blockscout.com/1/api?module=logs&action=getLogs&fromBlock=19000000&toBlock=latest&address=0x39053D51B77DC0d36036Fc1fCc8Cb819df8Ef37A&topic0=0x8e8485583a2310d41f7c82b9427d0bd49bad74bb9cff9d3402a29d8f9b28a0e2")["result"]
               operators = ["0x" + row["topics"][1][-40:] for row in logs[:3]]
               if len(operators) != 3: raise SystemExit("Fewer than three EigenLayer operator registrations")
               config = dict(schema=1, addresses=operators, sourceOwner=owner)
@@ -290,7 +329,7 @@ jobs:
               config = dict(schema=1, origin="https://easscan.org/graphql", sourceOwner=owner, uids=[row["id"] for row in rows])
           elif chain == "blockscout":
               # Three long-lived Ethereum mainnet contracts: the Connext diamond, the EigenLayer DelegationManager and USDC.
-              config = dict(schema=1, apiUrl="https://eth.blockscout.com/api/v2/", sourceOwner=owner,
+              config = dict(schema=1, apiUrl="https://api.blockscout.com/1/api/v2/", sourceOwner=owner,
                             addresses=["0x8898b472c54c31894e3b9bb83cea802a5d0e63c6", "0x39053d51b77dc0d36036fc1fcc8cb819df8ef37a", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"])
           elif chain == "wormhole":
               import base64, hashlib
