@@ -1,5 +1,7 @@
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 
@@ -105,6 +107,76 @@ public sealed class NFTOwnerChecksTests
         world.Contains(parent.Id).Should().BeTrue();
         world.Contains(child.Id).Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData(HolonType.Web4NFTCollection)]
+    [InlineData(HolonType.Web4GeoNFTCollection)]
+    public async Task ARefusedBurnLeavesTheWholeCollectionAsItWas(HolonType type)
+    {
+        using var world = new NFTTestWorld();
+        var owner = Guid.NewGuid();
+        var (collection, nft, token) = SeedCollection(world, owner, type);
+        var before = new[] { collection, nft, token }.Select(world.Snapshot).ToList();
+
+        var result = await DeleteCollection(world, owner, type, collection, burn: true);
+
+        result.IsError.Should().BeTrue();
+        result.Message.Should().Contain(NFTManager.BurnRequiresWizardMessage);
+        new[] { collection, nft, token }.Select(world.Snapshot).Should().Equal(before);
+        world.Writes.Should().Be(0);
+        world.Deletes.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(HolonType.Web4NFTCollection)]
+    [InlineData(HolonType.Web4GeoNFTCollection)]
+    public async Task AnotherAvatarCannotDeleteACollection(HolonType type)
+    {
+        using var world = new NFTTestWorld();
+        var (collection, nft, token) = SeedCollection(world, Guid.NewGuid(), type);
+
+        var result = await DeleteCollection(world, Guid.NewGuid(), type, collection, burn: false);
+
+        result.IsError.Should().BeTrue();
+        result.Message.Should().Contain(NFTManager.NotYourNFTMessage);
+        new[] { collection, nft, token }.Should().OnlyContain(id => world.Contains(id));
+        world.Writes.Should().Be(0);
+        world.Deletes.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(HolonType.Web4NFTCollection)]
+    [InlineData(HolonType.Web4GeoNFTCollection)]
+    public async Task AWizardsBurnIsNotRefusedForACollection(HolonType type)
+    {
+        using var world = new NFTTestWorld();
+        var wizard = world.NewWizard();
+        var (collection, _, _) = SeedCollection(world, Guid.NewGuid(), type);
+
+        var result = await DeleteCollection(world, wizard, type, collection, burn: true);
+
+        result.Message.Should().NotContain(NFTManager.BurnRequiresWizardMessage).And.NotContain(NFTManager.NotYourNFTMessage);
+        world.Deletes.Should().BePositive();
+    }
+
+    private static (Guid Collection, Guid Nft, Guid Token) SeedCollection(NFTTestWorld world, Guid owner, HolonType type)
+    {
+        bool geo = type == HolonType.Web4GeoNFTCollection;
+        var nft = world.Seed(owner, geo ? HolonType.Web4GeoNFT : HolonType.Web4NFT);
+        var token = world.Seed(owner, HolonType.Web3NFT, nft.Id);
+        Holon collection = geo
+            ? new API.Core.Holons.Web4GeoNFTCollection { Web4GeoNFTIds = new List<string> { nft.Id.ToString() } }
+            : new API.Core.Holons.Web4NFTCollection { Web4NFTIds = new List<string> { nft.Id.ToString() } };
+        collection.HolonType = type;
+        collection.CreatedByAvatarId = owner;
+        world.Put(collection);
+        return (collection.Id, nft.Id, token.Id);
+    }
+
+    private static Task<OASISResult<bool>> DeleteCollection(NFTTestWorld world, Guid caller, HolonType type, Guid id, bool burn) =>
+        type == HolonType.Web4GeoNFTCollection
+            ? world.NFTs(caller).DeleteWeb4GeoNFTCollectionAsync(caller, id, false, true, true, burn)
+            : world.NFTs(caller).DeleteWeb4NFTCollectionAsync(caller, id, false, true, true, burn);
 
     [Fact]
     public async Task ABurnWithoutTheOwnersKeyNeedsAWizard()
