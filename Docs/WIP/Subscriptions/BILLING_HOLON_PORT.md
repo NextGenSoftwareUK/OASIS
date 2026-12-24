@@ -44,3 +44,16 @@ One charge (authorize, start, settle under a delegated grant), Release build, on
 | 50 (50 different accounts) | 131.0 / 148.8 | 2575.1 / 3000.9 |
 
 The money core is on hold until holons are at least as fast as the raw collections. The fix goes into Core and the Mongo provider.
+
+## Why holons are slower: profile, 24 December 2026 (local replica set, same benchmark)
+
+| Path | Commands per charge | Server time | Client CPU, 1 at once | Client CPU, 50 at once | Wall time, 50 at once |
+|---|---|---|---|---|---|
+| Raw collections (today) | 40 | under 6 ms | 0-16 ms | 5-8 ms | 116-250 ms |
+| Holons | 91 | under 10 ms | 31-62 ms | 141-218 ms | 1,800-3,200 ms |
+
+- **The cost is CPU in our own process, not the database.** Ledger conflict retries: 0. Minimum threads 200 and pool 30 to 200 made no difference.
+- **Shared lock (biggest cause):** 27% of busy time was waiting on locks, 77% of that in HyperDrive's AdvancedAnalyticsEngine and AIOptimizationEngine. Every storage operation in OASIS took a process-wide lock and re-scanned seven days of history or copied 10,000 entries, so a live node also slows the longer it runs. Production runs the same code. Fix: OASIS#818 (and Core branch `fix/hyperdrive-recording-cost-master` for production). Not yet compiled locally (the compiler crashes on this PC); CI decides. Before/after timing is still to be measured, including with seven days of history loaded.
+- **Write and read concern:** the same on both sides (majority, journalled, primary).
+- **Missing index on today's path:** every charge scanned all of `subscription_usage_events` for legacy rows. Fix: OASIS#819. The collection holds one document per metered operation (roughly 1-2 KB each, so about 1-2 GB per million); its real production size has not been read. The app's existing createIndex right is enough. Production not touched.
+- **Next:** about 30 holon re-loads per charge, then about 27 COSMIC fence and gate updates (fences change only with a written reason why atomicity and crash safety still hold).
