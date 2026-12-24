@@ -42,6 +42,8 @@ public static class Program
         int blocks = IntArg(args, "--blocks", 4), perBlock = IntArg(args, "--block-size", 250), warmup = IntArg(args, "--warmup", 100);
         string output = StringArg(args, "--out", "benchmark-results");
         Directory.CreateDirectory(output);
+        int minThreads = IntArg(args, "--min-threads", 0);
+        if (minThreads > 0) ThreadPool.SetMinThreads(minThreads, minThreads);
 
         var client = new MongoClient(uri);
         string suffix = Guid.NewGuid().ToString("N")[..12];
@@ -81,7 +83,12 @@ public static class Program
                     && Percentile(samples[holon], 0.95) <= Percentile(samples[raw], 0.95);
             }
             report.AppendLine().AppendLine("The holon side reads and writes the same records but skips the repository's validation: this can only rule the port out or show it could be fast enough. The finished money core is timed again before it merges.");
-            report.AppendLine().Append(await holon.Profile(users, 1)).Append(await holon.Profile(users, Users));
+            foreach (int atOnce in new[] { 1, Users })
+            {
+                report.AppendLine().Append(await Profile(client, rawDatabase, raw, users, atOnce));
+                report.Append(await Profile(client, holonDatabase, holon, users, atOnce));
+            }
+            report.AppendLine($"Ledger retries: {holon.Retries}; minimum worker threads: {minThreads}.");
             Console.WriteLine(report.ToString());
             await System.IO.File.WriteAllTextAsync(Path.Combine(output, "results.md"), report.ToString());
             return passed ? 0 : 1;
@@ -91,6 +98,29 @@ public static class Program
             await client.DropDatabaseAsync(rawDatabase);
             await client.DropDatabaseAsync(holonDatabase);
         }
+    }
+
+    /// <summary>Server commands, server time and documents examined per charge, by collection and command (MongoDB profiler).</summary>
+    private static async Task<string> Profile(MongoClient client, string database, ISide side, string[] users, int atOnce)
+    {
+        var db = client.GetDatabase(database);
+        await db.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
+        await db.DropCollectionAsync("system.profile");
+        await db.CreateCollectionAsync("system.profile", new CreateCollectionOptions { Capped = true, MaxSize = 200_000_000 });
+        await db.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
+        var cpu = Process.GetCurrentProcess().TotalProcessorTime;
+        var watch = Stopwatch.StartNew();
+        await Task.WhenAll(Enumerable.Range(0, atOnce).Select(i => side.Charge(users[i % users.Length])));
+        double wall = watch.Elapsed.TotalMilliseconds;
+        double client_cpu = (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalMilliseconds / atOnce;
+        await db.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
+        var rows = await db.GetCollection<BsonDocument>("system.profile").Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
+        var text = new StringBuilder($"{side.Name}, {atOnce} at once: {wall:F0} ms wall, {client_cpu:F0} ms client CPU per charge, {rows.Count / (double)atOnce:F1} commands and {rows.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce:F1} server ms per charge\n");
+        var groups = rows.GroupBy(r => r.GetValue("ns", "").AsString.Split('.', 2).Last() + " " + r.GetValue("op", "").AsString + " " +
+            (r.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0 ? c.AsBsonDocument.GetElement(0).Name : "") + " " + r.GetValue("planSummary", "").AsString);
+        foreach (var g in groups.OrderByDescending(g => g.Count()).Take(30))
+            text.AppendLine($"  {g.Count() / (double)atOnce,6:F1}x {g.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce,8:F1} ms {g.Sum(r => r.GetValue("docsExamined", 0).ToInt64()) / atOnce,8} docs  {g.Key}");
+        return text.ToString();
     }
 
     private static double Percentile(List<double> values, double q)
@@ -189,6 +219,7 @@ public static class Program
         private HolonSide(LedgerStore ledger, string uri, string database) { this.ledger = ledger; profiled = new MongoClient(uri).GetDatabase(database); }
         private readonly IMongoDatabase profiled;
         private int retries;
+        public int Retries => retries;
         public string Name => "holons (same records)";
 
         public static async Task<HolonSide> Create(string uri, string database, string[] users)
@@ -256,26 +287,6 @@ public static class Program
 
         private Task<bool> Unit(Func<LedgerSession, CancellationToken, Task<bool>> work) =>
             ledger.RunAsync(work, default, () => Interlocked.Increment(ref retries));
-
-        /// <summary>Server commands, time and documents examined for a few charges, by command and collection (MongoDB profiler).</summary>
-        public async Task<string> Profile(string[] users, int atOnce)
-        {
-            retries = 0;
-            await profiled.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
-            await profiled.DropCollectionAsync("system.profile");
-            await profiled.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 2));
-            var watch = Stopwatch.StartNew();
-            await Task.WhenAll(Enumerable.Range(0, atOnce).Select(i => Charge(users[i % users.Length])));
-            double wall = watch.Elapsed.TotalMilliseconds;
-            await profiled.RunCommandAsync<BsonDocument>(new BsonDocument("profile", 0));
-            var rows = await profiled.GetCollection<BsonDocument>("system.profile").Find(FilterDefinition<BsonDocument>.Empty).ToListAsync();
-            var text = new StringBuilder($"{atOnce} charges at once: {wall:F0} ms wall, {retries} retries, {rows.Count / (double)atOnce:F1} commands and {rows.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce:F1} server ms per charge\n");
-            var groups = rows.GroupBy(r => r.GetValue("ns", "").AsString.Split('.', 2).Last() + " " + r.GetValue("op", "").AsString + " " +
-                (r.TryGetValue("command", out var c) && c.IsBsonDocument && c.AsBsonDocument.ElementCount > 0 ? c.AsBsonDocument.GetElement(0).Name : "") + " " + r.GetValue("planSummary", "").AsString);
-            foreach (var g in groups.OrderByDescending(g => g.Sum(r => r.GetValue("millis", 0).ToDouble())).Take(20))
-                text.AppendLine($"  {g.Count() / (double)atOnce,6:F1}x {g.Sum(r => r.GetValue("millis", 0).ToDouble()) / atOnce,8:F1} ms {g.Sum(r => r.GetValue("docsExamined", 0).ToInt64()) / atOnce,8} docs  {g.Key}");
-            return text.ToString();
-        }
 
         private static async Task Add(LedgerSession session, LedgerKind<Row> kind, string key, string userId, long count, decimal reserved, decimal settled, CancellationToken token)
         {
