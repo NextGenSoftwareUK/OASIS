@@ -2,9 +2,9 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 44/74 findings fixed on draft PRs (none merged by this session)
+## Progress: 45/74 findings fixed on draft PRs (none merged by this session)
 
-The table below is the 23 December recount (36/74). The 8 counted since are described in the dated entries.
+The table below is the 23 December recount (36/74). The 9 counted since are described in the dated entries.
 
 | Batch | Fixed | Left (report numbers) |
 |---|---|---|
@@ -247,3 +247,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, portal account forms.** Draft Oportal-Old#1 and oasisweb4.com#10: ask for the current password when changing password or email. 17 browser tests pass locally against a stand-in API; not yet tested against the new API build. OPORTAL profile page waits for the API to accept the field.
 
 **2026-12-24, portal account forms (continued).** Draft OPORTAL-JS#22: current password asked when changing email, both profile screens, 10 browser tests and 11 script tests pass locally. Oportal-Old#1 and oasisweb4.com#10 also send the password confirmation and note the sign-in after an email change (17 tests pass). Old portal is still served on a Vercel address. Not tested against the new API build.
+
+**2026-12-24, OCHAT-5 finished.** A test with the real SDK client shows an expired sign-in is renewed during the first name lookup (OChat `fix/deep-audit-b8-ochat`, 41 unit tests pass locally). Progress: **45/74**. Also opened NFTFoundersLandingPage#17 (draft, one log line; merging deploys the shop, so it waits for David).
