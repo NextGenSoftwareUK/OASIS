@@ -161,6 +161,9 @@ public partial class SolanaOASIS
                 var activation=await ActivateProviderAsync();
                 if(activation.IsError) throw new InvalidOperationException(activation.Message,activation.Exception);
             }
+            if (await IsCompressedNftAsync(request.NFTTokenAddress))
+                return await BurnCompressedNFTAsync(request);
+
             OASISResult<BurnNftResult> solanaNftTransactionResult = await _solanaService.BurnNftAsync(request);
 
             if (solanaNftTransactionResult.IsError ||

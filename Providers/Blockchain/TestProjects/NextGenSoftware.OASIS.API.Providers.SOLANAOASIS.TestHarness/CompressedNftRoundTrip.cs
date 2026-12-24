@@ -1,50 +1,123 @@
 using System;
+using System.Net.Http;
 using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Compression;
+using Solnet.Rpc;
 using Solnet.Wallet;
 
 namespace NextGenSoftware.OASIS.Providers.TestHarnessSupport;
 
 /// <summary>
-/// Mints one compressed NFT to a fresh wallet on a local validator running the real Bubblegum, account compression,
-/// noop and MPL-Core programs, then repeats the request to show it is not minted twice. The tree and collection come
-/// from Scripts/Solana/cnft/create-tree.mjs.
+/// On a local validator running the real Bubblegum, account compression, noop and MPL-Core programs: mints straight
+/// to a buyer (once, however often asked), mints to the OASIS wallet and transfers to the buyer, burns as the buyer,
+/// and shows the refusals. Owners are read back through Scripts/Solana/cnft/local-das.mjs, which derives them from
+/// the chain. The tree and collection come from Scripts/Solana/cnft/create-tree.mjs.
 /// </summary>
 public static class CompressedNftRoundTrip
 {
     public static async Task RunAsync()
     {
         var rpc = Required("OASIS_CNFT_RPC");
+        var oasis = Required("OASIS_CNFT_PUBLIC_KEY");
+        var dasUrl = Required("OASIS_CNFT_DAS");
+        var settings = new SolanaOASISSettings
+        {
+            MerkleTree = Required("OASIS_CNFT_TREE"), CoreCollection = Required("OASIS_CNFT_COLLECTION"), DasRpcUrl = dasUrl
+        };
         OASISDNAManager.OASISDNA = new OASISDNA
         {
             OASIS = new API.DNA.OASIS
             {
                 StorageProviders = new StorageProviderSettings
                 {
-                    SolanaOASIS = new SolanaOASISSettings { MerkleTree = Required("OASIS_CNFT_TREE"), CoreCollection = Required("OASIS_CNFT_COLLECTION") }
+                    SolanaOASIS = settings
                 }
             }
         };
 
-        var provider = new SolanaOASIS(rpc, Required("OASIS_CNFT_PRIVATE_KEY"), Required("OASIS_CNFT_PUBLIC_KEY"));
+        var provider = new SolanaOASIS(rpc, Required("OASIS_CNFT_PRIVATE_KEY"), oasis);
         Check(await provider.ActivateProviderAsync(), "activate");
 
-        var request = new MintWeb3NFTRequest
-        {
-            Title = "OASIS compressed NFT", Symbol = "OASISNFT", JSONMetaDataURL = "https://example.invalid/n.json",
-            SendToAddressAfterMinting = new Account().PublicKey.Key, Compressed = true, MintJournal = new Journal()
-        };
+        var buyer = new Account();
+        var request = Mint(buyer.PublicKey.Key);
         var minted = Check(await provider.MintNFTAsync(request), "mint");
         var repeated = Check(await provider.MintNFTAsync(request), "repeat");
         if (minted.Result.TransactionResult != repeated.Result.TransactionResult
             || minted.Result.Web3NFT.NFTTokenAddress != repeated.Result.Web3NFT.NFTTokenAddress)
             throw new InvalidOperationException("Repeating the request minted a second NFT.");
 
-        Console.WriteLine($"Compressed NFT {minted.Result.Web3NFT.NFTTokenAddress} minted in {minted.Result.TransactionResult}.");
+        var das = new DasClient(new HttpClient(), dasUrl);
+        var direct = minted.Result.Web3NFT.NFTTokenAddress;
+        await OwnedBy(das, direct, buyer.PublicKey.Key, "minted straight to the buyer");
+
+        // Mint to the OASIS wallet, then transfer to the buyer.
+        var held = Check(await provider.MintNFTAsync(Mint(null)), "mint to the OASIS wallet").Result.Web3NFT.NFTTokenAddress;
+        await OwnedBy(das, held, oasis, "minted to the OASIS wallet");
+        Check(await provider.SendNFTAsync(Send(oasis, buyer.PublicKey.Key, held)), "transfer");
+        await OwnedBy(das, held, buyer.PublicKey.Key, "transferred to the buyer");
+
+        // A transfer that cannot be made says so, names the asset and moves nothing.
+        Refused(await provider.SendNFTAsync(Send(oasis, new Account().PublicKey.Key, held)), held, "transfer by a former owner");
+        Refused(await provider.BurnNFTAsync(Burn(held, null)), held, "burn by someone who is not the owner");
+        await OwnedBy(das, held, buyer.PublicKey.Key, "still the buyer's after the refusals");
+
+        var funded = await ClientFactory.GetClient(rpc).RequestAirdropAsync(buyer.PublicKey.Key, 1_000_000_000);
+        if (!funded.WasSuccessful) throw new InvalidOperationException($"Airdrop failed: {funded.Reason}");
+        var balance = 0UL;
+        for (var i = 0; i < 60 && balance == 0; i++)
+        {
+            await Task.Delay(1000);
+            balance = (await ClientFactory.GetClient(rpc).GetBalanceAsync(buyer.PublicKey.Key)).Result?.Value ?? 0;
+        }
+
+        // The program only accepts this signature if the tree on chain says the buyer owns the leaf.
+        Check(await provider.BurnNFTAsync(Burn(held, buyer)), "burn");
+        if (!(await das.GetAssetAsync(held)).Burnt)
+            throw new InvalidOperationException("The burnt NFT is still in the tree.");
+        Refused(await provider.BurnNFTAsync(Burn(held, buyer)), held, "second burn");
+
+        // Compressed asked for without a tree: an error, never a token mint instead.
+        var tree = settings.MerkleTree;
+        settings.MerkleTree = "";
+        var unset = await provider.MintNFTAsync(Mint(buyer.PublicKey.Key));
+        settings.MerkleTree = tree;
+        if (!unset.IsError || !unset.Message.Contains("not set up"))
+            throw new InvalidOperationException($"A compressed mint without a tree must fail: {unset.Message}");
+
+        Console.WriteLine($"Compressed NFTs {direct} and {held}: minted, transferred, read back and burnt.");
+    }
+
+    private static MintWeb3NFTRequest Mint(string to) => new()
+    {
+        Title = "OASIS compressed NFT", Symbol = "OASISNFT", JSONMetaDataURL = "https://example.invalid/n.json",
+        SendToAddressAfterMinting = to, Compressed = true, MintJournal = new Journal()
+    };
+
+    private static SendWeb3NFTRequest Send(string from, string to, string asset) =>
+        new() { FromWalletAddress = from, ToWalletAddress = to, TokenAddress = asset, Amount = 1 };
+
+    private static BurnWeb3NFTRequest Burn(string asset, Account owner) => new()
+    {
+        NFTTokenAddress = asset, OwnerPrivateKey = owner?.PrivateKey.Key ?? "",
+        OwnerPublicKey = owner?.PublicKey.Key ?? "", OwnerSeedPhrase = ""
+    };
+
+    private static async Task OwnedBy(DasClient das, string asset, string owner, string when)
+    {
+        var actual = (await das.GetAssetAsync(asset)).Owner;
+        if (actual != owner) throw new InvalidOperationException($"{asset} {when}: owner is {actual}, expected {owner}.");
+        Console.WriteLine($"{asset} {when}: owner {actual}.");
+    }
+
+    private static void Refused<T>(OASISResult<T> result, string asset, string what)
+    {
+        if (!result.IsError || !result.Message.Contains(asset))
+            throw new InvalidOperationException($"The {what} must be refused naming the asset: {result.Message}");
     }
 
     private static OASISResult<T> Check<T>(OASISResult<T> result, string what) =>

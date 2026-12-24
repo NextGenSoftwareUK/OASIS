@@ -62,7 +62,8 @@ jobs:
           umask 077
           fixture="$(mktemp -d "$RUNNER_TEMP/oasis-cnft.XXXXXXXX")"
           validator_pid=""
-          trap '[[ -n "$validator_pid" ]] && kill "$validator_pid" 2>/dev/null; rm -rf -- "$fixture"' EXIT
+          das_pid=""
+          trap '[[ -n "$das_pid" ]] && kill "$das_pid" 2>/dev/null; [[ -n "$validator_pid" ]] && kill "$validator_pid" 2>/dev/null; rm -rf -- "$fixture"' EXIT
           curl --fail --silent --show-error --location --max-time 120 \
             https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
             --output "$fixture/agave.tar.bz2"
@@ -94,6 +95,11 @@ jobs:
           export OASIS_CNFT_RPC="$rpc" OASIS_CNFT_PUBLIC_KEY="$public" OASIS_CNFT_PRIVATE_KEY="$private"
           export OASIS_CNFT_TREE="$(jq -r .MerkleTree <<<"$created")"
           export OASIS_CNFT_COLLECTION="$(jq -r .CoreCollection <<<"$created")"
+
+          # A local validator has no DAS indexer; this one answers from the tree's own transactions.
+          node Scripts/Solana/cnft/local-das.mjs --rpc "$rpc" --tree "$OASIS_CNFT_TREE" --port 8897 >"$fixture/das.log" 2>&1 &
+          das_pid=$!
+          export OASIS_CNFT_DAS=http://127.0.0.1:8897
 
           unit=Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS
           dotnet test "$unit.UnitTests" --filter "FullyQualifiedName~SolanaCompressedNftTests" -m:2 -nr:false -p:UseSharedCompilation=false

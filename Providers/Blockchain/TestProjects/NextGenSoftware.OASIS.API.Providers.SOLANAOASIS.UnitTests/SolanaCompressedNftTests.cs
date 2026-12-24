@@ -183,6 +183,172 @@ public class SolanaCompressedNftTests
         StringAssert.Contains(error.Message, "Asset Not Found");
     }
 
+    [TestMethod]
+    public void TransferAndBurnMatchTheOfficialSdkByteForByte()
+    {
+        var expected = Fixtures.GetProperty("leafInstructions");
+        var proof = expected.GetProperty("proof").EnumerateArray().Select(p => new PublicKey(p.GetString()!)).ToList();
+        static byte[] Fill(byte value) => Enumerable.Repeat(value, 32).ToArray();
+        var leaf = new CompressedLeaf(Key("merkleTree"), Key("collection"), Fill(5), Fill(6), Fill(7), null, null, 7, 7, proof);
+
+        foreach (var (name, instruction) in new[]
+        {
+            ("transfer", BubblegumV2.TransferV2(leaf, Key("payer"), Key("recipient"))),
+            ("transferHashed", BubblegumV2.TransferV2(leaf with { AssetDataHash = Fill(8), Flags = 0 }, Key("payer"), Key("recipient"))),
+            ("burn", BubblegumV2.BurnV2(leaf, Key("payer")))
+        })
+        {
+            var sdk = expected.GetProperty(name);
+            Assert.AreEqual(sdk.GetProperty("data").GetString(), Convert.ToHexString(instruction.Data).ToLowerInvariant(), name);
+            var accounts = sdk.GetProperty("accounts").EnumerateArray().Select(a => (a.GetProperty("pubkey").GetString(),
+                a.GetProperty("signer").GetBoolean(), a.GetProperty("writable").GetBoolean())).ToList();
+            CollectionAssert.AreEqual(accounts, instruction.Keys.Select(k => ((string?)k.PublicKey, k.IsSigner, k.IsWritable)).ToList(), name);
+        }
+
+        Assert.AreEqual(10, BubblegumV2.CanopyDepth(TreeAccount()));
+    }
+
+    [TestMethod]
+    public async Task ATransferSendsOnceWithTheProofTheCanopyLacks()
+    {
+        var world = new World();
+        var result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+
+        Assert.IsFalse(result.IsError, result.Message);
+        Assert.AreEqual(1, world.Rpc.Sent.Count);
+        var accounts = Solnet.Rpc.Models.Message.Deserialize(Solnet.Rpc.Models.Transaction.Deserialize(world.Rpc.Sent[0]).CompileMessage()).AccountKeys;
+        Assert.AreEqual(8, world.Proof.Count(node => accounts.Any(a => a.Key == node)), "18 levels less a canopy of 10");
+    }
+
+    [TestMethod]
+    public async Task OnlyTheOwnerCanTransferOrBurnAndNothingIsSentOtherwise()
+    {
+        var world = new World();
+        foreach (var result in new[]
+        {
+            await world.Service.TransferAsync(world.AssetId, new Account(), world.Buyer),
+            await world.Service.BurnAsync(world.AssetId, new Account())
+        })
+        {
+            Assert.IsTrue(result.IsError);
+            StringAssert.Contains(result.Message, world.AssetId);
+        }
+        world.Burnt = true;
+        Assert.IsTrue((await world.Service.BurnAsync(world.AssetId, world.Owner)).IsError);
+        Assert.AreEqual(0, world.Rpc.Sent.Count);
+    }
+
+    [TestMethod]
+    public async Task AStaleProofIsFetchedAgainAFixedNumberOfTimes()
+    {
+        var world = new World();
+        world.Rpc.Rejections.Enqueue("root does not match");
+        var result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+        Assert.IsFalse(result.IsError, result.Message);
+        Assert.AreEqual((2, 2), (world.Rpc.Sent.Count, world.ProofReads));
+
+        world = new World();
+        for (var i = 0; i < 20; i++) world.Rpc.Rejections.Enqueue("root does not match");
+        result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(CompressedLeafService.MaxAttempts, world.Rpc.Sent.Count);
+        StringAssert.Contains(result.Message, world.AssetId);
+    }
+
+    [TestMethod]
+    public async Task AnUnknownOutcomeIsNeverSentAgain()
+    {
+        var world = new World();
+        world.Rpc.Status = null;
+        world.Rpc.OnSend = null;
+        var result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+        Assert.AreEqual(CompressedLeafService.UnconfirmedErrorCode, result.ErrorCode, result.Message);
+        Assert.AreEqual(1, world.Rpc.Sent.Count);
+
+        world = new World();                        // timed out, but the owner shows it happened
+        world.Rpc.Status = null;
+        result = await world.Service.TransferAsync(world.AssetId, world.Owner, world.Buyer);
+        Assert.IsFalse(result.IsError, result.Message);
+        Assert.AreEqual(1, world.Rpc.Sent.Count);
+    }
+
+    [TestMethod]
+    public async Task AnAskedForCompressedMintNeverBecomesANormalOne()
+    {
+        var (rpc, journal, service, request) = Setup();
+        rpc.Trees[Key("merkleTree").Key] = (100, 100);
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => service.MintAsync(request));
+        Assert.IsNull(journal.Attempt);
+        Assert.AreEqual(0, rpc.Sent.Count);
+    }
+
+    [TestMethod]
+    public void NoTrackedDnaNamesATree()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "The OASIS.sln"))) root = root.Parent;
+        Assert.IsNotNull(root, "repository root");
+        var copies = new[] { "OASIS Architecture", "Providers", "ONODE", "Native EndPoint", "STAR ODK" }
+            .Select(folder => Path.Combine(root!.FullName, folder)).Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "OASIS_DNA*.json", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !path.Contains("node_modules"))
+            .ToList();
+        Assert.IsTrue(copies.Count > 10, "DNA copies found");
+        foreach (var path in copies)
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(path), "\"(Next)?MerkleTree\"\\s*:\\s*\"[^\"]"), path);
+    }
+
+    private static byte[] TreeAccount()
+    {
+        var data = new byte[Fixtures.GetProperty("treeAccountSize").GetInt32()];
+        data[0] = 1;
+        BitConverter.GetBytes(64u).CopyTo(data, 2);
+        BitConverter.GetBytes(18u).CopyTo(data, 6);
+        return data;
+    }
+
+    /// <summary>A DAS answer for one leaf, over the real client; a sent transaction moves the leaf to the buyer.</summary>
+    private sealed class World : HttpMessageHandler
+    {
+        public readonly Rpc Rpc = new();
+        public readonly Account Owner = new();
+        public readonly PublicKey Buyer = new Account().PublicKey;
+        public readonly List<string> Proof = Enumerable.Range(0, 18).Select(_ => new Account().PublicKey.Key).ToList();
+        public readonly string AssetId = BubblegumV2.AssetId(Key("merkleTree"), 7).Key;
+        public readonly CompressedLeafService Service;
+        public bool Burnt;
+        public int ProofReads;
+        private string _owner;
+
+        public World()
+        {
+            _owner = Owner.PublicKey.Key;
+            Rpc.OnSend = () => _owner = Buyer.Key;
+            Service = new CompressedLeafService(Rpc, new DasClient(new HttpClient(this), "http://das.invalid"), Settings)
+                { PollInterval = TimeSpan.Zero, RetryDelay = TimeSpan.Zero, ConfirmTimeout = TimeSpan.Zero };
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            var method = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token)).RootElement.GetProperty("method").GetString();
+            var hash = Key("collection").Key;
+            object result;
+            if (method == "getAssetProof")
+            {
+                ProofReads++;
+                result = new { root = hash, proof = Proof, node_index = (1 << 18) + 7, tree_id = Key("merkleTree").Key };
+            }
+            else
+                result = new
+                {
+                    id = AssetId, burnt = Burnt, content = new { json_uri = "u", metadata = new { name = "N", symbol = "S" } },
+                    compression = new { compressed = true, tree = Key("merkleTree").Key, leaf_id = 7, data_hash = hash, creator_hash = hash },
+                    ownership = new { owner = _owner }, grouping = new[] { new { group_key = "collection", group_value = hash } }
+                };
+            return new HttpResponseMessage { Content = new StringContent(JsonSerializer.Serialize(new { result })) };
+        }
+    }
+
     private static byte[] LeafEvent() => new byte[8].Concat(Convert.FromHexString(Fixtures.GetProperty("leaf").GetProperty("schema").GetString()!)).ToArray();
 
     private static SolanaOASISSettings Settings() => new() { MerkleTree = Key("merkleTree").Key, CoreCollection = Key("collection").Key };
@@ -225,6 +391,7 @@ public class SolanaCompressedNftTests
 
         public Task<byte[]> GetAccountDataAsync(PublicKey account)
         {
+            if (account.Key == Key("merkleTree").Key) return Task.FromResult(TreeAccount());
             var tree = Trees.Single(t => BubblegumV2.TreeConfigAddress(new PublicKey(t.Key)).Key == account.Key).Value;
             var data = new byte[96];
             BitConverter.GetBytes(tree.Capacity).CopyTo(data, 72);
@@ -232,8 +399,17 @@ public class SolanaCompressedNftTests
             return Task.FromResult(data);
         }
 
+        public readonly Queue<string> Rejections = new();
+        public Action? OnSend;
+        public Task<bool> AccountExistsAsync(PublicKey account) => Task.FromResult(false);
         public Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync() => Task.FromResult((Blockhash, Height + 150));
-        public Task<string> SendAsync(byte[] transaction) { Sent.Add(transaction); return Task.FromResult<string>(null!); }
+        public Task<string> SendAsync(byte[] transaction)
+        {
+            Sent.Add(transaction);
+            if (Rejections.TryDequeue(out var reason)) return Task.FromResult(reason);
+            OnSend?.Invoke();
+            return Task.FromResult<string>(null!);
+        }
         public Task<(bool Finalized, string Error)?> GetSignatureStatusAsync(string signature) => Task.FromResult<(bool, string)?>(Status!);
         public Task<ulong> GetFinalizedBlockHeightAsync() => Task.FromResult(Height);
         public Task<IReadOnlyList<byte[]>> GetNoopInstructionDataAsync(string signature) => Task.FromResult<IReadOnlyList<byte[]>>(new[] { LeafEvent() });

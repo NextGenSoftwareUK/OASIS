@@ -167,6 +167,246 @@
       ]
     }
   ],
+  "leafInstructions": {
+    "proof": [
+      "5Z6Ay5NEcbg3xhopc522sBCRXQujkTiuDRnHGfQdcnSf",
+      "7v54NWdBtkjuAFJrLGsS2SXnuk8nKam81mZJeeYxVFi9",
+      "mBKqcnGotbsSb5vNrdyhzZ5EhqZdids9QYiTRckvi7v"
+    ],
+    "transfer": {
+      "data": "772806ebeaddf8310505050505050505050505050505050505050505050505050505050505050505060606060606060606060606060606060606060606060606060606060606060607070707070707070707070707070707070707070707070707070707070707070000070000000000000007000000",
+      "programId": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+      "accounts": [
+        {
+          "pubkey": "H1qSrtbWH1FSqVJD3ihd27tskVqeA3rK99PCrMFeD1r9",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "signer": true,
+          "writable": true
+        },
+        {
+          "pubkey": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "EdmxWPmx2WH6WgFfTdu9xfkYf3k1g5wD1zccTVySEEh1",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "9hSR6S7WPtxmTojgo6GG3k4yDPecgJY292j7xrsUGWBu",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "GyGKxMyg1p9SsHfm15MkNUu1u9TN2JtTspcdmrtGUdse",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "11111111111111111111111111111111",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "5Z6Ay5NEcbg3xhopc522sBCRXQujkTiuDRnHGfQdcnSf",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "7v54NWdBtkjuAFJrLGsS2SXnuk8nKam81mZJeeYxVFi9",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mBKqcnGotbsSb5vNrdyhzZ5EhqZdids9QYiTRckvi7v",
+          "signer": false,
+          "writable": false
+        }
+      ]
+    },
+    "transferHashed": {
+      "data": "772806ebeaddf8310505050505050505050505050505050505050505050505050505050505050505060606060606060606060606060606060606060606060606060606060606060607070707070707070707070707070707070707070707070707070707070707070108080808080808080808080808080808080808080808080808080808080808080100070000000000000007000000",
+      "programId": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+      "accounts": [
+        {
+          "pubkey": "H1qSrtbWH1FSqVJD3ihd27tskVqeA3rK99PCrMFeD1r9",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "signer": true,
+          "writable": true
+        },
+        {
+          "pubkey": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "EdmxWPmx2WH6WgFfTdu9xfkYf3k1g5wD1zccTVySEEh1",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "9hSR6S7WPtxmTojgo6GG3k4yDPecgJY292j7xrsUGWBu",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "GyGKxMyg1p9SsHfm15MkNUu1u9TN2JtTspcdmrtGUdse",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "11111111111111111111111111111111",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "5Z6Ay5NEcbg3xhopc522sBCRXQujkTiuDRnHGfQdcnSf",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "7v54NWdBtkjuAFJrLGsS2SXnuk8nKam81mZJeeYxVFi9",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mBKqcnGotbsSb5vNrdyhzZ5EhqZdids9QYiTRckvi7v",
+          "signer": false,
+          "writable": false
+        }
+      ]
+    },
+    "burn": {
+      "data": "73d222f0e88fb7100505050505050505050505050505050505050505050505050505050505050505060606060606060606060606060606060606060606060606060606060606060607070707070707070707070707070707070707070707070707070707070707070000070000000000000007000000",
+      "programId": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+      "accounts": [
+        {
+          "pubkey": "H1qSrtbWH1FSqVJD3ihd27tskVqeA3rK99PCrMFeD1r9",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "signer": true,
+          "writable": true
+        },
+        {
+          "pubkey": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "9hSR6S7WPtxmTojgo6GG3k4yDPecgJY292j7xrsUGWBu",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "GyGKxMyg1p9SsHfm15MkNUu1u9TN2JtTspcdmrtGUdse",
+          "signer": false,
+          "writable": true
+        },
+        {
+          "pubkey": "CbNY3JiXdXNE9tPNEk1aRZVEkWdj2v7kfJLNQwZZgpXk",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "11111111111111111111111111111111",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "5Z6Ay5NEcbg3xhopc522sBCRXQujkTiuDRnHGfQdcnSf",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "7v54NWdBtkjuAFJrLGsS2SXnuk8nKam81mZJeeYxVFi9",
+          "signer": false,
+          "writable": false
+        },
+        {
+          "pubkey": "mBKqcnGotbsSb5vNrdyhzZ5EhqZdids9QYiTRckvi7v",
+          "signer": false,
+          "writable": false
+        }
+      ]
+    }
+  },
   "leaf": {
     "nonce": 7,
     "assetId": "DQrxLRnczib252Pt4G9Srm8DvUbkVghfFADuecQ7bmHp",

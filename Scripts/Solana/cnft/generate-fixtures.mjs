@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { createNoopSigner, createSignerFromKeypair, publicKey, signerIdentity, some, none } from '@metaplex-foundation/umi';
 import { createUmi } from '@metaplex-foundation/umi-bundle-defaults';
-import { mplBubblegum, mintV2, findTreeConfigPda, findLeafAssetIdPda, getTreeConfigAccountDataSerializer, getLeafSchemaSerializer } from '@metaplex-foundation/mpl-bubblegum';
+import { mplBubblegum, mintV2, transferV2, burnV2, findTreeConfigPda, findLeafAssetIdPda, getTreeConfigAccountDataSerializer, getLeafSchemaSerializer } from '@metaplex-foundation/mpl-bubblegum';
 import { setComputeUnitLimit, setComputeUnitPrice } from '@metaplex-foundation/mpl-toolbox';
 import { getMerkleTreeSize } from '@metaplex-foundation/spl-account-compression';
 
@@ -29,6 +29,14 @@ const mint = (name, args) => {
   return { name, args, data: hex(ix.data), programId: ix.programId, accounts: ix.keys.map((k) => ({ pubkey: k.pubkey, signer: k.isSigner, writable: k.isWritable })) };
 };
 
+const bytes32 = (n) => new Uint8Array(32).fill(n);
+const proof = [10, 11, 12].map((n) => signer(n).publicKey);
+const leafArgs = { merkleTree, leafOwner: payer.publicKey, root: bytes32(5), dataHash: bytes32(6), creatorHash: bytes32(7), nonce: 7n, index: 7, coreCollection: collection, proof };
+const instruction = (ix) => ({ data: hex(ix.data), programId: ix.programId, accounts: ix.keys.map((k) => ({ pubkey: k.pubkey, signer: k.isSigner, writable: k.isWritable })) });
+const transfer = instruction(transferV2(umi, { ...leafArgs, newLeafOwner: recipient }).getInstructions()[0]);
+const transferHashed = instruction(transferV2(umi, { ...leafArgs, newLeafOwner: recipient, assetDataHash: some(bytes32(8)), flags: some(0) }).getInstructions()[0]);
+const burn = instruction(burnV2(umi, leafArgs).getInstructions()[0]);
+
 const leafId = findLeafAssetIdPda(umi, { merkleTree, leafIndex: 7n })[0];
 const leafEvent = getLeafSchemaSerializer().serialize({
   __kind: 'V2', id: leafId, owner: recipient, delegate: recipient, nonce: 7n,
@@ -45,6 +53,7 @@ writeFileSync(process.argv[2], JSON.stringify({
     mint('mutable', { name: 'OASIS NFT', symbol: 'OASISNFT', uri: 'https://example.invalid/n.json', fee: 500, mutable: true }),
     mint('immutable-unicode', { name: 'Ünïcode 🌍', symbol: '', uri: 'https://example.invalid/' + 'a'.repeat(100), fee: 0, mutable: false }),
   ],
+  leafInstructions: { proof, transfer, transferHashed, burn },
   leaf: { nonce: 7, assetId: leafId, schema: hex(leafEvent) },
   treeConfigAccount: hex(treeConfig),
   computeBudget: {

@@ -9,6 +9,10 @@ using Solnet.Wallet;
 
 namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Compression;
 
+/// <summary>What transferV2 and burnV2 need to name one leaf, with the proof already cut to what the canopy lacks.</summary>
+public sealed record CompressedLeaf(PublicKey MerkleTree, PublicKey CoreCollection, byte[] Root, byte[] DataHash,
+    byte[] CreatorHash, byte[] AssetDataHash, byte? Flags, ulong Nonce, uint Index, IReadOnlyList<PublicKey> Proof);
+
 /// <summary>
 /// The parts of Metaplex Bubblegum v2 this provider needs, built from the program's IDL
 /// (github.com/metaplex-foundation/mpl-bubblegum, idls/bubblegum.json) and held byte for byte to the official SDK by
@@ -88,6 +92,85 @@ public static class BubblegumV2
                 AccountMeta.ReadOnly(SystemProgramId, false)
             }
         };
+    }
+
+    private static readonly byte[] TransferV2Discriminator = { 119, 40, 6, 235, 234, 221, 248, 49 };
+    private static readonly byte[] BurnV2Discriminator = { 115, 210, 34, 240, 232, 143, 183, 16 };
+
+    /// <summary>transferV2, signed by the leaf owner, who also pays. The collection authority and leaf delegate
+    /// stay absent, so only the owner's signature authorises it.</summary>
+    public static TransactionInstruction TransferV2(CompressedLeaf leaf, PublicKey owner, PublicKey newOwner)
+    {
+        var keys = new List<AccountMeta>
+        {
+            AccountMeta.Writable(TreeConfigAddress(leaf.MerkleTree), false),
+            AccountMeta.Writable(owner, true),
+            AccountMeta.ReadOnly(ProgramId, false),          // authority: the payer (absent)
+            AccountMeta.ReadOnly(owner, false),              // leaf owner
+            AccountMeta.ReadOnly(ProgramId, false),          // leaf delegate: the owner (absent)
+            AccountMeta.ReadOnly(newOwner, false),
+            AccountMeta.Writable(leaf.MerkleTree, false),
+            AccountMeta.ReadOnly(leaf.CoreCollection ?? ProgramId, false),
+            AccountMeta.ReadOnly(NoopProgramId, false),
+            AccountMeta.ReadOnly(CompressionProgramId, false),
+            AccountMeta.ReadOnly(SystemProgramId, false)
+        };
+        return Leaf(TransferV2Discriminator, leaf, keys);
+    }
+
+    /// <summary>burnV2, signed by the leaf owner, who also pays.</summary>
+    public static TransactionInstruction BurnV2(CompressedLeaf leaf, PublicKey owner)
+    {
+        var keys = new List<AccountMeta>
+        {
+            AccountMeta.Writable(TreeConfigAddress(leaf.MerkleTree), false),
+            AccountMeta.Writable(owner, true),
+            AccountMeta.ReadOnly(ProgramId, false),          // authority: the payer (absent)
+            AccountMeta.ReadOnly(owner, false),
+            AccountMeta.ReadOnly(ProgramId, false),          // leaf delegate (absent)
+            AccountMeta.Writable(leaf.MerkleTree, false),
+            leaf.CoreCollection == null ? AccountMeta.ReadOnly(ProgramId, false) : AccountMeta.Writable(leaf.CoreCollection, false),
+            AccountMeta.ReadOnly(leaf.CoreCollection == null ? ProgramId : MplCoreCpiSigner, false),
+            AccountMeta.ReadOnly(NoopProgramId, false),
+            AccountMeta.ReadOnly(CompressionProgramId, false),
+            AccountMeta.ReadOnly(MplCoreProgramId, false),
+            AccountMeta.ReadOnly(SystemProgramId, false)
+        };
+        return Leaf(BurnV2Discriminator, leaf, keys);
+    }
+
+    private static TransactionInstruction Leaf(byte[] discriminator, CompressedLeaf leaf, List<AccountMeta> keys)
+    {
+        using var data = new MemoryStream();
+        using var writer = new BinaryWriter(data);
+        writer.Write(discriminator);
+        writer.Write(leaf.Root);
+        writer.Write(leaf.DataHash);
+        writer.Write(leaf.CreatorHash);
+        writer.Write(leaf.AssetDataHash != null);
+        if (leaf.AssetDataHash != null) writer.Write(leaf.AssetDataHash);
+        writer.Write(leaf.Flags.HasValue);
+        if (leaf.Flags.HasValue) writer.Write(leaf.Flags.Value);
+        writer.Write(leaf.Nonce);
+        writer.Write(leaf.Index);
+        writer.Flush();
+        keys.AddRange(leaf.Proof.Select(node => AccountMeta.ReadOnly(node, false)));
+        return new TransactionInstruction { ProgramId = ProgramId.KeyBytes, Data = data.ToArray(), Keys = keys };
+    }
+
+    /// <summary>How many levels of proof a tree account caches on chain, from its size: a 56 byte header, the
+    /// concurrent tree of its depth and buffer size, then the canopy nodes.</summary>
+    public static int CanopyDepth(byte[] treeAccount)
+    {
+        if (treeAccount == null || treeAccount.Length < 56 || treeAccount[0] != 1 || treeAccount[1] != 0)
+            throw new InvalidOperationException("The account is not a concurrent Merkle tree.");
+        long buffer = BinaryPrimitives.ReadUInt32LittleEndian(treeAccount.AsSpan(2, 4));
+        long depth = BinaryPrimitives.ReadUInt32LittleEndian(treeAccount.AsSpan(6, 4));
+        var tree = 24 + buffer * (32 + 32 * depth + 8) + (32 * depth + 32 + 8);
+        var nodes = (treeAccount.Length - 56 - tree) / 32;
+        var canopy = 0;
+        while ((1L << (canopy + 2)) - 2 <= nodes) canopy++;
+        return canopy;
     }
 
     /// <summary>ComputeBudget SetComputeUnitLimit (Solnet 6.1.0 has no builder for it).</summary>

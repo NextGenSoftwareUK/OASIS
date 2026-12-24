@@ -9,6 +9,7 @@
     "@metaplex-foundation/umi-bundle-defaults": "^1",
     "@metaplex-foundation/mpl-toolbox": "^0",
     "@metaplex-foundation/mpl-account-compression": "^0",
-    "@metaplex-foundation/spl-account-compression": "^0"
+    "@metaplex-foundation/spl-account-compression": "^0",
+    "@noble/hashes": "^1"
   }
 }

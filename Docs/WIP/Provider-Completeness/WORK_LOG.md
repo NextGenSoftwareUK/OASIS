@@ -561,3 +561,8 @@ Still open:
 - Compressed NFTs (Bubblegum v2): design approved (one shared tree, depth 18 / buffer 64 / canopy 10); mint and load being built. Live tree, collection and DAS access need David (ACTIONS-FOR-DAVID SOLANA-DAS-RPC-2026-12-23).
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
+
+## 2026-12-24 - Atlas (Claude): compressed NFT transfer and burn (PR 814)
+
+- SOLANAOASIS send and burn now handle a compressed asset id (Bubblegum transferV2/burnV2, proofs from DAS, byte for byte against the official SDK). Owner-only signing; owner read before every send; stale proof retried at most 5 times; unknown outcome never resent.
+- Local-validator round trip added (mint to buyer; mint to OASIS wallet then transfer; burn by buyer; refusals), with a test index (Scripts/Solana/cnft/local-das.mjs) built from the chain's own events. Real DAS services remain unproven. CI result not yet seen.

@@ -13,6 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Compres
 public interface ISolanaMintRpc
 {
     Task<byte[]> GetAccountDataAsync(PublicKey account);
+    Task<bool> AccountExistsAsync(PublicKey account);
     Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync();
     /// <summary>Null when the node accepted the transaction, otherwise why it refused it.</summary>
     Task<string> SendAsync(byte[] transaction);
@@ -31,6 +32,9 @@ public sealed class SolanaMintRpc(IRpcClient client) : ISolanaMintRpc
             ?? throw new InvalidOperationException($"Account {account.Key} does not exist.");
         return Convert.FromBase64String(data);
     }
+
+    public async Task<bool> AccountExistsAsync(PublicKey account) =>
+        Read(await client.GetAccountInfoAsync(account.Key, Commitment.Confirmed), "read an account").Value != null;
 
     public async Task<(string Blockhash, ulong LastValidBlockHeight)> GetLatestBlockhashAsync()
     {
