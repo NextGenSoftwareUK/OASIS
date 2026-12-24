@@ -431,6 +431,9 @@ def main():
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
     # Warm boot registers only listed providers, as in a deployed DNA. Failover is off, so nothing is stored there.
     dna['OASIS']['StorageProviders']['AutoFailOverProviders'] = 'MongoDBOASIS,SolanaOASIS'
+    # Under HyperDrive V2 these lists replace the ones above, so the provider has to be named here too.
+    for name in ('EnabledProviders', 'AutoFailoverProviders'):
+        dna['OASIS']['OASISHyperDriveConfig'][name] = ['MongoDBOASIS', 'SolanaOASIS']
     environment.update(OASIS_DNA_JSON=json.dumps(dna), PORT='18080', ASPNETCORE_URLS=API)
     settings = published / 'OASIS_DNA.json'
     original = settings.read_bytes() if settings.exists() else None
