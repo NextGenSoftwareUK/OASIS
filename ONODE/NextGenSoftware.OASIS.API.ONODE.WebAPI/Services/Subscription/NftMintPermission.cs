@@ -46,10 +46,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             CheckAsync(context?.Items["Avatar"] as IAvatar, context?.RequestServices);
 
         /// <summary>For the Solana mint operations, which do not go through the NFT manager.</summary>
-        public static async Task<string> RefuseCollectionAsync(Guid avatarId, string collectionAddress) =>
-            string.IsNullOrWhiteSpace(collectionAddress)
-                ? null
-                : await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(avatarId).RefuseCollectionUseAsync(collectionAddress, avatarId);
+        public static async Task<string> RefuseSolanaMintAsync(Guid avatarId, string collectionAddress)
+        {
+            var nfts = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(avatarId);
+            return await nfts.RefuseMintChainAsync(new[] { ProviderType.SolanaOASIS })
+                ?? await nfts.RefuseCollectionUseAsync(collectionAddress, avatarId);
+        }
 
         public static string Message(Outcome outcome) => outcome switch
         {

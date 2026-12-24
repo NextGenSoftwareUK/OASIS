@@ -24,7 +24,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 var mintRequest = JsonSerializer.Deserialize<MintWeb3NFTRequest>(request.RequestJson);
                 if (mintRequest == null) return new JsonResponse { IsError = true, Message = "Invalid request JSON." };
-                string refusal = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.NftMintPermission.RefuseCollectionAsync(
+                string refusal = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.NftMintPermission.RefuseSolanaMintAsync(
                     (context.GetHttpContext().Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar)?.Id ?? Guid.Empty, mintRequest.CollectionPublicKey);
                 if (refusal != null) return new JsonResponse { IsError = true, Message = refusal };
                 var result = await _solanaService.MintNftAsync(mintRequest);

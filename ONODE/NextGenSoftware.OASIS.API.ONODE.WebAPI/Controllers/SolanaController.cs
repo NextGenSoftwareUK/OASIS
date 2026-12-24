@@ -35,7 +35,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (request == null)
                 return new OASISResult<MintNftResult> { IsError = true, Message = "The request body is required. Please provide a valid Mint Web3 NFT request (e.g. Mint Public Key, Mint Decimals)." };
             string refusal = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.NftMintPermission
-                .RefuseCollectionAsync(AvatarId, request.CollectionPublicKey);
+                .RefuseSolanaMintAsync(AvatarId, request.CollectionPublicKey);
             if (refusal != null)
                 return new OASISResult<MintNftResult> { IsError = true, Message = refusal };
             return await _solanaService.MintNftAsync(request);

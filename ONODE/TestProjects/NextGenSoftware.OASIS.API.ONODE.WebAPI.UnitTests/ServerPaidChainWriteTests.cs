@@ -41,6 +41,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
     {
         public static IEnumerable<object[]> MintRoutes => new[]
         {
+            new object[] { "/api/Nft/mint-nft" },
             new object[] { "/api/Nft/mint-and-place-geo-nft" },
             new object[] { "/api/Nft/remint-nft" },
             new object[] { "/api/Nft/set-collection-size" },
@@ -270,20 +271,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             return controller;
         }
 
-        [Theory]
-        [InlineData("free", NftMintPlanRule.PlanRequiredMessage)]
-        [InlineData("cancelled", NftMintPlanRule.PlanRequiredMessage)]
-        [InlineData("unreadable", NftMintPlanRule.PlanUnavailableMessage)]
-        [InlineData("paid", "NFT mint request body is required.")]
-        [InlineData("wizard", "NFT mint request body is required.")]
-        public async Task MintNftAppliesTheSameRuleAndKeepsItsReplyShape(string caller, string expected)
-        {
-            var result = await NftAs(caller).MintNftAsync(null);
-
-            result.IsError.Should().BeTrue();
-            result.Message.Should().Be(expected);
-        }
-
         [Fact]
         public async Task APaidPlanCannotMintAsSomeoneElse()
         {
@@ -314,6 +301,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         [InlineData("unknown-plan", "active", false)]
         public void OnlyAPaidActiveOrTrialPlanCounts(string plan, string status, bool counts) =>
             NftMintPermission.HasActivePaidPlan(Plan(plan, status), DateTime.UtcNow).Should().Be(counts);
+
+        [Theory]
+        [InlineData(NFTManager.ChainNotOnPlanErrorCode, 403)]
+        [InlineData(null, 200)]
+        public void AChainRefusalFromTheManagerIsA403(string errorCode, int expected)
+        {
+            var result = new ObjectResult(new NextGenSoftware.OASIS.Common.OASISResult<string> { IsError = true, ErrorCode = errorCode }) { StatusCode = 200 };
+            var context = new Microsoft.AspNetCore.Mvc.Filters.ResultExecutingContext(
+                new ActionContext(new DefaultHttpContext(), new Microsoft.AspNetCore.Routing.RouteData(), new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor()),
+                new List<Microsoft.AspNetCore.Mvc.Filters.IFilterMetadata>(), result, null);
+
+            new NftMintAttribute().OnResultExecuting(context);
+
+            result.StatusCode.Should().Be(expected);
+        }
 
         public class HandWrittenFields
         {

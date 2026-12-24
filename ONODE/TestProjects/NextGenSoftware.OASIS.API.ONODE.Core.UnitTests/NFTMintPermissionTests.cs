@@ -4,6 +4,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests;
 using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects.NFT.Request;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using Xunit;
@@ -101,5 +102,95 @@ public class NFTMintPermissionTests
 
         result.IsError.Should().BeTrue();
         result.Message.Should().Contain(NFTManager.NotYourCollectionMessage);
+    }
+
+    private static MintWeb4NFTRequest OnChain(Guid mintedBy, ProviderType chain) => new()
+    {
+        MintedByAvatarId = mintedBy, NumberToMint = 1,
+        OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(chain)
+    };
+
+    [Fact]
+    public async Task AnotherChainIsRefusedToAPlanUserBeforeAnythingIsWritten()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+        var nfts = world.NFTs(user);
+
+        var whole = await nfts.MintNftAsync(OnChain(user, ProviderType.EthereumOASIS));
+        var oneItem = OnChain(user, ProviderType.SolanaOASIS);
+        oneItem.Web3NFTs = new List<IMintWeb3NFTRequest>
+        {
+            new MintWeb3NFTRequest(), new MintWeb3NFTRequest { OnChainProvider = ProviderType.PolygonOASIS }
+        };
+        var mixed = await nfts.MintNftAsync(oneItem);
+        var size = await nfts.SetCollectionSizeAsync(Collection, 1, ProviderType.EthereumOASIS);
+
+        foreach (var (error, code, message, chain) in new[]
+        {
+            (whole.IsError, whole.ErrorCode, whole.Message, "Ethereum"),
+            (mixed.IsError, mixed.ErrorCode, mixed.Message, "Polygon"),
+            (size.IsError, size.ErrorCode, size.Message, "Ethereum")
+        })
+        {
+            error.Should().BeTrue();
+            code.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
+            message.Should().Be($"Minting on {chain} isn't available on your plan yet. Please choose Solana.");
+        }
+        world.Writes.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task APlanUserCannotHaveTheNodePayForAChainSave()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+        var nfts = world.NFTs(user);
+
+        var onChain = OnChain(user, ProviderType.SolanaOASIS);
+        onChain.StoreNFTMetaDataOnChain = true;
+        var chainStore = OnChain(user, ProviderType.SolanaOASIS);
+        chainStore.OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.EthereumOASIS);
+        var oneItem = OnChain(user, ProviderType.SolanaOASIS);
+        oneItem.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest(), new MintWeb3NFTRequest { StoreNFTMetaDataOnChain = true } };
+
+        foreach (var request in new[] { onChain, chainStore, oneItem })
+        {
+            var result = await nfts.MintNftAsync(request);
+            result.ErrorCode.Should().Be(NFTManager.StorageNotOnPlanErrorCode);
+            result.Message.Should().Be(NFTManager.StorageNotOnPlanMessage);
+        }
+        var placed = await nfts.MintAndPlaceWeb4GeoNFTAsync(new MintAndPlaceWeb4GeoSpatialNFTRequest
+        {
+            MintedByAvatarId = user,
+            GeoNFTMetaDataProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.SolanaOASIS)
+        });
+        placed.ErrorCode.Should().Be(NFTManager.StorageNotOnPlanErrorCode);
+        (await nfts.RefuseMintStorageAsync(false, new[] { ProviderType.MongoDBOASIS, ProviderType.IPFSOASIS })).Should().BeNull();
+        world.Writes.Should().Be(0);
+
+        var wizard = world.NewWizard();
+        world.SignIn(wizard);
+        (await world.NFTs(wizard).RefuseMintStorageAsync(true, new[] { ProviderType.EthereumOASIS })).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheAllowedChainsComeFromTheSettingAndWizardsMayUseAny()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        var wizard = world.NewWizard();
+        world.SignIn(user);
+
+        (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.SolanaOASIS })).Should().BeNull();
+        world.Dna.OASIS.NFT.PaidPlanMintChains = new[] { "SolanaOASIS", "PolygonOASIS" };
+        (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.PolygonOASIS })).Should().BeNull();
+        (await world.NFTs(user).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS }))
+            .Should().Be("Minting on Ethereum isn't available on your plan yet. Please choose Solana or Polygon.");
+
+        world.SignIn(wizard);
+        (await world.NFTs(wizard).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS })).Should().BeNull();
     }
 }
