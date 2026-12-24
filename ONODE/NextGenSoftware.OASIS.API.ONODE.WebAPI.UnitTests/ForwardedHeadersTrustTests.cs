@@ -78,6 +78,25 @@ public sealed class ForwardedHeadersTrustTests : IDisposable
         Assert.Equal("https", context.Request.Scheme);
     }
 
+    [Theory]
+    [InlineData("::ffff:10.0.0.2", "203.0.113.9", "203.0.113.9")]
+    [InlineData("10.0.0.2", "203.0.113.9:4567", "203.0.113.9")]
+    [InlineData("10.0.0.2", "[2001:db8::1]:443", "2001:db8::1")]
+    [InlineData("10.0.0.2", "2001:db8::1", "2001:db8::1")]
+    [InlineData("10.0.0.2", "1.1.1.1, 2.2.2.2, 203.0.113.9", "203.0.113.9")]
+    [InlineData("fd12:3456::1", "203.0.113.9", "203.0.113.9")]
+    [InlineData("10.0.0.2", "::ffff:203.0.113.9", "203.0.113.9")]
+    [InlineData("203.0.113.50", "1.2.3.4", "203.0.113.50")]
+    [InlineData("::ffff:203.0.113.50", "1.2.3.4", "203.0.113.50")]
+    [InlineData("10.0.0.2", "not-an-ip", "10.0.0.2")]
+    public async Task The_client_address_is_read_the_same_in_every_address_format(string remote, string forwardedFor, string expected)
+    {
+        // IPv4 carried as IPv6, a port, brackets and a value that is no address at all: proxies write all of these.
+        var context = await SendAsync(remote, request => request.Headers["X-Forwarded-For"] = forwardedFor);
+
+        Assert.Equal(expected, NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(context));
+    }
+
     [Fact]
     public async Task A_rate_limiter_keyed_on_the_client_address_separates_clients_behind_one_proxy()
     {
