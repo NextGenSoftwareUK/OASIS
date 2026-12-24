@@ -103,7 +103,29 @@ builds_ahead() {
 
 acquired=""
 release() { rm -f "$ticket"; if [ -n "$acquired" ]; then rm -rf "$acquired"; fi; }
-trap release EXIT
+# Deletes old build output from idle worktrees, at most once an hour and in the background, so it never delays a build.
+# Off unless <slot dir>/clean-root holds the path of the worktrees folder. Results go to <slot dir>/clean.log.
+clean_idle_output() {
+  local root stamp="$dir/last-clean" cleaner pid text script
+  cleaner="$(dirname "${BASH_SOURCE[0]}")/clean_idle_build_output.py"
+  [ -s "$dir/clean-root" ] && [ -f "$cleaner" ] || return 0
+  [ -z "$(find "$stamp" -mmin -60 2>/dev/null)" ] || return 0
+  touch "$stamp"
+  root="$(head -n 1 "$dir/clean-root")"
+  # Worktrees in use: any live process working in one, and any named by a running or waiting build or the script it runs.
+  {
+    readlink /proc/[0-9]*/cwd
+    for pid in $(ls "$dir/queue" | sed 's/.*-//') $(sed -n 1p "$dir"/slot*/holder); do
+      text="$(tr '\0' ' ' < "/proc/$pid/cmdline")" || continue
+      printf '%s\n' "$text"
+      for script in $(printf '%s' "$text" | grep -oE '[^ ]+\.sh'); do cat "$script"; done
+    done
+  } 2>/dev/null | tr '\\' '/' | grep -oE "$(basename "$root")/+[A-Za-z0-9._-]+" | sed 's#.*/##' | sort -u > "$dir/busy"
+  nohup "$([ -n "$(command -v py)" ] && echo py || echo python3)" "$cleaner" "$root" --busy-file "$dir/busy" --apply \
+    > "$dir/clean.log" 2>&1 < /dev/null &
+}
+
+trap 'release; clean_idle_output || true' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 waited=0
