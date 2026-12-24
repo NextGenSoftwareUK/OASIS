@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 chmod 755 "$work"
 cd "$work"
 if [ -n "${GITLEAKS_IMAGE:-}" ]; then
-  export GITLEAKS="docker run --rm -v $work:/repo $GITLEAKS_IMAGE" GITLEAKS_REPO=/repo
+  export GITLEAKS="docker run --rm -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0 -v $work:/repo $GITLEAKS_IMAGE" GITLEAKS_REPO=/repo
 fi
 git init -q .
 git config user.email ci@example.invalid

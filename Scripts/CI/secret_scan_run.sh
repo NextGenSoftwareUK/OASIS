@@ -8,6 +8,10 @@
 # Exit: 0 clean, 1 findings, 2 the scan could not run.
 set -uo pipefail
 
+# git can fail to read a merge's remerge-diff through the commit-graph cache, so read without it.
+# A container scanner gets these with: -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.commitGraph GIT_CONFIG_VALUE_0=false
+
 report=$1
 opts=${2:-}
 repo=${GITLEAKS_REPO:-.}

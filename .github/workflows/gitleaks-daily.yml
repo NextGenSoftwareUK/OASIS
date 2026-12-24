@@ -61,7 +61,7 @@ jobs:
           LOG_OPTS: ${{ steps.range.outputs.logopts }}
         run: |
           set -uo pipefail
-          export GITLEAKS="docker run --rm -v $PWD:/repo $GITLEAKS_IMAGE" GITLEAKS_REPO=/repo
+          export GITLEAKS="docker run --rm -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0 -v $PWD:/repo $GITLEAKS_IMAGE" GITLEAKS_REPO=/repo
           code=0
           bash Scripts/CI/secret_scan_run.sh gitleaks-report.json "$LOG_OPTS" || code=$?
           # Content added only while resolving a merge shows in no ordinary patch.
