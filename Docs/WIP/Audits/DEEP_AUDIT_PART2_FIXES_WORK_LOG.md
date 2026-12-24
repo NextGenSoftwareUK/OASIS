@@ -251,3 +251,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, OCHAT-5 finished.** A test with the real SDK client shows an expired sign-in is renewed during the first name lookup (OChat `fix/deep-audit-b8-ochat`, 41 unit tests pass locally). Progress: **45/74**. Also opened NFTFoundersLandingPage#17 (draft, one log line; merging deploys the shop, so it waits for David).
 
 **2026-12-24, portal account forms, username and email code.** OPORTAL-JS#22, oasisweb4.com#10 and Oportal-Old#1 now ask for the current password on a username change too, and show a confirmation-code step only when the API reports an email change as pending. Pushed **untested** (marked in each PR); the three browser suites are queued in the build slot.
+
+**2026-12-24, portal account forms tested.** The three browser suites pass locally against stand-in APIs: OPORTAL 20, oasisweb4.com 12, old portal 15. The untested notes are off the PRs. Still not tried against the new API build; nothing merged.
