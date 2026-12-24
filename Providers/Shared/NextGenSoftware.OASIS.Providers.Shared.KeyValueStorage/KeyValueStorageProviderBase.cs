@@ -1001,6 +1001,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
             if (string.IsNullOrWhiteSpace(metaKey)) return Fail<IEnumerable<IHolon>>("A nonblank metadata key is required.");
+            var refusal = FilteredLookupRefusal("holon");
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
             return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, h => MetaMatches(h, metaKey, metaValue), continueOnError,
                 // Index entries describe current records; a historical version lookup still reads the collection.
                 version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(new[] { MetaIndexPrefix(metaKey, metaValue) }, true));
@@ -1015,6 +1017,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             if (metaKeyValuePairs.Keys.Any(string.IsNullOrWhiteSpace)) return Fail<IEnumerable<IHolon>>("Metadata keys must be nonblank.");
             if (!Enum.IsDefined(typeof(MetaKeyValuePairMatchMode), metaKeyValuePairMatchMode))
                 return Fail<IEnumerable<IHolon>>("A defined metadata match mode is required.");
+            var refusal = FilteredLookupRefusal("holon");
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
             var requested=metaKeyValuePairs.ToArray();
             bool Match(IHolon h) => metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.Any
                 ? requested.Any(kv => MetaMatches(h, kv.Key, kv.Value))
@@ -1199,6 +1203,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         {
             if(avatarId==Guid.Empty)return Fail<IEnumerable<IHolon>>("A nonempty avatar export identity is required.",
                 new ArgumentException("A nonempty avatar identity is required.",nameof(avatarId)),"HYPERDRIVE_PAYLOAD_INVALID");
+            var refusal = FilteredLookupRefusal("holon");
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
             var all = version!=0 || !IsIndexed("holon") ? await ExportAllAsync(version)
                 : await LoadHolonCollectionAsync(HolonType.All,false,false,0,0,0,h=>h.CreatedByAvatarId==avatarId,true,
                     () => IndexedHolonKeysAsync(new[] { OwnerIndexPrefix(avatarId) }, true));

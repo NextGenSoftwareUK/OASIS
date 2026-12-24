@@ -53,10 +53,11 @@ public class SecondaryIndexTests
         Assert.IsFalse((await new TestProvider(backend).SaveHolonAsync(holon)).IsError);
         foreach (var key in backend.Items.Keys.Where(key => key.StartsWith("oasis/index-", StringComparison.Ordinal)).ToList())
             backend.Items.TryRemove(key, out _);
-        // Without activation a lookup reads the collection and writes nothing.
+        // A provider that was never activated refuses the lookup: it neither reads the whole collection nor writes.
         var before = backend.Items.Count;
-        Assert.IsFalse(backend.Items.ContainsKey("oasis/index-state/holon"));
-        CollectionAssert.AreEqual(new[] { holon.Id }, await Colour(new TestProvider(backend), "red"));
+        var refused = await new TestProvider(backend, activated: false).LoadHolonsByMetaDataAsync("colour", "red", loadChildren: false);
+        Assert.IsTrue(refused.IsError);
+        StringAssert.Contains(refused.Message, "must be activated");
         Assert.AreEqual(before, backend.Items.Count);
         CollectionAssert.AreEqual(new[] { holon.Id }, await Colour(await Activated(backend), "red"));
         Assert.IsTrue(backend.Items.ContainsKey("oasis/index-state/holon"));

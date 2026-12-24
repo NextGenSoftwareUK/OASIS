@@ -79,6 +79,9 @@ public class RedisCqlNativeTests
                 Assert.IsNotNull(dump);
                 Assert.IsFalse(key.ToString().Contains(PrivateMarker));
                 Assert.IsFalse(Encoding.UTF8.GetString(dump).Contains(PrivateMarker), "Native Redis must not contain plaintext private record content.");
+                // Secondary index entries are derived data that activation may rebuild; only record ciphertext must be unchanged.
+                var name = key.ToString();
+                if (name.Contains("index-meta/") || name.Contains("index-owner/") || name.Contains("index-token/") || name.Contains("index-state/")) continue;
                 values.Add(key + "|" + Convert.ToHexString(SHA256.HashData(dump)));
             }
             return values.OrderBy(v => v, StringComparer.Ordinal).ToArray();

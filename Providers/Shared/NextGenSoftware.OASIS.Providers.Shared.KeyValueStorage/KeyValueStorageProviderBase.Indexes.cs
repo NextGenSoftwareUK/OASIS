@@ -79,9 +79,17 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             foreach (var key in keys) await Backend.PutAsync(key, IdFromKey(key).ToString());
         }
 
+        // A conditional backend never removes a key natively (S3 writes a tombstone), so entries are retired the same way
+        // as the records' other links.
         private async Task DeleteIndexEntriesAsync(IEnumerable<string> keys)
         {
-            foreach (var key in keys) await Backend.DeleteAsync(key);
+            var conditional = Backend as IConditionalKeyValueBackend;
+            foreach (var key in keys)
+            {
+                if (conditional == null) { await Backend.DeleteAsync(key); continue; }
+                var observed = await ReadOwnedIndexAsync(conditional, key, IdFromKey(key));
+                if (observed != null) await conditional.DeleteUnchangedAsync(key, observed.Revision);
+            }
         }
 
         /// <summary>
@@ -119,8 +127,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             return failures.Count;
         }
 
-        // Activation is where the indexes are established; lookups never write.
-        private async Task EnsureSecondaryIndexesAsync()
+        // Activation is where the indexes are established; lookups never write. A provider that verifies its store itself
+        // instead of calling the base activation must call this.
+        protected async Task EnsureSecondaryIndexesAsync()
         {
             if (Backend.IsReadOnly) return;
             await EnsureIndexAsync<IHolon>("holon", HolonIndexKeys);
@@ -138,6 +147,13 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
         private bool IsIndexed(string family) => _completeIndexes.ContainsKey(family);
 
+        // A writable store that was never activated has no established index. A filtered lookup then fails rather than
+        // silently reading the whole collection. A read-only store keeps no index, and an activated store whose index
+        // could not be completed reads the collection so that the unreadable records are reported.
+        private string FilteredLookupRefusal(string family)
+            => IsIndexed(family) || IsProviderActivated || Backend.IsReadOnly ? null
+                : $"{Name} must be activated before a filtered lookup: activation establishes its secondary indexes.";
+
         private async Task<IEnumerable<string>> IndexedHolonKeysAsync(IReadOnlyList<string> prefixes, bool all)
         {
             HashSet<Guid> selected = null;
@@ -153,7 +169,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
         private async Task<OASISResult<IEnumerable<IAvatar>>> LoadCredentialCandidatesAsync(string kind, string token, int version)
         {
-            // Without a complete index (a read-only store, or one not yet built by activation) the collection is the source.
+            var refusal = FilteredLookupRefusal("avatar");
+            if (refusal != null) return Fail<IEnumerable<IAvatar>>(refusal);
+            // A read-only store, or one whose index could not be completed, reads the collection.
             if (!IsIndexed("avatar")) return await LoadAvatarsForCredentialSelectionAsync(version);
             var keys = (await Backend.ListKeysAsync(TokenIndexPrefix(kind, token))).Select(key => AvatarKey(IdFromKey(key)));
             var avatars = await ReadAllAsync<IAvatar>(keys, version);

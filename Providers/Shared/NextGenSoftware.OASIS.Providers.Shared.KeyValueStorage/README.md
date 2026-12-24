@@ -47,7 +47,7 @@ Filtered lookups read only matching records. Each save writes index keys next to
 Names are hashed, so no metadata value, token or wallet key appears in a key.
 
 - **When the index is built.** Activation builds it once for a store with no `index-state` marker (an empty store needs no build and is not written to). Lookups never write. This reads every record and writes one key per indexed value, so it takes time and, on metered or blockchain stores, costs money.
-- **Before the marker exists** (an instance that was never activated, or records that could not be read) lookups read the collection, as they did before indexes.
+- **Before the marker exists** (records that could not be read) lookups read the collection, so that those records are reported. An instance that was never activated refuses filtered lookups.
 - **Older writers.** An instance running an older version saves records without index keys. After every writer is upgraded, call `RebuildSecondaryIndexesAsync()`.
 - **Historical versions** (`version > 0`) are not indexed and still read the collection.
 - **Read-only stores** report `IKeyValueBackend.IsReadOnly`, keep no index and read their whole collection.

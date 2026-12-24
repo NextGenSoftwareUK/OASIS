@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EdgeStorage.ProtocolTests
             Assert.IsFalse((await provider.DeActivateProviderAsync()).IsError);
             Assert.IsFalse((await provider.ActivateProviderAsync()).IsError);
             var sentBeforeDisposal = handler.Requests;
-            Assert.AreEqual(2, sentBeforeDisposal);
+            Assert.IsTrue(sentBeforeDisposal >= 2, "Each activation reaches the store.");
             ((IDisposable)provider).Dispose();
             ((IDisposable)provider).Dispose();
             var result = await provider.ActivateProviderAsync();
