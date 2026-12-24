@@ -1,6 +1,7 @@
 """Lock the actual cloud startup health probe's readiness/error boundary."""
 import ast
 import os
+from unittest.mock import patch
 from pathlib import Path
 import subprocess
 import unittest
@@ -46,6 +47,12 @@ class StartupProbeTests(unittest.TestCase):
             self.assertEqual(mongo_uri, env[key])
 
         import base64
+        with patch.dict(os.environ, {'OASIS_BLOCKSCOUT_API_KEY': ''}):
+            with self.assertRaisesRegex(RuntimeError, 'NOT RUN'):
+                startup['configure_public_browser'](env.copy(), ['BlockscoutOASIS'])
+        explorer_key = patch.dict(os.environ, {'OASIS_BLOCKSCOUT_API_KEY': 'inert-test-key'})
+        explorer_key.start()
+        self.addCleanup(explorer_key.stop)
         source_providers = ['EOSIOOASIS', 'TONOASIS', 'HashgraphOASIS', 'TelosOASIS',
                             'StellarOASIS', 'AlgorandOASIS', 'BitcoinOASIS', 'ArweaveOASIS',
                             'ZcashOASIS', 'RadixOASIS', 'ActivityPubOASIS', 'XRPLOASIS', 'AptosOASIS',
@@ -230,7 +237,7 @@ class StartupProbeTests(unittest.TestCase):
             ('ENSOffchainOASIS', 'CQL_ENSOFFCHAIN_PUBLIC_SOURCE_JSON', 'origin',
              'https://api.web3.bio/', 'names'),
             ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'apiUrl',
-             'https://eth.blockscout.com/api/v2/', 'addresses'),
+             'https://api.blockscout.com/1/api/v2/', 'addresses'),
             ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'apiUrl', 'https://gridproxy.grid.tf/', 'nodeIds'),
             ('NostrOASIS', 'CQL_NOSTR_PUBLIC_SOURCE_JSON', 'relayUrl', 'wss://relay.damus.io/', 'eventIds'),
             ('ChainflipOASIS', 'CQL_CHAINFLIP_PUBLIC_SOURCE_JSON', 'apiUrl',

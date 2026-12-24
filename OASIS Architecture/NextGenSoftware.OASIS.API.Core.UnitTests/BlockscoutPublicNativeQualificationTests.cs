@@ -12,10 +12,12 @@ public sealed class BlockscoutNativeQualificationFactAttribute : FactAttribute
     {
         if (Environment.GetEnvironmentVariable("COSMIC_BLOCKSCOUT_NATIVE") != "original-address-qualification")
             Skip = "Explicit original native qualification required; never count a controlled run as native proof.";
+        else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY")))
+            Skip = "NOT RUN: set OASIS_BLOCKSCOUT_API_KEY to a key from https://dev.blockscout.com.";
     }
 }
 
-/// <summary>Bounded anonymous explorer reads; not native storage or consensus proof.</summary>
+/// <summary>Bounded explorer reads; not native storage or consensus proof.</summary>
 public class BlockscoutPublicNativeQualificationTests
 {
     private static readonly string[] Addresses =
@@ -63,7 +65,7 @@ public class BlockscoutPublicNativeQualificationTests
     }
 
     [BlockscoutNativeQualificationFact]
-    public async Task ExplicitOriginalAnonymousExplorerAddressesNeverCreateAccountsOrTransactions()
+    public async Task ExplicitOriginalExplorerAddressesNeverCreateAccountsOrTransactions()
     {
         DirectoryInfo? parent = new(AppContext.BaseDirectory);
         while (parent != null && !File.Exists(Path.Combine(parent.FullName, "Scripts/Sandbox/Verify-HostedQuerySource.py")))
@@ -81,9 +83,9 @@ public class BlockscoutPublicNativeQualificationTests
         }
         await WriteNew(Path.Combine(state, "qualification.intent.json"), new
         {
-            apiUrl = "https://eth.blockscout.com/api/v2/", addresses = Addresses,
+            apiUrl = "https://api.blockscout.com/1/api/v2/", addresses = Addresses,
             maximumCalls = 3, maximumResponseBytes = 1048576, sourceWrites = 0,
-            retryAllowed = false, credentialsUsed = false, userAgentOverride = false
+            retryAllowed = false, credentialsUsed = true, userAgentOverride = false
         });
         var handler = (SocketsHttpHandler)NativeConnectionGuard.CreateGuardedHttpHandler();
         handler.UseCookies = false;
@@ -95,8 +97,9 @@ public class BlockscoutPublicNativeQualificationTests
             for (int index = 0; index < Addresses.Length; index++)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get,
-                    "https://eth.blockscout.com/api/v2/addresses/" + Addresses[index]);
-                Assert.Null(request.Headers.Authorization); Assert.Empty(request.Headers);
+                    "https://api.blockscout.com/1/api/v2/addresses/" + Addresses[index]);
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+                    "Bearer", Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY"));
                 using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
                 await response.Content.LoadIntoBufferAsync(1048576, deadline.Token);
                 byte[] raw = await response.Content.ReadAsByteArrayAsync(deadline.Token);

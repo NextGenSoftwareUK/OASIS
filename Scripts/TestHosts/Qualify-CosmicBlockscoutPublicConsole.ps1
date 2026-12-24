@@ -1,6 +1,9 @@
 # One original manager/LINQ qualification over the retained explorer catalogue.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+if (!$env:OASIS_BLOCKSCOUT_API_KEY) {
+    throw 'NOT RUN: set OASIS_BLOCKSCOUT_API_KEY to a key from https://dev.blockscout.com. Nothing was written.'
+}
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $results = Join-Path $root 'TestResults/BlockscoutPublicSourceCurrent'
 $state = Join-Path $root 'LocalState/COSMIC/HostedBlockscoutPublicSourceCurrent'
@@ -34,7 +37,7 @@ function Write-New([string]$path, [byte[]]$bytes) {
     try { $file.Write($bytes); $file.Flush($true) } finally { $file.Dispose() }
 }
 $candidate = [ordered]@{
-    schema = 1; apiUrl = 'https://eth.blockscout.com/api/v2/'
+    schema = 1; apiUrl = 'https://api.blockscout.com/1/api/v2/'
     addresses = $addresses; sourceOwner = [Guid]::NewGuid().ToString('D')
 }
 $raw = $utf8.GetBytes(($candidate | ConvertTo-Json -Depth 8 -Compress))

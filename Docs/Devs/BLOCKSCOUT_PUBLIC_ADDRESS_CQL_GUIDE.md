@@ -79,7 +79,10 @@ The exact four-field JSON schema is `schema:1`, `apiUrl`, `addresses`,
 and a stable nonempty projection-owner GUID. `apiUrl` must be an anonymous HTTPS
 URL with exact `/api/v2/` path, no credentials, query or fragment. Unknown and
 duplicate configuration fields fail; the source schema has no API-key field.
-The qualified existing instance is `https://eth.blockscout.com/api/v2/`.
+The hosted source is `https://api.blockscout.com/1/api/v2/` (1 is the chain id). It needs a key from
+https://dev.blockscout.com, sent only as an `Authorization: Bearer` header: the host reads it from
+`OASIS.StorageProviders.BlockscoutOASIS.ApiKey` in OASIS_DNA, and the demo and test scripts read
+`OASIS_BLOCKSCOUT_API_KEY`. Without a key they report NOT RUN.
 
 The factory uses the production native connection guard with cookies disabled
 and a15-second request timeout. Queries have a30-second aggregate deadline,

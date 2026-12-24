@@ -448,7 +448,7 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          [feed['address'] for feed in chainlink_feeds], 30000,
          {'rpcUrl': 'https://eth.drpc.org/', 'chainId': '0x1', 'feeds': chainlink_feeds}),
         ('BlockscoutOASIS', 'CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON', 'BlockscoutAddress', blockscout_addresses, 30000,
-         {'apiUrl': 'https://eth.blockscout.com/api/v2/', 'addresses': blockscout_addresses}),
+         {'apiUrl': 'https://api.blockscout.com/1/api/v2/', 'addresses': blockscout_addresses}),
         ('ThreeFoldOASIS', 'CQL_THREEFOLD_PUBLIC_SOURCE_JSON', 'ThreeFoldNodeId', threefold_node_ids, 30000,
          {'apiUrl': 'https://gridproxy.grid.tf/', 'nodeIds': threefold_node_ids}),
         ('NostrOASIS', 'CQL_NOSTR_PUBLIC_SOURCE_JSON', 'NostrEventId', (nostr_seed['ids'] if nostr_seed else nostr_event_ids), 30000,
@@ -489,6 +489,13 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
          ens_offchain_names, 30000, {'origin': 'https://api.web3.bio/', 'names': ens_offchain_names}),
     ]
     requested = set(selected_providers)
+    if requested & {'BlockscoutOASIS', 'ConnextOASIS', 'zkPassOASIS'}:
+        explorer_key = os.environ.get('OASIS_BLOCKSCOUT_API_KEY', '').strip()
+        if not explorer_key:
+            raise RuntimeError('NOT RUN: set OASIS_BLOCKSCOUT_API_KEY to a key from https://dev.blockscout.com.')
+        explorer_dna = json.loads(environment['OASIS_DNA_JSON'])
+        explorer_dna['OASIS']['StorageProviders']['BlockscoutOASIS']['ApiKey'] = explorer_key
+        environment['OASIS_DNA_JSON'] = json.dumps(explorer_dna, separators=(',', ':'))
     mixed_native = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') == 'true'
     if mixed_native and requested not in ({'LocalFileOASIS', 'ReservoirOASIS'}, {'ElasticsearchOASIS', 'PostgreSQLOASIS'}):
         raise RuntimeError('The exact native GUID federation needs an approved pair')
