@@ -20,15 +20,15 @@ const web3 = () => require(require.resolve('@solana/web3.js', { paths: [path.res
 const connection = () => new (web3().Connection)(process.env.PROOF_SOLANA_URL, 'confirmed');
 
 // What the buyer's page sends: one transfer to the treasury and one memo holding the order id, signed by the buyer.
-async function pay({ secret, treasury, lamports, orderId }) {
+async function pay({ secret, treasury, lamports, orderId, commitment = 'finalized' }) {
   const { Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, sendAndConfirmTransaction } = web3();
   const buyer = Keypair.fromSecretKey(Uint8Array.from(secret));
   const { MEMO_PROGRAM_ID } = load('lib/verifySolTx.js');
   const transaction = new Transaction().add(
     SystemProgram.transfer({ fromPubkey: buyer.publicKey, toPubkey: new PublicKey(treasury), lamports }),
     new TransactionInstruction({ programId: new PublicKey(MEMO_PROGRAM_ID), keys: [], data: Buffer.from(orderId) }));
-  // Finalized, because the site accepts a payment only once it is.
-  return { signature: await sendAndConfirmTransaction(connection(), transaction, [buyer], { commitment: 'finalized' }) };
+  // The site accepts a payment only once it is finalized; 'confirmed' returns early, to report one that is not yet.
+  return { signature: await sendAndConfirmTransaction(connection(), transaction, [buyer], { commitment }) };
 }
 
 const handlers = {
@@ -38,7 +38,7 @@ const handlers = {
     salesPaused: false, mintReady: load('lib/mintAccount.js').mintAccountReady, getSolPriceUSD: async () => 150
   }),
   'verify-sol': () => load('api/verify-sol-payment.js').createHandler({ connection: connection() }),
-  reconcile: () => load('api/reconcile-orders.js').createHandler({ connectionFor: () => connection() })
+  reconcile: () => load('api/reconcile-orders.js').createHandler({ connectionFor: () => connection(), historyFor: () => connection() })
 };
 
 (async () => {

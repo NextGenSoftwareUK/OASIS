@@ -264,8 +264,9 @@ def buyer_emails(answer):
     return [to for to in answer['emailedTo'] if to != OWNER]
 
 
-def sol_payment(arguments, platform, collection, treasury):
-    """An order made by the site and paid on chain by a throwaway buyer wallet; the site is not told yet."""
+def sol_payment(arguments, platform, collection, treasury, commitment='finalized'):
+    """An order made by the site and paid on chain by a throwaway buyer wallet; the site is not told yet.
+    With commitment 'confirmed' the payment is returned before it is finalized."""
     buyer = new_keypair()
     rpc('requestAirdrop', [buyer['public'], 100_000_000_000])
     until('the buyer airdrop', lambda: rpc('getBalance', [buyer['public'], {'commitment': 'finalized'}])['value'] > 0)
@@ -277,7 +278,7 @@ def sol_payment(arguments, platform, collection, treasury):
         raise RuntimeError(f'create-sol-order: {answer["status"]} {answer["body"]}')
     paid, _ = run_site(arguments, platform, collection, None, {
         'secret': list(decode58(buyer['private'])), 'treasury': treasury, 'lamports': answer['body']['lamports'],
-        'orderId': order_id}, mode='pay')
+        'orderId': order_id, 'commitment': commitment}, mode='pay')
     return buyer['public'], order_id, paid['body']['signature']
 
 
@@ -299,17 +300,34 @@ def sol_payment_scenarios(arguments, platform, collection):
     check('the SOL-paid order mints and the buyer wallet holds the NFT',
           *minted_to_buyer(arguments, platform, collection, wallet, order_id))
 
+    closed_tab(arguments, platform, collection, reported=False)
+    closed_tab(arguments, platform, collection, reported=True)
+
+
+def closed_tab(arguments, platform, collection, reported):
+    """The buyer's tab closes. Either the site never heard of the payment (the job finds it in the history), or the page
+    reported it once while it was not final, and never again."""
+    route = 'reported once before it was final' if reported else 'never reported, found in the history'
     treasury = new_keypair()['public']
-    wallet, order_id, signature = sol_payment(arguments, platform, collection, treasury)
-    key_signatures = signatures(arguments.node_wallet)
+    wallet, order_id, signature = sol_payment(arguments, platform, collection, treasury,
+                                              'confirmed' if reported else 'finalized')
+    if reported:
+        answer, record = run_site(arguments, platform, collection, order_id,
+                                  {'orderId': order_id, 'signature': signature}, mode='verify-sol')
+        check('a payment that is not final yet is answered 202 and the order stays pending',
+              answer['status'] == 202 and record['status'] == 'pending', f'{answer["status"]} {answer["body"]}')
+        until('the payment to be final', lambda: rpc('getSignatureStatuses', [[signature]])['value'][0]
+              ['confirmationStatus'] == 'finalized')
+    node_signatures = signatures(arguments.node_wallet)
     redis('DEL', 'test:reconcile:lock')
     answer, record = run_site(arguments, platform, collection, order_id, {}, mode='reconcile')
     time.sleep(20)
-    check('a payment whose tab closed is settled by the job, which mints nothing', answer['status'] == 200
+    check(f'the job settles a payment {route}, and mints nothing', answer['status'] == 200
           and record['status'] == 'paid' and record.get('signature') == signature and not record.get('mintTx')
-          and signatures(arguments.node_wallet) == key_signatures and not holdings(wallet),
+          and signatures(arguments.node_wallet) == node_signatures and not holdings(wallet),
           f'{answer["status"]} status={record["status"]} signature={record.get("signature")} paid={signature}')
-    check('the order the job settled then mints normally', *minted_to_buyer(arguments, platform, collection, wallet, order_id))
+    check(f'the order the job settled ({route}) then mints normally',
+          *minted_to_buyer(arguments, platform, collection, wallet, order_id))
 
 
 def shop_open(arguments, platform, collection):
