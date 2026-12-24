@@ -22,9 +22,13 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
     {
         private readonly DataContext _appDataContext;
 
-        private readonly IAvatarDetailRepository _avatarDetailRepository;
-        private readonly IAvatarRepository _avatarRepository;
-        private readonly IHolonRepository _holonRepository;
+        // A DbContext serves one operation at a time and the API calls a provider concurrently, so every use of a
+        // repository gets its own context. _appDataContext is for activation and schema work only.
+        private IAvatarDetailRepository _avatarDetailRepository => new AvatarDetailRepository(NewContext());
+        private IAvatarRepository _avatarRepository => new AvatarRepository(NewContext());
+        private IHolonRepository _holonRepository => new HolonRepository(NewContext(), () => IsVersionControlEnabled);
+
+        private DataContext NewContext() => new DataContext(_ownConnectionString);
 
         public SQLLiteDBOASIS(string connectionString)
         {
@@ -35,9 +39,6 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 
             _ownConnectionString = connectionString;
             _appDataContext = new DataContext(connectionString);
-            _avatarDetailRepository = new AvatarDetailRepository(_appDataContext);
-            _avatarRepository = new AvatarRepository(_appDataContext);
-            _holonRepository = new HolonRepository(_appDataContext,()=>IsVersionControlEnabled);
         }
 
         public void Dispose()
