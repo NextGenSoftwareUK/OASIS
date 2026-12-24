@@ -35,9 +35,9 @@ clean_up() {
   if [ -z "$had_image" ]; then docker rmi "$image" >/dev/null 2>&1 || true; fi
   if [ -n "$(docker ps --all --quiet --filter "name=^$name\$")" ]; then echo "The container $name is still there" >&2; fi
 }
+trap clean_up EXIT
 docker run --detach --name "$name" --label owner=olly --memory 1g -p "127.0.0.1:$port:$port" "$image" \
   --port "$port" --replSet oasisRecoveryRs --bind_ip_all --wiredTigerCacheSizeGB 0.25
-trap clean_up EXIT
 
 wait_for() {
   for _ in $(seq 1 60); do
