@@ -1118,6 +1118,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         {
             NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryItemAlreadyHeldErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.Conflict),
             NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryNotStoredErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.ServiceUnavailable),
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.AvatarDetailNotFoundErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.NotFound),
             _ => HttpResponseHelper.FormatResponse(result)
         };
 

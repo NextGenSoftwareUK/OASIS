@@ -72,6 +72,12 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                     var bySequence = Builders<BsonDocument>.Sort.Ascending("commandSequence");
                     var head = await collection.Aggregate()
                         .Match(incomplete)
+                        // Group only what decides eligibility: payloads would be read on every poll and can pass $group's memory limit.
+                        .AppendStage<BsonDocument>(new BsonDocument("$project", new BsonDocument
+                        {
+                            { "avatarId", 1 }, { "commandSequence", 1 }, { "status", 1 }, { "nextAttemptUtc", 1 },
+                            { "leaseOwner", 1 }, { "leaseUntilUtc", 1 }
+                        }))
                         .Sort(bySequence)
                         .Group(new BsonDocument { { "_id", "$avatarId" }, { "head", new BsonDocument("$first", "$$ROOT") } })
                         .AppendStage<BsonDocument>(new BsonDocument("$replaceRoot", new BsonDocument("newRoot", "$head")))

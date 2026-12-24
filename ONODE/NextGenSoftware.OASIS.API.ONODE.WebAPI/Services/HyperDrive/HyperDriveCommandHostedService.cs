@@ -29,7 +29,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             command.AttemptCount < MaxCommandAttempts ? null : new HyperDriveCommandOutcome
             {
                 OperationId = command.OperationId, Succeeded = false, Code = CodeOf(failure),
-                Message = failure.Message, CompletedUtc = DateTime.UtcNow
+                // The player's device sees this; the detail of an unexpected fault stays in the log.
+                Message = failure is HyperDriveCommandRetryException ? failure.Message : "The command could not be completed.",
+                CompletedUtc = DateTime.UtcNow
             };
 
         private static string CodeOf(Exception failure) =>

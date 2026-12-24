@@ -184,6 +184,23 @@ public sealed class RewardRouteTests
     });
 
     [Fact]
+    public Task CollectingAGeoNftThatDoesNotExistIsRefusedAtOnce() => WithStore(async store =>
+    {
+        var command = new HostedSyncCommandItem
+        {
+            OperationId = Guid.NewGuid(), AvatarId = store.AvatarId, EntityId = Guid.NewGuid(),
+            EntityType = HyperDriveEntityTypes.GeoNftCollection,
+            PayloadJson = HyperDriveJson.Serialize(new HyperDriveGeoNftCollectionCommand
+                { Latitude = 0, Longitude = 0, Quantity = 1, Stack = true, GameSource = "OurWorld" })
+        };
+
+        var outcome = await new HyperDriveCommandExecutor(store.Provider, store.Dna).ExecuteAsync(command, default);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal("GEONFT_NOT_FOUND", outcome.Code);
+    });
+
+    [Fact]
     public Task AddXpWithOneKeyTwiceAtOnceAddsOnce() => WithStore(async store =>
     {
         var key = NewKey();
