@@ -196,3 +196,10 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 ## 2026-12-24 - Ledger format and Genesis wording (Claude)
 - Review T5: the inventory operation ledger is saved again as an object of operation id to item id (limit 200), which the MongoDB provider reads. Tests added in the MongoDB provider unit tests. OASIS#801 `ac9a34c4d1`, Core `8b5c22db`. **Not compiled or run**.
 - Founders draft PR 11: Genesis reads as Gold features for life with 750 compressed mints a month in total, 3 million API requests, $1 AI and 10 GB, differing from paid Gold. OPORTAL and price page wording is drafted in the shared notes only; no draft branch exists for those pages.
+
+## 2026-12-24 - Prices and limits sweep; review T6, T7 (Claude)
+- OASIS#801: the reward claim is released only by its holder, and a missing RecordIdKey answers 503. Not compiled or run.
+- Corrections true today (pounds, storage marked planned, AI allowances): oasisweb4.com#5, new drafts on STAR-ODK and OASIS, oasisweb4#1. Web6Site#9 already covered Web6.
+- New limits and Founders wording (live only with the feature): oasisweb4.com and OASIS stacked drafts, Founders#11.
+- No change needed: OPORTAL-JS (amounts come from the API), docs and Learn websites, SDK repo (no matches in the search), STARNET ARCHIVE (STARNET#3 removes it), oasisweb4site (retired).
+- Nothing published.
