@@ -21,6 +21,9 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
+using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Security;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Services.Solana;
@@ -30,19 +33,64 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 {
-    /// <summary>Operations this node's own key pays for are for Wizard avatars only, by every way in.</summary>
+    /// <summary>
+    /// Who may use this node's own key, by every way in: minting is for Wizards and active paid plans; operations that
+    /// can move funds or destroy tokens are for Wizards only.
+    /// </summary>
     public class ServerPaidChainWriteTests
     {
-        public static IEnumerable<object[]> Routes => new[]
+        public static IEnumerable<object[]> MintRoutes => new[]
         {
             new object[] { "/api/Nft/mint-and-place-geo-nft" },
             new object[] { "/api/Nft/remint-nft" },
             new object[] { "/api/Nft/set-collection-size" },
-            new object[] { "/api/v1/bridge/orders" },
-            new object[] { "/api/v1/bridge/orders/private" },
             new object[] { "/api/Nft/mint-on-chain-collection-nft" },
             new object[] { "/api/Solana/Mint" },
-            new object[] { "/api/Solana/Send" },
+        };
+
+        public static IEnumerable<object[]> WizardRoutes => new[]
+        {
+            new object[] { "/api/v1/bridge/orders", "Bridge orders need a Wizard account." },
+            new object[] { "/api/v1/bridge/orders/private", "Bridge orders need a Wizard account." },
+            new object[] { "/api/Solana/Send", "Sending from this server's wallet needs a Wizard account." },
+        };
+
+        // Each caller is named by its bearer token; its plan is what the subscription service says for its avatar id.
+        private static readonly Dictionary<string, Guid> Callers = new[]
+            { "wizard", "free", "paid", "trialing", "cancelled", "expired", "late", "unreadable" }
+            .ToDictionary(x => x, _ => Guid.NewGuid());
+
+        private static SubscriptionRecord Plan(string planId, string status, int endsInDays = 10) =>
+            new() { PlanId = planId, Status = status, CurrentPeriodEnd = DateTime.UtcNow.AddDays(endsInDays) };
+
+        private static ISubscriptionService Subscriptions()
+        {
+            var plans = new Dictionary<string, SubscriptionRecord>
+            {
+                ["free"] = Plan("free", "active"), ["paid"] = Plan("bronze", "active"), ["trialing"] = Plan("gold", "trialing"),
+                ["cancelled"] = Plan("silver", "canceled"), ["expired"] = Plan("silver", "active", -1), ["late"] = Plan("silver", "past_due"),
+            };
+            var service = new Mock<ISubscriptionService>(MockBehavior.Strict);
+            foreach (var pair in plans)
+                service.Setup(x => x.GetSubscriptionAsync(Callers[pair.Key].ToString("D"))).ReturnsAsync(pair.Value);
+            service.Setup(x => x.GetSubscriptionAsync(Callers["unreadable"].ToString("D"))).ThrowsAsync(new TimeoutException("store down"));
+            return service.Object;
+        }
+
+        private static DefaultHttpContext RequestOf(string caller)
+        {
+            var http = new DefaultHttpContext
+            {
+                RequestServices = new ServiceCollection().AddSingleton(Subscriptions()).BuildServiceProvider()
+            };
+            http.Items["Avatar"] = AvatarOf(caller);
+            return http;
+        }
+
+        private static NextGenSoftware.OASIS.API.Core.Holons.Avatar AvatarOf(string caller) => new()
+        {
+            Id = Callers[caller], Username = caller,
+            AvatarType = new EnumValue<AvatarType>(caller == "wizard" ? AvatarType.Wizard : AvatarType.User)
         };
 
         [Fact]
@@ -76,18 +124,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
                 type.AsType() == typeof(EOSIOController) || type.AsType() == typeof(HolochainController);
         }
 
-        private static AvatarType? CallerOf(HttpContext context) => context.Request.Headers.Authorization.ToString() switch
-        {
-            "Bearer wizard" => AvatarType.Wizard,
-            "Bearer user" => AvatarType.User,
-            _ => null
-        };
+        private static string CallerOf(HttpContext context) =>
+            context.Request.Headers.Authorization.ToString().Replace("Bearer ", "", StringComparison.Ordinal);
 
         private static async Task<(WebApplication App, HttpClient Client)> HostAsync(ISolanaService solana)
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Services.AddSingleton(solana);
+            builder.Services.AddSingleton(Subscriptions());
             builder.Services.AddHttpContextAccessor();
             builder.Services.AddRestOperationDispatcher();
             builder.Services.AddControllers().ConfigureApplicationPartManager(parts =>
@@ -103,8 +148,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             app.UseRestOperationDispatcher();
             app.Use(async (context, next) =>
             {
-                if (CallerOf(context) is AvatarType type)
-                    context.Items["Avatar"] = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(type) };
+                if (Callers.ContainsKey(CallerOf(context)))
+                    context.Items["Avatar"] = AvatarOf(CallerOf(context));
                 await next();
             });
             app.UseRouting();
@@ -132,36 +177,48 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             return (response.StatusCode, await response.Content.ReadAsStringAsync());
         }
 
+        private static string MessageOf(string body) => System.Text.Json.JsonDocument.Parse(body).RootElement.EnumerateObject()
+            .Single(p => p.Name.Equals("message", StringComparison.OrdinalIgnoreCase)).Value.GetString();
+
+        private static string[] BothWaysIn(string route) => new[] { route, "/as-generated-operation?route=" + Uri.EscapeDataString(route) };
+
         [Theory]
-        [MemberData(nameof(Routes))]
-        public async Task OnlyAWizardGetsPastTheRoute(string route)
+        [MemberData(nameof(MintRoutes))]
+        public async Task MintingIsRefusedWithoutAnActivePaidPlan(string route)
         {
             var solana = new Mock<ISolanaService>(MockBehavior.Strict);
             var (app, client) = await HostAsync(solana.Object);
             await using var _ = app;
 
-            foreach (var url in new[] { route, "/as-generated-operation?route=" + Uri.EscapeDataString(route) })
+            foreach (var url in BothWaysIn(route))
             {
-                var refused = await PostForBodyAsync(client, url, "user");
-                refused.Status.Should().Be(HttpStatusCode.Forbidden, url);
-                refused.Body.Should().Contain("Wizard account", url);
+                foreach (var caller in new[] { "free", "trialing", "cancelled", "expired", "late" })
+                {
+                    var refused = await PostForBodyAsync(client, url, caller);
+                    refused.Status.Should().Be(HttpStatusCode.Forbidden, $"{caller} {url}");
+                    MessageOf(refused.Body).Should().Be(NftMintPlanRule.PlanRequiredMessage, $"{caller} {url}");
+                }
+
+                var unknown = await PostForBodyAsync(client, url, "unreadable");
+                unknown.Status.Should().Be(HttpStatusCode.ServiceUnavailable, url);
+                MessageOf(unknown.Body).Should().Be(NftMintPlanRule.PlanUnavailableMessage, url);
                 (await PostAsync(client, url, null)).Should().Be(HttpStatusCode.Unauthorized, url);
             }
             solana.Invocations.Should().BeEmpty();
         }
 
         [Theory]
-        [InlineData("/api/Nft/mint-and-place-geo-nft")]
-        [InlineData("/api/Nft/remint-nft")]
-        [InlineData("/api/Nft/mint-on-chain-collection-nft")]
-        public async Task AWizardStillReachesTheRoute(string route)
+        [MemberData(nameof(MintRoutes))]
+        public async Task AWizardOrAPaidPlanReachesTheMintRoute(string route)
         {
             var (app, client) = await HostAsync(Mock.Of<ISolanaService>());
             await using var _ = app;
 
             // What an empty body does next is not the point: the caller has been let through.
-            foreach (var url in new[] { route, "/as-generated-operation?route=" + Uri.EscapeDataString(route) })
-                (await PostAsync(client, url, "wizard")).Should().NotBe(HttpStatusCode.Unauthorized).And.NotBe(HttpStatusCode.Forbidden, url);
+            foreach (var url in BothWaysIn(route))
+                foreach (var caller in new[] { "wizard", "paid" })
+                    (await PostAsync(client, url, caller)).Should().NotBe(HttpStatusCode.Unauthorized)
+                        .And.NotBe(HttpStatusCode.Forbidden, $"{caller} {url}").And.NotBe(HttpStatusCode.ServiceUnavailable, $"{caller} {url}");
         }
 
         [Theory]
@@ -172,7 +229,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             var (app, client) = await HostAsync(Mock.Of<ISolanaService>());
             await using var _ = app;
 
-            foreach (var (caller, expected) in new[] { ("user", HttpStatusCode.Forbidden), (null, HttpStatusCode.Unauthorized) })
+            foreach (var (caller, expected) in new[] { ("free", HttpStatusCode.Forbidden), (null, HttpStatusCode.Unauthorized) })
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, route);
                 if (caller != null)
@@ -188,6 +245,76 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         public void TheGrpcKeyLookupsAreNotOpenToEveryAvatar(string method) =>
             ApiSurfaceAuthorization.AvatarGrpcMethods.Should().NotContain(method);
 
+        [Theory]
+        [MemberData(nameof(WizardRoutes))]
+        public async Task APaidPlanDoesNotOpenTheOperationsForWizards(string route, string refusal)
+        {
+            var solana = new Mock<ISolanaService>(MockBehavior.Strict);
+            var (app, client) = await HostAsync(solana.Object);
+            await using var _ = app;
+
+            foreach (var url in BothWaysIn(route))
+            {
+                var refused = await PostForBodyAsync(client, url, "paid");
+                refused.Status.Should().Be(HttpStatusCode.Forbidden, url);
+                MessageOf(refused.Body).Should().Be(refusal, url);
+                (await PostAsync(client, url, null)).Should().Be(HttpStatusCode.Unauthorized, url);
+            }
+            solana.Invocations.Should().BeEmpty();
+        }
+
+        private static NftController NftAs(string caller)
+        {
+            var controller = new NftController { ControllerContext = new ControllerContext { HttpContext = RequestOf(caller) } };
+            controller.Avatar = AvatarOf(caller);
+            return controller;
+        }
+
+        [Theory]
+        [InlineData("free", NftMintPlanRule.PlanRequiredMessage)]
+        [InlineData("cancelled", NftMintPlanRule.PlanRequiredMessage)]
+        [InlineData("unreadable", NftMintPlanRule.PlanUnavailableMessage)]
+        [InlineData("paid", "NFT mint request body is required.")]
+        [InlineData("wizard", "NFT mint request body is required.")]
+        public async Task MintNftAppliesTheSameRuleAndKeepsItsReplyShape(string caller, string expected)
+        {
+            var result = await NftAs(caller).MintNftAsync(null);
+
+            result.IsError.Should().BeTrue();
+            result.Message.Should().Be(expected);
+        }
+
+        [Fact]
+        public async Task APaidPlanCannotMintAsSomeoneElse()
+        {
+            var other = Guid.NewGuid().ToString("D");
+
+            var geo = await NftAs("paid").MintAndPlaceGeoNFTAsync(new Models.NFT.MintAndPlaceGeoSpatialNFTRequest { MintedByAvatarId = other });
+            geo.Message.Should().Be(NFTManager.MintAsAnotherAvatarMessage);
+
+            var collection = await NftAs("paid").MintOnChainCollectionNFTAsync(new Models.NFT.MintOnChainCollectionNFTRequest { MintedByAvatarId = other });
+            collection.Message.Should().Be(NFTManager.MintAsAnotherAvatarMessage);
+
+            var mint = await NftAs("paid").MintNftAsync(new Models.NFT.MintNFTTransactionRequest
+            {
+                MintedByAvatarId = other, OnChainProvider = "SolanaOASIS", OffChainProvider = "MongoDBOASIS",
+                NFTOffChainMetaType = "OASIS", NFTStandardType = "SPL"
+            });
+            mint.Message.Should().Contain("Only Wizards can supply MintedByAvatarId");
+        }
+
+        [Theory]
+        [InlineData("bronze", "active", true)]
+        [InlineData("enterprise", "active", true)]
+        [InlineData("enterprise", "trialing", false)]
+        [InlineData("free", "active", false)]
+        [InlineData("silver", "past_due", false)]
+        [InlineData("silver", "canceled", false)]
+        [InlineData("silver", "incomplete", false)]
+        [InlineData("unknown-plan", "active", false)]
+        public void OnlyAPaidActiveOrTrialPlanCounts(string plan, string status, bool counts) =>
+            NftMintPermission.HasActivePaidPlan(Plan(plan, status), DateTime.UtcNow).Should().Be(counts);
+
         public class HandWrittenFields
         {
             public string MintWeb4Nft() => "ran";
@@ -196,56 +323,68 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             public string SendSolanaTransaction() => "ran";
         }
 
-        [Theory]
-        [InlineData("mintWeb4Nft")]
-        [InlineData("sendNft")]
-        [InlineData("mintSolanaNft")]
-        [InlineData("sendSolanaTransaction")]
-        public async Task HandWrittenGraphQLFieldsAreForWizards(string field)
+        private static async Task<OperationResult> RunFieldAsync(string field, string caller)
         {
+            var executor = await new ServiceCollection()
+                .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = RequestOf(caller) })
+                .AddGraphQL().AddQueryType<HandWrittenFields>()
+                .UseField<OASISGraphQLAuthorizationMiddleware>()
+                .BuildRequestExecutorAsync();
+            return (OperationResult)await executor.ExecuteAsync("{ " + field + " }");
+        }
+
+        private static void FieldMustExist(string field) =>
             typeof(GraphQL.Mutation).GetMethods().Select(m => m.Name.ToLowerInvariant())
                 .Should().Contain(field.ToLowerInvariant(), "the field must exist for this test to mean anything");
 
-            async Task<OperationResult> RunAsync(AvatarType type)
-            {
-                var http = new DefaultHttpContext();
-                http.Items["Avatar"] = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { AvatarType = new EnumValue<AvatarType>(type) };
-                var executor = await new ServiceCollection()
-                    .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = http })
-                    .AddGraphQL().AddQueryType<HandWrittenFields>()
-                    .UseField<OASISGraphQLAuthorizationMiddleware>()
-                    .BuildRequestExecutorAsync();
-                return (OperationResult)await executor.ExecuteAsync("{ " + field + " }");
-            }
+        [Theory]
+        [InlineData("mintWeb4Nft")]
+        [InlineData("mintSolanaNft")]
+        public async Task HandWrittenGraphQLMintFieldsFollowTheMintRule(string field)
+        {
+            FieldMustExist(field);
 
-            var refusal = (await RunAsync(AvatarType.User)).Errors.Should().ContainSingle(e => e.Code == "AUTH_NOT_AUTHORIZED").Subject;
-            if (field.Contains("mint", StringComparison.OrdinalIgnoreCase))
-                refusal.Message.Should().Contain("Minting needs a Wizard account.");
-            (await RunAsync(AvatarType.Wizard)).Errors.Should().BeNullOrEmpty();
+            (await RunFieldAsync(field, "free")).Errors.Should().ContainSingle(e => e.Message == NftMintPlanRule.PlanRequiredMessage);
+            (await RunFieldAsync(field, "unreadable")).Errors.Should().ContainSingle(e => e.Message == NftMintPlanRule.PlanUnavailableMessage);
+            (await RunFieldAsync(field, "paid")).Errors.Should().BeNullOrEmpty();
+            (await RunFieldAsync(field, "wizard")).Errors.Should().BeNullOrEmpty();
         }
+
+        [Theory]
+        [InlineData("sendNft")]
+        [InlineData("sendSolanaTransaction")]
+        public async Task HandWrittenGraphQLSendFieldsAreForWizards(string field)
+        {
+            FieldMustExist(field);
+
+            (await RunFieldAsync(field, "paid")).Errors.Should().ContainSingle(e => e.Code == "AUTH_NOT_AUTHORIZED");
+            (await RunFieldAsync(field, "wizard")).Errors.Should().BeNullOrEmpty();
+        }
+
+        private static Task<string> CallGrpc(string method, string caller) =>
+            new OASISGrpcAuthorizationInterceptor().UnaryServerHandler<string, string>("request", new CallContext(method, RequestOf(caller)),
+                (_, _) => Task.FromResult("ran"));
 
         [Theory]
         [InlineData("/oasis.web4.NftService/MintNft")]
         [InlineData("/oasis.web4.NftService/RemintNft")]
-        [InlineData("/oasis.web4.NftService/SendNFT")]
         [InlineData("/oasis.web4.SolanaService/MintSolanaNft")]
-        public async Task HandWrittenGrpcMethodsAreForWizards(string method)
+        public async Task HandWrittenGrpcMintMethodsFollowTheMintRule(string method)
         {
-            var interceptor = new OASISGrpcAuthorizationInterceptor();
-            var ran = 0;
+            Func<Task> asFree = () => CallGrpc(method, "free");
+            (await asFree.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.PermissionDenied);
+            Func<Task> unreadable = () => CallGrpc(method, "unreadable");
+            (await unreadable.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.Unavailable);
+            (await CallGrpc(method, "paid")).Should().Be("ran");
+            (await CallGrpc(method, "wizard")).Should().Be("ran");
+        }
 
-            Task<string> CallAs(AvatarType type)
-            {
-                var http = new DefaultHttpContext();
-                http.Items["Avatar"] = new NextGenSoftware.OASIS.API.Core.Holons.Avatar { AvatarType = new EnumValue<AvatarType>(type) };
-                return interceptor.UnaryServerHandler<string, string>("request", new CallContext(method, http),
-                    (_, _) => { ran++; return Task.FromResult("ran"); });
-            }
-
-            Func<Task> asUser = () => CallAs(AvatarType.User);
-            (await asUser.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.PermissionDenied);
-            ran.Should().Be(0);
-            (await CallAs(AvatarType.Wizard)).Should().Be("ran");
+        [Fact]
+        public async Task HandWrittenGrpcSendIsForWizards()
+        {
+            Func<Task> asPaid = () => CallGrpc("/oasis.web4.NftService/SendNFT", "paid");
+            (await asPaid.Should().ThrowAsync<RpcException>()).Which.StatusCode.Should().Be(StatusCode.PermissionDenied);
+            (await CallGrpc("/oasis.web4.NftService/SendNFT", "wizard")).Should().Be("ran");
         }
 
         private sealed class CallContext : ServerCallContext

@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
 {
@@ -29,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             if (decision == ApiSurfaceAuthorization.Decision.Allowed) return;
             throw new RpcException(new Status(
                 decision == ApiSurfaceAuthorization.Decision.Unauthenticated ? StatusCode.Unauthenticated : StatusCode.PermissionDenied,
-                ApiSurfaceAuthorization.Message(decision, method)));
+                ApiSurfaceAuthorization.Message(decision)));
         }
 
         private static void Authorize(ServerCallContext context)
@@ -42,12 +43,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             Refuse(decision, context.Method);
         }
 
-        public override Task<TResponse> UnaryServerHandler<TRequest, TResponse>(TRequest request, ServerCallContext context,
+        private static async Task AuthorizeUnaryAsync(ServerCallContext context)
+        {
+            if (!ApiSurfaceAuthorization.NftMintGrpcMethods.Contains(context.Method))
+            {
+                Authorize(context);
+                return;
+            }
+
+            var outcome = await NftMintPermission.CheckAsync(context.GetHttpContext());
+            if (outcome == NftMintPermission.Outcome.Allowed) return;
+            throw new RpcException(new Status(outcome switch
+            {
+                NftMintPermission.Outcome.Unauthenticated => StatusCode.Unauthenticated,
+                NftMintPermission.Outcome.PlanUnavailable => StatusCode.Unavailable,
+                _ => StatusCode.PermissionDenied
+            }, NftMintPermission.Message(outcome)));
+        }
+
+        public override async Task<TResponse> UnaryServerHandler<TRequest, TResponse>(TRequest request, ServerCallContext context,
             UnaryServerMethod<TRequest, TResponse> continuation)
         {
-            Authorize(context);
+            await AuthorizeUnaryAsync(context);
             AuthorizeRouting(request, context);
-            return WithoutSavedKeys(continuation(request, context));
+            return await WithoutSavedKeys(continuation(request, context));
         }
 
         private static async Task<TResponse> WithoutSavedKeys<TResponse>(Task<TResponse> call)
