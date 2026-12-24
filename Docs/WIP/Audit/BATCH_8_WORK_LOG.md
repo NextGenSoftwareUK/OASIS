@@ -29,3 +29,10 @@ the pages; gardening replays of paged-out rewards are still refused a second cre
 
 Open: the place-visit ledger (`placeVisits.v1`) still lives in the karma record and grows with each visit; the sorted
 leaderboard query is not started.
+
+## 24 December 2026: finding 20 built as a draft (branch `feat/device-preferences-on-avatar`)
+
+`game` and `omniverse` preferences are read and written on the avatar (`MetaData["preferences"]`) and start at their
+defaults; the old records are neither read nor deleted. All other categories are unchanged. Also fixed: saving one
+preference group replaced the whole preference map if the store returned it as JSON rather than a dictionary.
+Core suite: 6384 pass, 0 fail, 5 skipped. Stays a draft until David has been told game preferences reset.
