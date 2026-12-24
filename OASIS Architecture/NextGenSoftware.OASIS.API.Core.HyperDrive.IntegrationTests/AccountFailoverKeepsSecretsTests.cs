@@ -314,7 +314,10 @@ public sealed class AccountFailoverKeepsSecretsTests
             var avatars = Route(dna, unreachable, spare, outside);
             var update = (await spare.LoadAvatarAsync(id)).Result;
             update.Password = null;
-            update.ProviderWallets = new();
+            // What a caller holds: the wallets as they were loaded, with their secrets hidden. An avatar sent with a
+            // wallet left out removes that wallet on purpose, so an empty list is not what an update looks like.
+            foreach (var held in update.ProviderWallets.Values.SelectMany(chain => chain))
+                held.PrivateKey = held.SecretRecoveryPhrase = null;
             update.Title = "changed";
 
             var saved = sync ? avatars.SaveAvatar(update) : await avatars.SaveAvatarAsync(update);
