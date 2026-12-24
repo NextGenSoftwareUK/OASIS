@@ -45,3 +45,11 @@ setting. `rankChange`/`previousRank` are no longer computed and are returned as 
 
 Tested: Core unit tests 6394 passed, 0 failed, 5 skipped. Two faults found and fixed first: the GraphQL lines hiding
 the private fields did not compile, and stores without typed queries showed only the caller's own entries.
+
+## 24 December 2026: updates refuse without revision checks (OASIS#738, Core#60, merged into the leaderboard branch)
+
+Tech Lead decision: a record update on a provider without revision-checked writes is refused and writes nothing unless the
+caller opts in. Karma and plain settings opt in with the warning; subscription, eggs, leagues and tournaments use
+`SaveProtectedSettingAsync` and refuse. MongoDB, SQLite and Neo4j have the capability. Later fix for karma: separate
+summed entries. Tested locally: Core 6386 passed on batch 8 and 6399 on the leaderboard branch, none failed, 5 skipped;
+HerzID counter 4 of 4. Both pushed; the GitHub runs still decide the merge.
