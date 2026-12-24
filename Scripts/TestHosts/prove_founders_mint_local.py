@@ -12,7 +12,7 @@ Usage:
 Requires Docker running, node, and the Python 'cryptography' package. The node key is made for the run and funded on
 the private validator. Containers are removed when the script ends.
 """
-import argparse, base64, json, os, secrets, subprocess, sys, threading, time, urllib.error, urllib.request
+import _thread, argparse, base64, ctypes, json, os, secrets, subprocess, sys, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -60,6 +60,29 @@ def decode58(text):
     for character in text:
         number = number * 58 + ALPHABET.index(character)
     return b'\0' * (len(text) - len(text.lstrip('1'))) + number.to_bytes((number.bit_length() + 7) // 8, 'big')
+
+
+def commit_left_mb():
+    """Free commit (physical memory plus page file) in MB; Windows only, elsewhere unlimited."""
+    if os.name != 'nt':
+        return sys.maxsize
+    class Status(ctypes.Structure):
+        _fields_ = [('length', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [
+            (name, ctypes.c_ulonglong) for name in ('total', 'available', 'commit_total', 'commit_free', 'v', 'va', 've')]
+    status = Status()
+    status.length = ctypes.sizeof(status)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status))
+    return status.commit_free >> 20
+
+
+def watch_memory():
+    while True:
+        left = commit_left_mb()
+        if left < 1024:
+            print(f'PROOF|MEMORY STOP|commit left {left} MB', flush=True)
+            _thread.interrupt_main()
+            return
+        time.sleep(5)
 
 
 class Relay(BaseHTTPRequestHandler):
@@ -394,6 +417,7 @@ def main():
     pulled, api = [], None
     relay = ThreadingHTTPServer(('127.0.0.1', RELAY_PORT), Relay)
     threading.Thread(target=relay.serve_forever, daemon=True).start()
+    threading.Thread(target=watch_memory, daemon=True).start()
     try:
         for image in (VALIDATOR_IMAGE, 'mongo:8.0.15', 'redis:7.4-alpine'):
             if subprocess.run(['docker', 'image', 'inspect', image], capture_output=True).returncode:
