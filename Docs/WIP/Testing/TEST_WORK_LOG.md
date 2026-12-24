@@ -413,3 +413,10 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - PR 735: fixed two real bugs found by CI (`dotnet restore` rejected `--self-contained` in seven Dockerfiles; a ledger test still expected apps without overrides). Not yet CI-verified.
 - PR 792: the WEB7 session purge listed sessions as an anonymous reader and so purged nothing. The review (OASISDocs Security) then found that a record with missing details would have been deleted, including a Permanent one. The fix reads the deciding fields strictly, skips and counts unreadable records, and adds two tests. Tests queued for a local run; not pushed, so 792 must not merge yet. No record found that the purge script was ever run.
 - PR 709: still not merged; Integration Tests was queued at the last check (07:39 UTC).
+
+### 24 Dec 2026, later - Tess (Claude)
+
+- PR 709: Integration Tests and MinIO passed. Not pushed again: Solution Integrity also fails on Development (DenoDeployOASIC and Web7SignalPurge are in no solution) until PR 775 merges; the Development merge is ready (fcc873a8af) and passes the pin checks.
+- Coverage on PR 709: besides Blockscout being unreachable, 11 projects are below floor (ONODE.Core, DenoDeploy, DuckDB, MinIO, Nile, PlanetScale, RavenDB, Solr, Supabase, Turso, VercelKV). "OASIS.Core < 100.01" in the job log is the gate's own unit test, not a real result. Follow-up: the combined coverage PR (668, 638, 649, 674), then tests for what is still below.
+- OASIS-WEB6 PR 80 merged (GraphQL operations and MCP tool catalogue, both were stale output); PR 788 now pins it.
+- PR 792: the strict purge fix and its two tests are waiting on a local test run.
