@@ -12,19 +12,22 @@ using WalletMap = System.Collections.Generic.Dictionary<NextGenSoftware.OASIS.AP
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
-/// <summary>Rules for saving an avatar that came without its secrets, in HyperDrive V2. The same rules are checked against a real
+/// <summary>Rules for saving an avatar that came without its secrets, in both HyperDrive modes. The same rules are checked against a real
 /// database in HyperDrive.IntegrationTests/AvatarSaveKeepsCredentialsTests.</summary>
 public sealed class AvatarSaveKeepsCredentialsTests
 {
     private const ProviderType Chain = ProviderType.TRONOASIS;
 
-    public static TheoryData<bool> SyncAndAsync => new() { true, false };
+    public static TheoryData<bool, string> SyncAndAsync => new()
+    {
+        { true, HyperDriveModes.V2 }, { false, HyperDriveModes.V2 }, { true, HyperDriveModes.Legacy }, { false, HyperDriveModes.Legacy }
+    };
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task TheSessionAvatarKeepsEverySecretHoweverOftenItIsHidden(bool sync)
+    public async Task TheSessionAvatarKeepsEverySecretHoweverOftenItIsHidden(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar stored = rig.Seed();
         IAvatar session = rig.Avatars.HideAuthDetails(rig.Avatars.HideAuthDetails(Rig.Copy(stored), true, true, true, true), hideVerificationToken: false, hideRefreshTokens: false);
         session.FirstName = "Renamed";
@@ -41,9 +44,9 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task SavingWalletsWithoutTheirKeysKeepsTheStoredKeys(bool sync)
+    public async Task SavingWalletsWithoutTheirKeysKeepsTheStoredKeys(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar stored = rig.Seed();
         WalletMap withoutKeys = rig.Avatars.HideAuthDetails(Rig.Copy(stored)).ProviderWallets;
         withoutKeys[Chain].Single().Name = "renamed";
@@ -59,9 +62,9 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task ATokenThatWasShownAndThenClearedStaysCleared(bool sync)
+    public async Task ATokenThatWasShownAndThenClearedStaysCleared(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar stored = rig.Seed();
         IAvatar registered = rig.Avatars.HideAuthDetails(Rig.Copy(stored), hideVerificationToken: false);
         registered.Verified = DateTime.UtcNow;
@@ -76,9 +79,9 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task ASaveThatCouldBlankAKeyIsRefusedWhenTheStoredAvatarCannotBeRead(bool sync)
+    public async Task ASaveThatCouldBlankAKeyIsRefusedWhenTheStoredAvatarCannotBeRead(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar stored = rig.Seed();
         IAvatar withoutKey = Rig.Copy(stored);
         withoutKey.ProviderWallets[Chain].Single().PrivateKey = null;
@@ -93,9 +96,9 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task ANewAvatarWithAWatchOnlyWalletIsSaved(bool sync)
+    public async Task ANewAvatarWithAWatchOnlyWalletIsSaved(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar avatar = Rig.Create();
         avatar.ProviderWallets[Chain].Single().PrivateKey = null;
 
@@ -107,9 +110,9 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task AnAvatarWithAllItsSecretsReadsTheStoredOneOnlyForItsResetState(bool sync)
+    public async Task AnAvatarWithAllItsSecretsReadsTheStoredOneOnlyForItsResetState(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar stored = rig.Seed();
         IAvatar full = Rig.Copy(stored);
         full.ProviderWallets[Chain].Single().PrivateKey = "a-new-encrypted-key";
@@ -124,9 +127,9 @@ public sealed class AvatarSaveKeepsCredentialsTests
 
     [Theory]
     [MemberData(nameof(SyncAndAsync))]
-    public async Task AnEmailChangeFromASessionCopyEndsThePendingPasswordReset(bool sync)
+    public async Task AnEmailChangeFromASessionCopyEndsThePendingPasswordReset(bool sync, string mode)
     {
-        var rig = new Rig();
+        var rig = new Rig(mode);
         Avatar stored = rig.Seed();
         IAvatar session = rig.Avatars.HideAuthDetails(Rig.Copy(stored), hideVerificationToken: false, hideRefreshTokens: false);
         session.Email = "moved." + session.Email;
@@ -136,6 +139,25 @@ public sealed class AvatarSaveKeepsCredentialsTests
         Assert.False(saved.IsError, saved.Message);
         Assert.Null(rig.Stored[stored.Id].ResetToken);
         Assert.Null(rig.Stored[stored.Id].ResetTokenExpires);
+    }
+
+    // The stored reset fields are written back with the save; the caller, who was not given them, does not get them.
+    [Theory]
+    [MemberData(nameof(SyncAndAsync))]
+    public async Task ASaveFromASessionCopyKeepsThePendingResetAndDoesNotHandItToTheCaller(bool sync, string mode)
+    {
+        var rig = new Rig(mode);
+        Avatar stored = rig.Seed();
+        IAvatar session = rig.Avatars.HideAuthDetails(Rig.Copy(stored), hideVerificationToken: false, hideRefreshTokens: false);
+        session.FirstName = "Renamed";
+
+        var saved = await rig.SaveAsync(session, sync);
+
+        Assert.False(saved.IsError, saved.Message);
+        Assert.Equal(stored.ResetToken, rig.Stored[stored.Id].ResetToken);
+        Assert.Equal(stored.ResetTokenExpires, rig.Stored[stored.Id].ResetTokenExpires);
+        Assert.Null(session.ResetToken);
+        Assert.Null(session.ResetTokenExpires);
     }
 
     private static void AssertSameSecrets(IAvatar expected, IAvatar actual)
@@ -161,7 +183,7 @@ public sealed class AvatarSaveKeepsCredentialsTests
         public bool Unreadable;
         public int Loads, Saves;
 
-        public Rig()
+        public Rig(string mode)
         {
             var store = new Mock<IOASISStorageProvider>();
             store.As<IPrivateAccountStore>();
@@ -178,7 +200,7 @@ public sealed class AvatarSaveKeepsCredentialsTests
             store.Setup(p => p.SaveAvatarAsync(It.IsAny<IAvatar>())).ReturnsAsync((IAvatar avatar) => Save(avatar));
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
-                HyperDriveMode = HyperDriveModes.V2,
+                HyperDriveMode = mode,
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false },
                 Security = new SecuritySettings()
             } };
