@@ -12,7 +12,7 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync.UnitTests
         [Fact]
         public void NoSourceInThisProjectListensOnEveryInterface()
         {
-            var reachable = new Regex(@"IPAddress\.(Any|IPv6Any)\b|ListenAnyIP|https?://(0\.0\.0\.0|\*|\+)[:/]|new\s+UdpClient\s*\(\s*\d|new\s+TcpNearbyLink\s*\((?![^;]*listenAddress)");
+            var reachable = new Regex(@"IPAddress\.(Any|IPv6Any)\b|ListenAnyIP|https?://(0\.0\.0\.0|\*|\+)[:/]|new\s+UdpClient\s*\(\s*\d|new\s+TcpNearbyLink\s*\((?![^;]*listenAddress)|WireMockServer\.Start\s*\(\s*(\d|\))");
             var project = Path.GetDirectoryName(SourcePath())!;
             var offenders = Directory.EnumerateFiles(project, "*.cs", SearchOption.AllDirectories)
                 .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
