@@ -196,7 +196,6 @@
                 "ChainId": "",
                 "ConnectionString": "http://localhost:8888"
             },
-            "TelosOASIS": { "ConnectionMode": "External", "LocalAddress": "", "ConnectionString": "https://node.hypha.earth" },
             "SEEDSOASIS": { "ConnectionMode": "External", "LocalAddress": "", "ConnectionString": "https://node.hypha.earth" },
             "ThreeFoldOASIS": { "ConnectionMode": "External", "LocalAddress": "", "ConnectionString": "" },
             "EthereumOASIS": {
@@ -1233,9 +1232,6 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
-    },
-    "NFT": {
-      "MaximumNumberToMint": 1024
     },
     "IsProduction": false,
     "Competition": {
