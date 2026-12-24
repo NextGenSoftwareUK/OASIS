@@ -98,3 +98,15 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Release checklist: on the released STAR, publish an item, find it in the store, download it, unpublish it.
 - Also local and waiting for a build slot: unpublish flag (B2), GeoNFT decimals (S4), list paging and names, store summary.
 - Batch 8 still open: PORTAL-1 (popups on demand), PORTAL-7 and OCHAT-2 (need server routes), OCHAT-6 and STARNET-5 (parts).
+
+## 24 December 2026: more findings
+
+- Progress: about 43/74 on draft PRs (last full recount was 36 on 23 December; not recounted line by line since).
+- SITE-2: OASISOmniverseSite#4. SITE-3 and SITE-4: oasisweb4.com#7. Neither viewed in a browser; the redirect needs a Vercel preview.
+- PORTAL-1 (part): OPORTAL-JS#20 fetches popups on first open; all opened once locally with stubbed data. Bundling, defer and the background GIF remain.
+- PORTAL-7 and OCHAT-2 (part): multipart file routes and a bulk device-key lookup, committed locally and **not compiled**. The portal, the engine and the SDKs do not call them yet.
+- OCHAT-6 (part): OChat#3 now runs CI on pull requests to Development, builds native apps only when they change, and keeps browser tests in tests/e2e.
+- Portal upload limit lowered to 10 MB (OPORTAL-JS#15 branch): a larger file cannot be stored as one record.
+- Batch 4: SDK-1, 2, 3, 5, 6, 11, 12 already have draft PRs.
+- STARNET-5 rest waits for the work/lumen-track11 merge and a published SDK.
+- Still open and not waiting on anyone: OMNI-13, SAND-6, OW-12, HOLO-24, SAND-1, and wiring the new routes into the portal, engine and SDKs.
