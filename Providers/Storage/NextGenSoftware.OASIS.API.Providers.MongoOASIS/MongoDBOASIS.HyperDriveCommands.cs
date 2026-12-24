@@ -60,23 +60,26 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 {
                     DateTime claimUtc = DateTime.UtcNow;
                     var incomplete = Builders<BsonDocument>.Filter.Ne("status", "completed");
-                    var head = await collection.Find(incomplete)
-                        .Sort(Builders<BsonDocument>.Sort.Ascending("commandSequence"))
-                        .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-                    if (head == null) break;
-                    bool pendingReady = head["status"].AsString == "pending" &&
-                        head["nextAttemptUtc"].ToUniversalTime() <= claimUtc && head["leaseOwner"].IsBsonNull;
-                    bool expiredProcessing = head["status"].AsString == "processing" &&
-                        !head["leaseUntilUtc"].IsBsonNull && head["leaseUntilUtc"].ToUniversalTime() <= claimUtc;
-                    if (!pendingReady && !expiredProcessing) break;
-                    var available = Builders<BsonDocument>.Filter.Eq("_id", head["_id"]) &
-                        (Builders<BsonDocument>.Filter.And(
+                    var ready = Builders<BsonDocument>.Filter.And(
                             Builders<BsonDocument>.Filter.Eq("status", "pending"),
                             Builders<BsonDocument>.Filter.Lte("nextAttemptUtc", claimUtc),
                             Builders<BsonDocument>.Filter.Eq("leaseOwner", BsonNull.Value)) |
-                         Builders<BsonDocument>.Filter.And(
+                        Builders<BsonDocument>.Filter.And(
                             Builders<BsonDocument>.Filter.Eq("status", "processing"),
-                            Builders<BsonDocument>.Filter.Lte("leaseUntilUtc", claimUtc)));
+                            Builders<BsonDocument>.Filter.Lte("leaseUntilUtc", claimUtc));
+                    // Commands are ordered within an avatar: only each avatar's oldest one may run, so one that
+                    // keeps failing holds up its own avatar and nobody else.
+                    var bySequence = Builders<BsonDocument>.Sort.Ascending("commandSequence");
+                    var head = await collection.Aggregate()
+                        .Match(incomplete)
+                        .Sort(bySequence)
+                        .Group(new BsonDocument { { "_id", "$avatarId" }, { "head", new BsonDocument("$first", "$$ROOT") } })
+                        .AppendStage<BsonDocument>(new BsonDocument("$replaceRoot", new BsonDocument("newRoot", "$head")))
+                        .Match(ready)
+                        .Sort(bySequence)
+                        .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+                    if (head == null) break;
+                    var available = Builders<BsonDocument>.Filter.Eq("_id", head["_id"]) & ready;
                     var update = Builders<BsonDocument>.Update
                         .Set("leaseOwner", workerId).Set("leaseUntilUtc", leaseUntilUtc)
                         .Set("status", "processing").Inc("attemptCount", 1);

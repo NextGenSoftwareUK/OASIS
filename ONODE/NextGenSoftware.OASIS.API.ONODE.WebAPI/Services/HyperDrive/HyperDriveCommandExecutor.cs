@@ -17,6 +17,14 @@ using NextGenSoftware.OASIS.STAR.DNA;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
 {
+    /// <summary>A command that could not be carried out yet and is to be tried again.</summary>
+    public sealed class HyperDriveCommandRetryException : Exception
+    {
+        public string Code { get; }
+        public HyperDriveCommandRetryException(string code, string message, Exception inner = null)
+            : base($"{code}: {message}", inner) => Code = code;
+    }
+
     /// <summary>Executes canonical offline commands through the same domain managers used by online APIs.</summary>
     public sealed class HyperDriveCommandExecutor
     {
@@ -114,7 +122,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             foreach (Guid rewardId in applied.Result.InventoryItemsToGrant)
             {
                 var reward = await itemManager.LoadAsync(command.AvatarId, rewardId).ConfigureAwait(false);
-                RejectIfError(reward?.IsError == true || reward?.Result == null,
+                RetryIfNotLoaded(reward, "QUEST_REWARD_LOAD_FAILED");
+                RejectIfError(reward.Result == null,
                     "QUEST_REWARD_NOT_FOUND", reward?.Message ?? $"Quest reward '{rewardId:D}' was not found.");
                 var granted = await avatarManager.AddItemToAvatarInventoryAsync(command.AvatarId, reward.Result,
                     operationId: DeriveChildOperationId(command.OperationId, rewardId)).ConfigureAwait(false);
@@ -217,6 +226,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             EnsureStarDna();
             var catalogue = await new InventoryItemManager(_provider, command.AvatarId, STARDNAManager.STARDNA, _oasisDna)
                 .LoadAsync(command.AvatarId, payload.CatalogueItemId).ConfigureAwait(false);
+            RetryIfNotLoaded(catalogue, "INVENTORY_CATALOGUE_LOAD_FAILED");
             InventoryItem item = InventoryCatalogueGrant.Derive(catalogue?.IsError == false ? catalogue.Result : null,
                 command.EntityId, payload.Quantity, payload.Stack, out string errorCode, out string error);
             if (item == null)
@@ -237,7 +247,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             Uri object3DUri = ParseOptionalAbsoluteUri(request.Object3DUri, "Object3DUri");
             var nftManager = new NFTManager(_provider, command.AvatarId, _oasisDna);
             var loaded = await nftManager.LoadWeb4GeoNftAsync(command.EntityId).ConfigureAwait(false);
-            RejectIfError(loaded?.IsError == true || loaded?.Result == null, "GEONFT_NOT_FOUND", loaded?.Message);
+            RetryIfNotLoaded(loaded, "GEONFT_LOAD_FAILED");
+            RejectIfError(loaded.Result == null, "GEONFT_NOT_FOUND", loaded.Message);
             var nft = loaded.Result;
             string locationError = NextGenSoftware.OASIS.API.Core.Objects.NFT.GeoNFTCollectionPolicy
                 .CheckCollectLocation(nft, request.Latitude, request.Longitude);
@@ -271,6 +282,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 _oasisDna);
             var applied = await service.TriggerAsync(command.EntityId, command.OperationId, request,
                 cancellationToken).ConfigureAwait(false);
+            // The trigger is already counted, so its remaining effects must still be applied.
+            if (applied?.ErrorCode == "GEOHOTSPOT_TRIGGER_EFFECTS_PENDING" || applied?.ErrorCode == "GEOHOTSPOT_TRIGGER_COMMIT_PENDING")
+                throw new HyperDriveCommandRetryException(applied.ErrorCode, applied.Message);
             RejectIfError(applied == null || applied.IsError || applied.Result == null,
                 applied?.ErrorCode ?? "GEOHOTSPOT_TRIGGER_REJECTED",
                 applied?.Message ?? "The GeoHotSpot trigger returned no authoritative result.");
@@ -411,8 +425,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private static void RejectInventory(NextGenSoftware.OASIS.Common.OASISResult<IInventoryItem> added, string code)
         {
             if (added?.ErrorCode == AvatarManager.InventoryNotStoredErrorCode)
-                throw new InvalidOperationException($"{added.ErrorCode}: {added.Message}", added.Exception);
-            RejectIfError(added?.IsError == true, code, added?.Message);
+                throw new HyperDriveCommandRetryException(added.ErrorCode, added.Message, added.Exception);
+            RejectIfError(added?.IsError == true,
+                added?.ErrorCode == AvatarManager.AvatarDetailNotFoundErrorCode ? added.ErrorCode : code, added?.Message);
+        }
+
+        // Refusing is for a record that is not there; a load that failed is retried.
+        private static void RetryIfNotLoaded<T>(NextGenSoftware.OASIS.Common.OASISResult<T> loaded, string code)
+        {
+            if (loaded == null || (loaded.IsError && loaded.ErrorCode != NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound))
+                throw new HyperDriveCommandRetryException(code, loaded?.Message ?? code, loaded?.Exception);
         }
 
         private static void RejectIfError(bool failed, string code, string message)

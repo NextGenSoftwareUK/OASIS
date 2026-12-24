@@ -125,8 +125,14 @@ public sealed class RewardRouteTests
         var executor = new HyperDriveCommandExecutor(store.Provider, store.Dna);
 
         store.Provider.SaveFails = true;
-        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => executor.ExecuteAsync(command, default));
-        Assert.Contains(AvatarManager.InventoryNotStoredErrorCode, thrown.Message);
+        var thrown = await Assert.ThrowsAsync<HyperDriveCommandRetryException>(() => executor.ExecuteAsync(command, default));
+        Assert.Equal(AvatarManager.InventoryNotStoredErrorCode, thrown.Code);
+        command.AttemptCount = HyperDriveCommandHostedService.MaxCommandAttempts - 1;
+        Assert.Null(HyperDriveCommandHostedService.GiveUp(command, thrown));
+        command.AttemptCount = HyperDriveCommandHostedService.MaxCommandAttempts;
+        var abandoned = HyperDriveCommandHostedService.GiveUp(command, thrown);
+        Assert.False(abandoned.Succeeded);
+        Assert.Equal(AvatarManager.InventoryNotStoredErrorCode, abandoned.Code);
 
         store.Provider.SaveFails = false;
         var retried = await executor.ExecuteAsync(command, default);
@@ -158,6 +164,23 @@ public sealed class RewardRouteTests
         var retried = await manager.CollectGeoNFTInventoryAsync(store.AvatarId, nft, Item(), operationId: operationId);
         Assert.False(retried.IsError, retried.Message);
         Assert.Equal(1, Assert.Single((await store.LoadAsync()).Inventory).Quantity);
+    });
+
+    [Fact]
+    public Task AGrantForAnAvatarWithNoDetailRecordIsRefusedAtOnce() => WithStore(async store =>
+    {
+        var command = new HostedSyncCommandItem
+        {
+            OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(),
+            EntityType = HyperDriveEntityTypes.InventoryItem,
+            PayloadJson = HyperDriveJson.Serialize(new HyperDriveInventoryGrantCommand
+                { Name = "Ammo", GameSource = "ODOOM", Quantity = 1, Stack = true })
+        };
+
+        var outcome = await new HyperDriveCommandExecutor(store.Provider, store.Dna).ExecuteAsync(command, default);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(AvatarManager.AvatarDetailNotFoundErrorCode, outcome.Code);
     });
 
     [Fact]
