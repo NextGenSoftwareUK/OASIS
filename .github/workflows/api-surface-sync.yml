@@ -49,7 +49,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/sdk"
           # Use the verified WEB4 source commit while the npm release is awaiting owner approval.
           web4_repo=OASIS-API-Javascipt-Package-WEB4
-          web4_ref=cb0b4e0dac7f7270139a49454bd9c889d026ae1a
+          web4_ref=f8ccd9e6f02d73d91e884b7ef746bb1ccb9f5895
           web4_dir="$RUNNER_TEMP/sdk/$web4_repo"
           git init -q "$web4_dir"
           git -C "$web4_dir" fetch -q --depth 1 "https://github.com/NextGenSoftwareUK/$web4_repo.git" "$web4_ref"
