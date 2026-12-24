@@ -159,7 +159,7 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests
                     Assert.Equal(1, await insert.ExecuteNonQueryAsync());
                 }
             }
-            var before = File.ReadAllBytes(file);
+            var before = ReadReleased(file);
             var provider = new SQLLiteDBOASIS($"Data Source={OasisPath}")
                 { NativeImportConnectionString = $"Data Source={file}" };
             var filters = new[]
@@ -230,7 +230,7 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests
                 Assert.False(read.IsError, read.Message + read.Exception);
                 Assert.Equal(item.Expected, read.Result.Select(row => Convert.ToInt64(row.Fields["id"])));
             }
-            Assert.Equal(before, File.ReadAllBytes(file));
+            Assert.Equal(before, ReadReleased(file));
         }
 
         [Fact]
@@ -246,7 +246,7 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests
                     "INSERT INTO records VALUES (1, 'good', 'valid'), (2, 'bad', CAST(X'80' AS TEXT));";
                 await create.ExecuteNonQueryAsync();
             }
-            var before = File.ReadAllBytes(file);
+            var before = ReadReleased(file);
             var provider = new SQLLiteDBOASIS($"Data Source={OasisPath}")
                 { NativeImportConnectionString = $"Data Source={file}" };
             var failed = await provider.QueryNativePredicateRecordsAsync("records",
@@ -260,7 +260,14 @@ namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests
                 new[] { "label" }, 1);
             Assert.False(next.IsError, next.Message + next.Exception);
             Assert.Equal("good", Assert.Single(next.Result).Fields["label"]);
-            Assert.Equal(before, File.ReadAllBytes(file));
+            Assert.Equal(before, ReadReleased(file));
+        }
+
+        // A pooled connection from seeding or reading the source keeps the file open on Windows.
+        private static byte[] ReadReleased(string path)
+        {
+            SqliteConnection.ClearAllPools();
+            return File.ReadAllBytes(path);
         }
 
         [Fact]

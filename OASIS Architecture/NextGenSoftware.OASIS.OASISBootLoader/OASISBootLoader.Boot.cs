@@ -424,6 +424,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                 }
             }
 
+            IsOASISBooted = false;
+
             string message = "";
 
             if (result.WarningCount > 0)
@@ -452,6 +454,8 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                     OASISErrorHandling.HandleWarning(ref result, $"Error Occured In OASISBootLoader In Method ShutdownOASIS Calling DeActivateProviderAsync On Provider {provider.ProviderName}. Reason: {e}", true);
                 }
             }
+
+            IsOASISBooted = false;
 
             string message = "";
 
