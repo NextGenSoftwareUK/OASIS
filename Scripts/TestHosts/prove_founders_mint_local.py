@@ -34,6 +34,7 @@ ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 NO_ID = '00000000-0000-0000-0000-000000000000'
 results = []
+FIRST_TRY = 'a new buyer is minted on the first call'
 ADMIN_PASSWORD = 'Owned!' + secrets.token_hex(16)
 OWNER = 'owner@proof.invalid'
 
@@ -239,6 +240,18 @@ def order(wallet):
 
 
 def run_site(arguments, platform, collection, order_id, body=None, mode='mint', treasury=None):
+    """One call of the site. With --retry-unstored-link (diagnosis only) a mint whose wallet link reported a failed save
+    is called a second time, so the steps after it can still be examined; the first-try failure fails the run."""
+    answer, record = run_site_once(arguments, platform, collection, order_id, body, mode, treasury)
+    if (arguments.retry_unstored_link and mode == 'mint' and body is None
+            and 'Mongo record save failed' in str(answer['body'])):
+        if not any(name == FIRST_TRY for name, _ in results):
+            check(FIRST_TRY, False, str(answer['body'].get('error')))
+        return run_site_once(arguments, platform, collection, order_id, body, mode, treasury)
+    return answer, record
+
+
+def run_site_once(arguments, platform, collection, order_id, body, mode, treasury):
     environment = {**os.environ, 'TEST_MODE': 'true', 'REDIS_URL': f'redis://127.0.0.1:{REDIS_PORT}',
                    'OASIS_API_URL_TEST': API, 'OASIS_AVATAR_USERNAME_TEST': platform['username'],
                    'OASIS_AVATAR_PASSWORD_TEST': platform['password'], 'OASIS_AVATAR_ID_TEST': str(platform['id']),
@@ -400,8 +413,10 @@ def scenarios(arguments, key, database):
             ('a wallet belonging to another avatar is refused and nothing is minted', wizard, other)]:
         wallet = new_keypair()['public']
         if holder:
-            status, reply = call('/api/keys/link-provider-wallet-address-to-avatar-by-id', {
-                'WalletId': NO_ID, 'AvatarId': holder['id'], 'ProviderType': 'SolanaOASIS', 'WalletAddress': wallet}, holder['token'])
+            link = {'WalletId': NO_ID, 'AvatarId': holder['id'], 'ProviderType': 'SolanaOASIS', 'WalletAddress': wallet}
+            status, reply = call('/api/keys/link-provider-wallet-address-to-avatar-by-id', link, holder['token'])
+            if arguments.retry_unstored_link and 'Mongo record save failed' in str(reply):
+                status, reply = call('/api/keys/link-provider-wallet-address-to-avatar-by-id', link, holder['token'])
             check('the other avatar linked the wallet first', status == 200 and find(reply, 'isError') in (None, False), str(status))
         order_id = order(wallet)
         before = signatures(key['public'])
@@ -416,6 +431,7 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ('--release', '--site', '--work'):
         parser.add_argument(name, type=Path, required=True)
+    parser.add_argument('--retry-unstored-link', action='store_true')
     arguments = parser.parse_args()
     from qualify_web4_combined_startup import configuration
     key = new_keypair()
