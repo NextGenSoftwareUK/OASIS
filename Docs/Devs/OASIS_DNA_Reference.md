@@ -88,7 +88,7 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 | `RefreshTokenExpirationDays` | `7` | ✅ | Refresh token lifetime. User stays logged in for 7 days without re-authenticating. |
 | `AvatarPassword.BCryptEncryptionEnabled` | `true` | ✅ | BCrypt hash applied to avatar passwords. |
 | `AvatarPassword.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 layer on top of BCrypt. |
-| `AvatarPassword.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES encryption key for passwords. **Must be kept secret and rotated if compromised.** |
+| `AvatarPassword.Rijndael256Key` | set only in the deployed DNA, never in a committed file | ✅ | AES encryption key for passwords. **Keep secret. Do not replace it in place: there is no old-key setting, so every account stored under it would be locked out. To retire it, switch the layer off and keep the key until no stored password uses it.** |
 | `AvatarPassword.QuantumEncryptionEnabled` | `true` | 🔧 | Quantum-resistant layer — wired up but algorithm implementation is in progress. |
 | `OASISProviderPrivateKeys.BCryptEncryptionEnabled` | `true` | ✅ | BCrypt applied to stored provider private keys (Solana, Ethereum etc.). |
 | `OASISProviderPrivateKeys.Rijndael256EncryptionEnabled` | `true` | ✅ | AES-256 applied to provider private keys. |

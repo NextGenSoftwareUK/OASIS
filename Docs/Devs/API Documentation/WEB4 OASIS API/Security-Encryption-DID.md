@@ -495,4 +495,4 @@ To add a custom store (e.g. PostgreSQL, Memcached) implement `IDIDChallengeStore
 | Store keys in secrets | Never commit keys to source control. Use environment variables, Azure Key Vault, AWS Secrets Manager, HashiCorp Vault, or similar |
 | DID private key storage | Store DID private keys in the client's secure enclave, OS keychain, or hardware security key — never on the server |
 | Challenge freshness | Validate that the DID challenge is within an acceptable time window (±60 seconds) or use server-issued single-use nonces to prevent replay attacks |
-| Rotate keys periodically | When rotating `Rijndael256Key` or `QuantumEncryptionKey`, re-hash all passwords during the next login cycle |
+| Never replace a layer key in place | There is no old-key setting: replacing `Rijndael256Key` or `QuantumEncryptionKey` locks out every account stored under that layer. To retire a layer, first put this release on every server sharing the database, then switch the layer off and keep its key until no stored password uses it (each sign-in re-saves the password without it) |

@@ -28,7 +28,12 @@ public class AvatarAccountFlowTests
     {
         OASISResult<IAvatar> Found() => _stored == null ? new OASISResult<IAvatar> { ErrorCode = OASISResultErrorCodes.RecordNotFound } : new OASISResult<IAvatar>(_stored) { IsLoaded = true };
         OASISResult<IAvatar> Match(Func<IAvatar, bool> predicate) => _stored != null && predicate(_stored) ? new OASISResult<IAvatar>(_stored) { IsLoaded = true } : new OASISResult<IAvatar> { ErrorCode = OASISResultErrorCodes.RecordNotFound };
-        OASISResult<IAvatar> Save(IAvatar avatar) { _stored = avatar; return new OASISResult<IAvatar>(avatar) { IsSaved = true }; }
+        OASISResult<IAvatar> Save(IAvatar avatar)
+        {
+            if (_refuseSave != null && _refuseSave()) return new OASISResult<IAvatar> { IsError = true, ErrorCode = StorageLifecycleConflictException.ErrorCode, Message = "The account changed." };
+            _stored = avatar;
+            return new OASISResult<IAvatar>(avatar) { IsSaved = true };
+        }
 
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
@@ -145,6 +150,43 @@ public class AvatarAccountFlowTests
         Assert.Null(narrowed.VerificationToken);
         Assert.False(string.IsNullOrEmpty(_stored.VerificationToken));
     }
+
+    private Func<bool> _refuseSave;
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ASignInThatMeetsAChangeMadeAtTheSameMomentLoadsTheAccountAndChecksThePasswordAgain(bool sync, bool passwordChanged)
+    {
+        var manager = CreateManager();
+        var registered = await manager.RegisterAsync("Mx", "Flow", "Tester", "flow@example.invalid", "registered-password-1", "flowtester", AvatarType.User, OASISType.OASISAPIREST, callerIsWizard: false);
+        Assert.False(manager.VerifyEmail(registered.Result.VerificationToken).IsError);
+        string newer = PasswordEncryptionHelper.HashPassword("changed-password-2", null);
+        int refused = 0;
+        _refuseSave = () =>
+        {
+            if (refused++ > 0) return false;
+            if (passwordChanged) _stored.Password = newer;
+            return true;
+        };
+
+        var signedIn = sync ? manager.Authenticate("flowtester", "registered-password-1", "127.0.0.1")
+            : await manager.AuthenticateAsync("flowtester", "registered-password-1", "127.0.0.1");
+
+        Assert.Equal(passwordChanged, signedIn.IsError);
+        if (passwordChanged) Assert.Equal(newer, _stored.Password);
+    }
+
+    [Theory]
+    [InlineData("qpq:AAAA", null, null, "OASIS.Security.AvatarPassword.QuantumEncryptionKey")]
+    [InlineData("r256:AAAA", null, null, "OASIS.Security.AvatarPassword.Rijndael256Key")]
+    [InlineData("r256:AAAA", "set", null, null)]
+    [InlineData("$2a$04$abc", null, null, null)]
+    public void AStoredPasswordThatNeedsAnUnsetKeyNamesTheSetting(string stored, string rijndael, string quantum, string expected)
+        => Assert.Equal(expected, PasswordEncryptionHelper.MissingKeySetting(stored,
+            new EncryptionSettings { Rijndael256Key = rijndael, QuantumEncryptionKey = quantum }));
 
     private static EncryptionSettings EveryLayerOff(string key = null) => new()
     {
