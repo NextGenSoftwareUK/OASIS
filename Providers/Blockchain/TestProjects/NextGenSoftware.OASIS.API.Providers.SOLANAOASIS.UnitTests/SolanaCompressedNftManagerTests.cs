@@ -28,35 +28,45 @@ namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests;
 public partial class SolanaCompressedNftTests
 {
     [TestMethod, DoNotParallelize]
-    [DataRow("order-1")]
-    [DataRow(null)]
-    public async Task ARetryAfterALostReplyLeavesExactlyOneNft(string key)
+    public async Task ARetryWithTheSameKeyAfterALostReplyLeavesExactlyOneNft()
     {
         using var world = await ManagerWorld.CreateAsync();
 
         world.Rpc.LoseReplies = true;                       // the chain accepted it, the caller never heard
-        var first = await world.MintAsync(key);
+        var first = await world.MintAsync("order-1");
         Assert.IsTrue(first.IsError, first.Message);
         Assert.AreEqual(1, world.Minted);
 
         world.Rpc.LoseReplies = false;
-        var retry = await world.MintAsync(key);             // a new request, as a client would send it
+        var retry = await world.MintAsync("order-1");       // a new request, as a client would send it
         Assert.IsFalse(retry.IsError, retry.Message);
         Assert.AreEqual(1, world.Minted, "the retry must not mint");
 
-        var again = await world.MintAsync(key);             // after success
+        var again = await world.MintAsync("order-1");       // after success
         Assert.IsFalse(again.IsError, again.Message);
-        Assert.AreEqual(key == null ? 2 : 1, world.Minted, "a caller's key answers with the same NFT; without one this is a new order");
+        Assert.AreEqual(1, world.Minted, "a caller's key answers with the same NFT");
     }
 
     [TestMethod, DoNotParallelize]
-    [DataRow("order-2")]
-    [DataRow(null)]
-    public async Task ConcurrentRequestsForTheSameMintSendOneTransaction(string key)
+    public async Task IdenticalRequestsWithoutAKeyAreSeparateOrders()
+    {
+        using var world = await ManagerWorld.CreateAsync();
+
+        world.Rpc.LoseReplies = true;                       // even while the first is still unconfirmed
+        await world.MintAsync(null);
+        world.Rpc.LoseReplies = false;
+        var second = await world.MintAsync(null);
+
+        Assert.IsFalse(second.IsError, second.Message);
+        Assert.AreEqual(2, world.Minted, "a second order must not be dropped");
+    }
+
+    [TestMethod, DoNotParallelize]
+    public async Task ConcurrentRequestsWithTheSameKeySendOneTransaction()
     {
         using var world = await ManagerWorld.CreateAsync();
         world.Rpc.LoseReplies = true;
-        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => world.MintAsync(key))));
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() => world.MintAsync("order-2"))));
         Assert.AreEqual(1, world.Minted);
     }
 
