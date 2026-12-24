@@ -193,4 +193,87 @@ public class NFTMintPermissionTests
         world.SignIn(wizard);
         (await world.NFTs(wizard).RefuseMintChainAsync(new[] { ProviderType.EthereumOASIS })).Should().BeNull();
     }
+
+    [Fact]
+    public async Task WhilePaidPlanMintingIsOffOnlyWizardsMint()
+    {
+        using var world = new NFTTestWorld();
+        world.Dna.OASIS.NFT.PaidPlanMintingEnabled = false;
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+
+        var result = await world.NFTs(user).MintNftAsync(Request(user));
+
+        result.ErrorCode.Should().Be(NFTManager.PaidMintingNotAvailableErrorCode);
+        result.Message.Should().Be(NFTManager.PaidMintingNotAvailableMessage);
+        world.Writes.Should().Be(0);
+
+        var wizard = world.NewWizard();
+        world.SignIn(wizard);
+        (await world.NFTs(wizard).RefusePaidPlanMintingAsync()).Should().BeNull();
+    }
+
+    [Fact]
+    public void PaidPlanMintingIsOffUntilTheSettingTurnsItOn() =>
+        new NextGenSoftware.OASIS.API.DNA.NFTSettings().PaidPlanMintingEnabled.Should().BeFalse();
+
+    [Fact]
+    public async Task OneRequestCreatesAtMostTheMaximumForTheCaller()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        var wizard = world.NewWizard();
+        world.SignIn(user);
+        var nfts = world.NFTs(user);
+
+        var tooMany = Request(user);
+        tooMany.NumberToMint = 11;
+        var result = await nfts.MintNftAsync(tooMany);
+        result.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        result.Message.Should().Contain("at most 10");
+
+        var perEntry = Request(user);
+        perEntry.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 6 }, new MintWeb3NFTRequest { NumberToMint = 5 } };
+        (await nfts.MintNftAsync(perEntry)).ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
+        world.Writes.Should().Be(0);
+
+        (await nfts.RefuseMintQuantityAsync(10, null!)).Should().BeNull();
+        world.SignIn(wizard);
+        (await world.NFTs(wizard).RefuseMintQuantityAsync(1024, null!)).Should().BeNull();
+        (await world.NFTs(wizard).RefuseMintQuantityAsync(1025, null!)).Should().Contain("at most 1024");
+    }
+
+    [Fact]
+    public void EveryNftARequestWouldCreateIsCounted()
+    {
+        var unset = new MintWeb3NFTRequest();
+        NFTManager.CountMints(0, null!).Should().Be(1);
+        NFTManager.CountMints(7, new List<IMintWeb3NFTRequest>()).Should().Be(7);
+        NFTManager.CountMints(5, new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 1 } }).Should().Be(5);
+        // An entry without a count may take the one an earlier entry set.
+        NFTManager.CountMints(3, new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 100 }, unset, unset }).Should().Be(300);
+        NFTManager.CountMints(int.MaxValue, new List<IMintWeb3NFTRequest> { unset, unset }).Should().BeGreaterThan(int.MaxValue);
+    }
+
+    // The REST filter picks the status from the code, so placing a geo-NFT must carry the mint's code through.
+    [Fact]
+    public async Task MintingAndPlacingAGeoNftKeepsTheCodeOfARefusedMint()
+    {
+        using var world = new NFTTestWorld();
+        var user = Guid.NewGuid();
+        world.SignIn(user);
+
+        var result = await world.NFTs(user).MintAndPlaceWeb4GeoNFTAsync(
+            new MintAndPlaceWeb4GeoSpatialNFTRequest
+            {
+                MintedByAvatarId = user,
+                NumberToMint = 1,
+                OnChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.EthereumOASIS),
+                OffChainProvider = new NextGenSoftware.Utilities.EnumValue<ProviderType>(ProviderType.MongoDBOASIS)
+            });
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
+        world.Writes.Should().Be(0);
+    }
 }

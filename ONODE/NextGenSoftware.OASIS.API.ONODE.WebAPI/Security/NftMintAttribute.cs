@@ -34,10 +34,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
         // The NFT manager refuses a chain once it knows which would be used; over REST that is a 403 too.
         public void OnResultExecuting(ResultExecutingContext context)
         {
-            if (context.Result is ObjectResult { Value: { } body } result &&
-                body.GetType().GetProperty("ErrorCode")?.GetValue(body) as string
-                    is NFTManager.ChainNotOnPlanErrorCode or NFTManager.StorageNotOnPlanErrorCode)
-                result.StatusCode = StatusCodes.Status403Forbidden;
+            if (context.Result is not ObjectResult { Value: { } body } result)
+                return;
+
+            result.StatusCode = body.GetType().GetProperty("ErrorCode")?.GetValue(body) as string switch
+            {
+                NFTManager.ChainNotOnPlanErrorCode or NFTManager.StorageNotOnPlanErrorCode => StatusCodes.Status403Forbidden,
+                NFTManager.PaidMintingNotAvailableErrorCode => StatusCodes.Status503ServiceUnavailable,
+                NFTManager.MintQuantityOutOfRangeErrorCode => StatusCodes.Status400BadRequest,
+                _ => result.StatusCode
+            };
         }
 
         public void OnResultExecuted(ResultExecutedContext context) { }
