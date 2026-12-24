@@ -118,7 +118,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     "QUEST_REWARD_NOT_FOUND", reward?.Message ?? $"Quest reward '{rewardId:D}' was not found.");
                 var granted = await avatarManager.AddItemToAvatarInventoryAsync(command.AvatarId, reward.Result,
                     operationId: DeriveChildOperationId(command.OperationId, rewardId)).ConfigureAwait(false);
-                RejectIfError(granted?.IsError == true, "QUEST_REWARD_REJECTED", granted?.Message);
+                RejectInventory(granted, "QUEST_REWARD_REJECTED");
             }
             return new HyperDriveQuestProgressProjection
             {
@@ -196,7 +196,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var applied = await new AvatarManager(_provider, _oasisDna)
                 .AddItemToAvatarInventoryAsync(command.AvatarId, item, operationId: command.OperationId)
                 .ConfigureAwait(false);
-            RejectIfError(applied?.IsError == true, "INVENTORY_GRANT_REJECTED", applied?.Message);
+            RejectInventory(applied, "INVENTORY_GRANT_REJECTED");
             return ProjectInventoryItem(applied.Result);
         }
 
@@ -224,7 +224,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var applied = await new AvatarManager(_provider, _oasisDna)
                 .AddItemToAvatarInventoryAsync(command.AvatarId, item, operationId: command.OperationId)
                 .ConfigureAwait(false);
-            RejectIfError(applied?.IsError == true, "INVENTORY_GRANT_REJECTED", applied?.Message);
+            RejectInventory(applied, "INVENTORY_GRANT_REJECTED");
             return ProjectInventoryItem(applied.Result);
         }
 
@@ -255,7 +255,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             var applied = await new AvatarManager(_provider, _oasisDna)
                 .CollectGeoNFTInventoryAsync(command.AvatarId, nft, item, operationId: command.OperationId)
                 .ConfigureAwait(false);
-            RejectIfError(applied?.IsError == true, "GEONFT_COLLECTION_REJECTED", applied?.Message);
+            RejectInventory(applied, "GEONFT_COLLECTION_REJECTED");
             return ProjectInventoryItem(applied.Result);
         }
 
@@ -404,6 +404,15 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             if (Uri.TryCreate(value, UriKind.Absolute, out Uri parsed)) return parsed;
             throw new HyperDriveCommandRejectedException("COMMAND_PAYLOAD_INVALID",
                 $"{fieldName} must be an absolute URI.");
+        }
+
+        // A rejection is recorded for good. An addition that could not be stored is thrown instead, so the hosted
+        // service retries the command; its operation id stops the retry adding the item twice.
+        private static void RejectInventory(NextGenSoftware.OASIS.Common.OASISResult<IInventoryItem> added, string code)
+        {
+            if (added?.ErrorCode == AvatarManager.InventoryNotStoredErrorCode)
+                throw new InvalidOperationException($"{added.ErrorCode}: {added.Message}", added.Exception);
+            RejectIfError(added?.IsError == true, code, added?.Message);
         }
 
         private static void RejectIfError(bool failed, string code, string message)
