@@ -37,6 +37,7 @@ public partial class Neo4jOASIS
             }
             await EnsureOutboxTargetOrderingIndexAsync(session).ConfigureAwait(false);
             await EnsureHolonProviderKeyIndexAsync(session).ConfigureAwait(false);
+            await EnsureHolonMetadataIndexAsync(session).ConfigureAwait(false);
             await EnsureMigrationFenceSchemaAsync(session).ConfigureAwait(false);
             await EnsureProfileIdentitySchemaAsync(session).ConfigureAwait(false);
         }

@@ -43,9 +43,7 @@ CREATE TABLE IF NOT EXISTS oasis_avatars (
     data_json       TEXT         NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_oasis_avatars_username ON oasis_avatars(username);
-CREATE INDEX IF NOT EXISTS ix_oasis_avatars_email    ON oasis_avatars(email);
-CREATE INDEX IF NOT EXISTS ix_oasis_avatars_username_identity ON oasis_avatars((lower(btrim(username, E' \t\r\n'))));
-CREATE INDEX IF NOT EXISTS ix_oasis_avatars_email_identity    ON oasis_avatars((lower(btrim(email, E' \t\r\n'))));";
+CREATE INDEX IF NOT EXISTS ix_oasis_avatars_email    ON oasis_avatars(email);";
 
         private const string CreateAvatarDetailsTable = @"
 CREATE TABLE IF NOT EXISTS oasis_avatar_details (
@@ -55,9 +53,7 @@ CREATE TABLE IF NOT EXISTS oasis_avatar_details (
     data_json   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_username ON oasis_avatar_details(username);
-CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_email    ON oasis_avatar_details(email);
-CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_username_identity ON oasis_avatar_details((lower(btrim(username, E' \t\r\n'))));
-CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_email_identity    ON oasis_avatar_details((lower(btrim(email, E' \t\r\n'))));";
+CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_email    ON oasis_avatar_details(email);";
 
         private const string CreateHolonsTable = @"
 CREATE TABLE IF NOT EXISTS oasis_holons (
@@ -113,6 +109,7 @@ CREATE INDEX IF NOT EXISTS ix_oasis_unique_keys_holon ON oasis_unique_keys(holon
                     await using var cmd = new NpgsqlCommand(ddl, conn);
                     await cmd.ExecuteNonQueryAsync();
                 }
+                await EnsureSecondaryIndexesAsync(conn);
                 result.Result = true;
                 result.IsError = false;
                 result.Message = "PostgreSQLOASIS activated — tables created/verified.";

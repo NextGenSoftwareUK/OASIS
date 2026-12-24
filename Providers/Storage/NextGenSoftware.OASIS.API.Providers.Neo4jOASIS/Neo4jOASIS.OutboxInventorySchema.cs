@@ -17,6 +17,30 @@ public partial class Neo4jOASIS
             .ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
     }
 
+    // Neo4j builds indexes online, so writes continue. A lookup against an index still populating fails, so wait.
+    private static async Task EnsureHolonMetadataIndexAsync(IAsyncSession session)
+    {
+        if (await HasHolonMetadataIndexAsync(session).ConfigureAwait(false)) return;
+        await (await session.RunAsync("CREATE FULLTEXT INDEX " + MetadataTokenIndexName + " IF NOT EXISTS "
+            + "FOR (h:Holon) ON EACH [h.MetaLookupTokens] OPTIONS {indexConfig: "
+            + "{`fulltext.analyzer`: 'whitespace', `fulltext.eventually_consistent`: false}}")
+            .ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
+        await (await session.RunAsync("CALL db.awaitIndex('" + MetadataTokenIndexName + "', 3600)")
+            .ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
+        // IF NOT EXISTS can encounter an existing name. Verify the actual index by shape.
+        if (!await HasHolonMetadataIndexAsync(session).ConfigureAwait(false))
+            throw new InvalidDataException("Neo4j requires the online holon metadata full-text index before activation.");
+    }
+
+    private static async Task<bool> HasHolonMetadataIndexAsync(IAsyncSession session)
+    {
+        var row = await (await session.RunAsync("SHOW INDEXES YIELD name,type,state,labelsOrTypes,properties,options WHERE name='"
+            + MetadataTokenIndexName + "' AND type='FULLTEXT' AND state='ONLINE' AND labelsOrTypes=['Holon'] "
+            + "AND properties=['MetaLookupTokens'] AND options.indexConfig['fulltext.analyzer']='whitespace' RETURN count(*) AS count")
+            .ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
+        return row["count"].As<long>() == 1;
+    }
+
     private static async Task<bool> HasOutboxTargetOrderingIndexAsync(IAsyncSession session)
     {
         var row = await (await session.RunAsync("SHOW INDEXES YIELD type,state,labelsOrTypes,properties WHERE "

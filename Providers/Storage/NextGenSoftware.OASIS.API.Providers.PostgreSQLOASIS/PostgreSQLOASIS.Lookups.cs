@@ -9,6 +9,7 @@ using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.UnitTests")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.IntegrationTests")]
 
 namespace NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 
@@ -86,11 +87,35 @@ public partial class PostgreSQLOASIS
         return ($@"CASE WHEN strpos(data_json,'\u0000')>0 THEN TRUE ELSE COALESCE({joined},FALSE) END", parameters);
     }
 
+    /// <summary>
+    /// The same candidate rows as <see cref="MetadataCondition"/>, expressed over the token index.
+    /// </summary>
+    internal static (string Condition, List<KeyValuePair<string, string>> Parameters) MetadataTokenCondition(
+        IReadOnlyDictionary<string, string> pairs, MetaKeyValuePairMatchMode mode)
+    {
+        const string tokens = "oasis_metadata_tokens_v1(data_json)";
+        var parameters = new List<KeyValuePair<string, string>>();
+        var candidates = new List<string>();
+        foreach (var pair in pairs)
+        {
+            var index = candidates.Count;
+            candidates.Add($"md5(jsonb_build_array(@key{index}::text,@value{index}::text)::text),md5(jsonb_build_array(@key{index}::text)::text)");
+            parameters.Add(new KeyValuePair<string, string>($"key{index}", pair.Key));
+            parameters.Add(new KeyValuePair<string, string>($"value{index}", pair.Value ?? string.Empty));
+        }
+        var matches = mode == MetaKeyValuePairMatchMode.All
+            ? string.Join(" AND ", candidates.ConvertAll(entry => $"{tokens} && ARRAY[{entry}]"))
+            : $"{tokens} && ARRAY[{string.Join(",", candidates)}]";
+        return ($"({tokens} @> ARRAY['*'] OR ({matches}))", parameters);
+    }
+
     /// <summary>Live holon rows that can match the metadata filter, with their descendants when children are wanted.</summary>
     private async Task<List<IHolon>> ReadMetadataRowsAsync(IReadOnlyDictionary<string, string> pairs,
         MetaKeyValuePairMatchMode mode, bool descendants)
     {
-        var (condition, parameters) = MetadataCondition(pairs, mode);
+        var (condition, parameters) = SupportsMetadataTokenIndex
+            ? MetadataTokenCondition(pairs, mode)
+            : MetadataCondition(pairs, mode);
         var seed = $"SELECT id,data_json FROM oasis_holons WHERE is_deleted=FALSE AND {condition}";
         var sql = descendants
             ? $@"WITH RECURSIVE tree AS (

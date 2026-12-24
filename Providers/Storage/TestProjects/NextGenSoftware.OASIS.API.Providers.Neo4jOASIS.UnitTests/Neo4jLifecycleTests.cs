@@ -148,6 +148,8 @@ public class Neo4jLifecycleTests
                     var exists = Owner.TargetIndexExists && Owner.TargetIndexShapeValid;
                     probe.Count = exists && Owner.TargetIndexOnline ? 1 : 0;
                     probe.Empty = show.Contains("RETURN name", StringComparison.Ordinal) && !exists;
+                    // The holon metadata full-text index is present in this fixture; it is proven against a real server.
+                    if (show.Contains("oasis_holon_metadata_tokens", StringComparison.Ordinal)) probe.Count = 1;
                 }
                 return Task.FromResult(cursor);
             }
