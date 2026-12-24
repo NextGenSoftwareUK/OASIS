@@ -4158,10 +4158,9 @@ public sealed partial class HyperDriveProviderExecutionTests
         result.IsSaved.Should().BeTrue(result.Message);
         providerManager.CurrentStorageProvider.Should().BeSameAs(current.Object);
         selected.Verify(x => x.SaveAvatarAsync(It.IsAny<IAvatar>()), Times.Once);
-        // The selected store is not local: it is given a copy without wallet keys, and the caller's avatar keeps its key.
-        given.Should().NotBeSameAs(avatar);
+        // The selected store is a private account store, so it is given the whole record, whatever its category.
         given.Id.Should().Be(avatar.Id);
-        given.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().BeNull();
+        given.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().Be("edge-private-key");
         avatar.ProviderWallets[ProviderType.EthereumOASIS].Single().PrivateKey.Should().Be("edge-private-key");
         result.Result.Should().BeSameAs(given);
     }

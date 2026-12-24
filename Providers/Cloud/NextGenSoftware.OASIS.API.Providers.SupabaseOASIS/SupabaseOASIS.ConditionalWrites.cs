@@ -15,7 +15,7 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS;
 
-public partial class SupabaseOASIS : IConditionalHolonStorageProvider
+public partial class SupabaseOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IConditionalHolonStorageProvider
 {
     public OASISResult<IEnumerable<IHolon>> ExecuteConditionalHolonWrite(ConditionalHolonWriteRequest request)
         => ExecuteConditionalHolonWriteAsync(request).GetAwaiter().GetResult();

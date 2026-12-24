@@ -14,7 +14,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS;
 
-public partial class ScyllaDBOASIS : ICosmicQueryStorageProvider
+public partial class ScyllaDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static ScyllaDBOASIS ForOwnedSandboxQueries(string password, Guid probeId)
         => new OwnedSandboxReadSource(password, probeId);

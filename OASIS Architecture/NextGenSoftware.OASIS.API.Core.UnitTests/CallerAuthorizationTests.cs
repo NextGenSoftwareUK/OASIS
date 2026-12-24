@@ -52,6 +52,8 @@ public sealed class CallerAuthorizationTests
     {
         var world = new World();
         var storage = new Mock<IOASISStorageProvider>();
+        // Stands for SQLite, which is a private account store.
+        storage.As<IPrivateAccountStore>();
         storage.SetupAllProperties();
         storage.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.SQLLiteDBOASIS);
         storage.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

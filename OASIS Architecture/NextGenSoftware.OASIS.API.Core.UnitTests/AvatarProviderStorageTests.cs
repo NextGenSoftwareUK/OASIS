@@ -16,8 +16,8 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
 /// <summary>
 /// What leaves the box when an avatar is saved: a store outside the OASIS databases is written the storage record, which
-/// never carries credentials; a non-local OASIS store is given a copy without wallet private keys, and the caller's avatar
-/// (with its keys) is never changed by a save.
+/// never carries credentials; a private account store is given the whole record, encrypted wallet keys included, and the
+/// caller's avatar is never changed by a save.
 /// </summary>
 public class AvatarProviderStorageTests
 {
@@ -109,30 +109,11 @@ public class AvatarProviderStorageTests
         return (new AvatarManager(provider.Object, dna, routing), saved);
     }
 
-    [Fact]
-    public async Task ANonLocalStoreGetsNoPrivateKeysAndTheCallersAvatarKeepsThem()
-    {
-        var (manager, saved) = ManagerOver(ProviderCategory.StorageAndNetwork);
-        var avatar = AvatarWithCredentials();
-        var wallet = avatar.ProviderWallets[ProviderType.EOSIOOASIS][0];
-
-        var result = await manager.SaveAvatarForProviderAsync(avatar, new OASISResult<IAvatar>(), SaveMode.FirstSaveAttempt, ProviderType.MongoDBOASIS);
-
-        Assert.False(result.IsError, result.Message);
-        var stored = Assert.Single(saved);
-        Assert.NotSame(avatar, stored);
-        Assert.Null(stored.ProviderWallets[ProviderType.EOSIOOASIS][0].PrivateKey);
-        Assert.Equal("storageuser1", stored.ProviderWallets[ProviderType.EOSIOOASIS][0].WalletAddress);
-        Assert.Equal(PasswordHash, stored.Password);
-        Assert.Equal("refresh-token-value", stored.RefreshToken);
-        Assert.Equal("wallet-private-key-value", wallet.PrivateKey);
-        Assert.Same(wallet, avatar.ProviderWallets[ProviderType.EOSIOOASIS][0]);
-    }
-
     [Theory]
     [InlineData(ProviderCategory.StorageLocal)]
     [InlineData(ProviderCategory.StorageLocalAndNetwork)]
-    public async Task ALocalStoreIsGivenTheAvatarItselfWithItsKeys(ProviderCategory category)
+    [InlineData(ProviderCategory.StorageAndNetwork)]
+    public async Task APrivateStoreIsGivenTheWholeRecordWhateverItsCategory(ProviderCategory category)
     {
         var (manager, saved) = ManagerOver(category);
         var avatar = AvatarWithCredentials();
@@ -140,7 +121,8 @@ public class AvatarProviderStorageTests
         var result = await manager.SaveAvatarForProviderAsync(avatar, new OASISResult<IAvatar>(), SaveMode.FirstSaveAttempt, ProviderType.MongoDBOASIS);
 
         Assert.False(result.IsError, result.Message);
-        Assert.Same(avatar, Assert.Single(saved));
-        Assert.Equal("wallet-private-key-value", avatar.ProviderWallets[ProviderType.EOSIOOASIS][0].PrivateKey);
+        var wallet = Assert.Single(saved).ProviderWallets[ProviderType.EOSIOOASIS][0];
+        Assert.Equal("wallet-private-key-value", wallet.PrivateKey);
+        Assert.Equal("wallet-recovery-phrase-value", wallet.SecretRecoveryPhrase);
     }
 }
