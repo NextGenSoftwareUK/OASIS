@@ -39,6 +39,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HashgraphOASIS
 {
     public partial class HashgraphOASIS : KeyValueStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISIdBoundTokenEscrowProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar, IProviderTransportFailureClassifier
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private WalletManager _walletManager;
         private HttpClient _httpClient;
         bool IProviderTransportFailureClassifier.IsProviderTransportFailure(Exception failure)

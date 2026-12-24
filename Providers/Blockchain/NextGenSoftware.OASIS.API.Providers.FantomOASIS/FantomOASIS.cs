@@ -138,6 +138,9 @@ namespace NextGenSoftware.OASIS.API.Providers.FantomOASIS
     /// </summary>
     public partial class FantomOASIS_Legacy : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private readonly HttpClient _httpClient;
         private readonly string _rpcEndpoint;
         private readonly string _chainId;
