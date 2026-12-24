@@ -18,7 +18,7 @@ using System.Linq;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS
 {
-    public partial class SQLLiteDBOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider, IOASISLocalStorageProvider, IOASISNETProvider, IOASISSuperStar, IDisposable,
+    public partial class SQLLiteDBOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISStorageProvider, IOASISDBStorageProvider, IOASISLocalStorageProvider, IOASISNETProvider, IOASISSuperStar, IDisposable,
         NextGenSoftware.OASIS.API.Core.Helpers.IOASISAvatarNameStore
     {
         public OASISResult<bool> IsAvatarNameTaken(string claim) => ((AvatarRepository)_avatarRepository).IsAvatarNameTaken(claim);

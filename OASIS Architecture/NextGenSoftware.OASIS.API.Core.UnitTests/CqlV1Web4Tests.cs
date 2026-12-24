@@ -31,6 +31,8 @@ using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
+// These classes register storage admission, which sets the node-wide query-only store list, so they do not run in parallel.
+[Xunit.Collection("Node storage admission")]
 public partial class CqlV1Web4Tests
 {
     [Theory]

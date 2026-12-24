@@ -17,7 +17,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS;
 
 /// <summary>Native CQL: one parameterized ArcadeDB SQL SELECT over the authorized catalogue applies selection,
 /// ordering and paging before any record is materialized.</summary>
-public partial class ArcadeDBOASIS : ICosmicQueryStorageProvider
+public partial class ArcadeDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static ArcadeDBOASIS ForOwnedSandboxQueries(string password)
         => new OwnedSandboxReadSource(password);

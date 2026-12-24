@@ -12,7 +12,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.MinIOOASIS;
 
-public partial class MinIOOASIS : ICosmicQueryStorageProvider
+public partial class MinIOOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => StorageProviderType;
     public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;

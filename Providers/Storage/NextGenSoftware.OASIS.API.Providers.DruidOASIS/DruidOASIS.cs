@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DruidOASIS
     /// (default "oasis_kv") where the newest row per key wins and deletes append a tombstone row
     /// (<see cref="DruidKeyValueBackend"/>). Storage semantics come from the shared <see cref="KeyValueStorageProviderBase"/>.
     /// </summary>
-    public partial class DruidOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class DruidOASIS : KeyValueStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         public DruidOASIS(string baseUrl = "http://localhost:8888", string datasource = "oasis_kv")
             : this(new DruidKeyValueBackend(baseUrl, datasource)) { }

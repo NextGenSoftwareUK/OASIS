@@ -14,7 +14,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.AWSS3OASIS;
 
-public partial class AWSS3OASIS : ICosmicQueryStorageProvider
+public partial class AWSS3OASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.AWSS3OASIS;
     public CosmicQueryCapabilities QueryCapabilities => AwsS3CqlCompiler.Capabilities;
