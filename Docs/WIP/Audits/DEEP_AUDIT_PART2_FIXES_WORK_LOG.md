@@ -82,3 +82,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Open: merges, live-site check, compressed option coming soon (both mint screens), STARNET#4 rewording.
 - PORTAL-8 is on OPORTAL-JS#16 (progress 38/74). NFTFoundersLandingPage#9: test script fixed for the CI runner (824b3ab4). Many private-repo checks did not start: GITHUB-ACTIONS-BILLING.
 - NFTMintFrontend#4: compressed option shows coming soon; 58 tests, checked at three sizes; merging deploys no site. STARNET#4: paid-plan wording, 11 tests. NextGenSoftware-Libraries#5: MetaDataHelper.cs (all commented) deleted, not built since. All unmerged.
+- SAND-2: FAHRN Solve fixed on OASIS#751 and Web6Site#10 (SDK README was already fixed). HOLO-22 part: holochain-client-csharp draft PR deletes 31.9 MB of unused files; template copies and history remain.
