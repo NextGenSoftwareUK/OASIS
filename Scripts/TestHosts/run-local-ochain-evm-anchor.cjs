@@ -1,5 +1,6 @@
 // Runs the OCHAIN anchor harness against an in-process Hardhat chain with a throwaway key.
 //   node Scripts/TestHosts/run-local-ochain-evm-anchor.cjs   (build the harness in Release first)
+//   Add 1 to give the same local chain the chain id of Ethereum mainnet. That checks the fee limits; its coins have no value.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
@@ -10,7 +11,8 @@ const runtime = path.join(root, 'Providers/Blockchain/NextGenSoftware.OASIS.API.
 const load = createRequire(path.join(runtime, 'package.json'));
 process.env.HARDHAT_CONFIG = path.join(runtime, 'hardhat.config.cjs');
 process.env.HARDHAT_NETWORK = 'hardhat';
-process.env.LOCAL_CHAIN_ID = '1337';
+const chainId = process.argv[2] === '1' ? '1' : '1337';
+process.env.LOCAL_CHAIN_ID = chainId;
 const hardhat = load('hardhat');
 const solc = load('solc');
 const { ethers } = load('ethers');
@@ -39,7 +41,7 @@ async function main() {
 
     await new Promise((resolve, reject) => {
       const harness = spawn('dotnet', ['run', '--no-build', '-c', 'Release', '--project',
-        'OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness', '--', 'anchor', 'evm', rpc, '1337', contract.target],
+        'OASIS Architecture/NextGenSoftware.OASIS.API.Core.OChain.TestHarness', '--', 'anchor', 'evm', rpc, chainId, contract.target],
         { cwd: root, stdio: 'inherit', env: { ...process.env, OCHAIN_TEST_PRIVATE_KEY: owner.privateKey } });
       harness.once('error', reject);
       harness.once('exit', code => code === 0 ? resolve() : reject(new Error('The anchor harness exited with ' + code)));

@@ -48,6 +48,9 @@ public sealed class CqlV1ResourceFilter : IAsyncResourceFilter
 public static partial class CqlV1Endpoint
 {
     public const int MaximumResponseBytes = 1024 * 1024;
+    internal static bool OChainIsOn => OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OChain?.Enabled == true;
+    internal const string OChainOffMessage = "OCHAIN is off on this node (OASIS.OChain.Enabled), so there are no proofs. Nothing was read.";
+    private static IActionResult OChainOff() => Failure(409, OChainException.OffCode, OChainOffMessage);
 
     public static async Task<IActionResult> ExecuteAsync(HttpContext http, CqlV1Request request, ICqlV1Providers providers)
     {
@@ -58,6 +61,7 @@ public static partial class CqlV1Endpoint
         {
             http.RequestAborted.ThrowIfCancellationRequested();
             request = CqlRequestCapture.Capture(request);
+            if (request?.IncludeProofs == true && !OChainIsOn) return OChainOff();
             var requested = CqlV1Compiler.RequestedProvider(request?.Provider, includeCloudReadProfile: true);
             // Bind the captured server policy before any source window is compiled.
             var policy=CaptureReadPolicy(http,actor,requested,providers,admission,includeCloudReadProfile:true);

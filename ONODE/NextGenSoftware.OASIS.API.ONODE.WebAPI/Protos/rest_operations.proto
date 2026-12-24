@@ -582,6 +582,7 @@ service RestOChainService {
   rpc GetProof (RestRequest) returns (RestResponse);
   rpc Verify (RestRequest) returns (RestResponse);
   rpc AnchorNow (RestRequest) returns (RestResponse);
+  rpc RetryAnchor (RestRequest) returns (RestResponse);
 }
 
 service RestProviderService {

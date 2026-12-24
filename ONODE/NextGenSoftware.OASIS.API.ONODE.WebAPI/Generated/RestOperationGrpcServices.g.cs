@@ -1117,6 +1117,8 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/ochain/verify/{holonId}") }, request, context);
         public override Task<RestResponse> AnchorNow(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/ochain/anchor/{holonId}") }, request, context);
+        public override Task<RestResponse> RetryAnchor(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/ochain/anchor/{anchorId}/retry") }, request, context);
     }
 
     public sealed class RestProviderGrpcService : RestProviderService.RestProviderServiceBase

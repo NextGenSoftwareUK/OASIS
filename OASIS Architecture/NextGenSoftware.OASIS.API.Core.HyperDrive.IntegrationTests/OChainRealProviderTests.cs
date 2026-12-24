@@ -70,6 +70,26 @@ public sealed class OChainStores : IAsyncLifetime
         Assert.Equal(1, changed.ModifiedCount);
     }
 
+    /// <summary>Marks a stored holon as deleted, or as keeping only its current version, behind the provider's back.</summary>
+    public async Task HideAsync(ProviderType type, Guid id, string name, bool deleted)
+    {
+        var at = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        if (type == ProviderType.MongoDBOASIS)
+        {
+            var update = deleted ? Builders<BsonDocument>.Update.Set("DeletedDate", at).Unset("DeletedDateExactUtcTicks")
+                : Builders<BsonDocument>.Update.Set("MetaData.oasis_revision_history", "current-only");
+            Assert.Equal(1, (await _client.GetDatabase(_database).GetCollection<BsonDocument>("Holon").UpdateOneAsync(Builders<BsonDocument>.Filter.Eq("Name", name), update)).ModifiedCount);
+            return;
+        }
+        await using var connection = new SqliteConnection(SqliteConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = (deleted ? "UPDATE Holon SET DeletedDate='2026-01-01 00:00:00'"
+            : "UPDATE Holon SET MetaDataJson=json_set(MetaDataJson,'$.oasis_revision_history','current-only')") + " WHERE upper(Id)=upper($id)";
+        command.Parameters.AddWithValue("$id", id.ToString());
+        Assert.Equal(1, await command.ExecuteNonQueryAsync());
+    }
+
     /// <summary>Runs a read with the MongoDB profiler on and returns the plan and work of each find on the holons.</summary>
     public async Task<List<BsonDocument>> ProfileFindsAsync(Func<Task> read)
     {
@@ -177,7 +197,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         var holon = New("history");
         await SaveAsync(manager, holon);
         var first = await VerifyAsync(manager, holon.Id);
-        Assert.True(first.Status == OChainStatus.Verified, first.Message);
+        Assert.True(first.Status == OChainStatus.Consistent, first.Message);
         Assert.Equal(1, first.Sequence);
 
         var loaded = await LoadAsync(manager, holon.Id);
@@ -191,7 +211,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         await SaveAsync(manager, blind);
 
         var verified = await VerifyAsync(manager, holon.Id);
-        Assert.True(verified.Status == OChainStatus.Verified, verified.Message);
+        Assert.True(verified.Status == OChainStatus.Consistent, verified.Message);
         Assert.Equal(3, verified.Sequence);
         Assert.Equal(3, verified.CheckedVersions);
         Assert.Equal(0, verified.Forks);
@@ -218,7 +238,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         foreach (var leaf in leaves) await SaveAsync(manager, leaf);
 
         var clean = await VerifyAsync(manager, root.Id);
-        Assert.True(clean.Status == OChainStatus.Verified, clean.Message);
+        Assert.True(clean.Status == OChainStatus.Consistent, clean.Message);
         Assert.Equal(6, clean.CheckedHolons);
         var proof = await manager.GetHolonProofAsync(leaves[2].Id, rootHolonId: root.Id, includeContent: true);
         Assert.False(proof.IsError, proof.Message);
@@ -279,7 +299,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         Assert.Equal(goodStamp.Commitment, repairedStamp.Commitment);
         var alone = _stores.Manager(broken, On());
         var history = await VerifyAsync(alone, holon.Id);
-        Assert.True(history.Status == OChainStatus.Verified, history.Message);
+        Assert.True(history.Status == OChainStatus.Consistent, history.Message);
 
         // The broken record stays in the archive beside the repaired one, and neither blocks the history that follows.
         var next = await LoadAsync(alone, holon.Id);
@@ -287,7 +307,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         next.Description = "after the repair";
         await SaveAsync(alone, next);
         history = await VerifyAsync(alone, holon.Id);
-        Assert.True(history.Status == OChainStatus.Verified, history.Message);
+        Assert.True(history.Status == OChainStatus.Consistent, history.Message);
         Assert.Equal(2, history.Sequence);
         var proof = await alone.GetHolonProofAsync(holon.Id, repairedVersion);
         Assert.False(proof.IsError, proof.Message);
@@ -330,7 +350,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         var removed = await manager.DeleteHolonAsync(deleted.Id, _avatar, softDelete: true);
         Assert.False(removed.IsError, removed.Message);
         var verified = await VerifyAsync(manager, parent.Id);
-        Assert.True(verified.Status == OChainStatus.Verified, verified.Message);
+        Assert.True(verified.Status == OChainStatus.Consistent, verified.Message);
         Assert.Equal(1, verified.CheckedHolons);
     }
 
@@ -382,6 +402,64 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         Assert.Equal(new[] { parent.Id, child.Id }, above.FirstMismatch.Path);
     }
 
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS, true)]
+    [InlineData(ProviderType.MongoDBOASIS, false)]
+    [InlineData(ProviderType.SQLLiteDBOASIS, true)]
+    [InlineData(ProviderType.SQLLiteDBOASIS, false)]
+    public async Task AChildHiddenInTheDatabaseIsFoundFromItsParent(ProviderType provider, bool deleted)
+    {
+        var manager = _stores.Manager(provider, On());
+        var parent = New("parent"); await SaveAsync(manager, parent);
+        var child = New("child", parent.Id); await SaveAsync(manager, child);
+        await _stores.HideAsync(provider, child.Id, child.Name, deleted);
+        var found = await VerifyAsync(manager, parent.Id);
+        Assert.Equal(OChainStatus.Broken, found.Status);
+        Assert.Equal(new[] { parent.Id, child.Id }, found.FirstMismatch.Path);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task ARepairNeverReplacesASaveMadeAfterTheBrokenRead(ProviderType provider)
+    {
+        var manager = _stores.Manager(provider, On());
+        var holon = New("raced"); await SaveAsync(manager, holon);
+        var good = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        var newer = await LoadAsync(manager, holon.Id);
+        await _stores.TamperAsync(provider, holon.Id, holon.Name, "tampered " + holon.Id);
+        var broken = (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result;
+        newer.Name = "saved in between " + holon.Id;
+        await SaveAsync(manager, newer);
+
+        using (OChainRepair.Enter(broken))
+        {
+            var repair = await _stores.Provider(provider).SaveHolonAsync(good, saveChildren: false, recursive: false);
+            Assert.True(repair.IsError, "The repair replaced a newer save.");
+        }
+        Assert.Equal(newer.Name, (await _stores.Provider(provider).LoadHolonAsync(holon.Id, loadChildren: false)).Result.Name);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS, ProviderType.SQLLiteDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS, ProviderType.MongoDBOASIS)]
+    public async Task AProviderThatMissedSavesIsSuspectAndNotBroken(ProviderType down, ProviderType up)
+    {
+        var both = _stores.Manager(down, On(), both: true);
+        var holon = New("switched"); await SaveAsync(both, holon);
+        var alone = _stores.Manager(up, On()); // The other provider is down for two saves.
+        IHolon current = await LoadAsync(alone, holon.Id);
+        for (var save = 0; save < 2; save++) { current.Description = "while down " + save; await SaveAsync(alone, current); current = await LoadAsync(alone, holon.Id); }
+        current.Description = "back again";
+        await SaveAsync(both, current);
+
+        var complete = await VerifyAsync(alone, holon.Id);
+        Assert.True(complete.Status == OChainStatus.Consistent, complete.Message);
+        var gap = await VerifyAsync(_stores.Manager(down, On()), holon.Id);
+        Assert.True(gap.Status == OChainStatus.Suspect, gap.Status + " " + gap.Message);
+        Assert.Contains("missing on this provider", gap.Message);
+    }
+
     [Fact]
     public async Task ReplicasThatDifferAreReportedAndNeverHealed()
     {
@@ -414,7 +492,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         var both = _stores.Manager(ProviderType.MongoDBOASIS, On(), both: true);
         var holon = New("same"); await SaveAsync(both, holon);
         var compared = await both.VerifyOChainAsync(holon.Id, includeReplicas: true);
-        Assert.Equal(OChainStatus.Verified, compared.Result.Status);
+        Assert.Equal(OChainStatus.Consistent, compared.Result.Status);
         Assert.Equal(OChainReplicaState.Same, Assert.Single(compared.Result.Replicas).State);
     }
 
@@ -430,7 +508,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
             Assert.NotEqual(DateTime.MinValue, (await _stores.Provider(type).LoadHolonAsync(holon.Id, loadChildren: false)).Result.DeletedDate);
         var compared = await both.VerifyOChainAsync(holon.Id, includeReplicas: true);
         Assert.False(compared.IsError, compared.Message);
-        Assert.Equal(OChainStatus.Verified, compared.Result.Status);
+        Assert.Equal(OChainStatus.Consistent, compared.Result.Status);
         Assert.Equal(2, compared.Result.Sequence);
         Assert.Equal(OChainReplicaState.Same, Assert.Single(compared.Result.Replicas).State);
     }
@@ -519,7 +597,7 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         var holon = await SaveAsync(manager, New("many versions"));
         for (var version = 2; version <= 5; version++) { holon.Description = "version " + version; holon = await SaveAsync(manager, holon); }
         var verified = await VerifyAsync(manager, holon.Id);
-        Assert.Equal(OChainStatus.Verified, verified.Status);
+        Assert.Equal(OChainStatus.Consistent, verified.Status);
         Assert.Equal(5, verified.CheckedVersions);
         Assert.Equal(1, verified.HistoryStartsAtSequence);
     }

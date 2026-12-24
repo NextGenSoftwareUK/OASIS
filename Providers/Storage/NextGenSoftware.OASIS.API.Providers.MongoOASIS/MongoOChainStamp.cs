@@ -13,8 +13,8 @@ internal static class MongoOChainStamp
 {
     internal static void Relink(HolonBase record, BsonDocument observed)
     {
-        if (observed != null && record is Holon next && OChainStamp.Exists(next.MetaData))
-            Relink(next, BsonSerializer.Deserialize<Holon>(observed));
+        if (record is Holon next && OChainStamp.Exists(next.MetaData))
+            Relink(next, observed == null ? null : BsonSerializer.Deserialize<Holon>(observed));
     }
 
     internal static void StampDeletion(Holon record)
@@ -27,6 +27,8 @@ internal static class MongoOChainStamp
 
     internal static void Relink(Holon next, Holon stored)
     {
+        // A repair replaces only the record that was read as broken. The write that follows checks this same document again.
+        OChainRepair.Require(next.HolonId, () => stored == null ? null : DataHelper.ConvertMongoEntityToOASISHolon(stored, false));
         if (stored == null || !OChainStamp.Exists(next.MetaData)) return;
         var candidate = DataHelper.ConvertMongoEntityToOASISHolon(next, false);
         if (!OChainStamper.Relink(candidate, DataHelper.ConvertMongoEntityToOASISHolon(stored, false))) return;

@@ -219,7 +219,7 @@ public class OChainTests
         var leaves = Enumerable.Range(0, 5).Select(index => Stamped(New("leaf " + index, branch.Id))).ToArray();
         var all = leaves.Append(branch).ToArray<IHolon>();
         var clean = OChainVerifier.VerifyTree(Tree(root, all));
-        clean.Status.Should().Be(OChainStatus.Verified);
+        clean.Status.Should().Be(OChainStatus.Consistent);
         clean.CheckedHolons.Should().Be(7);
 
         leaves[3].Name = "changed in the database";
@@ -315,11 +315,11 @@ public class OChainTests
     {
         var one = Stamped(New("one")); var two = NextOf(one, "two"); var three = NextOf(two, "three");
         var clean = History(three, one, two);
-        clean.Status.Should().Be(OChainStatus.Verified);
+        clean.Status.Should().Be(OChainStatus.Consistent);
         clean.CheckedVersions.Should().Be(3);
         // Old versions may be pruned from the start, never from the middle.
         History(three, two).HistoryStartsAtSequence.Should().Be(2);
-        History(three, two).Status.Should().Be(OChainStatus.Verified);
+        History(three, two).Status.Should().Be(OChainStatus.Consistent);
         History(three, one).FirstMismatch.Sequence.Should().Be(3);
         two.Name = "rewritten";
         var broken = History(three, one, two);
@@ -337,7 +337,7 @@ public class OChainTests
         var one = Stamped(New("one")); var left = NextOf(one, "left"); var right = NextOf(one, "right");
         right.Version = 3;
         var forked = History(right, one, left);
-        forked.Status.Should().Be(OChainStatus.Verified);
+        forked.Status.Should().Be(OChainStatus.Consistent);
         forked.Forks.Should().Be(1);
         OChainStamper.Relink(right, left).Should().BeTrue();
         OChainStamp.TryRead(right.MetaData, out var stamp).Should().BeTrue();
@@ -363,7 +363,7 @@ public class OChainTests
         merged.MetaData["kept"] = "from the stored record";
         OChainStamper.AfterMerge(merged, stored, submitted);
         OChainStamper.Check(merged).Should().Be(OChainCheck.Intact);
-        History(merged, stored).Status.Should().Be(OChainStatus.Verified);
+        History(merged, stored).Status.Should().Be(OChainStatus.Consistent);
     }
 
     [Fact]

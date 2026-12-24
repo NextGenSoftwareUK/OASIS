@@ -84,6 +84,8 @@ public sealed class CqlTextMiddleware
         {
             return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID", "Send a JSON object.");
         }
+        if (includeProofs && !CqlV1Endpoint.OChainIsOn)
+            return CqlTextOutcome.Fail(409, Core.Holons.OChain.OChainException.OffCode, CqlV1Endpoint.OChainOffMessage);
         text = text?.Trim();
         if (string.IsNullOrEmpty(text) || (ask && text.Length > 1000))
             return CqlTextOutcome.Fail(400, "CQL_REQUEST_INVALID",

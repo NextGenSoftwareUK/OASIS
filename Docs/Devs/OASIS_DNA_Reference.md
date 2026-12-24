@@ -751,6 +751,10 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.OChain.Anchoring.AllowMainnet` | bool | `false` |
 | `OASIS.OChain.Anchoring.MaxLeavesPerAnchor` | number | `65536` |
 | `OASIS.OChain.Anchoring.LookBackHours` | number | `48` |
+| `OASIS.OChain.Anchoring.MaxAttemptsPerAnchor` | number | `5` |
+| `OASIS.OChain.Anchoring.MaxTransactionsPerDay` | number | `48` |
+| `OASIS.OChain.Anchoring.MainnetMaxFeePerTransaction` | number | `0` |
+| `OASIS.OChain.Anchoring.MainnetMaxFeePerDay` | number | `0` |
 | `OASIS.OChain.Anchoring.IntervalMinutes` | number | `60` |
 | `OASIS.HolonSeal` | section |  |
 | `OASIS.HolonSeal.Enabled` | bool | `false` |

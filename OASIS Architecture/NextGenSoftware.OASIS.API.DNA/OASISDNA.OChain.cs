@@ -42,6 +42,14 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int MaxLeavesPerAnchor { get; set; } = 65536;
         /// <summary>How many finished hours each run looks back for hours that still need anchoring. Default 48.</summary>
         public int LookBackHours { get; set; } = 48;
+        /// <summary>How often one batch is sent to one chain before the job gives up on it. A Wizard can still retry it. Default 5.</summary>
+        public int MaxAttemptsPerAnchor { get; set; } = 5;
+        /// <summary>Most anchor transactions in any 24 hours, on all chains together, hourly and on-demand. Default 48.</summary>
+        public int MaxTransactionsPerDay { get; set; } = 48;
+        /// <summary>Most that one anchor transaction may cost on a main network, in that chain's coin (for example 0.001 ETH). Default 0: nothing is sent, even with AllowMainnet on.</summary>
+        public decimal MainnetMaxFeePerTransaction { get; set; } = 0;
+        /// <summary>Most that all anchor transactions on one main network may cost in any 24 hours, in that chain's coin. Default 0: nothing is sent, even with AllowMainnet on.</summary>
+        public decimal MainnetMaxFeePerDay { get; set; } = 0;
         /// <summary>Minutes between runs. Default 60.</summary>
         public int IntervalMinutes { get; set; } = 60;
     }

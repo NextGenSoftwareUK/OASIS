@@ -9,7 +9,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
-public partial class SQLLiteDBOASIS : IOChainWindowStorageProvider, IOChainHolonStorageProvider
+public partial class SQLLiteDBOASIS : IOChainWindowStorageProvider, IOChainHolonStorageProvider, IOChainRepairStorageProvider
 {
     public Task<OASISResult<IReadOnlyList<string>>> ListOChainStampsAsync(string window, CancellationToken cancellationToken = default)
         => ReadOChainAsync(repository => repository.ListOChainStampsAsync(window, cancellationToken));

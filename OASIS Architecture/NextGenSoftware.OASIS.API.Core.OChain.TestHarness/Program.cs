@@ -71,7 +71,7 @@ try
         if (saved.IsError) Check("save " + holon.Name, false, saved.Message);
     }
     var verified = await on.VerifyOChainAsync(root.Id);
-    Check("the whole tree verifies", verified.Result?.Status == OChainStatus.Verified && verified.Result.CheckedHolons == 13, verified.Message);
+    Check("the whole tree verifies", verified.Result?.Status == OChainStatus.Consistent && verified.Result.CheckedHolons == 13, verified.Message);
     var target = tree[^1];
     var proof = await on.GetHolonProofAsync(target.Id, rootHolonId: root.Id);
     Check("a leaf is proved against the root", !proof.IsError && OChainProofs.Verify(proof.Result) && proof.Result.Root == verified.Result?.Root, proof.Message);
@@ -169,7 +169,7 @@ try
         read!.Description = "after the repair";
         var saved2 = await on.SaveHolonAsync(read, avatar, saveChildren: false);
         var after = await on.VerifyOChainAsync(kept.Id);
-        Check("the history continues after the repair", !saved2.IsError && after.Result?.Status == OChainStatus.Verified && after.Result.Sequence == 2, saved2.Message + " " + after.Message);
+        Check("the history continues after the repair", !saved2.IsError && after.Result?.Status == OChainStatus.Consistent && after.Result.Sequence == 2, saved2.Message + " " + after.Message);
         var first = await on.GetHolonProofAsync(kept.Id, good.Version);
         Check("the repaired version is proved", !first.IsError && OChainProofs.Verify(first.Result) && first.Result.Root == after.Result?.Root, first.Message);
     }

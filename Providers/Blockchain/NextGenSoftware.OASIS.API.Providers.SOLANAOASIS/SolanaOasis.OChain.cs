@@ -17,7 +17,7 @@ public partial class SolanaOASIS : IOChainAnchorProvider
         catch (Exception error) when (error is not OperationCanceledException) { return AnchorFailure<OChainNetwork>(error); }
     }
 
-    public async Task<OASISResult<OChainReceipt>> WriteAnchorAsync(string text, bool allowMainnet, CancellationToken cancellationToken = default)
+    public async Task<OASISResult<OChainReceipt>> WriteAnchorAsync(string text, bool allowMainnet, decimal? maximumFee, CancellationToken cancellationToken = default)
     {
         OChainNetwork network = null;
         try
@@ -26,8 +26,10 @@ public partial class SolanaOASIS : IOChainAnchorProvider
             var repository = RequireAnchorRepository();
             network = await RequireAnchorNetworkAsync(cancellationToken).ConfigureAwait(false);
             network.Require(allowMainnet);
+            if (!network.IsTestNetwork && MemoFee > (maximumFee ?? 0))
+                throw new OChainException(OChainException.LimitCode, "The anchor would cost " + MemoFee + " SOL, more than the " + (maximumFee ?? 0) + " that is allowed. Nothing was sent.");
             var signature = await repository.WriteTextMemoAsync(text).ConfigureAwait(false);
-            return new OASISResult<OChainReceipt>(new OChainReceipt { TransactionId = signature, Network = network.Id }) { IsSaved = true };
+            return new OASISResult<OChainReceipt>(new OChainReceipt { TransactionId = signature, Network = network.Id, IsFinal = true, Fee = MemoFee }) { IsSaved = true };
         }
         catch (SolanaTransactionReconciliationException error)
         {
@@ -38,16 +40,20 @@ public partial class SolanaOASIS : IOChainAnchorProvider
         catch (Exception error) when (error is not OperationCanceledException) { return AnchorFailure<OChainReceipt>(error); }
     }
 
-    public async Task<OASISResult<string>> ReadAnchorAsync(string transactionId, CancellationToken cancellationToken = default)
+    public async Task<OASISResult<OChainOnChain>> ReadAnchorAsync(string transactionId, CancellationToken cancellationToken = default)
     {
         try
         {
             ArgumentException.ThrowIfNullOrEmpty(transactionId);
             var text = await RequireAnchorRepository().ReadTextMemoAsync(transactionId).WaitAsync(cancellationToken).ConfigureAwait(false);
-            return text == null ? new OASISResult<string> { Message = "The chain has no successful transaction " + transactionId + "." } : new OASISResult<string>(text) { IsLoaded = true };
+            return text == null ? new OASISResult<OChainOnChain> { Message = "The chain has no successful transaction " + transactionId + "." }
+                : new OASISResult<OChainOnChain>(new OChainOnChain { Text = text, IsFinal = true }) { IsLoaded = true }; // Only finalized memos are read.
         }
-        catch (Exception error) when (error is not OperationCanceledException) { return AnchorFailure<string>(error); }
+        catch (Exception error) when (error is not OperationCanceledException) { return AnchorFailure<OChainOnChain>(error); }
     }
+
+    // One signature at 5,000 lamports. The memo transaction sets no compute unit price, so there is no priority fee.
+    private const decimal MemoFee = 0.000005m;
 
     private SolanaRepository RequireAnchorRepository()
         => _solanaRepository as SolanaRepository ?? throw new InvalidOperationException("Activate the Solana provider before anchoring.");

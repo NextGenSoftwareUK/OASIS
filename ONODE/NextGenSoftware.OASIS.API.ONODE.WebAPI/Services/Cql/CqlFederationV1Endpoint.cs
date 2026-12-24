@@ -29,6 +29,7 @@ public static partial class CqlV1Endpoint
             var active = Stopwatch.StartNew();
             http.RequestAborted.ThrowIfCancellationRequested();
             request = CqlRequestCapture.CaptureAndValidateFederation(request);
+            if (request.Source?.IncludeProofs == true && !OChainIsOn) return OChainOff();
 
             CqlFederationCursorHost cursorHost = null;
             CqlFederationCursorState cursor = null;

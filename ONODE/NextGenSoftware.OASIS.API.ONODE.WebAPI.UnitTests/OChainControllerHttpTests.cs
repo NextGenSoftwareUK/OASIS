@@ -30,13 +30,14 @@ public sealed class OChainHost : IAsyncLifetime
     private string ConnectionString => $"Data Source={Path.Combine(_folder.FullName, "ochain.db")};Pooling=False";
     public HttpClient Client { get; private set; } = null!;
     public HolonManager Manager { get; private set; } = null!;
+    public OChainSettings Settings { get; } = new() { Enabled = true, CoverAllHolons = true };
 
     public async Task InitializeAsync()
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
         {
             HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings(),
-            OChain = new OChainSettings { Enabled = true, CoverAllHolons = true }
+            OChain = Settings
         } };
         _store = new SQLLiteDBOASIS(ConnectionString);
         Assert.False((await _store.ActivateProviderAsync()).IsError);
@@ -123,7 +124,7 @@ public sealed class OChainControllerHttpTests : IClassFixture<OChainHost>
         var (status, body) = await _host.GetAsync($"/api/ochain/verify/{root.Id}", _owner);
         Assert.Equal(HttpStatusCode.OK, status);
         var verified = body.GetProperty("result");
-        Assert.Equal("Verified", verified.GetProperty("status").GetString());
+        Assert.Equal("Consistent", verified.GetProperty("status").GetString());
         Assert.Equal(2, verified.GetProperty("checkedHolons").GetInt32());
 
         var (proofStatus, proofBody) = await _host.GetAsync($"/api/ochain/proof/{child.Id}/0?rootHolonId={root.Id}&includeContent=true", _owner);
@@ -216,9 +217,9 @@ public sealed class OChainControllerHttpTests : IClassFixture<OChainHost>
         Assert.Equal(HttpStatusCode.NotFound, (await _host.GetAsync("/api/ochain/anchor/" + Guid.NewGuid(), _owner)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await _host.GetAsync($"/api/ochain/anchor-proof/{holon.Id}/0", _owner)).Status);
         Assert.Equal(HttpStatusCode.Forbidden, (await _host.GetAsync($"/api/ochain/anchor-proof/{holon.Id}/0", Guid.NewGuid())).Status);
-        async Task<HttpStatusCode> Post(bool wizard)
+        async Task<HttpStatusCode> Post(bool wizard, string after = "")
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ochain/anchor/" + holon.Id);
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/ochain/anchor/" + holon.Id + after);
             request.Headers.Add("X-Test-Avatar", _owner.ToString());
             if (wizard) request.Headers.Add("X-Test-Wizard", "1");
             using var response = await _host.Client.SendAsync(request);
@@ -226,5 +227,37 @@ public sealed class OChainControllerHttpTests : IClassFixture<OChainHost>
         }
         Assert.Equal(HttpStatusCode.Forbidden, await Post(false));
         Assert.Equal(HttpStatusCode.Conflict, await Post(true)); // Anchoring is off on this host.
+        Assert.Equal(HttpStatusCode.Forbidden, await Post(false, "/retry"));
+        Assert.Equal(HttpStatusCode.Conflict, await Post(true, "/retry"));
+    }
+
+    [Fact]
+    public async Task AKnownCommitmentIsCheckedAndABadOneIsRefused()
+    {
+        var holon = await _host.SaveAsync(_owner, "known");
+        var (_, first) = await _host.GetAsync($"/api/ochain/verify/{holon.Id}", _owner);
+        var commitment = first.GetProperty("result").GetProperty("commitment").GetString();
+        var root = first.GetProperty("result").GetProperty("root").GetString();
+        var (ok, same) = await _host.GetAsync($"/api/ochain/verify/{holon.Id}?knownCommitment={commitment}&knownRoot={root}", _owner);
+        Assert.Equal(HttpStatusCode.OK, ok);
+        Assert.Equal("Verified", same.GetProperty("result").GetProperty("status").GetString());
+        Assert.False(same.GetProperty("result").GetProperty("rootChanged").GetBoolean());
+        var (_, other) = await _host.GetAsync($"/api/ochain/verify/{holon.Id}?knownCommitment={new string('a', 64)}", _owner);
+        Assert.NotEqual("Verified", other.GetProperty("result").GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _host.GetAsync($"/api/ochain/verify/{holon.Id}?knownCommitment=abc", _owner)).Status);
+    }
+
+    [Fact]
+    public async Task ChecksAreRefusedPlainlyWhileOChainIsOff()
+    {
+        var holon = await _host.SaveAsync(_owner, "off");
+        _host.Settings.Enabled = false; // Tests in one class run one after another.
+        try
+        {
+            foreach (var path in new[] { $"/api/ochain/verify/{holon.Id}", $"/api/ochain/proof/{holon.Id}/0", $"/api/ochain/anchor-proof/{holon.Id}/0",
+                         "/api/ochain/anchors/2026122310", $"/api/ochain/anchor/{holon.Id}" })
+                Assert.Equal(HttpStatusCode.Conflict, (await _host.GetAsync(path, _owner)).Status);
+        }
+        finally { _host.Settings.Enabled = true; }
     }
 }

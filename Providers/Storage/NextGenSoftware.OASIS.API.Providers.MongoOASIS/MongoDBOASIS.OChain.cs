@@ -9,7 +9,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public partial class MongoDBOASIS : IOChainWindowStorageProvider, IOChainHolonStorageProvider
+public partial class MongoDBOASIS : IOChainWindowStorageProvider, IOChainHolonStorageProvider, IOChainRepairStorageProvider
 {
     public Task<OASISResult<IReadOnlyList<string>>> ListOChainStampsAsync(string window, CancellationToken cancellationToken = default)
         => ReadOChainAsync(repository => repository.ListOChainStampsAsync(window, cancellationToken));

@@ -593,6 +593,7 @@
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OChainController.cs","96","OChainController","GetAnchor","GET","anchor/{anchorId}","DirectModeAwareManagerBoundary"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OChainController.cs","109","OChainController","GetAnchorProof","GET","anchor-proof/{holonId}/{version}","DirectModeAwareManagerBoundary"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OChainController.cs","123","OChainController","AnchorNow","POST","anchor/{holonId}","DirectModeAwareManagerBoundary"
+"ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OChainController.cs","140","OChainController","RetryAnchor","POST","anchor/{anchorId}/retry","DirectModeAwareManagerBoundary"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OidcController.cs","41","OidcController","Discovery","GET",".well-known/openid-configuration","LocalOrNonStorageEndpoint"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OidcController.cs","70","OidcController","Jwks","GET","oauth/jwks","CoveredFeatureManagerDelegation"
 "ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/OidcController.cs","102","OidcController","UserInfo","GET","oauth/userinfo","LocalOrNonStorageEndpoint"

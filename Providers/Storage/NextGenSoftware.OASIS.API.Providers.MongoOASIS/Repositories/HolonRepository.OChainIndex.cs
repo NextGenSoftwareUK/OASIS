@@ -41,7 +41,8 @@ public partial class HolonRepository
         {
             try
             {
-                var rows = await owner.ReadDocumentsAsync(BuildHolonTypeFilter(HolonType.All) & Builders<Holon>.Filter.In(row => row.ParentHolonId, parents),
+                // Deleted holons too: a holon that was only marked deleted in the database must not disappear from the check.
+                var rows = await owner.ReadDocumentsAsync(Builders<Holon>.Filter.In(row => row.ParentHolonId, parents),
                     Math.Clamp(maximum, 1, 10000)).ConfigureAwait(false);
                 return rows.Select(row => DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(row), false)).ToList();
             }

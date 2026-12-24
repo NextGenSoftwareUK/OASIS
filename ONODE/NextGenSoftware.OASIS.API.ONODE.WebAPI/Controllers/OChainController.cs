@@ -42,21 +42,25 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         /// Checks that a holon, everything below it and its saved versions still match their OCHAIN stamps, and names the first one
-        /// that does not: Verified, Broken, Suspect (a stamp was lost), Conflict (providers differ), Partial, Unprotected or Unavailable.
+        /// that does not. Consistent means that everything stored agrees with itself; notProven then says what that cannot show. Verified is
+        /// only answered when knownRoot, or knownCommitment for a holon checked alone, is still the current one. Others: Broken, Suspect (a stamp was lost), Conflict (providers differ), Partial, Unprotected or Unavailable.
         /// includeReplicas also compares the copies on the other providers; it reports a conflict and never repairs one.
         /// includeAnchors also looks for each version's stamp in the anchor of its hour and asks the chain for it.
-        /// Only callers who may read the holon can ask; a holon below it that they cannot see is counted but not named.
+        /// knownCommitment is a commitment you saw earlier (64 hexadecimal characters): the answer is Broken when the history does not
+        /// lead back to it, which is how a holon that was put back to an older version is found. knownRoot is a root you saw earlier;
+        /// it sets rootChanged, because ordinary saves change the root too.
+        /// Only callers who may read the holon can ask; holons below it that they cannot see are checked but not counted or named.
         /// </summary>
         [Authorize]
         [HttpGet("verify/{holonId}")]
-        public async Task<OASISHttpResponseMessage<OChainVerification>> Verify(Guid holonId, [FromQuery] bool includeSubtree = true, [FromQuery] bool includeHistory = true, [FromQuery] bool includeReplicas = false, [FromQuery] bool includeAnchors = false)
+        public async Task<OASISHttpResponseMessage<OChainVerification>> Verify(Guid holonId, [FromQuery] bool includeSubtree = true, [FromQuery] bool includeHistory = true, [FromQuery] bool includeReplicas = false, [FromQuery] bool includeAnchors = false, [FromQuery] string knownCommitment = null, [FromQuery] string knownRoot = null)
         {
             if (holonId == Guid.Empty) return OChainFailure<OChainVerification>(OChainException.RequestCode, "A holon id is required.");
             var manager = await ManagerAsync();
             if (manager == null) return OChainFailure<OChainVerification>("OCHAIN_UNAVAILABLE", null);
             var result = IsOChainWizard
-                ? await manager.VerifyOChainAsync(holonId, includeSubtree, includeHistory, includeReplicas: includeReplicas, includeAnchors: includeAnchors)
-                : await manager.VerifyOChainForAvatarAsync(holonId, AvatarId, includeSubtree, includeHistory, includeReplicas: includeReplicas, includeAnchors: includeAnchors);
+                ? await manager.VerifyOChainAsync(holonId, includeSubtree, includeHistory, includeReplicas: includeReplicas, includeAnchors: includeAnchors, knownCommitment: knownCommitment, knownRoot: knownRoot)
+                : await manager.VerifyOChainForAvatarAsync(holonId, AvatarId, includeSubtree, includeHistory, includeReplicas: includeReplicas, includeAnchors: includeAnchors, knownCommitment: knownCommitment, knownRoot: knownRoot);
             return result.IsError ? OChainFailure<OChainVerification>(result.ErrorCode, result.Message) : HttpResponseHelper.FormatResponse(result, HttpStatusCode.OK, false);
         }
 
@@ -117,7 +121,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         /// Anchors a holon and everything below it on every configured chain now. Each chain charges a fee, so only a Wizard can
-        /// ask. The answer waits for the chain, which can take a minute.
+        /// ask. The answer waits until a block has it, which can take a minute. On EVM chains the status is Sent until that block is
+        /// final, which can take 15 minutes or more; the retry route looks it up again.
         /// </summary>
         [Authorize(AvatarType.Wizard)]
         [HttpPost("anchor/{holonId}")]
@@ -126,6 +131,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (holonId == Guid.Empty) return OChainFailure<OChainAnchor>(OChainException.RequestCode, "A holon id is required.");
             var manager = await ManagerAsync();
             return manager == null ? OChainFailure<OChainAnchor>("OCHAIN_UNAVAILABLE", null) : Answer(await manager.AnchorHolonAsync(holonId, AvatarId));
+        }
+
+        /// <summary>
+        /// Tries an anchor that is not final yet again. A sent transaction is looked up first and is sent again, for another fee, only
+        /// when the chain does not have it. Only a Wizard can ask, and the daily limit applies.
+        /// </summary>
+        [Authorize(AvatarType.Wizard)]
+        [HttpPost("anchor/{anchorId}/retry")]
+        public async Task<OASISHttpResponseMessage<OChainAnchor>> RetryAnchor(Guid anchorId)
+        {
+            if (anchorId == Guid.Empty) return OChainFailure<OChainAnchor>(OChainException.RequestCode, "An anchor id is required.");
+            var manager = await ManagerAsync();
+            return manager == null ? OChainFailure<OChainAnchor>("OCHAIN_UNAVAILABLE", null) : Answer(await manager.RetryOChainAnchorAsync(anchorId, AvatarId));
         }
 
         private OASISHttpResponseMessage<T> Answer<T>(OASISResult<T> result)
@@ -138,7 +156,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 OChainException.RequestCode => HttpStatusCode.BadRequest,
                 OChainException.ForbiddenCode => HttpStatusCode.Forbidden,
                 OASISResultErrorCodes.RecordNotFound or OChainException.HistoryCode or OChainException.NotInTreeCode or OChainException.NotAnchoredCode => HttpStatusCode.NotFound,
-                OChainException.NotProtectedCode or OChainException.BrokenCode or OChainException.CycleCode or OChainException.AnchoringOffCode or OChainException.MainnetCode => HttpStatusCode.Conflict,
+                OChainException.NotProtectedCode or OChainException.BrokenCode or OChainException.CycleCode or OChainException.AnchoringOffCode or OChainException.MainnetCode or OChainException.OffCode => HttpStatusCode.Conflict,
+                OChainException.LimitCode => HttpStatusCode.TooManyRequests,
                 OChainException.TooLargeCode => HttpStatusCode.RequestEntityTooLarge,
                 _ => HttpStatusCode.ServiceUnavailable
             };

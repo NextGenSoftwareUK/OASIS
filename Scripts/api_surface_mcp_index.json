@@ -244,6 +244,7 @@
   "web4_ochain_anchor",
   "web4_ochain_anchor_now",
   "web4_ochain_anchor_proof",
+  "web4_ochain_anchor_retry",
   "web4_ochain_anchors",
   "web4_ochain_proof",
   "web4_ochain_verify",
