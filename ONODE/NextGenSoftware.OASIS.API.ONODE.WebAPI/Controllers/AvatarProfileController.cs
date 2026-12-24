@@ -301,14 +301,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await GetAll();
         }
 
-        [Authorize]
+        // Lists every avatar, so Wizards only. Everyone else finds people with search-directory.
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names/{includeUsernames}/{includeIds}")]
         public async Task<OASISHttpResponseMessage<IEnumerable<string>>> GetAllAvatarNames(bool includeUsernames = true, bool includeIds = true)
         {
             return HttpResponseHelper.FormatResponse(await Program.AvatarManager.LoadAllAvatarNamesAsync(includeUsernames, includeIds));
         }
 
-        [Authorize]
+        // Lists every avatar, so Wizards only. Everyone else finds people with search-directory.
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names/{includeUsernames}/{includeIds}/{providerType}/{setGlobally}")]
         public async Task<OASISHttpResponseMessage<IEnumerable<string>>> GetAllAvatarNames(bool includeUsernames, bool includeIds, ProviderType providerType, bool setGlobally = false)
         {
@@ -316,14 +318,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             return await GetAllAvatarNames(includeUsernames, includeIds);
         }
 
-        [Authorize]
+        // Lists every avatar, so Wizards only. Everyone else finds people with search-directory.
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}")]
         public async Task<OASISHttpResponseMessage<Dictionary<string, List<string>>>> GetAllAvatarNamesGroupedByName(bool includeUsernames = true, bool includeIds = true)
         {
             return HttpResponseHelper.FormatResponse(await Program.AvatarManager.LoadAllAvatarNamesGroupedByNameAsync(includeUsernames, includeIds));
         }
 
-        [Authorize]
+        // Lists every avatar, so Wizards only. Everyone else finds people with search-directory.
+        [Authorize(AvatarType.Wizard)]
         [HttpGet("get-all-avatar-names-grouped-by-name/{includeUsernames}/{includeIds}/{providerType}/{setGlobally}")]
         public async Task<OASISHttpResponseMessage<Dictionary<string, List<string>>>> GetAllAvatarNamesGroupedByName(bool includeUsernames, bool includeIds, ProviderType providerType, bool setGlobally = false)
         {
@@ -638,12 +642,30 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         // ── UPDATE ────────────────────────────────────────────────────────────
 
-        public sealed record AvatarDirectoryEntry(Guid Id, string Username, string Name);
+        public sealed record AvatarDirectoryEntry(Guid Id, string Username, string Name, string Picture = null);
+
+        public const int DirectoryPageSize = 20;
+
+        /// <summary>One page of directory matches, in a stable order so that pages do not overlap.</summary>
+        public static IEnumerable<IAvatar> DirectoryPage(IEnumerable<IAvatar> matches, int page) =>
+            (matches ?? []).Where(avatar => avatar.Id != Guid.Empty && !avatar.IsDeleted && avatar.IsActive)
+                .OrderBy(avatar => avatar.Username, StringComparer.OrdinalIgnoreCase).ThenBy(avatar => avatar.Id)
+                .Skip((Math.Clamp(page, 1, 10000) - 1) * DirectoryPageSize).Take(DirectoryPageSize);
+
+        // The picture is on the profile, which is private: it is shown only when its owner shares it.
+        private async Task<string> SharedPictureAsync(Guid avatarId)
+        {
+            var detail = await AvatarManager.LoadAvatarDetailAsync(avatarId);
+            if (detail == null || detail.IsError || detail.Result == null)
+                return null;
+            var shown = await AvatarManager.ViewAsAsync(detail.Result, AvatarId, IsWizard);
+            return string.IsNullOrWhiteSpace(shown?.Portrait) ? null : shown.Portrait;
+        }
 
         [Authorize]
         [HttpGet("search-directory")]
         [ProducesResponseType(typeof(OASISResult<AvatarDirectoryEntry[]>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<OASISResult<AvatarDirectoryEntry[]>>> SearchDirectory([FromQuery] string query)
+        public async Task<ActionResult<OASISResult<AvatarDirectoryEntry[]>>> SearchDirectory([FromQuery] string query, [FromQuery] int page = 1)
         {
             if (AvatarId == Guid.Empty)
                 return Unauthorized();
@@ -683,12 +705,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     Message = "The avatar directory is unavailable."
                 });
 
-            var entries = search.Result.SearchResultAvatars?
-                .Where(avatar => avatar.Id != Guid.Empty && !avatar.IsDeleted && avatar.IsActive)
-                .Take(20)
-                .Select(avatar => new AvatarDirectoryEntry(avatar.Id, avatar.Username,
-                    string.Join(" ", new[] { avatar.FirstName, avatar.LastName }.Where(name => !string.IsNullOrWhiteSpace(name)))))
-                .ToArray() ?? [];
+            var entries = await Task.WhenAll(DirectoryPage(search.Result.SearchResultAvatars, page)
+                .Select(async avatar => new AvatarDirectoryEntry(avatar.Id, avatar.Username,
+                    string.Join(" ", new[] { avatar.FirstName, avatar.LastName }.Where(name => !string.IsNullOrWhiteSpace(name))),
+                    await SharedPictureAsync(avatar.Id))));
             return Ok(new OASISResult<AvatarDirectoryEntry[]> { Result = entries });
         }
 
