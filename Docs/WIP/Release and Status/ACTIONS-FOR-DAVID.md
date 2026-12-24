@@ -1,3 +1,8 @@
+## USAGE-RECORDS-TIDY-2026-12-24 - Later: approve a one-off tidy of some usage records (Atlas (Claude))
+
+Status: waiting on engineering; nothing to do yet. You will be asked once the related change is live. Details are in the private
+repo: OASISDocs `Security/USAGE-FINGERPRINT-FOLLOW-UP-2026-12-24.md`, section "Existing records".
+
 ## STAGING-RESET-LINK-2026-12-24 - Give staging its own portal address so its email links work (Security audit 3 (Claude))
 
 Status: open, not urgent, 24 December 2026. Only people testing on staging are affected. Production is fine.
