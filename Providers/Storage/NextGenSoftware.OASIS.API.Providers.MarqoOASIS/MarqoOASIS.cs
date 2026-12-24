@@ -11,7 +11,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MarqoOASIS
     /// storage semantics (acknowledged writes, graph saves, versions, soft and hard deletes, search) come from the shared
     /// <see cref="KeyValueStorageProviderBase"/>.
     /// </summary>
-    public partial class MarqoOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
+    public partial class MarqoOASIS : KeyValueStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISDBStorageProvider
     {
         public MarqoOASIS(string baseUrl = "http://localhost:8882", string index = "oasis-kv")
             : this(new MarqoKeyValueBackend(baseUrl, index)) { }

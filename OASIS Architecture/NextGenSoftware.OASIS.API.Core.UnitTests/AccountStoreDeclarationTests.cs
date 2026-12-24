@@ -25,8 +25,19 @@ public sealed class AccountStoreDeclarationTests
 
         Assert.Equal(new[]
         {
-            "AzureCosmosDBOASIS", "LocalFileOASIS", "MongoDBOASIS", "Neo4jOASIS", "OracleDBOASIS", "PostgreSQLOASIS",
-            "SQLLiteDBOASIS", "SQLServerDBOASIS"
+            "AWSS3OASIS", "AlgoliaOASIS", "AppwriteOASIS", "ArangoDBOASIS", "ArcadeDBOASIS", "AzureCosmosDBOASIS",
+            "AzureStorageOASIS", "BigQueryOASIS", "CassandraOASIS", "ChromaOASIS", "ClickHouseOASIS",
+            "CloudflareD1OASIS", "CloudflareOASIS", "ConvexOASIS", "CouchDBOASIS", "CouchbaseOASIS", "DaprOASIS",
+            "DatabricksOASIS", "DenoDeployOASIS", "DruidOASIS", "DuckDBOASIS", "DynamoDBOASIS",
+            "ElasticsearchOASIS", "FastlyOASIS", "FaunaOASIS", "FirebaseOASIS", "GoogleCloudOASIS",
+            "InfluxDBOASIS", "LanceDBOASIS", "LitestreamOASIS", "LocalFileOASIS", "MarqoOASIS", "MeilisearchOASIS",
+            "MemcachedOASIS", "MilvusOASIS", "MinIOOASIS", "MongoDBOASIS", "NATSJetStreamOASIS", "Neo4jOASIS",
+            "NetlifyBlobsOASIS", "OpenSearchOASIS", "OracleDBOASIS", "OracleObjectStorageOASIS", "PgVectorOASIS",
+            "PineconeOASIS", "PinotOASIS", "PlanetScaleOASIS", "PocketBaseOASIS", "PostgreSQLOASIS",
+            "PouchDBOASIS", "QdrantOASIS", "QuestDBOASIS", "RavenDBOASIS", "RedisOASIS", "RedshiftOASIS",
+            "SQLLiteDBOASIS", "SQLServerDBOASIS", "ScyllaDBOASIS", "SnowflakeOASIS", "SolrOASIS", "SupabaseOASIS",
+            "SurrealDBOASIS", "TigrisOASIS", "TursoOASIS", "TypesenseOASIS", "UpstashOASIS", "VercelKVOASIS",
+            "WeaviateOASIS", "XataOASIS", "ZillizOASIS"
         }, declared);
     }
 }

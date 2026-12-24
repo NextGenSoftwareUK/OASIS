@@ -13,7 +13,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS;
 
-public partial class AzureStorageOASIS : IAvatarTombstoneStorageProvider
+public partial class AzureStorageOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IAvatarTombstoneStorageProvider
 {
     public OASISResult<bool> ApplyAvatarTombstone(AvatarTombstone tombstone)
         => ApplyAvatarTombstoneAsync(tombstone).GetAwaiter().GetResult();
