@@ -117,7 +117,7 @@ For the full side-by-side, see [WEB6-Leela-AI-Integration-Guide.md § Why WEB6 b
 
 | Plan | Monthly | Daily Call Limit | Model Access |
 |---|---|---|---|
-| Free | £0 | 1,000 | Local/self-hosted only ($0 cost) |
+| Free | £0 | 1,000 | Local/self-hosted, plus selected free cloud models |
 | Bronze | £9 | 10,000 | Cheap cloud: Venice, OrcaRouter, Groq, GPT-4o-mini |
 | Silver | £29 | 100,000 | Mid-tier: GPT-4o, Claude Sonnet, Gemini Pro |
 | Gold | £99 | 1,000,000 | Premium: GPT-5, o3, Claude Opus, Grok-3 |

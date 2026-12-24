@@ -24,7 +24,7 @@ Plans are listed by `GET /api/subscription/plans` on WEB4 and purchased through 
 
 ## 2. Usage limits
 
-Where subscription metering is enabled on a deployment (`SUBSCRIPTION_USAGE_ENABLED=true`), WEB6 reserves each metered call with WEB4 before any provider work starts. A call that would go over a limit below is refused and nothing is executed. Metered calls are the endpoint families in section 5, requests that change data, and MCP, GraphQL, gRPC and WebSocket operations. A read that makes no provider call is not counted.
+Where subscription metering is enabled on a deployment, WEB6 reserves each metered call with WEB4 before any provider work starts. A call that would go over a limit below is refused and nothing is executed. Metered calls are the endpoint families in section 5, REST requests other than GET, HEAD and OPTIONS, and MCP tool calls, GraphQL, gRPC and WebSocket messages. A REST read that makes no provider call is not counted. The exemptions in section 5 apply.
 
 | Plan | Monthly requests | Daily calls (before karma) | Daily tokens | Monthly AI budget (USD) |
 |---|---:|---:|---:|---:|
@@ -89,7 +89,7 @@ Each model in the catalogue carries a minimum plan.
 
 | Plan | Intended model access |
 |---|---|
-| Free | Local / self-hosted (Ollama, GPT4All, VLLM, Jan, Llamafile, GaiaNet, custom endpoints) |
+| Free | Local / self-hosted (Ollama, GPT4All, VLLM, Jan, Llamafile, GaiaNet, custom endpoints), plus selected free cloud models |
 | Bronze | Cheap cloud: gpt-4o-mini, claude-haiku, gemini-flash, groq, mistral-small, deepseek-chat, cerebras, Venice, OrcaRouter |
 | Silver | Mid-tier: gpt-4o, claude-sonnet, gemini-pro, mistral-large, command-r+, llama-3.1-70b, Bedrock, Azure OpenAI |
 | Gold | Premium: gpt-5, o1, o3, claude-opus, gemini-ultra, grok-3 |
@@ -124,7 +124,7 @@ Completions (`/v1/complete`, `/v1/complete/stream`, `/v1/chat/completions`, `/v1
 
 ## 6. Pricing catalogue
 
-Provider costs are calculated from the reviewed model catalogue, `web6-model-catalogue.json` (version `web6-model-catalogue-2026-09-22-v1`): **88 models across 26 providers**. The catalogue version is recorded on every operation, so historical usage can always be tied to the prices used.
+Provider costs are calculated from the reviewed model catalogue, `web6-model-catalogue.json`; `GET /v1/models` lists the current models. The catalogue version is recorded on every operation, so historical usage can always be tied to the prices used.
 
 Price lists for individual models are available at runtime from `GET /v1/models` (`inputPerMillionUSD`, `outputPerMillionUSD`, context window, required plan).
 
