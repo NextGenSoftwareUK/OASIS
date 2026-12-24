@@ -121,6 +121,7 @@ All keys sit under `OASIS`. Each setting has a typed default in its C# class in
 | `HolonSeal` | Holon tamper seal key and retired keys. |
 | `ONET` | Peer network node identity and bootstrap servers. |
 | `Cql`, `NativeImport`, `Sandbox` | CQL read behaviour, native import limits and encryption key, demo sandbox. |
+| `NFT` | Minting: `PaidPlanMintingEnabled` (off until monthly limits are live; on for the staging trial), per-request maximums, chains and stores for paid plans. |
 | `AccessLog`, `VersionPurge`, `Logging`, `ErrorHandling` | Operations. |
 | `DataPermissions`, `Terms`, `Web6`, `OLand`, `DataDirectory`, `OASISAPIURL`, `OASISSystemAccountId`, `NetworkId` | Feature and identity settings. |
 

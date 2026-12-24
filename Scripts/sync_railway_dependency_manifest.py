@@ -72,6 +72,35 @@ def candidate_gitlinks(commit_ref: str) -> dict[str, str]:
     return pins
 
 
+SIBLING_KEY = re.compile(r"^[A-Z][A-Z0-9_]*$")
+
+
+def copy_sibling_pins(target: str, source: str) -> tuple[str, list[str]]:
+    """Copy every pin that no parent gitlink regenerates (sibling repositories such as the libraries,
+    Holochain client and HoloNET sandbox) from the source manifest into the target, adding keys the
+    target lacks. Gitlink pins are left alone: they are regenerated from the parent gitlinks."""
+    changes: list[str] = []
+    copied = 0
+    for line in source.splitlines():
+        key, sep, value = line.partition("=")
+        if not sep or not SIBLING_KEY.fullmatch(key) or key in GITLINKS:
+            continue
+        if not value.strip():
+            raise RuntimeError(f"Source manifest has an empty {key}")
+        copied += 1
+        pattern = re.compile(rf"(?m)^{re.escape(key)}=(.*)$")
+        match = pattern.search(target)
+        if match is None:
+            target = target + ("" if target.endswith("\n") or not target else "\n") + f"{key}={value}\n"
+            changes.append(f"{key}: added {value}")
+        elif match.group(1) != value:
+            target = pattern.sub(lambda _: f"{key}={value}", target, count=1)
+            changes.append(f"{key}: {match.group(1)} -> {value}")
+    if copied == 0:
+        raise RuntimeError("Source manifest has no sibling dependency pins")
+    return target, changes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -91,7 +120,27 @@ def main() -> int:
         metavar="COMMIT",
         help="verify the manifest and gitlinks stored in a commit without touching the checkout",
     )
+    parser.add_argument(
+        "--siblings-from",
+        metavar="MANIFEST",
+        help=("copy every pin that no gitlink regenerates (sibling repositories) from this manifest "
+              "into the Railway manifest, adding missing keys, and exit"),
+    )
     args = parser.parse_args()
+    if args.siblings_from:
+        if args.check or args.check_ref or args.source != "head":
+            parser.error("--siblings-from cannot be combined with --check, --check-ref or --source")
+        try:
+            updated, sibling_changes = copy_sibling_pins(
+                MANIFEST.read_text(encoding="utf-8"), Path(args.siblings_from).read_text(encoding="utf-8"))
+        except (OSError, RuntimeError) as exc:
+            print(f"FAIL: {exc}")
+            return 1
+        for change in sibling_changes:
+            print(f"  - {change}")
+        MANIFEST.write_text(updated, encoding="utf-8")
+        print(f"Sibling pins copied into {MANIFEST.relative_to(ROOT)} ({len(sibling_changes)} changed)")
+        return 0
     if args.check_ref and not re.fullmatch(r"[0-9a-f]{40}", args.check_ref):
         parser.error("--check-ref requires a full commit SHA")
     if args.check_ref and args.source != "head":

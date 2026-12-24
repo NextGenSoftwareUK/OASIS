@@ -38,6 +38,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     "OASIS/default-provider initialization failed; the API host will remain online and provider-backed operations will report degraded availability: {Message}",
                     result?.Message ?? "No provider result was returned.");
             }
+
+            if (OASISBootLoader.OASISBootLoader.IsOASISBooted)
+                NftChainProviderRegistration.Register(OASISBootLoader.OASISBootLoader.OASISDNA, _logger);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
