@@ -1,7 +1,7 @@
 name: Secret scan (gitleaks)
 
-# Pushes and pull requests scan only their new commits and fail on a new secret. The first push of a new
-# branch scans the commits that no other branch already has. A weekly scheduled run, a manual run with
+# Pushes and pull requests scan only their new commits and fail on a new secret. On a work branch, "new"
+# leaves out what Development and master already hold; Development and master scan every commit pushed. A weekly scheduled run, a manual run with
 # full_history=true and pushes to security/** branches scan the whole history and upload a redacted report.
 # HISTORY_GATE below decides whether those full-history scans also fail the run.
 
@@ -58,11 +58,19 @@ jobs:
           elif [ "$EVENT" = "pull_request" ]; then
             echo "logopts=$BASE..HEAD" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
           elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != "$zero" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "logopts=$BEFORE..HEAD" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+            # A work branch leaves out what Development and master already have, so merging them does not re-scan
+            # their history. Development and master scan every commit pushed to them.
+            known=" --not origin/Development origin/master"
+            case "$GITHUB_REF_NAME" in Development|master) known="" ;; esac
+            echo "logopts=$BEFORE..HEAD$known" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = "push" ]; then
-            # A new branch, or a force push whose old tip this clone lacks: scan every commit that no other
-            # branch already has, not only the tip.
-            echo "logopts=HEAD --not --exclude=origin/$GITHUB_REF_NAME --remotes=origin" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+            # A new branch, or a force push whose old tip this clone lacks: scan every commit that Development and
+            # master lack, not only the tip. Those two leave out only what other branches hold.
+            case "$GITHUB_REF_NAME" in
+              Development|master) echo "logopts=HEAD --not --exclude=origin/$GITHUB_REF_NAME --remotes=origin" >> "$GITHUB_OUTPUT" ;;
+              *) echo "logopts=HEAD --not origin/Development origin/master" >> "$GITHUB_OUTPUT" ;;
+            esac
+            echo "gate=true" >> "$GITHUB_OUTPUT"
           else
             echo "logopts=-1" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
           fi
