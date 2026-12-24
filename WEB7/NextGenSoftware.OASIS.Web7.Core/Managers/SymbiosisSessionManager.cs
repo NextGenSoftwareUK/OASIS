@@ -181,7 +181,8 @@ namespace NextGenSoftware.OASIS.Web7.Core.Managers
         public async Task<OASISResult<SessionPurgeReport>> PurgeStoredEphemeralSessionsAsync(bool apply, DateTime nowUtc)
         {
             var result = new OASISResult<SessionPurgeReport>();
-            var all = await Data.LoadAllHolonsAsync(HolonType.SymbiosisSession, loadChildren: false);
+            // Every avatar's sessions: an operator purge, not a read on behalf of an avatar.
+            var all = await Data.LoadAllHolonsAsync(HolonType.SymbiosisSession, loadChildren: false, systemRead: true);
 
             if (all.IsError || all.Result == null)
             {
