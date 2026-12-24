@@ -1,3 +1,37 @@
+## CI-SCAN-CHANGES-2026-12-24 - Approve merging four CI pull requests (Atlas (Claude))
+
+Status: waiting on David, 24 December 2026. Draft, not merged; checks queued.
+
+- What: the scan workflow on work branches no longer re-scans history that Development and master already hold ([790](https://github.com/NextGenSoftwareUK/OASIS/pull/790) Development, [791](https://github.com/NextGenSoftwareUK/OASIS/pull/791) master); a scan that cannot run now fails, and a daily job catches pushes tagged to skip CI ([794](https://github.com/NextGenSoftwareUK/OASIS/pull/794) Development, [793](https://github.com/NextGenSoftwareUK/OASIS/pull/793) master).
+- Why you: they change CI on Development and master.
+- Step: once their checks are green, say yes to merging all four. The agent then starts the daily job once by hand and checks it passes.
+
+## GITHUB-SECRET-SCANNING-2026-12-24 - Optional: turn on GitHub's secret scanning and push protection for the OASIS repo (Atlas (Claude))
+
+Status: optional, not urgent, 24 December 2026. Nothing waits on it.
+
+- What it does: secret scanning checks the repository's whole git history, all branches, for keys and tokens in formats GitHub knows, and raises an alert for each. Push protection stops a push that contains one before it reaches GitHub; someone with write access can override it by giving a reason. It adds to the gitleaks check we already run.
+- Cost: GitHub's docs say secret scanning is free for public repositories ([About secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/about-secret-scanning), [Enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enabling-push-protection-for-your-repository)). The OASIS repository currently reports it as turned off.
+- Steps: (1) open https://github.com/NextGenSoftwareUK/OASIS; (2) Settings (under the repository name); (3) in the sidebar, under "Security and quality", Advanced Security; (4) to the right of "Secret Protection", Enable, then Enable Secret Protection; (5) in the "Secret Protection" section, to the right of "Push protection", Enable.
+- Expect: after turning it on it will probably list older values from the history that are already dealt with. Check them against what has already been handled before doing anything; they are not new.
+
+## NPM-SDK-PUBLISH-2026-12-24 - Let the SDKs publish to npm, when you are ready to release (deep audit part 2 session, Claude)
+
+Status: waiting on David, 24 December 2026. No rush: nothing should be published until the server routes are live.
+
+- What: npm refused the last uploads of `@oasisomniverse/web4-api` and `web6-api` (E404, "not found or you do not have permission").
+- Why: the SDK release cannot publish until npm accepts the workflow.
+- Steps: on npmjs.com, for each `@oasisomniverse` SDK package, Settings, Trusted publishing, add GitHub Actions with that package's repository and workflow `publish.yml`. Then say yes to the release when asked.
+- Until then: no SDK repository pull request is merged to main or master.
+
+## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
+Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
+
+- What: OASIS PR 773 (DNA templates: STAR-ODK PR 55) makes the conductor WEB4 starts use a bootstrap and relay server on the same machine instead of Holochain's public ones. No Railway setting is needed; offline is the default.
+- Why: details are in OASISDocs, Security/Holochain-Dependencies/2026-12-23-reachability.md.
+- Step: once its "offline" CI job is green, say yes to merging it and deploying WEB4.
+- Also: HoloNET-ORM and HyperNET CI do not start because of the Actions billing item (GITHUB-ACTIONS-BILLING) below.
+
 ## WEB6-VAULT-ROTATE-2026-12-22 - Provider keys stored in the WEB6 vault must be rotated once the new vault is live (Sonnet session, round 3)
 
 - Context: until now WEB6 sealed stored avatar provider keys with `WEB6_VAULT_KEY` or, when that was missing, a fixed string that is in the public repository. `WEB6_VAULT_KEY` is not set on dev, staging or production, so every stored provider key counts as exposed.
@@ -3128,6 +3162,7 @@ Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-calle
 - Context: WEB7 kept earlier signal-derived values in the saved versions of Ephemeral session records. `fix/web7-10-caller-auth` stops new data being stored; what is already on live stays until purged.
 - Steps: after that branch is merged and deployed, say yes to a dry run in the Atlas session (it reads live and only counts), then, having seen the counts, yes to `--apply`. It permanently deletes ended and abandoned Ephemeral session records; this cannot be undone. Script: `Scripts/Web7SignalPurge`.
 - Not covered: database backups and any replica in another storage provider.
+- 2026-12-24 (Tess, Claude): do not do the dry run until PR 792 is merged. Before it, the script read only public sessions, so its counts were wrong. No record found that it has been run.
 - Status: open, 2026-12-23. Script not yet compiled or run.
 
 ## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
@@ -3264,3 +3299,21 @@ Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
 - Why: paid mints on the live Founders site are refused until this is merged.
 - Steps: 1. Approve and merge https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/9 (merging deploys the site). 2. On the admin page, for each order waiting on a mint decision whose reason is about the recipient address or wallet, check the wallet on chain, then press Retry mint (allowed 15 minutes after the last attempt). 3. A buyer whose OASIS account was first created by a failed attempt gets no activation link; they need a password reset.
 - 2026-12-23: before merging, a test mint on the dev site: set MINT_OPEN=true on the Vercel project nft-founders-landing-page-dev, then place one order there with the Stripe test card, a disposable Devnet wallet and the simulated email.
+- 2026-12-23: also check that the avatar the Founders site mints with (the live and test OASIS avatar usernames in its Vercel settings) is a Wizard. WEB4 refuses a non-Wizard mint, and the order then waits for a mint decision on the admin page. Not verified.
+
+## SOLANA-DAS-RPC-2026-12-23 - DAS access for compressed NFTs, needed before staging, not before (Atlas (Claude))
+
+Context: compressed Solana mints need an RPC with the DAS API (`getAsset`, `getAssetProof`) for transfer, burn and ownership checks. Local validator tests do not need it. Status: waiting on David, 23 December 2026; nothing has been signed up for.
+
+1. First check whether our QuickNode account already covers it: sign in at QuickNode, open https://dashboard.quicknode.com/metaplex-digital-asset-api and see whether Metaplex DAS is enabled for our Solana endpoint (or `Add-ons` on the endpoint). Each add-on shows its price before you enable it. If it is available, enable it on the Solana endpoint (devnet for staging, mainnet for live); the endpoint URL does not change.
+2. Only if QuickNode does not suit: open a free account at https://dashboard.helius.dev and create an API key.
+3. Where the key or URL goes: the typed DNA setting `OASIS.StorageProviders.SOLANAOASIS.DasRpcUrl` in `OASIS_DNA_JSON` for each environment (Railway, hidden-input script). The setting arrives with the compressed NFT build. Never put it in git or chat.
+
+Sizing (assumes about 1.5 DAS calls and 10 other RPC calls per mint; real use may differ):
+
+| Mints a month | DAS calls | Helius (all RPC through it) | Helius (DAS only) | QuickNode DAS |
+|---|---|---|---|---|
+| 5,000 | 7,500 | $0 (about 125k of 1M free credits) | $0 | $0 (10,000 free) |
+| 50,000 | 75,000 | $49 a month (about 1.25M credits, over the free 1M) | $0 (750k credits) | $49 a month (over the 50,000 in the $10 tier) |
+
+Prices read 23 December 2026 from helius.dev/pricing and quicknode.com/metaplex-das-api. QuickNode's figures are from a page FAQ and may be account-plan tiers: confirm on the dashboard.
