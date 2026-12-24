@@ -521,7 +521,20 @@ namespace NextGenSoftware.OASIS.API.DNA
         public int RefreshTokenExpirationDays { get; set; } = 7;
         /// <summary>Optional second sign-in step (authenticator app). Off by default.</summary>
         public MfaSettings Mfa { get; set; } = new MfaSettings();
-        public EncryptionSettings AvatarPassword { get; set; }
+        /// <summary>How avatar passwords are stored. They are always BCrypt hashed; the other two layers are optional on top.</summary>
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public EncryptionSettings AvatarPassword
+        {
+            get => _avatarPassword ?? _defaultAvatarPassword;
+            set => _avatarPassword = value;
+        }
+
+        /// <summary>False when the DNA has no AvatarPassword section and the default is in use.</summary>
+        [Newtonsoft.Json.JsonIgnore]
+        public bool AvatarPasswordConfigured => _avatarPassword != null;
+
+        private EncryptionSettings _avatarPassword;
+        private readonly EncryptionSettings _defaultAvatarPassword = new EncryptionSettings { BCryptEncryptionEnabled = true };
         public EncryptionSettings OASISProviderPrivateKeys { get; set; }
         /// <summary>Encryption settings applied to holon MetaData at rest. All layers are reversible (no BCrypt). Overridable per SaveHolon call via Holon.DataEncryptionOverride.</summary>
         public EncryptionSettings HolonDataEncryption { get; set; }

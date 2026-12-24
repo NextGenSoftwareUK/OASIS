@@ -193,6 +193,11 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
 
                     LoggingManager.Log($"BOOTING OASIS...", LogType.Info, true);
 
+                    string passwordWarning = PasswordEncryptionHelper.ConfigurationWarning(
+                        OASISDNA.OASIS.Security?.AvatarPasswordConfigured == true ? OASISDNA.OASIS.Security.AvatarPassword : null);
+                    if (passwordWarning != null)
+                        LoggingManager.Log(passwordWarning, LogType.Warning);
+
                     OASISErrorHandling.LogAllErrors = OASISDNA.OASIS.ErrorHandling.LogAllErrors;
                     OASISErrorHandling.LogAllWarnings = OASISDNA.OASIS.ErrorHandling.LogAllWarnings;
                     OASISErrorHandling.ShowStackTrace = OASISDNA.OASIS.ErrorHandling.ShowStackTrace;

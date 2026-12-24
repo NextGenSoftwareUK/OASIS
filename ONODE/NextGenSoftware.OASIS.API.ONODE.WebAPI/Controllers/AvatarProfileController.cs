@@ -776,7 +776,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!string.IsNullOrEmpty(avatar.LastName)) existingAvatar.LastName = avatar.LastName;
             if (!string.IsNullOrEmpty(avatar.Username)) existingAvatar.Username = avatar.Username;
             if (!string.IsNullOrEmpty(avatar.Email)) existingAvatar.Email = avatar.Email;
-            if (!string.IsNullOrEmpty(avatar.Password)) existingAvatar.Password = avatar.Password;
+            // What a caller sends is always a new password, never a stored hash.
+            if (!string.IsNullOrEmpty(avatar.Password))
+                existingAvatar.Password = PasswordEncryptionHelper.HashPassword(avatar.Password, OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.Security?.AvatarPassword);
             if (!string.IsNullOrEmpty(avatar.Description)) existingAvatar.Description = avatar.Description;
             if (!string.IsNullOrEmpty(avatar.DID)) existingAvatar.DID = avatar.DID;
             if (!string.IsNullOrEmpty(avatar.DIDPublicKey)) existingAvatar.DIDPublicKey = avatar.DIDPublicKey;

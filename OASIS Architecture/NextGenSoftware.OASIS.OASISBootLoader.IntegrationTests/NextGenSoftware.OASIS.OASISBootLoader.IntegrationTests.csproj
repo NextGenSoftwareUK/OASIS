@@ -18,4 +18,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="FluentAssertions" Version="6.12.0" />
+    <ProjectReference Include="..\NextGenSoftware.OASIS.OASISBootLoader\NextGenSoftware.OASIS.OASISBootLoader.csproj" />
+    <None Include="..\NextGenSoftware.OASIS.API.DNA\Default\OASIS_DNA.json" Link="DefaultDNA.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
