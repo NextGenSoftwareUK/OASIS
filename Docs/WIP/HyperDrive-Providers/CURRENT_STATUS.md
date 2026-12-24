@@ -692,3 +692,10 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Kept despite the audit: the Synchronization project compiles four files from Core's folder, and `VoterRow` had only one definition.
 - Core unit tests: 5,885 passed, 5 skipped; the one failure is the new test below.
 - Open: empty catches (finding 53) and shipping stubs (56). On the default "Free" plan, V2 failover skips MongoDB in the operator's own list (confirmed by test); fix waits for the audit session's avatar-store branch.
+
+## 2026-12-23 — Batch 14 correction (Warp (Claude))
+
+- The first push of PR 760 deleted `SeedsController.cs`, which has a live `api/seeds` route. Restored before merge.
+- Avalanche and Optimism `_Legacy` classes are kept (since fixed and tested by other work); only Fantom and BNB Chain are removed.
+- After merging Development: builds clean, Core unit tests 6,372 passed, 5 skipped. HolonType stored numbers are now pinned by a test.
+- Free-plan failover fix written and tested (branch `work/warp-operator-lists-plan`, local), waiting for the avatar-store hotfix's Development port.
