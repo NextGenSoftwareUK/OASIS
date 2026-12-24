@@ -84,6 +84,8 @@ public sealed class CqlHoloOasisOfflineConductorTests
             {
                 Assert.NotNull(conductor.RelayProcessId);
                 Assert.NotEmpty(await conductor.ProvisionAsync(configuration, default));
+                using var relay = Process.GetProcessById(conductor.RelayProcessId!.Value);
+                Console.WriteLine($"[offline conductor] relay resident memory {relay.WorkingSet64 / 1048576} MB");
             }
             finally { onDemand.Release(); }
         }
