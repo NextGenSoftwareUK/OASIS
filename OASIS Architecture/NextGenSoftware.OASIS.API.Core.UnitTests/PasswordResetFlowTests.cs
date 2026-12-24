@@ -10,6 +10,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// reply for every email, the account work after the reply, a per-account cooldown, only the token's hash stored, a token
 /// that works once for an hour, one validity rule, no old-password check and the password rule on every surface.
 /// </summary>
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public class PasswordResetFlowTests
 {
     // The key an earlier version kept the issue time under; the cooldown no longer reads or writes any MetaData.

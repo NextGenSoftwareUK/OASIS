@@ -19,6 +19,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// session, forget and reset the password (with the token from the email), and sign in with the new password. Every reply to the caller is hidden, the stored
 /// avatar keeps its credentials, and each step still finds what it needs.
 /// </summary>
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public class AvatarAccountFlowTests
 {
     private IAvatar _stored;

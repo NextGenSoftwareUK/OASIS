@@ -10,6 +10,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// Email.PasswordResetReturnHosts exactly (https, host case-insensitive, path exact, no user info, port, query or fragment),
 /// and the link is that page plus ?token= and nothing else.
 /// </summary>
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public class PasswordResetLinkTests
 {
     private const string Oportal = "https://oportal.oasisomniverse.one/reset-password.html";

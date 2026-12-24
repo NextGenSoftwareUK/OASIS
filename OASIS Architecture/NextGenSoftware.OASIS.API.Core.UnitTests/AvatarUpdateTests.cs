@@ -10,6 +10,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// A change to an account is made on a fresh copy and declares the revision it was made from, so a store that compares revisions
 /// refuses it when another request saved first; the update then loads again and re-applies the change.
 /// </summary>
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public sealed class AvatarUpdateTests
 {
     private static void AnotherRequestSaves(PasswordResetRig rig, string description)

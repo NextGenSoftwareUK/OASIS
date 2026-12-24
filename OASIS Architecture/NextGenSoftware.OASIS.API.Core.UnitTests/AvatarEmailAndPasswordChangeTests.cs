@@ -8,6 +8,7 @@ using Xunit;
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
 /// <summary>Email change (confirmed through the new address) and password change (current password and a recent sign-in).</summary>
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public sealed class AvatarEmailAndPasswordChangeTests
 {
     private static string Meta(PasswordResetRig rig, string key)
