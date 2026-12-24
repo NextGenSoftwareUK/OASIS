@@ -1,10 +1,10 @@
 # OASIS MCP Tool Catalog
 
-This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 514 callable commands shipped across WEB4–WEB10.
+This catalog is generated from the `[McpServerTool]` registrations in the OASIS MCP Server. It is the authoritative inventory for the 517 callable commands shipped across WEB4–WEB10.
 
 | Layer | Tools | Scope |
 |---|---:|---|
-| WEB4 | 348 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
+| WEB4 | 351 | Identity, avatars, karma, holons, search, chat, wallets, keys, NFTs, data, providers and HyperDrive |
 | WEB5 | 97 | STAR, OAPPs, quests, missions, inventory, NFTs, zomes, templates, libraries, runtimes and games |
 | WEB6 | 44 | AI providers, completion, embeddings, FAHRN agents, BRAID memory, orchestration, DID/VC and external memory |
 | WEB7 | 9 | Consent-based symbiosis sessions, bio-signals and collective-consciousness spaces |
@@ -19,7 +19,7 @@ Every command carries the MCP tool annotations `readOnlyHint`, `destructiveHint`
 
 MCP callers are already signed in by their bearer token, so there is no sign-in or token command. Results never carry passwords, session or access tokens, second sign-in step secrets or recovery codes, private keys or recovery phrases; wallet private keys stay available to their owner through the REST API only.
 
-## WEB4 commands (348)
+## WEB4 commands (351)
 
 | Command | Description |
 |---|---|
@@ -64,6 +64,9 @@ MCP callers are already signed in by their bearer token, so there is no sign-in 
 | `web4_avatar_remove_karma` | WEB4: removes karma from an avatar. karmaType is KarmaTypeNegative (e.g. 'Hacking'), sourceType is KarmaSourceType. |
 | `web4_avatar_remove_karma_from_avatar` | WEB4: removes karma from an avatar. karmaType is a KarmaTypeNegative value (e.g. 'Hacking'). karmaSourceType is a KarmaSourceType value. |
 | `web4_avatar_reset_password` | WEB4: resets an avatar's password using a valid token from the web4_avatar_forgot_password email (the token works once, for 1 hour). The token is the proof: oldPassword is optional and ignored. newPassword must be at least 6 characters. A successful reset signs out every earlier session. |
+| `web4_avatar_change_email` | WEB4: starts an email change for the signed-in avatar. Needs the current password. The new address receives a one-time code (valid 1 hour); the email only changes once web4_avatar_confirm_email_change is called with that code. The reply is the same whether or not the address is already in use. |
+| `web4_avatar_confirm_email_change` | WEB4: confirms the pending email change of the signed-in avatar with the code mailed to the new address. The code works once and expires after 1 hour. |
+| `web4_avatar_change_password` | WEB4: changes the signed-in avatar's password. Needs the current password and a sign-in no older than 10 minutes (otherwise sign in again). newPassword must be at least 6 characters. Signs out every earlier session. |
 | `web4_avatar_save` | WEB4: saves (creates or updates) an avatar. avatarJson should be a JSON object with fields: Id (omit for create), Username, Email, FirstName, LastName, Password, AvatarType, etc. |
 | `web4_avatar_search` | WEB4: searches avatars using OASIS search parameters. searchParamsJson is a JSON object matching SearchParams (searchGroups with kind text/number/date, searchQuery, searchAvatars, searchHolons, etc.). Runs as the caller, like web4_search: returns holons the caller may read and other avatars as public directory entries (id, username, names), never tokens, password hashes or key material. |
 | `web4_avatar_session_create` | WEB4: creates a new session for the given avatar. requestJson is a JSON object matching CreateSessionRequest (DeviceId, DeviceName, etc.). The session's IpAddress is your connection's address; a value in requestJson is ignored. |
