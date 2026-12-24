@@ -253,3 +253,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, portal account forms, username and email code.** OPORTAL-JS#22, oasisweb4.com#10 and Oportal-Old#1 now ask for the current password on a username change too, and show a confirmation-code step only when the API reports an email change as pending. Pushed **untested** (marked in each PR); the three browser suites are queued in the build slot.
 
 **2026-12-24, portal account forms tested.** The three browser suites pass locally against stand-in APIs: OPORTAL 20, oasisweb4.com 12, old portal 15. The untested notes are off the PRs. Still not tried against the new API build; nothing merged.
+
+**2026-12-24, sign in again after the email code.** oasisweb4.com#10 and Oportal-Old#1 now reload the portal and open its sign-in panel with a message (16 and 13 browser tests pass locally). Note: `avatar/sign-in.html` on oasisweb4.com saves only `oasis_jwt`, not the key the portal reads, so signing in there does not sign in to the portal; to be fixed.
