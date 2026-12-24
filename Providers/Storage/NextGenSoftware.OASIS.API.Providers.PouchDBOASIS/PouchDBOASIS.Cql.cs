@@ -16,7 +16,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.PouchDBOASIS;
 
-public partial class PouchDBOASIS : ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation
+public partial class PouchDBOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider, ICosmicReadOnlyQueryActivation
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PouchDBOASIS;
     public CosmicQueryCapabilities QueryCapabilities => CouchDBOASIS.CouchDbCqlCompiler.Capabilities;

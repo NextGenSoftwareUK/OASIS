@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FaunaOASIS
     ///   secretKey — Fauna database secret key
     ///   endpoint  — Fauna API endpoint (default "https://db.fauna.com")
     /// </summary>
-    public class FaunaOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
+    public class FaunaOASIS : OASISStorageProviderBase, NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IOASISStorageProvider, IOASISDBStorageProvider
     {
         private readonly string _secretKey;
         private readonly string _endpoint;

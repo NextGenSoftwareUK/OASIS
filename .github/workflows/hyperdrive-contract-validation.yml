@@ -159,6 +159,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          docker run --detach --name seal-routing-neo4j -p 127.0.0.1:17687:7687 -e NEO4J_AUTH=neo4j/oasis-local-test-only neo4j:5.26.12
+          for attempt in $(seq 1 90); do
+            if docker exec seal-routing-neo4j cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1' >/dev/null 2>&1; then break; fi
+            if [ "$attempt" = 90 ]; then exit 1; fi
+            sleep 2
+          done
           docker run --detach --name seal-routing-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all --setParameter enableTestCommands=1
           for attempt in $(seq 1 60); do
             if docker exec seal-routing-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1; then break; fi
@@ -176,6 +182,8 @@ jobs:
         shell: pwsh
         env:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+          OASIS_OWNED_NEO4J_URI: bolt://127.0.0.1:17687
+          OASIS_OWNED_NEO4J_PASSWORD: oasis-local-test-only
           OASIS_NATIVE_PROJECT: ${{ inputs.native_project || 'integration' }}
           OASIS_NATIVE_PROVIDER_TEST_FILTER: ${{ inputs.native_test_filter || 'FullyQualifiedName~SealVerificationPreservesNativeRouting' }}
         run: |
@@ -188,7 +196,7 @@ jobs:
       - name: Stop owned native seal routing fixture
         if: ${{ always() && inputs.native_seal && inputs.native_project != 'storage_controls' }}
         shell: bash
-        run: docker rm --force --volumes seal-routing-mongo
+        run: docker rm --force --volumes seal-routing-mongo seal-routing-neo4j
 
       - name: Preserve HyperDrive behavioral evidence
         if: ${{ always() && (!inputs.build_only || inputs.request_timing_tests) }}

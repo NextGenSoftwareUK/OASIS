@@ -147,6 +147,7 @@ public sealed class AvatarSaveKeepsCredentialsTests
         public Rig()
         {
             var store = new Mock<IOASISStorageProvider>();
+            store.As<IPrivateAccountStore>();
             store.SetupAllProperties();
             store.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
             store.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageAndNetwork);
