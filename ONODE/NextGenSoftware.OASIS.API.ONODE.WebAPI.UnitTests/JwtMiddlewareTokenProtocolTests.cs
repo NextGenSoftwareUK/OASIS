@@ -76,7 +76,7 @@ public class JwtMiddlewareTokenProtocolTests
         /// <summary>The token Core issues: unbound, exactly as the Legacy token protocol issues it.</summary>
         public string UnboundToken() => (string)typeof(AvatarManager)
             .GetMethod("GenerateJWTToken", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(Manager, new object?[] { Avatar, null, ProviderType.Default, null, null })!;
+            .Invoke(Manager, new object?[] { Avatar, null, ProviderType.Default, null, null, null })!;
 
         public void Dispose()
         {
