@@ -145,3 +145,9 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - Not done: OW-8, and the server side of OW-3 and OW-6.
 - Found: Our-World's .gitignore ignores *.meta, so many script metas are not in git and a fresh clone may lose scene references. Not verified.
 - Leftover to remove by hand: empty folders under C:\c, made by a mistyped path.
+
+## 2026-12-24 - SDK sign-in review fixes, publishing hold (Claude)
+- Reviewer blockers on the WEB4 messaging branch fixed (one shared renewal, sign-out never undone, no retry as another avatar): SDK `4ba2c8085bbf565190f3c2c95265fb221fcc6cf9` (messaging 64/0, npm 34/0), cleared by the reviewer on code subject to the last two fixes as written.
+- SDK commit pin to switch to the published version at release: OChat (`c7d1f9e0c04e`) pins `4ba2c808`.
+- Nothing merges to main in the WEB4 SDK and no SDK is published until David says yes (NPM-SDK-PUBLISH in ACTIONS-FOR-DAVID).
+- Still waiting in the local build queue (not compiled or run): paging/names routes, unpublish flag and package store tests, HOLO-24 templates, OMNI-13 test, HOLO-25.
