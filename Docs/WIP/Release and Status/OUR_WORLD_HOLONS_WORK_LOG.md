@@ -20,3 +20,8 @@ Split out of PR 651 on the Tech Lead's instruction. Billing, usage outboxes and 
 - The smaller read-limit and retry-paging notes are left as they are.
 - Before any deploy: the Atlas smoke test must pass (the Tech Lead dispatches it).
 - Unit tests: Core 6384 and WebAPI 2215 passed, 0 failed. Open: the native replica-set tests in CI.
+
+## 24 December 2026 - follow-up branch claude/oland-mint-results (billing builder (Claude))
+OLAND delivery mints and saves one parcel at a time; Wizard-only `mint-retry` and `parcels/{parcelId}/mint-check`; nearby gardens paged
+(`offset`, `limit`); reward retry reads one page. Written, not yet compiled or run. Open: SDK, MCP, Postman and docs for the two new
+endpoints and the paging parameters.
