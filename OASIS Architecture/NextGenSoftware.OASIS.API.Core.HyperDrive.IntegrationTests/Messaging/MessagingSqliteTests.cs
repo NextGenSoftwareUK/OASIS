@@ -115,6 +115,21 @@ public sealed partial class MessagingSqliteTests
     }
 
     [Fact]
+    public async Task DeviceKeys_OfAGroupAreReadInOneLookup()
+    {
+        var alices = new PublishDeviceKeyRequest { DeviceId = Guid.NewGuid(), PublicKey = NewPublicKey() };
+        var bobs = new PublishDeviceKeyRequest { DeviceId = Guid.NewGuid(), PublicKey = NewPublicKey() };
+        Assert.False((await _messaging.PublishDeviceKeyAsync(_alice, alices)).IsError);
+        Assert.False((await _messaging.PublishDeviceKeyAsync(_bob, bobs)).IsError);
+
+        var both = await _messaging.GetDeviceKeysForAvatarsAsync(new[] { _alice, _bob, _alice, Guid.NewGuid() });
+        Assert.False(both.IsError, both.Message);
+        Assert.Equal(new[] { alices.DeviceId, bobs.DeviceId }.OrderBy(x => x), both.Result.Select(k => k.DeviceId).OrderBy(x => x));
+        Assert.True((await _messaging.GetDeviceKeysForAvatarsAsync(Array.Empty<Guid>())).IsError);
+        Assert.True((await _messaging.GetDeviceKeysForAvatarsAsync(Enumerable.Range(0, 101).Select(_ => Guid.NewGuid()))).IsError);
+    }
+
+    [Fact]
     public async Task DeviceKeys_ArePublishedIdempotently_BoundToOneAvatarAndKey_AndRevocable()
     {
         var request = new PublishDeviceKeyRequest { DeviceId = Guid.NewGuid(), PublicKey = NewPublicKey() };

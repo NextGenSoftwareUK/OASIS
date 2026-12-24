@@ -709,6 +709,22 @@ GET    /api/star/config              # Get STAR configuration
 PUT    /api/star/config              # Update STAR configuration
 ```
 
+### Store summary
+
+`GET /api/store/summary?top=4` returns, for each of the 21 STARNET catalogues, the number of public items and the most downloaded ones, plus total downloads and creators.
+
+### Counts and paging
+
+```http
+GET    /api/quests/count-for-avatar
+GET    /api/missions/count-for-avatar
+GET    /api/oapps/count-for-avatar
+GET    /api/games/count-for-avatar
+GET    /api/games/count
+```
+
+The matching lists (`quests/all-for-avatar`, `load-all-for-avatar` on missions, OAPPs and games, and `GET /api/games`) take optional `limit` (1 to 200) and `offset`. Without them the whole list is returned. The page is cut from the loaded list and the count routes load the list to count it, so paging makes the reply smaller but not the storage work.
+
 ## 🔧 **Metadata Controllers**
 
 ### **Celestial Bodies MetaData Controller**

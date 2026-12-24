@@ -263,22 +263,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         [HttpGet]
         [Route("load-all-nfts-for-avatar/{avatarId}")]
-        public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsForAvatarAsync(Guid avatarId)
+        public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsForAvatarAsync(Guid avatarId, [FromQuery] int? limit = null, [FromQuery] int offset = 0)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IEnumerable<IWeb4NFT>>() { IsError = true, Message = "Unauthorized. You can only access your own NFTs." };
-            return await NFTManager.LoadAllWeb4NFTsForAvatarAsync(avatarId);
+            return ListPage.Apply(await NFTManager.LoadAllWeb4NFTsForAvatarAsync(avatarId), limit, offset, item => item.Id);
         }
 
         [Authorize]
         [HttpGet]
+        [Route("count-nfts-for-avatar/{avatarId}")]
+        public async Task<OASISResult<int>> CountNFTsForAvatarAsync(Guid avatarId) =>
+            ListPage.Count(await LoadAllWeb4NFTsForAvatarAsync(avatarId));
+
+        [Authorize]
+        [HttpGet]
         [Route("load-all-nfts-for-avatar/{avatarId}/{providerType}/{setGlobally}")]
-        public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsForAvatarAsync(Guid avatarId, ProviderType providerType, bool setGlobally = false)
+        public async Task<OASISResult<IEnumerable<IWeb4NFT>>> LoadAllWeb4NFTsForAvatarAsync(Guid avatarId, ProviderType providerType, bool setGlobally = false, [FromQuery] int? limit = null, [FromQuery] int offset = 0)
         {
             var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
             if (activated.IsError)
                 return ProviderNotActivated<IEnumerable<IWeb4NFT>>(activated);
-            return await LoadAllWeb4NFTsForAvatarAsync(avatarId);
+            return await LoadAllWeb4NFTsForAvatarAsync(avatarId, limit, offset);
         }
 
         [Authorize]
@@ -303,22 +309,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [Authorize]
         [HttpGet]
         [Route("load-all-geo-nfts-for-avatar/{avatarId}")]
-        public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllWeb4GeoNFTsForAvatarAsync(Guid avatarId)
+        public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllWeb4GeoNFTsForAvatarAsync(Guid avatarId, [FromQuery] int? limit = null, [FromQuery] int offset = 0)
         {
             if (avatarId != AvatarId && Avatar?.AvatarType?.Value != AvatarType.Wizard)
                 return new OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>() { IsError = true, Message = "Unauthorized. You can only access your own NFTs." };
-            return await NFTManager.LoadAllWeb4GeoNFTsForAvatarAsync(avatarId);
+            return ListPage.Apply(await NFTManager.LoadAllWeb4GeoNFTsForAvatarAsync(avatarId), limit, offset, item => item.Id);
         }
 
         [Authorize]
         [HttpGet]
+        [Route("count-geo-nfts-for-avatar/{avatarId}")]
+        public async Task<OASISResult<int>> CountGeoNFTsForAvatarAsync(Guid avatarId) =>
+            ListPage.Count(await LoadAllWeb4GeoNFTsForAvatarAsync(avatarId));
+
+        [Authorize]
+        [HttpGet]
         [Route("load-all-geo-nfts-for-avatar/{avatarId}/{providerType}/{setGlobally}")]
-        public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllWeb4GeoNFTsForAvatarAsync(Guid avatarId, ProviderType providerType, bool setGlobally = false)
+        public async Task<OASISResult<IEnumerable<IWeb4GeoSpatialNFT>>> LoadAllWeb4GeoNFTsForAvatarAsync(Guid avatarId, ProviderType providerType, bool setGlobally = false, [FromQuery] int? limit = null, [FromQuery] int offset = 0)
         {
             var activated = await GetAndActivateProviderAsync(providerType, setGlobally);
             if (activated.IsError)
                 return ProviderNotActivated<IEnumerable<IWeb4GeoSpatialNFT>>(activated);
-            return await LoadAllWeb4GeoNFTsForAvatarAsync(avatarId);
+            return await LoadAllWeb4GeoNFTsForAvatarAsync(avatarId, limit, offset);
         }
 
         [Authorize]
@@ -759,8 +771,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 WaitTillNFTSent = request.WaitTillNFTSent,
                 WaitForNFTToSendInSeconds = request.WaitForNFTToSendInSeconds,
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
-                Lat = (long)request.Lat,
-                Long = (long)request.Long,
+                Lat = request.Lat,
+                Long = request.Long,
                 AllowOtherPlayersToAlsoCollect = request.AllowOtherPlayersToAlsoCollect,
                 PermSpawn = request.PermSpawn,
                 GlobalSpawnQuantity = request.GlobalSpawnQuantity,

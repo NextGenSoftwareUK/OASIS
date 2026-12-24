@@ -4,6 +4,10 @@
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
   },
   "mcp": {
+   "* POST /api/avatar/change-password*": "takes a password or an account-recovery token, which are never typed into an AI chat; REST API only",
+   "* POST /api/avatar/change-email*": "takes a password or an account-recovery token, which are never typed into an AI chat; REST API only",
+   "* POST /api/avatar/confirm-email-change*": "takes a password or an account-recovery token, which are never typed into an AI chat; REST API only",
+   "* POST /api/avatar/reset-password*": "takes a password or an account-recovery token, which are never typed into an AI chat; REST API only",
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity",
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",

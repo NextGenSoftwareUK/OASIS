@@ -67,6 +67,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
                 : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
         }
 
+        public override async Task<JsonResponse> LookupDeviceKeys(LookupDeviceKeysRequest request, ServerCallContext context)
+        {
+            var avatarIds = new System.Collections.Generic.List<Guid>();
+            foreach (var value in request.AvatarIds)
+            {
+                if (!Guid.TryParse(value, out var avatarId))
+                    return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
+                avatarIds.Add(avatarId);
+            }
+            var result = await MessagingManager.Instance.GetDeviceKeysForAvatarsAsync(avatarIds);
+            return result.IsError
+                ? new JsonResponse { IsError = true, Message = result.Message }
+                : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+        }
+
         public override async Task<OASISGrpcResponse> RevokeDeviceKey(RevokeDeviceKeyRequest request, ServerCallContext context)
         {
             try

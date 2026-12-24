@@ -13,8 +13,9 @@ so a reader never sees a partially written file.
 |------|--------|--------|---------|
 | `oasis_avatar_state_{avatarId}.json` | Game (`ogengine_hub_notify_avatar_state`) | Hub, every 1 s | Live XP, karma, active game, current map. Hub treats it as stale after 5 s. |
 | `oasis_teleport_{avatarId}.json` | Game (`ogengine_hub_request_teleport`) | Hub, every 0.5 s | Request to switch to another game. Game won't overwrite an unconsumed request younger than 30 s. |
-| `oasis_teleport_arrive_{avatarId}.json` | Hub, after activating a game | Game (`ogengine_hub_consume_arrive_file`) | Map + spawn point to load. Consumed by atomic rename to `.consuming`; Hub deletes leftovers older than 30 s. |
+| `oasis_teleport_arrive_{avatarId}.json` | Hub, after activating a game | Game (`ogengine_hub_consume_arrive_file`) | Map + spawn point to load. Consumed by atomic rename to `.consuming`; Hub deletes leftovers older than 30 s. The `game` field names the game it is for; other games leave the file alone. |
 | `oasis_hub_hidden_{avatarId}.json` | Hub (F1 / Return to Hub) | Game (`ogengine_hub_is_hidden`) | Hub is in front; game should pause. Hub touches it every 10 s; games ignore it after 60 s (Hub crash). |
+| `oasis_hub_hidden_{avatarId}_{gameId}.json` | Hub, when another game is entered | Game (`ogengine_hub_frame`) | This game is behind the one being played: pause, and do not publish avatar state. `gameId` is lower case. Touched like the file above. |
 | `oasis_hub_refresh_{avatarId}.json` | Any local tool | Hub, every 2 s | Re-scan installed games now. Optional — the Hub also detects new game executables on its own. |
 
 Payload fields are JSON strings/numbers; string values are escaped (`\"`, `\\`).
