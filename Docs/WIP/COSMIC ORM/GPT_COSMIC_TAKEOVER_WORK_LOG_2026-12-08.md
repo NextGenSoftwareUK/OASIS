@@ -184,3 +184,5 @@ Built the Tech Lead's design. Core (OASIS-API-Core PR 44, branch cosmo/unversion
 - Batch 9 (audit 12): PostgreSQL batch holon reads pushed to `cosmo/audit-batch9`; compiled, native test left to CI.
 - PR 775 now uses the existing `Scripts/check_solution_coverage.py` instead of a second check.
 - Open: 168 skipped ONODE WebAPI unit tests; the ONODE Core and WebAPI TestHarness duplicate projects (audit 24); WEB5 copies and Program.cs consolidation (71); WEB6 HolonA2AStore entity-type key (72).
+
+- 2026-12-24, Cosmo (Claude): the ONODE harness duplicates are merged too (PR 783): identical Core harness copy deleted; the OIDC/webhook harness is WebAPI.ScenarioHarness, now in the solution and building. Audit 24 has nothing left open once 783 merges.
