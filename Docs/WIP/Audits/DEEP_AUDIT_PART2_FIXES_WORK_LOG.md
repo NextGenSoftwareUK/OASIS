@@ -162,3 +162,8 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - OMNI-4: arrivals name their game, games behind the one played are paused by their own signal, games are asked to close before being killed, and the last played game is preloaded. Committed locally (Hub, OGEngineClient branch `fix/deep-audit-b10-hub-signals`, protocol doc with the OASIS .NET batch). Tests are queued for a build slot; not compiled, not pushed, not counted.
 - Still open: OW-8; OW-3 and OW-6 need server work (the STAR nearby route returns only id and name after loading every GeoNFT, and WEB4 has no nearby route).
 - Strict count: **43/74** on draft PRs.
+
+## 2026-12-24 - Group resend and MCP docs (Claude)
+- OCHAT-5: a resent group create (same Idempotency-Key, which the SDK already sends) returns the group it made. Committed locally with a test (Core and OASIS), queued for a build slot. Token renewal before lookups is covered by the SDK's renew-and-retry on 401 (code reading).
+- SDK-13: MCP READMEs no longer say passthrough is omitted; package text says 531 tools (OASIS-WEB6, branch `fix/deep-audit-b4-mcp-ids`). ES module build and smaller tool sets remain.
+- Paging/names test build found a wrong type in the new test; fixed locally, queued again.
