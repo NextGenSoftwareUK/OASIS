@@ -14,9 +14,12 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 public sealed class GeoNftCollectionConcurrencyTests
 {
     private static (AvatarManager Manager, Mock<IOASISStorageProvider> Provider) Instance(
-        ConditionalHolonStore store, params AvatarDetail[] avatars)
+        ConditionalHolonStore store, params AvatarDetail[] avatars) => Instance(store, true, avatars);
+
+    private static (AvatarManager Manager, Mock<IOASISStorageProvider> Provider) Instance(
+        ConditionalHolonStore store, bool conditionalWrites, params AvatarDetail[] avatars)
     {
-        var provider = store.NewProvider(ProviderType.MongoDBOASIS, "geonft-collection");
+        var provider = store.NewProvider(ProviderType.MongoDBOASIS, "geonft-collection", conditionalWrites);
         foreach (var avatar in avatars)
             provider.Setup(p => p.LoadAvatarDetailAsync(avatar.Id, 0))
                 .ReturnsAsync(() => new OASISResult<IAvatarDetail>(avatar));
@@ -45,6 +48,20 @@ public sealed class GeoNftCollectionConcurrencyTests
         { Id = Guid.NewGuid(), Inventory = new List<IInventoryItem>(), MetaData = new Dictionary<string, object>() };
 
     private static InventoryItem Item(Guid nftId) => new() { GeoNFTId = nftId, Quantity = 1, Stack = true };
+
+    [Fact]
+    public async Task WithoutConditionalWritesACollectIsRefusedAndWritesNothing()
+    {
+        var store = new ConditionalHolonStore();
+        var player = Player(); var nft = Nft(Guid.NewGuid(), 1);
+        var (manager, provider) = Instance(store, false, player);
+
+        var result = await manager.CollectGeoNFTInventoryAsync(player.Id, nft, Item(nft.Id));
+
+        result.IsError.Should().BeTrue();
+        store.Records().Should().BeEmpty();
+        provider.Verify(p => p.SaveAvatarDetailAsync(It.IsAny<IAvatarDetail>()), Times.Never);
+    }
 
     [Fact]
     public async Task TwoInstancesCannotBothCollectTheLastOne()

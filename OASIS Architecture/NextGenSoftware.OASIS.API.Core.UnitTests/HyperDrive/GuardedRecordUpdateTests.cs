@@ -7,7 +7,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
 public sealed class GuardedRecordUpdateTests
 {
-    private static (KarmaManager Karma, HolonManager Holons) Instance(ConditionalHolonStore store, bool conditionalWrites)
+    private static (KarmaManager Karma, HolonManager Holons, CompetitionManager Competition) Instance(ConditionalHolonStore store, bool conditionalWrites)
     {
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = HyperDriveModes.Legacy,
@@ -16,7 +16,8 @@ public sealed class GuardedRecordUpdateTests
         var providers = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
         providers.RegisterProvider(provider.Object);
         providers.SetAndActivateCurrentStorageProvider(provider.Object).IsError.Should().BeFalse();
-        return (new KarmaManager(provider.Object, dna, providers), new HolonManager(null, dna, providers));
+        return (new KarmaManager(provider.Object, dna, providers), new HolonManager(null, dna, providers),
+            new CompetitionManager(null, dna, providers));
     }
 
     [Fact]
@@ -49,6 +50,58 @@ public sealed class GuardedRecordUpdateTests
         results.Should().OnlyContain(r => !r.IsError && r.IsWarning);
         results[0].MetaData[HolonManager.WarningCodeMetaDataKey].Should().Be(HolonManager.UpdateNotConcurrencySafeWarningCode);
         (await instance.Karma.GetKarmaAsync(avatar)).Result.Should().Be(40);
+    }
+
+    [Fact]
+    public async Task WithoutConditionalWritesAnUpdateIsRefusedAndWritesNothing()
+    {
+        var store = new ConditionalHolonStore();
+        var instance = Instance(store, false);
+
+        var result = await instance.Holons.UpdateRecordAsync<int>(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            _ => throw new InvalidOperationException("A refused update must not be decided."));
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(HolonManager.UpdateRequiresRevisionChecksErrorCode);
+        store.Records().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WithoutConditionalWritesALeaderboardScoreIsRefused()
+    {
+        var store = new ConditionalHolonStore();
+        var instance = Instance(store, false);
+
+        var result = await instance.Competition.UpdateAvatarScoreAsync(Guid.NewGuid(), CompetitionType.ChatSessions, SeasonType.Daily, 5);
+
+        result.IsError.Should().BeTrue();
+        store.Records().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WithoutConditionalWritesAPlainSettingIsSavedWithTheWarning()
+    {
+        var store = new ConditionalHolonStore(); var avatar = Guid.NewGuid();
+        var instance = Instance(store, false);
+
+        var result = await instance.Holons.SaveSettingAsync(avatar, "custom", "theme", "dark");
+
+        result.IsError.Should().BeFalse(result.Message);
+        result.MetaData[HolonManager.WarningCodeMetaDataKey].Should().Be(HolonManager.UpdateNotConcurrencySafeWarningCode);
+        store.Records().Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task WithoutConditionalWritesAProtectedSettingIsRefusedAndWritesNothing()
+    {
+        var store = new ConditionalHolonStore();
+        var instance = Instance(store, false);
+
+        var result = await instance.Holons.SaveProtectedSettingAsync(Guid.NewGuid(), "subscription", "plan", "gold");
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(HolonManager.UpdateRequiresRevisionChecksErrorCode);
+        store.Records().Should().BeEmpty();
     }
 
     [Theory]
