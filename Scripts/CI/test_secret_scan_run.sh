@@ -23,7 +23,7 @@ expect() { # name exit-code log-options
 }
 printf 'out.txt\nreport.json\n' > .git/info/exclude
 # A random value made on the spot; it exists only in this temporary repository.
-made_up() { printf 'api_key = "%s"\n' "$(od -An -N20 -tx1 /dev/urandom | tr -d ' \n')"; }
+made_up() { printf 'api_key = "%s"\n' "$(od -An -v -N48 -tx1 /dev/urandom | tr -d ' \n')"; }
 
 echo one > file.txt
 base=$(commit base)
