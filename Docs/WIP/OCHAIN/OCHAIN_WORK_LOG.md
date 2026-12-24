@@ -6,13 +6,13 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 
 | Item | Done/total |
 |---|---|
-| Stages complete and green in CI | 0/2 |
+| Stages complete and green in CI (the OCHAIN workflow passes for both; the HyperDrive contract check still has to pass) | 0/2 |
 | Design points settled | 6/6 |
 | Stage 1 parts written and compiled (stamp, subtree roots and verify, proofs, replica repair, CQL proofs, API surfaces) | 6/6 |
-| Stage 1 parts green in CI | 0/6 |
+| Stage 1 parts green in the OCHAIN workflow | 6/6 |
 | Tech Lead's review gaps closed in the design and the code (threat model, healing, deletion, hourly lookup) | 4/4 |
 | Stage 2 parts written and compiled (batches, chain writers, schedule, API surfaces) | 4/4 |
-| Stage 2 parts green in CI | 0/4 |
+| Stage 2 parts green in the OCHAIN workflow | 4/4 |
 | "Verify this holon" screens written, checked with a stubbed answer only (WEB4 sandbox, OPORTAL) | 2/2 |
 | "Verify this holon" screens proven against the real backend | 0/2 |
 
@@ -21,7 +21,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - CI run `51417036299` on `e8c34bc48a`: 17 of 24 integration tests passed. The fixes for the 7 failures and the harness failures are written; MongoDB and the chains must run again in CI.
 - Follow-up, not OCHAIN: a holon saved from a fresh object that reuses an existing id restarts at version 1 on SQLite, and MongoDB refuses it once the holon has more than one version (cause read from the code, not yet confirmed by a run).
 - The two screens wait for a deployed OCHAIN API: signed-in Playwright runs, Firefox and WebKit, and the review gallery. The WEB4 sandbox has no Playwright spec for its tab yet, because that setup is on `work/sandy-sandbox-visual-gates`.
-- Save cost on SQLite: no extra SQL command on an insert or an update. The time difference is below the noise of the PC and CI runs so far, so no millisecond figure is claimed. MongoDB in CI: +0.795 ms on an insert and +2.311 ms on an update.
+- Save cost, CI run `51460057285`, median of 5 rounds: MongoDB insert 2.558 ms off, 2.640 ms on; update 4.913 ms off, 4.535 ms on. SQLite insert 10.169 ms off, 10.725 ms on; update 10.662 ms off, 11.693 ms on, with no extra SQL command. The previous run had MongoDB at +0.795 ms and +2.311 ms, so the figures vary from run to run by more than the cost they measure.
 - Overlap with open pull requests, one or a few lines each: `MongoDBOASIS.Activation.cs` (PRs 727 and 730), `HolonRepository.Part2.cs`, `HolonRepository.Import.cs` and `MongoNativeRecordWriter.cs` (PR 727).
 - The secret scans on the private repos' pull requests cannot start until the GitHub billing item in ACTIONS-FOR-DAVID (`GITHUB-ACTIONS-BILLING-WEB6-2026-12-06`) is resolved.
 - PocketBase and ScyllaDB delete with a native flag and do not store a new stamp with it, so a deletion they made is reported as a mismatch.
@@ -59,3 +59,5 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 - **23 December 2026, 20:27.** CI has not started on `424272ccd5`, pushed at 18:07. The whole repo is waiting: 375 runs are queued and 3 are in progress. The runner capacity entry in ACTIONS-FOR-DAVID has the numbers. Stage 1 cannot be called green until these checks run.
 - **24 December 2026, 01:27.** CI still had not started on `424272ccd5` at 01:07. David now allows one local Docker job at a time, given out by the Tech Lead, so I asked for it to run the MongoDB checks here. Removed my six extra worktrees; their branches are on GitHub.
 - **24 December 2026.** The Tech Lead said not yet to Docker: David is using the PC. Our turn comes after the release database checks. `Scripts/TestHosts/run-local-ochain-mongo.sh` is ready for it: `build` first, then `test`, which starts one MongoDB container and always removes it. Only its refusal without Docker has been run so far.
+- **24 December 2026, 03:07.** The OCHAIN workflow passed on `424272ccd5` (run `51460057285`): unit 37, integration 26, seal 1, API 7, boot loader 4, STAR CLI 20, the harness on SQLite and MongoDB, and anchoring on a local EVM chain and a local Solana validator, including the proof of version 1 that failed before. The local MongoDB run in Docker is no longer needed, so its queued build was cancelled.
+- **24 December 2026.** Four other workflows failed on the same commit. HyperDrive contract validation: 16 routes were missing from the WEB4 route list, 6 of them OCHAIN's, and 5 listed routes no longer exist. The list now matches the code, 883/883; CI has not checked it yet, and the later steps of that workflow have never run on this branch. The other three are not OCHAIN's. Subscription usage protocol: `SubscriptionLedger.ProtocolTests.csproj` on Development does not include `MongoSubscriptionUsageRepository.Checkout.cs` and `PaidOverageConsentRules.cs`. Workflow lint: `evm-owner-signed-native.yml` has no concurrency group. WEB7 integration tests: `Purge_DeletesEndedEphemeralSessionsOnlyWhenApplied` finds 0 sessions instead of 3; that workflow also fails on other branches. Reported to the Tech Lead.
