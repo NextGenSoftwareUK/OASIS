@@ -229,3 +229,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - 24 December: PORTAL-7, the portal now uploads files as multipart (OPORTAL-JS draft, fix/multipart-upload). Merge only after OASIS#800 is deployed. Browser test updated, not run. No percentage progress bar (spinner only).
 
 - 24 December: OCHAT-2, WEB4 messaging now fetches recipients' keys in one bulk call (draft, fix/messaging-key-lookup; 66/66 messaging tests). Merge only after OASIS#800 is deployed. OChat picks it up when its SDK pin moves.
+
+**2026-12-24, local verification on this PC.** Compile: WEB4, STAR and HyperDrive test projects built; MongoDB inventory ledger tests 3/3. Reward route tests failed 7 of 12: the SQLite provider shared one DbContext across concurrent calls (OASIS#822, draft, not built) and the tests relied on another test configuring the shared provider manager (fixed on OASIS#801). Two compile faults in new tests fixed (OASIS#800, OGEngineClient#19, not rebuilt). The C# compiler now crashes on this PC, so CI is the only verification. Hold OASIS#801, 805, 810 until 822 is in and the reward tests pass.
