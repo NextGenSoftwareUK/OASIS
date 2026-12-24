@@ -18,6 +18,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 /// Legacy load path, the default link is a checked https page, search results carry no reset state and stored times are
 /// read as UTC whatever their kind.
 /// </summary>
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public class PasswordResetRulesTests
 {
     private const string IssuedKey = "oasis_password_reset_issued_utc";

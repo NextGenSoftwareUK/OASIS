@@ -367,6 +367,13 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         public string NetworkType { get; set; } = "Internal";
 
+        /// <summary>
+        /// Local address the ONET TCP responder and mDNS responder listen on. "0.0.0.0" (default) accepts
+        /// connections on every network interface. A loopback address ("127.0.0.1") keeps the node private
+        /// to this machine and turns local-network (mDNS) discovery off.
+        /// </summary>
+        public string ListenAddress { get; set; } = "0.0.0.0";
+
         /// <summary>Stable node identifier — SHA-256 of NodePublicKey. Auto-generated on first run if blank.</summary>
         public string NodeId { get; set; } = "";
 

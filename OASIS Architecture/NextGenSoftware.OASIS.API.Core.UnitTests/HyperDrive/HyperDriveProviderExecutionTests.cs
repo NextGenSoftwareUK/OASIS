@@ -21,6 +21,7 @@ using Newtonsoft.Json.Linq;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests.HyperDrive;
 
+[Xunit.Collection("EmailManager")] // EmailManager is static: these must not run in parallel
 public sealed partial class HyperDriveProviderExecutionTests
 {
     [Theory]

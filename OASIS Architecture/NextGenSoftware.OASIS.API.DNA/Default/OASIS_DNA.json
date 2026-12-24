@@ -803,6 +803,7 @@
       "OptimizationGoals": []
     },
     "ONET": {
+      "ListenAddress": "0.0.0.0",
       "BootstrapServers": [
         "https://api.web4.oasisomniverse.one"
       ],
