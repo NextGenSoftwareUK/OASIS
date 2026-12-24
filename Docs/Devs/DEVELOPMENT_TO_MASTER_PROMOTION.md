@@ -44,6 +44,16 @@ Production must never point at a submodule's `Development` commit. Each changed 
 - The workflow's `source_ref` defaults to `Development`, which keeps the old behaviour. Use that only for a deliberate promotion of the moving tip.
 - The generated manifests that CI verifies (HyperDrive provider I/O, WEB4 routes) and the dependency pins are part of the snapshot. Regenerate them on the release branch if the snapshot's Core or controllers changed, never against a newer Core.
 
+## Draft pull requests are not tested
+
+The CI pipeline and code coverage do not run on a draft pull request; a failed job named "NOT TESTED - draft" says so.
+Before merging or releasing, both must have really run on the final commit: mark the pull request ready for review, or
+run them by hand on the branch (`gh workflow run ci-cd.yml --ref <branch>`, and the same for `coverage.yml`). A skipped
+job is not a pass.
+
+The native CQL restart jobs run only when their provider, something it references, Core or a dependency pin changed. They
+all run on `master`, tags, manual runs and nightly (`native-cql-nightly.yml`, scheduled once it is on `master`).
+
 ## Underlying promotion sequence
 
 The **Promote Development to master** workflow performs this sequence. These details are provided for maintainers and recovery; normal developers should use the quick-start workflow rather than execute them manually.
