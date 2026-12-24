@@ -1098,20 +1098,28 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (inventoryItem == null)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = "The request body is required. Please provide a valid Inventory Item object with Name, Description, and optional HolonSubType." }, HttpStatusCode.BadRequest);
                 if (catalogueItemId != Guid.Empty)
-                    return HttpResponseHelper.FormatResponse(await AddCatalogueItemToAvatarInventoryAsync(inventoryItem, catalogueItemId));
+                    return InventoryReply(await AddCatalogueItemToAvatarInventoryAsync(inventoryItem, catalogueItemId));
                 string refusedField = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.Check(inventoryItem.NftId, inventoryItem.GeoNFTId, inventoryItem.Rarity, 0m, inventoryItem.Quantity, inventoryItem.Properties?.Keys);
                 if (refusedField != null)
                     return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, ErrorCode = NextGenSoftware.OASIS.API.Core.Objects.InventoryClientGrantPolicy.ErrorCode, Message = refusedField }, HttpStatusCode.BadRequest);
                 if (inventoryItem.HolonType == HolonType.None)
                     inventoryItem.HolonType = HolonType.InventoryItem;
                 var result = await AvatarManager.AddItemToAvatarInventoryAsync(AvatarId, inventoryItem, operationId: RewardOperationId);
-                return HttpResponseHelper.FormatResponse(result);
+                return InventoryReply(result);
             }
             catch (Exception ex)
             {
                 return HttpResponseHelper.FormatResponse(new OASISResult<IInventoryItem> { IsError = true, Message = $"Error adding item to inventory: {ex.Message}", Exception = ex }, HttpStatusCode.InternalServerError);
             }
         }
+
+        // The game client stops resending on 409 and tries again on 503.
+        private static OASISHttpResponseMessage<IInventoryItem> InventoryReply(OASISResult<IInventoryItem> result) => result.ErrorCode switch
+        {
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryItemAlreadyHeldErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.Conflict),
+            NextGenSoftware.OASIS.API.Core.Managers.AvatarManager.InventoryNotStoredErrorCode => HttpResponseHelper.FormatResponse(result, HttpStatusCode.ServiceUnavailable),
+            _ => HttpResponseHelper.FormatResponse(result)
+        };
 
         /// <summary>
         /// Grants a STARNET inventory catalogue item: every field comes from the catalogue, the body supplies only Quantity (and
