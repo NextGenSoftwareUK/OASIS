@@ -566,3 +566,5 @@ Still open:
 
 - SOLANAOASIS send and burn now handle a compressed asset id (Bubblegum transferV2/burnV2, proofs from DAS, byte for byte against the official SDK). Owner-only signing; owner read before every send; stale proof retried at most 5 times; unknown outcome never resent.
 - Local-validator round trip added (mint to buyer; mint to OASIS wallet then transfer; burn by buyer; refusals), with a test index (Scripts/Solana/cnft/local-das.mjs) built from the chain's own events. Real DAS services remain unproven. CI result not yet seen.
+## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
+- AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
