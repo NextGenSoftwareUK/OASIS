@@ -148,6 +148,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public Task<OASISResult<List<MessagingDeviceKey>>> GetDeviceKeys(Guid avatarId) =>
             MessagingManager.Instance.GetDeviceKeysAsync(avatarId);
 
+        /// <summary>Active public device keys of up to 100 avatars in one call, for sending to a group.</summary>
+        [Authorize]
+        [HttpPost("device-keys/lookup")]
+        public Task<OASISResult<List<MessagingDeviceKey>>> LookupDeviceKeys([FromBody] List<Guid> avatarIds) =>
+            MessagingManager.Instance.GetDeviceKeysForAvatarsAsync(avatarIds);
+
         /// <summary>Revokes one of the current avatar's devices so nothing new is encrypted for it.</summary>
         [Authorize]
         [HttpPost("device-keys/{deviceId}/revoke")]

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using System.IO;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -167,6 +169,43 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public async Task<OASISResult<FileDownload>> DownloadFile(Guid fileId)
         {
             return await FilesManager.Instance.DownloadFileAsync(AvatarId, fileId);
+        }
+
+        /// <summary>
+        /// The largest file the multipart route takes. A file is kept as base64 text in one record, which must stay
+        /// inside the 16 MiB document limit of MongoDB.
+        /// </summary>
+        public const long MaxFileContentBytes = 10L * 1024 * 1024;
+
+        /// <summary>Upload a file as multipart form data (field "file"), without base64 in the request.</summary>
+        [Authorize]
+        [HttpPost("upload-file-content")]
+        [RequestSizeLimit(MaxFileContentBytes + 64 * 1024)]
+        public async Task<OASISResult<StoredFile>> UploadFileContent(IFormFile file, [FromForm] string description = null)
+        {
+            if (file == null || file.Length == 0)
+                return new OASISResult<StoredFile> { IsError = true, Message = "Send the file in the multipart field \"file\"." };
+            if (file.Length > MaxFileContentBytes)
+                return new OASISResult<StoredFile> { IsError = true, Message = $"The file is larger than the {MaxFileContentBytes / (1024 * 1024)} MB limit." };
+
+            using var content = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(content, HttpContext.RequestAborted);
+            var metadata = string.IsNullOrWhiteSpace(description) ? null : new Dictionary<string, object> { ["description"] = description.Trim() };
+            return await FilesManager.Instance.UploadFileAsync(AvatarId, Path.GetFileName(file.FileName), content.ToArray(), file.ContentType, metadata);
+        }
+
+        /// <summary>
+        /// A file's bytes. Always sent as an attachment of unknown type, so an uploaded page or script never runs on
+        /// this origin.
+        /// </summary>
+        [Authorize]
+        [HttpGet("download-file-content/{fileId}")]
+        public async Task<IActionResult> DownloadFileContent(Guid fileId)
+        {
+            var download = await FilesManager.Instance.DownloadFileAsync(AvatarId, fileId);
+            if (download.IsError || download.Result == null)
+                return NotFound(new OASISResult<bool> { IsError = true, Message = download.Message });
+            return File(download.Result.Data, "application/octet-stream", download.Result.FileName);
         }
 
         /// <summary>
