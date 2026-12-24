@@ -523,3 +523,6 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Compressed NFTs (Bubblegum v2): design approved (one shared tree, depth 18 / buffer 64 / canopy 10); mint and load being built. Live tree, collection and DAS access need David (ACTIONS-FOR-DAVID SOLANA-DAS-RPC-2026-12-23).
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
+
+## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
+- AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
