@@ -351,7 +351,8 @@ def scenarios(arguments, key, database):
         'title': 'Proof collection', 'description': 'Throwaway proof collection', 'symbol': 'PROOF',
         'jsonMetaDataURL': 'https://gateway.irys.xyz/7qVgd4m7d9hWAsbyV6yyjZYCXAtFskuMkvN1zDWfXSJw', 'initialSize': 0,
         'onChainProvider': 'SolanaOASIS', 'offChainProvider': 'MongoDBOASIS', 'nftOffChainMetaType': 'ExternalJSONURL',
-        'nftStandardType': 'SPL', 'numberToMint': 1, 'waitTillNFTMinted': True, 'waitForNFTToMintInSeconds': 120}, wizard['token'])
+        'nftStandardType': 'SPL', 'numberToMint': 1, 'waitTillNFTMinted': True, 'waitForNFTToMintInSeconds': 120,
+        'sendToAddressAfterMinting': new_keypair()['public'], 'waitTillNFTSent': True}, wizard['token'])
     (arguments.work / 'collection.json').write_text(json.dumps(reply)[:200000], encoding='utf-8')
     collection = find(reply, 'nftTokenAddress') or find(reply, 'collectionPublicKey') or find(reply, 'mintAccount')
     check('throwaway collection made by the Wizard', status == 200 and bool(collection), f'{status} {collection}')
