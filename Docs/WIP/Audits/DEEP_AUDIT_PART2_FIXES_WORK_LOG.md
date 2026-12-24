@@ -110,3 +110,27 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Batch 4: SDK-1, 2, 3, 5, 6, 11, 12 already have draft PRs.
 - STARNET-5 rest waits for the work/lumen-track11 merge and a published SDK.
 - Still open and not waiting on anyone: OMNI-13, SAND-6, OW-12, HOLO-24, SAND-1, and wiring the new routes into the portal, engine and SDKs.
+
+## 24 December 2026: full recount, 38/74
+
+- Strict count of findings fully fixed on a draft PR: **38/74**. The earlier "about 43" counted part fixes and was too high.
+- SAND-1 fixed: Web4Site#4 (page tests pass locally, CI workflow, `.vercelignore`) and OASIS#752 (the engine's own tests). Merge OASIS#752 with Web4Site#4.
+- OW-12 part: Our-World#26 (WRLD resources removed, impact sprite imported at 2048). The sample scene stays: `MainMenuManager` loads it. Not built.
+- OMNI-13 part, written and not compiled: one reader for the teleport arrive file (the old one read `targetMap`; the Hub writes `map`). The audit was wrong that nothing calls it.
+- HOLO-24, written and not compiled: Blazor and WinForms templates on .NET 10 and the NuGet client, with CI; the others out of the solutions.
+- MCP catalogue (OASIS-WEB6#79) and WEB4 SDK (SDK#26) have the device-key lookup and file routes; Postman updated in the local OASIS commit.
+
+| Left (report numbers) | Waits on |
+|---|---|
+| 23, 60, 61 | Queued .NET builds, then PR and review |
+| 87, 97 | Queued builds; 87 also needs game builds in CI for the rest |
+| 68, 102 | Queued build, then wiring the portal and engine |
+| 22, 59, 69, 70, 71, 104 | Nobody: not finished |
+| 63, 66 | Merge of work/lumen-track11 (66 also a published SDK) |
+| 52 | Publishing a shared package |
+| 100 | Nobody: not finished |
+| 24, 25, 26, 27, 28, 74, 76 | Unity builds in CI; 28 also a server change |
+| 30, 31, 32 | Game client and Hub builds |
+| 46, 64, 77, 79, 86, 98, 112 | Nobody, except 64 (lumen merge) and 86 (versioned library downloads) |
+| 78 | A Unity build report |
+| 107 | The sandbox branch `work/sandbox-web4` |
