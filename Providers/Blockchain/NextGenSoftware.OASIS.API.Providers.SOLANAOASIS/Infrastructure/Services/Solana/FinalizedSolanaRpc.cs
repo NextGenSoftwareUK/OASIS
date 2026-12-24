@@ -17,6 +17,8 @@ public class FinalizedSolanaRpc:DispatchProxy
     private readonly SemaphoreSlim _submissionGate=new(1,1);
     private readonly object _stateGate=new();
     private Exception _submissionFailure;
+    /// <summary>Runs on the signed bytes before they are first sent; if it throws, nothing is sent.</summary>
+    internal Func<byte[],Task> BeforeSend {get;set;}
     public IReadOnlyList<string> FinalizedSignatures {get{lock(_stateGate)return _finalized.ToArray();}}
     public Exception SubmissionFailure {get{lock(_stateGate)return _submissionFailure;}}
     internal Exception DescribeFailure(Exception error)
@@ -58,6 +60,7 @@ public class FinalizedSolanaRpc:DispatchProxy
             var bytes=frozen is byte[] raw ? raw
                 : frozen is string encoded ? Convert.FromBase64String(encoded)
                 : throw new ArgumentException("Unsupported Solana SDK transaction encoding.");
+            if(BeforeSend!=null)await BeforeSend(bytes);
             var signature=await _submissions.SubmitSignedTransactionAsync(bytes);
             lock(_stateGate)_finalized.Add(signature);
             using var response=new HttpResponseMessage(HttpStatusCode.OK);
