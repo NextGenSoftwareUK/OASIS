@@ -297,6 +297,7 @@ public static class HolonRecord
                 null => null,
                 decimal m => m.ToString(CultureInfo.InvariantCulture),
                 System.Collections.Generic.List<string> list => JsonSerializer.Serialize(list),
+                System.Collections.Generic.List<OLand.OLandParcelMint> mints => JsonSerializer.Serialize(mints),
                 _ => value
             });
         }
@@ -319,6 +320,7 @@ public static class HolonRecord
             else if (type == typeof(decimal)) value = decimal.Parse(Convert.ToString(raw, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
             else if (type == typeof(DateTime)) value = ToUtc(raw);
             else if (type == typeof(System.Collections.Generic.List<string>)) value = JsonSerializer.Deserialize<System.Collections.Generic.List<string>>(Convert.ToString(raw, CultureInfo.InvariantCulture));
+            else if (type == typeof(System.Collections.Generic.List<OLand.OLandParcelMint>)) value = JsonSerializer.Deserialize<System.Collections.Generic.List<OLand.OLandParcelMint>>(Convert.ToString(raw, CultureInfo.InvariantCulture));
             else throw new NotSupportedException("The property " + property.Name + " has a type holons do not map.");
             property.SetValue(target, value);
         }

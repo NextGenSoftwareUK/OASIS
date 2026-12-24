@@ -241,19 +241,25 @@ public sealed class HolonOLandOrderStore : IOLandOrderStore
             var owned = (await ClaimsOfOrder(unit, id, token)).Where(c => c.Bool(nameof(OLandParcelClaim.Owned)))
                 .Select(c => c.Str(nameof(OLandParcelClaim.Id))).ToHashSet(StringComparer.Ordinal);
             if (order.ParcelIds.Count == 0 || !order.ParcelIds.All(owned.Contains)) return false;
-            order.MintState = "submitting";
+            OLandMintRules.Start(order, DateTime.UtcNow);
             WriteOrder(holon, order);
             unit.Update(holon);
             await unit.Commit(token);
             return true;
         }, token, Rules);
 
-    public Task CompleteMint(string id, string transactionId, string message, CancellationToken token)
-        => Change(id, token, o => o.MintState == "submitting", o =>
+    public Task<bool> ChangeMint(string id, Func<OLandOrder, bool> change, CancellationToken token)
+        => store.Run(async unit =>
         {
-            o.MintState = string.IsNullOrWhiteSpace(transactionId) ? "needs_reconciliation" : "minted";
-            o.MintTransactionId = transactionId; o.MintMessage = message;
-        });
+            var holon = await FindOrder(unit, id, token);
+            if (holon == null) return false;
+            var order = ToOrder(holon);
+            if (!change(order)) return false;
+            WriteOrder(holon, order);
+            unit.Update(holon);
+            await unit.Commit(token);
+            return true;
+        }, token, Rules);
 
     /// <summary>A revision-checked change of one order when its current state satisfies <paramref name="when"/>; false when it does not.</summary>
     private Task<bool> Change(string id, CancellationToken token, Func<OLandOrder, bool> when, Action<OLandOrder> change)

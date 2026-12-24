@@ -179,10 +179,10 @@ public sealed class OLandReversalAndRaceTests
     public async Task AReversalDuringTheMintKeepsTheTransactionId()
     {
         var (f, order) = await Paid();
-        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).Returns(async () =>
+        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(async () =>
         {
             await f.Service.PaymentReversed(Intent, "refunded", default);
-            return ("mint-tx-1", "Minted");
+            return ("minted", "mint-tx-1", "Minted");
         });
 
         await f.Service.Fulfil(f.Actor, order.Id, default);

@@ -16,6 +16,7 @@ public sealed class OLandQuoteRequest
     public string IntendedUse { get; set; }
 }
 public sealed class OLandPaymentRequest { public string TransactionId { get; set; } }
+public sealed class OLandMintCheckRequest { public string TransactionId { get; set; } }
 public sealed class OLandOrder
 {
     public string Id { get; set; }
@@ -59,6 +60,9 @@ public sealed class OLandOrder
     public static bool HoldsMintedToken(string mintState) => mintState is "submitting" or "minted" or "needs_reconciliation";
     public string MintTransactionId { get; set; }
     public string MintMessage { get; set; }
+    public string MintAttempt { get; set; }
+    public DateTime? MintStartedUtc { get; set; }
+    public List<OLandParcelMint> ParcelMints { get; set; }
 }
 public sealed class OLandParcelClaim
 {
@@ -91,7 +95,8 @@ public interface IOLandOrderStore
     /// parcel claims. Returns false when the order was not in the expected state.</summary>
     Task<bool> Reverse(string id, string from, string to, bool releaseParcels, CancellationToken token);
     Task<bool> BeginMint(string id, CancellationToken token);
-    Task CompleteMint(string id, string transactionId, string message, CancellationToken token);
+    /// <summary>A revision-checked change of an order's delivery (see OLandMintRules); false when the rule refused it.</summary>
+    Task<bool> ChangeMint(string id, Func<OLandOrder, bool> change, CancellationToken token);
 }
 public interface IOLandPaymentGateway
 {
@@ -109,5 +114,6 @@ public interface IOLandPaymentGateway
 }
 public interface IOLandNftIssuer
 {
-    Task<(string TransactionId, string Message)> Mint(OLandOrder order, CancellationToken token);
+    /// <summary>Mints one parcel. State is "minted", "not_minted" (refused before any provider call) or "unknown".</summary>
+    Task<(string State, string TransactionId, string Message)> Mint(OLandOrder order, string parcelId, CancellationToken token);
 }

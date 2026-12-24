@@ -90,8 +90,8 @@ public sealed class OLandOrderLifecycleTests
         f.Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("paid", "stripe:cs_test_order", f.Now));
         await f.Service.Status(f.Actor, order.Id, default);
         using var disconnect = new CancellationTokenSource();
-        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).Returns(() =>
-        { disconnect.Cancel(); return Task.FromResult(("native-mint-test", "Minted")); });
+        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(() =>
+        { disconnect.Cancel(); return Task.FromResult(("minted", "native-mint-test", "Minted")); });
 
         await f.Service.Fulfil(f.Actor, order.Id, disconnect.Token);
 

@@ -60,7 +60,7 @@ public sealed class OLandCommerceContractTests
         Assert.Equal(order.Id, (await f.Service.Quote(f.Actor, key, body, default)).Id);
         body.IntendedUse = "Different request";
         Assert.Equal("OLAND_CONFLICT", (await Assert.ThrowsAsync<OLandCommerceException>(() => f.Service.Quote(f.Actor, key, body, default))).Code);
-        f.Issuer.Verify(x => x.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>()), Times.Never);
+        f.Issuer.Verify(x => x.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
     [Fact] public async Task DuplicateParcelsAndUnlistedChainAreRejected()
     {
@@ -85,7 +85,7 @@ public sealed class OLandCommerceContractTests
         var f = new Fixture(); var order = await f.Service.Quote(f.Actor, Guid.NewGuid().ToString("D"), f.Request(), default);
         await Assert.ThrowsAsync<OLandCommerceException>(() => f.Service.Status(Guid.NewGuid(), order.Id, default));
         await Assert.ThrowsAsync<OLandCommerceException>(() => f.Service.Fulfil(f.Actor, order.Id, default));
-        f.Issuer.Verify(x => x.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>()), Times.Never);
+        f.Issuer.Verify(x => x.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
     [Fact] public async Task StripePendingDoesNotGrantOwnershipAndDuplicatePaidNotificationsDoNotMintTwice()
     {
@@ -98,7 +98,7 @@ public sealed class OLandCommerceContractTests
         await f.Service.StripeNotification(order.Id, "cs_test_order", default);
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => f.Service.Fulfil(f.Actor, order.Id, default)));
         Assert.Equal("paid", order.State); Assert.Equal("minted", order.MintState);
-        f.Issuer.Verify(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>()), Times.Once);
+        f.Issuer.Verify(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
         Assert.All(f.Store.Held.Values, p => Assert.True(p.Owned));
     }
     [Fact] public async Task InitiatedPaymentCannotReleaseReservationWithoutReconciliation()
@@ -114,11 +114,11 @@ public sealed class OLandCommerceContractTests
         await f.Service.BeginCheckout(f.Actor, order.Id, default);
         f.Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("paid", "stripe:cs_test_order", f.Now));
         await f.Service.Status(f.Actor, order.Id, default);
-        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TimeoutException("No definite submission outcome"));
+        f.Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TimeoutException("No definite submission outcome"));
         await Assert.ThrowsAsync<TimeoutException>(() => f.Service.Fulfil(f.Actor, order.Id, default));
         await f.Service.Fulfil(f.Actor, order.Id, default);
         Assert.Equal("needs_reconciliation", order.MintState);
-        f.Issuer.Verify(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>()), Times.Once);
+        f.Issuer.Verify(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact] public async Task StatusExpiresAnUntouchedQuoteAndReleasesItsParcels()
@@ -190,7 +190,7 @@ public sealed class OLandCommerceContractTests
             Payments.SetupGet(p => p.StripeAvailable).Returns(true);
             Payments.Setup(p => p.CreateStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("cs_test_order", "https://checkout.stripe.com/test"));
             Payments.Setup(p => p.VerifyStripe(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("pending", (string)null, default(DateTime)));
-            Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<CancellationToken>())).ReturnsAsync(("native-mint-test", "Minted test fixture"));
+            Issuer.Setup(p => p.Mint(It.IsAny<OLandOrder>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(("minted", "native-mint-test", "Minted test fixture"));
             Service = new(Settings,
                 Store, Payments.Object, Issuer.Object, count => Task.FromResult(count * 17), () => new[] { provider.Object }, () => Now);
         }
@@ -216,7 +216,7 @@ public sealed class OLandCommerceContractTests
         public Task Expire(string id,string expected,CancellationToken t){lock(gate){if(Orders[id].State==expected){Orders[id].State="expired";Orders[id].ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);}return Task.CompletedTask;} }
         public Task<bool> ExpireUnstarted(string id,DateTime now,CancellationToken t){lock(gate){var o=Orders[id];if(o.State!="checkout_starting"||o.StripeSessionId!=null||o.ExpiresUtc>now)return Task.FromResult(false);o.State="expired";o.ActiveAvatar=null;foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);return Task.FromResult(true);} }
         public Task<bool> Reverse(string id,string from,string to,bool release,CancellationToken t){lock(gate){var o=Orders[id];if(o.State!=from)return Task.FromResult(false);o.State=to;if(release){o.ActiveAvatar=null;if(!OLandOrder.HoldsMintedToken(o.MintState))foreach(var p in Held.Values.Where(x=>x.OrderId==id).ToList())Held.Remove(p.Id);}return Task.FromResult(true);} }
-        public Task<bool> BeginMint(string id,CancellationToken t){lock(gate){var o=Orders[id];if(o.MintState!="not_started")return Task.FromResult(false);o.MintState="submitting";return Task.FromResult(true);} }
-        public Task CompleteMint(string id,string tx,string message,CancellationToken t){t.ThrowIfCancellationRequested();lock(gate){if(Orders[id].MintState!="submitting")return Task.CompletedTask;Orders[id].MintState=tx==null?"needs_reconciliation":"minted";Orders[id].MintTransactionId=tx;return Task.CompletedTask;} }
+        public Task<bool> BeginMint(string id,CancellationToken t){lock(gate){var o=Orders[id];if(o.MintState!="not_started")return Task.FromResult(false);OLandMintRules.Start(o,DateTime.UtcNow);return Task.FromResult(true);} }
+        public Task<bool> ChangeMint(string id,Func<OLandOrder,bool> change,CancellationToken t){t.ThrowIfCancellationRequested();lock(gate){return Task.FromResult(change(Orders[id]));}}
     }
 }

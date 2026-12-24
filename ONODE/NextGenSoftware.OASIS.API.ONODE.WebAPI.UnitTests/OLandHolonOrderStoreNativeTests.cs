@@ -81,7 +81,9 @@ public sealed class OLandHolonOrderStoreNativeTests
         // Fulfilment outbox: one delivery attempt at a time, then a recorded outcome.
         Assert.Equal(orderA.Id, Assert.Single(await store.PendingMint(default)).Id);
         Assert.True(await store.BeginMint(orderA.Id, default)); Assert.False(await store.BeginMint(orderA.Id, default));
-        await store.CompleteMint(orderA.Id, "tx-1", "minted", default);
+        var attempt = (await store.Get(orderA.Id, default))!.MintAttempt;
+        Assert.True(await store.ChangeMint(orderA.Id, o => OLandMintRules.BeginParcel(o, attempt, first[0], DateTime.UtcNow), default));
+        Assert.True(await store.ChangeMint(orderA.Id, o => OLandMintRules.SaveParcel(o, attempt, first[0], "minted", "tx-1", "minted"), default));
         var minted = await store.Get(orderA.Id, default);
         Assert.Equal("minted", minted!.MintState); Assert.Equal("tx-1", minted.MintTransactionId);
         Assert.Empty(await store.PendingMint(default));
@@ -147,9 +149,11 @@ public sealed class OLandHolonOrderStoreNativeTests
         string parcel = "p:" + Guid.NewGuid().ToString("N");
         var order = await Paid(store, parcel);
         Assert.True(await store.BeginMint(order.Id, default));
+        var attempt = (await store.Get(order.Id, default))!.MintAttempt;
+        Assert.True(await store.ChangeMint(order.Id, o => OLandMintRules.BeginParcel(o, attempt, parcel, DateTime.UtcNow), default));
         Assert.True(await store.Reverse(order.Id, "paid", "refunded", true, default));
         // The mint finishes after the refund: its transaction id is still recorded, so the token can be revoked.
-        await store.CompleteMint(order.Id, "tx-late", "minted", default);
+        Assert.True(await store.ChangeMint(order.Id, o => OLandMintRules.SaveParcel(o, attempt, parcel, "minted", "tx-late", "minted"), default));
         var refunded = await store.Get(order.Id, default);
         Assert.Equal("refunded", refunded!.State); Assert.Equal("minted", refunded.MintState); Assert.Equal("tx-late", refunded.MintTransactionId);
         Assert.True((await store.Claims(new[] { parcel }, default)).Values.Single().Owned);
