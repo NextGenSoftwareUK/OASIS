@@ -137,26 +137,35 @@ public partial class HolonRepository
                 var observations=new Dictionary<Guid,BsonDocument>();
                 var observedEntities=new Dictionary<Guid,Holon>();
                 var conflicts = new List<CosmicConcurrencyConflict>();
+                // Read every record being written in ONE command (same transaction and snapshot, nothing is written until
+                // after the loop) instead of one round trip per record.
+                ILookup<Guid,BsonDocument> stored=null;
+                if(concreteObservation==null)
+                {
+                    var serializer=typed.DocumentSerializer;
+                    var wanted=Builders<Holon>.Filter.In(row=>row.HolonId,entries.Select(row=>row.HolonId))
+                        .Render(new RenderArgs<Holon>(serializer,typed.Settings.SerializerRegistry));
+                    List<BsonDocument> found;
+                    if(physicalConcreteOwner!=null)
+                    {
+                        using var cursor=await raw.AggregateAsync<BsonDocument>(session,physicalConcreteOwner.Pipeline(new[]{
+                            new BsonDocument("$match",wanted)}),ConcreteOptions(),cancellation).ConfigureAwait(false);
+                        found=await cursor.ToListAsync(cancellation).ConfigureAwait(false);
+                    }
+                    else found=await raw.Find(session,wanted).ToListAsync(cancellation).ConfigureAwait(false);
+                    stored=found.ToLookup(body=>BsonSerializer.Deserialize<Holon>(body).HolonId);
+                }
                 foreach(var holon in entries)
                 {
-                    var lookup=Builders<Holon>.Filter.Eq(row=>row.HolonId,holon.HolonId)
-                        .Render(new RenderArgs<Holon>(typed.DocumentSerializer,typed.Settings.SerializerRegistry));
                     BsonDocument observed;
                     if(concreteObservation!=null)
                     {
                         concreteObservation.Before.TryGetValue(holon.HolonId,out var capturedBefore);
                         observed=capturedBefore?.DeepClone().AsBsonDocument;
                     }
-                    else if(physicalConcreteOwner!=null)
-                    {
-                        using var cursor=await raw.AggregateAsync<BsonDocument>(session,physicalConcreteOwner.Pipeline(new[]{
-                            new BsonDocument("$match",lookup),new BsonDocument("$limit",2)}),ConcreteOptions(),cancellation).ConfigureAwait(false);
-                        var matches=await cursor.ToListAsync(cancellation).ConfigureAwait(false);
-                        if(matches.Count>1)throw new StorageIdentityAmbiguousException();observed=matches.SingleOrDefault();
-                    }
                     else
                     {
-                        var matches=await raw.Find(session,lookup).Limit(2).ToListAsync(cancellation).ConfigureAwait(false);
+                        var matches=stored[holon.HolonId].Take(2).ToList();
                         if(matches.Count>1)throw new StorageIdentityAmbiguousException();
                         observed=matches.SingleOrDefault();
                     }
