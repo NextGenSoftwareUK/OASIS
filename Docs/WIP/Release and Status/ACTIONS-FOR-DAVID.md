@@ -3318,3 +3318,14 @@ Sizing (assumes about 1.5 DAS calls and 10 other RPC calls per mint; real use ma
 | 50,000 | 75,000 | $49 a month (about 1.25M credits, over the free 1M) | $0 (750k credits) | $49 a month (over the 50,000 in the $10 tier) |
 
 Prices read 23 December 2026 from helius.dev/pricing and quicknode.com/metaplex-das-api. QuickNode's figures are from a page FAQ and may be account-plan tiers: confirm on the dashboard.
+
+
+## FOUNDERS-DEVNET-PROOF-2026-12-24: close the game and fund a test wallet (open)
+
+Needed to prove a Founders mint locally before sales open. Nothing here uses a real key or real money.
+
+1. Close GTA5. It holds about 17 GB, so the local database tests and the mint proof cannot start Docker.
+2. Open https://faucet.solana.com, choose **devnet**, and send 1 SOL to `4L1bBVGEtcXFzKEkiXN1PudTFj527ibnVAJShV7pZout`
+   (a throwaway wallet made for this test; the automatic faucet refuses, and the web page has a human check).
+
+Status: waiting on David (2026-12-24). - Atlas (Claude)
