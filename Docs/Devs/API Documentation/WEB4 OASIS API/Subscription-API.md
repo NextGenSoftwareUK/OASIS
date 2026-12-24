@@ -119,6 +119,9 @@ Under `/api/subscription/admin/` (administrator claim plus allowlist, or the `Wi
 The controller also exposes:
 
 - GET plans — public plan catalogue.
+  - `Currency` is `GBP` unless the payment provider price says otherwise.
+  - `MaxStorageMB` is the storage allowance of a plan measured in megabytes (the free plan).
+  - `MonthlyNormalMints` and `MonthlyCompressedMints` are the monthly NFT mint allowances. They appear only when mint limits are switched on (`MintLimits.Enabled` in the DNA); they are off by default.
 - POST checkout/session — authenticated Stripe checkout request.
 - POST webhooks/stripe — verified Stripe webhook lifecycle.
 - GET subscriptions/me and GET orders/me — authenticated subscriber records.
