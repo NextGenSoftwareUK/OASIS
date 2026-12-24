@@ -794,7 +794,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             // The manager is told who is signed in, so it can refuse minting as anyone else.
             var manager = new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager((accessor.HttpContext?.Items["Avatar"] as IAvatar)?.Id ?? Guid.Empty);
             var r = await manager.MintNftAsync(req);
-            return r.IsError ? null : System.Text.Json.JsonSerializer.Serialize(r.Result);
+            // The reason a mint was refused or failed is what the caller needs, not an empty field.
+            if (r.IsError)
+                throw new GraphQLException(ErrorBuilder.New().SetMessage(r.Message).SetCode(r.ErrorCode ?? "NFT_MINT_FAILED").Build());
+            return System.Text.Json.JsonSerializer.Serialize(r.Result);
         }
 
         public async Task<string> SendNft(string requestJson)

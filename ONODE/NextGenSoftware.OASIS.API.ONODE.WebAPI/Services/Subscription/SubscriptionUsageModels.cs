@@ -10,7 +10,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     {
         public string UserId { get; set; }
         public string PlanId { get; set; }
-        /// <summary>Whether the plan is paid and active (or on trial): what minting needs.</summary>
+        /// <summary>Whether the plan is paid and active (a trial does not count): what minting needs.</summary>
         public bool? HasActivePaidPlan { get; set; }
         public int Karma { get; set; }
         public long MonthlyRequests { get; set; }

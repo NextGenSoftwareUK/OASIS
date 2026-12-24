@@ -354,6 +354,18 @@ Cross-cutting AI/ML optimisation layer that learns from usage patterns to improv
 
 ---
 
+## NFT
+
+`OASIS.NFT`: who may mint with this node's key, and how much. See "Who may mint" in the WEB4 NFT API.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `PaidPlanMintingEnabled` | `false` | Whether avatars on a paid plan may mint. While `false` only Wizards can. |
+| `MaximumNumberToMint` | `1024` | The most NFTs one request may create for a Wizard or the node's own work. The default matches the largest OLAND order. |
+| `PaidPlanMaximumNumberToMint` | `10` | The most NFTs one request may create for anyone else. |
+| `PaidPlanMintChains` | `["SolanaOASIS"]` | The chains a paid plan may mint on. |
+| `PaidPlanMintStorageProviders` | `Default`, `None`, MongoDB, SQLite, SQL Server, Neo4j, IPFS, Pinata | Where a paid plan may have NFT data saved. |
+
 ## Keeping the DNA copies in sync
 
 There is one key set: `OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json`. Every key in it binds to a
@@ -617,6 +629,12 @@ keys invalidates every existing subscription (browsers re-subscribe on their nex
 | Key | Type | Default |
 |---|---|---|
 | `OASIS` | section |  |
+| `OASIS.NFT` | section |  |
+| `OASIS.NFT.PaidPlanMintingEnabled` | bool | `false` |
+| `OASIS.NFT.MaximumNumberToMint` | number | `1024` |
+| `OASIS.NFT.PaidPlanMaximumNumberToMint` | number | `10` |
+| `OASIS.NFT.PaidPlanMintChains` | list | `["SolanaOASIS"]` |
+| `OASIS.NFT.PaidPlanMintStorageProviders` | list | see NFT |
 | `OASIS.VersionPurge` | section |  |
 | `OASIS.VersionPurge.Enabled` | bool | `false` |
 | `OASIS.VersionPurge.ApplyToAll` | bool | `false` |

@@ -15,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     /// </summary>
     public static class NftMintPermission
     {
-        public enum Outcome { Allowed, Unauthenticated, PlanRequired, PlanUnavailable }
+        public enum Outcome { Allowed, Unauthenticated, PlanRequired, PlanUnavailable, NotYetAvailable }
 
         public static bool HasActivePaidPlan(SubscriptionRecord record, DateTime utcNow) =>
             record != null && record.IsBillingAdmissionOpen &&
@@ -32,7 +32,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             {
                 var subscriptions = services.GetRequiredService<ISubscriptionService>();
                 var record = await subscriptions.GetSubscriptionAsync(avatar.Id.ToString("D"));
-                return HasActivePaidPlan(record, DateTime.UtcNow) ? Outcome.Allowed : Outcome.PlanRequired;
+                if (!HasActivePaidPlan(record, DateTime.UtcNow))
+                    return Outcome.PlanRequired;
+
+                var dna = services.GetService<NextGenSoftware.OASIS.API.DNA.OASISDNA>()
+                    ?? NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA;
+                return NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidPlanMintingOpen(dna)
+                    ? Outcome.Allowed
+                    : Outcome.NotYetAvailable;
             }
             catch (Exception exception)
             {
@@ -57,13 +64,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
         {
             Outcome.Unauthenticated => "Unauthorized. Send a valid JWT in the Authorization: Bearer header (authenticate first).",
             Outcome.PlanUnavailable => NftMintPlanRule.PlanUnavailableMessage,
+            Outcome.NotYetAvailable => NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidMintingNotAvailableMessage,
             _ => NftMintPlanRule.PlanRequiredMessage
         };
 
         public static int StatusCode(Outcome outcome) => outcome switch
         {
             Outcome.Unauthenticated => StatusCodes.Status401Unauthorized,
-            Outcome.PlanUnavailable => StatusCodes.Status503ServiceUnavailable,
+            Outcome.PlanUnavailable or Outcome.NotYetAvailable => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status403Forbidden
         };
     }
