@@ -361,6 +361,8 @@ public class NFTMintPermissionTests
         provider.Setup(x => x.MintNFTAsync(Moq.It.IsAny<IMintWeb3NFTRequest>())).ReturnsAsync(() =>
         {
             minted++;
+            // The delivery is the node's own work, so what the buyer may write to does not limit it.
+            NextGenSoftware.OASIS.API.Core.OASISRequestContext.IsNodeWork.Should().BeTrue();
             return new NextGenSoftware.OASIS.Common.OASISResult<IWeb3NFTTransactionResponse> { IsError = true, Message = "chain unavailable" };
         });
         ProviderManager.Instance.RegisterProvider(provider.Object);
@@ -386,6 +388,7 @@ public class NFTMintPermissionTests
             minted.Should().BeGreaterThan(0);
 
             // And the exemption ends with the delivery.
+            NextGenSoftware.OASIS.API.Core.OASISRequestContext.IsNodeWork.Should().BeFalse();
             (await world.NFTs(buyer).RefusePaidPlanMintingAsync()).Should().Be(NFTManager.PaidMintingNotAvailableMessage);
         }
         finally

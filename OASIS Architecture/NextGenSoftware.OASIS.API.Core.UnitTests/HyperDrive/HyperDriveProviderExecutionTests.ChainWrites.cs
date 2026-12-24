@@ -23,8 +23,10 @@ public sealed partial class HyperDriveProviderExecutionTests
         {
             new SaveHolonRequest { Holon = holon, PreferredProvider = store },
             Operation("SaveHolon", holon), Operation("SaveHolons", new IHolon[] { holon }), Operation("DeleteHolon"),
-            Operation("SaveAvatarDetail", new AvatarDetail { Id = Guid.NewGuid() }), Operation("DeleteAvatar"),
-            Operation("DeleteAvatarDetail")
+            Operation("DeleteHolonByProviderKey"), Operation("Import", new IHolon[] { holon }), Operation("DeleteAvatar"),
+            Operation("DeleteAvatarByUsername"), Operation("DeleteAvatarByEmail"), Operation("DeleteAvatarByProviderKey"),
+            Operation("DeleteAvatarDetail"), Operation("DeleteAvatarDetailByUsername"), Operation("DeleteAvatarDetailByEmail"),
+            Operation("SaveAvatarDetail", new AvatarDetail { Id = Guid.NewGuid() })
         };
     }
 
@@ -65,8 +67,8 @@ public sealed partial class HyperDriveProviderExecutionTests
                 Caller(id, type);
                 var codes = await ErrorCodes(router, ProviderType.SolanaOASIS, asynchronous);
                 // The avatar detail is an account record, which has the stricter rule of its own.
-                codes[4].Should().Be("AVATAR_CHAIN_STORE_NOT_NAMED_BY_NODE");
-                codes.Where((_, index) => index != 4).Should().AllBe(ChainWriteRefused);
+                codes[^1].Should().Be("AVATAR_CHAIN_STORE_NOT_NAMED_BY_NODE");
+                codes.SkipLast(1).Should().AllBe(ChainWriteRefused);
             }
             chain.Invocations.Where(call => call.Method.Name.StartsWith("Save") || call.Method.Name.StartsWith("Delete"))
                 .Should().BeEmpty();
@@ -76,6 +78,11 @@ public sealed partial class HyperDriveProviderExecutionTests
             Caller(null, null);
             (await ErrorCodes(router, ProviderType.SolanaOASIS, asynchronous)).Should().NotContain(ChainWriteRefused);
 
+            // Delivering a paid order is the node's own work, even inside the buyer's request.
+            Caller(id, AvatarType.User);
+            using (OASISRequestContext.NodeWork())
+                (await ErrorCodes(router, ProviderType.SolanaOASIS, asynchronous)).Should().NotContain(ChainWriteRefused);
+
             // A chain the node names is used as before.
             manager.PublishRoutingOverrides(new Core.Configuration.ProviderRoutingOverrides(
                 replicationProviders: new[] { ProviderType.SolanaOASIS })).IsError.Should().BeFalse();
@@ -83,6 +90,37 @@ public sealed partial class HyperDriveProviderExecutionTests
             (await ErrorCodes(router, ProviderType.SolanaOASIS, asynchronous)).Should().NotContain(ChainWriteRefused);
         }
         finally { Caller(null, null); }
+    }
+
+    [Theory]
+    [InlineData(ProviderType.HoloOASIS, true, false)]
+    [InlineData(ProviderType.EthereumOASIS, false, true)]
+    public async Task ALocalStoreIsNotAChainWhateverElseItIs(ProviderType type, bool local, bool chain)
+    {
+        var store = new Mock<IOASISStorageProvider>();
+        store.As<IOASISBlockchainStorageProvider>();
+        if (local) store.As<IOASISLocalStorageProvider>();
+        store.SetupAllProperties();
+        store.Object.ProviderType = new EnumValue<ProviderType>(type);
+        store.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.StorageAndNetwork);
+        store.Object.IsProviderActivated = true;
+        var manager = new ProviderManager(null, CreateDna(NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2)) { IsAutoFailOverEnabled = false };
+        manager.RegisterProvider(store.Object);
+
+        manager.IsChainOutsideNodeRouting(type).Should().Be(chain);
+        var saved = Core.Configuration.AvatarHyperDriveSettings.Normalize(new Dictionary<string, object>
+            { [Core.Configuration.AvatarHyperDriveSettings.AutoFailoverProviders] = type.ToString() },
+            _ => true, manager.IsChainOutsideNodeRouting);
+        saved.IsError.Should().Be(chain, saved.Message);
+
+        try
+        {
+            Caller(Guid.NewGuid(), AvatarType.User);
+            OASISRequestContext.AvatarRoutingOverrides = new Core.Configuration.ProviderRoutingOverrides(failoverProviders: new[] { type });
+            manager.GetProviderAutoFailOverList().Any(x => x.Value == type).Should().Be(!chain);
+            (await ErrorCodes(new OASISHyperDrive(manager), type, true)).Contains(ChainWriteRefused).Should().Be(chain);
+        }
+        finally { OASISRequestContext.AvatarRoutingOverrides = null; Caller(null, null); }
     }
 
     [Theory]
