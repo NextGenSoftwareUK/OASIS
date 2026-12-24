@@ -1,3 +1,13 @@
+## OCHAIN-SWITCH-ON-2026-12-24 - Decide when OCHAIN is switched on (Olly (Claude))
+
+Status: not urgent, 24 December 2026. Nothing to do until OASIS PR 739 is reviewed, merged and deployed to dev. It ships switched off.
+
+- What: OCHAIN stamps holons so that a change made outside OASIS can be found, and can publish an hourly hash to a chain as proof. Plan: `Docs/WIP/OCHAIN/OCHAIN_RELEASE_PLAN.md`.
+- Step 1, after the dev deploy: say yes to adding `OASIS.OChain` to the dev `OASIS_DNA_JSON`, covering one or two holon types.
+- Step 2, for anchoring on dev: create a separate Solana devnet wallet that holds only free test funds, and put its key in the dev DNA yourself. Never in chat or files.
+- Later, only if you want them: which main networks to anchor to and how often (this costs real fees), independent validators (stage 3), and a token (stage 4, needs legal advice first).
+- Why you: live settings, wallets and spending are yours to approve.
+
 ## CI-SCAN-CHANGES-2026-12-24 - Approve merging four CI pull requests (Atlas (Claude))
 
 Status: waiting on David, 24 December 2026. Draft, not merged; checks queued.
