@@ -794,10 +794,10 @@ The `StorageProviders` section (separate from `Web6`) controls which of the 40+ 
 
 | Plan | Price | Requests/month | Daily calls | Daily tokens | Monthly AI budget |
 |------|-------|----------------|-------------|--------------|-------------------|
-| Free | $0 | 30,000 | 1,000 | 50,000 | $1 |
-| Bronze | $9/mo | 300,000 | 10,000 | 250,000 | $4 |
-| Silver | $29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
-| Gold | $99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
+| Free | £0 | 30,000 | 1,000 | 50,000 | $1 |
+| Bronze | £9/mo | 300,000 | 10,000 | 250,000 | $4 |
+| Silver | £29/mo | 3,000,000 | 100,000 | 1,000,000 | $14 |
+| Gold | £99/mo | 30,000,000 | 1,000,000 | 5,000,000 | $50 |
 | Enterprise | Custom | Unlimited | Unlimited | Unlimited | Unlimited |
 | ONODE (self-hosted) | — | Unlimited | — | — | See below |
 
@@ -989,7 +989,7 @@ httpx.post(
 `https://api.web6.oasisomniverse.one`
 
 - Free ($0): 30,000 requests/month, 1,000 calls/day
-- Bronze ($9), Silver ($29), Gold ($99): 300,000 / 3,000,000 / 30,000,000 requests/month with higher daily call, token and budget limits
+- Bronze (£9), Silver (£29), Gold (£99): 300,000 / 3,000,000 / 30,000,000 requests/month with higher daily call, token and budget limits
 - Enterprise (custom): unlimited, SLA, dedicated support
 - Plans are enforced by WEB4 — see [Quotas & Tiers](WEB6_Quotas_and_Tiers.md)
 - No infrastructure to manage; your data governed by OASIS membrane rules
