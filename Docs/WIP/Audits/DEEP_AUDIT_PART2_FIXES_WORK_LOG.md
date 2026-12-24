@@ -237,3 +237,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, HyperDrive manager manifest (Tech Lead job).** Draft OASIS#833 stacked on #831: 22 rows added, 2 changed signatures replaced, 4 methods held for a decision, so the check stays red until then. #831 covers the ledger link and the three projects missing from solutions. The PowerShell verifier has not run.
 
 **2026-12-24, manager methods (Tech Lead follow-up).** Draft OASIS-API-Core#90: caller responsibilities documented on three manager methods; the stored-avatar read is internal, visible to ONODE.Core. Not compiled. The three documented methods are not yet in the OASIS#833 manifest (waiting for the Tech Lead).
+
+**2026-12-24, manager method review.** Route check and SeedsManager check done; record is in private OASISDocs (Security). Manifest rows for the three documented methods still wait for the Tech Lead. OASIS-API-Core#90 still needs a CI build with ONODE Core.
