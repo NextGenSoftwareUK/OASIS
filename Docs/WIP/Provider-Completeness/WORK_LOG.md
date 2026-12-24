@@ -564,3 +564,7 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 
 - NFTFoundersLandingPage draft PR 18 (d0bb5d0): the order id is sent as the mint request key, and the admin retry needs a wallet check. 241/243 stand-in tests pass locally; 2 need installed dependencies (CI). Draft until David approves: merging deploys the live shop.
 - The live WEB4 code (7ab762c5db) ignores the extra request field; OASIS#835 reads it. #835, ONODE-Core#42 and #814 are not yet tested or merged.
+
+## 2026-12-24 - Founders shop: preview copies (Atlas (Claude))
+
+Draft NFTFoundersLandingPage#19: preview and development deployments refuse sales unless set up entirely for testing; production (live shop and dev shop project) unchanged. 272/274 local tests (2 need installed packages). Not merged: merging deploys the live shop. No preview to be opened until merged.
