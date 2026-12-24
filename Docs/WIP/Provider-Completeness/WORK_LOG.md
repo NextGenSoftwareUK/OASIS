@@ -550,3 +550,12 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 
 ## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
 - AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
+
+## 2026-12-24 (afternoon) - Atlas (Claude)
+
+- Blockscout: provider, Connext, Orion, zkPass, scripts and Core test moved to the official API (OASIS#832, #834). The later script and test changes are untested; the search across other repos is still open.
+- Compressed NFTs (OASIS#814): transfer and burn added; retry-safety changes saved after a PC crash (95b12e71f5). Not yet built or tested; the private-chain round trip has not passed. Not ready to merge.
+- Core#60: the refuse-by-default decision passed to its owner, who applied it.
+- Neo4jOASIS2: a duplicate nothing registers but published on NuGet; decision with David. Neo4jOASIS had no PackageId, added in OASIS#830 (not pack-tested).
+- Unpublished provider projects listed for David in ACTIONS-FOR-DAVID.
+- Open: OASIS#727, 762, 777, 830, 832 wait for OASIS#831 before Development is merged in.
