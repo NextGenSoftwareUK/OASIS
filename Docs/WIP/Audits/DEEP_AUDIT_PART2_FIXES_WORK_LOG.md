@@ -2,18 +2,18 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 38/74 findings fixed on a draft PR (none merged or CI-green yet)
+## Progress: 36/74 findings fixed on a draft PR (recounted 23 December; none merged by this session)
 
-| Batch | Fixed | State |
+| Batch | Fixed | Left (report numbers) |
 |---|---|---|
-| 1 release blockers | 3/3 | Our-World#20, OGEngineClient#17, OASIS#741 |
-| 2 no lost XP or items | 8/8 | OASIS-API-Core#63 (merge first), OASIS#745, OGEngineClient#18 |
-| 4 shared SDK core and MCP | 7/11 | WEB4 SDK#21 and #22 (#22 after feat/inventory-catalogue-item), WEB5 to WEB10 SDK PRs; MCP operation ids and reconnect in testing; shared package (SDK-9) and SDK-13 open |
-| 8 web apps | 0/16 | OPORTAL cache headers (OPORTAL-JS#15) and STARNET hosting rules in progress |
-| 9 Our World | 0/9 | not started |
-| 10 games and Hub | 0/5 | not started |
-| 11 websites and sandboxes | 4/10 | NFTFoundersLandingPage#8, OASISOmniverseSite#3, oasisweb4.com#2 and #3 |
-| 12 dead code | 0/12 | not started |
+| 1 release blockers | 3/3 | |
+| 2 no lost XP or items | 8/8 | |
+| 4 SDK core and MCP | 9/11 | 52, 100 |
+| 8 web apps | 3/16 | 22, 23, 59, 60, 61, 63, 66, 68, 69, 70, 71, 102, 104 |
+| 9 Our World | 2/9 | 24, 25, 26, 27, 28, 74, 76 |
+| 10 games and Hub | 1/5 | 30, 31, 32, 87 |
+| 11 websites and sandboxes | 7/10 | 72, 73, 107 |
+| 12 dead code | 3/12 | 46, 64, 77, 78, 79, 86, 97, 98, 112 |
 
 ## 23 December 2026
 
@@ -83,3 +83,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - PORTAL-8 is on OPORTAL-JS#16 (progress 38/74). NFTFoundersLandingPage#9: test script fixed for the CI runner (824b3ab4). Many private-repo checks did not start: GITHUB-ACTIONS-BILLING.
 - NFTMintFrontend#4: compressed option shows coming soon; 58 tests, checked at three sizes; merging deploys no site. STARNET#4: paid-plan wording, 11 tests. NextGenSoftware-Libraries#5: MetaDataHelper.cs (all commented) deleted, not built since. All unmerged.
 - SAND-2: FAHRN Solve fixed on OASIS#751 and Web6Site#10 (SDK README was already fixed). HOLO-22 part: holochain-client-csharp draft PR deletes 31.9 MB of unused files; template copies and history remain.
+- PORTAL-4/5: OPORTAL-JS#17, WEB4 SDK#26, WEB5 SDK#5 (drafts). WEB4 and STAR count, paging and names routes written with tests, not compiled yet (build queue). OCHAT-1: OPORTAL-JS#18 and STARNET#7. STARNET-1 part: STARNET#8, stacked on work/lumen-track11 (which holds the STARNET-2 fix, finding 63).
