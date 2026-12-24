@@ -311,14 +311,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
                 : result.Result;
         }
 
-        public async Task<IEnumerable<MessagingDeviceKey>> LookupDeviceKeys(List<Guid> avatarIds)
-        {
-            var result = await MessagingManager.Instance.GetDeviceKeysForAvatarsAsync(avatarIds);
-            return result.IsError || result.Result == null
-                ? Enumerable.Empty<MessagingDeviceKey>()
-                : result.Result;
-        }
-
         /// <summary>The authenticated caller's notifications: there is no avatar argument to name anyone else.</summary>
         public async Task<IEnumerable<Notification>> GetNotifications([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContext, int limit = 20, int offset = 0)
         {
