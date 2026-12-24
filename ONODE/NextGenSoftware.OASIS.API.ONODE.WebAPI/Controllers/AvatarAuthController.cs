@@ -713,7 +713,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 AvatarSessionCookie.Append(context, signedIn.RefreshToken);
         }
 
-        private string ipAddress() => Security.ClientAddress.Of(HttpContext);
+        private string ipAddress() => (NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext) ?? string.Empty);
 
     }
 }

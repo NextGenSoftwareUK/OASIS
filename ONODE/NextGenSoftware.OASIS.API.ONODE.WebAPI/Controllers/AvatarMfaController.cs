@@ -43,7 +43,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private OASISHttpResponseMessage<T> Fail<T>(string message, HttpStatusCode status)
             => TestDataHelper.CreateErrorResponse<T>(message, null, status);
 
-        private string Ip() => Security.ClientAddress.Of(HttpContext);
+        private string Ip() => (NextGenSoftware.OASIS.API.Core.Services.Hosting.ClientAddress.Of(HttpContext) ?? string.Empty);
 
         /// <summary>
         /// Second sign-in step: send the mfaChallengeToken from authenticate plus a code (or a recovery code). On success returns the same
