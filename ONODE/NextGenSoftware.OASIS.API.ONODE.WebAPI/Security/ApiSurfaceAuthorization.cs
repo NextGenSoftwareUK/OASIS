@@ -37,6 +37,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             "/oasis.web4.PlacesService/Observe"
         };
 
+        /// <summary>Hand-written minting operations: open to a Wizard or an active paid plan (NftMintPermission).</summary>
+        internal static readonly IReadOnlySet<string> NftMintGraphQLRootFields = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "mintWeb4Nft", "mintSolanaNft"
+        };
+
+        internal static readonly IReadOnlySet<string> NftMintGrpcMethods = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "/oasis.web4.NftService/MintNft",
+            "/oasis.web4.NftService/RemintNft",
+            "/oasis.web4.SolanaService/MintSolanaNft"
+        };
+
         internal static Decision RequireAvatar(HttpContext? context)
             => context?.Items["Avatar"] is IAvatar avatar && avatar.Id != Guid.Empty
                 ? Decision.Allowed : Decision.Unauthenticated;
@@ -49,10 +62,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
             return avatar.AvatarType?.Value == AvatarType.Wizard ? Decision.Allowed : Decision.Forbidden;
         }
 
-        public static string Message(Decision decision, string? operation = null) => decision == Decision.Unauthenticated
+        public static string Message(Decision decision) => decision == Decision.Unauthenticated
             ? "Unauthorized. Send a valid JWT in the Authorization: Bearer header (authenticate first)."
-            : operation != null && operation.Contains("Mint", StringComparison.OrdinalIgnoreCase)
-                ? "Forbidden. " + ServerPaidChainWriteAttribute.MintingRefusal
-                : "Forbidden. This operation requires a Wizard avatar.";
+            : "Forbidden. This operation requires a Wizard avatar.";
     }
 }
