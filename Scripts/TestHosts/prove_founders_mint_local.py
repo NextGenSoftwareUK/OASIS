@@ -429,6 +429,8 @@ def main():
     dna['OASIS']['StorageProviders']['SolanaOASIS'] = {'ConnectionString': RELAY, 'PrivateKey': key['private'],
                                                       'PublicKey': key['public'], 'WalletMnemonicWords': ''}
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
+    # Warm boot registers only listed providers, as in a deployed DNA. Failover is off, so nothing is stored there.
+    dna['OASIS']['StorageProviders']['AutoFailOverProviders'] = 'MongoDBOASIS,SolanaOASIS'
     environment.update(OASIS_DNA_JSON=json.dumps(dna), PORT='18080', ASPNETCORE_URLS=API)
     settings = published / 'OASIS_DNA.json'
     original = settings.read_bytes() if settings.exists() else None
