@@ -249,3 +249,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, portal account forms (continued).** Draft OPORTAL-JS#22: current password asked when changing email, both profile screens, 10 browser tests and 11 script tests pass locally. Oportal-Old#1 and oasisweb4.com#10 also send the password confirmation and note the sign-in after an email change (17 tests pass). Old portal is still served on a Vercel address. Not tested against the new API build.
 
 **2026-12-24, OCHAT-5 finished.** A test with the real SDK client shows an expired sign-in is renewed during the first name lookup (OChat `fix/deep-audit-b8-ochat`, 41 unit tests pass locally). Progress: **45/74**. Also opened NFTFoundersLandingPage#17 (draft, one log line; merging deploys the shop, so it waits for David).
+
+**2026-12-24, portal account forms, username and email code.** OPORTAL-JS#22, oasisweb4.com#10 and Oportal-Old#1 now ask for the current password on a username change too, and show a confirmation-code step only when the API reports an email change as pending. Pushed **untested** (marked in each PR); the three browser suites are queued in the build slot.
