@@ -1,3 +1,11 @@
+## CI-SCAN-CHANGES-2026-12-24 - Approve merging four CI pull requests (Atlas (Claude))
+
+Status: waiting on David, 24 December 2026. Draft, not merged; checks queued.
+
+- What: the scan workflow on work branches no longer re-scans history that Development and master already hold ([790](https://github.com/NextGenSoftwareUK/OASIS/pull/790) Development, [791](https://github.com/NextGenSoftwareUK/OASIS/pull/791) master); a scan that cannot run now fails, and a daily job catches pushes tagged to skip CI ([794](https://github.com/NextGenSoftwareUK/OASIS/pull/794) Development, [793](https://github.com/NextGenSoftwareUK/OASIS/pull/793) master).
+- Why you: they change CI on Development and master.
+- Step: once their checks are green, say yes to merging all four. The agent then starts the daily job once by hand and checks it passes.
+
 ## GITHUB-SECRET-SCANNING-2026-12-24 - Optional: turn on GitHub's secret scanning and push protection for the OASIS repo (Atlas (Claude))
 
 Status: optional, not urgent, 24 December 2026. Nothing waits on it.
