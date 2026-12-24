@@ -1672,7 +1672,7 @@ Authorization: Bearer YOUR_TOKEN
 **Request Body:**
 ```json
 {
-  "privateKey": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+  "privateKey": "<private key>",
   "chain": "Ethereum",
   "name": "Imported Wallet",
   "password": "secure_password"
