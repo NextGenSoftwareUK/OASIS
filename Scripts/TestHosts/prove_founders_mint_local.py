@@ -453,7 +453,7 @@ def main():
         docker('run', '-d', '--name', REDIS_NAME, '--label', 'owner=founders-proof', '--memory', '128m',
                '-p', f'127.0.0.1:{REDIS_PORT}:6379', 'redis:7.4-alpine')
         docker('run', '-d', '--name', VALIDATOR_NAME, '--label', 'owner=founders-proof', '--memory', '2g',
-               '--ulimit', 'nofile=1000000:1000000', '-p', '127.0.0.1:8899:8899', '--entrypoint', 'solana-test-validator',
+               '--ulimit', 'nofile=1000000:1000000', '-p', '127.0.0.1:8899:8899', '-p', '127.0.0.1:8900:8900', '--entrypoint', 'solana-test-validator',
                VALIDATOR_IMAGE, '--reset', '--ledger', '/tmp/ledger', '--limit-ledger-size', '10000', '--bind-address', '0.0.0.0',
                '--url', CLONE_FROM, '--clone-upgradeable-program', TOKEN_METADATA_PROGRAM)
         until('the validator', lambda: rpc('getHealth', []) == 'ok', 180)
@@ -475,7 +475,13 @@ def main():
                 return call('/api/health', timeout=5)[0] == 200
 
             until('WEB4', ready, 240)
-            scenarios(arguments, key, marker + '_avatars')
+            mongo(f'db.getSiblingDB("{marker}_avatars").setProfilingLevel(2)')
+            try:
+                scenarios(arguments, key, marker + '_avatars')
+            finally:
+                errors = mongo(f'db.getSiblingDB("{marker}_avatars").system.profile.find({{ok:0}},'
+                               '{_id:0,op:1,ns:1,errName:1,errMsg:1,ts:1}).limit(20).forEach(x=>print(JSON.stringify(x)))')
+                print('PROOF|database errors|' + (errors[:3000] or 'none'), flush=True)
     finally:
         if api and api.poll() is None:
             api.terminate()
