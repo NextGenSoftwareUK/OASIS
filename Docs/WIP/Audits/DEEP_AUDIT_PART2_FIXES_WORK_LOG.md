@@ -71,3 +71,4 @@ Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batc
 - Batch 10 freeze: OGEngineClient#19 (draft) queues tracker saves and reads quest text from the cache. 84 client tests pass, 2 skipped; native build and games not run.
 - HOLO-25 part: NextGenSoftware-Libraries draft PR fixes the NLog colour-log recursion, with unit, integration and harness projects, all passing.
 - Tech Lead request (Founders tiers): NFTFoundersLandingPage#11 (draft to dev, not merged) spells out the monthly Solana NFT mint allowance on the tier cards and FAQ. Must not go live until the limit is built. 263 tests pass; checked in a desktop browser only.
+- Tech Lead check (Founders double mint): a retry after a 400 was not ruled out, so NFTFoundersLandingPage#9 now treats only 401, 403, 429 and request validation as a refusal. 220 tests pass. Whether the Founders mint account is a Wizard is not verified (on David's list).
