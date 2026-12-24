@@ -23,7 +23,8 @@ needs adding: the defaults are in code.
 - Founder grant settings added (off). Genesis: 750 compressed in total, 0 normal, 3M requests, $1 AI, 10 GB; a holder who also pays gets the higher
   of the two per limit. Core Builder +250 and Early Supporter +50 compressed. AI and storage values are recorded, not yet applied.
 - Plan catalogue: GBP, `MaxStorageMB`, mint numbers shown only when `MintLimits.Enabled` (default false). WEB6 text says pounds (branch `fix/plan-prices-gbp`).
-  These are being built now.
+  Built and tested: Core 6392 passed, WebAPI 2227 passed (the one test expecting USD updated; 20 plan and mint tests
+  pass). Compressed resolver is ready in OASIS-API-Core#86 (Atlas).
 - WEB4 counts only 12 routes against request limits; design for counting the rest is in OASISDocs (private). Not built.
 - Open: wiring the limits into minting (waits for the reviewed mint fix on Development), compressed resolver, unresolved-mint settling,
   allowance endpoint and its surfaces, Founder tier lookup.
