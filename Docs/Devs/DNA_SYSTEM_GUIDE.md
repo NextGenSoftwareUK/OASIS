@@ -420,14 +420,16 @@ GeoNFTs share each number; nothing rolls over.
 | Gold | 22 | 1,000 |
 | Enterprise | 0 until set | 0 until set |
 
+`MintLimits.Enabled` (default `false`): when on, the plan catalogue returns `MonthlyNormalMints` and `MonthlyCompressedMints`.
+
 ### MintLimits.Founders
 
 Off (`Enabled: false`) until compressed minting works. Extras are monthly and on top of the plan the holder pays for.
 
 | Tier | ExtraCompressed | ExtraNormal | Free plan |
 |---|---|---|---|
-| Genesis | 1,000 | 0 | Gold, with `FreePlanNormal` 0 (compressed only) |
+| Genesis | 0 | 0 | Gold, with `FreePlanCompressed` 750, `FreePlanNormal` 0, `FreePlanRequests` 3,000,000, `FreePlanAiBudgetUsd` 1, `FreePlanStorageGB` 10 |
 | CoreBuilder | 250 | 0 | none |
 | EarlySupporter | 50 | 0 | none |
 
-A Genesis holder therefore gets 2,000 compressed and 0 normal a month. One who also pays for Gold gets Gold's 22 normal.
+A Genesis holder therefore gets 750 compressed and 0 normal a month. One who also pays for a plan gets the higher of the two for each limit, never the sum. The AI budget and storage values are recorded but not yet applied, and WEB4 does not yet enforce request limits on most routes.

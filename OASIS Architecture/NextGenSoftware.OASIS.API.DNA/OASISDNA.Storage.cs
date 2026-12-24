@@ -382,13 +382,23 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string FreePlan { get; set; }
         /// <summary>Replaces the free plan's normal limit. Never applies to a plan the holder pays for.</summary>
         public int? FreePlanNormal { get; set; }
+        /// <summary>Replaces the free plan's compressed limit. Never applies to a plan the holder pays for.</summary>
+        public int? FreePlanCompressed { get; set; }
+        /// <summary>Monthly API requests, AI budget and storage of the free plan; null leaves the plan's own.</summary>
+        public int? FreePlanRequests { get; set; }
+        public decimal? FreePlanAiBudgetUsd { get; set; }
+        public int? FreePlanStorageGB { get; set; }
     }
 
     public class FounderGrantsConfig
     {
         /// <summary>Off until compressed minting works: holders were promised monthly NFTs that only compressed minting can give.</summary>
         public bool Enabled { get; set; } = false;
-        public FounderGrant Genesis { get; set; } = new FounderGrant { ExtraCompressed = 1000, FreePlan = "gold", FreePlanNormal = 0 };
+        public FounderGrant Genesis { get; set; } = new FounderGrant
+        {
+            FreePlan = "gold", FreePlanNormal = 0, FreePlanCompressed = 750,
+            FreePlanRequests = 3000000, FreePlanAiBudgetUsd = 1m, FreePlanStorageGB = 10
+        };
         public FounderGrant CoreBuilder { get; set; } = new FounderGrant { ExtraCompressed = 250 };
         public FounderGrant EarlySupporter { get; set; } = new FounderGrant { ExtraCompressed = 50 };
     }
@@ -396,6 +406,8 @@ namespace NextGenSoftware.OASIS.API.DNA
     /// <summary>Monthly mint limits by active paid plan.</summary>
     public class MintLimitsConfig
     {
+        /// <summary>Off until minting enforces these limits; the plan catalogue shows the numbers only when on.</summary>
+        public bool Enabled { get; set; } = false;
         public MonthlyMintLimit Free { get; set; } = new MonthlyMintLimit();
         public MonthlyMintLimit Bronze { get; set; } = new MonthlyMintLimit { Normal = 2, Compressed = 50 };
         public MonthlyMintLimit Silver { get; set; } = new MonthlyMintLimit { Normal = 7, Compressed = 250 };

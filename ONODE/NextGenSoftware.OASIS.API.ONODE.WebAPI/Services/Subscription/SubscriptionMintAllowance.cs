@@ -52,10 +52,16 @@ public sealed class SubscriptionMintAllowance : IMintAllowance
         if (grant == null) return paid;
         var free = 0;
         if (grant.FreePlan != null)
-            free = meter == MintMeter.Normal && grant.FreePlanNormal is { } normal ? normal : Value(Of(grant.FreePlan));
+            free = (meter == MintMeter.Normal ? grant.FreePlanNormal : grant.FreePlanCompressed) ?? Value(Of(grant.FreePlan));
         // A plan the holder pays for is never reduced by the grant; the free plan is never added to it.
         return Math.Max(paid, free) + (meter == MintMeter.Compressed ? grant.ExtraCompressed : grant.ExtraNormal);
     }
+
+    /// <summary>The month's request limit: the higher of the paid plan's and the grant's; -1 is unlimited.</summary>
+    public static int RequestLimit(MintLimitsConfig limits, int paidOrFreePlanLimit, FounderTier? tier)
+        => limits.Founders.Enabled && tier == FounderTier.Genesis && paidOrFreePlanLimit >= 0
+           && limits.Founders.Genesis.FreePlanRequests is { } granted
+            ? Math.Max(paidOrFreePlanLimit, granted) : paidOrFreePlanLimit;
 
     public async Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey, string requestFingerprint)
         => await holons.ReserveMintAsync(avatarId, meter, count, await LimitFor(avatarId, meter), idempotencyKey, requestFingerprint, systemAccount, clock());
