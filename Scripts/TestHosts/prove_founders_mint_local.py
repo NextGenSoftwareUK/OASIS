@@ -1,23 +1,31 @@
-"""Prove a Founders mint end to end on Solana devnet, using only this PC and throwaway data.
+"""Prove a Founders mint end to end on a private Solana validator, using only this PC and throwaway data.
 
 A built WEB4 (Release) runs on 127.0.0.1 with its own MongoDB container, the Founders site's real mint handler runs
-against it with its own Redis container, and the chain is read back from devnet. No Stripe call is made (the orders are
-written as paid), no email is sent, and no key or database from any environment is used.
+against it with its own Redis container, and the chain is read back from a solana-test-validator container that loads
+the real Metaplex Token Metadata program (a read-only copy taken from devnet at start-up). No Stripe call is made (the
+orders are written as paid), no email is sent, and no key or database from any environment is used.
 
 Usage:
-  python Scripts/TestHosts/prove_founders_mint_devnet.py --new-key <key.json>     make a throwaway node key, then fund it
-  python Scripts/TestHosts/prove_founders_mint_devnet.py --key <key.json> --release <checkout built in Release> \
+  python Scripts/TestHosts/prove_founders_mint_local.py --release <checkout built in Release> \
       --site <NFTFoundersLandingPage copy with node_modules> --work <empty folder for logs>
 
-Requires Docker running, node, and the Python 'cryptography' package. The key file holds only a devnet key; delete it
-after the run. Containers are removed when the script ends.
+Requires Docker running, node, and the Python 'cryptography' package. The node key is made for the run and funded on
+the private validator. Containers are removed when the script ends.
 """
-import argparse, json, os, secrets, subprocess, sys, time, urllib.error, urllib.request
+import argparse, base64, json, os, secrets, subprocess, sys, threading, time, urllib.error, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-DEVNET = 'https://api.devnet.solana.com'
+CLONE_FROM = 'https://api.devnet.solana.com'
+TOKEN_METADATA_PROGRAM = 'metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s'
+VALIDATOR = 'http://127.0.0.1:8899'
+# WEB4 talks to the validator through this local relay, which can be told to refuse transactions naming one wallet.
+RELAY_PORT = 8898
+RELAY = f'http://127.0.0.1:{RELAY_PORT}'
+VALIDATOR_IMAGE, VALIDATOR_NAME = 'anzaxyz/agave:v2.1.21', 'founders-proof-solana'
+refused_wallets = set()
 API = 'http://127.0.0.1:18080'
 MONGO_PORT, REDIS_PORT = 27031, 16379
 MONGO_NAME, REDIS_NAME = 'founders-proof-mongo', 'founders-proof-redis'
@@ -26,6 +34,7 @@ ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 TOKEN_PROGRAM = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA'
 NO_ID = '00000000-0000-0000-0000-000000000000'
 results = []
+ADMIN_PASSWORD = 'Owned!' + secrets.token_hex(16)
 
 
 def base58(data):
@@ -45,9 +54,43 @@ def new_keypair():
     return {'public': base58(public), 'private': base58(seed + public)}
 
 
+def decode58(text):
+    number = 0
+    for character in text:
+        number = number * 58 + ALPHABET.index(character)
+    return b'\0' * (len(text) - len(text.lstrip('1'))) + number.to_bytes((number.bit_length() + 7) // 8, 'big')
+
+
+class Relay(BaseHTTPRequestHandler):
+    def log_message(self, *arguments):
+        pass
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers['Content-Length']))
+        request = json.loads(body)
+        refused = False
+        if isinstance(request, dict) and request.get('method') in ('sendTransaction', 'simulateTransaction'):
+            encoded = request['params'][0]
+            options = request['params'][1] if len(request['params']) > 1 else {}
+            raw = base64.b64decode(encoded) if options.get('encoding') == 'base64' else decode58(encoded)
+            refused = any(decode58(wallet) in raw for wallet in refused_wallets)
+        if refused:
+            reply = json.dumps({'jsonrpc': '2.0', 'id': request.get('id'),
+                                'error': {'code': -32002, 'message': 'Refused by the mint proof: send to this wallet fails'}}).encode()
+        else:
+            forward = urllib.request.Request(VALIDATOR, body, {'Content-Type': 'application/json'})
+            with urllib.request.urlopen(forward, timeout=90) as response:
+                reply = response.read()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+
 def rpc(method, params):
     for attempt in range(6):
-        request = urllib.request.Request(DEVNET, json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params}).encode(),
+        request = urllib.request.Request(VALIDATOR, json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': method, 'params': params}).encode(),
                                          {'Content-Type': 'application/json'})
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
@@ -171,21 +214,30 @@ def order(wallet):
     return identifier
 
 
-def run_site(arguments, platform, collection, order_id):
+def run_site(arguments, platform, collection, order_id, body=None):
     environment = {**os.environ, 'TEST_MODE': 'true', 'REDIS_URL': f'redis://127.0.0.1:{REDIS_PORT}',
                    'OASIS_API_URL_TEST': API, 'OASIS_AVATAR_USERNAME_TEST': platform['username'],
                    'OASIS_AVATAR_PASSWORD_TEST': platform['password'], 'OASIS_AVATAR_ID_TEST': str(platform['id']),
-                   'COLLECTION_PUBLIC_KEY_TEST': collection, 'EMAIL_FROM': 'proof@proof.invalid', 'RESEND_API_KEY': 'stubbed'}
+                   'COLLECTION_PUBLIC_KEY_TEST': collection, 'EMAIL_FROM': 'proof@proof.invalid', 'RESEND_API_KEY': 'stubbed',
+                   'ADMIN_PASSWORD': ADMIN_PASSWORD, 'SALES_PAUSED': 'false', 'MINT_OPEN': 'true'}
     environment.pop('OWNER_NOTIFICATION_EMAIL', None)
     driver = Path(__file__).with_name('founders_mint_proof_driver.js')
-    done = subprocess.run(['node', str(driver), str(arguments.site), order_id, '1'], capture_output=True, text=True,
+    done = subprocess.run(['node', str(driver), str(arguments.site), 'config' if order_id is None else 'mint',
+                           json.dumps(body if body is not None else {'orderId': order_id})], capture_output=True, text=True,
                           env=environment, timeout=900, encoding='utf-8', errors='replace')
     with (arguments.work / 'site.log').open('a', encoding='utf-8') as log:
         log.write(f'--- {order_id}\n{done.stdout}\n{done.stderr}\n')
     lines = [x for x in done.stdout.splitlines() if x.startswith('PROOF-ANSWERS ')]
     if done.returncode or not lines:
         raise RuntimeError('the site handler did not finish: ' + done.stderr[-800:])
-    return json.loads(lines[-1].split(' ', 1)[1])['answers'][0], json.loads(redis('GET', 'test:order:' + order_id))
+    answer = json.loads(lines[-1].split(' ', 1)[1])
+    return answer, json.loads(redis('GET', 'test:order:' + order_id)) if order_id else None
+
+
+def shop_open(arguments, platform, collection):
+    redis('DEL', 'test:mint_account_ok', 'test:mint_account_ok:lock')
+    answer, _ = run_site(arguments, platform, collection, None)
+    return answer['status'] == 200 and answer['body'].get('mintOpen'), answer
 
 
 def scenarios(arguments, key, database):
@@ -194,14 +246,19 @@ def scenarios(arguments, key, database):
     check('made-up platform account is stored as a Wizard', '"Value":0' in stored or '"Wizard"' in stored,
           f'stored={stored} sign-in reply={wizard["type"]}')
 
+    opened, answer = shop_open(arguments, wizard, 'unused')
+    check('the shop is open with a Wizard mint account', opened is True, f'{answer["status"]} mintOpen={answer["body"].get("mintOpen")}')
+    opened, answer = shop_open(arguments, ordinary, 'unused')
+    check('the shop stays closed with an ordinary mint account', opened is False, f'{answer["status"]} mintOpen={answer["body"].get("mintOpen")}')
+
     status, reply = call('/api/nft/mint-on-chain-collection-nft', {
-        'title': 'Proof collection', 'description': 'Throwaway devnet collection', 'symbol': 'PROOF',
+        'title': 'Proof collection', 'description': 'Throwaway proof collection', 'symbol': 'PROOF',
         'jsonMetaDataURL': 'https://gateway.irys.xyz/7qVgd4m7d9hWAsbyV6yyjZYCXAtFskuMkvN1zDWfXSJw', 'initialSize': 0,
         'onChainProvider': 'SolanaOASIS', 'offChainProvider': 'MongoDBOASIS', 'nftOffChainMetaType': 'ExternalJSONURL',
         'nftStandardType': 'SPL', 'numberToMint': 1, 'waitTillNFTMinted': True, 'waitForNFTToMintInSeconds': 120}, wizard['token'])
     (arguments.work / 'collection.json').write_text(json.dumps(reply)[:200000], encoding='utf-8')
     collection = find(reply, 'nftTokenAddress') or find(reply, 'collectionPublicKey') or find(reply, 'mintAccount')
-    check('throwaway devnet collection made by the Wizard', status == 200 and bool(collection), f'{status} {collection}')
+    check('throwaway collection made by the Wizard', status == 200 and bool(collection), f'{status} {collection}')
     if not collection:
         return
 
@@ -210,17 +267,34 @@ def scenarios(arguments, key, database):
     answer, record = run_site(arguments, wizard, collection, order_id)
     mint, send = record.get('mintTx'), record.get('sendTx')
     check('paid order is minted with both transaction ids', record['status'] == 'minted' and bool(mint) and bool(send),
-          f'{answer["status"]} status={record["status"]} mint={mint} send={send} '
+          f'{answer["status"]} status={record["status"]} emails={answer["emailsStubbed"]} mint={mint} send={send} '
           f'error={record.get("lastMintError") or record.get("mintUnknownReason")}')
-    check('both transactions succeeded on devnet', bool(mint) and bool(send) and confirmed(mint) and confirmed(send))
+    check('both transactions succeeded on chain', bool(mint) and bool(send) and confirmed(mint) and confirmed(send))
     held = [address for address, amount in holdings(wallet).items() if amount == '1']
-    check('the buyer wallet holds the NFT on devnet', len(held) == 1, f'wallet={wallet} nft={",".join(held)}')
+    check('the buyer wallet holds the NFT on chain', len(held) == 1, f'wallet={wallet} nft={",".join(held)}')
 
     before = signatures(key['public'])
     answer, again = run_site(arguments, wizard, collection, order_id)
     time.sleep(20)
     check('a second call mints nothing more', answer['body'].get('alreadyMinted') is True
           and signatures(key['public']) == before and again.get('mintTx') == mint, f'{answer["status"]} {answer["body"]}')
+
+    wallet = new_keypair()['public']
+    order_id = order(wallet)
+    refused_wallets.add(wallet)
+    answer, record = run_site(arguments, wizard, collection, order_id)
+    time.sleep(20)
+    check('a send that fails after the mint leaves the order mint_unknown with the mint transaction and no buyer email',
+          record['status'] == 'mint_unknown' and bool(record.get('mintTx')) and not record.get('sendTx')
+          and answer['emailsStubbed'] == 0 and not holdings(wallet),
+          f'{answer["status"]} status={record["status"]} mintTx={record.get("mintTx")} emails={answer["emailsStubbed"]} '
+          f'reason={record.get("mintUnknownReason")}')
+    before = signatures(key['public'])
+    answer, record = run_site(arguments, wizard, collection, order_id,
+                              {'action': 'retry-mint', 'password': ADMIN_PASSWORD, 'orderId': order_id})
+    check('the admin retry of that order is refused and mints nothing', answer['status'] == 409
+          and signatures(key['public']) == before, f'{answer["status"]} {answer["body"]}')
+    refused_wallets.discard(wallet)
 
     for name, platform, holder in [
             ('a non-Wizard platform account is refused and nothing is minted', ordinary, None),
@@ -241,30 +315,18 @@ def scenarios(arguments, key, database):
 
 def main():
     parser = argparse.ArgumentParser()
-    for name in ('--new-key', '--key', '--release', '--site', '--work'):
-        parser.add_argument(name, type=Path)
+    for name in ('--release', '--site', '--work'):
+        parser.add_argument(name, type=Path, required=True)
     arguments = parser.parse_args()
-    if arguments.new_key:
-        key = new_keypair()
-        arguments.new_key.write_text(json.dumps(key), encoding='utf-8')
-        print('Fund this devnet wallet at https://faucet.solana.com :', key['public'])
-        return
-    if not all((arguments.key, arguments.release, arguments.site, arguments.work)):
-        parser.error('--key, --release, --site and --work are all required')
-
     from qualify_web4_combined_startup import configuration
-    key = json.loads(arguments.key.read_text(encoding='utf-8'))
-    balance = rpc('getBalance', [key['public'], {'commitment': 'confirmed'}])['value'] / 1e9
-    print(f'PROOF|node wallet|{key["public"]}|{balance} SOL', flush=True)
-    if balance < 0.2:
-        raise SystemExit('The node wallet needs at least 0.2 devnet SOL. Fund it at https://faucet.solana.com')
+    key = new_keypair()
     published = next(arguments.release.resolve().glob('ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/bin/Release/net*'))
     arguments.work.mkdir(parents=True, exist_ok=True)
 
     marker = 'founders_proof_' + secrets.token_hex(4)
     environment = configuration(arguments.release.resolve(), MONGO, marker, 'cql-api')
     dna = json.loads(environment['OASIS_DNA_JSON'])
-    dna['OASIS']['StorageProviders']['SolanaOASIS'] = {'ConnectionString': DEVNET, 'PrivateKey': key['private'],
+    dna['OASIS']['StorageProviders']['SolanaOASIS'] = {'ConnectionString': RELAY, 'PrivateKey': key['private'],
                                                       'PublicKey': key['public'], 'WalletMnemonicWords': ''}
     dna['OASIS']['Security']['RateLimiting'] = {'Enabled': False}
     environment.update(OASIS_DNA_JSON=json.dumps(dna), PORT='18080', ASPNETCORE_URLS=API)
@@ -272,8 +334,10 @@ def main():
     original = settings.read_bytes() if settings.exists() else None
 
     pulled, api = [], None
+    relay = ThreadingHTTPServer(('127.0.0.1', RELAY_PORT), Relay)
+    threading.Thread(target=relay.serve_forever, daemon=True).start()
     try:
-        for image in ('mongo:8.0.15', 'redis:7.4-alpine'):
+        for image in (VALIDATOR_IMAGE, 'mongo:8.0.15', 'redis:7.4-alpine'):
             if subprocess.run(['docker', 'image', 'inspect', image], capture_output=True).returncode:
                 docker('pull', '-q', image)
                 pulled.append(image)
@@ -282,6 +346,14 @@ def main():
                '--bind_ip_all', '--wiredTigerCacheSizeGB', '0.25')
         docker('run', '-d', '--name', REDIS_NAME, '--label', 'owner=founders-proof', '--memory', '128m',
                '-p', f'127.0.0.1:{REDIS_PORT}:6379', 'redis:7.4-alpine')
+        docker('run', '-d', '--name', VALIDATOR_NAME, '--label', 'owner=founders-proof', '--memory', '2g',
+               '--ulimit', 'nofile=1000000:1000000', '-p', '127.0.0.1:8899:8899', '--entrypoint', 'solana-test-validator',
+               VALIDATOR_IMAGE, '--reset', '--ledger', '/tmp/ledger', '--limit-ledger-size', '10000', '--bind-address', '0.0.0.0',
+               '--url', CLONE_FROM, '--clone-upgradeable-program', TOKEN_METADATA_PROGRAM)
+        until('the validator', lambda: rpc('getHealth', []) == 'ok', 180)
+        rpc('requestAirdrop', [key['public'], 20_000_000_000])
+        until('the airdrop', lambda: rpc('getBalance', [key['public'], {'commitment': 'confirmed'}])['value'] > 0)
+        print(f'PROOF|node wallet|{key["public"]}|funded on the private validator', flush=True)
         until('MongoDB', lambda: mongo('db.adminCommand({ping:1})'))
         mongo(f'rs.initiate({{_id:"proofRs",members:[{{_id:0,host:"127.0.0.1:{MONGO_PORT}"}}]}})')
         until('the replica set', lambda: mongo('if(!db.hello().isWritablePrimary) quit(1)'))
@@ -306,7 +378,8 @@ def main():
             settings.unlink(missing_ok=True)
         else:
             settings.write_bytes(original)
-        subprocess.run(['docker', 'rm', '-f', '-v', MONGO_NAME, REDIS_NAME], capture_output=True)
+        relay.shutdown()
+        subprocess.run(['docker', 'rm', '-f', '-v', MONGO_NAME, REDIS_NAME, VALIDATOR_NAME], capture_output=True)
         for image in pulled:
             subprocess.run(['docker', 'rmi', image], capture_output=True)
         print('PROOF|cleanup|containers and volumes removed; images pulled by this run removed', flush=True)

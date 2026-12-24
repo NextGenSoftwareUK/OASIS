@@ -1,10 +1,11 @@
-// Runs the Founders site's real mint handler once or more for one order, against a local WEB4.
-// Started by prove_founders_mint_devnet.py, which sets the environment. Usage: node <this> <site-dir> <orderId> <times>
+// Runs one of the Founders site's real handlers once, against a local WEB4: the mint handler, or the public
+// config GET that says whether the shop is open. Started by prove_founders_mint_local.py, which sets the environment.
+// Usage: node <this> <site-dir> mint|config <request-body-json>
 // The only stub: requests to api.resend.com are answered here, so no email is sent. Any other host but 127.0.0.1
 // is refused.
 const path = require('node:path');
 
-const [site, orderId, times] = process.argv.slice(2);
+const [site, mode, body] = process.argv.slice(2);
 const realFetch = global.fetch;
 let emailsStubbed = 0;
 global.fetch = async (url, init) => {
@@ -14,21 +15,18 @@ global.fetch = async (url, init) => {
   return realFetch(url, init);
 };
 
-const handler = require(path.join(path.resolve(site), 'api', 'oasis.js'));
+const handler = require(path.join(path.resolve(site), 'api', mode === 'config' ? 'config.js' : 'oasis.js'));
 
 (async () => {
-  const answers = [];
-  for (let i = 0; i < Number(times); i++) {
-    const res = {
-      statusCode: 200, body: null,
-      status(code) { this.statusCode = code; return this; },
-      json(body) { this.body = body; return this; },
-      setHeader() { return this; },
-      end() { return this; }
-    };
-    await handler({ method: 'POST', body: { orderId }, query: {}, headers: {} }, res);
-    answers.push({ status: res.statusCode, body: res.body });
-  }
-  process.stdout.write('\nPROOF-ANSWERS ' + JSON.stringify({ answers, emailsStubbed }) + '\n');
+  const res = {
+    statusCode: 200, body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(value) { this.body = value; return this; },
+    setHeader() { return this; },
+    end() { return this; }
+  };
+  const request = mode === 'config' ? { method: 'GET', body: {} } : { method: 'POST', body: JSON.parse(body) };
+  await handler({ ...request, query: {}, headers: {} }, res);
+  process.stdout.write('\nPROOF-ANSWERS ' + JSON.stringify({ status: res.statusCode, body: res.body, emailsStubbed }) + '\n');
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
