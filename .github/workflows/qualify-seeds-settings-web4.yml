@@ -7,8 +7,8 @@ on:
       - '.github/workflows/qualify-seeds-settings-web4.yml'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.SEEDSOASIS/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlSeedsSettingsHostedConfigurationTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlSeedsSettingsHttpTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/ReviewedPublicMongoHttpFixture.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlSeedsSettingsHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/ReviewedPublicMongoHttpFixture.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
@@ -90,7 +90,7 @@ jobs:
           COSMIC_SEEDS_SETTINGS_NATIVE_HTTP: owned-loopback
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner seeds-settings-web4-native-ci -Operation {
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SeedsSettingsNativeHttp' --results-directory TestResults/SeedsSettingsWeb4Current --logger 'trx;LogFileName=web4.trx'
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SeedsSettingsNativeHttp' --results-directory TestResults/SeedsSettingsWeb4Current --logger 'trx;LogFileName=web4.trx'
             if ($LASTEXITCODE) { throw 'SEEDS settings public settings/MongoDB WEB4 qualification failed' }
             [xml]$report = Get-Content TestResults/SeedsSettingsWeb4Current/web4.trx
             $counts = $report.TestRun.ResultSummary.Counters

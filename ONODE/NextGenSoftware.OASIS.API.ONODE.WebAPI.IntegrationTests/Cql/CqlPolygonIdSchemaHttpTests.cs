@@ -1,11 +1,11 @@
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 public sealed class CqlPolygonIdSchemaHttpTests
 {
-    [ReviewedPublicMongoNativeFact("COSMIC_POLYGON_ID_SCHEMA_NATIVE_HTTP")]
+    [Fact, Trait("Engine", "ReviewedPublicMongo")]
     public Task PolygonIdSchemaNativeHttp() => ReviewedPublicMongoHttpFixture.VerifyHttpAsync(
         ProviderType.PolygonIDOASIS, owner =>
         {

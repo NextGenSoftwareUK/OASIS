@@ -1,11 +1,11 @@
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Providers.SEEDSOASIS;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 public sealed class CqlSeedsSettingsHttpTests
 {
-    [ReviewedPublicMongoNativeFact("COSMIC_SEEDS_SETTINGS_NATIVE_HTTP")]
+    [Fact, Trait("Engine", "ReviewedPublicMongo")]
     public Task SeedsSettingsNativeHttp() => ReviewedPublicMongoHttpFixture.VerifyHttpAsync(
         ProviderType.SEEDSOASIS, owner =>
         {

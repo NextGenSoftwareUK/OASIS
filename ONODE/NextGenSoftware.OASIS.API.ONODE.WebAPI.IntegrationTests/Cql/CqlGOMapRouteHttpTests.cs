@@ -1,11 +1,11 @@
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Providers.GOMapOASIS;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 public sealed class CqlGOMapRouteHttpTests
 {
-    [ReviewedPublicMongoNativeFact("COSMIC_GOMAP_ROUTE_NATIVE_HTTP")]
+    [Fact, Trait("Engine", "ReviewedPublicMongo")]
     public Task GOMapRouteNativeHttp() => ReviewedPublicMongoHttpFixture.VerifyHttpAsync(
         ProviderType.GOMapOASIS, owner =>
         {

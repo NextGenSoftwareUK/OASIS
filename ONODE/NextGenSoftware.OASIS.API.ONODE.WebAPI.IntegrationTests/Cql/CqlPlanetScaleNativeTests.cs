@@ -8,22 +8,13 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
-
-public sealed class PlanetScaleNativeFactAttribute : FactAttribute
-{
-    public PlanetScaleNativeFactAttribute()
-    {
-        if (Environment.GetEnvironmentVariable("COSMIC_PLANETSCALE_HOSTED_CQL_SOURCE") is null)
-            Skip = "Requires an explicitly reviewed PlanetScale teaching source.";
-    }
-}
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 public sealed class CqlPlanetScaleNativeTests
 {
     private sealed record Source(Guid Actor, Guid[] LiveIds, Guid DeletedId, Guid MissingId, string ConnectionSha256);
 
-    [PlanetScaleNativeFact]
+    [Fact, Trait("Engine", "PlanetScaleHosted")]
     public async Task ReviewedSourceReadsExactPublicRowsThroughWeb4Registration()
     {
         const ProviderType authority = ProviderType.PlanetScaleOASIS;
@@ -46,7 +37,7 @@ public sealed class CqlPlanetScaleNativeTests
         }
     }
 
-    [ReviewedPublicMongoNativeFact("COSMIC_PLANETSCALE_HOSTED_CQL_SOURCE")]
+    [Fact, Trait("Engine", "ReviewedPublicMongo")]
     public Task ReviewedSourceAndPrivateMongoCopiesOverHttp() =>
         ReviewedPublicMongoHttpFixture.VerifyHttpAsync(ProviderType.PlanetScaleOASIS, _ =>
         {

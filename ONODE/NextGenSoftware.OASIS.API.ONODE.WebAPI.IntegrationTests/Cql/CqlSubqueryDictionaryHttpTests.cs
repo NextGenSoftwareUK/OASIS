@@ -1,11 +1,11 @@
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Providers.SubqueryOASIS;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 public sealed class CqlSubqueryDictionaryHttpTests
 {
-    [ReviewedPublicMongoNativeFact("COSMIC_SUBQUERY_DICTIONARY_NATIVE_HTTP")]
+    [Fact, Trait("Engine", "ReviewedPublicMongo")]
     public Task SubqueryDictionaryNativeHttp() => ReviewedPublicMongoHttpFixture.VerifyHttpAsync(
         ProviderType.SubqueryOASIS, owner =>
         {

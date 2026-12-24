@@ -1,11 +1,11 @@
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 public sealed class CqlSandboxContractHttpTests
 {
-    [ReviewedPublicMongoNativeFact("COSMIC_SANDBOX_CONTRACT_NATIVE_HTTP")]
+    [Fact, Trait("Engine", "ReviewedPublicMongo")]
     public Task SandboxContractNativeHttp() => ReviewedPublicMongoHttpFixture.VerifyHttpAsync(
         ProviderType.TheSandboxOASIS, owner =>
         {

@@ -8,8 +8,8 @@ on:
       - 'Providers/Maps/NextGenSoftware.OASIS.API.Providers.GOMapOASIS/**'
       - 'Scripts/TestHosts/gomap_web4_mongo.py'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlGOMapRouteHostedConfigurationTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlGOMapRouteHttpTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/ReviewedPublicMongoHttpFixture.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlGOMapRouteHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/ReviewedPublicMongoHttpFixture.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
@@ -79,7 +79,7 @@ jobs:
           COSMIC_REVIEWED_PUBLIC_MONGO_NATIVE: owned-local-27029
           COSMIC_GOMAP_ROUTE_NATIVE_HTTP: owned-loopback
         run: |
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~GOMapRouteNativeHttp' --results-directory TestResults/GOMapWeb4Current --logger 'trx;LogFileName=web4.trx'
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~GOMapRouteNativeHttp' --results-directory TestResults/GOMapWeb4Current --logger 'trx;LogFileName=web4.trx'
             if ($LASTEXITCODE) { throw 'GOMap public route/MongoDB WEB4 qualification failed' }
             [xml]$report = Get-Content TestResults/GOMapWeb4Current/web4.trx
             $counts = $report.TestRun.ResultSummary.Counters

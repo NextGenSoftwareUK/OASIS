@@ -31,27 +31,7 @@ using NextGenSoftware.OASIS.Common;
 using MongoSource = NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.MongoDBOASIS;
 using IoFile = System.IO.File;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
-
-public sealed class ReviewedPublicMongoNativeTheoryAttribute : TheoryAttribute
-{
-    public ReviewedPublicMongoNativeTheoryAttribute()
-    {
-        if (Environment.GetEnvironmentVariable("COSMIC_REVIEWED_PUBLIC_MONGO_NATIVE") != "owned-local-27029")
-            Skip = "Explicit public exact-key source/Mongo native gate; reported separately from controlled API tests.";
-    }
-}
-
-public sealed class ReviewedPublicMongoNativeFactAttribute : FactAttribute
-{
-    public ReviewedPublicMongoNativeFactAttribute(string? requiredSetting = null)
-    {
-        if (Environment.GetEnvironmentVariable("COSMIC_REVIEWED_PUBLIC_MONGO_NATIVE") != "owned-local-27029")
-            Skip = "Explicit public exact-key source/Mongo native gate; reported separately from controlled API tests.";
-        else if (requiredSetting is not null && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(requiredSetting)))
-            Skip = "The reviewed source requires its protected native setting.";
-    }
-}
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 
 /// <summary>Shared real HTTP/Mongo fixture with an explicitly supplied native source factory.</summary>
 internal static class ReviewedPublicMongoHttpFixture

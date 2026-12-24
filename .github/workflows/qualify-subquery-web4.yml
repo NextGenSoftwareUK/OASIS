@@ -8,8 +8,8 @@ on:
       - 'Docker/oasis-dependency-versions.env'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlSubqueryHostedConfigurationTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlSubqueryDictionaryHttpTests.cs'
-      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/ReviewedPublicMongoHttpFixture.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/CqlSubqueryDictionaryHttpTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Cql/ReviewedPublicMongoHttpFixture.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlReviewedNetworkReadSourceRegistration.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/CqlV1Compiler.cs'
   workflow_dispatch:
@@ -91,7 +91,7 @@ jobs:
           COSMIC_SUBQUERY_DICTIONARY_NATIVE_HTTP: owned-loopback
         run: |
           & Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner subquery-web4-native-ci -Operation {
-            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --no-restore /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SubqueryDictionaryNativeHttp' --results-directory TestResults/SubqueryWeb4Current --logger 'trx;LogFileName=web4.trx'
+            dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests /m:2 /nr:false /p:UseSharedCompilation=false --filter 'FullyQualifiedName~SubqueryDictionaryNativeHttp' --results-directory TestResults/SubqueryWeb4Current --logger 'trx;LogFileName=web4.trx'
             if ($LASTEXITCODE) { throw 'SubQuery dictionary/MongoDB WEB4 qualification failed' }
             [xml]$report = Get-Content TestResults/SubqueryWeb4Current/web4.trx
             $counts = $report.TestRun.ResultSummary.Counters
