@@ -230,6 +230,27 @@ public sealed class STARNETManagerOwnershipTests
         world.Load(download.Id).DeletedByAvatarId.Should().Be(AvatarA);
     }
 
+    [Fact]
+    public async Task PublishedItemCanBeUnpublishedAndRepublishedOnlyByItsOwner()
+    {
+        using var world = new World();
+        var item = world.SeedStarHolon(AvatarA, "An item published before the change");
+        (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, item)).IsError.Should().BeFalse();
+
+        (await world.ManagerFor(AvatarB).UnpublishAsync(AvatarB, item)).IsError.Should().BeTrue();
+        world.Load(item.Id).STARNETDNA.PublishedOnSTARNET.Should().BeTrue();
+
+        (await world.ManagerFor(AvatarA).UnpublishAsync(AvatarA, item)).IsError.Should().BeFalse();
+        var unpublished = world.Load(item.Id).STARNETDNA;
+        unpublished.PublishedOnSTARNET.Should().BeFalse();
+        unpublished.PublishedOn.Should().Be(DateTime.MinValue);
+
+        (await world.ManagerFor(AvatarA).RepublishAsync(AvatarA, item)).IsError.Should().BeFalse();
+        var republished = world.Load(item.Id).STARNETDNA;
+        republished.PublishedOnSTARNET.Should().BeTrue();
+        republished.PublishedOn.Should().NotBe(DateTime.MinValue);
+    }
+
     // ---- create ----------------------------------------------------------------------------------------------
 
     [Fact]
