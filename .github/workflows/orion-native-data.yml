@@ -10,9 +10,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/OrionTradeClient.cs'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS/NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS.csproj'
       - '.github/workflows/orion-native-data.yml'
