@@ -622,3 +622,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - OASIS#814: only a request with an IdempotencyKey is treated as a retry of a compressed mint; identical keyless orders each mint.
 - Stacked PR: the normal Solana mint now records the signed transaction before sending (when a key is given) and checks it on retry.
 - Not built or tested locally (local builds paused); CI is the first build.
+
+- 2026-12-25 Atlas (Claude): fixed the map platform unit workflow, red on Development since 13 December (OASIS#841, draft): the shared job checked out without submodules, and four fixture tests ran without their files. Untested locally; the PR run is the check. Also noted: OASIS#613 (Decentraland) already has a green real Catalyst run (49125825869, 13 Dec) and is mergeable; OASIS#840 (replica receivers) awaits its CI. Most remaining completeness stubs need vendor test accounts or an official N/A citation.
