@@ -733,3 +733,9 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Pushed 92cdb995e3 (not yet verified): netstandard2.1 hashing fix (OASIS-API-Core#91, merged) and the HoloOASIS HostedConductorNetwork DNA key in every main-repo copy. OASIS#709 is already included.
 - WEB7 integration job: not a deadlock. The xUnit gate tests booted OASIS from the default DNA, so every request waited on a MongoDB that is not there. Same fault in WEB8-WEB10 (no CI runs those). Fixed and committed locally (5a0291208f), being tried on ci/web7-hang-diagnose; not yet on #831.
 - Save-holon overlap timeouts: cause unproven (both stop at the request with replication on). The test now reports the server's reply.
+
+## 25 December 2026: OASIS#831 after the PC crash - Warp (Claude)
+
+- The 04:49 UTC crash blanked this worktree's and Core's git indexes and the pin file; rebuilt and restored. Nothing pushed was lost.
+- Pushed 272a087aea (not yet verified): Core 72dc3ef and Development merged; SDK pin a30926d (883/883 WEB4 routes); shared SQLite slot cleared before tests register their own provider; WEB7-WEB10 tests boot from the test DNA (the WEB7 trial run passed).
+- Open: sign-up "a name already held twice is refused as taken" still fails on Development, cause unknown (the scenario now prints the whole reply); two save-holon overlap timeouts unexplained (the test now reports the server's reply).
