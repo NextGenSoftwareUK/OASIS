@@ -84,3 +84,19 @@ needs adding: the defaults are in code.
 - Storage: allowance holons ask for current-version-only history. The MongoDB provider support for that is on the holon billing
   branches (`holon-billing/mongo-foundation`), not on Development, so until those land every counter version is kept (correct,
   only more storage). Not copied here, to avoid two versions of it.
+
+## 25 December 2026, launch surfaces (all drafts, none merged or published; release together with OASIS#842)
+| Surface | Where | State |
+|---|---|---|
+| Plan data (feature lines and mint numbers) | OASIS#842 | written, not run |
+| REST, gRPC, GraphQL allowance | OASIS#842 | written, not run |
+| NFT-API docs, Postman | OASIS#842 | written |
+| MCP | none needed | reached through `web4_request` |
+| JavaScript SDK | OASIS-API-Javascipt-Package-WEB4#31 | draft, tests not run |
+| OPORTAL plan table (from plan data) and remaining mints (Usage tab) | OPORTAL-JS#23 | draft, not tested |
+| STARNET plan cards (from plan data) and remaining mints (Usage page, which showed sample figures) | STARNET#10 | draft, not built |
+| Pricing comparison table | oasisweb4.com#11 | draft |
+| Docs website | OASISDocsWebsite#8 | draft |
+| Tutorial | OASISLearnWebsite#8 | draft |
+
+Still open: no browser tests for the two new screens; the STARNET page has not been built.
