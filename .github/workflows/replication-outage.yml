@@ -51,12 +51,12 @@ jobs:
       - name: Stop MongoDB mid-run and compare the stores
         working-directory: OASIS
         env:
-          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
         run: |
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
-            --filter "Category=Outage|Category=ReplicaRefillCost" -m:2 -nr:false \
+            --filter "Category=Outage|Category=ReplicaRefillCost" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-3|' "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-10|' "$RUNNER_TEMP/outage.log"
@@ -66,7 +66,7 @@ jobs:
         env:
           MONGODBOASIS_CONNECTIONSTRING: 'mongodb://localhost:27017/?replicaSet=rs0'
           MONGODBOASIS_DBNAME: OASISAPI_DEV
-        run: dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.LifecycleIntegrationTests -m:2 -nr:false
+        run: dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.LifecycleIntegrationTests -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none
       - name: Start Neo4j
         if: ${{ !cancelled() }}
         run: |
@@ -81,14 +81,14 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: OASIS
         env:
-          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
           OASIS_OUTAGE_NEO4J: 'bolt://localhost:7687'
           OASIS_OUTAGE_NEO4J_PASSWORD: oasis-fixture-only
         run: |
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
-            --filter "Category=OutageNeo4j" -m:2 -nr:false \
+            --filter "Category=OutageNeo4j" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage-neo4j.log"
           grep -q 'Passed NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive.Neo4jOutageReplicationTests' "$RUNNER_TEMP/outage-neo4j.log"
       - name: Boot and use a node with a single SQLite store
@@ -97,19 +97,19 @@ jobs:
         run: |
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
-            --filter "Category=SqliteOnly" -m:2 -nr:false \
+            --filter "Category=SqliteOnly" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
           grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
       - name: Stop MongoDB mid-run with LocalFile as the second store
         if: ${{ !cancelled() }}
         working-directory: OASIS
         env:
-          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=2000'
           OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
         run: |
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
-            --filter "Category=OutageLocalFile" -m:2 -nr:false \
+            --filter "Category=OutageLocalFile" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage-localfile.log"
           grep -q 'Passed NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive.LocalFileOutageReplicationTests' "$RUNNER_TEMP/outage-localfile.log"
       - name: LocalFile replica unit tests and HyperDrive features
@@ -119,13 +119,13 @@ jobs:
           set -o pipefail
           status=0
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.UnitTests \
-            --filter "FullyQualifiedName~LocalFileReplicaTests" -m:2 -nr:false \
+            --filter "FullyQualifiedName~LocalFileReplicaTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/localfile-unit.log" || status=1
           grep -q 'Passed ASecondWriterIsRefusedAndNothingChanges' "$RUNNER_TEMP/localfile-unit.log" || status=1
           dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests \
-            --filter "FullyQualifiedName~LocalStoresHyperDriveFeatureTests" -m:2 -nr:false || status=1
+            --filter "FullyQualifiedName~LocalStoresHyperDriveFeatureTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" \
-            --filter "FullyQualifiedName~LocalGraphPartialWrite|FullyQualifiedName~TypedGraphWrites" -m:2 -nr:false || status=1
+            --filter "FullyQualifiedName~LocalGraphPartialWrite|FullyQualifiedName~TypedGraphWrites" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           exit "$status"
       - name: Copy engine and copy-back unit tests
         if: ${{ !cancelled() }}
@@ -134,11 +134,13 @@ jobs:
           set -euo pipefail
           status=0
           dotnet test Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
-            --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false || status=1
+            --filter "FullyQualifiedName~ReplicaBackfillTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests \
-            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests" -m:2 -nr:false || status=1
+            --filter "FullyQualifiedName~ReplicaRefillCopyBackCommandTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.UnitTests \
+            --filter "FullyQualifiedName~MongoClientTimeoutTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none || status=1
           exit "$status"
       - name: Core unit tests
         if: ${{ !cancelled() }}
         working-directory: OASIS
-        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false --blame-hang-timeout 8m --blame-hang-dump-type none

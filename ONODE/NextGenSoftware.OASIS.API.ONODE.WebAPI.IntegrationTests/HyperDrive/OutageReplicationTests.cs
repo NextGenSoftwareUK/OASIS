@@ -134,7 +134,7 @@ public sealed class OutageReplicationTests
                     await running;
                     steps.Add((name, null));
                 }
-                catch (Exception error) { steps.Add((name, error.Message.Split('\n')[0])); }
+                catch (Exception error) { steps.Add((name, error.Message.ReplaceLineEndings(" "))); }
             }
             async Task<Holon> Save(string name)
             {
@@ -334,7 +334,7 @@ public sealed class OutageReplicationTests
                 Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE instr(LastErrorMessage,'[refused=')>0 AND instr(LastErrorMessage,'[refused=0]')=0"));
                 steps.Add(("the worker's attempt on the stopped store counts no refusal", null));
             }
-            catch (Exception error) { steps.Add(("the worker's attempt on the stopped store counts no refusal", error.Message.Split('\n')[0])); }
+            catch (Exception error) { steps.Add(("the worker's attempt on the stopped store counts no refusal", error.Message.ReplaceLineEndings(" "))); }
 
             var clock = new MovableClock { UtcNow = DateTime.UtcNow };
             var began = clock.UtcNow;
@@ -364,7 +364,7 @@ public sealed class OutageReplicationTests
                     Assert.Equal(0, await Scalar("SELECT COUNT(*) FROM CosmicHolonOutbox WHERE DeliveryState='ReconciliationRequired'"));
                     steps.Add((name, null));
                 }
-                catch (Exception error) { steps.Add((name, error.Message.Split('\n')[0])); }
+                catch (Exception error) { steps.Add((name, error.Message.ReplaceLineEndings(" "))); }
             }
             // The simulated days put retry times ahead of the real clock; make them due, keeping the attempt counts.
             await Scalar("UPDATE CosmicHolonOutbox SET NextAttemptUtcTicks=0 WHERE DeliveryState='Pending'; SELECT 0");
@@ -601,7 +601,7 @@ public sealed class OutageReplicationTests
                     await check().WaitAsync(TimeSpan.FromMinutes(4));
                     steps.Add((name, null));
                 }
-                catch (Exception error) { steps.Add((name, error.Message.Split('\n')[0])); }
+                catch (Exception error) { steps.Add((name, error.Message.ReplaceLineEndings(" "))); }
             }
             async Task<Holon> Save(HolonManager manager, string name)
             {
@@ -738,7 +738,24 @@ public sealed class OutageReplicationTests
                 await Pass(copyHost);
                 // A failed run would have set the time it may be tried again.
                 Assert.Equal(0L, (await bindings.Find(filter).SingleAsync())["RefillNotBeforeUtcTicks"].ToInt64());
-                foreach (var record in later) Assert.Equal(record.Name, await Name(copy, record.Id));
+                var wrong = new List<string>();
+                foreach (var record in later)
+                {
+                    var held = await copy.LoadHolonAsync(record.Id, loadChildren: false);
+                    if (held.Result?.Name == record.Name) continue;
+                    var deliveries = await new MongoClient(uri).GetDatabase(database)
+                        .GetCollection<MongoDB.Bson.BsonDocument>("CosmicHolonOutbox")
+                        .Find(new MongoDB.Bson.BsonDocument("Records.Id", record.Id.ToString("D")))
+                        .Project<MongoDB.Bson.BsonDocument>(new MongoDB.Bson.BsonDocument { { "TargetId", 1 }, { "Sequence", 1 },
+                            { "DeliveryState", 1 }, { "AttemptCount", 1 }, { "LastErrorCode", 1 }, { "CoveredByRefill", 1 } })
+                        .ToListAsync();
+                    wrong.Add($"record {record.Id} expected '{record.Name}', on MongoDB '{await Name(mongo, record.Id)}', "
+                        + $"on the copy '{held.Result?.Name ?? "<none>"}' ({held.ErrorCode} {held.Message}), "
+                        + "deliveries " + string.Join(" ", deliveries.Select(row => row.ToString())));
+                }
+                Assert.True(wrong.Count == 0, $"Copy differs for file {file}: " + string.Join("; ", wrong)
+                    + "; approval " + await bindings.Find(filter).Project<MongoDB.Bson.BsonDocument>(
+                        new MongoDB.Bson.BsonDocument("RecordJson", 0)).SingleAsync());
             });
 
             var passed = steps.Count(step => step.Failure == null);
@@ -846,7 +863,7 @@ public sealed class OutageReplicationTests
                     await check().WaitAsync(TimeSpan.FromMinutes(4));
                     steps.Add((name, null));
                 }
-                catch (Exception error) { steps.Add((name, error.Message.Split('\n')[0])); }
+                catch (Exception error) { steps.Add((name, error.Message.ReplaceLineEndings(" "))); }
             }
             async Task<string> Name(NextGenSoftware.OASIS.API.Core.Interfaces.IOASISStorageProvider store, Guid id)
                 => (await store.LoadHolonAsync(id, loadChildren: false)).Result?.Name;

@@ -758,3 +758,8 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - LocalFile uses it: one id.json per record as before, state in HolonReplica/state.json, journal for multi-file commits, one writer at a time. It is now a per-host store like SQLite (Core eae3626; Mongo and Neo4j catalogues count its files).
 - Not yet verified: nothing built locally. Workflow replication-outage runs the LocalFile outage test, unit tests and local HyperDrive feature tests.
 - Open: other providers (IPFS, SQLite, Neo4j and the rest) still have their own code; no new LocalFile harness case; the state file is rewritten whole on each replica write and keeps all receipts and queue entries.
+
+## 25 December 2026: outage workflow failures on work/warp-two-way - Warp (Claude)
+
+- Job timeout: the MongoDB provider replaced the connection string's serverSelectionTimeoutMS with 10 s, so the test store meant to give up in 100 ms took 10 s for each of several hundred attempts. A timeout named in the connection string is now kept; unit test added. The workflow dotnet test calls now have a hang timeout.
+- Refill step "requests read and save on the file while it is refilled": cause still open. The assertion now names the record, both stores' values, its deliveries and the file approval; the next run is needed.
