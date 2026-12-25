@@ -70,6 +70,12 @@ jobs:
           c=ET.parse('TestResults/DynamoBreadth/dynamo-breadth.trx').getroot().find('.//t:Counters',ns)
           assert c.get('passed')=='2' and c.get('total')=='2' and c.get('inconclusive') in (None,'0'), 'The native breadth journey must pass'
           PY
+      - name: Provider unit tests and test harness build
+        if: success() || failure()
+        working-directory: OASIS
+        run: |
+          dotnet test Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false
+          dotnet build Providers/Cloud/TestProjects/NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.TestHarness -m:2 -nr:false -p:UseSharedCompilation=false
       - name: Remove owned DynamoDB
         if: always()
         run: docker rm -f -v cosmic-dynamo-breadth || true
