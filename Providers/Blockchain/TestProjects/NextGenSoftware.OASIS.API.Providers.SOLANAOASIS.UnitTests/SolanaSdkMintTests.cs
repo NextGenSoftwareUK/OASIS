@@ -281,7 +281,7 @@ public class SolanaSdkMintTests
         Assert.AreEqual(1,differences.Length);Assert.AreEqual((byte)1,metadata[0][differences[0]]);Assert.AreEqual((byte)0,metadata[1][differences[0]]);
     }
 
-    [DataTestMethod][DataRow("landed")][DataRow("expired")][DataRow("concurrent")][DataRow("altered")]
+    [DataTestMethod][DataRow("landed")][DataRow("expired")][DataRow("concurrent")][DataRow("altered")][DataRow("other-signature")][DataRow("other-payer")]
     public async Task ARetriedNormalMintChecksTheRecordedTransactionBeforeSigningAnother(string scenario)
     {
         var owner=new Account();var rpc=DispatchProxy.Create<IRpcClient,RetryProxy>();var proxy=(RetryProxy)(object)rpc;proxy.Scenario="lost-reply";
@@ -302,6 +302,20 @@ public class SolanaSdkMintTests
         Assert.AreEqual(proxy.Signature,recorded.Signature);
 
         proxy.Retrying=true;proxy.Scenario="finalized";proxy.Landed=scenario!="expired";
+        if(scenario=="other-signature")
+        {
+            recorded.Signature=Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(Enumerable.Repeat((byte)7,64).ToArray());
+            var other=await service.MintNftAsync(Request());
+            Assert.IsTrue(other.IsError);Assert.IsNull(other.Result);Assert.AreEqual(1,proxy.Sends);
+            return;
+        }
+        if(scenario=="other-payer")
+        {
+            // The same record read by a server with another wallet: it did not pay for this transaction.
+            var other=await new SolanaService(new Account(),rpc).MintNftAsync(Request());
+            Assert.IsTrue(other.IsError);Assert.IsNull(other.Result);Assert.AreEqual(1,proxy.Sends);
+            return;
+        }
         if(scenario=="altered")
         {
             // The recorded signature over a body naming another mint: the second account key follows the fee payer.

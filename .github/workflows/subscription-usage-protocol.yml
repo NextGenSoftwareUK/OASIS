@@ -119,6 +119,11 @@ jobs:
         run: |
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests.csproj -m:1 --logger trx --results-directory TestResults/mint
           dotnet run --project ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness/NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness.csproj
+      - name: Mint counting, stored transaction and WEB6 mint tools
+        run: |
+          dotnet test ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests -m:1 --filter "FullyQualifiedName~NFTMint" --logger trx --results-directory TestResults/mint-rules
+          dotnet test Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.UnitTests -m:1 --filter "FullyQualifiedName~SolanaSdkMintTests" --logger trx --results-directory TestResults/mint-solana
+          dotnet test WEB6/NextGenSoftware.OASIS.MCP.Tools.Tests -m:1 --filter "FullyQualifiedName~McpNftMintToolTests|FullyQualifiedName~McpMintToolAccessTests|FullyQualifiedName~McpToolAnnotationTests|FullyQualifiedName~ServerSignedToolCoverageTests" --logger trx --results-directory TestResults/mint-web6
       - name: WEB4 application unit tests
         run: dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj -m:1 --filter "Category!=LocalMongoSoak" --logger trx --results-directory TestResults/web4
       - name: Shared SDK, durable outbox and HTTP lifecycle
