@@ -7,5 +7,7 @@ namespace NextGenSoftware.OASIS.Web7.Core.Models
         public int Matched { get; set; }
         public int Deleted { get; set; }
         public int Failed { get; set; }
+        /// <summary>Records left alone because their owner, retention, active flag or start time could not be read.</summary>
+        public int Skipped { get; set; }
     }
 }

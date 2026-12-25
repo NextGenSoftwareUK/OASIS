@@ -44,7 +44,8 @@ def register(username, email):
         ok, message = result.get('isError') is False, str(result.get('message') or document.get('title') or '')
     except ValueError:
         ok, message = False, 'non-JSON response'
-    return {'ok': ok, 'status': status, 'message': message.replace(password, '[password]')[:200], 'leaked': password in text}
+    return {'ok': ok, 'status': status, 'message': message.replace(password, '[password]')[:200], 'leaked': password in text,
+            'reply': text.replace(password, '[password]')[:4000]}
 
 
 def check(phase, name, condition, detail=''):
@@ -103,7 +104,9 @@ def scenarios(phase, database, strict):
     if strict:
         mongo(database, f'const a=d.Avatar.findOne({{Username:{json.dumps(name)}}});delete a._id;a.HolonId=UUID();d.Avatar.insertOne(a)')
         answer = register(name, tag + 'f@startup.invalid')
-        check(phase, 'a name already held twice is refused as taken', not answer['ok'] and 'already in use' in answer['message'], answer['message'])
+        refused = not answer['ok'] and 'already in use' in answer['message']
+        # The message alone hides why a lookup failed; the whole reply says which provider answered what.
+        check(phase, 'a name already held twice is refused as taken', refused, answer['message'] if refused else answer['reply'])
 
 
 def run(phase, strict, published, work):
