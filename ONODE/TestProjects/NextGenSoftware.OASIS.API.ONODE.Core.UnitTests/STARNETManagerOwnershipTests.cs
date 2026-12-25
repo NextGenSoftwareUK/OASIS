@@ -407,6 +407,132 @@ public sealed class STARNETManagerOwnershipTests
         world.Snapshot(other.Id).Should().Be(before);
     }
 
+    [Fact]
+    public async Task CreateSavesANestedHolonWithNoId()
+    {
+        using var world = new World();
+        var child = new Holon { Id = Guid.Empty, Name = "child" };
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(child);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(result.Result.Id);
+    }
+
+    [Fact]
+    public async Task UpdateSavesANestedHolonWithNoId()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var child = new Holon { Id = Guid.Empty, Name = "child" };
+        var manager = world.ManagerFor(AvatarB);
+        var loaded = await manager.LoadAsync(AvatarB, mine.Id);
+        loaded.IsError.Should().BeFalse(loaded.Message);
+        loaded.Result.Children.Add(child);
+
+        var result = await manager.UpdateAsync(AvatarB, loaded.Result);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(mine.Id);
+    }
+
+    [Fact]
+    public async Task CreateSavesANestedHolonWithAnUnusedId()
+    {
+        using var world = new World();
+        var child = new Holon { Id = Guid.NewGuid(), Name = "child" };
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(child);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(result.Result.Id);
+    }
+
+    [Fact]
+    public async Task UpdateSavesANestedHolonWithAnUnusedId()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var child = new Holon { Id = Guid.NewGuid(), Name = "child" };
+        var manager = world.ManagerFor(AvatarB);
+        var loaded = await manager.LoadAsync(AvatarB, mine.Id);
+        loaded.IsError.Should().BeFalse(loaded.Message);
+        loaded.Result.Children.Add(child);
+
+        var result = await manager.UpdateAsync(AvatarB, loaded.Result);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(mine.Id);
+    }
+
+    [Fact]
+    public async Task CreateSavesANestedHolonThatIsAlreadyTheirs()
+    {
+        using var world = new World();
+        var child = new Holon { Id = world.SeedOrdinaryHolon(AvatarB, "My child").Id, Name = "child" };
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(child);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(result.Result.Id);
+    }
+
+    [Fact]
+    public async Task UpdateSavesANestedHolonThatIsAlreadyTheirs()
+    {
+        using var world = new World();
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var child = new Holon { Id = world.SeedOrdinaryHolon(AvatarB, "My child").Id, Name = "child" };
+        var manager = world.ManagerFor(AvatarB);
+        var loaded = await manager.LoadAsync(AvatarB, mine.Id);
+        loaded.IsError.Should().BeFalse(loaded.Message);
+        loaded.Result.Children.Add(child);
+
+        var result = await manager.UpdateAsync(AvatarB, loaded.Result);
+
+        result.IsError.Should().BeFalse(result.Message);
+        child.Id.Should().NotBeEmpty();
+        var stored = world.Load(child.Id);
+        stored.CreatedByAvatarId.Should().Be(AvatarB);
+        stored.ParentHolonId.Should().Be(mine.Id);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     private sealed class World : IDisposable
@@ -438,6 +564,9 @@ public sealed class STARNETManagerOwnershipTests
             _provider.Object.IsProviderActivated = true;
             _provider.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
             _provider.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+            // A create reads its caller's account.
+            _provider.Setup(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
+                .ReturnsAsync((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id, Username = "caller" }));
 
             _provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
                 .Returns((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
