@@ -28,6 +28,8 @@ public sealed class StarnetPublishingTests : IDisposable
     private readonly Guid _publisher = Guid.NewGuid();
     private readonly Guid _other = Guid.NewGuid();
     private string? _serverFolder; // set by the case that runs as a server, which may only use folders it made itself
+    private OASISStorageProviderBase? _main; // the main store, when a case runs on another than SQLite
+    private ProviderType MainType => _main == null ? ProviderType.SQLLiteDBOASIS : ProviderType.MongoDBOASIS;
     private string Source => Path.Combine(_serverFolder ?? _directory.FullName, "source");
     private string Published => Path.Combine(_serverFolder ?? _directory.FullName, "published");
 
@@ -52,10 +54,10 @@ public sealed class StarnetPublishingTests : IDisposable
     private async Task<STARHolonManager> ManagerAsync(bool hyperDriveV2)
     {
         _dna.OASIS.HyperDriveMode = hyperDriveV2 ? HyperDriveModes.V2 : HyperDriveModes.Legacy;
-        var current = await ProviderManager.Instance.SetAndActivateCurrentStorageProviderAsync(_provider);
+        var current = await ProviderManager.Instance.SetAndActivateCurrentStorageProviderAsync(_main ?? _provider);
         current.IsError.Should().BeFalse(current.Message);
         // The manager that loads publisher names is a process-wide instance; point it at this test's store.
-        typeof(AvatarManager).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new AvatarManager(_provider, _dna));
+        typeof(AvatarManager).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new AvatarManager(_main ?? _provider, _dna));
 
         foreach (var id in new[] { _publisher, _other })
         {
@@ -65,13 +67,13 @@ public sealed class StarnetPublishingTests : IDisposable
         }
 
         OASISRequestContext.CurrentAvatarId = _publisher;
-        return new STARHolonManager(_provider, _publisher, new STARDNA(), _dna);
+        return new STARHolonManager(_main ?? _provider, _publisher, new STARDNA(), _dna);
     }
 
     private async Task<Guid> CreateAsync(STARHolonManager manager)
     {
         var type = Enum.GetValues(typeof(STARHolonType)).GetValue(0)!;
-        var created = await manager.CreateAsync(_publisher, "tool", "first", type, Source, providerType: ProviderType.SQLLiteDBOASIS);
+        var created = await manager.CreateAsync(_publisher, "tool", "first", type, Source, providerType: MainType);
         created.IsError.Should().BeFalse(created.Message);
         return created.Result.Id;
     }
@@ -88,7 +90,7 @@ public sealed class StarnetPublishingTests : IDisposable
 
     private Task<NextGenSoftware.OASIS.Common.OASISResult<STARHolon>> PublishAsync(STARHolonManager manager, Guid avatarId, ProviderType packageProvider = ProviderType.None)
         => manager.PublishAsync(avatarId, Source, "content.txt", Published, uploadToCloud: false,
-            providerType: ProviderType.SQLLiteDBOASIS, binaryProviderType: packageProvider);
+            providerType: MainType, binaryProviderType: packageProvider);
 
     private async Task EditAsync(STARHolonManager manager, Guid itemId, string description)
     {
@@ -241,14 +243,32 @@ public sealed class StarnetPublishingTests : IDisposable
 
     // As the WEB5 API runs it: a server, V2, another store on the failover list and no IPFS node to reach, with
     // the default package provider.
-    [Fact]
-    public async Task AServerKeepsThePackageInItsOwnStoreAndAsksNoProviderForACopy()
+    // With MongoDB as the main store and SQLite behind it, as live has them. MongoDB needs the throwaway local
+    // server in OASIS_TEST_MONGODB_URI; fails without it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AServerKeepsThePackageInItsOwnStoreAndAsksNoProviderForACopy(bool mongoIsMain)
     {
         var failover = ProviderManager.Instance.IsAutoFailOverEnabled;
         ServerFiles.UseServerMode(Path.Combine(_directory.FullName, "server"));
         try
         {
             _serverFolder = ServerFiles.TempFolder();
+            if (mongoIsMain)
+            {
+                var uri = Environment.GetEnvironmentVariable("OASIS_TEST_MONGODB_URI") ?? "mongodb://127.0.0.1:27017";
+                new Uri(uri).Host.Should().Be("127.0.0.1", "this case only ever writes to a throwaway local server");
+                ProviderManager.Instance.UnRegisterProvider(ProviderType.MongoDBOASIS);
+                _main = new MongoDBOASIS(uri, "OASISAPI_DEV");
+                OASISRequestContext.CurrentAvatarId = _publisher;
+                var activated = await _main.ActivateProviderAsync();
+                activated.IsError.Should().BeFalse(activated.Message);
+                ProviderManager.Instance.RegisterProvider(_main);
+                (await _provider.ActivateProviderAsync()).IsError.Should().BeFalse();
+                ProviderManager.Instance.RegisterProvider(_provider);
+            }
+            var store = _main ?? _provider;
             var manager = await ManagerAsync(hyperDriveV2: true);
             ProviderManager.Instance.UnRegisterProvider(ProviderType.IPFSOASIS);
             ProviderManager.Instance.IsAutoFailOverEnabled = true;
@@ -262,7 +282,7 @@ public sealed class StarnetPublishingTests : IDisposable
             versions.Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "2.0.0");
             foreach (var version in versions)
             {
-                var byId = await new HolonManager(_provider, _dna).LoadHolonAsync<STARHolon>(version.Id);
+                var byId = await new HolonManager(store, _dna).LoadHolonAsync<STARHolon>(version.Id);
                 byId.IsError.Should().BeFalse(byId.Message);
                 byId.Result.Id.Should().Be(version.Id);
             }
@@ -273,16 +293,23 @@ public sealed class StarnetPublishingTests : IDisposable
 
             var listed = await manager.LoadAllAsync(_publisher, null);
             listed.IsError.Should().BeFalse(listed.ErrorCode + " " + listed.Message);
-            listed.Result.Select(x => x.STARNETDNA.Version).Should().BeEquivalentTo("2.0.0", "0.9.0");
+            listed.Result.Where(x => x.CreatedByAvatarId == _publisher).Select(x => x.STARNETDNA.Version).Should().BeEquivalentTo("2.0.0", "0.9.0");
             var found = await manager.SearchAsync<STARHolon>(_publisher, "tool");
             found.IsError.Should().BeFalse(found.Message);
-            found.Result.Select(x => x.STARNETDNA.Version).Should().Contain("2.0.0").And.Contain("0.9.0");
+            found.Result.Where(x => x.CreatedByAvatarId == _publisher).Select(x => x.STARNETDNA.Version).Should().Contain("2.0.0").And.Contain("0.9.0");
             (await manager.LoadAsync(_publisher, earlyId)).Result.STARNETDNA.PublishedOnSTARNET.Should().BeTrue();
             StoredPackageRecords().Should().Be(0, "a server saves no package record among the items");
+            var all = await new HolonManager(store, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.All, providerType: MainType);
+            all.IsError.Should().BeFalse(all.ErrorCode + " " + all.Message);
+            var mine = all.Result.Where(x => x.CreatedByAvatarId == _publisher).ToList();
+            mine.Should().NotBeEmpty("the items themselves are there to be found");
+            mine.Should().NotContain(x => x.PublishedSTARNETHolon != null && x.PublishedSTARNETHolon.Length > 0, "nor in the main store");
         }
         finally
         {
             _serverFolder = null;
+            _main = null;
+            ProviderManager.Instance.UnRegisterProvider(ProviderType.MongoDBOASIS);
             ProviderManager.Instance.IsAutoFailOverEnabled = failover;
             ServerFiles.UseLocalMode();
         }
