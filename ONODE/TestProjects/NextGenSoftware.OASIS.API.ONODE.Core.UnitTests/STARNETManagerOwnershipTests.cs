@@ -12,6 +12,7 @@ using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.STAR.DNA;
 using NextGenSoftware.Utilities;
+using Newtonsoft.Json.Converters;
 
 namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
 
@@ -290,13 +291,129 @@ public sealed class STARNETManagerOwnershipTests
         world.Snapshot(mine.Id).Should().Be(mineBefore);
     }
 
+    [Fact]
+    public async Task AddingASubQuestWithAnotherAvatarsIdIsRefused()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var parent = world.SeedQuest(AvatarB, "My quest");
+        var before = world.Snapshot(other.Id);
+        var parentBefore = world.Snapshot(parent.Id);
+
+        var result = await world.QuestsFor(AvatarB).AddQuestAsync(AvatarB, parent.Id, new Quest { Id = other.Id, Name = "replaced" });
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+        world.Snapshot(parent.Id).Should().Be(parentBefore);
+    }
+
+    [Fact]
+    public async Task RemovingAListedSubQuestThatIsAnotherAvatarsHolonIsRefused()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var parent = world.SeedQuest(AvatarB, "My quest", new Quest { Id = other.Id, Name = "replaced" });
+        var before = world.Snapshot(other.Id);
+        var parentBefore = world.Snapshot(parent.Id);
+
+        var result = await world.QuestsFor(AvatarB).RemoveQuestAsync(AvatarB, parent.Id, other.Id);
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+        world.Snapshot(parent.Id).Should().Be(parentBefore);
+    }
+
+    [Fact]
+    public async Task RemovingYourOwnSubQuestStillWorks()
+    {
+        using var world = new World();
+        var child = world.SeedQuest(AvatarB, "My step");
+        var parent = world.SeedQuest(AvatarB, "My quest", child);
+
+        var result = await world.QuestsFor(AvatarB).RemoveQuestAsync(AvatarB, parent.Id, child.Id);
+
+        result.IsError.Should().BeFalse(result.Message);
+    }
+
+    [Fact]
+    public async Task CreateIsRefusedWhileTheIdLookupFails()
+    {
+        using var world = new World();
+        var id = Guid.NewGuid();
+        world.FailingIds.Add(id);
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = new STARHolon { Id = id, Name = "mine" },
+            CheckIfSourcePathExists = false
+        };
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeTrue();
+        world.Contains(id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ANewNestedHolonIsRecordedAsTheCallers()
+    {
+        using var world = new World();
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(new Holon { Id = Guid.NewGuid(), Name = "new child", CreatedByAvatarId = AvatarA });
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+
+        await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        body.Children[0].CreatedByAvatarId.Should().Be(AvatarB);
+    }
+
+    [Fact]
+    public async Task AnOwnerCanStillUpdateARecordWithTheirOwnChild()
+    {
+        using var world = new World();
+        var child = world.SeedOrdinaryHolon(AvatarB, "My child");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var body = (STARHolon)world.Load(mine.Id);
+        body.Children.Add(world.Load(child.Id));
+
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeFalse(result.Message);
+    }
+
+    [Fact]
+    public void SynchronousCreateAndUpdateRefuseAnotherAvatarsNestedHolon()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var before = world.Snapshot(other.Id);
+
+        var created = new STARHolon { Name = "mine" };
+        created.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var createResult = world.ManagerFor(AvatarB).Create(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            newHolon: created, checkIfSourcePathExists: false);
+        var updated = (STARHolon)world.Load(mine.Id);
+        updated.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var updateResult = world.ManagerFor(AvatarB).Update(AvatarB, updated);
+
+        createResult.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        updateResult.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     private sealed class World : IDisposable
     {
         private readonly Dictionary<Guid, (Type Type, string Json)> _store = new();
         private readonly Mock<IOASISStorageProvider> _provider = new();
-        private static readonly JsonSerializerSettings Json = new() { ReferenceLoopHandling = ReferenceLoopHandling.Ignore };
+        private static readonly JsonSerializerSettings Json = new() { ReferenceLoopHandling = ReferenceLoopHandling.Ignore, Converters = { new QuestConverter() } };
 
         public World()
         {
@@ -347,6 +464,26 @@ public sealed class STARNETManagerOwnershipTests
 
         public OASISDNA Dna { get; }
 
+        public HashSet<Guid> FailingIds { get; } = new();
+
+        public QuestManager QuestsFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
+
+        public Quest SeedQuest(Guid owner, string name, params IQuest[] quests)
+        {
+            var quest = new Quest { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = owner };
+            foreach (var child in quests)
+                quest.Quests.Add(child);
+            quest.MetaData["STARNETHolonId"] = quest.Id.ToString();
+            quest.MetaData["VersionSequence"] = 1;
+            quest.STARNETDNA = new STARNETDNA { Id = quest.Id, Name = name, CreatedByAvatarId = owner, VersionSequence = 1 };
+            return Seed(quest);
+        }
+
+        private sealed class QuestConverter : CustomCreationConverter<IQuest>
+        {
+            public override IQuest Create(Type objectType) => new Quest();
+        }
+
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
@@ -361,6 +498,7 @@ public sealed class STARNETManagerOwnershipTests
         }
 
         private OASISResult<IHolon> LoadById(Guid id) =>
+            FailingIds.Contains(id) ? new OASISResult<IHolon> { IsError = true, Message = "The store did not answer." } :
             _store.TryGetValue(id, out var e)
                 ? new OASISResult<IHolon>((IHolon)JsonConvert.DeserializeObject(e.Json, e.Type, Json)!)
                 : new OASISResult<IHolon> { IsError = true, Message = "No Holon Found.", ErrorCode = OASISResultErrorCodes.RecordNotFound };
