@@ -24,11 +24,15 @@ internal sealed partial class NeoCqlTranslator
         var hopChild = "upChild" + suffix;
         var hopParent = "upParent" + suffix;
         var candidate = "ancestor" + suffix;
+        var hopProjection = "upProjection" + suffix;
         var candidateProjection = "ancestorProjection" + suffix;
         var depth = ancestor.Traversal.MaximumDepth.ToString(CultureInfo.InvariantCulture);
         var inner = new NeoCqlTranslator(candidate, candidateProjection, Parameters, _access, _relationshipDepth + 1);
         var matched = inner.Translate(ancestor.Predicate);
-        return "EXISTS { MATCH (" + _node + ") ((" + hopChild + ":Holon)<-[:HAS_CHILD]-(" + hopParent + ":Holon)){1," + depth + "}(" + candidate + ":Holon) "
+        // A parent equal to the holon's own creator is only the default: it is never walked to.
+        var realParent = "EXISTS { MATCH (" + hopChild + ")-[" + hopProjection + ":HAS_CQL_PROJECTION]->(" + hopChild + ") WHERE "
+            + hopProjection + ".f_CreatedByAvatarId<>toLower(" + hopParent + ".Id) }";
+        return "EXISTS { MATCH (" + _node + ") ((" + hopChild + ":Holon)<-[:HAS_CHILD]-(" + hopParent + ":Holon) WHERE " + realParent + "){1," + depth + "}(" + candidate + ":Holon) "
             + "MATCH (" + candidate + ")-[" + candidateProjection + ":HAS_CQL_PROJECTION]->(" + candidate + ") "
             + "WHERE coalesce((" + matched + "),false) }";
     }

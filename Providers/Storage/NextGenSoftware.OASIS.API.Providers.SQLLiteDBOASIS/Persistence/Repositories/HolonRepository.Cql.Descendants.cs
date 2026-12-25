@@ -60,9 +60,13 @@ public partial class HolonRepository
             var walk = "u" + suffix;
             var up = new CqlSqlTranslator("a" + suffix, Parameters, _access, _relationshipDepth + 1);
             var upId = "lower(" + up.CanonicalColumn("Id") + ")";
-            var upParent = "lower(coalesce(" + up.CanonicalColumn("ParentHolonId") + ",''))";
-            var rootParent = "lower(coalesce(" + CanonicalColumn("ParentHolonId") + ",''))";
             var empty = Bind(System.Guid.Empty.ToString("D"));
+            // A parent equal to the holon's own creator is only the default: it is never walked to.
+            string Parent(CqlSqlTranslator holon) => "(CASE WHEN lower(coalesce(" + holon.CanonicalColumn("ParentHolonId")
+                + ",''))=lower(coalesce(" + holon.CanonicalColumn("CreatedByAvatarId") + ",'')) THEN " + empty
+                + " ELSE lower(coalesce(" + holon.CanonicalColumn("ParentHolonId") + ",'')) END)";
+            var upParent = Parent(up);
+            var rootParent = Parent(this);
             var maximumDepth = Bind(ancestor.Traversal.MaximumDepth);
             var matched = "COALESCE((" + up.Translate(ancestor.Predicate) + "),0)<>0";
             return "(WITH RECURSIVE " + walk + "(parent,depth,matched) AS ("

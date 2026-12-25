@@ -75,6 +75,11 @@ public sealed class CqlAncestorAcceptanceTests
         var publicRoot = Make(true, flags: HolonReadIndex.InheritPublicKey); roots.Add(publicRoot);
         Child(publicRoot, true);
 
+        // a holon stored under an avatar's id grants nothing on that avatar's holons
+        var held = Make(true, creator: actor, flags: Inherit(actor)); roots.Add(held);
+        var under = Child(held, false); under.CreatedByAvatarId = held.Id;
+        Child(under, false).CreatedByAvatarId = held.Id;
+
         // depth: with the flag at the top, the 16th level below is reachable and the 17th is not
         var top = Make(true, flags: Inherit(actor)); roots.Add(top);
         var parent = top;
