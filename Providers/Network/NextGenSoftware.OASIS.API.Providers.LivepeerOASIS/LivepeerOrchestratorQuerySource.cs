@@ -155,6 +155,7 @@ public sealed class LivepeerOrchestratorQuerySource : KeyValueStorageProviderBas
     private sealed class OrchestratorBackend(Guid owner, IEnumerable<string> catalogue, LivepeerBondingManagerReader reader)
         : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Dictionary<Guid, string> addresses = catalogue.ToDictionary(address => LogicalId(owner, address));
 
         public string AddressFor(Guid id) => addresses.TryGetValue(id, out var address)

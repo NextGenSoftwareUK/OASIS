@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PineconeOASIS
     public partial class PineconeOASIS : KeyValueStorageProviderBase, IOASISDBStorageProvider
     {
         public PineconeOASIS(string indexHost, string apiKey)
-            : this(new HttpClient(), indexHost, apiKey)
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), indexHost, apiKey)
         {
         }
 

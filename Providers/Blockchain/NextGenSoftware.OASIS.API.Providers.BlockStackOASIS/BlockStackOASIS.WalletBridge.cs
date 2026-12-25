@@ -404,7 +404,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 // Query Stacks blockchain for account balance
                 try
                 {
-                    using (var httpClient = new HttpClient())
+                    using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                     {
                         // Stacks API endpoint for account balance
                         var stacksApiUrl = "https://api.stacks.co/v2/accounts";
@@ -661,7 +661,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 // Query Stacks API for transaction status
                 try
                 {
-                    using (var httpClient = new HttpClient())
+                    using (var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient())
                     {
                         // Stacks API endpoint for transaction status
                         var stacksApiUrl = "https://api.stacks.co/v2/transactions";
@@ -758,7 +758,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
             ulong nonce = 0;
             try
             {
-                using var http = new HttpClient();
+                using var http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
                 var accountResp = await http.GetAsync($"https://api.stacks.co/v2/accounts/{senderAddress}?proof=0");
                 if (accountResp.IsSuccessStatusCode)
                 {
@@ -804,7 +804,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
                 sig65);
 
             // Broadcast
-            using var broadcastHttp = new HttpClient();
+            using var broadcastHttp = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             using var content = new System.Net.Http.ByteArrayContent(signedTx);
             content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
             var response = await broadcastHttp.PostAsync("https://api.stacks.co/v2/transactions", content);

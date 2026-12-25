@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AptosOASIS
             _privateKey = privateKey;
             _contractAddress = contractAddress;
             _walletManager = walletManager;
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.BaseAddress = new Uri(_rpcEndpoint);
             var normalizedEndpoint = _rpcEndpoint.TrimEnd('/');
             var networkConfig = new NetworkConfig(

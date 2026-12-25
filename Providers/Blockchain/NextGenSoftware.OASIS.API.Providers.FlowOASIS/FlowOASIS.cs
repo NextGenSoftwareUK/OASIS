@@ -53,7 +53,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FlowOASIS
             _poolPrivateKey = signerPrivateKeyHex;
         }
 
-        private static readonly HttpClient RestClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        private static readonly HttpClient RestClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { Timeout = TimeSpan.FromSeconds(30) };
         private readonly string _accessNodeRestUrl;
 
         private FlowOASIS(NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IKeyValueBackend backend, string accessNodeRestUrl = null) : base(backend)

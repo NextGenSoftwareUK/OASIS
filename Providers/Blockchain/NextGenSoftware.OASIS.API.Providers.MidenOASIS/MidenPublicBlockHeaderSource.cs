@@ -132,6 +132,7 @@ public sealed class MidenPublicBlockHeaderSource : KeyValueStorageProviderBase,
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "miden-testnet-headers";
         private readonly MidenPublicBlockHeaderClient client;
         private readonly Dictionary<string, uint> catalogue;

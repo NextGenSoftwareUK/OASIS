@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.Providers.VercelKVOASIS
         {
             if (string.IsNullOrWhiteSpace(restApiUrl)) throw new ArgumentException("KV_REST_API_URL is required.", nameof(restApiUrl));
             if (string.IsNullOrWhiteSpace(restApiToken)) throw new ArgumentException("KV_REST_API_TOKEN is required.", nameof(restApiToken));
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(restApiUrl.TrimEnd('/') + "/");
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", restApiToken);
         }

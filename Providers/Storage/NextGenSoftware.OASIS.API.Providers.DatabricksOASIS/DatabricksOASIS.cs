@@ -43,7 +43,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
         private const string CollHolons = "oasis_holons";
 
         public DatabricksOASIS(string workspaceUrl, string token, string warehouseId)
-            : this(workspaceUrl, token, warehouseId, new HttpClientHandler())
+            : this(workspaceUrl, token, warehouseId, null)
         {
         }
 
@@ -57,7 +57,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DatabricksOASIS
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.DatabricksOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
-            _http = new HttpClient(handler);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler);
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }

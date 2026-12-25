@@ -82,6 +82,7 @@ public sealed class FlowSealedHeaderQuerySource : KeyValueStorageProviderBase,
 
     private sealed class HeaderBackend(Catalogue catalogue) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client = new(NativeConnectionGuard.CreateGuardedHttpHandler());
         private readonly Dictionary<Guid, Block> blocks = catalogue.Blocks.ToDictionary(block =>
             NativeRecordHolonMapper.StableHolonId(catalogue.SourceOwner, Core.Enums.ProviderType.FlowOASIS, Source, block.Id));

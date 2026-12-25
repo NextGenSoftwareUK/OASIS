@@ -51,7 +51,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ZeroDevOASIS
         public ZeroDevOASIS(string rpcUrl = "https://rpc.zerodev.app")
         {
             _rpcUrl = rpcUrl?.TrimEnd('/') ?? "https://rpc.zerodev.app";
-            _http = new HttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_rpcUrl + "/") };
 
             ProviderName = "ZeroDevOASIS";
             ProviderDescription = "ZeroDev provider — ERC-4337 smart accounts with session keys and gasless transactions.";

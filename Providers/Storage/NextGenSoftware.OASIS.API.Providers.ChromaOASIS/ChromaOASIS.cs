@@ -47,7 +47,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS
         private const string CollHolons = "oasis_holons";
 
         public ChromaOASIS(string baseUrl = "http://localhost:8000", string tenant = "default_tenant", string database = "default_database")
-            : this(new HttpClient(), baseUrl, tenant, database)
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), baseUrl, tenant, database)
         {
         }
 

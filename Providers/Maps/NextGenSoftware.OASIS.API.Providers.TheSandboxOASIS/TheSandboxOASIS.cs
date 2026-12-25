@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TheSandboxOASIS
 
         public TheSandboxOASIS(string baseUrl = "https://api.sandbox.game/v1")
         {
-            _http = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
             ProviderName = "TheSandboxOASIS";
             ProviderDescription = "The Sandbox metaverse LAND and user profile data provider.";
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.TheSandboxOASIS);

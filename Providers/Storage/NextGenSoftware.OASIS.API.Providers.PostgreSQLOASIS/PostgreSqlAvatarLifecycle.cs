@@ -59,7 +59,7 @@ public partial class PostgreSQLOASIS
                 // Unique identity selection and row locks share one native snapshot.
                 // Never delete every row matching an arbitrary username/email predicate.
                 var selected=await StoredRecordIdentityLookup.SelectAsync<IAvatar>(selector,0,
-                    _=>ReadAvatarCandidatesAsync(connection,transaction),row=>email.Value?row.Email:row.Username);
+                    _=>ReadAvatarCandidatesAsync(connection,transaction,email.Value,selector),row=>email.Value?row.Email:row.Username);
                 if(selected.IsError){if(selected.Exception!=null)ExceptionDispatchInfo.Capture(selected.Exception).Throw();throw new KeyNotFoundException(selected.Message);}
                 id=selected.Result.Id;
             }
@@ -92,10 +92,10 @@ public partial class PostgreSQLOASIS
         }
     }
 
-    private static async Task<OASISResult<IEnumerable<IAvatar>>> ReadAvatarCandidatesAsync(NpgsqlConnection connection,NpgsqlTransaction transaction)
+    private static async Task<OASISResult<IEnumerable<IAvatar>>> ReadAvatarCandidatesAsync(NpgsqlConnection connection,NpgsqlTransaction transaction,bool byEmail,string value)
     {
         var rows=new List<IAvatar>();
-        await using var command=new NpgsqlCommand("SELECT id,data_json FROM oasis_avatars WHERE is_deleted=FALSE",connection,transaction);
+        await using var command=IdentityCommand(connection,transaction,"oasis_avatars",byEmail,value," AND is_deleted=FALSE");
         await using var reader=await command.ExecuteReaderAsync();
         while(await reader.ReadAsync()){
             var row=await ReadKeyedStoredRecordAsync<Avatar>(reader.GetGuid(0),reader.GetString(1),0);

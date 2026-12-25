@@ -124,6 +124,7 @@ public sealed class PinataPublicBlockQuerySource : KeyValueStorageProviderBase, 
 
     private sealed class BlockBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, Cid> blocks;
         private readonly HttpClient client;

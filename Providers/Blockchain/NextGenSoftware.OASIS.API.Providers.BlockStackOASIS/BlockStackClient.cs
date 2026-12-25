@@ -52,7 +52,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
         {
             GaiaHubUrl = (gaiaHubUrl ?? "https://hub.blockstack.org").TrimEnd('/');
             _ownsHttp = httpClient == null;
-            _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            _http = httpClient ?? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { Timeout = TimeSpan.FromSeconds(60) };
             if (privateKeyHex == null) return;
             var hex = privateKeyHex.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? privateKeyHex[2..] : privateKeyHex;
             // Stacks wallets append 01 to mark a compressed-key secret.

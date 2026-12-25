@@ -20,7 +20,7 @@ public partial class LanceDBOASIS : KeyValueStorageProviderBase, IOASISDBStorage
 
     /// <summary>Use an explicitly provisioned cloud key/value table. Existing legacy document tables are never modified.</summary>
     public LanceDBOASIS(string baseUrl, string apiKey, string project)
-        : this(new LanceCloudKeyValueBackend(new HttpClient(), baseUrl, apiKey, project, ownsClient: true)) { }
+        : this(new LanceCloudKeyValueBackend(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), baseUrl, apiKey, project, ownsClient: true)) { }
 
     /// <summary>The caller retains ownership of its dedicated cloud HTTP client.</summary>
     public LanceDBOASIS(HttpClient http, string baseUrl, string apiKey, string project)

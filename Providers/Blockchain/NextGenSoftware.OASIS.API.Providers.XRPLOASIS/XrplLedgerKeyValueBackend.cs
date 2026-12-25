@@ -32,8 +32,8 @@ internal sealed class XrplLedgerKeyValueBackend : IKeyValueBackend, IDisposable
     public XrplLedgerKeyValueBackend(string rpcEndpoint, string privateKeyHex, string kuboApi)
     {
         _signer = new XrplEd25519Signer(privateKeyHex);
-        _rpc = new HttpClient { BaseAddress = new Uri(rpcEndpoint ?? throw new ArgumentNullException(nameof(rpcEndpoint))), Timeout = TimeSpan.FromSeconds(30) };
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _rpc = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(rpcEndpoint ?? throw new ArgumentNullException(nameof(rpcEndpoint))), Timeout = TimeSpan.FromSeconds(30) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public string Address => _signer.Address;

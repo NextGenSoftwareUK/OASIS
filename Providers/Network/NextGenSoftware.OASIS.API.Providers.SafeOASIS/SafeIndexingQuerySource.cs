@@ -79,6 +79,7 @@ public sealed class SafeIndexingQuerySource : KeyValueStorageProviderBase, ICosm
 
     private sealed class IndexBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private static readonly SemaphoreSlim AnonymousSlot = new(1);
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> chains;

@@ -56,7 +56,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
             ProviderType = new EnumValue<ProviderType>(Core.Enums.ProviderType.ArcadeDBOASIS);
             ProviderCategory = new EnumValue<ProviderCategory>(Core.Enums.ProviderCategory.StorageLocalAndNetwork);
 
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             var creds = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{username}:{password}"));
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", creds);

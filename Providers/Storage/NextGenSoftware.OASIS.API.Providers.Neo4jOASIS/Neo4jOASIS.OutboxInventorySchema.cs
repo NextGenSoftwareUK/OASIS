@@ -7,6 +7,16 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 public partial class Neo4jOASIS
 {
     private const string OutboxTargetIndexShape = "type='RANGE' AND labelsOrTypes=['CosmicHolonOutbox'] AND properties=['TargetId']";
+    // Holon point lookups by ProviderKey would otherwise scan every Holon node (audit DATA-22).
+    private static async Task EnsureHolonProviderKeyIndexAsync(IAsyncSession session)
+    {
+        var row = await (await session.RunAsync("SHOW INDEXES YIELD type,labelsOrTypes,properties WHERE "
+            + "type='RANGE' AND labelsOrTypes=['Holon'] AND properties=['ProviderKey'] RETURN count(*) AS count").ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
+        if (row["count"].As<long>() > 0) return;
+        await (await session.RunAsync("CREATE RANGE INDEX oasis_holon_provider_key IF NOT EXISTS FOR (h:Holon) ON (h.ProviderKey)")
+            .ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
+    }
+
     private static async Task<bool> HasOutboxTargetOrderingIndexAsync(IAsyncSession session)
     {
         var row = await (await session.RunAsync("SHOW INDEXES YIELD type,state,labelsOrTypes,properties WHERE "

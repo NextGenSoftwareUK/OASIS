@@ -79,10 +79,11 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                         var child = await concrete.ReadAsync(node).ConfigureAwait(false);
                         if (child.Id == id || child.ParentHolonId != id || holons.Any(existing => existing.Id == child.Id))
                             throw new StorageLifecycleConflictException("Neo4j native child identity or parent edge is inconsistent.");
-                        if (loadChildren && recursive && (maxChildDepth == 0 || ((long)curentChildDepth + 1) < maxChildDepth))
-                            await HydrateNativeChildrenAsync(transaction, child, true, maxChildDepth, ((long)curentChildDepth + 1), new HashSet<Guid> { id, child.Id }, continueOnError, failures, concrete.ReadAsync);
                         holons.Add(child);
                     }
+                    if (loadChildren && recursive)
+                        await HydrateNativeGraphsAsync(transaction, holons.Select(root => (root, new HashSet<Guid> { id, root.Id })).ToList(),
+                            true, maxChildDepth, ((long)curentChildDepth + 1), continueOnError, failures, concrete.ReadAsync);
                     
                     response.Result = holons.Where(child => type == HolonType.All || child.HolonType == type).ToList();
                     response.IsLoaded = true;
@@ -183,12 +184,11 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                     foreach (var record in records)
                     {
                         var node = record["h"].As<Neo4j.Driver.INode>();
-                        var holon = ReadHolonNode(node);
-                        
-                        if (loadChildren)
-                            await HydrateNativeChildrenAsync(session, holon, recursive, maxChildDepth, curentChildDepth, new HashSet<Guid> { holon.Id }, continueOnError, failures);
-                        holons.Add(holon);
+                        holons.Add(ReadHolonNode(node));
                     }
+                    if (loadChildren)
+                        await HydrateNativeGraphsAsync(session, holons.Select(root => (root, new HashSet<Guid> { root.Id })).ToList(),
+                            recursive, maxChildDepth, curentChildDepth, continueOnError, failures, null);
                     
                     response.Result = holons;
                     response.IsLoaded = true;
@@ -250,10 +250,11 @@ namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS
                     {
                         var node = record["h"].As<Neo4j.Driver.INode>();
                         var holon = await concrete.ReadAsync(node).ConfigureAwait(false);
-                        if (loadChildren)
-                            await HydrateNativeChildrenAsync(transaction, holon, recursive, maxChildDepth, curentChildDepth, new HashSet<Guid> { holon.Id }, continueOnError, failures, concrete.ReadAsync);
                         holons.Add(holon);
                     }
+                    if (loadChildren)
+                        await HydrateNativeGraphsAsync(transaction, holons.Select(root => (root, new HashSet<Guid> { root.Id })).ToList(),
+                            recursive, maxChildDepth, curentChildDepth, continueOnError, failures, concrete.ReadAsync);
                     
                     response.Result = holons;
                     response.IsLoaded = true;

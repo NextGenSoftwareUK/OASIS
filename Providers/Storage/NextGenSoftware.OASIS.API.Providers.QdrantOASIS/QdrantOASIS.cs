@@ -53,7 +53,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
         };
 
         public QdrantOASIS(string host, string? apiKey = null, int vectorSize = 128)
-            : this(new HttpClient(), host, apiKey, vectorSize) { }
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, apiKey, vectorSize) { }
 
         /// <summary>Use a dedicated caller-owned HTTP client and its normal TLS policy.</summary>
         public QdrantOASIS(HttpClient client, string host, string? apiKey = null, int vectorSize = 128)

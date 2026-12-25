@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 var row = version==0 ? concrete.PointRows.AsNoTracking().FirstOrDefault(p => p.Id == id.ToString()) : null;
                 var holonEntity = version>0 ? ReadHolonRevision(id,version) : row == null ? null : GetHolonFromEntity(concrete.HydratePoint(row));
                 if (holonEntity != null && loadChildren)
-                    AttachLoadedChildren(holonEntity, concrete.Rows.AsNoTracking().ToList(), recursive, maxChildDepth);
+                    AttachLoadedChildren(holonEntity, ReadDescendantRows(concrete, new[] { holonEntity }, recursive), recursive, maxChildDepth);
                 if (holonEntity == null)
                     return concrete.Complete(new OASISResult<IHolon>
                     {
@@ -79,7 +79,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 var row = version==0 ? await concrete.PointRows.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id.ToString()) : null;
                 var holonEntity = version>0 ? ReadHolonRevision(id,version) : row == null ? null : GetHolonFromEntity(concrete.HydratePoint(row));
                 if (holonEntity != null && loadChildren)
-                    AttachLoadedChildren(holonEntity, await concrete.Rows.AsNoTracking().ToListAsync(), recursive, maxChildDepth);
+                    AttachLoadedChildren(holonEntity, ReadDescendantRows(concrete, new[] { holonEntity }, recursive), recursive, maxChildDepth);
                 if (holonEntity == null)
                     return concrete.Complete(new OASISResult<IHolon>
                     {
@@ -124,7 +124,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     .Select(row=>GetHolonFromEntity(concrete.HydratePoint(row)))
                     .SingleOrDefault();
                 if (holonEntities != null && loadChildren)
-                    AttachLoadedChildren(holonEntities, concrete.Rows.AsNoTracking().ToList(), recursive, maxChildDepth);
+                    AttachLoadedChildren(holonEntities, ReadDescendantRows(concrete, new[] { holonEntities }, recursive), recursive, maxChildDepth);
                 return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = holonEntities != null,
@@ -157,7 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 var stored = version==0 ? await concrete.PointRows.AsNoTracking().SingleOrDefaultAsync(p => p.LocalProviderKey == providerKey) : null;
                 var holonEntity = version>0 ? ReadHolonRevision(providerKey,version) : stored == null ? null : GetHolonFromEntity(concrete.HydratePoint(stored));
                 if (holonEntity != null && loadChildren)
-                    AttachLoadedChildren(holonEntity, await concrete.Rows.AsNoTracking().ToListAsync(), recursive, maxChildDepth);
+                    AttachLoadedChildren(holonEntity, ReadDescendantRows(concrete, new[] { holonEntity }, recursive), recursive, maxChildDepth);
                 return concrete.Complete(new OASISResult<IHolon>
                 {
                     IsLoaded = holonEntity != null,
@@ -195,7 +195,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                         .ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = concrete.Rows.AsNoTracking().ToList();
+                    var graphRows = ReadDescendantRows(concrete, holonEntities, recursive);
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
                 return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
@@ -236,7 +236,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     .ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = await concrete.Rows.AsNoTracking().ToListAsync();
+                    var graphRows = ReadDescendantRows(concrete, holonEntities, recursive);
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
                 return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
@@ -277,7 +277,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     .ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = concrete.Rows.AsNoTracking().ToList();
+                    var graphRows = ReadDescendantRows(concrete, holonEntities, recursive);
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
                 return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
@@ -317,7 +317,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 var holonEntities = version>0 ? ReadHistoricalChildren(providerKey,version,type) : rows.Select(GetHolonFromEntity).ToList();
                 if (loadChildren && recursive)
                 {
-                    var graphRows = await concrete.Rows.AsNoTracking().ToListAsync();
+                    var graphRows = ReadDescendantRows(concrete, holonEntities, recursive);
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, (long)curentChildDepth + 1);
                 }
                 return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
@@ -357,7 +357,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                     .ToList();
                 if (loadChildren)
                 {
-                    var graphRows = concrete.Rows.AsNoTracking().ToList();
+                    var graphRows = ReadDescendantRows(concrete, holonEntities, recursive);
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, curentChildDepth);
                 }
                 return concrete.Complete(new OASISResult<IEnumerable<IHolon>>
@@ -395,7 +395,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.Persistence.Reposit
                 var holonEntities = version>0 ? ReadHolonRevisions(version,type) : rows.Select(GetHolonFromEntity).ToList();
                 if (loadChildren)
                 {
-                    var graphRows = await concrete.Rows.AsNoTracking().ToListAsync();
+                    var graphRows = ReadDescendantRows(concrete, holonEntities, recursive);
                     foreach (var root in holonEntities) AttachLoadedChildren(root, graphRows, recursive, maxChildDepth, curentChildDepth);
                 }
                 return concrete.Complete(new OASISResult<IEnumerable<IHolon>>

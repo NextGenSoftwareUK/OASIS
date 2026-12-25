@@ -147,6 +147,7 @@ public sealed class FhenixPublicTaskManagerSource : KeyValueStorageProviderBase,
 
     private sealed class TaskManagersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "fhenix-cofhe-task-managers";
         private readonly FhenixPublicTaskManagerReader client;
         private readonly Guid owner;

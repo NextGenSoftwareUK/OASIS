@@ -92,7 +92,20 @@ public class CosmicFederationInputTests
         Assert.Equal("CQL_FEDERATION_INPUT_LIMIT", result.ErrorCode);
         Assert.Null(result.Result);
         Assert.Equal(1, mongo.Calls);
-        Assert.Equal(bytes ? 0 : 1, sqlite.Calls);
+        Assert.Equal(1, sqlite.Calls);
+    }
+
+    [Fact]
+    public async Task TargetsAreReadConcurrentlyAndReturnedInPlanOrder()
+    {
+        var release = new TaskCompletionSource<OASISResult<IReadOnlyList<IHolon>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mongo = new Adapter(ProviderType.MongoDBOASIS) { Handler = _ => release.Task };
+        var sqlite = new Adapter(ProviderType.SQLLiteDBOASIS)
+        { Handler = _ => { release.TrySetResult(Rows(new Holon { Id = Guid.NewGuid(), Name = "mongo" }));
+            return Task.FromResult(Rows(new Holon { Id = Guid.NewGuid(), Name = "sqlite" })); } };
+        var result = await CosmicFederationInputCapture.CaptureAsync(Plan(), new[] { mongo, sqlite });
+        Assert.False(result.IsError, result.Message);
+        Assert.Equal(new[] { "mongo", "sqlite" }, result.Result.Providers.Select(group => Assert.Single(group.Rows).Name));
     }
 
     [Fact]
@@ -118,11 +131,11 @@ public class CosmicFederationInputTests
         var result = await CosmicFederationInputCapture.CaptureAsync(Plan(), new[] { mongo, sqlite });
         Assert.Equal("CQL_PROVIDER_RESULT_INVALID", result.ErrorCode);
         Assert.Null(result.Result);
-        Assert.Equal(0, sqlite.Calls);
+        Assert.Equal(1, sqlite.Calls);
     }
 
     [Fact]
-    public async Task CumulativeDeadlineCancelsTheNativeTokenAndStopsLaterDispatch()
+    public async Task CumulativeDeadlineCancelsTheNativeTokenAndRejectsTheWholeInput()
     {
         var options = CosmicFederationOptions.Create(maximumDurationMilliseconds: 200).Result;
         var cancelled = false;
@@ -135,7 +148,7 @@ public class CosmicFederationInputTests
         Assert.Equal("CQL_FEDERATION_DEADLINE", result.ErrorCode);
         Assert.True(cancelled);
         Assert.Null(result.Result);
-        Assert.Equal(0, sqlite.Calls);
+        Assert.Equal(1, sqlite.Calls);
     }
 
     [Fact]

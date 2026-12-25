@@ -191,6 +191,7 @@ public sealed class AlgorandPublicAccountMetadataSource : KeyValueStorageProvide
 
     private sealed class AccountsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri algod, indexer;
         private readonly Guid owner;

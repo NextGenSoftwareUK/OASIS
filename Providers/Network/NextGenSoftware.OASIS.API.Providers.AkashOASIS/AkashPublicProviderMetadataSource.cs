@@ -160,6 +160,7 @@ public sealed class AkashPublicProviderMetadataSource : KeyValueStorageProviderB
 
     private sealed class ProvidersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly string sourceName;
         private readonly HttpClient client;
         private readonly Uri api;

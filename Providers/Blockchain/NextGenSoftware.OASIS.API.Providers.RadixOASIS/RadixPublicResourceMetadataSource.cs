@@ -221,6 +221,7 @@ public sealed class RadixPublicResourceMetadataSource : KeyValueStorageProviderB
 
     private sealed class ResourcesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri endpoint;
         private readonly Guid owner;

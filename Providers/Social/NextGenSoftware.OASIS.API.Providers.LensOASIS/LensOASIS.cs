@@ -54,7 +54,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensOASIS
         /// </param>
         public LensOASIS(string accessToken = null)
         {
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             if (!string.IsNullOrEmpty(accessToken))
                 _httpClient.DefaultRequestHeaders.Add("x-access-token", accessToken);

@@ -79,11 +79,11 @@ namespace NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS
             _runtimeAccess = runtimeAccess;
             var siteStore = $"{Uri.EscapeDataString(siteId)}/{Uri.EscapeDataString("site:" + storeName)}";
             _storePath = runtimeAccess ? siteStore : "api/v1/blobs/" + siteStore;
-            _api = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _api = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _api.BaseAddress = new Uri(apiUrl.TrimEnd('/') + "/");
             _api.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             // Runtime requests use their runtime token directly. API-signed URLs must never receive the API token.
-            _signed = runtimeAccess ? _api : (handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false));
+            _signed = runtimeAccess ? _api : (handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false));
             if (maximumResponseBytes.HasValue)
             {
                 _api.MaxResponseContentBufferSize = maximumResponseBytes.Value;

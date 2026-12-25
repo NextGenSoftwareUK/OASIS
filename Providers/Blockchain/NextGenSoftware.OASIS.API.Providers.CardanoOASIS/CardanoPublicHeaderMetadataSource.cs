@@ -188,6 +188,7 @@ public sealed class CardanoPublicHeaderMetadataSource : KeyValueStorageProviderB
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri rpc;
         private readonly Guid owner;

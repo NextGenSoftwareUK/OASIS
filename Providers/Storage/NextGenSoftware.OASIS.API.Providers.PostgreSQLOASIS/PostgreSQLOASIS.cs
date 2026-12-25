@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS oasis_avatars (
     data_json       TEXT         NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_oasis_avatars_username ON oasis_avatars(username);
-CREATE INDEX IF NOT EXISTS ix_oasis_avatars_email    ON oasis_avatars(email);";
+CREATE INDEX IF NOT EXISTS ix_oasis_avatars_email    ON oasis_avatars(email);
+CREATE INDEX IF NOT EXISTS ix_oasis_avatars_username_identity ON oasis_avatars((lower(btrim(username, E' \t\r\n'))));
+CREATE INDEX IF NOT EXISTS ix_oasis_avatars_email_identity    ON oasis_avatars((lower(btrim(email, E' \t\r\n'))));";
 
         private const string CreateAvatarDetailsTable = @"
 CREATE TABLE IF NOT EXISTS oasis_avatar_details (
@@ -53,7 +55,9 @@ CREATE TABLE IF NOT EXISTS oasis_avatar_details (
     data_json   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_username ON oasis_avatar_details(username);
-CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_email    ON oasis_avatar_details(email);";
+CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_email    ON oasis_avatar_details(email);
+CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_username_identity ON oasis_avatar_details((lower(btrim(username, E' \t\r\n'))));
+CREATE INDEX IF NOT EXISTS ix_oasis_avatar_details_email_identity    ON oasis_avatar_details((lower(btrim(email, E' \t\r\n'))));";
 
         private const string CreateHolonsTable = @"
 CREATE TABLE IF NOT EXISTS oasis_holons (
@@ -222,12 +226,12 @@ ON CONFLICT (id) DO UPDATE SET
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => LoadAvatarAsync(id, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByUsernameAsync(string username, int version = 0)
-            => await StoredRecordIdentityLookup.SelectAsync(username,version,LoadAllAvatarsAsync,row=>row.Username);
+            => await StoredRecordIdentityLookup.SelectAsync(username,version,selected=>LoadAvatarIdentityCandidatesAsync(false,username,selected),row=>row.Username);
 
         public override OASISResult<IAvatar> LoadAvatarByUsername(string username, int version = 0) => LoadAvatarByUsernameAsync(username, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
-            => await StoredRecordIdentityLookup.SelectAsync(avatarEmail,version,LoadAllAvatarsAsync,row=>row.Email);
+            => await StoredRecordIdentityLookup.SelectAsync(avatarEmail,version,selected=>LoadAvatarIdentityCandidatesAsync(true,avatarEmail,selected),row=>row.Email);
 
         public override OASISResult<IAvatar> LoadAvatarByEmail(string avatarEmail, int version = 0) => LoadAvatarByEmailAsync(avatarEmail, version).Result;
 
@@ -353,12 +357,12 @@ ON CONFLICT (id) DO UPDATE SET
         public override OASISResult<IAvatarDetail> LoadAvatarDetail(Guid id, int version = 0) => LoadAvatarDetailAsync(id, version).Result;
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string username, int version = 0)
-            => await StoredRecordIdentityLookup.SelectAsync(username,version,LoadAllAvatarDetailsAsync,row=>row.Username);
+            => await StoredRecordIdentityLookup.SelectAsync(username,version,selected=>LoadAvatarDetailIdentityCandidatesAsync(false,username,selected),row=>row.Username);
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByUsername(string username, int version = 0) => LoadAvatarDetailByUsernameAsync(username, version).Result;
 
         public override async Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByEmailAsync(string email, int version = 0)
-            => await StoredRecordIdentityLookup.SelectAsync(email,version,LoadAllAvatarDetailsAsync,row=>row.Email);
+            => await StoredRecordIdentityLookup.SelectAsync(email,version,selected=>LoadAvatarDetailIdentityCandidatesAsync(true,email,selected),row=>row.Email);
 
         public override OASISResult<IAvatarDetail> LoadAvatarDetailByEmail(string email, int version = 0) => LoadAvatarDetailByEmailAsync(email, version).Result;
 
@@ -427,7 +431,8 @@ ON CONFLICT (id) DO UPDATE SET
                 if(maxChildDepth<0)throw new ArgumentOutOfRangeException(nameof(maxChildDepth));
                 var holon = await LoadHolonByIdAsync(id,version);
                 if (holon == null) { OASISErrorHandling.HandleError(ref result, $"PostgreSQLOASIS: No holon found with ID '{id}'.");result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result; }
-                var pool=loadChildren&&loadChildrenFromProvider?await ReadHolonRowsAsync(0):new List<IHolon>{holon};
+                var pool=loadChildren&&loadChildrenFromProvider?await ReadChildRowsAsync(holon.Id,descendants:true):new List<IHolon>();
+                pool.Add(holon);
                 var project=HolonGraphProjection.Create(pool,loadChildren,recursive,maxChildDepth,0,loadChildrenFromProvider,
                     row=>Core.Serialization.StoredRecordJson.DeserializeStored<Holon>(Core.Serialization.StoredRecordJson.Serialize(row)));
                 result.Result = project(holon);result.IsLoaded=true;result.LoadedCount=1;result.IsError = false; result.Message = $"PostgreSQLOASIS: Holon loaded for ID '{id}'.";
@@ -457,7 +462,7 @@ ON CONFLICT (id) DO UPDATE SET
             => LoadAllHolonsAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;
 
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsForParentAsync(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
-            => await QueryStoredHolonsAsync(type,row=>row.ParentHolonId==id,loadChildren,recursive,maxChildDepth,curentChildDepth,loadChildrenFromProvider,version,rootsAreChildren:true);
+            => await QueryStoredHolonsAsync(type,row=>row.ParentHolonId==id,loadChildren,recursive,maxChildDepth,curentChildDepth,loadChildrenFromProvider,version,rootsAreChildren:true,parentId:id);
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsForParent(Guid id, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => LoadHolonsForParentAsync(id, type, loadChildren, recursive, maxChildDepth, curentChildDepth, continueOnError, loadChildrenFromProvider, version).Result;

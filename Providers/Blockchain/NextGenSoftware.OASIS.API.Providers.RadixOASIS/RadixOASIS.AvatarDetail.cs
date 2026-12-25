@@ -221,7 +221,7 @@ public partial class RadixOASIS
                 var accountAddress = request.WalletAddress;
                 var url = $"{_config.HostUri}/state/entity/page/account/{Uri.EscapeDataString(accountAddress)}/transactions";
                 
-                using var httpClient = new System.Net.Http.HttpClient();
+                using var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
                 httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
                 
                 var response = await httpClient.GetAsync(url);

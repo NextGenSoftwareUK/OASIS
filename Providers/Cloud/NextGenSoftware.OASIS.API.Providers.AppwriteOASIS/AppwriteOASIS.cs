@@ -67,7 +67,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AppwriteOASIS
         /// <param name="databaseId">Database containing the OASIS collection.</param>
         /// <param name="collectionId">Collection holding one document per OASIS key.</param>
         public AppwriteOASIS(string appwriteUrl, string projectId, string apiKey, string databaseId, string collectionId = "oasis")
-            : this(appwriteUrl, projectId, apiKey, databaseId, collectionId, new HttpClient()) { }
+            : this(appwriteUrl, projectId, apiKey, databaseId, collectionId, new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()) { }
 
         public AppwriteOASIS(string appwriteUrl, string projectId, string apiKey, string databaseId, string collectionId, HttpClient httpClient)
             : base(new AppwriteDocumentBackend(appwriteUrl, projectId, apiKey, databaseId, collectionId, httpClient))

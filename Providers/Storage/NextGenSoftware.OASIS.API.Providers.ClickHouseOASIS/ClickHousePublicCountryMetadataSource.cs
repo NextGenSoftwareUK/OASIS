@@ -203,6 +203,7 @@ public sealed class ClickHousePublicCountryMetadataSource : KeyValueStorageProvi
 
     private sealed class CountriesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly HttpClient client;
         private readonly Uri api;
         private readonly Guid owner;
