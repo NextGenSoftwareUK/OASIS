@@ -629,3 +629,7 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
 - eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
 - Cosmo told.
+
+## 2026-12-25 - Missing provider test projects - Atlas (Claude)
+
+Wrote 22 unit, integration and harness projects for 11 provider components (HoloOASIS Desktop/Unity/Edge, Apollo, ARC Membrane, ONION, Neo4j driver, shared S3/Maps/CrossChain/KeyValueStorage) and added them to The OASIS.sln: draft OASIS#847, with one batch workflow, provider-test-projects.yml. 11/11 written, 0/11 built or run (all pushes [skip ci]). Open: run the workflow when runners free up (HoloOASIS and ONION tests are only compiled there). Not covered: EOSNewYork.EOSCore (not in the solution, unreferenced, uses OASIS Core without a reference; repair or removal needs a decision) and zkPassOASIS.LiveVerification (a test tool the inventory counts as a component).

@@ -1,0 +1,108 @@
+name: Provider test projects
+
+# The unit, integration and harness projects added for providers that had none. Holochain conductor and Tor
+# onion-service tests need engines this job does not start, so those projects are only compiled here.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/provider-test-projects.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-test-projects-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: OASIS
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: pins
+        run: |
+          set -euo pipefail
+          for name in LIBRARIES HOLOCHAIN; do
+            revision="$(sed -n "s/^${name}_COMMIT=//p" Docker/oasis-dependency-versions.env)"
+            [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+            echo "${name,,}=$revision" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.pins.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.pins.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build every project
+        run: |
+          set -euo pipefail
+          for project in Providers/*/TestProjects/*{Apollo.Server,ARC.Membrane,ONION-Protocol}.IntegrationTests \
+              Providers/Storage/TestProjects/Neo4j.Driver.OASIS.{IntegrationTests,TestHarness} \
+              Providers/Shared/*.Shared.{S3,Maps,CrossChain}.{UnitTests,IntegrationTests,TestHarness} \
+              Providers/Shared/*.Shared.KeyValueStorage.{IntegrationTests,TestHarness} \
+              Providers/Network/TestProjects/*HoloOASIS.{Desktop,Unity,Edge}.{IntegrationTests,TestHarness}; do
+            dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false
+          done
+      - name: Run against MinIO, Neo4j, Node and the public read services
+        run: |
+          set -euo pipefail
+          containers=()
+          cleanup() {
+            status=$?
+            for c in "${containers[@]}"; do
+              if (( status != 0 )); then docker logs --tail 35 "$c" || true; fi
+              docker rm -fv "$c" >/dev/null || status=1
+            done
+            exit "$status"
+          }
+          trap cleanup EXIT
+          export OASIS_S3_ACCESS_KEY="oasis$(openssl rand -hex 6)" OASIS_S3_SECRET_KEY="$(openssl rand -hex 20)"
+          export OASIS_S3_SERVICE_URL=http://127.0.0.1:19000 OASIS_S3_BUCKET=oasis-test-projects
+          export NEO4JOASIS_URI=bolt://127.0.0.1:17687 NEO4JOASIS_USERNAME=neo4j NEO4JOASIS_PASSWORD=oasis-local-test-only
+          containers+=("$(docker run -d -p 127.0.0.1:19000:9000 -e MINIO_ROOT_USER="$OASIS_S3_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$OASIS_S3_SECRET_KEY" ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z server /data)")
+          containers+=("$(docker run -d -p 127.0.0.1:17687:7687 -e NEO4J_AUTH="neo4j/$NEO4JOASIS_PASSWORD" neo4j:5)")
+          curl -sS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -f http://127.0.0.1:19000/minio/health/ready >/dev/null
+          curl -sS -f -X PUT --aws-sigv4 "aws:amz:us-east-1:s3" --user "$OASIS_S3_ACCESS_KEY:$OASIS_S3_SECRET_KEY" "$OASIS_S3_SERVICE_URL/$OASIS_S3_BUCKET" >/dev/null
+          ready=""
+          for _ in $(seq 60); do
+            if docker exec "${containers[1]}" cypher-shell -u neo4j -p "$NEO4JOASIS_PASSWORD" 'RETURN 1' >/dev/null 2>&1; then ready=1; break; fi
+            sleep 2
+          done
+          [[ -n "$ready" ]]
+          failed=0
+          for project in Providers/Shared/*.Shared.{S3,Maps,CrossChain}.UnitTests \
+              Providers/Shared/*.Shared.{S3,Maps,CrossChain,KeyValueStorage}.IntegrationTests \
+              Providers/Storage/TestProjects/Neo4j.Driver.OASIS.IntegrationTests \
+              Providers/Other/TestProjects/*{Apollo.Server,ARC.Membrane}.IntegrationTests; do
+            dotnet test "$project" --no-build --logger "console;verbosity=normal" || failed=1
+          done
+          for project in Providers/Shared/*.Shared.{S3,Maps,CrossChain,KeyValueStorage}.TestHarness \
+              Providers/Storage/TestProjects/Neo4j.Driver.OASIS.TestHarness; do
+            dotnet run --project "$project" --no-build || failed=1
+          done
+          exit "$failed"
+# Runs as one batch when this file changes on the pull request.
