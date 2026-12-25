@@ -50,10 +50,10 @@ internal sealed class ZcashLedgerKeyValueBackend : IKeyValueBackend, IDisposable
     public ZcashLedgerKeyValueBackend(string rpcUrl, string rpcUser, string rpcPassword, string storageAddress, string kuboApi)
     {
         _address = storageAddress ?? throw new ArgumentNullException(nameof(storageAddress));
-        _rpc = new HttpClient { BaseAddress = new Uri(rpcUrl ?? throw new ArgumentNullException(nameof(rpcUrl))), Timeout = TimeSpan.FromSeconds(60) };
+        _rpc = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(rpcUrl ?? throw new ArgumentNullException(nameof(rpcUrl))), Timeout = TimeSpan.FromSeconds(60) };
         _rpc.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{rpcUser}:{rpcPassword}")));
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public async Task VerifyAsync(CancellationToken cancellationToken = default)

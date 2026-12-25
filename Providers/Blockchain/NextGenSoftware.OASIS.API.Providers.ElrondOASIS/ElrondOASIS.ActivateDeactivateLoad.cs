@@ -83,7 +83,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElrondOASIS
             _network = network;
             _chainId = chainId;
             _walletManager = walletManager;
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.BaseAddress = new Uri(_rpcEndpoint);
 
             this.ProviderName = "ElrondOASIS";

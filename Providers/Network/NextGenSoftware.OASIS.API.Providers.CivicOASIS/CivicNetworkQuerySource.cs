@@ -120,6 +120,7 @@ public sealed class CivicNetworkQuerySource : KeyValueStorageProviderBase,
 
     private sealed class NetworkBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Guid owner;
         private readonly Dictionary<Guid, int> networks;
         private readonly ReviewedEvmReadClient client;

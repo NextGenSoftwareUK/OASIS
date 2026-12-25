@@ -79,6 +79,7 @@ public sealed class EasAttestationQuerySource : KeyValueStorageProviderBase,
 
     private sealed class AttestationBackend(Catalogue catalogue) : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string Selection = "query ReviewedAttestations($ids:[String!]!) { attestations(where:{id:{in:$ids}},take:3) { id schemaId revoked revocationTime expirationTime } }";
         private readonly HttpClient client = new(NativeConnectionGuard.CreateGuardedHttpHandler());
         private readonly Dictionary<Guid, string> records = catalogue.Uids.ToDictionary(uid =>

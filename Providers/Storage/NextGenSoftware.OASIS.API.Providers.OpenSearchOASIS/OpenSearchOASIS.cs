@@ -65,7 +65,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
         private StringContent Json(object obj) => new StringContent(Ser(obj), Encoding.UTF8, "application/json");
 
         public OpenSearchOASIS(string host = "http://localhost:9200", string? username = null, string? password = null)
-            : this(new HttpClient(), host, username, password) { }
+            : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, username, password) { }
 
         /// <summary>Use a dedicated caller-owned client, including its TLS/transport policy.</summary>
         public OpenSearchOASIS(HttpClient client, string host, string? username = null, string? password = null)

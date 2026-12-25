@@ -90,7 +90,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockStackOASIS
 
                 // Load avatar from PLAN network using HTTP client
                 var planUrl = $"https://api.plan.network/avatars/{id}";
-                var httpClient = new System.Net.Http.HttpClient();
+                var httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
                 var httpResponse = await httpClient.GetAsync(planUrl);
 
                 if (httpResponse.IsSuccessStatusCode)

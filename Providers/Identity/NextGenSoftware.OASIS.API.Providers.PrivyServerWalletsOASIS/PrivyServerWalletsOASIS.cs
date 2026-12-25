@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PrivyServerWalletsOASIS
         public PrivyServerWalletsOASIS(string appId = "", string appSecret = "", Uri apiBaseAddress = null)
         {
             _appId = appId;
-            _http = new HttpClient { BaseAddress = apiBaseAddress ?? new Uri("https://auth.privy.io/api/v1/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = apiBaseAddress ?? new Uri("https://auth.privy.io/api/v1/") };
             if (!string.IsNullOrEmpty(appId) && !string.IsNullOrEmpty(appSecret))
             {
                 var encoded = Convert.ToBase64String(Encoding.ASCII.GetBytes($"{appId}:{appSecret}"));

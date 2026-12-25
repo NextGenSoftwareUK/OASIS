@@ -200,6 +200,7 @@ public sealed class EnsOffchainPublicNameSource : KeyValueStorageProviderBase, I
 
     private sealed class NameBackend : IKeyValueBackend
     {
+        public bool IsReadOnly => true;
         public const string Prefix = "ens-offchain-names/";
         private static readonly Regex EnsName = new(@"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.eth\z", RegexOptions.CultureInvariant);
         private readonly Guid owner;

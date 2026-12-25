@@ -34,7 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LensV2OASIS
         public LensV2OASIS(string accessToken = "")
         {
             _accessToken = accessToken;
-            _http = new HttpClient { BaseAddress = new Uri(LensApi) };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(LensApi) };
             _http.DefaultRequestHeaders.Add("Accept", "application/json");
             if (!string.IsNullOrEmpty(accessToken))
                 _http.DefaultRequestHeaders.Add("x-access-token", accessToken);

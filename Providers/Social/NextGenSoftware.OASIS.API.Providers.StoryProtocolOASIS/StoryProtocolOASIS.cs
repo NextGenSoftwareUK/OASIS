@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.StoryProtocolOASIS
 
         public StoryProtocolOASIS(string apiKey = null)
         {
-            _http = new HttpClient();
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             var key = apiKey ?? Environment.GetEnvironmentVariable("STORY_API_KEY") ?? string.Empty;
             if (!string.IsNullOrEmpty(key)) _http.DefaultRequestHeaders.Add("x-api-key", key);
             _http.DefaultRequestHeaders.Add("x-chain", "story");

@@ -32,9 +32,9 @@ internal sealed class CardanoLedgerKeyValueBackend : IKeyValueBackend, IDisposab
     public CardanoLedgerKeyValueBackend(string blockfrostUrl, string projectId, bool mainnet, string privateKeyHex, string kuboApi)
     {
         _signer = new CardanoEd25519Signer(privateKeyHex, mainnet);
-        _api = new HttpClient { BaseAddress = new Uri((blockfrostUrl ?? throw new ArgumentNullException(nameof(blockfrostUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _api = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((blockfrostUrl ?? throw new ArgumentNullException(nameof(blockfrostUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
         if (!string.IsNullOrEmpty(projectId)) _api.DefaultRequestHeaders.Add("project_id", projectId);
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public string Address => _signer.Address;

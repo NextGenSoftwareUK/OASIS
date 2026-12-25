@@ -46,7 +46,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
         private const string DbHolons = "oasis_holons";
 
         public CouchDBOASIS(string baseUrl = "http://localhost:5984", string username = null, string password = null)
-            : this(baseUrl, username, password, new HttpClient()) { }
+            : this(baseUrl, username, password, new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()) { }
 
         protected CouchDBOASIS(string baseUrl, string username, string password, HttpClient client)
         {

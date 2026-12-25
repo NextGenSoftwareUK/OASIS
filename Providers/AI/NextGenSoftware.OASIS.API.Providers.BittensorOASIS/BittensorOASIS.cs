@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BittensorOASIS
         internal BittensorOASIS(string rpcUrl, HttpMessageHandler handler)
         {
             if (string.IsNullOrWhiteSpace(rpcUrl)) throw new ArgumentException("A subtensor JSON-RPC endpoint is required.", nameof(rpcUrl));
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(rpcUrl);
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-BittensorOASIS/2.0");
             ProviderName = "BittensorOASIS";

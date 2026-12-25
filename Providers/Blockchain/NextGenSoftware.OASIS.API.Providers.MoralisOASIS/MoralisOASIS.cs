@@ -45,7 +45,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MoralisOASIS
             _baseUrl = baseUrl;
             _contractAddress = contractAddress;
             _chain = chain;
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.DefaultRequestHeaders.Add("X-API-Key", _apiKey);
 
             this.ProviderName = "MoralisOASIS";

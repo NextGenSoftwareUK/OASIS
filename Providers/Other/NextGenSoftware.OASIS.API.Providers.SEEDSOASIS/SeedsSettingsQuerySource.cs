@@ -97,6 +97,7 @@ public sealed class SeedsSettingsQuerySource : KeyValueStorageProviderBase,
 
     internal sealed class SettingsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         internal static readonly Uri Endpoint = new("https://mainnet.telos.net/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> settings;

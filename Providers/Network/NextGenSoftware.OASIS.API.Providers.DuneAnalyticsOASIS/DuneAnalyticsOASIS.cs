@@ -26,7 +26,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DuneAnalyticsOASIS
 
         public DuneAnalyticsOASIS(string apiKey)
         {
-            _http = new HttpClient { BaseAddress = new Uri("https://api.dune.com/api/v1/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://api.dune.com/api/v1/") };
             _http.DefaultRequestHeaders.Add("X-Dune-Api-Key", apiKey);
             ProviderName = "DuneAnalyticsOASIS";
             ProviderDescription = "Dune Analytics blockchain data query and execution provider.";

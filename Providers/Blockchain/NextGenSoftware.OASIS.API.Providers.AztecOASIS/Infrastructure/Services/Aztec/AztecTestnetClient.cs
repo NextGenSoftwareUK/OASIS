@@ -25,7 +25,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS.Infrastructure.Services
             // PXE (Private eXecution Environment) for private state queries
             _pxeUrl = pxeUrl ?? "https://aztec-testnet-fullnode.zkv.xyz";
             
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.Timeout = TimeSpan.FromMinutes(5); // Aztec proofs can take time
         }
 

@@ -87,6 +87,7 @@ public sealed class DiscordPublicGuildQuerySource : KeyValueStorageProviderBase,
 
     internal sealed class GuildBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private static readonly SemaphoreSlim RequestSlot = new(1);
         private static DateTimeOffset blockedUntil;
         private readonly Guid owner;

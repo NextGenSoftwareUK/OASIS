@@ -39,7 +39,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LoomOASIS
 
         public LoomOASIS(string accessToken = null)
         {
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             var token = accessToken
                         ?? Environment.GetEnvironmentVariable("LOOM_ACCESS_TOKEN")
                         ?? string.Empty;

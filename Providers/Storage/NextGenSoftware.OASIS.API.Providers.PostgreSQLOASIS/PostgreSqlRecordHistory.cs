@@ -40,7 +40,7 @@ public partial class PostgreSQLOASIS
             if(pairs==null||pairs.Count==0||pairs.Keys.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Nonempty metadata filters are required.");
             var search=new SearchParams{SearchOnlyForCurrentAvatar=false,FilterByMetaData=new Dictionary<string,string>(pairs),MetaKeyValuePairMatchMode=mode};
             StoredRecordSearch.Validate(search,version,depth,supportsHistory:true);
-            return await QueryStoredHolonsAsync(type,row=>StoredRecordSearch.Matches(row,false,search,Array.Empty<IHolon>()),children,recursive,depth,initial,fromProvider,version);
+            return await QueryStoredHolonsAsync(type,row=>StoredRecordSearch.Matches(row,false,search,Array.Empty<IHolon>()),children,recursive,depth,initial,fromProvider,version,metadata:(pairs,mode));
         }catch(Exception cause){OASISErrorHandling.HandleError(ref result,"Invalid PostgreSQL metadata query.",cause);return result;}
     }
 
@@ -67,25 +67,34 @@ public partial class PostgreSQLOASIS
         return result;
     }
 
-    private async Task<List<IHolon>> ReadHolonRowsAsync(int version)
+    private Task<List<IHolon>> ReadHolonRowsAsync(int version)
+        => ReadHolonRowsAsync(version,"SELECT id,data_json FROM oasis_holons WHERE is_deleted=FALSE",null);
+
+    private async Task<List<IHolon>> ReadHolonRowsAsync(int version,string sql,Action<NpgsqlCommand> bind)
     {
         if(version<0)throw new ArgumentOutOfRangeException(nameof(version));
         var rows=new List<IHolon>();
         await using var connection=CreateConnection();await connection.OpenAsync();
-        await using var command=new NpgsqlCommand("SELECT id,data_json FROM oasis_holons WHERE is_deleted=FALSE",connection);
+        await using var command=new NpgsqlCommand(sql,connection);
+        bind?.Invoke(command);
         await using var reader=await command.ExecuteReaderAsync();
         while(await reader.ReadAsync()){var row=await ReadKeyedStoredRecordAsync<Holon>(reader.GetGuid(0),reader.GetString(1),version);if(row!=null)rows.Add(row);}
         return rows;
     }
 
     private async Task<OASISResult<IEnumerable<IHolon>>> QueryStoredHolonsAsync(HolonType type,Func<IHolon,bool> filter,
-        bool children,bool recursive,int depth,int initial,bool fromProvider,int version,bool rootsAreChildren=false)
+        bool children,bool recursive,int depth,int initial,bool fromProvider,int version,bool rootsAreChildren=false,Guid? parentId=null,
+        (Dictionary<string,string> Pairs,MetaKeyValuePairMatchMode Mode)? metadata=null)
     {
         var result=new OASISResult<IEnumerable<IHolon>>();
         try{
             if(!Enum.IsDefined(typeof(HolonType),type))throw new ArgumentOutOfRangeException(nameof(type));
             if(version<0||depth<0||initial<0)throw new ArgumentOutOfRangeException(nameof(version));
-            var roots=await ReadHolonRowsAsync(version);
+            var roots=version==0&&metadata.HasValue ? await ReadMetadataRowsAsync(metadata.Value.Pairs,metadata.Value.Mode,children)
+                : version==0&&parentId.HasValue ? await ReadChildRowsAsync(parentId.Value,children&&recursive)
+                : version==0&&!children&&type!=HolonType.All ? await ReadHolonRowsAsync(0,
+                    "SELECT id,data_json FROM oasis_holons WHERE is_deleted=FALSE AND holon_type=@type",command=>command.Parameters.AddWithValue("type",(int)type))
+                : await ReadHolonRowsAsync(version);
             var pool=version>0&&children&&fromProvider?await ReadHolonRowsAsync(0):roots;
             var project=HolonGraphProjection.Create(pool,children,recursive,depth,initial,fromProvider,
                 row=>StoredRecordJson.DeserializeStored<Holon>(StoredRecordJson.Serialize(row)),rootsAreChildren:rootsAreChildren);

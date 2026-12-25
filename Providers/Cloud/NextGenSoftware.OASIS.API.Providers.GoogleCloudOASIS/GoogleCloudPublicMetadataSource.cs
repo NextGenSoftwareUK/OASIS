@@ -156,6 +156,7 @@ public sealed class GoogleCloudPublicMetadataSource : KeyValueStorageProviderBas
 
     private sealed class MetadataBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly StorageClient client;
         private readonly string bucket;
         private readonly string sourceName;

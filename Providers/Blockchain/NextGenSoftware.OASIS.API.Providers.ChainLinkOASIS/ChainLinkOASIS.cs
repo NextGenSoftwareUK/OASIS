@@ -87,7 +87,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChainLinkOASIS
             _networkId = networkId;
             _chainId = chainId;
             _walletManager = walletManager;
-            _httpClient = new HttpClient();
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _httpClient.BaseAddress = new Uri(_rpcEndpoint);
 
             this.ProviderName = "ChainLinkOASIS";

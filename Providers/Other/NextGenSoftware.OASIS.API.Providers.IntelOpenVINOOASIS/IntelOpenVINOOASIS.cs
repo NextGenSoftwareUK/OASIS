@@ -66,7 +66,7 @@ namespace NextGenSoftware.OASIS.API.Providers.IntelOpenVINOOASIS
         internal IntelOpenVINOOASIS(string baseUrl, HttpMessageHandler handler)
         {
             if (string.IsNullOrWhiteSpace(baseUrl)) throw new ArgumentException("The OVMS REST URL is required.", nameof(baseUrl));
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
             ProviderName = "IntelOpenVINOOASIS";
             ProviderDescription = "Intel OpenVINO Model Server provider: KServe v2 inference and OpenAI-compatible chat/embeddings.";

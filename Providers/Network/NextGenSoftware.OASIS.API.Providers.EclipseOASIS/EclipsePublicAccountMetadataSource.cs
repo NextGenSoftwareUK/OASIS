@@ -163,6 +163,7 @@ public sealed class EclipsePublicAccountMetadataSource : KeyValueStorageProvider
 
     private sealed class AccountsBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly string sourceName;
         private readonly HttpClient client;
         private readonly Uri api;

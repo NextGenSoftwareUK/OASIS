@@ -82,6 +82,7 @@ public sealed class SubqueryDictionaryBlockQuerySource : KeyValueStorageProvider
 
     internal sealed class DictionaryBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         internal static readonly Uri Endpoint = new("https://dict-tyk.subquery.network/query/arbitrum");
         private readonly Guid owner;
         private readonly Dictionary<Guid, long> heights;

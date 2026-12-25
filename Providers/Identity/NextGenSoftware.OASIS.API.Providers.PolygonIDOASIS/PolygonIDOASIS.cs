@@ -50,7 +50,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PolygonIDOASIS
         public PolygonIDOASIS(string apiUrl = "")
         {
             _apiUrl = apiUrl?.TrimEnd('/') ?? "";
-            _http = _apiUrl.Length == 0 ? new HttpClient() : new HttpClient { BaseAddress = new Uri(_apiUrl + "/") };
+            _http = _apiUrl.Length == 0 ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(_apiUrl + "/") };
 
             ProviderName = "PolygonIDOASIS";
             ProviderDescription = "Polygon ID (Privado ID) issuer-node verifiable credentials and Baby Jubjub identity keys";

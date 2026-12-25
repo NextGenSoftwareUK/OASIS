@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.API.Providers.deBridgeOASIS
 
         internal deBridgeOASIS(string statsApiUrl, HttpMessageHandler handler)
         {
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(statsApiUrl.TrimEnd('/') + "/");
             ProviderName = "deBridgeOASIS";
             ProviderDescription = "deBridge DLN cross-chain order provider (DLN stats API).";

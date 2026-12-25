@@ -156,6 +156,7 @@ public sealed class AwsS3PublicMetadataSource : KeyValueStorageProviderBase,
 
     private sealed class MetadataBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly IAmazonS3 client;
         private readonly string bucket;
         private readonly string sourceName;

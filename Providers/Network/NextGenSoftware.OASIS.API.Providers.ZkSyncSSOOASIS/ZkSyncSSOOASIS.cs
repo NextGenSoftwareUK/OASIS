@@ -33,9 +33,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ZkSyncSSOOASIS
         public ZkSyncSSOOASIS(string rpcUrl = "https://mainnet.era.zksync.io/")
         {
             _rpcUrl = rpcUrl;
-            _rpcHttp = new HttpClient();
+            _rpcHttp = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
             _rpcHttp.DefaultRequestHeaders.Add("Accept", "application/json");
-            _explorerHttp = new HttpClient { BaseAddress = new Uri("https://block-explorer-api.mainnet.zksync.io") };
+            _explorerHttp = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://block-explorer-api.mainnet.zksync.io") };
             _explorerHttp.DefaultRequestHeaders.Add("Accept", "application/json");
 
             ProviderName = "ZkSyncSSOOASIS";

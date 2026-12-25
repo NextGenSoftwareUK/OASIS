@@ -182,8 +182,8 @@ public sealed partial class BaseOASIS_Legacy : OASISStorageProviderBase, IOASISD
         _chainId = chainId;
         _contractAddress = contractAddress;
         
-        _httpClient = new HttpClient();
-        _baseClient = new HttpClient();
+        _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
+        _baseClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient();
         _isActivated = false;
         this.ProviderType = new(Core.Enums.ProviderType.BaseOASIS);
         this.ProviderCategory = new(Core.Enums.ProviderCategory.StorageAndNetwork);

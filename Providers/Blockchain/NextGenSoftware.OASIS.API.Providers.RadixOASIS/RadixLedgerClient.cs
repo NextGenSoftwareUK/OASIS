@@ -61,7 +61,7 @@ public sealed class RadixLedgerClient : IDisposable
         SignatureBadge = NonFungibleGlobalId.SignatureBadge(signer.PublicKey(), networkId).AsStr();
         this.commitTimeout = commitTimeout ?? TimeSpan.FromMinutes(2);
         ownsHttp = httpClient == null;
-        http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        http = httpClient ?? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { Timeout = TimeSpan.FromSeconds(60) };
     }
 
     public byte NetworkId { get; }

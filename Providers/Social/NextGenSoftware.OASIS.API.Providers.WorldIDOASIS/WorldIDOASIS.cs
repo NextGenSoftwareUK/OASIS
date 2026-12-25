@@ -37,7 +37,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WorldIDOASIS
 
         internal WorldIDOASIS(string appId, string apiKey, string action, HttpMessageHandler handler)
         {
-            _http = handler == null ? new HttpClient() : new HttpClient(handler);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler);
             _appId = appId ?? Environment.GetEnvironmentVariable("WORLDID_APP_ID") ?? string.Empty;
             _action = action ?? Environment.GetEnvironmentVariable("WORLDID_ACTION") ?? string.Empty;
             var key = apiKey ?? Environment.GetEnvironmentVariable("WORLDID_API_KEY") ?? string.Empty;

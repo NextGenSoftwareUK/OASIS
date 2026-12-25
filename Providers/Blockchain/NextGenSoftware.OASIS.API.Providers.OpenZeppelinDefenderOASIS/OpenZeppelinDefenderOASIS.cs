@@ -40,7 +40,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenZeppelinDefenderOASIS
         {
             _apiKey = apiKey;
             _apiSecret = apiSecret;
-            _http = new HttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
+            _http = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/") };
             if (!string.IsNullOrEmpty(apiKey))
             {
                 var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{apiKey}:{apiSecret}"));

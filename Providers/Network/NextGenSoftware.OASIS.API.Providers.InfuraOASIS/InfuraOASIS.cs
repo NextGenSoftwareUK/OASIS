@@ -33,9 +33,9 @@ namespace NextGenSoftware.OASIS.API.Providers.InfuraOASIS
         public InfuraOASIS(string projectId = "", string projectSecret = "")
         {
             var rpcBase = string.IsNullOrEmpty(projectId) ? "https://mainnet.infura.io/v3/demo" : $"https://mainnet.infura.io/v3/{projectId}";
-            _rpcClient = new HttpClient { BaseAddress = new Uri(rpcBase) };
+            _rpcClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(rpcBase) };
             _rpcClient.DefaultRequestHeaders.Add("Accept", "application/json");
-            _ipfsClient = new HttpClient { BaseAddress = new Uri("https://ipfs.infura.io:5001") };
+            _ipfsClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri("https://ipfs.infura.io:5001") };
             if (!string.IsNullOrEmpty(projectId) && !string.IsNullOrEmpty(projectSecret))
             {
                 var auth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{projectId}:{projectSecret}"));

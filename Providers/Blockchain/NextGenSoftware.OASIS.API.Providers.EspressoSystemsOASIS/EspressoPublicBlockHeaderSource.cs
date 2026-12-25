@@ -132,6 +132,7 @@ public sealed class EspressoPublicBlockHeaderSource : KeyValueStorageProviderBas
 
     private sealed class HeadersBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "espresso-mainnet-headers";
         private readonly EspressoPublicHeaderClient client;
         private readonly Dictionary<string, uint> catalogue;

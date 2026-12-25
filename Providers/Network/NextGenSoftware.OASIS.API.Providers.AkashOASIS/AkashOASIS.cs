@@ -29,7 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AkashOASIS
 
         public AkashOASIS(string apiBase = "https://api.akash.network")
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri(apiBase) };
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(apiBase) };
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             ProviderName = "AkashOASIS";
             ProviderDescription = "Akash Network Decentralised Cloud Compute Provider";

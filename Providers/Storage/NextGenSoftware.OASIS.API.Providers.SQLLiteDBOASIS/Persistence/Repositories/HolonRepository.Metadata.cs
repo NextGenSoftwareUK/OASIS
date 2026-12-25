@@ -64,7 +64,7 @@ public partial class HolonRepository
 
         if (loadChildren && matches.Count > 0)
         {
-            var graph = await concrete.Rows.AsNoTracking().ToListAsync();
+            var graph = ReadDescendantRows(concrete, matches, recursive);
             foreach (var match in matches)
                 AttachLoadedChildren(match, graph, recursive, maxChildDepth, currentChildDepth);
         }

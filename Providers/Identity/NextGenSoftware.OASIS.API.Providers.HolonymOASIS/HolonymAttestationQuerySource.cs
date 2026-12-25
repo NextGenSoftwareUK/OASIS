@@ -92,6 +92,7 @@ public sealed class HolonymAttestationQuerySource : KeyValueStorageProviderBase,
 
     internal sealed class RegistryBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         internal static readonly Uri Endpoint = new("https://mainnet-rpc.sign.global/api/index/attestations/");
         private readonly Guid owner;
         private readonly Dictionary<Guid, string> attestations;

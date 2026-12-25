@@ -31,7 +31,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WakuOASIS
 
         public WakuOASIS(string nodeUrl = "http://localhost:8645", string contentTopic = "/oasis/1/holons/json")
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri(nodeUrl) };
+            _httpClient = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri(nodeUrl) };
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
             _contentTopic = contentTopic;
             ProviderName = "WakuOASIS";

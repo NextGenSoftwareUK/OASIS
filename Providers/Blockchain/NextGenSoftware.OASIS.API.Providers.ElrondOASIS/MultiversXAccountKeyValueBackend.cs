@@ -32,8 +32,8 @@ internal sealed class MultiversXAccountKeyValueBackend : IKeyValueBackend, IDisp
 
     public MultiversXAccountKeyValueBackend(string proxyUrl, string chainId, string secretKeyHex, string kuboApi)
     {
-        _proxy = new HttpClient { BaseAddress = new Uri((proxyUrl ?? throw new ArgumentNullException(nameof(proxyUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
-        _kubo = new HttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _proxy = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((proxyUrl ?? throw new ArgumentNullException(nameof(proxyUrl))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
+        _kubo = new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient { BaseAddress = new Uri((kuboApi ?? throw new ArgumentNullException(nameof(kuboApi))).TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(60) };
         _chainId = string.IsNullOrWhiteSpace(chainId) ? throw new ArgumentException("An explicit MultiversX chain id is required.", nameof(chainId)) : chainId;
         _signer = new MultiversXTransactionSigner(secretKeyHex);
     }

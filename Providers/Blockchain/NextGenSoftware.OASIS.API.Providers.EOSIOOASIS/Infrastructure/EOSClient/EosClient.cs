@@ -30,7 +30,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.Infrastructure.EOSClien
             _eosHostNodeUri = eosHostNodeUri;
 
             _httpClient = sharedHandler == null
-                ? new HttpClient()
+                ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()
                 : new HttpClient(sharedHandler, disposeHandler: false);
             _httpClient.Timeout = TimeSpan.FromSeconds(10);
             _httpClient.BaseAddress = _eosHostNodeUri;

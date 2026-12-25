@@ -158,6 +158,7 @@ public sealed class SynapsePublicTransactionMetadataSource : KeyValueStorageProv
 
     private sealed class MessagesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "synapse-rfq-transactions";
         private readonly SynapseOASIS client;
         private readonly HttpMessageHandler handler;

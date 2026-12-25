@@ -127,6 +127,7 @@ public sealed class ProofOfHumanityRegistryQuerySource : KeyValueStorageProvider
     private sealed class RegistryBackend(Guid owner, IEnumerable<string> catalogue, ProofOfHumanityPublicRegistryReader reader)
         : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private readonly Dictionary<Guid, string> addresses = catalogue.ToDictionary(address => LogicalId(owner, address));
 
         public string AddressFor(Guid id) => addresses.TryGetValue(id, out var address)

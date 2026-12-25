@@ -20,7 +20,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
     /// Complete <see cref="IOASISStorageProvider"/> implementation over any <see cref="IKeyValueBackend"/>.
     /// Layout (all keys are prefixed with <see cref="KeyPrefix"/>):
     ///   avatar/{id}, avatar-username/{b64}, avatar-email/{b64}, avatardetail/{id},
-    ///   holon/{id}, holon-parent/{parentId}/{id}
+    ///   holon/{id}, holon-parent/{parentId}/{id}, plus the secondary index keys in KeyValueStorageProviderBase.Indexes.cs
     /// The provider unique storage key for an avatar or holon is its id.
     /// </summary>
     public abstract partial class KeyValueStorageProviderBase : OASISStorageProviderBase, IOASISStorageProvider, IOASISDBStorageProvider
@@ -124,6 +124,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             try
             {
                 await Backend.VerifyAsync();
+                await EnsureSecondaryIndexesAsync();
                 IsProviderActivated = true;
                 result.Result = true;
                 result.Message = $"{Name} activated.";
@@ -320,7 +321,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                 }
                 if(conditional!=null)foreach(var key in retiredKeys)indexes.Add(key,await ReadOwnedIndexAsync(conditional,key,avatar.Id));
                 publication.ValidateUnchanged();
+                var previousEntries=AvatarIndexKeys(previous);var nextEntries=AvatarIndexKeys(avatar);
                 await StampVersionAsync(recordKey,avatar,previous,acknowledged,conditional);
+                await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
                 publication.ValidateUnchanged();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(avatar),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(avatar),observed,acknowledged);
@@ -336,6 +339,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     else if(indexes[key]!=null){await conditional.DeleteUnchangedAsync(key,indexes[key].Revision);acknowledged.Add(key);}
                     publication.ValidateUnchanged();
                 }
+                await DeleteIndexEntriesAsync(previousEntries.Except(nextEntries));
 
                 PublishSavedMetadata(source,avatar,publication.ValidateUnchanged);
                 return new OASISResult<IAvatar>(source) { IsSaved = true, SavedCount = 1, Message = $"Avatar {avatar.Id} saved to {Name}." };
@@ -439,28 +443,28 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         protected virtual Task<OASISResult<IEnumerable<IAvatar>>> LoadAvatarsForCredentialSelectionAsync(int version)
             => LoadAllAvatarsAsync(version);
 
-        private Task<OASISResult<IAvatar>> LoadAvatarByTokenAsync(string token, Func<IAvatar, bool> matches, int version)
-            => StoredAvatarWalletSelector.SelectMatchingAsync(token,version,LoadAvatarsForCredentialSelectionAsync,matches);
+        private Task<OASISResult<IAvatar>> LoadAvatarByTokenAsync(string kind, string token, Func<IAvatar, bool> matches, int version)
+            => StoredAvatarWalletSelector.SelectMatchingAsync(token,version,selected=>LoadCredentialCandidatesAsync(kind,token,selected),matches);
 
         public virtual Task<OASISResult<IAvatar>> LoadAvatarByPublicKeyAsync(string publicKey,int version=0)
-            => StoredAvatarWalletSelector.SelectAsync(publicKey,false,version,LoadAvatarsForCredentialSelectionAsync);
+            => StoredAvatarWalletSelector.SelectAsync(publicKey,false,version,selected=>LoadCredentialCandidatesAsync("public",publicKey,selected));
         public virtual OASISResult<IAvatar> LoadAvatarByPublicKey(string publicKey,int version=0)
             => LoadAvatarByPublicKeyAsync(publicKey,version).GetAwaiter().GetResult();
         public virtual Task<OASISResult<IAvatar>> LoadAvatarByPrivateKeyAsync(string privateKey,int version=0)
-            => StoredAvatarWalletSelector.SelectAsync(privateKey,true,version,LoadAvatarsForCredentialSelectionAsync);
+            => StoredAvatarWalletSelector.SelectAsync(privateKey,true,version,selected=>LoadCredentialCandidatesAsync("private",privateKey,selected));
         public virtual OASISResult<IAvatar> LoadAvatarByPrivateKey(string privateKey,int version=0)
             => LoadAvatarByPrivateKeyAsync(privateKey,version).GetAwaiter().GetResult();
 
         public override Task<OASISResult<IAvatar>> LoadAvatarByVerificationTokenAsync(string token, int version = 0)
-            => LoadAvatarByTokenAsync(token, avatar => string.Equals(avatar.VerificationToken, token, StringComparison.Ordinal), version);
+            => LoadAvatarByTokenAsync("verify", token, avatar => string.Equals(avatar.VerificationToken, token, StringComparison.Ordinal), version);
         public override OASISResult<IAvatar> LoadAvatarByVerificationToken(string token, int version = 0)
             => LoadAvatarByVerificationTokenAsync(token, version).GetAwaiter().GetResult();
         public override Task<OASISResult<IAvatar>> LoadAvatarByResetTokenAsync(string token, int version = 0)
-            => LoadAvatarByTokenAsync(token, avatar => string.Equals(avatar.ResetToken, token, StringComparison.Ordinal), version);
+            => LoadAvatarByTokenAsync("reset", token, avatar => string.Equals(avatar.ResetToken, token, StringComparison.Ordinal), version);
         public override OASISResult<IAvatar> LoadAvatarByResetToken(string token, int version = 0)
             => LoadAvatarByResetTokenAsync(token, version).GetAwaiter().GetResult();
         public override Task<OASISResult<IAvatar>> LoadAvatarByRefreshTokenAsync(string token, int version = 0)
-            => LoadAvatarByTokenAsync(token, avatar => avatar.RefreshTokens?.Any(value =>
+            => LoadAvatarByTokenAsync("refresh", token, avatar => avatar.RefreshTokens?.Any(value =>
                 value != null && string.Equals(value.Token, token, StringComparison.Ordinal)) == true, version);
         public override OASISResult<IAvatar> LoadAvatarByRefreshToken(string token, int version = 0)
             => LoadAvatarByRefreshTokenAsync(token, version).GetAwaiter().GetResult();
@@ -521,6 +525,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                         foreach(var version in detailVersions)await DeleteObservedAcknowledgedAsync(conditional,version.Key,version.Observation,acknowledged);
                         foreach(var version in avatarVersions)await DeleteObservedAcknowledgedAsync(conditional,version.Key,version.Observation,acknowledged);
                     }
+                    await DeleteIndexEntriesAsync(AvatarIndexKeys(avatar));
                 }
                 return new OASISResult<bool>(true) { IsDeleted = true, DeletedCount = 1, Message = $"Avatar {id} {(softDelete ? "soft" : "permanently")} deleted from {Name}." };
             }
@@ -727,7 +732,9 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     if(oldParentKey!=null)oldParent=await ReadOwnedIndexAsync(conditional,oldParentKey,holon.Id);
                 }
                 ValidateCaller();
+                var previousEntries=HolonIndexKeys(previous);var nextEntries=HolonIndexKeys(holon);
                 await StampVersionAsync(recordKey, holon, previous,acknowledged,conditional);
+                await PutIndexEntriesAsync(nextEntries.Except(previousEntries));
                 ValidateCaller();
                 if(conditional==null)await PutAcknowledgedAsync(recordKey,OasisJson.Serialize(holon),acknowledged);
                 else await PutObservedAcknowledgedAsync(conditional,recordKey,OasisJson.Serialize(holon),observed,acknowledged);
@@ -745,6 +752,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     }
                     ValidateCaller();
                 }
+                await DeleteIndexEntriesAsync(previousEntries.Except(nextEntries));
 
                 PublishSavedMetadata(source,holon,ValidateCaller);source.ParentHolonId=holon.ParentHolonId;
                 if(source is Holon caller)caller.ChildRoleManifestJson=((Holon)holon).ChildRoleManifestJson;
@@ -953,13 +961,13 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadAllHolonsAsync(HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
             => await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, continueOnError: continueOnError);
 
-        private async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonCollectionAsync(HolonType type, bool loadChildren, bool recursive, int maxChildDepth, int curentChildDepth, int version, Func<IHolon, bool> predicate = null, bool continueOnError = false)
+        private async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonCollectionAsync(HolonType type, bool loadChildren, bool recursive, int maxChildDepth, int curentChildDepth, int version, Func<IHolon, bool> predicate = null, bool continueOnError = false, Func<Task<IEnumerable<string>>> candidates = null)
         {
             if(version<0)return InvalidVersion<IEnumerable<IHolon>>(version);
             try
             {
                 ValidateReadDepth(maxChildDepth, curentChildDepth);
-                var keys = await Backend.ListKeysAsync($"{KeyPrefix}holon/");
+                IEnumerable<string> keys = candidates != null ? await candidates() : await Backend.ListKeysAsync($"{KeyPrefix}holon/");
                 var failures = new List<string>();
                 var readErrors = new List<Exception>();
                 var holons = await ReadAllAsync<IHolon>(keys, version, continueOnError, failures, readErrors);
@@ -993,7 +1001,12 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         public override async Task<OASISResult<IEnumerable<IHolon>>> LoadHolonsByMetaDataAsync(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {
             if (string.IsNullOrWhiteSpace(metaKey)) return Fail<IEnumerable<IHolon>>("A nonblank metadata key is required.");
-            return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, h => MetaMatches(h, metaKey, metaValue), continueOnError);
+            // Historical versions are not indexed and read the collection by design.
+            var refusal = version == 0 ? FilteredLookupRefusal("holon") : null;
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
+            return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, h => MetaMatches(h, metaKey, metaValue), continueOnError,
+                // Index entries describe current records; a historical version lookup still reads the collection.
+                version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(new[] { MetaIndexPrefix(metaKey, metaValue) }, true));
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(string metaKey, string metaValue, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -1005,11 +1018,16 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             if (metaKeyValuePairs.Keys.Any(string.IsNullOrWhiteSpace)) return Fail<IEnumerable<IHolon>>("Metadata keys must be nonblank.");
             if (!Enum.IsDefined(typeof(MetaKeyValuePairMatchMode), metaKeyValuePairMatchMode))
                 return Fail<IEnumerable<IHolon>>("A defined metadata match mode is required.");
+            // Historical versions are not indexed and read the collection by design.
+            var refusal = version == 0 ? FilteredLookupRefusal("holon") : null;
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
             var requested=metaKeyValuePairs.ToArray();
             bool Match(IHolon h) => metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.Any
                 ? requested.Any(kv => MetaMatches(h, kv.Key, kv.Value))
                 : requested.All(kv => MetaMatches(h, kv.Key, kv.Value));
-            return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, Match, continueOnError);
+            var prefixes=requested.Select(kv=>MetaIndexPrefix(kv.Key,kv.Value)).ToList();
+            return await LoadHolonCollectionAsync(type, loadChildren, recursive, maxChildDepth, curentChildDepth, version, Match, continueOnError,
+                version != 0 || !IsIndexed("holon") ? null : () => IndexedHolonKeysAsync(prefixes, metaKeyValuePairMatchMode == MetaKeyValuePairMatchMode.All));
         }
 
         public override OASISResult<IEnumerable<IHolon>> LoadHolonsByMetaData(Dictionary<string, string> metaKeyValuePairs, MetaKeyValuePairMatchMode metaKeyValuePairMatchMode, HolonType type = HolonType.All, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, int curentChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
@@ -1067,6 +1085,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     foreach(var link in links)await DeleteObservedAcknowledgedAsync(conditional,link.Key,link.Value,acknowledged);
                     foreach(var version in versions)await DeleteObservedAcknowledgedAsync(conditional,version.Key,version.Observation,acknowledged);
                 }
+                await DeleteIndexEntriesAsync(HolonIndexKeys(holon));
                 await SyncSearchMirrorAsync(holon,removed:true);
                 return new OASISResult<IHolon>(holon) { IsDeleted = true, DeletedCount=1, Message = $"Holon {id} deleted from {Name}." };
             }
@@ -1186,7 +1205,12 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         {
             if(avatarId==Guid.Empty)return Fail<IEnumerable<IHolon>>("A nonempty avatar export identity is required.",
                 new ArgumentException("A nonempty avatar identity is required.",nameof(avatarId)),"HYPERDRIVE_PAYLOAD_INVALID");
-            var all = await ExportAllAsync(version);
+            // Historical versions are not indexed and read the collection by design.
+            var refusal = version == 0 ? FilteredLookupRefusal("holon") : null;
+            if (refusal != null) return Fail<IEnumerable<IHolon>>(refusal);
+            var all = version!=0 || !IsIndexed("holon") ? await ExportAllAsync(version)
+                : await LoadHolonCollectionAsync(HolonType.All,false,false,0,0,0,h=>h.CreatedByAvatarId==avatarId,true,
+                    () => IndexedHolonKeysAsync(new[] { OwnerIndexPrefix(avatarId) }, true));
             if(all.IsError)return all;
             var filtered=all.Result.Where(h=>h.CreatedByAvatarId==avatarId).ToList();
             all.Result=filtered;all.LoadedCount=filtered.Count;

@@ -158,6 +158,7 @@ public sealed class DeBridgePublicOrderMetadataSource : KeyValueStorageProviderB
 
     private sealed class MessagesBackend : IKeyValueBackend, IDisposable
     {
+        public bool IsReadOnly => true;
         private const string SourceName = "debridge-dln-orders";
         private readonly deBridgeOASIS client;
         private readonly HttpMessageHandler handler;

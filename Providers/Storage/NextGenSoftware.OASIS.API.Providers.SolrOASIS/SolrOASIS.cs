@@ -58,7 +58,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SolrOASIS
         private static string Ser(object obj) => JsonSerializer.Serialize(obj, _jsonOpts);
         private StringContent Json(object obj) => new StringContent(Ser(obj), Encoding.UTF8, "application/json");
 
-        public SolrOASIS(string host = "http://localhost:8983", string? username = null, string? password = null) : this(new HttpClient(), host, username, password) { }
+        public SolrOASIS(string host = "http://localhost:8983", string? username = null, string? password = null) : this(new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient(), host, username, password) { }
 
         // Dedicated client remains caller-owned. Collections/cores must be provisioned explicitly.
         public SolrOASIS(HttpClient client, string host, string? username = null, string? password = null)

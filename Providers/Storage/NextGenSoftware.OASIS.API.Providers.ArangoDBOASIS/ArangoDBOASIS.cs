@@ -63,7 +63,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArangoDBOASIS
         private StringContent Json(object obj) => new StringContent(Ser(obj), Encoding.UTF8, "application/json");
 
         public ArangoDBOASIS(string host = "http://localhost:8529", string username = "root", string password = "")
-            : this(host, username, password, new HttpClient()) { }
+            : this(host, username, password, new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient()) { }
 
         private ArangoDBOASIS(string host, string username, string password, HttpClient client)
         {

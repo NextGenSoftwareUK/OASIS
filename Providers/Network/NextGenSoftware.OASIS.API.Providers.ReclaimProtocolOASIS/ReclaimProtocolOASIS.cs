@@ -49,7 +49,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ReclaimProtocolOASIS
 
         internal ReclaimProtocolOASIS(string backendUrl, HttpMessageHandler handler)
         {
-            _http = handler == null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
+            _http = handler == null ? new NextGenSoftware.OASIS.Providers.Shared.ProviderHttpClient() : new HttpClient(handler, disposeHandler: false);
             _http.BaseAddress = new Uri(backendUrl.TrimEnd('/') + "/");
             // The Reclaim backend answers 403 to requests without a User-Agent.
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("NextGenSoftware-OASIS-ReclaimProtocolOASIS/2.0");
