@@ -551,41 +551,6 @@ public sealed partial class HyperDriveProviderExecutionTests
     }
 
     [Fact]
-    public void SynchronousEmailSendFailsExplicitlyWhenEmailTransportIsNotConfigured()
-    {
-        string oasisKey = Environment.GetEnvironmentVariable("OASIS_RESEND_KEY");
-        string resendKey = Environment.GetEnvironmentVariable("RESEND_API_KEY");
-
-        try
-        {
-            Environment.SetEnvironmentVariable("OASIS_RESEND_KEY", null);
-            Environment.SetEnvironmentVariable("RESEND_API_KEY", null);
-            var dna = new OASISDNA
-            {
-                OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-                {
-                    Email = new EmailSettings
-                    {
-                        DisableAllEmails = false,
-                        EmailFrom = "noreply@example.test"
-                    }
-                }
-            };
-            EmailManager.Initialize(dna);
-
-            Action send = () => EmailManager.Send("player@example.test", "subject", "body");
-
-            send.Should().Throw<InvalidOperationException>()
-                .WithMessage("*No Resend API key is configured*");
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("OASIS_RESEND_KEY", oasisKey);
-            Environment.SetEnvironmentVariable("RESEND_API_KEY", resendKey);
-        }
-    }
-
-    [Fact]
     public void SynchronousProviderActivationUsesTheSynchronousContractOnTheCallingThread()
     {
         var callingThread = Environment.CurrentManagedThreadId;

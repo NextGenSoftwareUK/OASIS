@@ -803,7 +803,8 @@ public sealed class STARNETManagerOwnershipTests
             .Save(new Holon { Name = "A record", HolonType = HolonType.Holon }, AvatarA, store));
 
         foreach (var (route, outcome) in outcomes)
-            outcome.Message.Contains(ChainRefusal).Should().Be(refused, $"{route}: {outcome.Message}");
+            outcome.Message.Contains(ChainRefusal).Should().Be(refused,
+                $"{route} (error {outcome.Error}, {world.WritesTo(store)} writes to {store}): {outcome.Message}");
         if (refused)
         {
             outcomes.Values.Should().OnlyContain(outcome => outcome.Error);

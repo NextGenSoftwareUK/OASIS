@@ -78,6 +78,7 @@ public sealed class SeedsAndKeyRecordTests
         using var world = new NFTTestWorld();
         var wizard = world.NewWizard();
         var avatar = Guid.NewGuid();
+        world.HasAccount(avatar);
         world.SignIn(wizard);
 
         var wrongName = await Seeds(world, wizard).SaveSeedTransactionAsync(avatar, "someone-else", 10, "paid");

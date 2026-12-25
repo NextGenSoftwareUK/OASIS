@@ -104,6 +104,9 @@ internal sealed class NFTTestWorld : IDisposable
 
     public IOASISStorageProvider Provider => _provider.Object;
 
+    /// <summary>Gives <paramref name="avatarId"/> a stored account without signing it in.</summary>
+    public void HasAccount(Guid avatarId) => _avatars.Add(avatarId);
+
     public NFTManager NFTs(Guid avatarId)
     {
         _avatars.Add(avatarId);

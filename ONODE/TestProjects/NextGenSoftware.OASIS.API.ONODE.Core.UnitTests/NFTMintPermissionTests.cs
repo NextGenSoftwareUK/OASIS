@@ -142,6 +142,10 @@ public class NFTMintPermissionTests
         var user = Guid.NewGuid();
         world.SignIn(user);
         var nfts = world.NFTs(user);
+        // The size change is refused for the chain only once the caller is the collection's recorded owner.
+        (await nfts.RecordCollectionOwnerAsync(Collection, user)).IsError.Should().BeFalse();
+        world.Seed(user, HolonType.Web3NFT, metaData: new Dictionary<string, object> { [NFTManager.Web3TokenAddressKey] = Collection });
+        var writes = world.Writes;
 
         var whole = await nfts.MintNftAsync(OnChain(user, ProviderType.EthereumOASIS));
         var oneItem = OnChain(user, ProviderType.SolanaOASIS);
@@ -163,7 +167,7 @@ public class NFTMintPermissionTests
             code.Should().Be(NFTManager.ChainNotOnPlanErrorCode);
             message.Should().Be($"Minting on {chain} isn't available on your plan yet. Please choose Solana.");
         }
-        world.Writes.Should().Be(0);
+        world.Writes.Should().Be(writes);
     }
 
     [Fact]
