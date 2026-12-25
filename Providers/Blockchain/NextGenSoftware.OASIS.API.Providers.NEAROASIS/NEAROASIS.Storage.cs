@@ -129,8 +129,6 @@ public partial class NEAROASIS
             var avatar = await ReadStoredVersionAsync<Avatar>($"avatar:{id:D}", id, version);
             if (avatar == null)
                 return new OASISResult<IAvatar>(null) { Message = $"Avatar {id} was not found on NEAR." };
-            if (avatar?.IsDeleted == true)
-                return new OASISResult<IAvatar>(null) { Message = $"Avatar {id} is deleted on NEAR." };
             result.Result = avatar;
             result.IsLoaded = true;
             result.LoadedCount = 1;
@@ -176,7 +174,10 @@ public partial class NEAROASIS
                     return new OASISResult<bool>(false) { IsError = true, Message = loaded.Message };
                 if (loaded.Result is not Avatar avatar)
                     throw new InvalidOperationException("The stored NEAR avatar could not be materialized as an Avatar record.");
+                if (avatar.IsDeleted)
+                    return new OASISResult<bool>(false) { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Avatar is already deleted on NEAR." };
                 avatar.DeletedDate = DateTime.UtcNow;
+                avatar.IsActive = false;
                 var saved = await SaveAvatarRecordAsync(loaded.Result);
                 if (saved.IsError) return new OASISResult<bool>(false) { IsError = true, ErrorCode=saved.ErrorCode, Message = saved.Message, Exception = saved.Exception };
             }
@@ -216,8 +217,6 @@ public partial class NEAROASIS
             var holon = await ReadStoredVersionAsync<Holon>(HolonRecordKey(id), id, version);
             if (holon == null)
                 return new OASISResult<IHolon>(null) { ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = $"Holon {id} was not found on NEAR." };
-            if (holon.IsDeleted)
-                return new OASISResult<IHolon>(null) { ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = $"Holon {id} is deleted on NEAR." };
             result.Result = holon;
             result.IsLoaded = true;
             result.LoadedCount = 1;
@@ -261,7 +260,10 @@ public partial class NEAROASIS
             if (loaded.IsError || loaded.Result == null) return loaded;
             if (loaded.Result is not Holon holon)
                 throw new InvalidOperationException("The stored NEAR holon could not be materialized as a Holon record.");
+            if (holon.IsDeleted)
+                return new OASISResult<IHolon>(null) { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Holon is already deleted on NEAR." };
             holon.DeletedDate = DateTime.UtcNow;
+            holon.IsActive = false;
             var saved = await SaveHolonRecordAsync(loaded.Result);
             if (saved.IsError) return saved;
             result.Result = saved.Result;
@@ -297,8 +299,6 @@ public partial class NEAROASIS
             var detail = await ReadStoredVersionAsync<AvatarDetail>($"avatar-detail:{id:D}", id, version);
             if (detail == null)
                 return new OASISResult<IAvatarDetail>(null) { Message = $"Avatar detail {id} was not found on NEAR." };
-            if (detail?.IsDeleted == true)
-                return new OASISResult<IAvatarDetail>(null) { Message = $"Avatar detail {id} is deleted on NEAR." };
             result.Result = detail;
             result.IsLoaded = true;
             result.LoadedCount = 1;
