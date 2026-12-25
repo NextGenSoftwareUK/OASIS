@@ -3453,3 +3453,11 @@ Thank you
 
 - **Recommendation (Atlas):** publish (a) with the next release after your yes, hold (b), never publish (c) on its own.
 - **Your step:** say yes or no. Adding the ids is engineering work done after your yes.
+
+## 2026-12-24 - Founders shop: one setting for the scheduled mail job (Atlas, Claude) - Open
+The 10-minute mail job may be refused when the shop's queue secret is set (read from the code, not observed on the live shop). Fix: NFTFoundersLandingPage#21 (draft, after #20).
+1. Vercel, team oasis-team, project nft-founders-landing-page, Settings, Environment Variables. If `EMAIL_QUEUE_SECRET` is not listed, nothing more is needed.
+2. Otherwise add `CRON_SECRET` for Production with a new long random value (sensitive). Do not reuse another secret.
+3. Merge #20, retarget #21 to main, merge it, and make sure Production redeployed after the setting was added.
+4. Note: mail already waiting in the queue is sent on the first successful run, so it may be old.
+5. Check Vercel, Cron Jobs, logs for `/api/sendEmail`: 200, not 401.
