@@ -54,3 +54,4 @@ jobs:
             dotnet build "$project" -m:2 -nr:false -p:UseSharedCompilation=false -v:q -clp:ErrorsOnly || failed=1
           done < <(git ls-files '*Tests.csproj' | grep -E 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.(Unit|Integration)Tests/|API.Core.UnitTests|KeyValueStorage.UnitTests|(Neo4j|Mongo|SQLLiteDB|IPFS|LocalFile)OASIS\.[A-Za-z]*Tests' | grep -vE 'Aura|OASIS2')
           exit $failed
+# Compile run after the test build fixes.
