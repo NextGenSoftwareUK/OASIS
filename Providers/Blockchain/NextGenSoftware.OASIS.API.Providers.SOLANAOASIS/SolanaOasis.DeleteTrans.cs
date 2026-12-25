@@ -268,6 +268,12 @@ public partial class SolanaOASIS
                 var activation=await ActivateProviderAsync();
                 if(activation.IsError) throw new InvalidOperationException(activation.Message,activation.Exception);
             }
+            string assetId = string.IsNullOrWhiteSpace(snapshot.TokenAddress) && snapshot.FromWalletAddress == _oasisSolanaAccount?.PublicKey.Key
+                ? snapshot.FromNFTTokenAddress
+                : snapshot.TokenAddress;
+            if (await IsCompressedNftAsync(assetId))
+                return await TransferCompressedNFTAsync(snapshot, assetId);
+
             OASISResult<SendTransactionResult> solanaNftTransactionResult =
                 await _solanaService.SendNftAsync(snapshot);
 

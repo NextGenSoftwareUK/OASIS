@@ -179,6 +179,16 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string PublicKey { get; set; }
         /// <summary>Comma-separated program addresses whose accounts native data import may read.</summary>
         public string NativeImportPrograms { get; set; }
+        /// <summary>RPC endpoint that serves the Metaplex DAS API, used to load compressed NFTs.</summary>
+        public string DasRpcUrl { get; set; } = "";
+        /// <summary>Bubblegum v2 Merkle tree compressed NFTs are minted into. Empty: compression is not set up.</summary>
+        public string MerkleTree { get; set; } = "";
+        /// <summary>Tree used once <see cref="MerkleTree"/> is full.</summary>
+        public string NextMerkleTree { get; set; } = "";
+        /// <summary>MPL-Core collection (with the BubblegumV2 plugin) compressed NFTs belong to.</summary>
+        public string CoreCollection { get; set; } = "";
+        /// <summary>Priority fee of a compressed mint, in micro-lamports per compute unit. 0 adds none.</summary>
+        public ulong PriorityFeeMicroLamports { get; set; } = 10000;
     }
 
     //public class HoloOASISProviderSettings : ProviderSettingsBase

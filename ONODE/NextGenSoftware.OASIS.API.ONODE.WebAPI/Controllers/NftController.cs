@@ -546,7 +546,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
                 // DISABLED: see SolanaService.cs — RevokeTokenAuthorities is a no-op on Metaplex NFTs.
                 // RevokeTokenAuthorities = request.RevokeTokenAuthorities,
-                FreezeMetadata = request.FreezeMetadata
+                FreezeMetadata = request.FreezeMetadata,
+                Compressed = request.Compressed,
+                IdempotencyKey = request.IdempotencyKey
             };
 
             return WithMintStatus(await NFTManager.MintNftAsync(mintRequest, false, Core.Enums.ResponseFormatType.SimpleText));
@@ -577,6 +579,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.ChainNotOnPlanErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.StorageNotOnPlanErrorCode:
                         Response.StatusCode = StatusCodes.Status403Forbidden;
+                        break;
+                    case NextGenSoftware.OASIS.API.Core.Objects.NFT.MintAllowanceMonth.LimitReachedCode:
+                        Response.StatusCode = StatusCodes.Status403Forbidden;
+                        break;
+                    case NextGenSoftware.OASIS.API.Core.Objects.NFT.MintAllowanceMonth.InProgressCode:
+                    case NextGenSoftware.OASIS.API.Core.Objects.NFT.MintAllowanceMonth.KeyReusedCode:
+                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintAlreadyCompletedErrorCode:
+                        Response.StatusCode = StatusCodes.Status409Conflict;
                         break;
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintPlanUnavailableErrorCode:
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidMintingNotAvailableErrorCode:

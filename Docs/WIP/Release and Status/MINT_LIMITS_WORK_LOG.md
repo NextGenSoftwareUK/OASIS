@@ -42,3 +42,14 @@ needs adding: the defaults are in code.
 - Found: OASIS#769 (open, conflicted) already has the single permission check, with the agreed refusal message, on every mint path.
   The quotas go on top of it, so wiring waits for a merge order (#769, then the compressed-mint work). Founders with no paid plan
   will need that check to admit them.
+
+## 25 December 2026, later - billing builder (Claude)
+- Merge order (Tech Lead): #831, #769, #835 and #814, then these quotas. The branch now stands on #769 and on
+  `work/atlas-solana-mint-journal`; rebase as each lands.
+- The quotas are wired into the one mint check: held before minting; minted ones count; what was certainly not sent is given back
+  once; an outcome that is unknown keeps its slot until the month ends. Wizards and paid orders are not counted. A provider with
+  no mint journal cannot prove a failed call sent nothing, so its failed calls keep their slot.
+- Going over the limit has its own message and HTTP 403; the agreed no-subscription message stays with #769's check.
+- The direct Solana mint routes (#769) do not go through the NFT manager and are not counted yet.
+- Founders: off. There is no server-side record of a verified Founders holding to read; asked the Tech Lead.
+- Uncompiled until CI. Integration test against a real engine and the harness are still to do.

@@ -321,7 +321,12 @@
         "PrivateKey": "",
         "PublicKey": "",
         "ConnectionString": "https://api.devnet.solana.com",
-        "NativeImportPrograms": ""
+        "NativeImportPrograms": "",
+        "DasRpcUrl": "",
+        "MerkleTree": "",
+        "NextMerkleTree": "",
+        "CoreCollection": "",
+        "PriorityFeeMicroLamports": 10000
       },
       "CargoOASIS": {
         "ConnectionMode": "External", "LocalAddress": "",

@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using FluentAssertions;
+using NextGenSoftware.OASIS.API.Core.Objects.NFT;
+using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using NextGenSoftware.OASIS.Common;
+using Xunit;
+
+namespace NextGenSoftware.OASIS.API.ONODE.Core.UnitTests;
+
+public class NFTMintHoldTests
+{
+    // Records what the hold asks for. The stored counter itself is tested in Core.
+    private sealed class RecordingAllowance : IMintAllowance
+    {
+        public readonly List<(MintMeter Meter, int Minted, int Released)> Settled = new();
+        public int LimitFor = int.MaxValue;
+        public bool Finished;
+
+        public Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey, string requestFingerprint, bool retrySafe = false)
+            => Task.FromResult(count > LimitFor
+                ? new OASISResult<MintReserveOutcome> { IsError = true, ErrorCode = MintAllowanceMonth.LimitReachedCode, Message = "limit" }
+                : new OASISResult<MintReserveOutcome>(new MintReserveOutcome(Finished ? null : new MintReservation(avatarId, meter, "2026-12", "key", count), Finished ? "minted" : null)));
+
+        public Task<OASISResult<bool>> SettleAsync(MintReservation reservation, int minted, int provenFailed, string completedResult)
+        {
+            Settled.Add((reservation.Meter, minted, provenFailed));
+            return Task.FromResult(new OASISResult<bool>(true));
+        }
+
+        public Task<OASISResult<MintAllowanceView>> GetAsync(Guid avatarId, MintMeter meter) => throw new NotSupportedException();
+    }
+
+    private static Task<OASISResult<NFTManager.MintHold>> Open(RecordingAllowance allowance, bool retrySafe, params (MintMeter, int)[] planned)
+        => NFTManager.MintHold.OpenAsync(allowance, Guid.NewGuid(), planned, "key", "print", retrySafe);
+
+    [Fact]
+    public async Task WhatWasNotMintedIsGivenBackOnceAndUnknownOutcomesAreKept()
+    {
+        var allowance = new RecordingAllowance();
+        var hold = (await Open(allowance, false, (MintMeter.Normal, 5))).Result;
+        hold.Minted(false);
+        hold.Minted(false);
+        hold.OutcomeUnknown(false);
+        await hold.SettleAsync();
+        await hold.SettleAsync();
+        allowance.Settled.Should().Equal((MintMeter.Normal, 2, 2));
+    }
+
+    [Fact]
+    public async Task ARefusedSecondMeterReleasesTheFirst()
+    {
+        var allowance = new RecordingAllowance { LimitFor = 3 };
+        var hold = await Open(allowance, false, (MintMeter.Compressed, 2), (MintMeter.Normal, 4));
+        hold.ErrorCode.Should().Be(MintAllowanceMonth.LimitReachedCode);
+        allowance.Settled.Should().Equal((MintMeter.Compressed, 0, 2));
+    }
+
+    [Fact]
+    public async Task AFinishedRequestRunsAgainOnlyWhenItIsJournaled()
+    {
+        var allowance = new RecordingAllowance { Finished = true };
+        (await Open(allowance, false, (MintMeter.Normal, 1))).ErrorCode.Should().Be(NFTManager.MintAlreadyCompletedErrorCode);
+        (await Open(allowance, true, (MintMeter.Normal, 1))).IsError.Should().BeFalse();
+        allowance.Settled.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void EachMeterIsPlannedSeparately()
+        => NFTManager.PlanByMeter(new[] { (true, 2), (false, 1), (true, 3) })
+            .OrderBy(item => item.Meter).Should().Equal((MintMeter.Normal, 1), (MintMeter.Compressed, 5));
+}

@@ -193,6 +193,12 @@ internal static class Program
 
     private static async Task Main()
     {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OASIS_CNFT_RPC")))
+        {
+            await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.CompressedNftRoundTrip.RunAsync();
+            return;
+        }
+
         var localRpc = Environment.GetEnvironmentVariable("OASIS_LOCAL_SOLANA_RPC");
         if (!string.IsNullOrWhiteSpace(localRpc))
         {
