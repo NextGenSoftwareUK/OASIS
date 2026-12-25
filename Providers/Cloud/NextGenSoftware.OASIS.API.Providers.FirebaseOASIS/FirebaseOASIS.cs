@@ -242,7 +242,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
             try
             {
                 var avatar = await GetAsync<Avatar>($"/oasis_avatars/{id}");
-                if (avatar == null || avatar.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: No avatar found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: No avatar found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"FirebaseOASIS: Avatar loaded for ID '{id}'.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: Error loading avatar by ID '{id}': {ex.Message}"); }
@@ -695,7 +695,7 @@ namespace NextGenSoftware.OASIS.API.Providers.FirebaseOASIS
             try
             {
                 var holon = await GetAsync<Holon>($"/oasis_holons/{id}");
-                if (holon == null || holon.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: No holon found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (holon == null) { OASISErrorHandling.HandleError(ref result, $"FirebaseOASIS: No holon found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 await ExpandHolonChildrenAsync(new[] { holon }, loadChildren, recursive, maxChildDepth, 0);
                 result.Result = holon; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"FirebaseOASIS: Holon loaded for ID '{id}'.";
             }
