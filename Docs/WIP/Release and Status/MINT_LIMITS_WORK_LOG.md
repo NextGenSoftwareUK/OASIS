@@ -100,3 +100,8 @@ needs adding: the defaults are in code.
 | Tutorial | OASISLearnWebsite#8 | draft |
 
 Still open: no browser tests for the two new screens; the STARNET page has not been built.
+
+## 25 December 2026, tier supply - billing builder (Claude)
+- Recorded Founders sales now stop at the published supply (Genesis 20, Core Builder 50, Early Supporter 100, per network), counted
+  in one holon per tier. This closes the gap noted earlier. Written with a test, not yet run.
+- OLAND update fix (separate): draft OASIS#849, not yet run.
