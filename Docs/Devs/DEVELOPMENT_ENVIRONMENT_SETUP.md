@@ -359,7 +359,7 @@ export API_KEY="your-api-key"
 - **[Best Practices](./OASIS-BEST-PRACTICES.md)** - Development guidelines
 
 ### **Community**
-- **Discord**: [Join our Discord](https://discord.gg/oasis)
+- **Discord**: [Join our Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [Contribute on GitHub](https://github.com/oasisplatform)
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
 

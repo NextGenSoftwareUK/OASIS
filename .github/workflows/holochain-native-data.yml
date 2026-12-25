@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/holochain-native-data.yml'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HolochainNativeHolonReader.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/HoloOasisReadSigner.cs'
