@@ -17,6 +17,7 @@ const { values: args } = parseArgs({ options: {
   rpc: { type: 'string' }, keypair: { type: 'string' }, collection: { type: 'string' },
   name: { type: 'string', default: 'OASIS' }, uri: { type: 'string', default: 'https://oasisomniverse.one' },
   confirm: { type: 'boolean', default: false },
+  depth: { type: 'string', default: '18' }, buffer: { type: 'string', default: '64' }, canopy: { type: 'string', default: '10' },
 } });
 if (!args.rpc || !args.keypair) throw new Error('--rpc and --keypair are required.');
 
@@ -24,7 +25,7 @@ const umi = createUmi(args.rpc, 'finalized').use(mplBubblegum()).use(mplCore());
 const payer = umi.eddsa.createKeypairFromSecretKey(Uint8Array.from(JSON.parse(readFileSync(args.keypair, 'utf8'))));
 umi.use(keypairIdentity(payer));
 
-const [maxDepth, maxBufferSize, canopyDepth] = [18, 64, 10];
+const [maxDepth, maxBufferSize, canopyDepth] = [Number(args.depth), Number(args.buffer), Number(args.canopy)];
 const size = getMerkleTreeSize(maxDepth, maxBufferSize, canopyDepth);
 const rent = await umi.rpc.getRent(size);
 console.log(`Tree account: ${size} bytes, rent ${Number(rent.basisPoints) / 1e9} SOL. Payer ${payer.publicKey}.`);

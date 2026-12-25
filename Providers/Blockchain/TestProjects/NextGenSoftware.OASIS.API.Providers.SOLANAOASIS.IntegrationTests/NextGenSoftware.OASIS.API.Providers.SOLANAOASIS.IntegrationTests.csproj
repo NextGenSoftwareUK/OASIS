@@ -51,5 +51,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/CompressedNftRoundTrip.cs" Link="TestSupport/CompressedNftRoundTrip.cs" />
+    <Compile Include="../NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.TestHarness/CompressedNftLimits.cs" Link="TestSupport/CompressedNftLimits.cs" />
   </ItemGroup>
 </Project>
