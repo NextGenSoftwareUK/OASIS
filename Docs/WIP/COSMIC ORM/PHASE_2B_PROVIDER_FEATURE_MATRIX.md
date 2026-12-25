@@ -62,6 +62,8 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | Litestream (local SQLite) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46545939306](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46545939306) |
 | DynamoDB (DynamoDB Local) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 9/11 | CI [46563196528](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46563196528); metadata CI [51762819163](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51762819163) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
+| Milvus | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [51778343026](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51778343026) (Milvus job) |
+| Qdrant | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | ✅ | 🚫 | ✅ | 🚫 | ✅ | 7/11 | CI [51774044448](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51774044448) |
 
 Total: 244/319 features native and verified (29 providers).
 
