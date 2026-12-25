@@ -611,3 +611,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Pushed, not built or run locally: OASIS#814, #835 (with Core and STAR ODK submodule merges), #837, #841. Conflicts were submodule pointers, Railway pins, the work log and the DNA key count; no code conflicts.
 - Prepared, not yet pushed (to avoid flooding runners): #727, #762, #777, #830, #832, #834. #840 waits for OASIS#836.
 - Open: CI results; #834 .NET checks.
+
+- 25 December: NFTFoundersLandingPage#24 now 0064b75af1: SR-5 (an entered mint address is checked against the mint transaction, or needs confirmation) and SR-6 (5 s limit on the chain read, owner emailed after a day). 343/345 local, two missing packages. Reviewer to read. (Atlas)
