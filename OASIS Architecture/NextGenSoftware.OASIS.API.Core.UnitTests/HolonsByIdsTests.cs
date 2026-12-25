@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Moq;
 using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -177,6 +178,26 @@ public class HolonsByIdsTests
         var loaded = await store.Manager.LoadHolonsByIdsAsync(new[] { holon.Id, store.Unreadable }, Guid.Empty, systemRead: true);
         loaded.IsError.Should().BeTrue(); loaded.Result.Should().BeNull();
         loaded.Message.Should().Contain(store.Unreadable.ToString());
+    }
+
+    [Theory]
+    [InlineData(true, true, false)] [InlineData(false, true, false)] [InlineData(false, false, false)]
+    [InlineData(true, true, true)] [InlineData(false, true, true)] [InlineData(false, false, true)]
+    public async Task EncryptedMetadataIsDecryptedAndAWrongKeyIsAnError(bool batch, bool v2, bool wrongKey)
+    {
+        var store = Create(batch, v2);
+        var holon = store.Add(Reader);
+        var settings = new EncryptionSettings { Rijndael256EncryptionEnabled = true, Rijndael256Key = new string('e', 32) };
+        holon.MetaData["__oasis_enc__"] = PasswordEncryptionHelper.EncryptValue("{\"note\":\"private\"}", settings);
+        if (wrongKey) settings.Rijndael256Key = new string('w', 32);
+        store.Manager.OASISDNA.OASIS.Security = new SecuritySettings { HolonDataEncryption = settings };
+
+        var loaded = await store.Manager.LoadHolonsByIdsAsync(new[] { holon.Id }, Reader);
+
+        loaded.IsError.Should().Be(wrongKey, loaded.Message);
+        if (wrongKey) { loaded.Result.Should().BeNull(); return; }
+        var metadata = loaded.Result.Holons.Single().MetaData;
+        metadata["note"].ToString().Should().Be("private"); metadata.Should().NotContainKey("__oasis_enc__");
     }
 
     [Fact]
