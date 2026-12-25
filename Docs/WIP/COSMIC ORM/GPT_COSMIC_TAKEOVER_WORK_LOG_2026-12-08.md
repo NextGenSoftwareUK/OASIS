@@ -217,3 +217,10 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - `The OASIS.sln` on Development lists project files that do not exist (8 entries); removed on both PR branches.
 - SurrealDB metadata filters passed on the real engine (run 51763208740): 11/11. DynamoDB 9/11. ArcadeDB run 51770280763 started.
 - Still open: PR 775 MongoDB check (queued at 05:25), then RavenDB, Elasticsearch and OpenSearch runs.
+
+## 25 December 2026, about 06:10: Qdrant and Milvus content queries (Cosmo (Claude))
+
+- On `cosmo/phase2-next`: Qdrant (7429a74510) and Milvus (1eace41793) now filter names and typed metadata natively. Qdrant refuses Contains, starts/ends-with, ordering and number ranges; Milvus refuses ordering.
+- Milvus rollout: older provider builds require exactly six fields, so deploy everywhere before adding the `cql` field to a collection.
+- Queued on real engines: ArcadeDB, RavenDB, Elasticsearch, OpenSearch, Qdrant, Milvus (run 51774047600). PR 775 MongoDB check still queued at 05:57.
+- Not done: Chroma and LanceDB (no exact native NOT or not assessed), Supabase and PocketBase (need hosted schema changes).
