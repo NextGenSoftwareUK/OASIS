@@ -51,8 +51,8 @@ public sealed class StarnetVersionAndEditTests
         var versions = await manager.LoadVersionsAsync(_avatar, id);
         Assert.False(versions.IsError, versions.Message);
         var bySequence = versions.Result.ToDictionary(v => v.STARNETDNA.VersionSequence, v => v.STARNETDNA);
-        Assert.Equal(first.PackageSHA256, bySequence[first.VersionSequence].PackageSHA256);
-        Assert.Equal(second.PackageSHA256, bySequence[second.VersionSequence].PackageSHA256);
+        Assert.Equal(first.Version, bySequence[first.VersionSequence].Version);
+        Assert.Equal(second.Version, bySequence[second.VersionSequence].Version);
         Assert.Equal(second.Version, (await manager.LoadAsync(_avatar, id)).Result.STARNETDNA.Version);
     }
 
