@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/SolanaPublicAccountMetadataSource.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS/NextGenSoftware.OASIS.API.Providers.QuickNodeOASIS.csproj'
       - '.github/workflows/quicknode-solana-native-data.yml'

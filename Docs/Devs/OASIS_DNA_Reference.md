@@ -920,6 +920,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.HoloOASIS.UseLocalNode` | bool | `true` |
 | `OASIS.StorageProviders.HoloOASIS.UseHoloNetwork` | bool | `true` |
 | `OASIS.StorageProviders.HoloOASIS.HoloNetworkURI` | string | `"https://holo.host/"` |
+| `OASIS.StorageProviders.HoloOASIS.HostedConductorNetwork` | string | `"Offline"` |
 | `OASIS.StorageProviders.HoloOASIS.LocalNodeURI` | string | `"ws://localhost:8888"` |
 | `OASIS.StorageProviders.HoloOASIS.HoloNETORMUseReflection` | bool | `false` |
 | `OASIS.StorageProviders.HoloOASIS.STARBasePath` | string | `""` |

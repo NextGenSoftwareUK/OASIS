@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Helpers;
+using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using Xunit;
 
@@ -16,13 +17,24 @@ public partial class SQLLiteDBOASISIntegrationTests
         return loaded;
     }
 
+    private async Task<SQLLiteDBOASIS> ActivatedProvider()
+    {
+        var provider = new SQLLiteDBOASIS(TestConnectionString);
+        (await provider.ActivateProviderAsync()).IsError.Should().BeFalse();
+        return provider;
+    }
+
     // Two requests each load the account, then each saves the revision that follows the one it loaded.
     [Fact]
     public async Task ASaveMadeFromAnOlderRevisionIsRefusedAndKeepsTheNewerAccount()
     {
-        using var first = await NameClaimProvider(false);
-        using var second = await NameClaimProvider(false);
-        var created = Named("stale", "stale@example.invalid");
+        using var first = await ActivatedProvider();
+        using var second = await ActivatedProvider();
+        var created = new Avatar
+        {
+            Id = Guid.NewGuid(), Username = "stale", Email = "stale@example.invalid",
+            FirstName = "Name", LastName = "Stale", Password = "hashed"
+        };
         created.CreatedDate = DateTime.UtcNow.AddDays(-1);
         created.VersionId = Guid.NewGuid();
         created.Version = 1;

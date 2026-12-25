@@ -5,7 +5,6 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS/WorldIdProtocolComponentReader.cs'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS/NextGenSoftware.OASIS.API.Providers.WorldIDOASIS.csproj'
       - '.github/workflows/world-id-native-data.yml'

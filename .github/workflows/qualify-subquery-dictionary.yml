@@ -5,8 +5,6 @@ on:
     branches: [work/cosmic-teaching-release-candidate]
     paths:
       - '.github/workflows/qualify-subquery-dictionary.yml'
-      - 'Docker/oasis-dependency-versions.env'
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS/**'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.SubqueryOASIS.UnitTests/**'
   workflow_dispatch:

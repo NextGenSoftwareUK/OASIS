@@ -394,6 +394,7 @@ GET /api/karma/get-karma-stats/{avatarId}
 GET /api/karma/get-karma-stats/{avatarId}/{providerType}/{setGlobally}
 GET /api/karma/get-karma-history/{avatarId}?limit=50&offset=0
 GET /api/karma/get-karma-history/{avatarId}/{providerType}/{setGlobally}?limit=50&offset=0
+GET /api/karma/activity?limit=50&offset=0
 ```
 
 **Parameters:**
@@ -2536,7 +2537,7 @@ console.log(`Performance: ${metrics.performance}%`);
 ## 📞 **Support**
 
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
-- **Community**: [Discord](https://discord.gg/oasis)
+- **Community**: [Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [github.com/oasisplatform](https://github.com/oasisplatform)
 - **Email**: support@oasisplatform.world
 

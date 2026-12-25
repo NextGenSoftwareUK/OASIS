@@ -195,7 +195,10 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string HoloNetworkURI { get; set; }
         public string LocalNodeURI {  get; set; }
         public bool HoloNETORMUseReflection { get; set; }
-        
+        /// <summary>Network of a conductor an OASIS host starts itself. "Offline" (default): bootstrap and relay on the same computer only.
+        /// "Public": Holochain's public servers, so it can reach other peers. Conductors you run yourself are not affected.</summary>
+        public string HostedConductorNetwork { get; set; } = "Offline";
+
         // Rust DNA Template Configuration (moved from STARDNA). Paths use forward slashes for cross-platform; .NET Path.Combine normalizes.
         /// <summary>Legacy name of STARBasePath, still present in the deployed Railway DNA. Not read by code; set STARBasePath instead.</summary>
         public string BaseSTARPath { get; set; } = "";
