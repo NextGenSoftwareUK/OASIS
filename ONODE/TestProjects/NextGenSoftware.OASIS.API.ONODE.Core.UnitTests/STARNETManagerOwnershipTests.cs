@@ -250,6 +250,46 @@ public sealed class STARNETManagerOwnershipTests
         world.Snapshot(victim.Id).Should().Be(before);
     }
 
+    [Fact]
+    public async Task CreateRefusesANestedHolonOfAnotherAvatar()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var before = world.Snapshot(other.Id);
+
+        var body = new STARHolon { Name = "mine" };
+        body.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var options = new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+        {
+            STARNETHolon = body,
+            CheckIfSourcePathExists = false
+        };
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty, options);
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+    }
+
+    [Fact]
+    public async Task UpdateRefusesANestedHolonOfAnotherAvatar()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var mine = world.SeedStarHolon(AvatarB, "My holon");
+        var before = world.Snapshot(other.Id);
+        var mineBefore = world.Snapshot(mine.Id);
+
+        var body = (STARHolon)world.Load(mine.Id);
+        body.Children.Add(new Holon { Id = other.Id, Name = "replaced" });
+        var result = await world.ManagerFor(AvatarB).UpdateAsync(AvatarB, body);
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+        world.Snapshot(mine.Id).Should().Be(mineBefore);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     private sealed class World : IDisposable
