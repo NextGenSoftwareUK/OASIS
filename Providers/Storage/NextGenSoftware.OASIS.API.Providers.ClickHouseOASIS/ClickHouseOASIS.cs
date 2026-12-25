@@ -150,7 +150,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS
             {
                 using var conn = OpenConnection();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = $"SELECT data_json FROM oasis.avatars FINAL WHERE id = '{id}' AND is_deleted = 0 LIMIT 1";
+                cmd.CommandText = $"SELECT data_json FROM oasis.avatars FINAL WHERE id = '{id}' LIMIT 1";
                 using var reader = await cmd.ExecuteReaderAsync();
                 if (!await reader.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var a = Des<Avatar>(reader.GetString(0));
@@ -439,7 +439,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ClickHouseOASIS
             {
                 using var conn = OpenConnection();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = $"SELECT data_json FROM oasis.holons FINAL WHERE id = '{id}' AND is_deleted = 0 LIMIT 1";
+                cmd.CommandText = $"SELECT data_json FROM oasis.holons FINAL WHERE id = '{id}' LIMIT 1";
                 using var reader = await cmd.ExecuteReaderAsync();
                 if (!await reader.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"ClickHouseOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var h = Des<Holon>(reader.GetString(0));
