@@ -308,7 +308,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
             try
             {
                 var point = await GetPointAsync("oasis_avatars", id.ToString());
-                if (point == null || GetPayloadBool(point.Value, "is_deleted")) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"QdrantOASIS: No avatar for ID '{id}'."); return result; }
+                if (point == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"QdrantOASIS: No avatar for ID '{id}'."); return result; }
                 var avatar = Des<Avatar>(GetPayloadStr(point.Value, "data_json")); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "QdrantOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "QdrantOASIS: Avatar loaded.";
             }
@@ -574,7 +574,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
             try
             {
                 var point = await GetPointAsync("oasis_holons", id.ToString());
-                if (point == null || GetPayloadBool(point.Value, "is_deleted")) { OASISErrorHandling.HandleError(ref result, $"QdrantOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (point == null) { OASISErrorHandling.HandleError(ref result, $"QdrantOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = Des<Holon>(GetPayloadStr(point.Value, "data_json")); if (holon == null) { OASISErrorHandling.HandleError(ref result, "QdrantOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "QdrantOASIS: Holon loaded.";
             }
