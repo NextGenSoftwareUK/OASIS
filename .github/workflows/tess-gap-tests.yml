@@ -23,6 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - project: OASIS Architecture/NextGenSoftware.OASIS.API.Core.IntegrationTests
+            filter: "Category!=RetainedNativeRuntime"
           - project: ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests
             filter: "Category!=RetainedNativeRuntime"
           - project: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests
