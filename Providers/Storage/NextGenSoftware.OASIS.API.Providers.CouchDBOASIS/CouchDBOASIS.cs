@@ -105,8 +105,6 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                 var doc = await GetDocAsync<Avatar>(DbAvatars, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"CouchDBOASIS: Avatar {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"CouchDBOASIS: Avatar {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 { result.Result = doc; result.IsLoaded = true; result.LoadedCount = 1; }
             }
@@ -392,8 +390,6 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchDBOASIS
                 var doc = await GetDocAsync<Holon>(DbHolons, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"CouchDBOASIS: Holon {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"CouchDBOASIS: Holon {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 { result.Result = doc; result.IsLoaded = true; result.LoadedCount = 1; }
             }
