@@ -16,8 +16,11 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
 /// <summary>Lease-fenced delivery state for the existing atomic SQLite holon outbox. Does not initialize a database.</summary>
-public sealed partial class SqliteHolonReplicationOutbox : IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
+public sealed partial class SqliteHolonReplicationOutbox : IPerRecordDeliveryOutbox, IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
 {
+    /// <summary>0 (the default) claims strictly in sequence; see HolonDeliveryOrdering.MayPassHeldHead.</summary>
+    public long PerRecordDeliveryFromSequence { get; set; }
+
     private readonly string _connectionString;
     private readonly IHyperDriveClock _clock;
     private readonly CosmicStorageIdentity _expectedSource;
@@ -52,17 +55,20 @@ public sealed partial class SqliteHolonReplicationOutbox : IHolonReplicationLine
         {
             query.Transaction=transaction;
             query.CommandText="SELECT Sequence,OperationId,PayloadJson,PayloadDigest,AttemptCount,DeliveryState,LeaseUntilUtcTicks,NextAttemptUtcTicks,SourceId,SourceAuthority,ActorId FROM CosmicHolonOutbox WHERE TargetId=$target AND DeliveryState<>'Completed' ORDER BY Sequence LIMIT $window";
-            query.Parameters.AddWithValue("$target",targetId);query.Parameters.AddWithValue("$window",HolonDeliveryOrdering.Window);
+            query.Parameters.AddWithValue("$target",targetId);query.Parameters.AddWithValue("$window",PerRecordDeliveryFromSequence>0 ? HolonDeliveryOrdering.Window:1);
             using var reader=query.ExecuteReader();
             while(reader.Read()){var values=new object[reader.FieldCount];reader.GetValues(values);rows.Add(values);}
         }
         if(rows.Count==0)return new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."};
+        var perRecord=HolonDeliveryOrdering.MayPassHeldHead((long)rows[0][0],PerRecordDeliveryFromSequence);
         long sequence=0;Guid operation=default;string payload=null;var attempts=0;HashSet<Guid> records=null;
         var blocked=new HashSet<Guid>();var headHeld=false;
-        foreach(var row in rows)
+        foreach(var row in perRecord ? rows:rows.Take(1))
         {
             var state=(string)row[5];var held=state=="ReconciliationRequired";
             if(!held && state!="Pending" && state!="InFlight")throw new InvalidDataException("Invalid outbox delivery state.");
+            // Strict order: a head that is held, leased or not yet due is not even read.
+            if(!perRecord && (held || state=="InFlight" && (long)row[6]>now.Ticks || (long)row[7]>now.Ticks)){headHeld=held;break;}
             var candidate=(string)row[2];var id=Guid.Parse((string)row[1]);HashSet<Guid> named;
             // A held obligation that cannot be read might name any record, so nothing passes it.
             try

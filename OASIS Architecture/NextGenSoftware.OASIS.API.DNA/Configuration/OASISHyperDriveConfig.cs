@@ -33,6 +33,14 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         [Range(1, 3650)]
         public int InactiveSyncDeviceRetentionDays { get; set; } = 30;
 
+        /// <summary>
+        /// Off at 0 (the default): each replication route is delivered strictly in sequence. Above 0, delivery order is per
+        /// record (a held, leased or delayed delivery stops only writes to the same records), but only on routes whose first
+        /// unfinished delivery has this sequence or a later one. Set it above every existing sequence so deliveries held
+        /// before it, and all behind them, stay put.
+        /// </summary>
+        public long PerRecordDeliveryFromSequence { get; set; } = 0;
+
         [Required]
         public string DefaultStrategy { get; set; } = "Auto";
 

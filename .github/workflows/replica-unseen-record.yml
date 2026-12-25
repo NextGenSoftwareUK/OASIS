@@ -10,6 +10,11 @@ on:
       - '**/UnseenReplicaRecordTests.cs'
       - '**/MongoHolonReplicationOutbox*.cs'
       - '**/*HolonReplicationOutbox.cs'
+      - '**/HolonReplicationHosting.cs'
+      - '**/HolonReplicationHostingTests.cs'
+      - '**/HolonReplicationDeliveryHostedService.cs'
+      - '**/PerRecordDeliveryWorkerTests.cs'
+      - '**/OASISHyperDriveConfig.cs'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/HolonDeliveryOrdering.cs'
       - '.github/workflows/replica-unseen-record.yml'
   push:
@@ -80,7 +85,9 @@ jobs:
           for project in \
             Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests \
             Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests \
-            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests; do
+            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests \
+            Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests; do
             log="$RUNNER_TEMP/$(basename "$project").log"
             dotnet test "$project" --filter "TestCategory=UnseenReplicaRecord|Category=UnseenReplicaRecord" -m:2 -nr:false \
               --logger "console;verbosity=detailed" 2>&1 | tee "$log" || status=1

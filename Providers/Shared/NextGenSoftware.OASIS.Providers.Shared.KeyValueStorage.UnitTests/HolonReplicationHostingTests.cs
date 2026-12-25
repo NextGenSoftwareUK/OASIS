@@ -45,8 +45,9 @@ public partial class HolonReplicationHostingTests
             return new OASISResult<IEnumerable<IHolon>>(request.Roots);
         }
     }
-    private sealed class Store : IHolonReplicationReadinessOutbox
+    private sealed class Store : IHolonReplicationReadinessOutbox, IPerRecordDeliveryOutbox
     {
+        public long PerRecordDeliveryFromSequence {get;set;}
         public readonly ConcurrentDictionary<string,HolonDeliveryOutcome> Outcomes=new();
         private readonly ConcurrentDictionary<string,bool> _claimed=new();
         public readonly TaskCompletionSource<bool> Finished=new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -347,6 +348,28 @@ public partial class HolonReplicationHostingTests
         }
         finally{using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(5));await service.StopAsync(stop.Token);}
         Assert.IsFalse(state.IsReady);
+    }
+    [DataTestMethod]
+    [TestCategory("UnseenReplicaRecord")]
+    [DataRow(0L,false)] [DataRow(2L,false)] [DataRow(1L,true)]
+    public async Task HeldHeadIsPassedOnlyWhenPerRecordDeliveryCoversIt(long fromSequence,bool passes)
+    {
+        // The stub's head is sequence 1.
+        var store=new Store{RetainedHead=HolonDeliveryState.ReconciliationRequired};var receiver=new Receiver();
+        using var service=new HolonReplicationHostedService(new[]{Catalog(store,receiver)},Options(),
+            NullLogger<HolonReplicationHostedService>.Instance,new HolonReplicationHostState(),fromSequence);
+        await service.StartAsync(default);
+        try
+        {
+            var deadline=DateTime.UtcNow.AddSeconds(5);
+            while(passes ? Volatile.Read(ref store.Finishes)==0 : Volatile.Read(ref store.Peeks)<3)
+            {Assert.IsTrue(DateTime.UtcNow<deadline);await Task.Delay(10);}
+            Assert.AreEqual(fromSequence,store.PerRecordDeliveryFromSequence,"The host hands its setting to the outbox.");
+            Assert.AreEqual(passes,store.Claims>0);Assert.AreEqual(passes ? 1:0,receiver.Calls);
+            Assert.IsFalse(service.State.IsReady,"A held head keeps the route degraded.");
+        }
+        finally{using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(5));await service.StopAsync(stop.Token);}
+        Console.WriteLine("UNSEEN_REPLICA|generic host|PASS");
     }
     [TestMethod]
     public async Task NativeHeadRecoveryTransitionsHealthWithoutReplayingOrRewritingTheQueue()

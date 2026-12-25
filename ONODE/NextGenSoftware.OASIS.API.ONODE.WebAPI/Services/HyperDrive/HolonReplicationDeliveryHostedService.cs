@@ -29,6 +29,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private readonly ILogger<HolonReplicationDeliveryHostedService> _logger;
         private readonly Func<ProviderManager> _providers;
         private readonly Func<bool> _isReady;
+        private readonly Func<long> _perRecordFromSequence = () =>
+            OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OASISHyperDriveConfig?.PerRecordDeliveryFromSequence ?? 0;
         private readonly IHolonReplicationAuthorizationPolicy _authorization;
         // Authorization context schema, not a claim of persisted endpoint binding.
         private static readonly Guid AuthorizationContextVersion = new Guid("e1d13ed7-2146-4f40-a799-c2bbbfd9113f");
@@ -59,6 +61,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             _isReady = isReady ?? throw new ArgumentNullException(nameof(isReady));
             _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         }
+
+        internal HolonReplicationDeliveryHostedService(ILogger<HolonReplicationDeliveryHostedService> logger,
+            Func<ProviderManager> providers, Func<bool> isReady, Func<long> perRecordFromSequence)
+            : this(logger, providers, isReady) => _perRecordFromSequence = perRecordFromSequence;
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -148,6 +154,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 var outbox=outboxSource.GetBoundHolonReplicationOutbox(sourceStorage);
                 if(outbox.IsError || outbox.Result is not IHolonReplicationRouteInventoryOutbox inventory)
                 {_logger.LogWarning("Replication source {Source} has no verified route inventory: {Message}",sourceType,outbox.Message);continue;}
+                if(outbox.Result is IPerRecordDeliveryOutbox perRecord)perRecord.PerRecordDeliveryFromSequence=_perRecordFromSequence();
                 var policy=_authorization.BindingIdentity;
                 var olderRoutes=new Dictionary<string,HolonReplicationRouteBinding>(StringComparer.Ordinal);
                 var olderDiscovered=false;

@@ -72,6 +72,7 @@ public static class UnseenReplicaRecordScenario
             var again = await EditAsync(source, actor, await WriteAsync(source, SourceType, actor, Copy(removed), null), "source");
             Refused(await ApplyAsync(target, sourceId, actor, again), "a record the target removed itself");
 
+            await StrictOrderByDefaultAsync(target, targetType, actor);
             await HeldRecordStopsOnlyItsOwnWritesAsync(target, targetType, actor);
 
             Console.WriteLine($"UNSEEN_REPLICA|{targetType}|PASS");
@@ -84,8 +85,56 @@ public static class UnseenReplicaRecordScenario
         }
     }
 
-    /// <summary>The engine's own outbox: a held record blocks its later writes and no other record.</summary>
+    /// <summary>The setting off (0), or starting after the route's head: the engine's own outbox claims strictly in
+    /// sequence, so a delayed or held head stops every later obligation.</summary>
+    private static async Task StrictOrderByDefaultAsync(IOASISStorageProvider provider, ProviderType type, Guid actor)
+    {
+        var (targetId, _, _) = await ThreeObligationsAsync(provider, type, actor);
+        var outbox = Outbox(provider);
+        Require(((IPerRecordDeliveryOutbox)outbox).PerRecordDeliveryFromSequence == 0, "per-record delivery is off by default");
+
+        var head = await ClaimAsync(outbox, targetId);
+        Require(await ClaimAsync(outbox, targetId) == null, "nothing passes a leased head with the setting off");
+        Succeeded(await outbox.FinishAsync(head, HolonDeliveryOutcome.Retry, "TEST_RETRY", "delayed by the test",
+            DateTime.UtcNow.AddMinutes(10)), "delay");
+        Require(await ClaimAsync(outbox, targetId) == null, "nothing passes a delayed head with the setting off");
+        ((IPerRecordDeliveryOutbox)outbox).PerRecordDeliveryFromSequence = head.Sequence + 1;
+        Require(await ClaimAsync(outbox, targetId) == null, "nothing passes a head older than the configured sequence");
+        ((IPerRecordDeliveryOutbox)outbox).PerRecordDeliveryFromSequence = head.Sequence;
+        var passing = await ClaimAsync(outbox, targetId);
+        Require(passing != null && passing.Sequence > head.Sequence, "an unrelated record passes a delayed head once covered");
+
+        var (heldTarget, _, _) = await ThreeObligationsAsync(provider, type, actor);
+        var strict = Outbox(provider);
+        var first = await ClaimAsync(strict, heldTarget);
+        Succeeded(await strict.FinishAsync(first, HolonDeliveryOutcome.ReconciliationRequired, "TEST_HELD", "held by the test"), "hold");
+        Require(await ClaimAsync(strict, heldTarget) == null, "nothing passes a held head with the setting off");
+        ((IPerRecordDeliveryOutbox)strict).PerRecordDeliveryFromSequence = first.Sequence + 1;
+        Require(await ClaimAsync(strict, heldTarget) == null, "a delivery held before the sequence keeps its route stopped");
+    }
+
+    /// <summary>The setting on: a held record blocks its later writes and no other record.</summary>
     private static async Task HeldRecordStopsOnlyItsOwnWritesAsync(IOASISStorageProvider provider, ProviderType type, Guid actor)
+    {
+        var (targetId, held, other) = await ThreeObligationsAsync(provider, type, actor);
+        var outbox = Outbox(provider);
+        ((IPerRecordDeliveryOutbox)outbox).PerRecordDeliveryFromSequence = 1;
+        bool Names(HolonDeliveryClaim claim, IHolon record)
+            => claim != null && HolonDeliveryOrdering.Records(claim.PayloadJson, targetId).Contains(record.Id);
+
+        var first = await ClaimAsync(outbox, targetId);
+        Require(Names(first, held), "the oldest obligation is claimed first");
+        Succeeded(await outbox.FinishAsync(first, HolonDeliveryOutcome.ReconciliationRequired, "TEST_HELD", "held by the test"), "hold");
+        var second = await ClaimAsync(outbox, targetId);
+        Require(Names(second, other), "an unrelated record passes a held one");
+        Require(await ClaimAsync(outbox, targetId) == null, "a later write of the held record waits");
+        Succeeded(await outbox.FinishAsync(second, HolonDeliveryOutcome.Completed), "complete");
+        Require(await ClaimAsync(outbox, targetId) == null, "the held record still blocks its own later write");
+    }
+
+    /// <summary>A record, an unrelated record, then a later write of the first, all owed to one new target.</summary>
+    private static async Task<(string TargetId, IHolon First, IHolon Other)> ThreeObligationsAsync(IOASISStorageProvider provider,
+        ProviderType type, Guid actor)
     {
         var targetId = "ordering-" + Guid.NewGuid().ToString("N");
         var enrollment = new HolonReplicationEnrollment("ordering-source-" + Guid.NewGuid().ToString("N"), new[] { targetId });
@@ -100,30 +149,22 @@ public static class UnseenReplicaRecordScenario
             return result.Result.Single();
         }
 
-        var held = await Replicated(New(), null);
+        var first = await Replicated(New(), null);
         var other = await Replicated(New(), null);
-        var later = Copy(held);
-        later.Name = "later write of the held record";
-        await Replicated(later, held);
+        var later = Copy(first);
+        later.Name = "later write of the first record";
+        await Replicated(later, first);
+        return (targetId, first, other);
+    }
 
-        var outbox = ((IHolonReplicationOutboxSource)provider).GetHolonReplicationOutbox().Result;
-        async Task<HolonDeliveryClaim> Claim()
-        {
-            var claimed = await outbox.ClaimNextAsync(targetId, "ordering-worker", TimeSpan.FromMinutes(1));
-            Succeeded(claimed, "claim");
-            return claimed.Result;
-        }
-        bool Names(HolonDeliveryClaim claim, IHolon record)
-            => claim != null && HolonDeliveryOrdering.Records(claim.PayloadJson, targetId).Contains(record.Id);
+    private static IHolonReplicationOutbox Outbox(IOASISStorageProvider provider)
+        => ((IHolonReplicationOutboxSource)provider).GetHolonReplicationOutbox().Result;
 
-        var first = await Claim();
-        Require(Names(first, held), "the oldest obligation is claimed first");
-        Succeeded(await outbox.FinishAsync(first, HolonDeliveryOutcome.ReconciliationRequired, "TEST_HELD", "held by the test"), "hold");
-        var second = await Claim();
-        Require(Names(second, other), "an unrelated record passes a held one");
-        Require(await Claim() == null, "a later write of the held record waits");
-        Succeeded(await outbox.FinishAsync(second, HolonDeliveryOutcome.Completed), "complete");
-        Require(await Claim() == null, "the held record still blocks its own later write");
+    private static async Task<HolonDeliveryClaim> ClaimAsync(IHolonReplicationOutbox outbox, string targetId)
+    {
+        var claimed = await outbox.ClaimNextAsync(targetId, "ordering-worker", TimeSpan.FromMinutes(1));
+        Succeeded(claimed, "claim");
+        return claimed.Result;
     }
 
     private static Holon New() => new() { Id = Guid.NewGuid(), Name = "unseen replica record" };

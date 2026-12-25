@@ -17,8 +17,11 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 /// <summary>Consumes the enrolled Mongo queue. Native session/transaction ownership and server UTC fence mutations.</summary>
-public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationObligationReader, IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
+public sealed partial class MongoHolonReplicationOutbox : IPerRecordDeliveryOutbox, IHolonReplicationObligationReader, IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
 {
+    /// <summary>0 (the default) claims strictly in sequence; see HolonDeliveryOrdering.MayPassHeldHead.</summary>
+    public long PerRecordDeliveryFromSequence { get; set; }
+
     private readonly IMongoClient _client;
     private readonly IMongoDatabase _database;
     private readonly CosmicStorageIdentity _expectedSource;
@@ -52,13 +55,16 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationOblig
     public Task<OASISResult<HolonDeliveryClaim>> ClaimNextAsync(string targetId,string workerId,TimeSpan leaseDuration,CancellationToken cancellationToken=default)
         =>Mutate(async session=>{
             var rows=await _rows.Find(session,new BsonDocument{{"TargetId",targetId},{"DeliveryState",new BsonDocument("$ne","Completed")}})
-                .Sort(new BsonDocument("Sequence",1)).Limit(HolonDeliveryOrdering.Window).ToListAsync(cancellationToken).ConfigureAwait(false);
+                .Sort(new BsonDocument("Sequence",1)).Limit(PerRecordDeliveryFromSequence>0 ? HolonDeliveryOrdering.Window:1).ToListAsync(cancellationToken).ConfigureAwait(false);
             if(rows.Count==0)return (new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."},false);
+            var perRecord=HolonDeliveryOrdering.MayPassHeldHead(rows[0]["Sequence"].AsInt64,PerRecordDeliveryFromSequence);
             var blocked=new HashSet<Guid>();var headHeld=false;
-            foreach(var row in rows)
+            foreach(var row in perRecord ? rows:rows.Take(1))
             {
                 var record=ValidateRow(row);
                 var held=record.State==HolonDeliveryState.ReconciliationRequired;
+                // Strict order: a held head is not even read.
+                if(!perRecord && held){headHeld=true;break;}
                 HashSet<Guid> records;
                 // A held obligation that cannot be read might name any record, so nothing passes it.
                 try{ValidatePayload(row,record.Operation);records=HolonDeliveryOrdering.Records(row["PayloadJson"].AsString,targetId);}

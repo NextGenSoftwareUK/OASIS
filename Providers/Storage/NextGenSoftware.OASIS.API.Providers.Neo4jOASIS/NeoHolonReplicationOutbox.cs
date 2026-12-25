@@ -16,8 +16,11 @@ using INode=Neo4j.Driver.INode;
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 
 /// <summary>Fenced delivery over an existing enrolled graph database. The caller retains driver ownership.</summary>
-public sealed partial class NeoHolonReplicationOutbox : IHolonReplicationObligationReader
+public sealed partial class NeoHolonReplicationOutbox : IPerRecordDeliveryOutbox, IHolonReplicationObligationReader
 {
+    /// <summary>0 (the default) claims strictly in sequence; see HolonDeliveryOrdering.MayPassHeldHead.</summary>
+    public long PerRecordDeliveryFromSequence { get; set; }
+
     private readonly IDriver _driver;
     private readonly CosmicStorageIdentity _expectedSource;
     private readonly Uri _sourceEndpoint;
@@ -37,13 +40,17 @@ public sealed partial class NeoHolonReplicationOutbox : IHolonReplicationObligat
         =>Execute(async tx=>{
             var rows=await(await tx.RunAsync("MATCH (o:CosmicHolonOutbox {TargetId:$target}) WHERE o.DeliveryState<>'Completed' "
                 +"WITH o ORDER BY o.Sequence LIMIT $window SET o.__deliveryLock=true REMOVE o.__deliveryLock RETURN o,"+Now+" AS now",
-                new{target=targetId,window=HolonDeliveryOrdering.Window}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
+                new{target=targetId,window=PerRecordDeliveryFromSequence>0 ? HolonDeliveryOrdering.Window:1}).ConfigureAwait(false)).ToListAsync().ConfigureAwait(false);
             if(rows.Count==0)return (new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."},false);
+            var perRecord=HolonDeliveryOrdering.MayPassHeldHead(Long(rows[0]["o"].As<INode>(),"Sequence"),PerRecordDeliveryFromSequence);
             var blocked=new HashSet<Guid>();
-            foreach(var candidate in rows)
+            foreach(var candidate in perRecord ? rows:rows.Take(1))
             {
                 var row=candidate["o"].As<INode>();var state=ValidateRow(row);var now=candidate["now"].As<long>();
                 var held=state.State==HolonDeliveryState.ReconciliationRequired;
+                // Strict order: a head that is held, leased or not yet due is not even read.
+                if(!perRecord && (held || state.State==HolonDeliveryState.Completed || state.State==HolonDeliveryState.InFlight && Ticks(row,"LeaseUntilUtcTicks")>now
+                    || Ticks(row,"NextAttemptUtcTicks")>now))break;
                 HashSet<Guid> records;
                 // A held obligation that cannot be read might name any record, so nothing passes it.
                 try{ValidatePayload(row,state.Operation);records=HolonDeliveryOrdering.Records(Text(row,"PayloadJson"),targetId);}
