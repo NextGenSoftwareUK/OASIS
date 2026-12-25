@@ -590,21 +590,21 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByIdAsync(avatarId, showOnlyDefault);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarByUsername(string username, bool showOnlyDefault = false)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByUsernameAsync(username, showOnlyDefault);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         public async Task<Dictionary<ProviderType, List<IProviderWallet>>> GetWalletsForAvatarByEmail(string email)
         {
             var manager = CreateWalletManager();
             var result = await manager.LoadProviderWalletsForAvatarByEmailAsync(email);
-            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : result.Result;
+            return result.IsError || result.Result == null ? new Dictionary<ProviderType, List<IProviderWallet>>() : manager.WithoutKeyMaterial(result.Result);
         }
 
         // ── Seeds ─────────────────────────────────────────────────────────────────

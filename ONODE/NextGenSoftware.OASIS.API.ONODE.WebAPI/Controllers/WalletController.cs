@@ -147,6 +147,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>> LoadProviderWalletsForAvatarByIdAsync(Guid id, bool showOnlyDefault = false, bool decryptPrivateKeys = false, ProviderType providerType = ProviderType.Default)
         {
+            if (!CanReadWallets(id))
+                return RejectWalletRead<Dictionary<ProviderType, List<IProviderWallet>>>();
+
             if (decryptPrivateKeys && !OwnsWalletAvatar(id))
                 return RejectWalletKeyRead<Dictionary<ProviderType, List<IProviderWallet>>>();
 
@@ -166,7 +169,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                         Message = "The wallet storage provider returned no wallet catalogue."
                     };
 
-                return result;
+                return WithoutKeyMaterial(result, decryptPrivateKeys);
             }
             catch (Exception ex)
             {
@@ -195,12 +198,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>> LoadProviderWalletsForAvatarByUsernameAsync(string username, bool showOnlyDefault = false, bool decryptPrivateKeys = false, ProviderType providerType = ProviderType.Default)
         {
+            if (!CanReadWallets(username, Avatar?.Username))
+                return RejectWalletRead<Dictionary<ProviderType, List<IProviderWallet>>>();
+
             if (decryptPrivateKeys && !OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletKeyRead<Dictionary<ProviderType, List<IProviderWallet>>>();
 
-            return decryptPrivateKeys
+            return WithoutKeyMaterial(decryptPrivateKeys
                 ? await WalletManager.LoadProviderWalletsForAvatarByIdAsync(AvatarId, showOnlyDefault, true, false, ProviderType.All, providerType)
-                : await WalletManager.LoadProviderWalletsForAvatarByUsernameAsync(username, showOnlyDefault, false, false, ProviderType.All, providerType);
+                : await WalletManager.LoadProviderWalletsForAvatarByUsernameAsync(username, showOnlyDefault, false, false, ProviderType.All, providerType),
+                decryptPrivateKeys);
         }
 
 
@@ -220,9 +227,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>> LoadProviderWalletsForAvatarByEmailAsync(string email, ProviderType providerType = ProviderType.Default)
         {
-                        if (email != Avatar?.Email && Avatar?.AvatarType?.Value != AvatarType.Wizard)
-                return new OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> { IsError = true, Message = "Unauthorized. You can only access your own wallet data." };
-            return await WalletManager.LoadProviderWalletsForAvatarByEmailAsync(email);
+            if (!CanReadWallets(email, Avatar?.Email))
+                return RejectWalletRead<Dictionary<ProviderType, List<IProviderWallet>>>();
+
+            return WithoutKeyMaterial(await WalletManager.LoadProviderWalletsForAvatarByEmailAsync(email));
         }
 
         /// <summary>
@@ -241,12 +249,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<Dictionary<ProviderType, List<IProviderWallet>>>> LoadProviderWalletsForAvatarByEmailAsync(string email, bool showOnlyDefault = false, bool decryptPrivateKeys = false, ProviderType providerType = ProviderType.Default)
         {
+            if (!CanReadWallets(email, Avatar?.Email))
+                return RejectWalletRead<Dictionary<ProviderType, List<IProviderWallet>>>();
+
             if (decryptPrivateKeys && !OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletKeyRead<Dictionary<ProviderType, List<IProviderWallet>>>();
 
-            return decryptPrivateKeys
+            return WithoutKeyMaterial(decryptPrivateKeys
                 ? await WalletManager.LoadProviderWalletsForAvatarByIdAsync(AvatarId, showOnlyDefault, true, false, ProviderType.All, providerType)
-                : await WalletManager.LoadProviderWalletsForAvatarByEmailAsync(email, showOnlyDefault, false, false, ProviderType.All, providerType);
+                : await WalletManager.LoadProviderWalletsForAvatarByEmailAsync(email, showOnlyDefault, false, false, ProviderType.All, providerType),
+                decryptPrivateKeys);
         }
 
         /// <summary>
@@ -346,7 +358,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<IProviderWallet>> GetAvatarDefaultWalletByIdAsync(Guid id, ProviderType providerType)
         {
-            return await WalletManager.GetAvatarDefaultWalletByIdAsync(id, providerType);
+            if (!CanReadWallets(id))
+                return RejectWalletRead<IProviderWallet>();
+
+            return WithoutKeyMaterial(await WalletManager.GetAvatarDefaultWalletByIdAsync(id, providerType));
         }
 
         /// <summary>
@@ -365,12 +380,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<IProviderWallet>> GetAvatarDefaultWalletByUsernameAsync(string username, bool showOnlyDefault = false, bool decryptPrivateKeys = false, ProviderType providerType = ProviderType.Default)
         {
+            if (!CanReadWallets(username, Avatar?.Username))
+                return RejectWalletRead<IProviderWallet>();
+
             if (decryptPrivateKeys && !OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletKeyRead<IProviderWallet>();
 
-            return decryptPrivateKeys
+            return WithoutKeyMaterial(decryptPrivateKeys
                 ? await WalletManager.GetAvatarDefaultWalletByIdAsync(AvatarId, providerType, showOnlyDefault, true)
-                : await WalletManager.GetAvatarDefaultWalletByUsernameAsync(username, showOnlyDefault, false, false, providerType);
+                : await WalletManager.GetAvatarDefaultWalletByUsernameAsync(username, showOnlyDefault, false, false, providerType),
+                decryptPrivateKeys);
         }
 
         private bool OwnsWalletAvatar(Guid id) => id != Guid.Empty && AvatarId == id;
@@ -378,6 +397,36 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         private bool OwnsWalletIdentity(string requested, string authenticated) =>
             AvatarId != Guid.Empty && !string.IsNullOrWhiteSpace(authenticated) &&
             string.Equals(requested, authenticated, StringComparison.OrdinalIgnoreCase);
+
+        // Wallet reads are for the owner or a Wizard. A name is matched exactly, as the lookup behind it does, so an
+        // account whose name differs only in letter case does not count as the owner.
+        private bool CanReadWallets(Guid id) => OwnsWalletAvatar(id) || IsWizardCaller;
+
+        private bool CanReadWallets(string requested, string authenticated) =>
+            IsWizardCaller || (AvatarId != Guid.Empty && !string.IsNullOrWhiteSpace(authenticated) &&
+                string.Equals(requested, authenticated, StringComparison.Ordinal));
+
+        private bool IsWizardCaller => Avatar?.AvatarType?.Value == AvatarType.Wizard;
+
+        private OASISResult<T> RejectWalletRead<T>() =>
+            RejectWalletAccess<T>("Only the wallet owner or a Wizard can read these wallets.");
+
+        // The response copy: no private key or recovery phrase, stored ciphertext included, unless the owner asked.
+        private OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> WithoutKeyMaterial(
+            OASISResult<Dictionary<ProviderType, List<IProviderWallet>>> result, bool ownerDecryptedPrivateKeys = false)
+        {
+            if (result?.Result != null)
+                result.Result = WalletManager.WithoutKeyMaterial(result.Result, ownerDecryptedPrivateKeys);
+            return result;
+        }
+
+        private OASISResult<IProviderWallet> WithoutKeyMaterial(OASISResult<IProviderWallet> result,
+            bool ownerDecryptedPrivateKeys = false, bool ownerDecryptedSecretWords = false)
+        {
+            if (result?.Result != null)
+                result.Result = WalletManager.WithoutKeyMaterial(result.Result, ownerDecryptedPrivateKeys, ownerDecryptedSecretWords);
+            return result;
+        }
 
         private OASISResult<T> RejectWalletKeyRead<T>() =>
             RejectWalletAccess<T>("Only the authenticated wallet owner can request private keys.");
@@ -409,7 +458,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public async Task<OASISResult<IProviderWallet>> GetAvatarDefaultWalletByEmailAsync(string email, ProviderType providerType)
         {
-            return await WalletManager.GetAvatarDefaultWalletByEmailAsync(email, providerType);
+            if (!CanReadWallets(email, Avatar?.Email))
+                return RejectWalletRead<IProviderWallet>();
+
+            return WithoutKeyMaterial(await WalletManager.GetAvatarDefaultWalletByEmailAsync(email, providerType));
         }
 
         /// <summary>
@@ -432,7 +484,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletAvatar(id))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SetAvatarDefaultWalletByIdAsync(id, walletId, providerType);
+            return WithoutKeyMaterial(await WalletManager.SetAvatarDefaultWalletByIdAsync(id, walletId, providerType));
         }
 
         /// <summary>
@@ -455,7 +507,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SetAvatarDefaultWalletByIdAsync(AvatarId, walletId, providerType);
+            return WithoutKeyMaterial(await WalletManager.SetAvatarDefaultWalletByIdAsync(AvatarId, walletId, providerType));
         }
 
         /// <summary>
@@ -478,7 +530,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return await WalletManager.SetAvatarDefaultWalletByIdAsync(AvatarId, walletId, providerType);
+            return WithoutKeyMaterial(await WalletManager.SetAvatarDefaultWalletByIdAsync(AvatarId, walletId, providerType));
         }
 
         /// <summary>
@@ -501,7 +553,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletAvatar(avatarId))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPrivateKeyById(avatarId, key, providerToImportTo);
+            return WithoutKeyMaterial(WalletManager.ImportWalletUsingPrivateKeyById(avatarId, key, providerToImportTo));
         }
 
         /// <summary>
@@ -524,7 +576,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, key, providerToImportTo);
+            return WithoutKeyMaterial(WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, key, providerToImportTo));
         }
 
         /// <summary>
@@ -547,7 +599,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, key, providerToImportTo);
+            return WithoutKeyMaterial(WalletManager.ImportWalletUsingPrivateKeyById(AvatarId, key, providerToImportTo));
         }
 
         /// <summary>
@@ -570,7 +622,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletAvatar(avatarId))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPublicKeyById(avatarId, key, walletAddress, providerToImportTo);
+            return WithoutKeyMaterial(WalletManager.ImportWalletUsingPublicKeyById(avatarId, key, walletAddress, providerToImportTo));
         }
 
         /// <summary>
@@ -593,7 +645,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(username, Avatar?.Username))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPublicKeyById(AvatarId, key, walletAddress, providerToImportTo);
+            return WithoutKeyMaterial(WalletManager.ImportWalletUsingPublicKeyById(AvatarId, key, walletAddress, providerToImportTo));
         }
 
         /// <summary>
@@ -616,7 +668,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (!OwnsWalletIdentity(email, Avatar?.Email))
                 return RejectWalletAccess<IProviderWallet>("Only the authenticated wallet owner can change wallet settings.");
 
-            return WalletManager.ImportWalletUsingPublicKeyById(AvatarId, key, walletAddress, providerToImportTo);
+            return WithoutKeyMaterial(WalletManager.ImportWalletUsingPublicKeyById(AvatarId, key, walletAddress, providerToImportTo));
         }
 
         /// <summary>
@@ -635,7 +687,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         [ProducesResponseType(typeof(OASISResult<string>), StatusCodes.Status401Unauthorized)]
         public OASISResult<IProviderWallet> GetWalletThatPublicKeyBelongsTo(string providerKey, ProviderType providerType)
         {
-            return WalletManager.GetWalletThatPublicKeyBelongsTo(providerKey, false, false, providerType);
+            var result = WalletManager.GetWalletThatPublicKeyBelongsTo(providerKey, false, false, providerType);
+
+            if (result?.Result != null && !CanReadWallets(result.Result.AvatarId))
+                return RejectWalletRead<IProviderWallet>();
+
+            return WithoutKeyMaterial(result);
         }
 
         /// <summary>
@@ -763,7 +820,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return result;
             }
 
-            result.Result = loaded.Result.TryGetValue(provider, out var wallets) ? wallets : new List<IProviderWallet>();
+            result.Result = loaded.Result.TryGetValue(provider, out var wallets)
+                ? wallets.Select(wallet => WalletManager.WithoutKeyMaterial(wallet)).ToList()
+                : new List<IProviderWallet>();
             return result;
         }
 
@@ -959,7 +1018,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType, GenerateKeyPair, IsDefaultWallet." };
             if ((request.ShowPrivateKey || request.ShowSecretRecoveryPhase) && !OwnsWalletAvatar(avatarId))
                 return RejectWalletKeyRead<IProviderWallet>();
-            return await WalletManager.CreateWalletForAvatarByIdAsync(avatarId, request.Name, request.Description, request.WalletProviderType, request.GenerateKeyPair, request.IsDefaultWallet, request.ShowSecretRecoveryPhase, request.ShowPrivateKey, providerTypeToLoadSave);
+            return WithoutKeyMaterial(await WalletManager.CreateWalletForAvatarByIdAsync(avatarId, request.Name, request.Description, request.WalletProviderType, request.GenerateKeyPair, request.IsDefaultWallet, request.ShowSecretRecoveryPhase, request.ShowPrivateKey, providerTypeToLoadSave),
+                avatarId == AvatarId && request.ShowPrivateKey, avatarId == AvatarId && request.ShowSecretRecoveryPhase);
         }
 
         /// <summary>
@@ -979,7 +1039,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only create wallets for your own avatar." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType, GenerateKeyPair, IsDefaultWallet." };
-            return await WalletManager.CreateWalletForAvatarByUsernameAsync(username, request.Name, request.Description, request.WalletProviderType, request.GenerateKeyPair, request.IsDefaultWallet, false, false, providerTypeToLoadSave);
+            return WithoutKeyMaterial(await WalletManager.CreateWalletForAvatarByUsernameAsync(username, request.Name, request.Description, request.WalletProviderType, request.GenerateKeyPair, request.IsDefaultWallet, false, false, providerTypeToLoadSave));
         }
 
         /// <summary>
@@ -999,7 +1059,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only create wallets for your own avatar." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType, GenerateKeyPair, IsDefaultWallet." };
-            return await WalletManager.CreateWalletForAvatarByEmailAsync(email, request.Name, request.Description, request.WalletProviderType, request.GenerateKeyPair, request.IsDefaultWallet, false, false, providerTypeToLoadSave);
+            return WithoutKeyMaterial(await WalletManager.CreateWalletForAvatarByEmailAsync(email, request.Name, request.Description, request.WalletProviderType, request.GenerateKeyPair, request.IsDefaultWallet, false, false, providerTypeToLoadSave));
         }
 
         /// <summary>
@@ -1020,7 +1080,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only update your own wallet." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType." };
-            return await WalletManager.UpdateWalletForAvatarByIdAsync(avatarId, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave);
+            return WithoutKeyMaterial(await WalletManager.UpdateWalletForAvatarByIdAsync(avatarId, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave));
         }
 
         /// <summary>
@@ -1041,7 +1101,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only update your own wallet." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType." };
-            return await WalletManager.UpdateWalletForAvatarByUsernameAsync(username, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave);
+            return WithoutKeyMaterial(await WalletManager.UpdateWalletForAvatarByUsernameAsync(username, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave));
         }
 
         /// <summary>
@@ -1062,7 +1122,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "Unauthorized. You can only update your own wallet." };
             if (request == null)
                 return new OASISResult<IProviderWallet> { IsError = true, Message = "The request body is required. Please provide a valid JSON body with Name, Description, and optional WalletProviderType." };
-            return await WalletManager.UpdateWalletForAvatarByEmailAsync(email, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave);
+            return WithoutKeyMaterial(await WalletManager.UpdateWalletForAvatarByEmailAsync(email, walletId, request.Name, request.Description, request.WalletProviderType, providerTypeToLoadSave));
         }
     }
 
