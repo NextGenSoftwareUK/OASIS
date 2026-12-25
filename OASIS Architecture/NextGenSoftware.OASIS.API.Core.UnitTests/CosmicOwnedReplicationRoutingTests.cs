@@ -80,8 +80,8 @@ public partial class CosmicTrackingTests
             var expectedTargets = scope switch
             {
                 "explicit" => new[] { "explicit-target" },
-                "avatar" => new[] { new HolonReplicationRouteBinding(ControlledNativeIdentity(ProviderType.SQLLiteDBOASIS),ControlledNativeIdentity(ProviderType.Neo4jOASIS),HolonReplicationRoutes.DefaultPolicyBinding).TargetId },
-                "request" => new[] { new HolonReplicationRouteBinding(ControlledNativeIdentity(ProviderType.SQLLiteDBOASIS),ControlledNativeIdentity(ProviderType.MongoDBOASIS),HolonReplicationRoutes.DefaultPolicyBinding).TargetId, new HolonReplicationRouteBinding(ControlledNativeIdentity(ProviderType.SQLLiteDBOASIS),ControlledNativeIdentity(ProviderType.Neo4jOASIS),HolonReplicationRoutes.DefaultPolicyBinding).TargetId },
+                // An avatar or request list adds to the node's set and never removes from it.
+                "avatar" or "request" =>new[] { new HolonReplicationRouteBinding(ControlledNativeIdentity(ProviderType.SQLLiteDBOASIS),ControlledNativeIdentity(ProviderType.MongoDBOASIS),HolonReplicationRoutes.DefaultPolicyBinding).TargetId, new HolonReplicationRouteBinding(ControlledNativeIdentity(ProviderType.SQLLiteDBOASIS),ControlledNativeIdentity(ProviderType.Neo4jOASIS),HolonReplicationRoutes.DefaultPolicyBinding).TargetId },
                 _ => new[] { new HolonReplicationRouteBinding(ControlledNativeIdentity(ProviderType.SQLLiteDBOASIS),ControlledNativeIdentity(ProviderType.MongoDBOASIS),HolonReplicationRoutes.DefaultPolicyBinding).TargetId }
             };
             enrolled.TargetIds.Should().BeEquivalentTo(expectedTargets);
