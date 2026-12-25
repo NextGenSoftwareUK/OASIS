@@ -549,3 +549,6 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 ## 2026-12-24 (evening) - Atlas (Claude): Founders shop combined draft
 - NFTFoundersLandingPage#20 (a493aa47d9, draft) combines #17, #18 and #19, widens the admin retry confirmation to both wallets and tidies activation logs. 282/284 local tests (2 need modules CI installs); CI queued. Preview check not possible without a Vercel sign-in. Merging deploys the live shop and needs David's yes.
+
+## 2026-12-24 (late) - Atlas (Claude): Founders shop log tidy and mail job draft
+- NFTFoundersLandingPage#20 stays at 1650a98e3f (286/288 local tests; CI queued). NFTFoundersLandingPage#21 (draft, 40faae6cf5, stacked on #20) tidies remaining log lines, lets the scheduled mail run use the scheduler header and keeps one idempotency key per message. 304/306 local tests (2 need modules CI installs). Not merged; one Vercel setting is in ACTIONS-FOR-DAVID.
