@@ -21,6 +21,8 @@ public async Task<OASISResult<IHolon>> SaveHolonAsync(IHolon holon)
 public async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id)
 public async Task<OASISResult<List<IHolon>>> LoadAllHolonsAsync()
 public async Task<OASISResult<List<IHolon>>> LoadHolonsForParentAsync(Guid parentId)
+public async Task<OASISResult<HolonsByIds>> LoadHolonsByIdsAsync(IEnumerable<Guid> ids, Guid avatarId, bool includePublic = true,
+    ProviderType providerType = ProviderType.Default, bool systemRead = false)
 
 // Holon Search
 public async Task<OASISResult<ISearchResults>> SearchAsync(ISearchParams searchParams)
@@ -35,6 +37,18 @@ parent's grant) and, with `includePublic: true`, public holons, each cut down to
 everything. Leaving `avatarId` out (`Guid.Empty`) is an anonymous read: public holons only. API code passes the
 authenticated caller. OASIS's own internal reads (object graphs, indexes, managers that apply their own access rules)
 pass `systemRead: true`, which returns every matching holon; never use it for a request made on a caller's behalf.
+
+#### Loading several holons by id
+
+Use `LoadHolonsByIdsAsync` instead of calling `LoadHolonAsync` in a loop. It takes up to 1,000 ids and the same reader arguments as the
+list loaders, and returns the holons without children, in the order asked:
+
+- `Holons`: the holons the reader may see, cut down to the fields they may read.
+- `MissingIds`: ids that have no holon.
+- `RefusedIds`: holons that exist but that the reader may not see. This tells you that they exist, so do not pass it on to the reader.
+
+If any id could not be read, the whole call is an error. MongoDB, PostgreSQL, SQLite and Neo4j answer up to 200 ids in one query; other
+providers are read one holon at a time.
 
 #### Usage Example:
 
