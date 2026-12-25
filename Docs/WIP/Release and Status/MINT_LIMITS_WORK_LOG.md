@@ -1,0 +1,40 @@
+# Monthly mint limits: work log
+
+Branch `claude/mint-limits` (parent), `feat/mint-allowance` (Core), `feat/mint-limits-dna` (STAR ODK). Development only.
+
+| Part | State |
+|---|---|
+| Allowance rules and stored counter (Core) | Done; 6390 Core tests passed with the rules |
+| Counter store tests, idle-test fix | Written, not yet run |
+| Plan limits in DNA and every copy, WEB4 allowance by plan | Written, not yet compiled |
+| Wiring into minting and remints (needs the mint security fix branch and the compressed resolver) | Open |
+| Unknown-mint resolution, Wizard settle, "my allowance" endpoint | Open |
+| Mongo provider keeps only the current version of the counter | Open |
+| APIs, SDKs, MCP, Postman, docs, sites | Open |
+| Real-database integration tests and harness (CI) | Open |
+
+## 24 December 2026 - Billing builder (Claude)
+Built the counter and its rules, then the plan settings and WEB4 allowance. A local build pause is on, so the newest code is uncompiled.
+The two DNA files with no SubscriptionConfig section (Core test override, OASIS_DNA_SYSTEM.json) were left unchanged. No live setting
+needs adding: the defaults are in code.
+
+## 24 December 2026, later - billing builder (Claude)
+- First build passed (WebAPI 2215, Core 6392, 0 failed); with the OLAND branch merged in, WebAPI 2227, Core 6392.
+- Founder grant settings added (off). Genesis: 750 compressed in total, 0 normal, 3M requests, $1 AI, 10 GB; a holder who also pays gets the higher
+  of the two per limit. Core Builder +250 and Early Supporter +50 compressed. AI and storage values are recorded, not yet applied.
+- Plan catalogue: GBP, `MaxStorageMB`, mint numbers shown only when `MintLimits.Enabled` (default false). WEB6 text says pounds (branch `fix/plan-prices-gbp`).
+  Built and tested: Core 6392 passed, WebAPI 2227 passed (the one test expecting USD updated; 20 plan and mint tests
+  pass). Compressed resolver is ready in OASIS-API-Core#86 (Atlas).
+- WEB4 counts only 12 routes against request limits; design for counting the rest is in OASISDocs (private). Not built.
+- Open: wiring the limits into minting (waits for the reviewed mint fix on Development), compressed resolver, unresolved-mint settling,
+  allowance endpoint and its surfaces, Founder tier lookup.
+
+## 25 December 2026 - billing builder (Claude)
+- Moved onto current Development as `claude/mint-limits-v2` (parent), `feat/mint-allowance-v2` (Core) and `feat/mint-limits-dna-v2`
+  (STAR ODK). The older branches stood on OASIS#774, which conflicts with Development, so no CI could run on them. The new branches
+  do not need #774. These supersede the branches named at the top of this log.
+- Uncompiled locally (no builds on this PC): CI on the draft PR is the first compile of the port.
+- Found: every mint path is already admitted in one place, `NFTManager.AdmitMintAsync` (ONODE Core), which today allows Wizards only.
+  The plan limits go there: Wizards stay unlimited; with `MintLimits.Enabled` off (default) nothing changes; with it on, a caller with
+  no allowance gets "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature."
+- Open: that wiring (agreeing the ONODE Core files with the compressed-mint work, OASIS#814/#835), then the rows marked Open above.
