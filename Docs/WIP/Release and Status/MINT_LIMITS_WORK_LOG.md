@@ -66,3 +66,4 @@ needs adding: the defaults are in code.
 - Uncompiled until CI.
 - The three direct Solana mint routes (REST, GraphQL, gRPC) are now counted, one normal NFT each.
 - Core now refuses an ordinary save of a Founders record. Added `WebAPI.Mint.IntegrationTests` and `WebAPI.Mint.TestHarness` (real MongoDB replica set in CI; the chain is a loopback DAS endpoint, so ownership on a real chain is not proven yet).
+- Shop order data (from Atlas): tiers are `genesis`, `core`, `supporter`; one NFT per order; the shop must send the mint address from the mint reply (`mintAccount`), which it does not store yet. Still to do in the shop (Atlas): call `/api/founders/sales` on order `minted`, stacked on its PRs 20-23.

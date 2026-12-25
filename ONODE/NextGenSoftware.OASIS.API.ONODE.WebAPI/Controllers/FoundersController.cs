@@ -40,11 +40,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 || !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(given)), SHA256.HashData(Encoding.UTF8.GetBytes(configured))))
                 return Refused<bool>(StatusCodes.Status401Unauthorized, "The Founders shop credential is required.");
 
-            if (request == null || !Enum.TryParse(request.Tier, true, out FounderTier tier))
-                return Refused<bool>(StatusCodes.Status400BadRequest, "orderId, mintAddress, tier (Genesis, CoreBuilder or EarlySupporter) and network are required.");
+            if (request == null || TierOf(request.Tier) is not { } tier)
+                return Refused<bool>(StatusCodes.Status400BadRequest, "orderId, mintAddress, tier (genesis, core or supporter) and network are required.");
 
             return Answer(await holdings.RecordSaleAsync(request.OrderId, request.MintAddress, tier, request.Network));
         }
+
+        /// <summary>The Founders shop's tier keys.</summary>
+        private static FounderTier? TierOf(string key) => key switch
+        {
+            "genesis" => FounderTier.Genesis, "core" => FounderTier.CoreBuilder, "supporter" => FounderTier.EarlySupporter, _ => null
+        };
 
         /// <summary>A message for the wallet to sign.</summary>
         [Authorize]
