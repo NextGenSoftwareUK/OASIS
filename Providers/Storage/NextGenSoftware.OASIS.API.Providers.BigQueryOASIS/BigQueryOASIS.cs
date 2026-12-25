@@ -118,8 +118,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString(),version);
                 if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: Avatar {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: Avatar {id} has been deleted.");
                 else
                     CompleteRead(result,doc);
             }
@@ -276,7 +274,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
             try
             {
                 var doc = await GetDocAsync<AvatarDetail>(CollAvatarDetails, id.ToString(),version);
-                if (doc == null || doc.IsDeleted)
+                if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: AvatarDetail {id} not found.");
                 else
                     CompleteRead(result,doc);
@@ -368,8 +366,6 @@ namespace NextGenSoftware.OASIS.API.Providers.BigQueryOASIS
                 var doc = await GetDocAsync<Holon>(CollHolons, id.ToString(),version);
                 if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: Holon {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"BigQueryOASIS: Holon {id} has been deleted.");
                 else
                     CompleteRead(result,(await ProjectGraphRootsAsync(new[]{doc},loadChildren,recursive,maxChildDepth,0,loadChildrenFromProvider)).Single());
             }
