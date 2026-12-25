@@ -129,6 +129,18 @@ public class AvatarAccountFlowTests
     }
 
     [Fact]
+    public async Task SigningInWithAnUnknownUsernameIsAnError()
+    {
+        var manager = CreateManager();
+
+        var signedIn = await manager.AuthenticateAsync("nobody-" + Guid.NewGuid().ToString("N"), "any-password-1", "127.0.0.1");
+
+        Assert.True(signedIn.IsError, signedIn.Message);
+        Assert.Null(signedIn.Result);
+        Assert.Contains("does not exist", signedIn.Message);
+    }
+
+    [Fact]
     public async Task AnOrdinaryCallerRegistrationWithTheEmailSentHidesTheToken()
     {
         var manager = CreateManager();
