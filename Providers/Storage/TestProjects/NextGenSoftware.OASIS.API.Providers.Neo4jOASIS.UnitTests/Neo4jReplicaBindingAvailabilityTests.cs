@@ -3,6 +3,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Neo4j.Driver;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.Common;
 using Provider = NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Neo4jOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.UnitTests;
@@ -17,6 +18,30 @@ public class FailingTransaction : DispatchProxy
 [TestClass]
 public sealed class Neo4jReplicaBindingAvailabilityTests
 {
+    [DataTestMethod]
+    [DataRow("unavailable", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
+    [DataRow("expired", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
+    [DataRow("unavailable", "COSMIC_REPLICA_WRITE_INVALID", "COSMIC_REPLICA_TARGET_UNREACHABLE")]
+    [DataRow("refused", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_WRITE_FAILED")]
+    [DataRow("uncertain", "COSMIC_WRITE_RECONCILIATION_REQUIRED", "COSMIC_WRITE_RECONCILIATION_REQUIRED")]
+    [DataRow("uncertain", "COSMIC_REPLICA_WRITE_FAILED", "COSMIC_REPLICA_WRITE_FAILED")]
+    public void WriteMetByALeaderChangeIsUnreachable(string failure, string code, string expected)
+    {
+        Exception cause = failure switch
+        {
+            "unavailable" => new ServiceUnavailableException("no server"),
+            "expired" => new SessionExpiredException("no longer the leader"),
+            "uncertain" => new CosmicTransactionReconciliationRequiredException(Guid.NewGuid(),
+                new ServiceUnavailableException("lost during commit")),
+            _ => new ClientException("refused")
+        };
+
+        var result = Provider.ClassifyReplicaWrite(new OASISResult<IEnumerable<IHolon>>
+            { IsError = true, ErrorCode = code, Exception = new AggregateException(cause) });
+
+        Assert.AreEqual(expected, result.ErrorCode);
+    }
+
     [DataTestMethod]
     [DataRow("unavailable", "_UNAVAILABLE")]
     [DataRow("expired", "_UNAVAILABLE")]
