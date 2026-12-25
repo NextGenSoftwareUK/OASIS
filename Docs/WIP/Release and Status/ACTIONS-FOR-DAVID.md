@@ -3466,3 +3466,4 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 - Why: the limits and Founders allowances (OASIS#842) are built but off until compressed minting is proven.
 - Steps when asked to switch on: in Railway DNA set `OASIS.OASISSystemAccountId`, `StorageProviders.SolanaOASIS.DasRpcUrl` and, for Founders, a new random `SubscriptionConfig.MintLimits.Founders.ShopKey` (at least 32 bytes), shared only with the Founders shop.
 - Status: waiting; no action today.
+- Shop side (NFTFoundersLandingPage#24, Atlas, draft): set the same key in the shop as `OASIS_SHOP_KEY_LIVE` (and `OASIS_SHOP_KEY_TEST` for test mode, matching the DNA of the environment it calls). Orders minted before that change have no stored mint address, so they need recording by hand.
