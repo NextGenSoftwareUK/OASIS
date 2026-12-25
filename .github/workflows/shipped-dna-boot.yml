@@ -6,6 +6,7 @@ on:
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/**'
       - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader*/**'
       - 'STAR ODK'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/HyperDrive/SqliteOnlyBootTests.cs'
       - '.github/workflows/shipped-dna-boot.yml'
 
 permissions:
@@ -101,3 +102,12 @@ jobs:
       - name: Test the typed defaults
         working-directory: OASIS
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader.UnitTests" -c Release --filter "FullyQualifiedName~DefaultHyperDrivePolicyTests"
+      - name: Boot and use a node with a single SQLite store
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=SqliteOnly" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
+          grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
