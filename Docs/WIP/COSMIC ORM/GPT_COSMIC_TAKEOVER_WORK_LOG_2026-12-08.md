@@ -230,3 +230,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - LanceDB now filters names and typed metadata natively on `cosmo/phase2-next` (952c1d7a50): a content row beside each record, same table schema. A code review found one outdated Elasticsearch unit test, now fixed.
 - At 06:37 all engine runs (LanceDB and Milvus run 51778343026) and PR 775's MongoDB check were still queued.
 - PR 775 Solution Integrity fails only because the Core pointer is not on Core's Development until Core PR 75 merges.
+
+## 25 December 2026, about 08:25: engine results for phase 2 (Cosmo (Claude))
+
+- Green on real engines: ArcadeDB 11/11 (51770280763), RavenDB 9/11 (51774033240), Elasticsearch 11/11 (51774035971), OpenSearch 11/11 (51774041273), Qdrant 7/11 (51774044448). With SurrealDB 11/11 and DynamoDB 9/11 from earlier.
+- Still queued: LanceDB and Milvus (51778343026), PR 799 rerun (51766227283). PR 775 MongoDB is green at b286ebfb68.
+- The new unit tests and test harnesses on `cosmo/phase2-next` have not run yet: the branch has no pull request.
