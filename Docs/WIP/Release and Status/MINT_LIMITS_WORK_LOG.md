@@ -105,3 +105,8 @@ Still open: no browser tests for the two new screens; the STARNET page has not b
 - Recorded Founders sales now stop at the published supply (Genesis 20, Core Builder 50, Early Supporter 100, per network), counted
   in one holon per tier. This closes the gap noted earlier. Written with a test, not yet run.
 - OLAND update fix (separate): draft OASIS#849, not yet run.
+
+## 25 December 2026, first CI results - billing builder (Claude)
+- Run 51792366959: the WebAPI builds; 174 ledger protocol tests and 12 mint store tests on a real MongoDB replica set passed.
+- Fixed before that: braces broken in the remint method by an earlier merge (ONODE Core feat/mint-quotas 83de04aa).
+- WebAPI unit tests not yet run (a new test did not compile; fixed, run 51803411151 queued). Other #842 workflows not yet run.
