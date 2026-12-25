@@ -65,6 +65,7 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | Milvus | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [51778343026](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51778343026) (Milvus job) |
 | Qdrant | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | ✅ | 🚫 | ✅ | 🚫 | ✅ | 7/11 | CI [51774044448](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51774044448) |
 | LanceDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [51797204837](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51797204837) (LanceDB job) |
+| Chroma | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | ✅ | 🚫 | ✅ | 🚫 | ✅ | 7/11 | CI [51807565966](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51807565966) |
 
 Total: 244/319 features native and verified (29 providers).
 
