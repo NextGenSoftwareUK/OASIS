@@ -13,6 +13,36 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS.UnitTests
 {
     public class HoloOASISTests
     {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task KeyPairAndAccountRequestsAreRefusedWithAClearError(bool activated)
+        {
+            var provider = new HoloOASIS("ws://localhost:7777") { IsProviderActivated = activated };
+
+            var synchronous = provider.GenerateKeyPair();
+            var asynchronous = await provider.GenerateKeyPairAsync();
+            var created = await provider.CreateAccountAsync();
+            var restored = await provider.RestoreAccountAsync("synthetic recovery phrase");
+
+            Assert.Null(synchronous.Result);
+            Assert.Null(asynchronous.Result);
+            Assert.Null(created.Result.PrivateKey);
+            Assert.Null(restored.Result.PrivateKey);
+            foreach (var (isError, code, message) in new[]
+            {
+                (synchronous.IsError, synchronous.ErrorCode, synchronous.Message),
+                (asynchronous.IsError, asynchronous.ErrorCode, asynchronous.Message),
+                (created.IsError, created.ErrorCode, created.Message),
+                (restored.IsError, restored.ErrorCode, restored.Message)
+            })
+            {
+                Assert.True(isError);
+                Assert.Equal("PROVIDER_OPERATION_NOT_SUPPORTED", code);
+                Assert.Contains("Holochain conductor", message);
+            }
+        }
+
         [Fact]
         public void AvatarSerializationOmitsAuthenticationStateFromBothModes()
         {

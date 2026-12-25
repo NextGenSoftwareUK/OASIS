@@ -20,7 +20,7 @@ public sealed class OLandNftIssuer(OLandCommerceSettings settings) : IOLandNftIs
         token.ThrowIfCancellationRequested();
         if (order.State != "paid" || order.PaidUtc == null || string.IsNullOrWhiteSpace(order.PaymentIdentity))
             throw new OLandCommerceException("OLAND_PAYMENT_REQUIRED", "Only a verified paid order can issue land NFTs.");
-        var result = await new NFTManager(Guid.Parse(order.AvatarId)).MintNftAsync(new MintWeb4NFTRequest
+        var result = await new NFTManager(Guid.Parse(order.AvatarId)).MintPaidOrderNftAsync(new MintWeb4NFTRequest
         {
             NumberToMint = order.ParcelIds.Count,
             NFTStandardType = new EnumValue<NFTStandardType>(Enum.Parse<NFTStandardType>(order.NftStandard)),

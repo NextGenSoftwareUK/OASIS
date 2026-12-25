@@ -34,7 +34,10 @@ OASISResult<SeedTransaction> SaveSeedTransaction(...)
 OASISResult<IEnumerable<SeedTransaction>> LoadSeedTransactionsForAvatar(...)
 ```
 
-### Save seed transaction for an avatar
+**Who may read.** A `SeedsManager` returns an avatar's transactions only to that avatar, or to a Wizard (by its stored
+role); any other request is refused with error code `OWNERSHIP_FORBIDDEN`. Only a Wizard can record a transaction.
+
+### Record a SEEDS transaction for an avatar
 
 ```http
 POST /api/seeds/save-seed-transaction
@@ -47,11 +50,19 @@ Body (`SaveSeedTransactionRequest`):
 ```json
 {
   "avatarId": "00000000-0000-0000-0000-000000000000", // optional; defaults to current AvatarId
-  "avatarUserName": "john_doe",
+  "avatarUserName": "john_doe",                       // optional; must be that avatar's username
   "amount": 100,
   "memo": "Earned SEEDS for contribution"
 }
 ```
+
+OASIS does not check the SEEDS chain, so a record is written only by a Wizard (an operator recording a transfer already
+confirmed on chain). Anyone else gets 403 with error code `SEEDS_RECORD_REQUIRES_WIZARD` and nothing is saved. The amount
+must be greater than zero, the memo at most 256 characters, and the avatar must exist; a username that is not that
+avatar's is refused (400, `SEEDS_TRANSACTION_INVALID`). The stored username is recorded, not the one sent.
+
+A record is a system record: an ordinary holon save (for example the Data API) cannot create one, so the lists below hold
+only records written here. Holons of other kinds parented to the avatar are never listed.
 
 ### Get seed transactions for a specific avatar
 

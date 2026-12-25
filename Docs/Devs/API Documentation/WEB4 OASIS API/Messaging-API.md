@@ -797,6 +797,33 @@ Authorization: Bearer YOUR_TOKEN
 }
 ```
 
+## Groups, Invitations and Send Limits
+
+Group routes need a bearer token.
+
+```
+POST /api/messaging/groups                              { "title": "Crew", "participantIds": ["<avatar id>", ...] }
+POST /api/messaging/groups/{conversationId}/members     ["<avatar id>", ...]
+GET  /api/messaging/groups/invitations
+POST /api/messaging/groups/{conversationId}/accept
+POST /api/messaging/groups/{conversationId}/decline
+GET  /api/messaging/conversations?limit=100&offset=0
+```
+
+Creating a group makes the caller its only member. Everyone in `participantIds`, and everyone added later, is invited: the
+response lists them in `pendingParticipantIds` (only the creator sees that list) and `participantIds` holds accepted members
+only. An invited avatar cannot read the group, is not delivered its messages and does not see it in `GET groups` or
+`GET conversations` until it accepts. `GET groups/invitations` returns `[{ "conversationId", "title", "invitedByAvatarId" }]`
+and nothing else about the group. `accept` returns the group; `decline` returns `true`. Only the invited avatar can answer;
+for anyone else the error code is `GROUP_INVITATION_NOT_FOUND`. The group member limit (256) counts accepted and pending.
+
+### Send limits
+
+Each avatar is limited by the `OASIS.Messaging` DNA settings: `MaxSendsPerMinute` (60), `MaxSendsPerDay` (5000) and
+`MaxGroupInvitesPerDay` (200). Direct, group and chat sends share the message limits. When a limit is reached, send, send-message-to-avatar,
+create group, add members and the chat send return HTTP 429, error code `MESSAGE_RATE_LIMITED`, and a `Retry-After` header with the
+seconds to wait. Replaying the same message id is not counted.
+
 ## Push Subscriptions
 
 Web Push for a closed app. All routes need a bearer token and act only on the caller's own subscriptions. The push says that

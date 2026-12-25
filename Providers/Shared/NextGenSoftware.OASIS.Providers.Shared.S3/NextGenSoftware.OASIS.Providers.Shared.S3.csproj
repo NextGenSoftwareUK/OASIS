@@ -12,5 +12,6 @@
   <ItemGroup>
     <Compile Include="../NativeImport/NativeScanQuery.cs" Link="Shared/NativeScanQuery.cs" />
     <Compile Include="../NativeImport/NativeJsonFile.cs" Link="Shared/NativeJsonFile.cs" />
+    <Compile Include="../NativeImport/GuardedAwsHttpClientFactory.cs" Link="Shared/GuardedAwsHttpClientFactory.cs" />
   </ItemGroup>
 </Project>

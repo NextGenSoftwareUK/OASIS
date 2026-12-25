@@ -197,11 +197,13 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
                 "disable" when NativeConnectionGuard.AllowPrivate => MySqlSslMode.Disabled,
                 _ => throw new NativeConnectionRefusedException("'sslMode' must be 'verify-full'.")
             };
-            await NativeConnectionGuard.EnsurePublicHostAsync(target.Host, cancellationToken).ConfigureAwait(false);
+            // The host is resolved once, through the guard, and the driver connects to that address. MySqlConnector cannot be
+            // told a separate TLS name, so the certificate is checked here against the name the caller gave.
+            var address = await NativeConnectionGuard.ResolvePinnedAddressAsync(target.Host, cancellationToken).ConfigureAwait(false);
             var settings = new MySqlConnectionStringBuilder
             {
-                Server = target.Host, Port = (uint)target.Port, Database = target.Database, UserID = username, Password = password,
-                SslMode = mode, Pooling = false,
+                Server = address.ToString(), Port = (uint)target.Port, Database = target.Database, UserID = username, Password = password,
+                SslMode = mode == MySqlSslMode.VerifyFull ? MySqlSslMode.Required : mode, Pooling = false,
                 // The server must not be able to redirect the client elsewhere or ask it to send local files.
                 ServerRedirectionMode = MySqlServerRedirectionMode.Disabled,
                 AllowLoadLocalInfile = false,
@@ -210,6 +212,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
                 ConnectionTimeout = (uint)Math.Ceiling(NativeImportOptions.ConnectTimeout.TotalSeconds)
             };
             var connection = new MySqlConnection(settings.ConnectionString);
+            if (mode == MySqlSslMode.VerifyFull) connection.RemoteCertificateValidationCallback = NativeConnectionGuard.CertificateNameCheck(target.Host);
             try
             {
                 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
