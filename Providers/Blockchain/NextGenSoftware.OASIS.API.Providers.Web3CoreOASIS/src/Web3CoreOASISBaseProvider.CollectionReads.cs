@@ -28,9 +28,12 @@ public partial class Web3CoreOASISBaseProvider
                 var loaded=await ReadPrivateHolonsAsync(HolonType.All,true,recursive,depth,0,true,version);
                 if(loaded.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IEnumerable<IHolon>,IHolon>(loaded);
                 var root=loaded.Result.SingleOrDefault(row=>row.Id==id);
-                if(root==null) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Web3Core holon not found.";return result;}
-                result.Result=root;result.IsLoaded=true;result.LoadedCount=1;
-                return result;
+                if(root!=null)
+                {
+                    result.Result=root;result.IsLoaded=true;result.LoadedCount=1;
+                    return result;
+                }
+                // Not in the live collection: the single record read below returns it if it is deleted.
             }
             result=await ReadPrivateGuidAsync<IHolon>(id,version,index=>_web3CoreOASIS.GetHolonByIdAsync(index),row=>DecodePrivateEntity<Holon>("holon",row,version));
             if(result.IsError) return result;
@@ -139,7 +142,7 @@ public partial class Web3CoreOASISBaseProvider
             var record=decode(entity);
             if(record==null){result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Web3Core version not found.";return result;}
             if(record.Id!=id) throw new System.IO.InvalidDataException("Web3Core payload differs from requested full GUID.");
-            if(!record.IsActive) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Web3Core record not active.";return result;}
+            if(!record.IsActive && !record.IsDeleted) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Web3Core record not active.";return result;}
             result.Result=record;result.IsLoaded=true;result.LoadedCount=1;
         }
         catch(Exception cause) {OASISErrorHandling.HandleError(ref result,cause.Message,cause);}

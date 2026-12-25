@@ -120,8 +120,6 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"PgVectorOASIS: Avatar {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"PgVectorOASIS: Avatar {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 { result.Result = doc; result.IsLoaded = true; result.LoadedCount = 1; }
             }
@@ -407,8 +405,6 @@ namespace NextGenSoftware.OASIS.API.Providers.PgVectorOASIS
                 var doc = await GetDocAsync<Holon>(CollHolons, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"PgVectorOASIS: Holon {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"PgVectorOASIS: Holon {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 { result.Result = doc; result.IsLoaded = true; result.LoadedCount = 1; }
             }

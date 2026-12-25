@@ -39,7 +39,7 @@ public partial class AptosOASIS
         {
             if (!await EnsureActivatedAsync(result)) return result;
             var holon = await HasRecordAsync(HolonRecordType, providerKey) ? await GetRecordAsync<Holon>(HolonRecordType, providerKey) : null;
-            if (holon == null || holon.IsDeleted)
+            if (holon == null)
             {
                 OASISErrorHandling.HandleError(ref result, $"Aptos holon '{providerKey}' was not found.");
                 result.ErrorCode = OASISResultErrorCodes.RecordNotFound;

@@ -37,7 +37,7 @@ public partial class AzureCosmosDBOASISIntegrationTests
         Assert.IsNotNull(profile);Assert.IsNotNull(detail);
         Assert.AreEqual(2,JObject.Parse(profile)["Version"]!.Value<int>());
         Assert.AreEqual(2,JObject.Parse(detail)["Version"]!.Value<int>());
-        Assert.IsTrue((await storage.LoadAvatarAsync(id)).IsError);Assert.IsTrue((await storage.LoadAvatarDetailAsync(id)).IsError);
+        Assert.IsTrue((await storage.LoadAvatarAsync(id)).Result.IsDeleted);Assert.IsTrue((await storage.LoadAvatarDetailAsync(id)).Result.IsDeleted);
         var repeated=await Delete(true);Assert.IsFalse(repeated.IsError,repeated.Message+repeated.Exception);
         Assert.IsFalse(repeated.IsSaved);Assert.IsTrue(repeated.IsDeleted);
         Assert.AreEqual(profile,await profiles.ReadDocumentAsync(id.ToString(),partition));

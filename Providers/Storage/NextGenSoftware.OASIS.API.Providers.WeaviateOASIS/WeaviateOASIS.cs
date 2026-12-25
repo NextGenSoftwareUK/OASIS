@@ -328,7 +328,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS
             {
                 EnsureCurrentVersion(version);
                 var obj = await GetObjectAsync("OasisAvatar", id.ToString());
-                if (obj == null || GetPropBool(obj.Value, "isDeleted")) { OASISErrorHandling.HandleError(ref result, $"WeaviateOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (obj == null) { OASISErrorHandling.HandleError(ref result, $"WeaviateOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = Des<Avatar>(GetProp(obj.Value, "dataJson")); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "WeaviateOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "WeaviateOASIS: Avatar loaded.";
             }
@@ -598,7 +598,7 @@ namespace NextGenSoftware.OASIS.API.Providers.WeaviateOASIS
             {
                 EnsureCurrentVersion(version);
                 var obj = await GetObjectAsync("OasisHolon", id.ToString());
-                if (obj == null || GetPropBool(obj.Value, "isDeleted")) { OASISErrorHandling.HandleError(ref result, $"WeaviateOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (obj == null) { OASISErrorHandling.HandleError(ref result, $"WeaviateOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = Des<Holon>(GetProp(obj.Value, "dataJson")); if (holon == null) { OASISErrorHandling.HandleError(ref result, "WeaviateOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "WeaviateOASIS: Holon loaded.";
             }

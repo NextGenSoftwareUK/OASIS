@@ -192,7 +192,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS
             try
             {
                 var a = await GetDocAsync<Avatar>(IdxAvatars, id.ToString());
-                if (a == null || a.IsDeleted) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"MeilisearchOASIS: No avatar for ID '{id}'."); return result; }
+                if (a == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"MeilisearchOASIS: No avatar for ID '{id}'."); return result; }
                 result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "MeilisearchOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MeilisearchOASIS: {ex.Message}"); }
@@ -426,7 +426,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS
             try
             {
                 var h = await GetDocAsync<Holon>(IdxHolons, id.ToString());
-                if (h == null || h.IsDeleted) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"MeilisearchOASIS: No holon for ID '{id}'."); return result; }
+                if (h == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"MeilisearchOASIS: No holon for ID '{id}'."); return result; }
                 result.Result = h; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "MeilisearchOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"MeilisearchOASIS: {ex.Message}"); }

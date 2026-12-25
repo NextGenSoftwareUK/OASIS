@@ -103,8 +103,8 @@ public partial class SupabaseOASIS
     private static Holon ParseHolon(HolonRow row)
     {
         var holon = Deserialize<Holon>(row.data_json);
-        if (holon == null || holon.Id == Guid.Empty || row.id != holon.Id.ToString("D") || row.is_deleted || holon.IsDeleted)
+        if (holon == null || holon.Id == Guid.Empty || row.id != holon.Id.ToString("D") || !row.is_deleted && holon.IsDeleted)
             throw new InvalidDataException("Supabase row identity/deletion disagrees with its canonical payload.");
-        return holon;
+        return row.is_deleted ? MarkDeleted(holon) : holon;
     }
 }

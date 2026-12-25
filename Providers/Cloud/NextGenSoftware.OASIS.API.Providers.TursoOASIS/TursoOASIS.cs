@@ -235,12 +235,23 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             StoredRecordJson.DeserializeStored<Avatar>(payload!)
                 ?? throw new InvalidOperationException("Turso returned an empty avatar payload.");
 
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
+        }
+
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
             try
             {
                 var avatar = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=? AND is_deleted=0 LIMIT 1", new List<LibSqlArg> { Arg(id.ToString()) });
+                if (avatar == null)
+                    avatar = MarkDeleted(await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=? AND is_deleted=1 LIMIT 1", new List<LibSqlArg> { Arg(id.ToString()) }));
                 if (avatar == null)
                     return MissingRecord<IAvatar>($"TursoOASIS: No avatar found for ID '{id}'.");
                 result.Result = avatar;
@@ -412,7 +423,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             try
             {
                 var deleted = await ExecuteSqlAsync(
-                    softDelete ? $"UPDATE oasis_avatars SET is_deleted=1 WHERE id={idSelection} AND is_deleted=0"
+                    softDelete ? $"UPDATE oasis_avatars SET is_deleted=1, data_json=json_set(data_json,'$.DeletedDate',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'$.IsActive',json('false')) WHERE id={idSelection} AND is_deleted=0"
                         : $"DELETE FROM oasis_avatars WHERE id={idSelection}",
                     new List<LibSqlArg> { Arg(identity) }).ConfigureAwait(false);
                 if (deleted.AffectedRowCount == 0)
@@ -727,7 +738,9 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                var holon = loadChildren
+                var flagged = version != 0 ? null : MarkDeleted((await QueryHolonsAsync("SELECT data_json FROM oasis_holons WHERE id=? AND is_deleted=1 LIMIT 1",
+                    new List<LibSqlArg> { Arg(id.ToString()) }).ConfigureAwait(false)).SingleOrDefault() as NextGenSoftware.OASIS.API.Core.Holons.Holon);
+                var holon = flagged != null ? flagged : loadChildren
                     ? await LoadHolonTreeAsync(id, recursive ? maxChildDepth : 1).ConfigureAwait(false)
                     : (await QueryHolonsAsync("SELECT data_json FROM oasis_holons WHERE id=? AND is_deleted=0 LIMIT 1",
                         new List<LibSqlArg> { Arg(id.ToString()) }).ConfigureAwait(false)).SingleOrDefault();
@@ -816,7 +829,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TursoOASIS
             try
             {
                 var deleted = await ExecuteSqlAsync(
-                    "UPDATE oasis_holons SET is_deleted=1 WHERE id=? AND is_deleted=0 RETURNING data_json",
+                    "UPDATE oasis_holons SET is_deleted=1, data_json=json_set(data_json,'$.deletedDate',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'$.isActive',json('false')) WHERE id=? AND is_deleted=0 RETURNING data_json",
                     new List<LibSqlArg> { Arg(id.ToString()) }).ConfigureAwait(false);
                 if (deleted.AffectedRowCount == 0)
                     return new OASISResult<IHolon>

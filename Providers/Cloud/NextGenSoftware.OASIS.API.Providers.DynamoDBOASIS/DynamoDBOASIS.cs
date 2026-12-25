@@ -332,7 +332,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
                 RequireItemRead(resp);
                 if (resp.Item.Count==0) { OASISErrorHandling.HandleError(ref result, $"DynamoDBOASIS: No avatar for ID '{id}'."); result.ErrorCode=OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = ReadStoredIdentity<Avatar>(resp.Item,id,version);
-                if(avatar==null||avatar.IsDeleted) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result;}
+                if(avatar==null) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result;}
                 result.Result = avatar; result.IsLoaded=true; result.LoadedCount=1; result.IsError = false; result.Message = "DynamoDBOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"DynamoDBOASIS: {ex.Message}"); }
@@ -679,8 +679,9 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS
                 RequireItemRead(resp);
                 if (resp.Item.Count==0) { OASISErrorHandling.HandleError(ref result, $"DynamoDBOASIS: No holon for ID '{id}'."); result.ErrorCode=OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = ReadStoredIdentity<Holon>(resp.Item,id,version);
-                if(holon==null||holon.IsDeleted) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result;}
+                if(holon==null) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;return result;}
                 var records=loadChildren && loadChildrenFromProvider ? await ScanHolonsAsync():new List<IHolon> {holon};
+                if(holon.IsDeleted && records.All(row=>row.Id!=holon.Id)) records=records.Append(holon).ToList();
                 result.Result = CreateGraphProjection(records,loadChildren,recursive,maxChildDepth,0,loadChildrenFromProvider)(holon);
                 result.IsLoaded=true;result.LoadedCount=1;
             }

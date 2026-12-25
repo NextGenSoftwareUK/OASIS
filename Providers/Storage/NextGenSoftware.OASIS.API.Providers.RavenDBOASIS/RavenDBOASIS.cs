@@ -201,7 +201,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
             {
                 using var session = GetStore().OpenAsyncSession();
                 var doc = await session.LoadAsync<AvatarDoc>($"OasisAvatars/{id}");
-                if (doc == null || doc.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = Des<Avatar>(doc.DataJson); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "RavenDBOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "RavenDBOASIS: Avatar loaded.";
             }
@@ -485,7 +485,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
             {
                 using var session = GetStore().OpenAsyncSession();
                 var doc = await session.LoadAsync<HolonDoc>($"OasisHolons/{id}");
-                if (doc == null || doc.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"RavenDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = Des<Holon>(doc.DataJson); if (holon == null) { OASISErrorHandling.HandleError(ref result, "RavenDBOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "RavenDBOASIS: Holon loaded.";
             }

@@ -9,6 +9,13 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
     {
         // The contract indexes app records by their OASIS ID. Account names and legacy
         // auxiliary tables are not keys for records saved through these repositories.
+        // A row flagged deleted by the contract comes back carrying the deleted mark.
+        private static void MarkDeleted(IHolonBase record)
+        {
+            if (record.DeletedDate == System.DateTime.MinValue) record.DeletedDate = System.DateTime.UnixEpoch;
+            record.IsActive = false;
+        }
+
         private T WithStorageIdentity<T>(T record) where T : IHolonBase
         {
             if (record.Id == Guid.Empty)

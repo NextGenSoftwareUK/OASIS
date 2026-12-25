@@ -56,7 +56,7 @@ public partial class GoogleCloudOASIS
             if(ready.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool,IAvatarDetail>(ready);
             var document=await _firestoreDb.Collection("avatarDetails").Document(id.ToString()).GetSnapshotAsync();
             var detail=document.Exists ? await ReadFirestoreHistoryAsync<AvatarDetail>(document.ToDictionary(),document.Id,version):null;
-            if(!IsReadableDetail(detail)) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Firestore detail not found.";}
+            if(!IsReadableDetail(detail) && !(detail?.IsDeleted==true)) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Firestore detail not found.";}
             else {result.Result=detail;result.LoadedCount=1;result.IsLoaded=true;}
         }
         catch(Exception cause) {OASISErrorHandling.HandleError(ref result,cause.Message,cause);}

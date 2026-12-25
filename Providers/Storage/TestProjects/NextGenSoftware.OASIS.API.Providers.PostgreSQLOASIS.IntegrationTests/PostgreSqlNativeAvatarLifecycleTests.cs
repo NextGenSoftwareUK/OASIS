@@ -52,7 +52,9 @@ public partial class PostgreSqlNativeAcceptanceTests
         else if(selector==2)deleted=synchronous?fixture.Provider.DeleteAvatarByUsername(" "+fixture.Marker.ToUpperInvariant()+" ",soft):await fixture.Provider.DeleteAvatarByUsernameAsync(" "+fixture.Marker.ToUpperInvariant()+" ",soft);
         else deleted=synchronous?fixture.Provider.DeleteAvatarByEmail(" "+fixture.Marker.ToUpperInvariant()+"@EXAMPLE.INVALID ",soft):await fixture.Provider.DeleteAvatarByEmailAsync(" "+fixture.Marker.ToUpperInvariant()+"@EXAMPLE.INVALID ",soft);
         Assert.IsFalse(deleted.IsError,deleted.Exception?.ToString());Assert.IsTrue(deleted.Result);await fixture.Observe();Assert.IsTrue(deleted.IsDeleted);Assert.AreEqual(1,deleted.DeletedCount);
-        Assert.IsTrue((await fixture.Provider.LoadAvatarAsync(id)).IsError);Assert.IsTrue((await fixture.Provider.LoadAvatarDetailAsync(id)).IsError);
+        var goneProfile=await fixture.Provider.LoadAvatarAsync(id);var goneDetail=await fixture.Provider.LoadAvatarDetailAsync(id);
+        if(soft){Assert.IsFalse(goneProfile.IsError,goneProfile.Message);Assert.IsFalse(goneDetail.IsError,goneDetail.Message);Assert.IsTrue(goneProfile.Result.IsDeleted);Assert.IsTrue(goneDetail.Result.IsDeleted);}
+        else{Assert.IsTrue(goneProfile.IsError);Assert.IsTrue(goneDetail.IsError);}
         Assert.IsTrue((await fixture.Provider.LoadAvatarAsync(id,1)).IsError);Assert.IsTrue((await fixture.Provider.LoadAvatarDetailAsync(id,1)).IsError);
         var profiles=await fixture.Provider.LoadAllAvatarsAsync(1);var details=await fixture.Provider.LoadAllAvatarDetailsAsync(1);Assert.IsFalse(profiles.IsError,profiles.Message);Assert.IsFalse(details.IsError,details.Message);Assert.IsFalse(profiles.Result.Any(row=>row.Id==id));Assert.IsFalse(details.Result.Any(row=>row.Id==id));
         if(!soft){Assert.IsNull(await fixture.Body("oasis_avatars",id));Assert.IsNull(await fixture.Body("oasis_avatar_details",id));Assert.IsFalse(AvatarTombstoneEvidence.TryGet(deleted,out _));return;}

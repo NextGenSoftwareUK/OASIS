@@ -259,7 +259,8 @@ EXCEPTION WHEN OTHERS THEN IF SQLCODE != -955 THEN RAISE; END IF; END;"
             T? selected=null;
             while(await reader.ReadAsync()){
                 var id=new Guid((byte[])reader.GetValue(0));var record=await ReadRecordVersionAsync<T>(id,reader.GetString(1),version,validateAvatar?reader.GetInt32(2):null,validateIdentity?ReadNativeIdentityProjection(reader,validateAvatar?3:2):null,validateHolon?ReadNativeHolonProjection(reader,2):null);
-                if(record==null||record.IsDeleted)continue;
+                // A current load by ID returns a deleted record with its mark; identity selectors never do.
+                if(record==null||record.IsDeleted&&!(column=="ID"&&version==0))continue;
                 if(column!="ID"){
                     if(!CanonicalIdentityMatches(record,column,value)){
                         if(historicalIdentity)continue;

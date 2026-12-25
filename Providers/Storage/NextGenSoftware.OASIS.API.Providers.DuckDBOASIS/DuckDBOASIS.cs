@@ -99,8 +99,6 @@ namespace NextGenSoftware.OASIS.API.Providers.DuckDBOASIS
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"DuckDBOASIS: Avatar {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                     SetLoaded(result, doc);
             }

@@ -167,7 +167,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SolrOASIS
             try
             {
                 var a = await GetDocAsync<Avatar>(ColAvatars, id.ToString());
-                if (a == null || a.IsDeleted) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"SolrOASIS: No avatar for ID '{id}'."); return result; }
+                if (a == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"SolrOASIS: No avatar for ID '{id}'."); return result; }
                 result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "SolrOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"SolrOASIS: {ex.Message}"); }
@@ -418,7 +418,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SolrOASIS
             try
             {
                 var h = await GetDocAsync<Holon>(ColHolons, id.ToString());
-                if (h == null || h.IsDeleted) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"SolrOASIS: No holon for ID '{id}'."); return result; }
+                if (h == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"SolrOASIS: No holon for ID '{id}'."); return result; }
                 result.Result = h; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "SolrOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"SolrOASIS: {ex.Message}"); }

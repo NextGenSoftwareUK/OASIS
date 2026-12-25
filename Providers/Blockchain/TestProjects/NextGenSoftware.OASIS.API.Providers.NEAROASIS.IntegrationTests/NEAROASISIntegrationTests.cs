@@ -194,7 +194,7 @@ namespace NextGenSoftware.OASIS.API.Providers.NEAROASIS.IntegrationTests
             var tombstone=await _provider.DeleteAvatarAsync(avatar.Id,true);
             Assert.IsFalse(tombstone.IsError,tombstone.Message);Assert.IsTrue(tombstone.Result);
             var hidden=await _provider.LoadAvatarAsync(avatar.Id);
-            Assert.IsFalse(hidden.IsError,hidden.Message);Assert.IsNull(hidden.Result);
+            Assert.IsFalse(hidden.IsError,hidden.Message);Assert.IsTrue(hidden.Result.IsDeleted);
             var visible=await _provider.LoadAllAvatarsAsync();
             Assert.IsFalse(visible.IsError,visible.Message);Assert.IsFalse(visible.Result.Any(item=>item.Id==avatar.Id));
             foreach(var missing in new[]{await _provider.LoadAvatarByUsernameAsync(avatar.Username),await _provider.LoadAvatarByEmailAsync(avatar.Email)}){

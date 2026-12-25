@@ -235,13 +235,22 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
 
         private Avatar? ParseAvatar(PbRecord? rec) => rec == null || rec.IsDeleted ? null : (rec.DataJson != null ? Deserialize<Avatar>(rec.DataJson) : null);
 
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
+        }
+
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
             try
             {
-                var rec = await GetFirstAsync("oasis_avatars", $"oasis_id='{id}'&&is_deleted=false");
-                var avatar = ParseAvatar(rec);
+                var rec = await GetFirstAsync("oasis_avatars", $"oasis_id='{id}'");
+                var avatar = rec != null && rec.IsDeleted && rec.DataJson != null ? MarkDeleted(Deserialize<Avatar>(rec.DataJson)) : ParseAvatar(rec);
                 if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"PocketBaseOASIS: No avatar found for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"PocketBaseOASIS: Avatar loaded for ID '{id}'.";
             }
@@ -342,7 +351,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
                     return new OASISResult<bool> { Result = true, IsDeleted = true, DeletedCount = 1 };
                 }
                 using var response = softDelete
-                    ? await _http.PatchAsync(path, JsonContent(new { is_deleted = true }))
+                    ? await _http.PatchAsync(path, JsonContent(DeletedBody<Avatar>(rec)))
                     : await _http.DeleteAsync(path);
                 response.EnsureSuccessStatusCode();
                 if (softDelete)
@@ -554,6 +563,18 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
 
         // ─── Holon loading ────────────────────────────────────────────────────────
 
+        // The delete writes the mark on the record together with the native flag.
+        private Dictionary<string, object> DeletedBody<T>(PbRecord rec) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            var body = new Dictionary<string, object> { ["is_deleted"] = true };
+            var record = rec.DataJson == null ? null : Deserialize<T>(rec.DataJson);
+            if (record == null) return body;
+            record.DeletedDate = DateTime.UtcNow;
+            record.IsActive = false;
+            body["data_json"] = Serialize(record);
+            return body;
+        }
+
         private Holon? ParseHolon(PbRecord? rec)
         {
             if (rec == null || rec.IsDeleted) return null;
@@ -569,8 +590,8 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                var rec = await GetFirstAsync("oasis_holons", $"oasis_id='{id}'&&is_deleted=false");
-                var holon = ParseHolon(rec);
+                var rec = await GetFirstAsync("oasis_holons", $"oasis_id='{id}'");
+                var holon = rec != null && rec.IsDeleted && rec.DataJson != null ? MarkDeleted(Deserialize<Holon>(rec.DataJson)) : ParseHolon(rec);
                 if (holon == null) { OASISErrorHandling.HandleError(ref result, $"PocketBaseOASIS: No holon found for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = holon; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"PocketBaseOASIS: Holon loaded for ID '{id}'.";
             }
@@ -646,7 +667,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS
                 var loaded = ParseHolon(rec);
                 using var response = await _http.PatchAsync(
                     $"{_baseUrl}/api/collections/oasis_holons/records/{rec.Id}",
-                    JsonContent(new { is_deleted = true }));
+                    JsonContent(DeletedBody<Holon>(rec)));
                 response.EnsureSuccessStatusCode();
                 var deleted = Deserialize<PbRecord>(await response.Content.ReadAsStringAsync());
                 if (deleted == null || deleted.Id != rec.Id || deleted.OasisId != rec.OasisId || !deleted.IsDeleted)

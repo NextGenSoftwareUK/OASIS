@@ -176,7 +176,7 @@ if (existing != null) {{
         {
             var data = await FqlAsync(fql);
             var rows = ParsePage(data);
-            if (rows.Count == 0 || GetBool(rows[0], "is_deleted")) return null;
+            if (rows.Count == 0) return null;
             return Des<Avatar>(GetStr(rows[0], "data_json"));
         }
 
@@ -406,7 +406,7 @@ if (existing != null) {{
 
         // ─── Holon loading ────────────────────────────────────────────────────────
 
-        private async Task<Holon?> QueryHolonAsync(string fql) { var data = await FqlAsync(fql); var rows = ParsePage(data); if (rows.Count == 0 || GetBool(rows[0], "is_deleted")) return null; return Des<Holon>(GetStr(rows[0], "data_json")); }
+        private async Task<Holon?> QueryHolonAsync(string fql) { var data = await FqlAsync(fql); var rows = ParsePage(data); if (rows.Count == 0) return null; return Des<Holon>(GetStr(rows[0], "data_json")); }
 
         public override async Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool loadChildrenFromProvider = false, int version = 0)
         {

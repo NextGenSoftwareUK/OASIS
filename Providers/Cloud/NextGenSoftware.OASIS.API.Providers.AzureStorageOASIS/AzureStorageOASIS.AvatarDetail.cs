@@ -80,8 +80,8 @@ public partial class AzureStorageOASIS
             var detail=await ReadBlobHistoryAsync<AvatarDetail>(json,version);
             if(detail==null) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Azure detail version not found.";return result;}
             detail=DecodeDetail(Serialise(detail),key);
-            if(detail.IsDeleted) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Azure detail is deleted.";}
-            else {result.Result=detail;result.IsLoaded=true;result.LoadedCount=1;}
+            // A deleted detail is returned with its deleted mark.
+            result.Result=detail;result.IsLoaded=true;result.LoadedCount=1;
         }
         catch(RequestFailedException cause) when(cause.Status==404 && cause.ErrorCode=="BlobNotFound") {
             result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Azure detail not found.";

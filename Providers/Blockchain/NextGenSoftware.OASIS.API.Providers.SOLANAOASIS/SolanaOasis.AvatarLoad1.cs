@@ -140,7 +140,10 @@ public partial class SolanaOASIS
         return LoadAllAvatarsAsync(version).Result;
     }
 
-    public override async Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
+    public override Task<OASISResult<IEnumerable<IAvatar>>> LoadAllAvatarsAsync(int version = 0)
+        => ReadAvatarCollectionAsync(version,includeDeleted:false);
+
+    private async Task<OASISResult<IEnumerable<IAvatar>>> ReadAvatarCollectionAsync(int version,bool includeDeleted)
     {
         var result=new OASISResult<IEnumerable<IAvatar>>();
         try
@@ -151,7 +154,7 @@ public partial class SolanaOASIS
                 var activation=await ActivateProviderAsync();
                 if(activation.IsError) throw new InvalidOperationException(activation.Message,activation.Exception);
             }
-            var records=await _solanaRepository.GetAllAsync<SolanaAvatarDto>(version);
+            var records=await _solanaRepository.GetAllAsync<SolanaAvatarDto>(version,includeDeleted);
             var mapped=new List<IAvatar>();
             foreach(var entry in records)
             {
@@ -175,7 +178,7 @@ public partial class SolanaOASIS
         => FindStoredIdentityAsync(!string.IsNullOrWhiteSpace(avatarUsername),()=>LoadAllAvatarsAsync(version),record=>string.Equals(record.Username,avatarUsername,StringComparison.OrdinalIgnoreCase));
 
     public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid Id, int version = 0)
-        => FindStoredIdentityAsync(Id != Guid.Empty,()=>LoadAllAvatarsAsync(version),record=>record.Id==Id);
+        => FindStoredIdentityAsync(Id != Guid.Empty,()=>ReadAvatarCollectionAsync(version,includeDeleted:version==0),record=>record.Id==Id);
 
     public override Task<OASISResult<IAvatar>> LoadAvatarByEmailAsync(string avatarEmail, int version = 0)
         => FindStoredIdentityAsync(!string.IsNullOrWhiteSpace(avatarEmail),()=>LoadAllAvatarsAsync(version),record=>string.Equals(record.Email,avatarEmail,StringComparison.OrdinalIgnoreCase));
@@ -206,7 +209,7 @@ public partial class SolanaOASIS
     }
 
     public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-        => FindStoredIdentityAsync(id != Guid.Empty,()=>LoadAllAvatarDetailsAsync(version),record=>record.Id==id);
+        => FindStoredIdentityAsync(id != Guid.Empty,()=>ReadAvatarDetailCollectionAsync(version,includeDeleted:version==0),record=>record.Id==id);
 
     public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailByUsernameAsync(string avatarUsername, int version = 0)
         => FindStoredIdentityAsync(!string.IsNullOrWhiteSpace(avatarUsername),()=>LoadAllAvatarDetailsAsync(version),record=>string.Equals(record.Username,avatarUsername,StringComparison.OrdinalIgnoreCase));

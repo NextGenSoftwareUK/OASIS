@@ -118,8 +118,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS
                 var doc = await GetDocAsync<Avatar>(CollAvatars, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"ChromaOASIS: Avatar {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"ChromaOASIS: Avatar {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 { result.Result = doc; result.IsLoaded = true; result.LoadedCount = 1; }
             }
@@ -405,8 +403,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS
                 var doc = await GetDocAsync<Holon>(CollHolons, id.ToString());
                 if (doc == null)
                     { OASISErrorHandling.HandleError(ref result, $"ChromaOASIS: Holon {id} not found."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
-                else if (doc.IsDeleted)
-                    { OASISErrorHandling.HandleError(ref result, $"ChromaOASIS: Holon {id} has been deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; }
                 else
                 { result.Result = doc; result.IsLoaded = true; result.LoadedCount = 1; }
             }

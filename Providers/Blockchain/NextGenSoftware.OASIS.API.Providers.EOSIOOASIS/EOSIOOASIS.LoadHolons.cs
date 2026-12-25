@@ -217,7 +217,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
             try
             {
                 var holonDto = await _holonRepository.Read(id).ConfigureAwait(false);
-                var holonEntity = holonDto == null || holonDto.IsDeleted ? null : WithStorageIdentity(holonDto.GetBaseHolon());
+                var holonEntity = holonDto == null ? null : WithStorageIdentity(holonDto.GetBaseHolon());
+                if (holonDto?.IsDeleted == true)
+                    MarkDeleted(holonEntity);
                 if (holonEntity == null)
                 {
                     result.IsLoaded = false;

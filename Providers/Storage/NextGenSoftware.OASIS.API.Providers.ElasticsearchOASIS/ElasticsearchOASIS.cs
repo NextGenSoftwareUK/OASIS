@@ -264,7 +264,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
             try
             {
                 var doc = await GetDocAsync("oasis-avatars", id.ToString());
-                if (doc == null || GetSourceBool(doc.Value, "isDeleted")) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = Des<Avatar>(GetSourceStr(doc.Value, "dataJson")); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "ElasticsearchOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ElasticsearchOASIS: Avatar loaded.";
             }
@@ -526,7 +526,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
             try
             {
                 var doc = await GetDocAsync("oasis-holons", id.ToString());
-                if (doc == null || GetSourceBool(doc.Value, "isDeleted")) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (doc == null) { OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = Des<Holon>(GetSourceStr(doc.Value, "dataJson")); if (holon == null) { OASISErrorHandling.HandleError(ref result, "ElasticsearchOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ElasticsearchOASIS: Holon loaded.";
             }

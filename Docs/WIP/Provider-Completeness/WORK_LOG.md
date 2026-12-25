@@ -629,3 +629,27 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
 - eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
 - Cosmo told.
+
+## 2026-12-25 — Deleted records behave the same on every provider (load by id) - Atlas (Claude)
+
+Branch `work/atlas-load-deleted-by-id`, draft PR. **Do not merge before the matching Core change.** Nothing built or run; CI skipped.
+
+Done 35/48: PostgreSQL (tests updated), Algolia, ArangoDB, ArcadeDB, BigQuery, Cassandra, Chroma, ClickHouse, Cloudinary, Couchbase, CouchDB, Databricks, DuckDB, DynamoDB, Elasticsearch, Fauna, Firebase, InfluxDB, Meilisearch, Memcached, Milvus, OpenSearch, PgVector, PouchDB, Qdrant, QuestDB, RavenDB, Redshift, Snowflake, Solr, SurrealDB, Typesense, Weaviate, Xata, Zilliz.
+
+Open:
+- Turso, SQL Server, PlanetScale, Litestream, ScyllaDB, PocketBase, Supabase: soft delete sets only a native flag, so the stored record carries no mark. Delete must write it (and reads must mark older rows) before the filter is removed.
+- Aptos, Bitcoin, Azure Storage, EOSIO, NEAR, Google Cloud: still hide on load by id; save and delete paths that rely on it need checking first.
+- PostgreSQL upsert already refuses to overwrite a deleted record; undelete is not possible through a normal save.
+- The Core change must cover avatar and avatar detail loads too, not only holons.
+- Deleting an already deleted record may now succeed again and restamp the date on providers whose delete loads the record first.
+
+## 2026-12-25 - Deleted records behave the same on every provider (update: 52/52)
+
+Supersedes the 35/48 entry and its open items. Branch work/atlas-load-deleted-by-id, draft PR #857 (do not merge before the matching Core change).
+
+- Finished the 13: Turso, SQL Server, PlanetScale, Litestream, ScyllaDB, PocketBase, Supabase (soft delete now writes the mark on the record; rows that only carry the flag come back marked) and Aptos, Bitcoin, Azure Storage, EOSIO, NEAR, Google Cloud.
+- Also fixed four the first search missed: Oracle, Solana, Azure Cosmos DB, Web3Core (and the chains built on it).
+- Checked and left unchanged: MongoDB, SQLite, Neo4j, IPFS, LocalFile, Ethereum, Pinata, SEEDS, Telos and the providers on the shared key-value base.
+- Not verified: nothing was built or run; Holochain (the zome decides what load by id returns).
+- EOSIO avatar and detail rows carry only the contract flag, so their deleted date is stamped on read.
+- Still needed in Core: hide deleted avatars and avatar details on load by id, not only holons.

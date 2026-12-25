@@ -278,11 +278,11 @@ public partial class CosmosNativeStorageTests
             Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,provider.LoadHolon(childId).ErrorCode);
             var softDeleted=await provider.DeleteAvatarByEmailAsync(avatar.Email.ToUpperInvariant());
             Assert.IsFalse(softDeleted.IsError,softDeleted.Message);Assert.IsTrue(softDeleted.Result);Assert.IsTrue(softDeleted.IsSaved);
-            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,provider.LoadAvatar(avatarId).ErrorCode);
+            Assert.IsTrue(provider.LoadAvatar(avatarId).Result.IsDeleted);
             var avatarStore=new Infrastructure.AvatarRepository((Infrastructure.ICosmosDbClientFactory)factoryField.GetValue(provider)!);
             var tombstone=await avatarStore.GetByIdAsync(avatarId.ToString());
             Assert.IsFalse(tombstone.IsActive);Assert.AreEqual(DateTimeKind.Utc,tombstone.DeletedDate.Kind);
-            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,(await provider.LoadAvatarDetailAsync(avatarId)).ErrorCode);
+            Assert.IsTrue((await provider.LoadAvatarDetailAsync(avatarId)).Result.IsDeleted);
             var detailStore=new Infrastructure.AvatarDetailRepository((Infrastructure.ICosmosDbClientFactory)factoryField.GetValue(provider)!);
             var detailTombstone=await detailStore.GetByIdAsync(avatarId.ToString());
             Assert.IsFalse(detailTombstone.IsActive);Assert.AreEqual(tombstone.DeletedDate,detailTombstone.DeletedDate);

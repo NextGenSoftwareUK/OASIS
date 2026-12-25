@@ -24,6 +24,12 @@ public partial class BitcoinOASIS
             return referenced;
 
         var current = await loadCurrent(referenced.Result.Id);
+        if (!current.IsError && current.Result.IsDeleted)
+        {
+            OASISErrorHandling.HandleError(ref current, "The Bitcoin wallet has no matching record.");
+            current.ErrorCode = OASISResultErrorCodes.RecordNotFound;
+            current.Result = null;
+        }
         if (!current.IsError &&
             !string.Equals(current.Result.ProviderUniqueStorageKey[Core.Enums.ProviderType.BitcoinOASIS],
                 providerKey, StringComparison.OrdinalIgnoreCase))

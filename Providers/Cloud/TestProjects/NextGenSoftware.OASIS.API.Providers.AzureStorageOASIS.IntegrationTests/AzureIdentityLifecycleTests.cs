@@ -19,7 +19,7 @@ public partial class AzureStorageOASISIntegrationTests
         Assert.IsFalse((await _provider.SaveAvatarAsync(source)).IsError);
         Assert.IsFalse((await _provider.SaveAvatarDetailAsync(new AvatarDetail{Id=id,Username=source.Username,Email=source.Email,IsActive=true,Karma=123,XP=456})).IsError);
         var soft=await _provider.DeleteAvatarAsync(id);Assert.IsFalse(soft.IsError,soft.Exception?.ToString());
-        var hidden=await _provider.LoadAvatarAsync(id);Assert.IsTrue(hidden.IsError);Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,hidden.ErrorCode);
+        var hidden=await _provider.LoadAvatarAsync(id);Assert.IsFalse(hidden.IsError,hidden.Message);Assert.IsTrue(hidden.Result.IsDeleted);
         var list=await _provider.LoadAllAvatarsAsync();Assert.IsFalse(list.IsError,list.Exception?.ToString());Assert.AreEqual(0,list.Result.Count());
         var publicIdentity=email?await _provider.LoadAvatarByEmailAsync(source.Email):await _provider.LoadAvatarByUsernameAsync(source.Username);
         Assert.IsTrue(publicIdentity.IsError);Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,publicIdentity.ErrorCode);

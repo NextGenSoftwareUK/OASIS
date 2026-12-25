@@ -313,12 +313,22 @@ AND NOT EXISTS (SELECT 1 FROM OASISAvatars a WHERE a.Id=h.Id AND a.IsDeleted=1)"
             return avatar;
         }
 
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
+        }
+
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
             try
             {
-                var avatar = await LoadAvatarByColumnAsync("Id", id, version);
+                var avatar = await LoadAvatarByColumnAsync("Id", id, version)
+                    ?? (version == 0 ? MarkDeleted(await LoadFlaggedAsync<Avatar>("OASISAvatars", id)) : null);
                 if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"SQLServerDBOASIS: No avatar found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = avatar; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"SQLServerDBOASIS: Avatar loaded for ID '{id}'.";
             }
@@ -403,7 +413,7 @@ AND NOT EXISTS (SELECT 1 FROM OASISAvatars a WHERE a.Id=h.Id AND a.IsDeleted=1)"
             try
             {
                 string mutation = softDelete
-                    ? "UPDATE OASISAvatars SET IsDeleted=1, ModifiedDate=SYSUTCDATETIME() WHERE Id=(SELECT Id FROM @Matches);"
+                    ? "UPDATE OASISAvatars SET IsDeleted=1, DataJson=JSON_MODIFY(JSON_MODIFY(DataJson,'$.deletedDate',CONVERT(nvarchar(33),SYSUTCDATETIME(),127)+'Z'),'$.isActive',CAST(0 AS bit)), ModifiedDate=SYSUTCDATETIME() WHERE Id=(SELECT Id FROM @Matches);"
                     : @"DELETE FROM OASISAvatars WHERE Id=(SELECT Id FROM @Matches);
 DELETE FROM OASISAvatarDetails WHERE Id=(SELECT Id FROM @Matches);";
                 string activeFilter = softDelete ? "AND IsDeleted=0" : "";
@@ -666,6 +676,15 @@ CROSS APPLY (VALUES (
 )) snapshot(DataJson, HolonType, ParentHolonId)
 WHERE h.IsDeleted = 0 AND snapshot.DataJson IS NOT NULL";
 
+        private async Task<T?> LoadFlaggedAsync<T>(string table, Guid id) where T : class
+        {
+            using var conn = new SqlConnection(_connectionString);
+            await conn.OpenAsync().ConfigureAwait(false);
+            using var cmd = new SqlCommand($"SELECT DataJson FROM {table} WHERE Id=@Id AND IsDeleted=1", conn);
+            cmd.Parameters.AddWithValue("@Id", id);
+            return await cmd.ExecuteScalarAsync().ConfigureAwait(false) is string json ? Deserialize<T>(json) : null;
+        }
+
         private async Task<Holon?> LoadHolonVersionAsync(Guid id, int version)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(version);
@@ -740,7 +759,8 @@ WHERE h.Id = @Id AND h.IsDeleted = 0;";
             try
             {
                 ArgumentOutOfRangeException.ThrowIfNegative(maxChildDepth);
-                var holon = await LoadHolonVersionAsync(id, version).ConfigureAwait(false);
+                var holon = await LoadHolonVersionAsync(id, version).ConfigureAwait(false)
+                    ?? (version == 0 ? MarkDeleted(await LoadFlaggedAsync<Holon>("OASISHolons", id)) : null);
                 if (holon == null) { OASISErrorHandling.HandleError(ref result, $"SQLServerDBOASIS: No holon found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 if (loadChildren)
                 {
@@ -800,7 +820,7 @@ WHERE h.Id = @Id AND h.IsDeleted = 0;";
                 await using var conn = new SqlConnection(_connectionString);
                 await conn.OpenAsync();
                 string sql = softDelete
-                    ? "UPDATE OASISHolons SET IsDeleted=1, ModifiedDate=SYSUTCDATETIME() WHERE Id=@Id AND IsDeleted=0"
+                    ? "UPDATE OASISHolons SET IsDeleted=1, DataJson=JSON_MODIFY(JSON_MODIFY(DataJson,'$.deletedDate',CONVERT(nvarchar(33),SYSUTCDATETIME(),127)+'Z'),'$.isActive',CAST(0 AS bit)), ModifiedDate=SYSUTCDATETIME() WHERE Id=@Id AND IsDeleted=0"
                     : "DELETE FROM OASISHolons WHERE Id=@Id; SELECT @@ROWCOUNT;";
                 await using var cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@Id", id);

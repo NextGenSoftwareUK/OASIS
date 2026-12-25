@@ -14,12 +14,15 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS;
 public partial class BitcoinOASIS
 {
     private async Task<OASISResult<T>> LoadWalletRecordAsync<T>(
-        Func<Transaction, Task<T>> decode, Func<T, bool> matches, int version) where T : class, IHolonBase
+        Func<Transaction, Task<T>> decode, Func<T, bool> matches, int version, bool includeDeleted = false) where T : class, IHolonBase
     {
         var result = new OASISResult<T>();
         try
         {
-            result.Result = (await ReadWalletRecordsAsync(decode, version)).Where(matches).SingleOrDefault();
+            // A current (unversioned) load also returns a soft deleted record, carrying its deleted mark.
+            result.Result = includeDeleted && version == 0
+                ? (await ReadWalletRecordsWithDeletedAsync(decode)).Where(matches).SingleOrDefault()
+                : (await ReadWalletRecordsAsync(decode, version)).Where(matches).SingleOrDefault();
             if (result.Result == null)
             {
                 result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
@@ -37,6 +40,29 @@ public partial class BitcoinOASIS
         }
 
         return result;
+    }
+
+    /// <summary>Live records plus soft deleted ones marked from their tombstone; erased records are never returned.</summary>
+    private async Task<IReadOnlyList<T>> ReadWalletRecordsWithDeletedAsync<T>(Func<Transaction, Task<T>> decode)
+        where T : class, IHolonBase
+    {
+        var records = new List<T>();
+        foreach (var group in (await ReadWalletRecordHistoryAsync(decode, 0)).GroupBy(record => record.Id))
+        {
+            var tombstones = group.Where(record => record.IsDeleted).ToArray();
+            if (tombstones.Any(record => record.MetaData != null && record.MetaData.ContainsKey(ErasedPublicationsMetadataKey)))
+                continue;
+            var live = group.Where(record => !record.IsDeleted).OrderBy(record => record.Version).LastOrDefault();
+            if (live == null)
+                continue;
+            if (tombstones.Length > 0)
+            {
+                live.DeletedDate = tombstones.Max(record => record.DeletedDate);
+                live.IsActive = false;
+            }
+            records.Add(live);
+        }
+        return records;
     }
 
     /// <summary>Owner-erased publications are listed by the tombstone that shredded them (comma-separated transaction IDs).</summary>

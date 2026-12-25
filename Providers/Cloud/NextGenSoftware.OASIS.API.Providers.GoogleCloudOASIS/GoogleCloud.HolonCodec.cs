@@ -150,7 +150,7 @@ public partial class GoogleCloudOASIS
             if(ready.IsError) return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<bool,IHolon>(ready);
             var document=await _firestoreDb.Collection("holons").Document(id.ToString()).GetSnapshotAsync();
             var holon=document.Exists ? await ReadFirestoreHistoryAsync<Holon>(document.ToDictionary(),document.Id,version):null;
-            if(holon==null || holon.DeletedDate!=DateTime.MinValue) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Firestore holon not found.";}
+            if(holon==null) {result.IsError=true;result.ErrorCode=OASISResultErrorCodes.RecordNotFound;result.Message="Firestore holon not found.";}
             else
             {
                 IEnumerable<IHolon> records = new[] { holon };
@@ -159,7 +159,7 @@ public partial class GoogleCloudOASIS
                     var loaded = await LoadAllHolonsAsync(loadChildren:false,version:0);
                     if (loaded.IsError)
                         return OASISResultHelper.CopyOASISResultOnlyWithNoInnerResult<IEnumerable<IHolon>,IHolon>(loaded);
-                    records = loaded.Result;
+                    records = holon.IsDeleted ? loaded.Result.Where(row=>row.Id!=holon.Id).Append(holon).ToArray() : loaded.Result;
                 }
                 var project = HolonGraphProjection.Create(records,children,recursive,depth,0,fromProvider,
                     source => OasisJson.Deserialize<Holon>(OasisJson.Serialize(source)));

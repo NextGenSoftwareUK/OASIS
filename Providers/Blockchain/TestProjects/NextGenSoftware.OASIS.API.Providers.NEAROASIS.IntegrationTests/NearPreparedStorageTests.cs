@@ -72,7 +72,7 @@ public class NearPreparedStorageTests
         var collision=await Assert.ThrowsExceptionAsync<NearRecordWriteRejectedException>(()=>Own(()=>Write(second,firstJson,archives[0],firstJson)));
         Assert.AreEqual(attempts[^1].ProviderRequestId,collision.OriginalTransactionId);Assert.IsTrue(collision.IsRecordConflict);Assert.AreEqual(before,Field(await Snapshot(key),"Ciphertext"));
         var deleted=await Own(()=>provider.DeleteHolonAsync(id));Assert.IsFalse(deleted.IsError,deleted.Exception?.ToString()??deleted.Message);
-        var missing=await provider.LoadHolonAsync(id,loadChildren:false);Assert.IsFalse(missing.IsError,missing.Message);Assert.IsNull(missing.Result);
+        var missing=await provider.LoadHolonAsync(id,loadChildren:false);Assert.IsFalse(missing.IsError,missing.Message);Assert.IsTrue(missing.Result.IsDeleted);
         string Canonical(string value)=>OasisJson.Serialize<Holon>(OasisJson.DeserializeStored<Holon>(value));
         Assert.AreEqual(Canonical(firstJson),Canonical(await Get(archives[0])));Assert.AreEqual(Canonical(Field(second,"Plaintext")!),Canonical(await Get(archives[1])));
         var hashes=new Dictionary<string,string>();

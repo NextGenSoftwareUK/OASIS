@@ -105,8 +105,6 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
                 var doc = await GetRecordAsync<Avatar>(TableAvatars, id.ToString());
                 if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"XataOASIS: Avatar {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"XataOASIS: Avatar {id} has been deleted.");
                 else
                     result.Result = doc;
             }
@@ -385,8 +383,6 @@ namespace NextGenSoftware.OASIS.API.Providers.XataOASIS
                 var doc = await GetRecordAsync<Holon>(TableHolons, id.ToString());
                 if (doc == null)
                     OASISErrorHandling.HandleError(ref result, $"XataOASIS: Holon {id} not found.");
-                else if (doc.IsDeleted)
-                    OASISErrorHandling.HandleError(ref result, $"XataOASIS: Holon {id} has been deleted.");
                 else
                     result.Result = doc;
             }

@@ -98,7 +98,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS
         }
 
         public override Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
-            => LoadWalletRecordAsync<IAvatar>(DecodeAvatarTransactionAsync, avatar => avatar.Id == id, version);
+            => LoadWalletRecordAsync<IAvatar>(DecodeAvatarTransactionAsync, avatar => avatar.Id == id, version, includeDeleted: true);
 
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0)
         {
