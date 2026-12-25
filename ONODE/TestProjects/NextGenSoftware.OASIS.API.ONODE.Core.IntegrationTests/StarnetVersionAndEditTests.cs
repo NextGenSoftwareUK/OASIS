@@ -37,6 +37,15 @@ public sealed class StarnetVersionAndEditTests
         return published.Result.STARNETDNA;
     }
 
+    private static void RaiseVersion(string source, string version)
+    {
+        string file = Directory.GetFiles(source, "*DNA.json", SearchOption.AllDirectories).Single();
+        var dna = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        Assert.True(dna.ContainsKey("Version"), file + " has no Version");
+        dna["Version"] = version;
+        File.WriteAllText(file, dna.ToJsonString());
+    }
+
     [Fact]
     public async Task ASecondVersionCanBePublishedAndBothStayLoadable()
     {
@@ -44,6 +53,8 @@ public sealed class StarnetVersionAndEditTests
         var (manager, source, id) = await NewItemAsync(rig);
 
         var first = await PublishAsync(manager, rig, source, "one", edit: false);
+        // A new version must carry a higher number in the source DNA than the one already published.
+        RaiseVersion(source, "1.0.1");
         var second = await PublishAsync(manager, rig, source, "two", edit: false);
 
         Assert.NotEqual(first.Version, second.Version);
