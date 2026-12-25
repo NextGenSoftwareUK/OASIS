@@ -185,7 +185,7 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         ]
         sandbox_admission['storageTariffs'] += [
             {'provider': 'MongoDBOASIS', 'operation': verb, 'costUsd': 0, 'catalogueVersion': catalogue}
-            for verb in ('LoadAvatar', 'LoadAvatarDetail', 'SaveAvatarDetail')]
+            for verb in ('LoadAvatar', 'SaveAvatar', 'LoadAvatarDetail', 'SaveAvatarDetail')]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
