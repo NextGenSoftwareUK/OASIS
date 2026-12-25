@@ -45,11 +45,12 @@ public partial class HolonRepository
         var receipts=_dbContext.MongoDB.GetCollection<BsonDocument>("CosmicWriteReceipt");
         // Historical receipts without explicit membership cannot establish absence.
         // An explicit audited migration is required; never guess or silently adopt them.
-        if(await receipts.Find(session,new BsonDocument("$or",new BsonArray {
+        // A batch's parent receipt names no record; its save and delete parts have their own receipts.
+        if(await receipts.Find(session,new BsonDocument{{"ResultJson.kind",new BsonDocument("$ne",ConditionalHolonUnitOfWorkRequest.ReceiptKind)},{"$or",new BsonArray {
             new BsonDocument("HolonIds",new BsonDocument("$not",new BsonDocument("$type","array"))),
             new BsonDocument("HolonIds",new BsonDocument("$size",0)),
             new BsonDocument("HolonIds",new BsonDocument("$elemMatch",new BsonDocument("$not",new BsonDocument("$type","string"))))
-        })).Limit(1).AnyAsync(token).ConfigureAwait(false))
+        }}}).Limit(1).AnyAsync(token).ConfigureAwait(false))
             throw new MongoReplicaBaselineAdmissionException("Retained receipts require a verified holon-membership migration before initialization.");
         if(await receipts.Find(session,new BsonDocument("HolonIds",new BsonDocument("$in",new BsonArray(ids.Select(id=>id.ToString("D"))))))
             .Limit(1).AnyAsync(token).ConfigureAwait(false))throw new MongoReplicaConflictException(ids);

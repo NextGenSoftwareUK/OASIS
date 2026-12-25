@@ -54,6 +54,13 @@ public static class UnseenReplicaRecordScenario
             Succeeded(deleted, "a delete of a record the replica has never seen");
             Require(deleted.Result.Single().IsDeleted, "the copy is deleted");
 
+            // A hard delete of a never-seen record has nothing to remove and is reported.
+            var gone = await WriteAsync(source, SourceType, actor, New(), null);
+            var goneSoft = await WriteAsync(source, SourceType, actor, Copy(gone), gone, ConditionalHolonOperation.SoftDelete);
+            var goneHard = await WriteAsync(source, SourceType, actor, Copy(goneSoft), goneSoft, ConditionalHolonOperation.HardDelete);
+            Refused(await ApplyAsync(target, sourceId, actor, goneHard, ConditionalHolonOperation.HardDelete),
+                "a hard delete of a record the replica has never seen");
+
             // The target's own live record with the same id is a real conflict.
             var local = New();
             await WriteAsync(target, targetType, actor, Copy(local), null);
