@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Moq;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
@@ -55,6 +57,16 @@ public sealed partial class CosmicDataControllerHttpTests
         });
     }
 
+    /// <summary>A request the server answers without reaching the provider fails with that answer, not with a timeout.</summary>
+    private static async Task ReachedProvider(Task entered, Task<HttpResponseMessage> request)
+    {
+        if (await Task.WhenAny(entered, request).WaitAsync(TimeSpan.FromSeconds(10)) == request && !entered.IsCompleted)
+        {
+            using var response = await request;
+            Assert.Fail($"Answered {(int)response.StatusCode} before reaching the provider: {await response.Content.ReadAsStringAsync()}");
+        }
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]
@@ -74,6 +86,10 @@ public sealed partial class CosmicDataControllerHttpTests
                 1 => globals.IsAutoFailOverEnabled,
                 _ => globals.IsAutoLoadBalanceEnabled
             };
+            // A request that turns replication ON would otherwise replicate to whatever targets an earlier boot left in
+            // the shared list. This test is about the setting not leaking between requests, so it runs with no targets.
+            var originalTargets = globals.GetProvidersThatAreAutoReplicating().ToList();
+            globals.SetAndReplaceAutoReplicationListForProviders(new List<EnumValue<ProviderType>>());
             var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var secondEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -106,11 +122,11 @@ public sealed partial class CosmicDataControllerHttpTests
             try
             {
                 var first = Send("first", globalUpdate ? "OFF" : "ON", false);
-                await firstEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await ReachedProvider(firstEntered.Task, first);
                 var duringFirst = Observe();
 
                 var second = Send("second", globalUpdate ? "ON" : "OFF", globalUpdate);
-                await secondEntered.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await ReachedProvider(secondEntered.Task, second);
                 var duringSecond = Observe();
 
                 // Finish the older temporary scope while the second request is
@@ -145,6 +161,7 @@ public sealed partial class CosmicDataControllerHttpTests
                 }
                 finally
                 {
+                    globals.SetAndReplaceAutoReplicationListForProviders(originalTargets);
                     globals.IsAutoReplicationEnabled = original.Item1;
                     globals.IsAutoFailOverEnabled = original.Item2;
                     globals.IsAutoLoadBalanceEnabled = original.Item3;
