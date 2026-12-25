@@ -24,7 +24,10 @@ public class AwsS3CqlEncryptedTests
             var active = await provider.ActivateProviderAsync();
             Assert.IsFalse(active.IsError, active.Message);
             var actor = Guid.NewGuid();
-            var rows = new[] { "Espresso", "Latte", "Tea" }
+            // The stored objects are Base64 ciphertext, where a short word such as "Tea" can turn up by chance.
+            // A space is outside that alphabet, so these names can only be found if they were stored unencrypted.
+            var names = new[] { "Espresso shot", "Latte glass", "Tea pot" };
+            var rows = names
                 .Select(name => new Holon { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = actor }).ToArray();
             foreach (var row in rows)
             {
@@ -52,7 +55,7 @@ public class AwsS3CqlEncryptedTests
             Assert.AreEqual(deletes, store.Deletes);
             Assert.AreEqual(original.Count, store.Objects.Count);
             foreach (var entry in original) Assert.AreEqual(entry.Value, store.Objects[entry.Key]);
-            store.AssertPrivate("Espresso", "Latte", "Tea");
+            store.AssertPrivate(names);
 
             // A later key failure must discard earlier successful rows.
             var reads = 0;
