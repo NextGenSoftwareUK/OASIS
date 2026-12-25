@@ -223,7 +223,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuestDBOASIS
             try
             {
                 var a = await GetByIdAsync<Avatar>("oasis_avatars", id.ToString());
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "QuestDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: {ex.Message}"); }
@@ -442,7 +442,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QuestDBOASIS
             try
             {
                 var h = await GetByIdAsync<Holon>("oasis_holons", id.ToString());
-                if (h == null || h.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (h == null) { OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = h; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "QuestDBOASIS: loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"QuestDBOASIS: {ex.Message}"); }
