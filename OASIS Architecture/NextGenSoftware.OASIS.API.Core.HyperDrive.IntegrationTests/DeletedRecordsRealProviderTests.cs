@@ -46,9 +46,9 @@ public sealed class DeletedRecordsRealProviderTests(HolonsByIdsStores stores) : 
             var ids = list.Result.Select(holon => holon.Id).ToList();
             Assert.True(ids.Contains(live.Id), load); Assert.False(ids.Contains(gone.Id), load);
         }
-        OnlyTheLiveOne(await manager.LoadHolonsForParentAsync(parent.Id), "children of a parent");
-        OnlyTheLiveOne(await manager.LoadAllHolonsAsync(), "all holons");
-        OnlyTheLiveOne(await manager.LoadHolonsByMetaDataAsync("colour", "blue"), "by metadata");
+        OnlyTheLiveOne(await manager.LoadHolonsForParentAsync(parent.Id, systemRead: true), "children of a parent");
+        OnlyTheLiveOne(await manager.LoadAllHolonsAsync(systemRead: true), "all holons");
+        OnlyTheLiveOne(await manager.LoadHolonsByMetaDataAsync("colour", "blue", systemRead: true), "by metadata");
         var found = await manager.SearchHolonsAsync(gone.Name, owner, searchOnlyForCurrentAvatar: false);
         Assert.DoesNotContain(found.Result ?? Array.Empty<IHolon>(), holon => holon.Id == gone.Id);
 
