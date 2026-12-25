@@ -110,3 +110,9 @@ Still open: no browser tests for the two new screens; the STARNET page has not b
 - Run 51792366959: the WebAPI builds; 174 ledger protocol tests and 12 mint store tests on a real MongoDB replica set passed.
 - Fixed before that: braces broken in the remint method by an earlier merge (ONODE Core feat/mint-quotas 83de04aa).
 - WebAPI unit tests not yet run (a new test did not compile; fixed, run 51803411151 queued). Other #842 workflows not yet run.
+
+## 2026-12-25: OASIS#769 taken over and merged into this branch
+
+- The Tech Lead moved the shared mint check (#769) to the billing builder. Development merged in; fixed the two failing WebAPI tests (four caller-signed routes listed with reasons; the test server now sets the caller context as the sign-in middleware does), regenerated the MCP tool catalogue and synced the STAR Railway pin. Head `219594252d`.
+- That head is merged into this branch (`a5ee50a244`). Protected record types now use `OwnedRecordTypes` constants, with the mint allowance, mint attempt and Founders types (including `founderSold`, which was not listed before).
+- Open: CI for both is queued behind a GitHub runner backlog, so neither is proven. Solution Integrity stays red until the Core, ONODE Core, STAR and WEB6 branches merge. Core Development `580dfed493` (sign-in fix) must go into #769's Core branch with the next push.
