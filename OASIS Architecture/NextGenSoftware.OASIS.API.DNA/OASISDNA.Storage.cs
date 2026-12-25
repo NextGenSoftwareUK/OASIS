@@ -293,6 +293,12 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// OASIS_DNA_JSON to /app/OASIS_DNA.json on every start), e.g. /data/IPFS/catalogue-root. Empty keeps the root in the
         /// DNA file, which must then be durable.</summary>
         public string CatalogueRootPointerPath { get; set; }
+        /// <summary>This host's identity as the one writer of the IPFS store. Empty generates one and keeps it beside the root
+        /// pointer file (or the DNA file). Set it when hosts share that volume, or when it is not durable.</summary>
+        public string CatalogueWriterId { get; set; } = "";
+        /// <summary>Takeover only: the writer id that owns the store now, so this host may claim it. Stop that host first, and
+        /// clear this after the first write.</summary>
+        public string CatalogueWriterTakeoverFrom { get; set; } = "";
         /// <summary>Explicitly enroll bounded CID membership over the configured authenticated catalogue.</summary>
         public bool EnableCqlCidKeySets { get; set; }
         /// <summary>Comma-separated /ipfs/&lt;cid&gt; or /ipns/&lt;name&gt; directories native data import may read.</summary>

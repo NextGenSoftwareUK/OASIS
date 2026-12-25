@@ -32,6 +32,7 @@ public partial class IPFSOASIS : IAvatarTombstoneStorageProvider
             using var lease = await AcquireCatalogueFileLeaseAsync().ConfigureAwait(false);
             var dna = ReadPersistedCatalogueDna();
             var snapshot=await LoadCatalogueAsync(dna).ConfigureAwait(false);
+            EnsureCatalogueWriter(_catalogueOwner,dna.OASIS.StorageProviders.IPFSOASIS);
             var matches=snapshot.Where(row=>row.Value?.RecordKind=="avatar" && predicate(row.Value)).Take(2).ToList();
             if(matches.Count>1) throw new StorageIdentityAmbiguousException();
             if(matches.Count==0) return new OASISResult<bool> {IsError=true,ErrorCount=1,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="No IPFS avatar matches the deletion selector."};

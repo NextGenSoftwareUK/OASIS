@@ -68,8 +68,12 @@ public partial class IPFSOASIS
     private string ProtectRecord(string kind,Guid id,string json)
     {
         var context=RecordContext(kind,id);
+        // Refused here rather than stored and then found unreadable by query and replica reads.
+        const string tooLarge="The IPFS record exceeds the native query and replica read limit and was not saved.";
+        if(System.Text.Encoding.UTF8.GetByteCount(json)>CqlMaximumEnvelopeBytes)throw new InvalidDataException(tooLarge);
         using var codec=OpenPrivateCodec();
-        return codec.Encrypt(context,json);
+        var envelope=codec.Encrypt(context,json);
+        return envelope.Length>CqlMaximumEnvelopeBytes?throw new InvalidDataException(tooLarge):envelope;
     }
 
     private string UnprotectRecord(string kind,Guid id,string envelope,CancellationToken cancellationToken = default)

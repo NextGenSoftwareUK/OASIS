@@ -54,7 +54,7 @@ public partial class IPFSOASIS : ICosmicQueryStorageProvider, ICosmicReadOnlyQue
             if(string.IsNullOrWhiteSpace(root))return CqlRows();
             _=(Ipfs.Cid)root;
             // One immutable catalogue snapshot and dictionary lookup, not a managed predicate scan.
-            var catalogue=DeserializeLookup(UnprotectIndex(await ReadCqlEnvelopeAsync(root,cancellationToken)));
+            var catalogue=await ReadCqlIndexAsync(root,new[]{cid},cancellationToken);
             if(!catalogue.TryGetValue(cid,out var entry) || entry.RecordKind!="holon")return CqlRows();
             var holon=DecodePrivateRecord<Holon>(cid,"holon",entry.Id,
                 await ReadCqlEnvelopeAsync(cid,cancellationToken));
@@ -88,7 +88,7 @@ public partial class IPFSOASIS : ICosmicQueryStorageProvider, ICosmicReadOnlyQue
 
         // Exactly one authenticated immutable catalogue. Resolve only requested dictionary
         // entries; never enumerate/decrypt the other records or switch to a local store.
-        var catalogue = DeserializeLookup(UnprotectIndex(await ReadCqlEnvelopeAsync(root,token)));
+        var catalogue = await ReadCqlIndexAsync(root,keys,token);
         var visible = new List<IHolon>();
         foreach (var cid in keys)
         {

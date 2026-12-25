@@ -36,7 +36,8 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
             throw new ReplicaStorageBindingException("The IPFS catalogue has no published storage identity.");
 
         var envelope = await ReadCqlEnvelopeAsync(settings.LookUpIPFSAddress, cancellationToken).ConfigureAwait(false);
-        var catalogue = ParseCatalogue(UnprotectIndex(envelope, cancellationToken));
+        var catalogue = await ExpandCatalogueAsync(ParseCatalogue(UnprotectIndex(envelope, cancellationToken)), cancellationToken)
+            .ConfigureAwait(false);
         var records = DeserializeLookup(catalogue, out var storeId);
         cancellationToken.ThrowIfCancellationRequested();
         if (storeId == Guid.Empty)
@@ -252,6 +253,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
                 var operationId = plan.OperationId.ToString("D");
                 if (receipts[operationId] is JToken receipt)
                     return AcknowledgeConditionalWrite(ReplicaText(receipt), plan);
+                EnsureCatalogueWriter((string)catalogue["writer"], dna.OASIS.StorageProviders.IPFSOASIS);
 
                 var currentCids = records.Where(entry => entry.Value.RecordKind == "holon")
                     .ToDictionary(entry => entry.Value.Id, entry => entry.Key);
@@ -341,6 +343,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
         catch (Exception cause)
         {
             return ReplicaFailure(cause is CosmicConcurrencyException ? CosmicConcurrencyException.Code
+                : cause is IPFSCatalogueWriterRefusedException ? "COSMIC_IPFS_WRITER_REFUSED"
                 : "COSMIC_CONDITIONAL_WRITE_FAILED", cause);
         }
     }
@@ -423,6 +426,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
                     }
                 }
 
+                EnsureCatalogueWriter((string)catalogue["writer"], dna.OASIS.StorageProviders.IPFSOASIS);
                 var heads = GetReplicaObject(catalogue, "replicaHeads");
                 var previousCids = await ValidateReplicaHeadsAsync(records, heads, plan, cancellationToken).ConfigureAwait(false);
                 var snapshots = plan.Nodes.ToDictionary(node => node.Snapshot.Id, node => node.Snapshot);
@@ -456,6 +460,7 @@ public partial class IPFSOASIS : IBoundCommittedHolonReplicaStorageProvider, ICo
             {
                 ReplicaLineageConflictException => "COSMIC_REPLICA_LINEAGE_CONFLICT",
                 ReplicaStorageBindingException => "COSMIC_REPLICA_STORAGE_BINDING_INVALID",
+                IPFSCatalogueWriterRefusedException => "COSMIC_IPFS_WRITER_REFUSED",
                 _ => "COSMIC_REPLICA_WRITE_FAILED"
             };
             return ReplicaFailure(code, cause);

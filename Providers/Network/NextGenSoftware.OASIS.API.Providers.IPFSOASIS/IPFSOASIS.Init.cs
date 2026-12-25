@@ -90,6 +90,8 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
             if (settings == null || !StringComparer.Ordinal.Equals(settings.ConnectionString, current.ConnectionString))
                 throw new InvalidDataException("The persisted IPFS catalogue targets a different connection.");
             settings.CatalogueRootPointerPath = current.CatalogueRootPointerPath;
+            settings.CatalogueWriterId = current.CatalogueWriterId;
+            settings.CatalogueWriterTakeoverFrom = current.CatalogueWriterTakeoverFrom;
             IPFSCatalogueRootPointer.Apply(settings);
             return persisted;
         }
@@ -230,12 +232,18 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
             if(string.IsNullOrWhiteSpace(address))
             {
                 if(_idLookup.Count>0) throw new InvalidOperationException("IPFS lookup root is missing while a populated index is retained; refusing to replace it with an empty index.");
+                _catalogueOwner=null;
                 return _idLookup;
             }
             if(IPFSClient == null) throw new InvalidOperationException("An active IPFS client is required to read the configured lookup root.");
             var json=UnprotectIndex(await LoadStringToJson(address));
             Dictionary<string,HolonResume> loaded;
-            try { loaded=DeserializeLookup(json); }
+            try
+            {
+                var catalogue=await ExpandCatalogueAsync(ParseCatalogue(json)).ConfigureAwait(false);
+                loaded=DeserializeLookup(catalogue,out _);
+                _catalogueOwner=(string)catalogue["writer"];
+            }
             catch(JsonException cause) { throw new InvalidDataException("IPFS stored private index JSON is invalid.",cause); }
             _idLookup=loaded;
             return _idLookup;
@@ -315,7 +323,8 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
             JObject catalogue = null;
             if (!string.IsNullOrWhiteSpace(previousRoot))
             {
-                var persisted = ParseCatalogue(UnprotectIndex(await LoadStringToJson(previousRoot).ConfigureAwait(false)));
+                var persisted = await ExpandCatalogueAsync(ParseCatalogue(UnprotectIndex(
+                    await LoadStringToJson(previousRoot).ConfigureAwait(false)))).ConfigureAwait(false);
                 DeserializeLookup(persisted, out var storeId);
                 if (storeId != Guid.Empty)
                     catalogue = persisted;
@@ -334,9 +343,11 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
         {
             var settings = dna.OASIS.StorageProviders.IPFSOASIS;
             var previousRoot = settings.LookUpIPFSAddress;
+            catalogue["writer"] = EnsureCatalogueWriter((string)catalogue["writer"], settings);
             catalogue["records"] = JObject.FromObject(records);
             DeserializeLookup(catalogue, out _);
-            var encrypted = ProtectIndex(catalogue.ToString(Formatting.None));
+            var (root, pages) = await WriteCataloguePagesAsync(catalogue, cancellationToken).ConfigureAwait(false);
+            var encrypted = ProtectIndex(root);
             if (encrypted.Length > CqlMaximumEnvelopeBytes)
                 throw new InvalidDataException("The encrypted IPFS catalogue exceeds the native query and replica read limit.");
             cancellationToken.ThrowIfCancellationRequested();
@@ -362,6 +373,8 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
 
             _OASISDNA.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress = fsn.Id;
             _idLookup = records;
+            _catalogueOwner = (string)catalogue["writer"];
+            Retain(pages);
             return fsn.Id;
         }
 
@@ -406,6 +419,7 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS
             if (entity == null || entity.Id == Guid.Empty) throw new ArgumentException("IPFS entity identity must be nonempty.");
             var dna = ReadPersistedCatalogueDna();
             await LoadCatalogueAsync(dna).ConfigureAwait(false);
+            EnsureCatalogueWriter(_catalogueOwner, dna.OASIS.StorageProviders.IPFSOASIS);
             var previous = FindIndexEntry(kind, row => row.Id == entity.Id, true);
             if(kind=="holon" && entity is Holon holon){
                 var observed=previous.Value==null?null:await ReadPrivateRecordAsync<Holon>(previous.Key,kind,entity.Id);
