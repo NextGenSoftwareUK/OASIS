@@ -65,3 +65,9 @@ A record update on a provider without revision-checked writes is now refused and
 Karma and plain settings opt in with the warning; subscription, eggs, leagues and tournaments refuse. Later fix for karma:
 separate summed entries. Development merged in; Core 6386 passed, none failed, 5 skipped. WebAPI 2214 passed, 2 failed
 only because this worktree has no WEB6 submodule checked out; the GitHub run decides the merge.
+
+## 25 December 2026: brought up to date after #831 (Claude)
+
+- Merged Development (263ace36ba, #831) into the #738 branch and pushed once (b1a8be2caf, Core 55949da). Pins validated; nothing built locally (David's PC limit), CI is the check.
+- Merged that into the leaderboard branch (#796, a53ecd014d, Core d2413e3); its two old CompetitionManager leaderboard tests stay removed (replaced by LeaderboardTests).
+- Open: #738 CI result; then update and merge #640, #648, #650, #668, #691 (red on runs from before #708/#709 merged); take #796 out of draft after #738 lands.
