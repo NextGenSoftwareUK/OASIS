@@ -1,13 +1,71 @@
 using FluentAssertions;
+using Moq;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Helpers;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.Core.Objects.NFT;
+using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Core.UnitTests;
 
 public partial class CosmicTrackingTests
 {
     private static readonly DateTime MintNow = new(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>A one-record store enforcing the conditional-write contract: create-only on null, exact revision otherwise.</summary>
+    private sealed class CounterStore
+    {
+        public readonly object Gate = new();
+        public IHolon? Record;
+        public Guid Revision;
+        public int Conflicts;
+        public Func<int>? BeforeWrite;
+    }
+
+    private static (HolonManager Manager, CounterStore Store) CounterFixture()
+    {
+        var fixture = Fixture(true, conditional: true);
+        var store = new CounterStore();
+        fixture.Provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
+            .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) =>
+            {
+                lock (store.Gate)
+                {
+                    if (store.Record == null)
+                        return new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "missing" };
+                    var copy = new Holon { Id = store.Record.Id, CreatedByAvatarId = store.Record.CreatedByAvatarId,
+                        MetaData = new Dictionary<string, object>(store.Record.MetaData) };
+                    CosmicConcurrency.SetProviderRevisionId(copy, ProviderType.SQLLiteDBOASIS, store.Revision);
+                    return new OASISResult<IHolon>(copy) { IsLoaded = true };
+                }
+            });
+        fixture.Provider.As<IConditionalHolonStorageProvider>()
+            .Setup(p => p.ExecuteConditionalHolonWriteAsync(It.IsAny<ConditionalHolonWriteRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ConditionalHolonWriteRequest request, CancellationToken _) =>
+            {
+                store.BeforeWrite?.Invoke();
+                lock (store.Gate)
+                {
+                    var expected = request.Write.Conditions.Single().ExpectedRevisionId;
+                    var matches = store.Record == null ? expected == null : expected == store.Revision;
+                    if (!matches)
+                    {
+                        store.Conflicts++;
+                        return new OASISResult<IEnumerable<IHolon>> { IsError = true, ErrorCode = CosmicConcurrencyException.Code, Message = "stale" };
+                    }
+                    var root = request.Roots.Single();
+                    store.Record = new Holon { Id = root.Id, CreatedByAvatarId = root.CreatedByAvatarId,
+                        MetaData = new Dictionary<string, object>(root.MetaData) };
+                    store.Revision = Guid.NewGuid();
+                    var saved = new Holon { Id = root.Id, CreatedByAvatarId = root.CreatedByAvatarId, MetaData = new Dictionary<string, object>(root.MetaData) };
+                    CosmicConcurrency.SetProviderRevisionId(saved, ProviderType.SQLLiteDBOASIS, store.Revision);
+                    return new OASISResult<IEnumerable<IHolon>>(new List<IHolon> { saved }) { IsSaved = true };
+                }
+            });
+        return (fixture.Manager, store);
+    }
 
     [Fact]
     public async Task ParallelMintReservationsNeverPassTheLimit()
