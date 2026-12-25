@@ -1167,6 +1167,8 @@ Each action that calls WEB4 also checks the busy bar, stage message, unavailable
 
 - 2026-12-25 UTC. Run 51805535330: 4 of 6 desktop screens pass (HyperDrive Live, CQL Playground, COSMIC ORM, Ask Your Data) and the header. Failover: the page called a function that does not exist (fixed, Web4Site a57fc55ee7). Import and the journey: saving a mapping or connection saves the avatar, and the test run had no SaveAvatar price (added). Not checked: whether the live sandbox price list allows these saves (Scripts/Sandbox/cql-free-admission.json lists no avatar operations).
 
+- 2026-12-25 UTC. Live price list: the public sandbox uses dev WEB4. At the live commit, storage prices apply only to routes listed in the admission setting, and the repo template lists no route that saves an avatar, so Import saves are not refused there (read from code; live route list to be confirmed by the Tech Lead).
+
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
