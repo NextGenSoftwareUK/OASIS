@@ -569,3 +569,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - Draft OASIS#840 (stacked on OASIS#836 at 7571349cca, head 6ad84d5cc8), tests only: one shared five-case receiver contract for DynamoDB, Firestore, Supabase, IPFS, Oracle and SQL Server, run by the new `replica-receivers.yml`, one provider at a time.
 - Status: written 6/6, passed on CI 0/6. Nothing compiled or run locally; CI has to prove the build and every case.
+
+- 2026-12-25 Atlas (Claude): fixed the map platform unit workflow, red on Development since 13 December (OASIS#841, draft): the shared job checked out without submodules, and four fixture tests ran without their files. Untested locally; the PR run is the check. Also noted: OASIS#613 (Decentraland) already has a green real Catalyst run (49125825869, 13 Dec) and is mergeable; OASIS#840 (replica receivers) awaits its CI. Most remaining completeness stubs need vendor test accounts or an official N/A citation.
