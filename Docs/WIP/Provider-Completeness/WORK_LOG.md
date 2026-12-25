@@ -589,3 +589,9 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Open: CI results; #834 .NET checks.
 
 - 25 December: NFTFoundersLandingPage#24 now 0064b75af1: SR-5 (an entered mint address is checked against the mint transaction, or needs confirmation) and SR-6 (5 s limit on the chain read, owner emailed after a day). 343/345 local, two missing packages. Reviewer to read. (Atlas)
+
+## 25 Dec: second batch pushed, first CI read (Atlas, Claude)
+
+- Pushed #727, #762, #777, #830, #832, #834 with Development merged.
+- #814, #835, #837, #841 and the second batch: CI queued or running, no failures yet, none ready.
+- #840: DynamoDB and Supabase receivers passed. Firestore failed 0/5 (test did not capture the storage identity); fixed in 6b54ccd610. SQL Server, Oracle and IPFS re-run with that push.
