@@ -192,6 +192,7 @@
         "UseLocalNode": true,
         "UseHoloNetwork": true,
         "HoloNetworkURI": "https://holo.host/",
+        "HostedConductorNetwork": "Offline",
         "LocalNodeURI": "ws://localhost:8888",
         "HoloNETORMUseReflection": false,
         "STARBasePath": "",

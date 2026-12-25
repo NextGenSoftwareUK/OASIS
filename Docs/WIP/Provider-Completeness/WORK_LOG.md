@@ -550,3 +550,56 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Compressed NFTs (Bubblegum v2): design approved (one shared tree, depth 18 / buffer 64 / canopy 10); mint and load being built. Live tree, collection and DAS access need David (ACTIONS-FOR-DAVID SOLANA-DAS-RPC-2026-12-23).
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
+
+## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
+- AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
+
+## 2026-12-24 (afternoon) - Atlas (Claude)
+
+- Blockscout: provider, Connext, Orion, zkPass, scripts and Core test moved to the official API (OASIS#832, #834). The later script and test changes are untested; the search across other repos is still open.
+- Compressed NFTs (OASIS#814): transfer and burn added; retry-safety changes saved after a PC crash (95b12e71f5). Not yet built or tested; the private-chain round trip has not passed. Not ready to merge.
+- Core#60: the refuse-by-default decision passed to its owner, who applied it.
+- Neo4jOASIS2: a duplicate nothing registers but published on NuGet; decision with David. Neo4jOASIS had no PackageId, added in OASIS#830 (not pack-tested).
+- Unpublished provider projects listed for David in ACTIONS-FOR-DAVID.
+- Open: OASIS#727, 762, 777, 830, 832 wait for OASIS#831 before Development is merged in.
+
+## 2026-12-24 (evening) - Atlas (Claude)
+
+- NFTFoundersLandingPage draft PR 18 (d0bb5d0): the order id is sent as the mint request key, and the admin retry needs a wallet check. 241/243 stand-in tests pass locally; 2 need installed dependencies (CI). Draft until David approves: merging deploys the live shop.
+- The live WEB4 code (7ab762c5db) ignores the extra request field; OASIS#835 reads it. #835, ONODE-Core#42 and #814 are not yet tested or merged.
+
+## 2026-12-24 - Founders shop: preview copies (Atlas (Claude))
+
+Draft NFTFoundersLandingPage#19: preview and development deployments refuse sales unless set up entirely for testing; production (live shop and dev shop project) unchanged. 272/274 local tests (2 need installed packages). Not merged: merging deploys the live shop. No preview to be opened until merged.
+
+- 2026-12-24 - Atlas (Claude): NFTFoundersLandingPage#19 (draft, a4599e2848): preview/development copies never email the address on an order (TEST_EMAIL_TO, else skipped). 275/277 local tests; 2 need missing modules. Not merged.
+
+## 2026-12-24 (evening) - Atlas (Claude): Founders shop combined draft
+- NFTFoundersLandingPage#20 (a493aa47d9, draft) combines #17, #18 and #19, widens the admin retry confirmation to both wallets and tidies activation logs. 282/284 local tests (2 need modules CI installs); CI queued. Preview check not possible without a Vercel sign-in. Merging deploys the live shop and needs David's yes.
+
+## 2026-12-24 (late) - Atlas (Claude): Founders shop log tidy and mail job draft
+- NFTFoundersLandingPage#20 stays at 1650a98e3f (286/288 local tests; CI queued). NFTFoundersLandingPage#21 (draft, 40faae6cf5, stacked on #20) tidies remaining log lines, lets the scheduled mail run use the scheduler header and keeps one idempotency key per message. 304/306 local tests (2 need modules CI installs). Not merged; one Vercel setting is in ACTIONS-FOR-DAVID.
+
+## 2026-12-24 (night) - Atlas (Claude): Founders shop mail queue, payment check and resend link drafts
+- NFTFoundersLandingPage#21 (draft, a4a998a343): queued mail older than a day is held 30 days and never sent, each message is tried once per run, the payment check needs the scheduler header only when CRON_SECRET is set, and a failed confirmation after a mint is queued with the owner told. 315/317 local tests. NFTFoundersLandingPage#22 (draft, 5c603ca3ee, stacked on #21): resend activation only for shop-created accounts, password set from the emailed link, current lookup route. 320/322 local tests (the same 2 need modules CI installs). #20 unchanged; its CI was still pending. Nothing merged; no live calls or mail.
+- NFTFoundersLandingPage#22 updated (7fe5dee531): resend links also reach buyers whose first mint attempt failed or whose order an admin marked minted. 323/325 local tests (same 2 need modules CI installs). #21 cleared by review and unchanged; its held-email log line was left out. Not merged.
+
+## 2026-12-25 - Atlas (Claude): Founders shop follow-ups
+
+- NFTFoundersLandingPage#23 (draft, 37d54f401a, stacked on #22): the reviewer's R22-2, R22-3, R22-4 and E-4. 327/329 locally with stand-ins (2 packages not installed here).
+- GitHub tests green on #20, #21 and #22. Merging still needs David's yes; order 20, 21, 22, 23.
+
+- 2026-12-25 - Atlas (Claude): NFTFoundersLandingPage#23 now 670ad1a6a5, the reviewer's R23-1 fixed (the request count always expires). 328/330 locally.
+- 2026-12-25 Atlas (Claude): `ConcurrentSavesOfOneHolon_BothSucceed` failed on OASIS#836 with "Mongo record changed after observation". Cause: the plain-holon retry (OASIS#807) is only on OASIS#831; Development has the test without it. Added a deterministic overlap test and a test seam in OASIS#837 (draft, merge after #831). CI result not checked yet; nothing built locally.
+
+## 2026-12-25 - Replica receiver tests on real engines (Atlas (Claude))
+
+- Draft OASIS#840 (stacked on OASIS#836 at 7571349cca, head 6ad84d5cc8), tests only: one shared five-case receiver contract for DynamoDB, Firestore, Supabase, IPFS, Oracle and SQL Server, run by the new `replica-receivers.yml`, one provider at a time.
+- Status: written 6/6, passed on CI 0/6. Nothing compiled or run locally; CI has to prove the build and every case.
+
+- 2026-12-25 Atlas (Claude): fixed the map platform unit workflow, red on Development since 13 December (OASIS#841, draft): the shared job checked out without submodules, and four fixture tests ran without their files. Untested locally; the PR run is the check. Also noted: OASIS#613 (Decentraland) already has a green real Catalyst run (49125825869, 13 Dec) and is mergeable; OASIS#840 (replica receivers) awaits its CI. Most remaining completeness stubs need vendor test accounts or an official N/A citation.
+
+### 25 December 2026 — shop reports sales to WEB4 (Atlas)
+
+- Draft NFTFoundersLandingPage#24 (c62abda318): each minted order is sent to `POST /api/founders/sales` (OASIS#842), retried by the payment check job; no buyer details. 334/336 local, two missing packages. Nothing run live.
+- Open: review; key to be set in both places (ACTIONS-FOR-DAVID FOUNDERS-SHOP-KEY-2026-12-25); mint reply field `nftTokenAddress` confirmed by reading only. Shop PRs 20-23 are merged.

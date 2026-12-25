@@ -11,14 +11,20 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.IntegrationTests
         public const string Name = "WEB8 process-wide state";
     }
 
+    /// <summary>The shipping host, booted from the same test DNA as every other test in this assembly.</summary>
+    public sealed class Web8TestDnaFactory : WebApplicationFactory<Program>
+    {
+        public Web8TestDnaFactory() => TestHost.UseTestDna();
+    }
+
     /// <summary>
     /// The shared API key gate in the shipping WEB8 pipeline (the WEB8 OASIS Inter-Galactic Layer API): the deploy health check and Swagger answer
     /// without the key, and every other route needs it.
     /// </summary>
     [Collection(ProcessStateCollection.Name)]
-    public sealed class Web8ApiKeyGateHostTests : ApiKeyGateHostTests, IClassFixture<WebApplicationFactory<Program>>
+    public sealed class Web8ApiKeyGateHostTests : ApiKeyGateHostTests, IClassFixture<Web8TestDnaFactory>
     {
-        public Web8ApiKeyGateHostTests(WebApplicationFactory<Program> factory) : base(factory.Server) { }
+        public Web8ApiKeyGateHostTests(Web8TestDnaFactory factory) : base(factory.Server) { }
 
         protected override string DeployHost => "web8";
 

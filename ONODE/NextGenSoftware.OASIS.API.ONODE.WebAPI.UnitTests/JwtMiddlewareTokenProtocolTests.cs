@@ -111,8 +111,11 @@ public class JwtMiddlewareTokenProtocolTests
     public async Task LegacyModeAcceptsTheUnboundTokenForAnActiveAvatar()
     {
         using var rig = new Rig(HyperDriveModes.Legacy);
-        var (context, _, called) = await Run(rig.UnboundToken());
+        var (context, log, called) = await Run(rig.UnboundToken());
         Assert.True(called);
+        // A refusal is silent in the response: say what the middleware logged.
+        Assert.True(context.Items["Avatar"] != null, "No avatar was attached. " + context.Items[JwtMiddleware.AuthenticationErrorItemKey]
+            + " | " + string.Join(" | ", log.Entries.Select(entry => entry.Message)));
         var attached = Assert.IsAssignableFrom<IAvatar>(context.Items["Avatar"]);
         Assert.Equal(rig.Avatar.Id, attached.Id);
         Assert.False(context.Items.ContainsKey(JwtMiddleware.AuthenticationErrorItemKey));

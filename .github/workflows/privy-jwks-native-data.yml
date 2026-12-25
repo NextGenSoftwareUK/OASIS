@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.PrivyOASIS/**'
       - 'Providers/Shared/NativeImport/NativeJsonFile.cs'
       - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.PrivyOASIS.UnitTests/PrivyNativeJwksImportTests.cs'
