@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.TestHarness
@@ -17,6 +19,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.TestHarness
             {
                 Console.WriteLine("LanceDBOASIS Test Harness - local SDK database");
                 await global::NextGenSoftware.OASIS.Providers.TestHarnessSupport.LocalChainRoundTrip.RoundTripAsync(new LanceDBOASIS(databaseDirectory));
+                await ContentQueryAsync(databaseDirectory);
                 return;
             }
 
@@ -32,6 +35,28 @@ namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.TestHarness
 
             Console.WriteLine("\nAll tests complete. Press any key to exit.");
             Console.ReadKey();
+        }
+
+        // Saves one holon and finds it again by a native content query; a failure sets a non-zero exit code.
+        private static async Task ContentQueryAsync(string databaseDirectory)
+        {
+            using var provider = new LanceDBOASIS(databaseDirectory);
+            var activation = await provider.ActivateProviderAsync();
+            var owner = Guid.NewGuid();
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "LanceDB content harness", CreatedByAvatarId = owner };
+            var saved = await provider.SaveHolonAsync(holon, saveChildren: false);
+            var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.LanceDBOASIS).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(owner, ProviderType.LanceDBOASIS, new[] { holon.Id }).Result).Result
+                .Where(row => row.Name.Contains("content")).Result;
+            var plan = CosmicQueryPlanner.Plan(query, ProviderType.LanceDBOASIS,
+                new[] { new CosmicQueryTarget(ProviderType.LanceDBOASIS, provider.QueryCapabilities) });
+            var found = plan.IsError ? null : await provider.ExecuteCosmicQueryAsync(plan.Result);
+            var passed = !activation.IsError && !saved.IsError && found != null && !found.IsError
+                && found.Result.Count == 1 && found.Result[0].Id == holon.Id;
+            Console.WriteLine(passed ? "PASS content query" : $"FAIL content query: {found?.Message ?? plan.Message}");
+            if (!passed) Environment.ExitCode = 1;
+            await provider.DeleteHolonAsync(holon.Id);
+            await provider.DeActivateProviderAsync();
         }
 
         private static async Task TestProviderActivation()

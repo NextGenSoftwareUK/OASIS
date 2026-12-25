@@ -7,6 +7,8 @@ on:
     paths:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.IntegrationTests/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.UnitTests/**"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.TestHarness/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MilvusOASIS.IntegrationTests/**"
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.PineconeOASIS/**"
@@ -296,6 +298,17 @@ jobs:
               raise SystemExit(f"Expected exactly one passed native CQL test, got {outcomes}")
           print("native CQL passed")
           PY
+          if [[ "$PROVIDER" == "LanceDB" ]]; then
+            dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll" --TestCaseFilter:"FullyQualifiedName~LanceDbCqlBreadthNativeTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=breadth.trx" --ResultsDirectory:"$fixture/results"
+            grep -q 'passed="1"' "$fixture/results/breadth.trx"
+            tests=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS
+            dotnet test "$tests.UnitTests" -c Release -m:2 -nr:false -p:UseSharedCompilation=false
+            dotnet publish "$tests.TestHarness" -c Release -o "$fixture/harness" -m:2 -nr:false -p:UseSharedCompilation=false
+            sh "$fixture/harness/LanceDbSdkBridge/install-sdk.sh" "$fixture/harness/LanceDbSdkBridge"
+            LANCEDBOASIS_DATABASEDIRECTORY="$fixture/harness-lance" dotnet "$fixture/harness/NextGenSoftware.OASIS.API.Providers.LanceDBOASIS.TestHarness.dll" | tee "$fixture/harness.log"
+            grep -q 'PASS content query' "$fixture/harness.log"
+            if grep -q 'FAIL' "$fixture/harness.log"; then exit 1; fi
+          fi
           if [[ "$PROVIDER" == "Milvus" ]]; then
             # Replaces oasis_holons in the throwaway engine to exercise the schema upgrade, so it runs last.
             dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll" --TestCaseFilter:"FullyQualifiedName~MilvusCqlBreadthNativeTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=breadth.trx" --ResultsDirectory:"$fixture/results"

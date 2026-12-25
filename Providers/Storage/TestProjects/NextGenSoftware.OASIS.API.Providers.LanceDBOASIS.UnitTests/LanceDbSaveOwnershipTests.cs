@@ -68,7 +68,7 @@ public class LanceDbSaveOwnershipTests
             using var reader = new ArrowStreamReader(await request.Content.ReadAsStreamAsync(token));
             using var batch = await reader.ReadNextRecordBatchAsync(token);
             Assert.IsNotNull(batch);
-            Assert.AreEqual(1, batch.Length);
+            Assert.AreEqual(2, batch.Length, "The record and its content row are one commit.");
             CollectionAssert.AreEqual(new[] { "key", "value" }, batch.Schema.FieldsList.Select(f => f.Name).ToArray());
             Assert.IsTrue(batch.Schema.FieldsList.All(f => !f.IsNullable));
             var key = ((StringArray)batch.Column(0)).GetString(0);
@@ -79,12 +79,14 @@ public class LanceDbSaveOwnershipTests
             Assert.AreEqual("coffee", payload.Category);
             Assert.AreEqual(1234567890.123456789012345678m, Convert.ToDecimal(payload.MetaData["precision"]));
             Assert.AreEqual(id.ToString("D"), payload.ProviderUniqueStorageKey[ProviderType.LanceDBOASIS]);
+            Assert.AreEqual(LanceDbContent.Key(key), ((StringArray)batch.Column(0)).GetString(1));
+            Assert.IsTrue(LanceDbContent.IsCurrent(((StringArray)batch.Column(1)).GetString(1), ((StringArray)batch.Column(1)).GetString(0)));
             Assert.IsNull(await reader.ReadNextRecordBatchAsync(token));
             if (mode == "disconnect") throw new HttpRequestException("Unknown write outcome");
             if (mode == "oversized") return Json(new { padding = new string('x', 65537) });
             if (mode == "missing") return Json(new { });
-            return Json(new { version = mode == "version" ? 0UL : ulong.MaxValue, num_inserted_rows = mode == "update" ? 0 : mode == "count" ? 2 : 1,
-                num_updated_rows = mode == "update" ? 1 : 0, num_deleted_rows = mode == "deleted" ? 1 : 0 },
+            return Json(new { version = mode == "version" ? 0UL : ulong.MaxValue, num_inserted_rows = mode == "update" ? 0 : mode == "count" ? 3 : 2,
+                num_updated_rows = mode == "update" ? 2 : 0, num_deleted_rows = mode == "deleted" ? 1 : 0 },
                 mode == "http" ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK);
         } };
         using var http = new HttpClient(transport);
@@ -139,7 +141,7 @@ public class LanceDbSaveOwnershipTests
         var transport = new Transport { OnSend = async (request, token) =>
         {
             if (request.RequestUri!.AbsolutePath.EndsWith("/query/")) return await EmptyQuery(token);
-            return Json(new { version = 2, num_inserted_rows = 1, num_updated_rows = 0, num_deleted_rows = 0 },
+            return Json(new { version = 2, num_inserted_rows = 2, num_updated_rows = 0, num_deleted_rows = 0 },
                 ++count == 1 ? HttpStatusCode.BadRequest : HttpStatusCode.OK);
         } };
         using var http = new HttpClient(transport);

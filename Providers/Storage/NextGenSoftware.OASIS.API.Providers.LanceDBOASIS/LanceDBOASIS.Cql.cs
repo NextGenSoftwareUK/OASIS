@@ -63,7 +63,17 @@ public partial class LanceDBOASIS : ICosmicQueryStorageProvider
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
             var selected = LanceDBCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
+            string? contentFilter = null;
+            if (selected.IsError)
+            {
+                var content = LanceDBCqlCompiler.CompileFilter(plan.Query, QueryProviderType);
+                if (content.IsError) return Error(content.ErrorCode, content.Message);
+                var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+                if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+                selected = LanceDBCqlCompiler.Compile(scope.Result, QueryProviderType);
+                if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
+                contentFilter = content.Result;
+            }
             if (IsVersionControlEnabled)
                 return Error("CQL_CAPABILITY_UNSUPPORTED", "The LanceDB CQL point-read contract selects current records.");
             if (!IsProviderActivated) return Error("CQL_PROVIDER_INACTIVE", "Activate the explicit LanceDB store before querying.");
@@ -72,10 +82,22 @@ public partial class LanceDBOASIS : ICosmicQueryStorageProvider
             deadline.CancelAfter(TimeSpan.FromSeconds(15));
             var rows = new Dictionary<Guid, IHolon>();
             long bytes = 0;
-            // The same canonical keys/codec as ordinary storage; every predicate is a native point read.
+            // Content queries read the admitted records and their content rows from one table version.
+            IReadOnlyDictionary<string, string>? stored = null;
+            if (contentFilter != null && selected.Result.Count != 0)
+            {
+                var keys = selected.Result.Select(id => RecordKey("holon", id)).ToArray();
+                var lookup = keys.Concat(keys.Select(LanceDbContent.Key)).Select(key => "'" + key + "'");
+                stored = await ((ILanceContentBackend)Backend).ScanAsync(
+                    "key IN (" + string.Join(",", lookup) + ")", keys.Length * 2, deadline.Token);
+            }
+            var verified = new Dictionary<string, (Guid Id, string Content)>(StringComparer.Ordinal);
+            // The same canonical keys/codec as ordinary storage; identity predicates are native point reads.
             foreach (var id in selected.Result)
             {
-                var value = await Backend.GetAsync(RecordKey("holon", id), deadline.Token);
+                var recordKey = RecordKey("holon", id);
+                var value = contentFilter == null ? await Backend.GetAsync(recordKey, deadline.Token)
+                    : stored!.TryGetValue(recordKey, out var record) ? record : null;
                 if (value == null) continue;
                 bytes += Encoding.UTF8.GetByteCount(value);
                 if (bytes > 4 * 1024 * 1024) return Error("CQL_QUERY_LIMIT", "LanceDB result exceeds the complete-page byte budget.");
@@ -85,6 +107,27 @@ public partial class LanceDBOASIS : ICosmicQueryStorageProvider
                 if (row.IsDeleted) continue;
                 row.Children = Array.Empty<IHolon>();
                 rows.Add(id, row);
+                if (contentFilter == null) continue;
+                // A record without current content would be silently missed: refuse instead.
+                var contentKey = LanceDbContent.Key(recordKey);
+                if (!stored!.TryGetValue(contentKey, out var current) || !LanceDbContent.IsCurrent(current, value))
+                    return Error("CQL_CONTENT_INDEX_INCOMPLETE",
+                        "Content queries need every authorized holon saved since LanceDB content rows were added (and within their size limit).");
+                verified.Add(contentKey, (id, current));
+            }
+            if (contentFilter != null && verified.Count != 0)
+            {
+                var scope = string.Join(",", verified.Keys.Select(key => "'" + key + "'"));
+                var matched = await ((ILanceContentBackend)Backend).ScanAsync(
+                    "key IN (" + scope + ") AND (" + contentFilter + ")", verified.Count, deadline.Token);
+                var admitted = new Dictionary<Guid, IHolon>();
+                foreach (var match in matched)
+                {
+                    if (!verified.TryGetValue(match.Key, out var expected) || match.Value != expected.Content)
+                        throw new InvalidDataException("LanceDB content changed or escaped the admitted keys during the query.");
+                    admitted.Add(expected.Id, rows[expected.Id]);
+                }
+                rows = admitted;
             }
             var page = selected.Result.Where(rows.ContainsKey).Select(id => rows[id])
                 .Skip(plan.Query.Offset).Take(plan.Query.Limit ?? rows.Count).ToArray();

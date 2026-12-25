@@ -116,7 +116,7 @@ async function invoke(operation, args) {
     return { engine: '@lancedb/lancedb' };
   }
   if (!database) fail('LANCE_SESSION_NOT_INITIALIZED');
-  if (readOnly && operation !== 'verify' && operation !== 'get') fail('LANCE_READ_ONLY_QUERY_SOURCE');
+  if (readOnly && operation !== 'verify' && operation !== 'get' && operation !== 'match') fail('LANCE_READ_ONLY_QUERY_SOURCE');
   if (operation === 'nativeSources') return discoverApplicationTables();
   if (operation === 'nativePage') return readApplicationPage(args);
   await ensureRecordTable();
@@ -135,18 +135,31 @@ async function invoke(operation, args) {
       fail('LANCE_INVALID_NATIVE_RECORD');
     return rows[0].value;
   }
+  if (operation === 'match') {
+    if (typeof args.filter !== 'string' || !Number.isSafeInteger(args.limit) || args.limit < 1 || args.limit > MAX_KEYS)
+      fail('LANCE_MATCH_INVALID');
+    const rows = await table.query().where(args.filter).select(['key', 'value']).limit(args.limit + 1).toArray();
+    if (rows.length > args.limit) fail('LANCE_MATCH_BUDGET');
+    return rows.map(row => [row.key, row.value]);
+  }
   if (operation === 'put') {
     const selected = key(args.key);
     if (typeof args.value !== 'string' || Buffer.byteLength(args.value) > MAX_VALUE) fail('LANCE_VALUE_BUDGET');
+    const rows = [{ key: selected, value: args.value }];
+    if (args.content) {
+      if (typeof args.content.value !== 'string' || Buffer.byteLength(args.content.value) > MAX_VALUE) fail('LANCE_VALUE_BUDGET');
+      rows.push({ key: key(args.content.key), value: args.content.value });
+    }
     const ack = await table.mergeInsert('key').whenMatchedUpdateAll().whenNotMatchedInsertAll()
-      .execute([{ key: selected, value: args.value }], { timeoutMs: 15000 });
-    if (ack.version < 1 || ack.numInsertedRows + ack.numUpdatedRows !== 1 || ack.numDeletedRows !== 0)
+      .execute(rows, { timeoutMs: 15000 });
+    if (ack.version < 1 || ack.numInsertedRows + ack.numUpdatedRows !== rows.length || ack.numDeletedRows !== 0)
       fail('LANCE_UPSERT_NOT_ACKNOWLEDGED');
     return { version: ack.version };
   }
   if (operation === 'delete') {
-    const ack = await table.delete('key = ' + literal(args.key));
-    if (ack.version < 1 || ack.numDeletedRows < 0 || ack.numDeletedRows > 1) fail('LANCE_DELETE_NOT_ACKNOWLEDGED');
+    const keys = args.contentKey ? [args.key, args.contentKey] : [args.key];
+    const ack = await table.delete('key IN (' + keys.map(literal).join(', ') + ')');
+    if (ack.version < 1 || ack.numDeletedRows < 0 || ack.numDeletedRows > keys.length) fail('LANCE_DELETE_NOT_ACKNOWLEDGED');
     return { version: ack.version };
   }
   if (operation === 'list') {

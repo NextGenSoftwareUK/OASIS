@@ -17,7 +17,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
 
 /// <summary>Cloud Arrow transport for the same key/value layout used by the embedded SDK.</summary>
-internal sealed class LanceCloudKeyValueBackend : IKeyValueBackend, IDisposable
+internal sealed class LanceCloudKeyValueBackend : ILanceContentBackend, IDisposable
 {
     private readonly HttpClient _http;
     private readonly string _url;
@@ -82,6 +82,12 @@ internal sealed class LanceCloudKeyValueBackend : IKeyValueBackend, IDisposable
         return rows[0][1];
     }
 
+    public async Task<IReadOnlyDictionary<string, string>> ScanAsync(string filter, int maximumRows, CancellationToken cancellationToken)
+    {
+        var rows = await Query(filter, new[] { "key", "value" }, maximumRows, cancellationToken).ConfigureAwait(false);
+        return rows.ToDictionary(row => row[0], row => row[1], StringComparer.Ordinal);
+    }
+
     public async Task<IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
         var rows = await Query("starts_with(key, " + Literal(prefix) + ")", new[] { "key" }, MaximumKeys, cancellationToken).ConfigureAwait(false);
@@ -135,8 +141,17 @@ internal sealed class LanceCloudKeyValueBackend : IKeyValueBackend, IDisposable
         if (Encoding.UTF8.GetByteCount(value) > MaximumValueBytes) throw new InvalidDataException("LanceDB value exceeds1MiB.");
         var schema = new Schema.Builder().Field(new Field("key", StringType.Default, false))
             .Field(new Field("value", StringType.Default, false)).Build();
-        using var batch = new RecordBatch(schema, new IArrowArray[] {
-            new StringArray.Builder().Append(key).Build(), new StringArray.Builder().Append(value).Build() }, 1);
+        // A holon record and its content row are one native commit.
+        var keys = new StringArray.Builder().Append(key);
+        var values = new StringArray.Builder().Append(value);
+        var count = 1;
+        if (LanceDbContent.IsHolonRecord(key))
+        {
+            keys.Append(LanceDbContent.Key(key));
+            values.Append(LanceDbContent.Content(value));
+            count = 2;
+        }
+        using var batch = new RecordBatch(schema, new IArrowArray[] { keys.Build(), values.Build() }, count);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(15));
         using var bytes = new MemoryStream();
@@ -155,13 +170,17 @@ internal sealed class LanceCloudKeyValueBackend : IKeyValueBackend, IDisposable
         var root = ack.RootElement;
         var inserted = root.GetProperty("num_inserted_rows").GetUInt64();
         var updated = root.GetProperty("num_updated_rows").GetUInt64();
-        if (inserted > 1 || updated > 1 || inserted + updated != 1 || root.GetProperty("num_deleted_rows").GetUInt64() != 0)
-            throw new InvalidDataException("LanceDB did not acknowledge exactly one upsert.");
+        if (inserted > (ulong)count || updated > (ulong)count || inserted + updated != (ulong)count ||
+            root.GetProperty("num_deleted_rows").GetUInt64() != 0)
+            throw new InvalidDataException("LanceDB did not acknowledge exactly the upserted rows.");
     }
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
-        using var request = Request("delete", new { predicate = "key = " + Literal(key) });
+        var predicate = LanceDbContent.IsHolonRecord(key)
+            ? "key IN (" + Literal(key) + ", " + Literal(LanceDbContent.Key(key)) + ")"
+            : "key = " + Literal(key);
+        using var request = Request("delete", new { predicate });
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         using var ack = await Acknowledgement(response, cancellationToken).ConfigureAwait(false);
     }

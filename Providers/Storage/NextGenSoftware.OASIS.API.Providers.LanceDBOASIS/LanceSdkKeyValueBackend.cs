@@ -10,7 +10,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.LanceDBOASIS;
 
 /// <summary>One owned, serialized SDK session. No cloud-API or in-memory substitution on failure.</summary>
-internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
+internal sealed class LanceSdkKeyValueBackend : ILanceContentBackend, IDisposable
 {
     private const string Frame = "@@OASIS-LANCE@@";
     private readonly string _directory;
@@ -128,11 +128,29 @@ internal sealed class LanceSdkKeyValueBackend : IKeyValueBackend, IDisposable
     {
         if (Encoding.UTF8.GetByteCount(value) > LanceCloudKeyValueBackend.MaximumValueBytes)
             throw new InvalidDataException("LanceDB value exceeds1MiB.");
-        await Invoke("put", new { key, value }, cancellationToken).ConfigureAwait(false);
+        // A holon record and its content row are one native commit.
+        var content = LanceDbContent.IsHolonRecord(key)
+            ? new { key = LanceDbContent.Key(key), value = LanceDbContent.Content(value) }
+            : null;
+        await Invoke("put", new { key, value, content }, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
-    { await Invoke("delete", new { key }, cancellationToken).ConfigureAwait(false); }
+    {
+        var contentKey = LanceDbContent.IsHolonRecord(key) ? LanceDbContent.Key(key) : null;
+        await Invoke("delete", new { key, contentKey }, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> ScanAsync(string filter,
+        int maximumRows, CancellationToken cancellationToken)
+    {
+        var value = await Invoke("match", new { filter, limit = maximumRows }, cancellationToken).ConfigureAwait(false);
+        var rows = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var row in value.EnumerateArray())
+            rows.Add(row[0].GetString(), row[1].GetString());
+        if (rows.Count > maximumRows) throw new InvalidDataException("LanceDB complete result exceeds its row budget.");
+        return rows;
+    }
 
     public async Task<System.Collections.Generic.IReadOnlyList<string>> ListKeysAsync(string prefix, CancellationToken cancellationToken = default)
     {
