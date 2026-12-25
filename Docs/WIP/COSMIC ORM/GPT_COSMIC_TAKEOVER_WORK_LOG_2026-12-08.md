@@ -236,3 +236,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Green on real engines: ArcadeDB 11/11 (51770280763), RavenDB 9/11 (51774033240), Elasticsearch 11/11 (51774035971), OpenSearch 11/11 (51774041273), Qdrant 7/11 (51774044448). With SurrealDB 11/11 and DynamoDB 9/11 from earlier.
 - Still queued: LanceDB and Milvus (51778343026), PR 799 rerun (51766227283). PR 775 MongoDB is green at b286ebfb68.
 - The new unit tests and test harnesses on `cosmo/phase2-next` have not run yet: the branch has no pull request.
+
+## 25 December 2026, about 10:50: LanceDB proven; Chroma content queries written (Cosmo (Claude))
+
+- LanceDB passed on the real engine (run 51797204837): 10/11.
+- The six provider breadth runs passed again with their unit tests and harness builds. PR 799 MongoDB is green at c5e4d9ddc0; the rest of its CI is queued.
+- Chroma now filters names and typed metadata natively (36b049f0e2 on `cosmo/phase2-next`). Not yet compiled or proven: run 51807565966 is queued.
