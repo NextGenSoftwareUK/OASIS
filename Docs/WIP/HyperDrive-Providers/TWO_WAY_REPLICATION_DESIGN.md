@@ -40,3 +40,21 @@ carry on; bring it back; compare all stores as equal. It runs from the start and
 - The deployed Neo4j services were stopped on 26 November 2026 to save cost (data volumes kept). Stage 1 needs one
   running before Neo4j can take part in production.
 - Delivery workers must not be paused (`OASIS_PAUSE_HYPERDRIVE_WORKERS`).
+
+## Without a shared second store
+
+Stage 1 must be correct with MongoDB and WEB4's SQLite only; a shared second store is preferred when configured.
+
+| During a MongoDB outage | MongoDB + one service's SQLite | With a shared second store |
+|---|---|---|
+| Records that service wrote, or received while caught up | safe to read, save and delete | safe |
+| Records another service saved after the last delivery | not visible; the copy can be out of date | visible |
+| Permission changes made by another service inside the window | not visible to this one | visible |
+| Two services saving the same record | each on its own file, a conflict when MongoDB returns | detected at save |
+| A service that restarts without a disk | copy and queued saves lost | survives |
+
+**Cheaper shared stores.** Any store with atomic binding, a transaction-bound outbox and a committed receiver
+qualifies; today that is MongoDB, SQLite and Neo4j. A second MongoDB (small single-node replica set on a disk) needs
+no new provider code and no graph database, but still costs a service and a disk. A SQLite file cannot be shared
+safely between services. A PostgreSQL store would need those three capabilities written first. Prices are not
+checked here.
