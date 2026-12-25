@@ -261,3 +261,22 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, sign in again after a password change.** Oportal-Old#1 and oasisweb4.com#10 warn before saving, then open sign-in with "Password changed. Please sign in again."; password and email cannot change in one save. OPORTAL has no signed-in password change. Not run locally (runs paused); GitHub browser tests pending.
 
 **2026-12-25, dashboard follow-ups.** Removed an unused `createWallet` method that posted to the wrong route (drafts OASISPortalDashboard#1, Oportal-Old#2). Browser tests on the account drafts had not run in CI: `ubuntu-latest` moved to 26.04, which this Playwright does not support; pinned to 24.04, results pending. The Vercel preview on Oportal-Old#1 fails on every commit, cause not read (no access to that Vercel team).
+
+## 25 December: the 29 findings not yet counted as fixed (45/74 fixed)
+
+Replaces the 24 December "Left" table. Numbers are report numbers.
+
+| Findings | State | What it needs |
+|---|---|---|
+| 23, 60, 61, 68, 102 | Code on drafts (portal, STARNET and SDK sides wired) | The server routes in OASIS#800 proven in CI and merged; 102 also has no upload progress bar |
+| 87 | One part of OMNI-13 written, not compiled | A build, then game builds in CI for the rest |
+| 24, 25, 26, 27, 28, 74, 76 | Some parts on Our-World drafts, not compiled | Unity builds in CI; 28 also a server change |
+| 30, 31, 32 | Parts on OGEngineClient and Hub drafts | Game client and Hub builds |
+| 63, 66 | Fix is on another branch | Merge of work/lumen-track11; 66 also a published SDK |
+| 52 | Not done | Publishing a shared package (outside this work) |
+| 100 | Part done (types, README counts) | An ES module build and smaller tool sets |
+| 46, 77, 79, 98, 112 | Part done on drafts | Larger clean-ups not yet written: conductor download at build time, unused Unity packs, ORM duplication, shared site header and footer |
+| 86 | Part done (OASIS#765) | Versioned library downloads |
+| 64 | Part done (STARNET#3) | Merge of work/lumen-track11 |
+| 78 | Not done | A Unity build report |
+| 107 | Not done | Merge of the holochain-client-csharp sandbox branch |
