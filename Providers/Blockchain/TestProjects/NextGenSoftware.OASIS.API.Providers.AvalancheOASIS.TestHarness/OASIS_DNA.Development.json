@@ -13,6 +13,13 @@
     "Explorer": "https://testnet.snowtrace.io"
   },
   "OASIS": {
+    "NFT": {
+      "PaidPlanMintingEnabled": false,
+      "MaximumNumberToMint": 1024,
+      "PaidPlanMaximumNumberToMint": 10,
+      "PaidPlanMintChains": [ "SolanaOASIS" ],
+      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
+    },
     "UsageVisibility": {
       "OwnerViewEnabled": true,
       "WarningsEnabled": true,

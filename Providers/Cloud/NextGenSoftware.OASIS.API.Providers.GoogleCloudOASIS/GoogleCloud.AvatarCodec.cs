@@ -12,7 +12,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.GoogleCloudOASIS;
 
-public partial class GoogleCloudOASIS : IAvatarTombstoneStorageProvider
+public partial class GoogleCloudOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, IAvatarTombstoneStorageProvider
 {
     public OASISResult<bool> ApplyAvatarTombstone(AvatarTombstone tombstone)
         => ApplyAvatarTombstoneAsync(tombstone).GetAwaiter().GetResult();

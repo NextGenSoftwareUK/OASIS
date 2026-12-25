@@ -24,6 +24,7 @@ public sealed class HyperDriveCommandExecutorTests
     public void ExecutorRequiresExplicitHyperDriveV2Dna()
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
 
         Assert.Throws<ArgumentNullException>(() => new HyperDriveCommandExecutor(provider.Object, null!));
         var error = Assert.Throws<ArgumentException>(() =>
@@ -35,6 +36,7 @@ public sealed class HyperDriveCommandExecutorTests
     public async Task MalformedGeoHotSpotEvidenceIsRejectedBeforeProviderAccess()
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         var command = new HostedSyncCommandItem
         {
             OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(),
@@ -60,6 +62,7 @@ public sealed class HyperDriveCommandExecutorTests
     {
         IHolon? stored = new Holon { Id = Guid.NewGuid(), MetaData = new Dictionary<string, object>() };
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         provider.SetupGet(x => x.ProviderType).Returns(new EnumValue<ProviderType>(ProviderType.LocalFileOASIS));
         provider.SetupGet(x => x.ProviderName).Returns("preferences-test-provider");
         provider.SetupGet(x => x.IsProviderActivated).Returns(true);
@@ -106,6 +109,7 @@ public sealed class HyperDriveCommandExecutorTests
     public async Task PreferencesForAnotherAvatarAreRejectedBeforeProviderAccess()
     {
         var provider = new Mock<IOASISStorageProvider>();
+        provider.As<NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore>();
         var command = new HostedSyncCommandItem
         {
             OperationId = Guid.NewGuid(), AvatarId = Guid.NewGuid(), EntityId = Guid.NewGuid(),

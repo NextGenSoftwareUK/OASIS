@@ -9,7 +9,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
 {
     /// <summary>Native CQL: bounded lookup of public holons by identity through Algolia's exact object read.</summary>
-    public partial class AlgoliaOASIS : ICosmicQueryStorageProvider
+    public partial class AlgoliaOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
     {
         public global::NextGenSoftware.OASIS.API.Core.Enums.ProviderType QueryProviderType => ProviderType.Value;
         public CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;

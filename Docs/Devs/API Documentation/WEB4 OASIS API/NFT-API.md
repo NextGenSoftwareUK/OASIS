@@ -42,6 +42,20 @@ These rules live in `NFTManager`, so REST, gRPC, GraphQL, MCP and the STAR CLI a
 
 ---
 
+## Who may mint
+
+Minting is paid for by this node's own key. It is open to a **Wizard**, or to an avatar with an **active paid plan** (Bronze, Silver, Gold or Enterprise, status `active`, period not ended, including a plan an administrator granted). Free, trial, cancelled, expired and late-payment (`past_due`) plans do not count. The plan is read from the server's subscription records for the signed-in avatar.
+
+- **Paid plans are not switched on yet.** While `OASIS.NFT.PaidPlanMintingEnabled` is `false` (the default) only Wizards can mint. An avatar with a paid plan gets "NFT minting for paid plans isn't available yet. Please try again later." (HTTP 503, before any provider is called); everyone else gets the subscription refusal below.
+- **Paid orders are always delivered.** An OLAND order whose payment the server has verified is minted by the server as its own work, whatever the buyer's plan, the chain or the switch above, up to `OASIS.NFT.MaximumNumberToMint`. No request field can ask for this. A quote never takes more parcels than that maximum.
+- **Per-request maximum.** One mint or remint creates at most `OASIS.NFT.PaidPlanMaximumNumberToMint` NFTs (default 10), or `OASIS.NFT.MaximumNumberToMint` (default 1024) for a Wizard, counting every `Web3NFTs` entry and its `NumberToMint`. More is refused before any provider is called (HTTP 400, `errorCode` `NFT_MINT_QUANTITY_OUT_OF_RANGE`).
+- It applies to `mint-nft`, `mint-and-place-geo-nft`, `mint-on-chain-collection-nft`, `remint-nft`, `set-collection-size`, `POST /api/solana/mint`, the matching GraphQL and gRPC operations and the WEB6 MCP mint tools.
+- Refusal: "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature." (HTTP 403). If the plan cannot be read: "We couldn't check your plan, so nothing was minted. Please try again." (HTTP 503). Both bodies are an `OASISResult` with `isError: true` and that `message`, and both are sent before any provider is called, so neither means a mint with an unknown result. GraphQL and gRPC return their own refusal errors with the same text.
+- A paid plan mints on Solana only. Another chain is refused before any provider is called: "Minting on <chain> isn't available on your plan yet. Please choose Solana." (HTTP 403, `errorCode` `NFT_MINT_CHAIN_NOT_ON_PLAN`). The chains are set in `OASIS.NFT.PaidPlanMintChains` (default `["SolanaOASIS"]`). Wizards may use any chain.
+- A paid plan cannot have the NFT's data saved to a chain (`StoreNFTMetaDataOnChain`, or a chain as `OffChainProvider` or `GeoNFTMetaDataProvider`): HTTP 403, `errorCode` `NFT_MINT_STORAGE_NOT_ON_PLAN`, before anything is minted. The stores it may use are set in `OASIS.NFT.PaidPlanMintStorageProviders`.
+- A paid plan mints only as itself (`MintedByAvatarId` may not name another avatar), may only remint its own NFTs, and may only mint into or resize a collection it minted through `mint-on-chain-collection-nft`.
+- Sending, bridge orders and burning with the node's key stay Wizard only.
+
 ## Core Endpoints
 
 - **Load Web4 NFT by ID**
@@ -68,11 +82,13 @@ These rules live in `NFTManager`, so REST, gRPC, GraphQL, MCP and the STAR CLI a
 
 - **Send NFT**
   - `POST /api/nft/send-nft`
+  - Wizard avatars only.
   - Body: `NFTWalletTransactionRequest`
   - Calls `NFTManager.SendNFTAsync(avatarId, ISendWeb4NFTRequest)`
 
 - **Mint Web4 NFT**
   - `POST /api/nft/mint-nft`
+  - **Mint rule** (see "Who may mint").
   - Body: `MintNFTTransactionRequest`
   - Calls `NFTManager.MintNftAsync(IMintWeb4NFTRequest, ...)`
   - **Recipient rule** (web4, geo and collection mints all use it):
@@ -85,6 +101,7 @@ These rules live in `NFTManager`, so REST, gRPC, GraphQL, MCP and the STAR CLI a
 
 - **Remint NFT**
   - `POST /api/nft/remint-nft`
+  - **Mint rule** (see "Who may mint").
   - Body: `RemintWeb4NFTRequest`
   - Calls `NFTManager.RemintNftAsync(IRemintWeb4NFTRequest, ...)`. Wizard only (see the rules above).
 
@@ -152,35 +169,25 @@ These rules live in `NFTManager`, so REST, gRPC, GraphQL, MCP and the STAR CLI a
 
 - **Mint & Place GeoNFT in one step**
   - `POST /api/nft/mint-and-place-geo-nft`
+  - **Mint rule** (see "Who may mint").
+  - To publish an NFT you already own, use `place-geo-nft`.
   - Body: `MintAndPlaceGeoSpatialNFTRequest`
 
 ---
 
 ## Collections & Search
 
+- **Mint into an on-chain collection**
+  - `POST /api/nft/mint-on-chain-collection-nft`
+  - **Mint rule** (see "Who may mint").
+
 - **Create Web4 NFT Collection**
   - `POST /api/nft/create-web4-nft-collection`
   - Body: `ICreateWeb4NFTCollectionRequest`
 
-- **Create Collection NFT** *(Solana/Metaplex on-chain)*
-  - `POST /api/nft/create-collection-nft`
-  - Auth: required
-  - Body:
-    ```json
-    {
-      "title": "My Collection",
-      "symbol": "MYCOL",
-      "metadataUri": "https://arweave.net/your-collection-metadata.json",
-      "initialSize": 0,
-      "onChainProvider": "SolanaOASIS"
-    }
-    ```
-  - Returns: `OASISResult<IWeb3NFTTransactionResponse>` — `Web3NFT.NFTTokenAddress` = collection mint address; `VerifyCollectionTransactionHash` = SetCollectionSize tx hash
-  - **Why:** Mints a Metaplex collection parent NFT with `collectionDetails` set. Required for the Helius DAS API (used by Phantom on mainnet) to group child NFTs under the Collections tab.
-
 - **Set Collection Size** *(Solana/Metaplex on-chain)*
   - `POST /api/nft/set-collection-size`
-  - Auth: required
+  - **Mint rule** (see "Who may mint").
   - Body:
     ```json
     {

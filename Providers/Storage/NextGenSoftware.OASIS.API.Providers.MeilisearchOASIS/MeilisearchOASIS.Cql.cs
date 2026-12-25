@@ -15,7 +15,7 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS;
 
-public partial class MeilisearchOASIS : ICosmicQueryStorageProvider
+public partial class MeilisearchOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public static MeilisearchOASIS ForOwnedSandboxQueries(string key, Guid probeId)
         => new OwnedSandboxReadSource(key, probeId);

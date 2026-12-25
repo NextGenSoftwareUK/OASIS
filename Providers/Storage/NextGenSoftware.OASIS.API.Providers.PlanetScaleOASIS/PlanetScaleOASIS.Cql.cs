@@ -16,7 +16,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS;
 
 /// <summary>CQL for PlanetScale/MySQL: one parameterized native SELECT applies the authorized catalogue, live rows,
 /// predicates, ordering and the window. No managed filtering or source scan.</summary>
-public partial class PlanetScaleOASIS : ICosmicQueryStorageProvider
+public partial class PlanetScaleOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
     public ProviderType QueryProviderType => Core.Enums.ProviderType.PlanetScaleOASIS;
     public CosmicQueryCapabilities QueryCapabilities => MySqlFamilyCqlCompiler.CapabilitiesFor(QueryProviderType);

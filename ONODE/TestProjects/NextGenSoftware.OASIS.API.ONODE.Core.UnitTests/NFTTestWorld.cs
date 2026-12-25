@@ -39,6 +39,7 @@ internal sealed class NFTTestWorld : IDisposable
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
+                NFT = new NFTSettings { PaidPlanMintingEnabled = true },
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5, ProviderMethodCallTimeOutSeconds = 10 }
             }
         };
@@ -49,6 +50,8 @@ internal sealed class NFTTestWorld : IDisposable
         _loadBalancing = ProviderManager.Instance.IsAutoLoadBalanceEnabled;
         ProviderManager.Instance.IsAutoLoadBalanceEnabled = false;
 
+        // The server's own records only go to a private store, as the real database providers are.
+        _provider.As<IPrivateAccountStore>();
         _provider.SetupAllProperties();
         _provider.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.MongoDBOASIS);
         _provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);

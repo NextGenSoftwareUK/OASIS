@@ -19,6 +19,10 @@ public class AuthorizeAttribute : Attribute, IAuthorizationFilter
         _avatarTypes = avatarTypes ?? new AvatarType[] { };
     }
 
+    /// <summary>What a signed-in caller of the wrong type is told.</summary>
+    protected virtual string ForbiddenMessage(string requiredTypes, AvatarType callerType) =>
+        $"Forbidden. This operation requires an avatar of type: {requiredTypes}. Your avatar is of type {callerType}.";
+
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         if (context.ActionDescriptor.EndpointMetadata.OfType<Microsoft.AspNetCore.Authorization.IAllowAnonymous>().Any())
@@ -49,7 +53,7 @@ public class AuthorizeAttribute : Attribute, IAuthorizationFilter
             context.Result = new JsonResult(new OASISResult<bool>(false)
             {
                 IsError = true,
-                Message = $"Forbidden. This operation requires an avatar of type: {requiredTypes}. Your avatar is of type {avatar.AvatarType.Value}.",
+                Message = ForbiddenMessage(requiredTypes, avatar.AvatarType.Value),
                 DetailedMessage = "You are authenticated correctly, but your avatar type is not permitted to call this endpoint. No re-authentication will help; the avatar needs the required type/role."
             })
             { StatusCode = StatusCodes.Status403Forbidden };

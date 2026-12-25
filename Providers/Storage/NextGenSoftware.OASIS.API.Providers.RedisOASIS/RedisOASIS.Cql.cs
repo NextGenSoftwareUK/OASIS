@@ -14,7 +14,7 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.RedisOASIS;
 
-public partial class RedisOASIS : ICosmicQueryStorageProvider
+public partial class RedisOASIS : NextGenSoftware.OASIS.API.Core.Interfaces.IPrivateAccountStore, ICosmicQueryStorageProvider
 {
 
     public static RedisOASIS ForOwnedRedisSandboxQueries(string password, Guid probeId)
