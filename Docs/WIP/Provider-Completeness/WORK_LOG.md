@@ -624,3 +624,8 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - The three failing Solana tests need a local validator or public source settings, and were not tagged RequiresSetting, so a plain unit run included them. All three passed in their own workflows (runs 51577310677 and 51577318137, on the bridge branch). Tagged them and passed RunRequiresSetting=true in the Agave workflow: commit 7c84d882df on work/atlas-solana-test-tags ([skip ci], not run). Open: move it onto OASIS#814 when its queued checks have run.
 - Run 51577318137 still fails for blockscout (no key), ensoffchain, eigenlayer, bittensor and sign. Open: the last four were not investigated.
 - OASIS#834: the remaining eth*.blockscout.com strings are source identity values only, so no code change. Added the Orion allow-list merge note to the PR. Removed the obsolete patch file from the shared notes.
+
+### 2026-12-25 - Causes of four public-chain CQL failures, run 51577318137 (Atlas, Claude)
+- sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
+- eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
+- Cosmo told.
