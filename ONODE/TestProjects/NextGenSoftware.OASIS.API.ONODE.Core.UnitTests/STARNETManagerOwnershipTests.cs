@@ -570,9 +570,9 @@ public sealed class STARNETManagerOwnershipTests
                 .ReturnsAsync((Guid id, int v) => new OASISResult<IAvatar>(new Avatar { Id = id, Username = "caller" }));
 
             _provider.Setup(x => x.SaveHolon(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .Returns((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
+                .Returns((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Save(h, a, b)));
             _provider.Setup(x => x.SaveHolonAsync(It.IsAny<IHolon>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>()))
-                .ReturnsAsync((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Put(h)));
+                .ReturnsAsync((IHolon h, bool a, bool b, int c, bool d, bool e) => new OASISResult<IHolon>(Save(h, a, b)));
             _provider.Setup(x => x.LoadHolon(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
                 .Returns((Guid id, bool a, bool b, int c, bool d, bool e, int v) => LoadById(id));
             _provider.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
@@ -603,6 +603,8 @@ public sealed class STARNETManagerOwnershipTests
             var quest = new Quest { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = owner };
             foreach (var child in quests)
                 quest.Quests.Add(child);
+            // The sub-quest list is stored as a JSON string in the metadata, which is where a load reads it from.
+            quest.MetaData["Quests"] = System.Text.Json.JsonSerializer.Serialize(quest.Quests);
             quest.MetaData["STARNETHolonId"] = quest.Id.ToString();
             quest.MetaData["VersionSequence"] = 1;
             quest.STARNETDNA = new STARNETDNA { Id = quest.Id, Name = name, CreatedByAvatarId = owner, VersionSequence = 1 };
@@ -625,6 +627,16 @@ public sealed class STARNETManagerOwnershipTests
             if (holon.Id == Guid.Empty) holon.Id = Guid.NewGuid();
             _store[holon.Id] = (holon.GetType(), JsonConvert.SerializeObject(holon, Json));
             return holon;
+        }
+
+        // Like a real provider, a save that asks for children writes each nested holon as its own record.
+        private IHolon Save(IHolon holon, bool saveChildren, bool recursive)
+        {
+            IHolon saved = Put(holon);
+            if (saveChildren && holon.Children != null)
+                foreach (IHolon child in holon.Children)
+                    Save(child, recursive, recursive);
+            return saved;
         }
 
         private OASISResult<IHolon> LoadById(Guid id) =>
