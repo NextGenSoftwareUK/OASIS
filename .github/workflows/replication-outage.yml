@@ -60,6 +60,13 @@ jobs:
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-3|' "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-10|' "$RUNNER_TEMP/outage.log"
+      - name: MongoDB provider lifecycle tests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          MONGODBOASIS_CONNECTIONSTRING: 'mongodb://localhost:27017/?replicaSet=rs0'
+          MONGODBOASIS_DBNAME: OASISAPI_DEV
+        run: dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoOASIS.LifecycleIntegrationTests -m:2 -nr:false
       - name: Start Neo4j
         if: ${{ !cancelled() }}
         run: |
