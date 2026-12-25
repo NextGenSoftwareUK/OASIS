@@ -739,3 +739,11 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - The 04:49 UTC crash blanked this worktree's and Core's git indexes and the pin file; rebuilt and restored. Nothing pushed was lost.
 - Pushed 272a087aea (not yet verified): Core 72dc3ef and Development merged; SDK pin a30926d (883/883 WEB4 routes); shared SQLite slot cleared before tests register their own provider; WEB7-WEB10 tests boot from the test DNA (the WEB7 trial run passed).
 - Open: sign-up "a name already held twice is refused as taken" still fails on Development, cause unknown (the scenario now prints the whole reply); two save-holon overlap timeouts unexplained (the test now reports the server's reply).
+
+## 25 December 2026 - replica enrolment, backfill and ordering (Warp (Claude))
+
+- OASIS#836 (draft): all nine receivers take records older than replication; operator-run backfill; per-record queue
+  order on MongoDB, SQLite and Neo4j. Design and open items: `REPLICA_ENROLMENT_AND_QUEUE_ORDERING.md`. Unverified until
+  its engine tests report.
+- OASIS#831: fixes for the shared-registry test failures (e154dcce65, bb7f6fa396); CI not yet read. The duplicate-name
+  sign-up failure is not fixed.
