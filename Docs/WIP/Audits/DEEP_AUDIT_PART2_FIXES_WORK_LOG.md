@@ -2,7 +2,9 @@
 
 Source: `OASISDocs/Audits/Deep-Audit-2026-12-23/REPORT-PART2.md`. Assigned: batches 1 (not finding 4), 2, 4 and 8 to 12 (74 findings).
 
-## Progress: 36/74 findings fixed on a draft PR (recounted 23 December; none merged by this session)
+## Progress: 45/74 findings fixed on draft PRs (none merged by this session)
+
+The table below is the 23 December recount (36/74). The 9 counted since are described in the dated entries.
 
 | Batch | Fixed | Left (report numbers) |
 |---|---|---|
@@ -229,3 +231,31 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 - 24 December: PORTAL-7, the portal now uploads files as multipart (OPORTAL-JS draft, fix/multipart-upload). Merge only after OASIS#800 is deployed. Browser test updated, not run. No percentage progress bar (spinner only).
 
 - 24 December: OCHAT-2, WEB4 messaging now fetches recipients' keys in one bulk call (draft, fix/messaging-key-lookup; 66/66 messaging tests). Merge only after OASIS#800 is deployed. OChat picks it up when its SDK pin moves.
+
+**2026-12-24, local verification on this PC.** Compile: WEB4, STAR and HyperDrive test projects built; MongoDB inventory ledger tests 3/3. Reward route tests failed 7 of 12: the SQLite provider shared one DbContext across concurrent calls (OASIS#822, draft, not built) and the tests relied on another test configuring the shared provider manager (fixed on OASIS#801). Two compile faults in new tests fixed (OASIS#800, OGEngineClient#19, not rebuilt). The C# compiler now crashes on this PC, so CI is the only verification. Hold OASIS#801, 805, 810 until 822 is in and the reward tests pass.
+
+**2026-12-24, WEB4 SDK surface gaps (Tech Lead job, outside the 74 findings).** Ten routes added on SDK draft PR 30 (npm test 28 pass, 1 skipped); none is live in production in this form, so all ten wait for a deploy. Draft OASIS#826 pins that commit and keeps the three password and email-change routes out of MCP. Nothing published or merged.
+
+**2026-12-24, HyperDrive manager manifest (Tech Lead job).** Draft OASIS#833 stacked on #831: 22 rows added, 2 changed signatures replaced, 4 methods held for a decision, so the check stays red until then. #831 covers the ledger link and the three projects missing from solutions. The PowerShell verifier has not run.
+
+**2026-12-24, manager methods (Tech Lead follow-up).** Draft OASIS-API-Core#90: caller responsibilities documented on three manager methods; the stored-avatar read is internal, visible to ONODE.Core. Not compiled. The three documented methods are not yet in the OASIS#833 manifest (waiting for the Tech Lead).
+
+**2026-12-24, manager method review.** Route check and SeedsManager check done; record is in private OASISDocs (Security). Manifest rows for the three documented methods still wait for the Tech Lead. OASIS-API-Core#90 still needs a CI build with ONODE Core.
+
+**2026-12-24, manifest rows added.** OASIS#833 (aea4eff64a) lists the remaining methods and pins OASIS-API-Core#90. CI and a hand-started API build (run 51651840716) are pending; review of the private route record requested.
+
+**2026-12-24, portal account forms.** Draft Oportal-Old#1 and oasisweb4.com#10: ask for the current password when changing password or email. 17 browser tests pass locally against a stand-in API; not yet tested against the new API build. OPORTAL profile page waits for the API to accept the field.
+
+**2026-12-24, portal account forms (continued).** Draft OPORTAL-JS#22: current password asked when changing email, both profile screens, 10 browser tests and 11 script tests pass locally. Oportal-Old#1 and oasisweb4.com#10 also send the password confirmation and note the sign-in after an email change (17 tests pass). Old portal is still served on a Vercel address. Not tested against the new API build.
+
+**2026-12-24, OCHAT-5 finished.** A test with the real SDK client shows an expired sign-in is renewed during the first name lookup (OChat `fix/deep-audit-b8-ochat`, 41 unit tests pass locally). Progress: **45/74**. Also opened NFTFoundersLandingPage#17 (draft, one log line; merging deploys the shop, so it waits for David).
+
+**2026-12-24, portal account forms, username and email code.** OPORTAL-JS#22, oasisweb4.com#10 and Oportal-Old#1 now ask for the current password on a username change too, and show a confirmation-code step only when the API reports an email change as pending. Pushed **untested** (marked in each PR); the three browser suites are queued in the build slot.
+
+**2026-12-24, portal account forms tested.** The three browser suites pass locally against stand-in APIs: OPORTAL 20, oasisweb4.com 12, old portal 15. The untested notes are off the PRs. Still not tried against the new API build; nothing merged.
+
+**2026-12-24, sign in again after the email code.** oasisweb4.com#10 and Oportal-Old#1 now reload the portal and open its sign-in panel with a message (16 and 13 browser tests pass locally). Note: `avatar/sign-in.html` on oasisweb4.com saves only `oasis_jwt`, not the key the portal reads, so signing in there does not sign in to the portal; to be fixed.
+
+**2026-12-24, sign-in page fixed.** oasisweb4.com#10 now keeps the sign-in from `avatar/sign-in.html` where the portal reads it; 14 browser tests pass locally.
+
+**2026-12-24, sign in again after a password change.** Oportal-Old#1 and oasisweb4.com#10 warn before saving, then open sign-in with "Password changed. Please sign in again."; password and email cannot change in one save. OPORTAL has no signed-in password change. Not run locally (runs paused); GitHub browser tests pending.

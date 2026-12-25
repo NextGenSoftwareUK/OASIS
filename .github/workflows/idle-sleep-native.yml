@@ -6,7 +6,6 @@ on:
     paths:
       - '.github/workflows/idle-sleep-native.yml'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/IdleSleepTests.cs'
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
   workflow_dispatch:
 
 permissions:

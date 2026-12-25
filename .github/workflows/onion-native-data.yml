@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/onion-native-data.yml'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.ONION-Protocol/OnionNativeKeyValueReader.cs'
       - 'Providers/Other/NextGenSoftware.OASIS.API.Providers.ONION-Protocol/OnionOASIS.cs'
