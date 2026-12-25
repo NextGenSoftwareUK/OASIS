@@ -181,7 +181,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TypesenseOASIS
             try
             {
                 var a = await GetDocAsync<Avatar>(ColAvatars, id.ToString());
-                if (a == null || a.IsDeleted) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"TypesenseOASIS: No avatar for ID '{id}'."); return result; }
+                if (a == null) { result.ErrorCode = OASISResultErrorCodes.RecordNotFound; OASISErrorHandling.HandleError(ref result, $"TypesenseOASIS: No avatar for ID '{id}'."); return result; }
                 result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "TypesenseOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"TypesenseOASIS: {ex.Message}"); }
@@ -449,7 +449,7 @@ namespace NextGenSoftware.OASIS.API.Providers.TypesenseOASIS
             try
             {
                 var h = await GetDocAsync<Holon>(ColHolons, id.ToString());
-                if (h == null || h.IsDeleted)
+                if (h == null)
                 {
                     OASISErrorHandling.HandleError(ref result, $"TypesenseOASIS: No holon for ID '{id}'.");
                     result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
