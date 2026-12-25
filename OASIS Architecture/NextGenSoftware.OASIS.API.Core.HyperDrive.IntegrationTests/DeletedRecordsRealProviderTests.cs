@@ -81,6 +81,8 @@ public sealed class DeletedRecordsRealProviderTests(HolonsByIdsStores stores) : 
         var routing = new ProviderManager(null, dna) { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
         routing.RegisterProvider(provider);
         Assert.False(routing.SetAndActivateCurrentStorageProvider(provider).IsError);
+        // Sign-in issues sessions only for the providers on this list.
+        Assert.False(routing.SetAndReplaceAutoFailOverListForProvidersForAvatarLogin(new[] { new EnumValue<ProviderType>(type) }).IsError);
         var manager = new AvatarManager(provider, dna, routing);
 
         var id = Guid.NewGuid(); string name = "deleted-" + id.ToString("N"), email = name + "@example.invalid";
