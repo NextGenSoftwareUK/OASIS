@@ -104,6 +104,10 @@ jobs:
             "WEB8/NextGenSoftware.OASIS.Web8.Core.UnitTests/NextGenSoftware.OASIS.Web8.Core.UnitTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
             "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
+            # Real managers on a throwaway local file store: no engine or network needed.
+            "WEB7/NextGenSoftware.OASIS.Web7.Core.IntegrationTests/NextGenSoftware.OASIS.Web7.Core.IntegrationTests.csproj"
+            "WEB8/NextGenSoftware.OASIS.Web8.Core.IntegrationTests/NextGenSoftware.OASIS.Web8.Core.IntegrationTests.csproj"
+            "WEB9/NextGenSoftware.OASIS.Web9.Core.IntegrationTests/NextGenSoftware.OASIS.Web9.Core.IntegrationTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests/NextGenSoftware.OASIS.API.Core.ARC.Membrane.UnitTests.csproj"
             "Providers/Other/TestProjects/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests/NextGenSoftware.OASIS.API.Core.Apollo.Server.UnitTests.csproj"
             "Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests/NextGenSoftware.OASIS.API.Providers.CosmosBlockChainOASIS.UnitTests.csproj"

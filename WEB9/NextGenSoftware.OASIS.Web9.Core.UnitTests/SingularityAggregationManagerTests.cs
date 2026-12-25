@@ -71,6 +71,25 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
         }
 
         [TestMethod]
+        public async Task AReportIsReusedWithinTheCacheWindowAndProbedAgainAfterIt()
+        {
+            LoopbackLayer layer = Layer(200);
+            SingularityAggregationManager manager = new SingularityAggregationManager
+            {
+                LayerBaseUrls = new Dictionary<string, string> { ["WEB4"] = layer.BaseUrl }
+            };
+
+            UnifiedStatusReport first = await manager.GetUnifiedStatusAsync();
+            Assert.AreSame(first, await manager.GetUnifiedStatusAsync());
+            Assert.AreEqual(1, layer.RequestedPaths.Count());
+
+            await Task.Delay(SingularityAggregationManager.CacheWindow + TimeSpan.FromSeconds(1));
+
+            Assert.AreNotSame(first, await manager.GetUnifiedStatusAsync());
+            Assert.AreEqual(2, layer.RequestedPaths.Count());
+        }
+
+        [TestMethod]
         public async Task LayerReturningAnErrorStatus_IsUnreachableWithTheFixedText()
         {
             SingularityAggregationManager manager = new SingularityAggregationManager
