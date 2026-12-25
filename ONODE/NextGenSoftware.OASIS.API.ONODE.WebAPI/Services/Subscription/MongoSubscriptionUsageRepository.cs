@@ -1,4 +1,5 @@
 using NextGenSoftware.Logging;
+using NextGenSoftware.OASIS.Common;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
