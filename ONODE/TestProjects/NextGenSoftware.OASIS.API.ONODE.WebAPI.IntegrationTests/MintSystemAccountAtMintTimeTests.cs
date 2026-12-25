@@ -19,17 +19,24 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests;
 // the DNA's id is empty when the first mint arrives. Runs against a real, throwaway MongoDB replica set; never the shared cluster.
 public class MintSystemAccountAtMintTimeTests
 {
-    [Fact]
-    public async Task APaidUsersMintIsCountedAndTheLimitThenRefusesWhenStartUpNeverLookedTheSystemAccountUp()
+    // One settings object for both modes: the shared HolonManager keeps the one it was first given.
+    private static readonly OASISDNA Settings = new() { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+    {
+        SubscriptionConfig = new SubscriptionConfig(), Security = new SecuritySettings { RecordIdKey = "mint-account-test-key" },
+        StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
+    } };
+
+    [Theory]
+    [InlineData(HyperDriveModes.Legacy)]
+    [InlineData(HyperDriveModes.V2)]
+    public async Task APaidUsersMintIsCountedAndTheLimitThenRefusesWhenStartUpNeverLookedTheSystemAccountUp(string mode)
     {
         var connection = Environment.GetEnvironmentVariable("OASIS_MONGO_CONFORMANCE_URI")
             ?? throw new InvalidOperationException("OASIS_MONGO_CONFORMANCE_URI must point at a throwaway replica set.");
         var database = "oasis_mint_" + Guid.NewGuid().ToString("N")[..12];
-        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
-        {
-            SubscriptionConfig = new SubscriptionConfig(), Security = new SecuritySettings { RecordIdKey = "mint-account-test-key" },
-            StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
-        } };
+        var dna = Settings;
+        dna.OASIS.HyperDriveMode = mode;
+        var previous = ProviderManager.Instance.OASISDNA;
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
         try
         {
@@ -83,6 +90,7 @@ public class MintSystemAccountAtMintTimeTests
         finally
         {
             ProviderManager.Instance.UnRegisterProvider(provider);
+            ProviderManager.Instance.OASISDNA = previous;
             await new MongoClient(connection).DropDatabaseAsync(database);
         }
     }

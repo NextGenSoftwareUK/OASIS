@@ -10,18 +10,22 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests;
 [TestClass]
 public class MongoMintLastSlotTests
 {
-    [TestMethod]
+    // Both HyperDrive modes read the month's record their own way; live runs V2.
+    [DataTestMethod]
+    [DataRow(HyperDriveModes.Legacy)]
+    [DataRow(HyperDriveModes.V2)]
     [DoNotParallelize]
-    public async Task OnlyOneOfTwoRequestsAtOnceGetsTheLastSlot()
+    public async Task OnlyOneOfTwoRequestsAtOnceGetsTheLastSlot(string mode)
     {
         var connection = Environment.GetEnvironmentVariable("OASIS_MONGO_CONFORMANCE_URI")
             ?? throw new InvalidOperationException("OASIS_MONGO_CONFORMANCE_URI must point at a throwaway replica set.");
         var database = "oasis_mint_" + Guid.NewGuid().ToString("N")[..12];
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
         {
-            Security = new SecuritySettings { RecordIdKey = "mongo-last-slot-test-key" }, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
+            HyperDriveMode = mode, Security = new SecuritySettings { RecordIdKey = "mongo-last-slot-test-key" }, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
         } };
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
+        var previous = ProviderManager.Instance.OASISDNA;
         try
         {
             // ProviderManager reads its activation settings from here.
@@ -48,6 +52,7 @@ public class MongoMintLastSlotTests
         finally
         {
             ProviderManager.Instance.UnRegisterProvider(provider);
+            ProviderManager.Instance.OASISDNA = previous;
             await new MongoClient(connection).DropDatabaseAsync(database);
         }
     }
