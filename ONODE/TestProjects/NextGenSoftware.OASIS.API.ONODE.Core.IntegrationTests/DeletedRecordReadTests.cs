@@ -1,0 +1,91 @@
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.Providers.LocalFileOASIS;
+using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
+using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+
+namespace NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests;
+
+/// <summary>An ordinary HolonManager read never returns a soft-deleted holon. The failure lists every read that did.</summary>
+public sealed class DeletedRecordReadTests
+{
+    private static string Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value
+        : throw new InvalidOperationException(name + " is required (a disposable local engine).");
+
+    [Theory]
+    [InlineData("LocalFile")]
+    [InlineData("SQLite")]
+    [InlineData("MongoDB")]
+    [InlineData("Neo4j")]
+    public async Task NoOrdinaryReadReturnsADeletedHolon(string providerName)
+    {
+        string folder = Directory.CreateTempSubdirectory("oasis-deleted-reads-").FullName;
+        var dna = new OASISDNA();
+        dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
+        dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
+        dna.OASIS.Security ??= new SecuritySettings();
+        try
+        {
+            IOASISStorageProvider store = providerName switch
+            {
+                "LocalFile" => new LocalFileOASIS(storageDirectory: folder),
+                "SQLite" => new SQLLiteDBOASIS("Data Source=" + Path.Combine(folder, "reads.db")),
+                "MongoDB" => new MongoDBOASIS(Env("MONGO_REPLICA_TEST_URI"), "OASISAPI_DEV", dna),
+                _ => new Neo4jOASIS(Env("NEO4J_TEST_URI"), "neo4j", Env("NEO4J_TEST_PASSWORD"))
+            };
+            var activated = await store.ActivateProviderAsync();
+            Assert.False(activated.IsError, activated.Message);
+
+            var providers = ProviderManager.Instance;
+            providers.OASISDNA = dna;
+            providers.IsAutoFailOverEnabled = providers.IsAutoReplicationEnabled = providers.IsAutoLoadBalanceEnabled = false;
+            providers.UnRegisterProvider(store.ProviderType.Value);
+            Assert.True(providers.RegisterProvider(store));
+            Assert.False(providers.SetAndActivateCurrentStorageProvider(store).IsError);
+
+            var holons = new HolonManager(null, dna, providers);
+            var owner = Guid.NewGuid();
+            var parent = new Holon { Name = "Parent " + Guid.NewGuid().ToString("N"), CreatedByAvatarId = owner };
+            var savedParent = await holons.SaveHolonAsync(parent);
+            Assert.False(savedParent.IsError, savedParent.Message);
+            string name = "Child " + Guid.NewGuid().ToString("N");
+            var child = new Holon { Name = name, ParentHolonId = savedParent.Result.Id, CreatedByAvatarId = owner };
+            var saved = await holons.SaveHolonAsync(child);
+            Assert.False(saved.IsError, saved.Message);
+            Guid id = saved.Result.Id, parentId = savedParent.Result.Id;
+            saved.Result.ProviderUniqueStorageKey.TryGetValue(store.ProviderType.Value, out string? key);
+
+            var leaks = new List<string>();
+            async Task Probe(string phase)
+            {
+                void Seen(string read, bool found)
+                {
+                    if (phase == "before" && !found) leaks.Add("control: " + read + " did not find the live holon");
+                    if (phase == "after" && found) leaks.Add(read + " returned the deleted holon");
+                }
+                Seen("load by id", (await holons.LoadHolonAsync(id)).Result?.Id == id);
+                if (!string.IsNullOrEmpty(key))
+                    Seen("load by provider key", (await holons.LoadHolonAsync(key)).Result?.Id == id);
+                Seen("load by parent", (await holons.LoadHolonsForParentAsync(parentId)).Result?.Any(h => h.Id == id) == true);
+                Seen("list", (await holons.LoadAllHolonsAsync()).Result?.Any(h => h.Id == id) == true);
+                Seen("search", (await holons.SearchHolonsAsync(name, owner, searchOnlyForCurrentAvatar: false)).Result?.Any(h => h.Id == id) == true);
+            }
+
+            await Probe("before");
+            var deleted = await holons.DeleteHolonAsync(id, owner);
+            Assert.False(deleted.IsError, deleted.Message);
+            await Probe("after");
+            if (string.IsNullOrEmpty(key)) leaks.Add("note: the provider set no provider key, so that read was not tried");
+
+            Assert.True(leaks.Count == 0, providerName + ": " + string.Join("; ", leaks));
+        }
+        finally
+        {
+            try { Directory.Delete(folder, true); } catch (IOException) { /* SQLite may still hold the file */ }
+        }
+    }
+}
