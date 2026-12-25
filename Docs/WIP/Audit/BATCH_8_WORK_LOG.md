@@ -71,3 +71,10 @@ only because this worktree has no WEB6 submodule checked out; the GitHub run dec
 - Merged Development (263ace36ba, #831) into the #738 branch and pushed once (b1a8be2caf, Core 55949da). Pins validated; nothing built locally (David's PC limit), CI is the check.
 - Merged that into the leaderboard branch (#796, a53ecd014d, Core d2413e3); its two old CompetitionManager leaderboard tests stay removed (replaced by LeaderboardTests).
 - Open: #738 CI result; then update and merge #640, #648, #650, #668, #691 (red on runs from before #708/#709 merged); take #796 out of draft after #738 lands.
+
+## 25 December 2026: queue cleared, pull requests updated (Claude)
+
+- #738: provider-I/O manifest updated for the new manager methods, current Development (b223a019ed) merged in, pushed (368be0d54b, Core 252ed9e).
+- #640 (43aeaff5ef) and #648 (9b66eeed0d) updated with current Development and pushed. #650, #668, #691 follow once these clear.
+- Prepared merges are also on backup/* branches. Coverage does not need to be green (Development is below the baseline, per the Tech Lead).
+- Open: CI results and exact green SHAs to the Tech Lead; take #796 out of draft after #738 lands.
