@@ -1118,7 +1118,7 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
             // Messaging socket upgrades (/ws/messaging?ticket=...) run after the rate limiter, so a ticket holder is limited like
             // any other caller; the ticket, not a bearer header, authenticates them, so this stays before JwtMiddleware.
             app.UseMiddleware<NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware.MessagingWebSocketMiddleware>();
-            Services.Subscription.MintLimitsRegistration.Apply(app.ApplicationServices, OASISBootLoader.OASISBootLoader.OASISDNA);
+            Services.Subscription.MintLimitsRegistration.Apply(app.ApplicationServices, () => OASISBootLoader.OASISBootLoader.OASISDNA);
             app.UseMiddleware<JwtMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();

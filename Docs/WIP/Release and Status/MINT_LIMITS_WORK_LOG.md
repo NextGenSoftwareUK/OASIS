@@ -122,3 +122,9 @@ Still open: no browser tests for the two new screens; the STARNET page has not b
 - The three faults the review held the change on are fixed, with tests; details are in the private report in OASISDocs. Also reworded three refusals that said "available yet".
 - Not done: a failed mint without proof that nothing was sent still keeps its slot until the month ends.
 - Not proven: no CI run has finished on these commits.
+
+## 2026-12-25: review fixes and system account lookup (Claude)
+
+- A failed mint that certainly sent no transaction gives its slot back; an unknown outcome stays counted and the answer says so.
+- The limits now read the OASIS system account id at each mint. Start-up looks that account up by its fixed email and fills the id in, so nothing has to be set by hand.
+- Pushed; CI result not yet seen. Still open: port onto the live line.
