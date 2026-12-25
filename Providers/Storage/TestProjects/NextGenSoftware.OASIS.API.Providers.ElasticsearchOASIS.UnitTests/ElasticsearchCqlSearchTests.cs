@@ -36,11 +36,17 @@ public class ElasticsearchCqlSearchTests
     }
 
     [TestMethod]
-    public void MetadataStaysRefusedBecauseDynamicMappingsAreTypeLoose()
+    public void MetadataCompilesToTypedNestedEntries()
     {
         var query = Query(new[] { Guid.NewGuid() }).Where(h => CosmicQueryMetadata.Value<string>(h, "category") == "coffee");
         Assert.IsFalse(query.IsError, query.Message);
-        Assert.IsTrue(ElasticsearchCqlCompiler.CompileSearch(query.Result, ProviderType.ElasticsearchOASIS, new[] { Guid.NewGuid() }).IsError);
+        var body = ElasticsearchCqlCompiler.CompileSearch(query.Result, ProviderType.ElasticsearchOASIS, new[] { Guid.NewGuid() });
+        Assert.IsFalse(body.IsError, body.Message);
+        var json = body.Result.ToJsonString();
+        StringAssert.Contains(json, "\"nested\":{\"path\":\"cqlMeta\"");
+        // category = 63617465676F7279.
+        StringAssert.Contains(json, "\"term\":{\"cqlMeta.k\":\"63617465676F7279\"}");
+        StringAssert.Contains(json, "\"term\":{\"cqlMeta.s\":\"coffee\"}");
     }
 
     [TestMethod]
