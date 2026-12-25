@@ -32,7 +32,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
 
         public static async Task<ReplicaBackfillReport> RunAsync(ReplicaBackfillOptions options,
             Func<Guid, int, CancellationToken, Task<IReadOnlyList<Guid>>> listIds, IOASISStorageProvider source,
-            IOASISStorageProvider target, CancellationToken cancellationToken = default)
+            IOASISStorageProvider target, CancellationToken cancellationToken = default, IReadOnlyCollection<Guid> awaitingDelivery = null)
         {
             ArgumentNullException.ThrowIfNull(options);
             ArgumentNullException.ThrowIfNull(listIds);
@@ -50,6 +50,11 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 last = id;
+                if (awaitingDelivery?.Contains(id) == true)
+                {
+                    failed.Add(new(id, "AWAITING_DELIVERY"));
+                    continue;
+                }
                 var record = await source.LoadHolonAsync(id, loadChildren: false).ConfigureAwait(false);
                 if (record.IsError || record.Result == null)
                 {
