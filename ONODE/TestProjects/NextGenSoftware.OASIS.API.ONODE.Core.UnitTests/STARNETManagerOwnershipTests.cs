@@ -596,7 +596,7 @@ public sealed class STARNETManagerOwnershipTests
 
         public HashSet<Guid> FailingIds { get; } = new();
 
-        public QuestManager QuestsFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
+        public QuestManager QuestsFor(Guid avatarId) { SignIn(avatarId); return new(_provider.Object, avatarId, new STARDNA(), Dna); }
 
         public Quest SeedQuest(Guid owner, string name, params IQuest[] quests)
         {
@@ -616,7 +616,10 @@ public sealed class STARNETManagerOwnershipTests
             public override IQuest Create(Type objectType) => new Quest();
         }
 
-        public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
+        public STARHolonManager ManagerFor(Guid avatarId) { SignIn(avatarId); return new(_provider.Object, avatarId, new STARDNA(), Dna); }
+
+        // A save takes its avatar from the request, which the API middleware sets for every signed-in call.
+        private static void SignIn(Guid avatarId) => NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = avatarId;
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
         public string Snapshot(Guid id) => _store[id].Json;
@@ -696,6 +699,6 @@ public sealed class STARNETManagerOwnershipTests
 
         private T Seed<T>(T holon) where T : IHolon { Put(holon); return holon; }
 
-        public void Dispose() { }
+        public void Dispose() => NextGenSoftware.OASIS.API.Core.OASISRequestContext.CurrentAvatarId = null;
     }
 }
