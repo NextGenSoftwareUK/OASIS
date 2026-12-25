@@ -11,7 +11,8 @@ using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
 namespace NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests;
 
-/// <summary>An ordinary HolonManager read never returns a soft-deleted holon. The failure lists every read that did.</summary>
+/// <summary>Deleted records behave the same on every provider: the provider's load by id returns the record with its
+/// deleted mark, and no ordinary HolonManager read returns it. The failure lists every read that differs.</summary>
 public sealed class DeletedRecordReadTests
 {
     private static string Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value
@@ -82,6 +83,9 @@ public sealed class DeletedRecordReadTests
             var deleted = await holons.DeleteHolonAsync(id, owner);
             Assert.False(deleted.IsError, deleted.Message);
             await Probe("after");
+            var stored = (await store.LoadHolonAsync(id)).Result;
+            if (stored?.Id != id) leaks.Add("the provider's load by id did not return the deleted record");
+            else if (stored.DeletedDate == DateTime.MinValue) leaks.Add("the provider's load by id returned it without its deleted mark");
             if (string.IsNullOrEmpty(key)) leaks.Add("note: the provider set no provider key, so that read was not tried");
 
             Assert.True(leaks.Count == 0, providerName + ": " + string.Join("; ", leaks));
