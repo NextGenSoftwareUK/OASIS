@@ -18,7 +18,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 os.chdir(ROOT)
 os.makedirs(LOGS, exist_ok=True)
 
-CONTAINER, PORT = 'atlas-mongo', 27029
+CONTAINER, PORT = 'atlas-claude-mongo', 27029
 REPLICA = f'mongodb://127.0.0.1:{PORT}/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000'
 DIRECT = f'mongodb://127.0.0.1:{PORT}/?directConnection=true&serverSelectionTimeoutMS=2000'
 CORE = 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
@@ -144,7 +144,8 @@ try:
 finally:
     if created:
         subprocess.run(['docker', 'rm', '-f', '-v', CONTAINER], capture_output=True)
-    if docker_started:
+    # Docker was started for these tests (here or by the session that left the container): close it when nothing else runs.
+    if (docker_started or created) and not output('docker', 'ps', '-q').strip():
         subprocess.run(['docker', 'desktop', 'stop'], capture_output=True)
     clean_outputs()
     for name, code, totals in results:
