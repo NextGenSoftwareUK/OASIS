@@ -142,8 +142,8 @@ public static class Program
             var at = start + step * i;
             NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.AIOptimizationEngine.Instance.RecordPerformanceData(ProviderType.MongoDBOASIS,
                 new NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.PerformanceDataPoint { Success = true, Duration = TimeSpan.FromMilliseconds(5), Timestamp = at });
-            NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.AdvancedAnalyticsEngine.Instance.RecordAnalyticsData(ProviderType.MongoDBOASIS,
-                new NextGenSoftware.OASIS.API.Core.Managers.OASISHyperDrive.AnalyticsDataPoint { Success = true, Timestamp = at });
+            NextGenSoftware.OASIS.API.Core.Managers.AdvancedAnalyticsEngine.Instance.RecordAnalyticsData(ProviderType.MongoDBOASIS,
+                new NextGenSoftware.OASIS.API.Core.Managers.AnalyticsDataPoint { Success = true, Timestamp = at });
         }
     }
 
