@@ -57,3 +57,7 @@ jobs:
           set -o pipefail
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests --filter "Category=Outage" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
+      - name: Core unit tests
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -m:2 -nr:false
