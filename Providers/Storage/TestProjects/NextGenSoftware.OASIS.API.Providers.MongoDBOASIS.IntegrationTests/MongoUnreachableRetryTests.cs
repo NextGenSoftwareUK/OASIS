@@ -84,7 +84,7 @@ public sealed class MongoUnreachableRetryTests
             var claim = await waiting.Outbox.ClaimNextAsync(waiting.TargetId, "earlier-worker", TimeSpan.FromMinutes(2));
             Assert.IsNotNull(claim.Result, claim.Message);
             var finished = await waiting.Outbox.FinishAsync(claim.Result, HolonDeliveryOutcome.Retry,
-                "COSMIC_REPLICA_WRITE_FAILED", "The replica was not available.", waiting.Clock.UtcNow);
+                "COSMIC_REPLICA_WRITE_FAILED", "The replica was not available.", waiting.Clock.UtcNow.AddSeconds(1));
             Assert.IsTrue(finished.Result, finished.Message);
 
             Docker("stop");
