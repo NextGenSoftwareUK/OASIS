@@ -58,7 +58,8 @@ jobs:
             elif [[ "$project" == *TestHarness* ]]; then
               timeout 10m dotnet run --project "$project" -c Release --no-build </dev/null || failed+=("RUN $project")
             else
-              timeout 15m dotnet test "$project" -c Release --no-build || failed+=("TEST $project")
+              only=(); [[ "$project" != *ONODE.WebAPI.IntegrationTests* ]] || only=(--filter FullyQualifiedName~FileUploadHttpTests)
+              timeout 15m dotnet test "$project" -c Release --no-build "${only[@]}" || failed+=("TEST $project")
             fi
             echo "::endgroup::"
           done

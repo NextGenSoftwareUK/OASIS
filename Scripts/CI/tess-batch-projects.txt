@@ -82,3 +82,5 @@ WEB6/NextGenSoftware.OASIS.Web6.Core.IntegrationTests/NextGenSoftware.OASIS.Web6
 WEB6/NextGenSoftware.OASIS.Web6.Core.TestHarness/NextGenSoftware.OASIS.Web6.Core.TestHarness.csproj
 WEB6/NextGenSoftware.OASIS.Web6.WebAPI.TestHarness/NextGenSoftware.OASIS.Web6.WebAPI.TestHarness.csproj
 WEB6/NextGenSoftware.OASIS.Web6.WebAPI.UnitTests/NextGenSoftware.OASIS.Web6.WebAPI.UnitTests.csproj
+ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj
+ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj
