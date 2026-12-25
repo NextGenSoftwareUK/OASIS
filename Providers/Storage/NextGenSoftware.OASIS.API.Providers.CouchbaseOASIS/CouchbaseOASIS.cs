@@ -195,7 +195,6 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS
                 try { get = await coll.GetAsync(id.ToString()); } catch (DocumentNotFoundException) { }
                 if (get == null) { OASISErrorHandling.HandleError(ref result, $"CouchbaseOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var doc = get.ContentAs<StoredDocument>();
-                if (doc.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"CouchbaseOASIS: Avatar '{id}' is deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var avatar = Des<Avatar>(doc.DataJson); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "CouchbaseOASIS: Deserialise failed."); return result; }
                 result.Result = avatar; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "CouchbaseOASIS: loaded.";
             }
@@ -435,7 +434,6 @@ namespace NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS
                 IGetResult? get = null; try { get = await coll.GetAsync(id.ToString()); } catch (DocumentNotFoundException) { }
                 if (get == null) { OASISErrorHandling.HandleError(ref result, $"CouchbaseOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var doc = get.ContentAs<StoredDocument>();
-                if (doc.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"CouchbaseOASIS: Holon '{id}' is deleted."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = Des<Holon>(doc.DataJson); if (holon == null) { OASISErrorHandling.HandleError(ref result, "CouchbaseOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "CouchbaseOASIS: loaded.";
             }
