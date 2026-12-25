@@ -6,7 +6,6 @@ on:
     paths:
       - ".github/workflows/reservoir-native-data.yml"
       - "Core"
-      - "Docker/oasis-dependency-versions.env"
       - "Scripts/TestHosts/Fixtures/ReservoirSandbox/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS/ReservoirNativeTokenReader.cs"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.csproj"
