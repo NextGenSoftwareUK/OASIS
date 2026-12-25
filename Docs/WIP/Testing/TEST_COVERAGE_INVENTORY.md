@@ -13,10 +13,10 @@ JavaScript sites and the Python tools are not counted here yet.
 
 | Kind | Done/total |
 |---|---|
-| Unit test project | 270/305 |
-| Integration test project | 255/305 |
-| Test harness project | 255/305 |
-| All three | 247/305 |
+| Unit test project | 290/305 |
+| Integration test project | 281/305 |
+| Test harness project | 283/305 |
+| All three | 278/305 |
 
 ## By area
 
@@ -26,26 +26,26 @@ JavaScript sites and the Python tools are not counted here yet.
 | Providers/Blockchain | 64 | 63/64 | 63/64 | 63/64 |
 | Providers/Network | 48 | 48/48 | 45/48 | 45/48 |
 | Providers/Cloud | 18 | 18/18 | 18/18 | 18/18 |
-| OASIS Architecture | 14 | 11/14 | 6/14 | 7/14 |
+| OASIS Architecture | 14 | 13/14 | 13/14 | 13/14 |
 | Providers/Other | 13 | 13/13 | 10/13 | 13/13 |
 | Providers/Social | 12 | 12/12 | 12/12 | 12/12 |
 | Providers/Maps | 10 | 10/10 | 10/10 | 10/10 |
 | Providers/Identity | 8 | 7/8 | 7/8 | 7/8 |
-| OASIS Omniverse | 7 | 1/7 | 0/7 | 0/7 |
-| STAR ODK | 6 | 4/6 | 2/6 | 2/6 |
-| ONODE | 5 | 3/5 | 2/5 | 2/5 |
+| OASIS Omniverse | 7 | 4/7 | 5/7 | 5/7 |
+| STAR ODK | 6 | 5/6 | 5/6 | 5/6 |
+| ONODE | 5 | 5/5 | 5/5 | 5/5 |
 | Providers/Shared | 4 | 1/4 | 0/4 | 0/4 |
-| Scripts | 4 | 1/4 | 0/4 | 0/4 |
-| Tools | 4 | 2/4 | 3/4 | 3/4 |
+| Scripts | 4 | 4/4 | 4/4 | 4/4 |
+| Tools | 4 | 4/4 | 4/4 | 4/4 |
 | WEB6 | 4 | 3/4 | 1/4 | 0/4 |
 | Tests | 3 | 0/3 | 0/3 | 0/3 |
-| Native EndPoint | 2 | 0/2 | 0/2 | 1/2 |
+| Native EndPoint | 2 | 2/2 | 2/2 | 2/2 |
 | Providers/AI | 2 | 2/2 | 2/2 | 2/2 |
-| WEB10 | 2 | 1/2 | 2/2 | 1/2 |
-| WEB7 | 2 | 1/2 | 2/2 | 1/2 |
-| WEB8 | 2 | 1/2 | 2/2 | 1/2 |
-| WEB9 | 2 | 1/2 | 2/2 | 1/2 |
-| HoloNET-ORM | 1 | 0/1 | 0/1 | 0/1 |
+| WEB10 | 2 | 2/2 | 2/2 | 2/2 |
+| WEB7 | 2 | 2/2 | 2/2 | 2/2 |
+| WEB8 | 2 | 2/2 | 2/2 | 2/2 |
+| WEB9 | 2 | 2/2 | 2/2 | 2/2 |
+| HoloNET-ORM | 1 | 1/1 | 1/1 | 1/1 |
 | UnityPackages | 1 | 0/1 | 0/1 | 0/1 |
 
 ## Every component
@@ -54,35 +54,35 @@ JavaScript sites and the Python tools are not counted here yet.
 
 | Component | Path | Unit | Integration | Harness |
 |---|---|---|---|---|
-| NextGenSoftware.Holochain.HoloNET.ORM | `HoloNET-ORM` | - | - | - |
-| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | - | - | yes |
-| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | - | - | - |
+| NextGenSoftware.Holochain.HoloNET.ORM | `HoloNET-ORM` | 6 | 1 | yes |
+| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint` | 3 | 1 | yes |
+| NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge | `Native EndPoint/NextGenSoftware.OASIS.API.Native.Integrated.EndPoint.Edge` | 2 | 2 | yes |
 | NextGenSoftware.OASIS.API.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.API.Contracts` | 11 | 7 | yes |
-| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3063 | 2 | yes |
+| NextGenSoftware.OASIS.API.Core | `OASIS Architecture/NextGenSoftware.OASIS.API.Core` | 3063 | 5 | yes |
 | NextGenSoftware.OASIS.API.DNA | `OASIS Architecture/NextGenSoftware.OASIS.API.DNA` | 23 | 23 | yes |
 | NextGenSoftware.OASIS.API.Managers | `OASIS Architecture/NextGenSoftware.OASIS.API.Managers` | 14 | 14 | yes |
 | NextGenSoftware.OASIS.Common | `OASIS Architecture/NextGenSoftware.OASIS.Common` | 6 | 10 | yes |
-| NextGenSoftware.OASIS.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.Contracts` | - | - | - |
-| NextGenSoftware.OASIS.Edge.Messaging | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging` | 16 | - | yes |
-| NextGenSoftware.OASIS.Edge.NearbySync | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync` | 19 | - | - |
+| NextGenSoftware.OASIS.Contracts | `OASIS Architecture/NextGenSoftware.OASIS.Contracts` | 3 | 3 | yes |
+| NextGenSoftware.OASIS.Edge.Messaging | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Messaging` | 16 | 4 | yes |
+| NextGenSoftware.OASIS.Edge.NearbySync | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync` | 19 | 4 | yes |
 | NextGenSoftware.OASIS.Edge.NearbySync.Ble | `OASIS Architecture/NextGenSoftware.OASIS.Edge.NearbySync.Ble` | - | - | - |
-| NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | - | - | - |
-| NextGenSoftware.OASIS.Edge.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime` | 66 | - | - |
-| NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | 9 | - | - |
+| NextGenSoftware.OASIS.Edge.ONET.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.ONET.Runtime` | 3 | 1 | yes |
+| NextGenSoftware.OASIS.Edge.Runtime | `OASIS Architecture/NextGenSoftware.OASIS.Edge.Runtime` | 66 | 3 | yes |
+| NextGenSoftware.OASIS.HyperDrive.Synchronization | `OASIS Architecture/NextGenSoftware.OASIS.HyperDrive.Synchronization` | 9 | 10 | yes |
 | NextGenSoftware.OASIS.OASISBootLoader | `OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader` | 30 | 10 | yes |
-| NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | 6 | - | - |
-| OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | - | - | - |
-| OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | - | - | - |
-| OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | - | - |
-| NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | - | - | - |
-| OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | - | - |
+| NextGenSoftware.OASIS.ONET | `OASIS Architecture/NextGenSoftware.OASIS.ONET` | 6 | 5 | yes |
+| OGEditorSDK | `OASIS Omniverse/OGEditorSDK` | 13 | 5 | yes |
+| OGEditorSDK.Native | `OASIS Omniverse/OGEditorSDK/Native` | 3 | 1 | yes |
+| OGEngineClient | `OASIS Omniverse/OGEngineClient` | - | 1 | yes |
+| NextGenSoftware.OGEngine.Client.Edge | `OASIS Omniverse/OGEngineClient/Edge` | 4 | 1 | yes |
+| OGEngine.Shared | `OASIS Omniverse/OGEngineClient/Shared` | 6 | 1 | yes |
 | DemoInventorySeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoInventorySeed` | - | - | - |
 | DemoQuestSeed | `OASIS Omniverse/OGEngineClient/TestProjects/DemoQuestSeed` | - | - | - |
 | NextGenSoftware.OASIS.API.ONODE.Core | `ONODE/NextGenSoftware.OASIS.API.ONODE.Core` | 534 | 56 | yes |
 | NextGenSoftware.OASIS.API.ONODE.WebAPI | `ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI` | 1388 | 75 | yes |
-| NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | - | - | - |
-| NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | - | - |
-| NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | - | - | - |
+| NextGenSoftware.OASIS.ONODE.Client | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Client` | 6 | 5 | yes |
+| NextGenSoftware.OASIS.ONODE.Manager | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Manager` | 18 | 2 | yes |
+| NextGenSoftware.OASIS.ONODE.Service | `ONODE/ONODEManager/NextGenSoftware.OASIS.ONODE.Service` | 9 | 6 | yes |
 | NextGenSoftware.OASIS.API.Providers.BittensorOASIS | `Providers/AI/NextGenSoftware.OASIS.API.Providers.BittensorOASIS` | 11 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.RitualOASIS | `Providers/AI/NextGenSoftware.OASIS.API.Providers.RitualOASIS` | 5 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.AbstractOASIS | `Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.AbstractOASIS` | 5 | 5 | yes |
@@ -164,8 +164,8 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Providers.NeonOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.NeonOASIS` | 11 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.OracleObjectStorageOASIS` | 36 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.PocketBaseOASIS` | 24 | 14 | yes |
-| NextGenSoftware.OASIS.API.Providers.SupabaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS` | 27 | 12 | yes |
-| NextGenSoftware.OASIS.API.Providers.TursoOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS` | 5 | 26 | yes |
+| NextGenSoftware.OASIS.API.Providers.SupabaseOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.SupabaseOASIS` | 29 | 12 | yes |
+| NextGenSoftware.OASIS.API.Providers.TursoOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.TursoOASIS` | 7 | 26 | yes |
 | NextGenSoftware.OASIS.API.Providers.UpstashOASIS | `Providers/Cloud/NextGenSoftware.OASIS.API.Providers.UpstashOASIS` | 29 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.ENSOffchainOASIS` | 10 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.HolonymOASIS | `Providers/Identity/NextGenSoftware.OASIS.API.Providers.HolonymOASIS` | 11 | 2 | yes |
@@ -190,7 +190,7 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Providers.AlchemyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.AlchemyOASIS` | 7 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.AnkrOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.AnkrOASIS` | 10 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.BiconomyOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.BiconomyOASIS` | 13 | 2 | yes |
-| NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS` | 12 | 6 | yes |
+| NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS` | 12 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.CelestiaOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.CelestiaOASIS` | 14 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.CivicOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.CivicOASIS` | 10 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.CovalentOASIS | `Providers/Network/NextGenSoftware.OASIS.API.Providers.CovalentOASIS` | 7 | 4 | yes |
@@ -276,10 +276,10 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchbaseOASIS` | 20 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.CouchDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.CouchDBOASIS` | 28 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.DatabricksOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DatabricksOASIS` | 10 | 4 | yes |
-| NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS` | 3 | 3 | yes |
+| NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DenoDeployOASIS` | 4 | 3 | yes |
 | NextGenSoftware.OASIS.API.Providers.DragonflyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DragonflyOASIS` | 11 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.DruidOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DruidOASIS` | 5 | 7 | yes |
-| NextGenSoftware.OASIS.API.Providers.DuckDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS` | 18 | 13 | yes |
+| NextGenSoftware.OASIS.API.Providers.DuckDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.DuckDBOASIS` | 20 | 13 | yes |
 | NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.EdgeSQLiteOASIS` | 28 | 1 | yes |
 | NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS` | 22 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.FastlyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.FastlyOASIS` | 4 | 2 | yes |
@@ -294,14 +294,14 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MeilisearchOASIS` | 20 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.MemcachedOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MemcachedOASIS` | 11 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.MilvusOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MilvusOASIS` | 19 | 7 | yes |
-| NextGenSoftware.OASIS.API.Providers.MinIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS` | 20 | 9 | yes |
+| NextGenSoftware.OASIS.API.Providers.MinIOOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MinIOOASIS` | 21 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.MongoDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS` | 263 | 13 | yes |
 | NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.MotherDuckOASIS` | 8 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS` | 220 | 638 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.Aura` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2 | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` | 1 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NetlifyBlobsOASIS` | 3 | 3 | yes |
-| NextGenSoftware.OASIS.API.Providers.NileOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS` | 5 | 4 | yes |
+| NextGenSoftware.OASIS.API.Providers.NileOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.NileOASIS` | 6 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS` | 23 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.OracleDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.OracleDBOASIS` | 83 | 112 | yes |
 | NextGenSoftware.OASIS.API.Providers.PgVectorOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PgVectorOASIS` | 7 | 7 | yes |
@@ -312,12 +312,12 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Providers.PouchDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.PouchDBOASIS` | 5 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.QdrantOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.QdrantOASIS` | 20 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.QuestDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.QuestDBOASIS` | 18 | 10 | yes |
-| NextGenSoftware.OASIS.API.Providers.RavenDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS` | 16 | 10 | yes |
+| NextGenSoftware.OASIS.API.Providers.RavenDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.RavenDBOASIS` | 17 | 10 | yes |
 | NextGenSoftware.OASIS.API.Providers.RedisOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedisOASIS` | 26 | 18 | yes |
 | NextGenSoftware.OASIS.API.Providers.RedshiftOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.RedshiftOASIS` | 2 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS` | 16 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SnowflakeOASIS` | 6 | 4 | yes |
-| NextGenSoftware.OASIS.API.Providers.SolrOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS` | 19 | 9 | yes |
+| NextGenSoftware.OASIS.API.Providers.SolrOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SolrOASIS` | 21 | 9 | yes |
 | NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS` | 115 | 650 | yes |
 | NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLServerDBOASIS` | 22 | 39 | yes |
 | NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS` | 17 | 13 | yes |
@@ -325,37 +325,37 @@ JavaScript sites and the Python tools are not counted here yet.
 | NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.TimescaleDBOASIS` | 10 | 8 | yes |
 | NextGenSoftware.OASIS.API.Providers.TypesenseOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.TypesenseOASIS` | 21 | 7 | yes |
 | NextGenSoftware.OASIS.API.Providers.ValKeyOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ValKeyOASIS` | 11 | 6 | yes |
-| NextGenSoftware.OASIS.API.Providers.VercelKVOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS` | 3 | 2 | yes |
+| NextGenSoftware.OASIS.API.Providers.VercelKVOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.VercelKVOASIS` | 4 | 2 | yes |
 | NextGenSoftware.OASIS.API.Providers.WeaviateOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.WeaviateOASIS` | 24 | 4 | yes |
 | NextGenSoftware.OASIS.API.Providers.XataOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.XataOASIS` | 1 | 5 | yes |
 | NextGenSoftware.OASIS.API.Providers.ZillizOASIS | `Providers/Storage/NextGenSoftware.OASIS.API.Providers.ZillizOASIS` | 1 | 5 | yes |
-| EdgeReleaseInspector | `Scripts/EdgeReleaseInspector` | - | - | - |
-| SubscriptionLedger.Migration | `Scripts/SubscriptionLedger.Migration` | - | - | - |
-| SubscriptionLedger.OutboxAdmin | `Scripts/SubscriptionLedger.OutboxAdmin` | 9 | - | - |
-| Web7SignalPurge | `Scripts/Web7SignalPurge` | - | - | - |
-| NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 12 | - | yes |
-| NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | - | - |
-| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 16 | - | yes |
-| NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | - | - | - |
-| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 131 | 17 | - |
+| EdgeReleaseInspector | `Scripts/EdgeReleaseInspector` | 3 | 6 | yes |
+| SubscriptionLedger.Migration | `Scripts/SubscriptionLedger.Migration` | 2 | 1 | yes |
+| SubscriptionLedger.OutboxAdmin | `Scripts/SubscriptionLedger.OutboxAdmin` | 9 | 1 | yes |
+| Web7SignalPurge | `Scripts/Web7SignalPurge` | 1 | 1 | yes |
+| NextGenSoftware.OASIS.STAR | `STAR ODK/NextGenSoftware.OASIS.STAR` | 12 | 1 | yes |
+| NextGenSoftware.OASIS.STAR.CLI | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI` | 2 | 3 | yes |
+| NextGenSoftware.OASIS.STAR.CLI.Lib | `STAR ODK/NextGenSoftware.OASIS.STAR.CLI.Lib` | 21 | - | yes |
+| NextGenSoftware.OASIS.STAR.DNA | `STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA` | 5 | 1 | yes |
+| NextGenSoftware.OASIS.STAR.WebAPI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI` | 131 | 17 | yes |
 | NextGenSoftware.OASIS.STAR.WebUI | `STAR ODK/NextGenSoftware.OASIS.STAR.WebUI` | - | 0 tests | - |
 | CompatibilitySchemas | `Tests/CompatibilitySchemas` | - | - | - |
 | GeoNFTCollectionRules | `Tests/GeoNFTCollectionRules` | - | - | - |
 | SubscriptionServiceAdapters | `Tests/SubscriptionServiceAdapters` | - | - | - |
-| MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | - | - | - |
+| MongoReplicaSetCoordinator | `Tools/MongoReplicaSetCoordinator` | 3 | 1 | yes |
 | NextGenSoftware.OASIS.HyperDrive.Migration | `Tools/NextGenSoftware.OASIS.HyperDrive.Migration` | 5 | 1 | yes |
 | NextGenSoftware.OASIS.KeyRotation | `Tools/NextGenSoftware.OASIS.KeyRotation` | 76 | 5 | yes |
-| OasisDnaTrim | `Tools/OasisDnaTrim` | - | 2 | yes |
+| OasisDnaTrim | `Tools/OasisDnaTrim` | 2 | 2 | yes |
 | NextGenSoftware.OASIS.Edge.Unity | `UnityPackages/NextGenSoftware.OASIS.Edge.Unity.NuGet` | - | - | - |
 | NextGenSoftware.OASIS.Web10.Core | `WEB10/NextGenSoftware.OASIS.Web10.Core` | 3 | 1 | yes |
-| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | - | 7 | - |
+| NextGenSoftware.OASIS.Web10.WebAPI | `WEB10/NextGenSoftware.OASIS.Web10.WebAPI` | 6 | 7 | yes |
 | NextGenSoftware.OASIS.MCP.Server | `WEB6/NextGenSoftware.OASIS.MCP.Server` | 5 | - | - |
 | NextGenSoftware.OASIS.MCP.Tools | `WEB6/NextGenSoftware.OASIS.MCP.Tools` | 94 | - | - |
 | NextGenSoftware.OASIS.Web6.Core | `WEB6/NextGenSoftware.OASIS.Web6.Core` | 267 | - | - |
 | NextGenSoftware.OASIS.Web6.WebAPI | `WEB6/NextGenSoftware.OASIS.Web6.WebAPI` | - | 38 | - |
-| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | 8 | 10 | yes |
-| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | - | 15 | - |
-| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | 7 | 11 | yes |
-| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | - | 14 | - |
-| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | 7 | 1 | yes |
-| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | - | 7 | - |
+| NextGenSoftware.OASIS.Web7.Core | `WEB7/NextGenSoftware.OASIS.Web7.Core` | 8 | 21 | yes |
+| NextGenSoftware.OASIS.Web7.WebAPI | `WEB7/NextGenSoftware.OASIS.Web7.WebAPI` | 7 | 15 | yes |
+| NextGenSoftware.OASIS.Web8.Core | `WEB8/NextGenSoftware.OASIS.Web8.Core` | 7 | 17 | yes |
+| NextGenSoftware.OASIS.Web8.WebAPI | `WEB8/NextGenSoftware.OASIS.Web8.WebAPI` | 8 | 14 | yes |
+| NextGenSoftware.OASIS.Web9.Core | `WEB9/NextGenSoftware.OASIS.Web9.Core` | 8 | 1 | yes |
+| NextGenSoftware.OASIS.Web9.WebAPI | `WEB9/NextGenSoftware.OASIS.Web9.WebAPI` | 6 | 7 | yes |

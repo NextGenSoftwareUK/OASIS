@@ -450,3 +450,9 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - #831 merged: Development brought into the coverage branch, #827 (b026118dc3) and #828 (80921ed748). Nightly pin run not started: 286 runs queued (its limit is 20); start it once the queue is short.
 - Added stored-file tests to Core IntegrationTests (byte-for-byte round trip, metadata, delete, owner only) and put that project in the coverage job. Not run yet.
 - WEB5 skips: STAR tests now boot on MongoDB and SQLite; idle tests get servers in CI; explorer read moved to Blockscout integration; CI fails on unlisted skips (two Urbit tests listed). Not run yet.
+
+## 2026-12-25 — missing non-provider test projects (Tess, Claude)
+
+- 74 unit, integration and harness projects written and added to the solution, on branch work/tess-test-projects (submodules use the same branch name). Unit 290/305, integration 281/305, harness 283/305, all three 278/305. Nothing built or run yet.
+- Web7/Web8 Core behaviour tests added. Coverage figures not measured yet.
+- Product bugs found by reading, not yet confirmed or fixed: WEB7 zero HRV intervals; WEB8 bridge input errors and mesh load failure reporting; ONODE Client/Manager status enums and setup-wizard DNA; STAR ignite/extinguish state and unknown service start; OGEditorSDK decimal culture, Doom to UDMF thing types, Quake entity positions; Edge sync version conflict after two offline edits and offline grant not sent over the nearby route.
