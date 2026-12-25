@@ -59,8 +59,9 @@ internal sealed partial class HolonSandboxSubscriptionIssuance
         ];
         var expected = new Dictionary<Guid, Guid?> { [id] = null, [auditId] = null };
         token.ThrowIfCancellationRequested();
-        var write = await manager.SaveConditionalSystemRecordsAsync(records, owner,
-            new CosmicWriteOptions(Identity(owner, "activate"), expected), Authority);
+        var write = await NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.RunAuthorityOnlyAsync(() =>
+                manager.SaveConditionalSystemRecordsAsync(records, owner,
+            new CosmicWriteOptions(Identity(owner, "activate"), expected), Authority));
 
         // A concurrent create or lost acknowledgement is safe only if the exact issuance is durable.
         var saved = await ReadAsync(owner, id, "sandboxSubscription", token);
@@ -88,8 +89,9 @@ internal sealed partial class HolonSandboxSubscriptionIssuance
         var auditId = Identity(owner, "retirement-audit");
         var audit = Record(auditId, owner, "sandboxSubscriptionAudit", JsonSerializer.Serialize(subscription));
         var expected = new Dictionary<Guid, Guid?> { [id] = revision, [auditId] = null };
-        var result = await manager.RetireConditionalSystemRecordAsync(record, audit, owner,
-            new CosmicWriteOptions(Identity(owner, "retire:" + revision.ToString("D")), expected), Authority, token);
+        var result = await NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.RunAuthorityOnlyAsync(() =>
+                manager.RetireConditionalSystemRecordAsync(record, audit, owner,
+            new CosmicWriteOptions(Identity(owner, "retire:" + revision.ToString("D")), expected), Authority, token));
         if (result is { IsError: false, IsWarning: false }) return true;
 
         var current = await ReadRecordAsync(owner, id, "sandboxSubscription", token);

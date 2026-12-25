@@ -417,8 +417,9 @@ internal sealed partial class HolonSandboxSubscriptionIssuance
             }
         }
         token.ThrowIfCancellationRequested();
-        var result = await manager.SaveConditionalSystemRecordsAsync(records, owner,
-            new CosmicWriteOptions(operationId, expected), Authority);
+        var result = await NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.RunAuthorityOnlyAsync(() =>
+                manager.SaveConditionalSystemRecordsAsync(records, owner,
+            new CosmicWriteOptions(operationId, expected), Authority));
         if (result == null || result.IsError || result.IsWarning)
         {
             var committed = await ReadOwnedRecordAsync(owner, eventId, "sandboxSubscriptionUsage", token);
