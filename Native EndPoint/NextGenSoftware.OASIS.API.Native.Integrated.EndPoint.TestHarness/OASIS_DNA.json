@@ -1329,7 +1329,11 @@
       "Chains": {}
     },
     "NFT": {
-      "MaximumNumberToMint": 1024
+      "PaidPlanMintingEnabled": false,
+      "PaidPlanMaximumNumberToMint": 10,
+      "MaximumNumberToMint": 1024,
+      "PaidPlanMintChains": [ "SolanaOASIS" ],
+      "PaidPlanMintStorageProviders": [ "Default", "None", "MongoDBOASIS", "SQLLiteDBOASIS", "SQLServerDBOASIS", "Neo4jOASIS", "IPFSOASIS", "PinataOASIS" ]
     },
     "IsProduction": false,
     "Competition": {

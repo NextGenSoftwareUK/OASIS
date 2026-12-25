@@ -59,13 +59,33 @@ public sealed class NFTAndOLandOwnershipTests
         var mine = world.Seed(Owner, type);
         var anyones = world.Seed(Other, type);
 
-        var byOwner = await Delete(world.NFTs(Owner), type, Owner, mine.Id);
+        // The node signs a burn, so an owner who is not a Wizard deletes without one.
+        var byOwner = await Delete(world.NFTs(Owner), type, Owner, mine.Id, burn: false);
         var byWizard = await Delete(world.NFTs(Wizard), type, Wizard, anyones.Id);
 
         byOwner.IsError.Should().BeFalse(byOwner.Message);
         byWizard.IsError.Should().BeFalse(byWizard.Message);
         world.IsDeleted(mine.Id).Should().BeTrue();
         world.IsDeleted(anyones.Id).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(HolonType.Web4NFT)]
+    [InlineData(HolonType.Web3NFT)]
+    [InlineData(HolonType.Web4NFTCollection)]
+    [InlineData(HolonType.Web4GeoNFTCollection)]
+    public async Task ABurnTheNodeWouldSignNeedsAWizardAndNothingIsDeletedWithoutOne(HolonType type)
+    {
+        using var world = new World();
+        var mine = world.Seed(Owner, type);
+        var before = world.Snapshot(mine.Id);
+
+        var result = await Delete(world.NFTs(Owner), type, Owner, mine.Id);
+
+        result.IsError.Should().BeTrue();
+        result.Message.Should().Contain(NFTManager.BurnRequiresWizardMessage);
+        world.Snapshot(mine.Id).Should().Be(before);
+        world.Writes.Should().Be(0);
     }
 
     [Fact]
@@ -282,13 +302,13 @@ public sealed class NFTAndOLandOwnershipTests
         result.IsError.Should().BeTrue();
     }
 
-    private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id) => type switch
+    private static Task<OASISResult<bool>> Delete(NFTManager nfts, HolonType type, Guid actor, Guid id, bool burn = true) => type switch
     {
-        HolonType.Web4NFT => nfts.DeleteWeb4NFTAsync(actor, id),
-        HolonType.Web4GeoNFT => nfts.DeleteWeb4GeoNFTAsync(actor, id),
-        HolonType.Web3NFT => nfts.DeleteWeb3NFTAsync(actor, id),
-        HolonType.Web4NFTCollection => nfts.DeleteWeb4NFTCollectionAsync(actor, id, deleteChildWeb4NFTs: true, deleteChildWeb3NFTs: true, burnChildWebNFTs: true),
-        HolonType.Web4GeoNFTCollection => nfts.DeleteWeb4GeoNFTCollectionAsync(actor, id, deleteChildWeb4GeoNFTs: true, deleteChildWeb3NFTs: true, burnChildWebNFTs: true),
+        HolonType.Web4NFT => nfts.DeleteWeb4NFTAsync(actor, id, burnChildWeb3NFTs: burn),
+        HolonType.Web4GeoNFT => nfts.DeleteWeb4GeoNFTAsync(actor, id, burnChildWeb3NFTs: burn),
+        HolonType.Web3NFT => nfts.DeleteWeb3NFTAsync(actor, id, burnWeb3NFT: burn),
+        HolonType.Web4NFTCollection => nfts.DeleteWeb4NFTCollectionAsync(actor, id, deleteChildWeb4NFTs: true, deleteChildWeb3NFTs: true, burnChildWebNFTs: burn),
+        HolonType.Web4GeoNFTCollection => nfts.DeleteWeb4GeoNFTCollectionAsync(actor, id, deleteChildWeb4GeoNFTs: true, deleteChildWeb3NFTs: true, burnChildWebNFTs: burn),
         _ => throw new ArgumentOutOfRangeException(nameof(type))
     };
 

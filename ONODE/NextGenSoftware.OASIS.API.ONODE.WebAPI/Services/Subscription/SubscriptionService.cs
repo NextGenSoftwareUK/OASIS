@@ -141,6 +141,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
             return new SubscriptionUsageSummary
             {
                 UserId=userId, PlanId=subscription.PlanId, Karma=karma, MonthlyRequests=aggregate.MonthlyRequests,
+                HasActivePaidPlan=NftMintPermission.HasActivePaidPlan(subscription, _clock.GetUtcNow().UtcDateTime),
                 DailyCalls=aggregate.DailyCalls, DailyTokens=aggregate.DailyTokens, ReservedTokens=aggregate.ReservedUnits,
                 MonthlySpendUsd=aggregate.SettledCostUsd + aggregate.ReservedCostUsd,
                 DailyCallLimit=policy.DailyCallLimit, DailyTokenLimit=policy.DailyTokenLimit, MonthlyBudgetUsd=policy.MonthlyBudgetUsd,

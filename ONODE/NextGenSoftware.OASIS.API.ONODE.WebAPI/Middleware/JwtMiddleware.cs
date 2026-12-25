@@ -53,6 +53,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             OASISRequestContext.CurrentAvatar = null;
             OASISRequestContext.CurrentAvatarId = null;
             OASISRequestContext.AvatarRoutingOverrides = null;
+            OASISRequestContext.PaidPlanCheck = null;
             ClaimsPrincipal principal;
             try
             {
@@ -94,6 +95,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             context.Items["Avatar"] = avatar.Result;
             OASISRequestContext.CurrentAvatarId = id;
             OASISRequestContext.CurrentAvatar = avatar.Result;
+            OASISRequestContext.PaidPlanCheck = async () => await Services.Subscription.NftMintPermission.CheckAsync(context) switch
+            {
+                // The manager applies the paid-plan switch itself, so a plan that is not switched on yet is still a paid plan.
+                Services.Subscription.NftMintPermission.Outcome.Allowed or Services.Subscription.NftMintPermission.Outcome.NotYetAvailable => true,
+                Services.Subscription.NftMintPermission.Outcome.PlanUnavailable => null,
+                _ => false
+            };
             // The avatar's saved HyperDrive settings override the DNA defaults for its own requests only.
             var routing = NextGenSoftware.OASIS.API.Core.Configuration.AvatarHyperDriveSettings.FromAvatar(avatar.Result);
             if (routing.IsError)

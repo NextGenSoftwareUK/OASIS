@@ -27,6 +27,7 @@ internal sealed class NFTTestWorld : IDisposable
     private readonly bool _loadBalancing;
     private readonly IAvatar? _previousAvatar = OASISRequestContext.CurrentAvatar;
     private readonly Guid? _previousAvatarId = OASISRequestContext.CurrentAvatarId;
+    private readonly Func<Task<bool?>>? _previousPaidPlanCheck = OASISRequestContext.PaidPlanCheck;
     private readonly HashSet<Guid> _wizards = new();
 
     public OASISDNA Dna { get; }
@@ -39,6 +40,7 @@ internal sealed class NFTTestWorld : IDisposable
         {
             OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
             {
+                NFT = new NFTSettings { PaidPlanMintingEnabled = true },
                 StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 5, ProviderMethodCallTimeOutSeconds = 10 }
             }
         };
@@ -93,6 +95,7 @@ internal sealed class NFTTestWorld : IDisposable
         ProviderManager.Instance.IsAutoLoadBalanceEnabled = _loadBalancing;
         OASISRequestContext.CurrentAvatar = _previousAvatar;
         OASISRequestContext.CurrentAvatarId = _previousAvatarId;
+        OASISRequestContext.PaidPlanCheck = _previousPaidPlanCheck;
     }
 
     public IOASISStorageProvider Provider => _provider.Object;
@@ -110,6 +113,7 @@ internal sealed class NFTTestWorld : IDisposable
     /// <summary>Makes <paramref name="avatarId"/> the caller of the current request, as the API middleware does.</summary>
     public void SignIn(Guid avatarId)
     {
+        OASISRequestContext.PaidPlanCheck = () => Task.FromResult<bool?>(true);
         OASISRequestContext.CurrentAvatarId = avatarId;
         OASISRequestContext.CurrentAvatar = new Avatar
         {
