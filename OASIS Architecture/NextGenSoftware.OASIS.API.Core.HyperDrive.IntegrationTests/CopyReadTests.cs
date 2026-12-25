@@ -42,6 +42,8 @@ public sealed class CopyReadTests
             using var copy = new SQLLiteDBOASIS($"Data Source={Path.Combine(directory.FullName, "copy.db")};Pooling=False");
             Assert.False((await check.ActivateProviderAsync()).IsError);
             Assert.False((await copy.ActivateProviderAsync()).IsError);
+            // The unreachable store stays marked active, so requests reach it and fail there.
+            if (route == "failover") main.IsProviderActivated = true;
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
             var providers = new ProviderManager(null, dna);
@@ -96,6 +98,8 @@ public sealed class CopyReadTests
             if (change == "changed")
                 Assert.False((await seed.SaveHolonAsync(new Holon { Id = id, Name = "current" })).IsError);
 
+            // The unreachable store stays marked active, so requests reach it and fail there.
+            if (route == "failover") main.IsProviderActivated = true;
             var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 { HyperDriveMode = HyperDriveModes.V2, StorageProviders = new StorageProviderSettings() } };
             var providers = new ProviderManager(null, dna);
