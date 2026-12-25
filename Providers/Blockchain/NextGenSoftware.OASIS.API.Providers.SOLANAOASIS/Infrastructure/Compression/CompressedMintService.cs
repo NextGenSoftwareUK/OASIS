@@ -111,8 +111,17 @@ public sealed class CompressedMintService(ISolanaMintRpc rpc, Account payer, Fun
 
         var rejection = await rpc.SendAsync(signed);
         if (rejection != null)
-            // The node refused it; it is only final once the blockhash expires, which the next attempt checks.
-            return Error($"Compressed mint was not accepted: {rejection} Transaction: {attempt.Signature}.");
+        {
+            var refused = Error($"Compressed mint was not accepted: {rejection} Transaction: {attempt.Signature}.");
+            // Refused in preflight means never sent. Any other refusal is only final once the blockhash expires, which the
+            // next attempt checks.
+            if (rejection.StartsWith(SolanaPreflight.RejectedBeforeSending, StringComparison.Ordinal))
+            {
+                SolanaPreflight.AlertIfWalletTooLow(payer.PublicKey.Key, rejection);
+                refused.ErrorCode = NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintErrorCodes.NothingSent;
+            }
+            return refused;
+        }
         return await ConfirmAsync(attempt, warning);
     }
 

@@ -167,7 +167,9 @@ public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader price
                     result.Features = result.Features.Append("NFT minting limits by contract").ToArray();
                 else if (limit.Compressed > 0 || limit.Normal > 0)
                     result.Features = result.Features.Append(System.FormattableString.Invariant(
-                        $"{limit.Compressed:#,0} compressed and {limit.Normal:#,0} normal NFTs a month")).ToArray();
+                        $"{limit.Compressed:#,0} compressed and {limit.Normal:#,0} normal NFTs a month"))
+                        .Append("A mint that fails before anything is sent is not counted; one whose outcome is unknown counts until the month ends")
+                        .ToArray();
             }
             if (definition.Id != "free" && !definition.IsContactSales)
             {

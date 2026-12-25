@@ -177,6 +177,34 @@ public class SolanaSdkMintTests
         Assert.IsTrue(owner.Verify(proxy.Signed.AsSpan(129).ToArray(),proxy.Signed.AsSpan(1,64).ToArray()));
     }
 
+    [DataTestMethod]
+    [DataRow(-32002,"Transaction simulation failed: Attempt to debit an account but found no record of a prior credit.",true)]
+    [DataRow(-32002,"Transaction simulation failed: This transaction has already been processed",false)]
+    [DataRow(-32005,"Node is unhealthy",false)]
+    public async Task OnlyAPreflightRefusalFromTheNodeSaysNothingWasSent(int code,string reason,bool nothingSent)
+    {
+        var rpc=DispatchProxy.Create<IRpcClient,RefusingProxy>();var proxy=(RefusingProxy)(object)rpc;
+        proxy.Scenario="finalized";proxy.Code=code;proxy.Reason=reason;
+        var result=await new SolanaService(new Account(),rpc).MintNftAsync(new MintWeb3NFTRequest
+            {Title="refused",Symbol="OWN",JSONMetaDataURL="https://example.invalid/refused.json"});
+        Assert.IsTrue(result.IsError);
+        Assert.AreEqual(nothingSent,
+            result.ErrorCode==NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintErrorCodes.NothingSent,result.Message);
+    }
+
+    /// <summary>A node that answers a send with an error.</summary>
+    public class RefusingProxy:MintProxy
+    {
+        public int Code;public string Reason="";
+        protected override object? Invoke(MethodInfo? method,object?[]? args)
+        {
+            if(method!.Name!="SendTransactionAsync")return base.Invoke(method,args);
+            var response=new Solnet.Rpc.Core.Http.RequestResult<string>(new HttpResponseMessage(System.Net.HttpStatusCode.OK),null)
+                {WasRequestSuccessfullyHandled=false,ServerErrorCode=Code,Reason=Reason};
+            return Task.FromResult(response);
+        }
+    }
+
     [TestMethod]
     public async Task AMintThatFailsBeforeSendingSaysNothingWasSent()
     {

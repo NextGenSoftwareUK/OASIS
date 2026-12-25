@@ -72,6 +72,12 @@ public class FinalizedSolanaRpc:DispatchProxy
         }
         catch(Exception cause)
         {
+            if(cause.InnerException is SolanaPreflightRejectedException rejected)
+            {
+                // Never sent, unless an earlier transaction of this operation was.
+                lock(_stateGate)if(_finalized.Count==0)_sendStarted=false;
+                Compression.SolanaPreflight.AlertIfWalletTooLow(null,rejected.Reason);
+            }
             lock(_stateGate)_submissionFailure??=cause;
             throw;
         }

@@ -46,8 +46,10 @@ public sealed class SolanaMintRpc(IRpcClient client) : ISolanaMintRpc
     {
         var response = await client.SendTransactionAsync(transaction, false, Commitment.Confirmed);
         // No answer from the node is not a refusal: the transaction may have been forwarded, so its status is polled.
-        return response.WasSuccessful || !response.WasHttpRequestSuccessful
-            ? null
+        if (response.WasSuccessful || !response.WasHttpRequestSuccessful)
+            return null;
+        return SolanaPreflight.IsRejection(true, response.ServerErrorCode, response.Reason)
+            ? SolanaPreflight.RejectedBeforeSending + response.Reason
             : response.Reason;
     }
 

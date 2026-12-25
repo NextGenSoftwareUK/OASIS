@@ -128,3 +128,10 @@ Still open: no browser tests for the two new screens; the STARNET page has not b
 - A failed mint that certainly sent no transaction gives its slot back; an unknown outcome stays counted and the answer says so.
 - The limits now read the OASIS system account id at each mint. Start-up looks that account up by its fixed email and fills the id in, so nothing has to be set by hand.
 - Pushed; CI result not yet seen. Still open: port onto the live line.
+
+## 2026-12-25: preflight refusals, failed-mint wording, live port started (Claude)
+
+- A transaction the node refuses in preflight gives its slot back and raises a low-wallet alert; no answer keeps the slot.
+- NFT-API and the plan features say what happens to a slot when a mint fails. Later chain check designed in Docs/WIP/Subscriptions/MINT_SLOT_RECHECK_DESIGN.md.
+- Reviewer tests and WEB6 tool corrections pushed. Nothing since the 12/12 integration run has been built.
+- Live port: kept in OASISDocs until its base is released. Open: hand-merge the quota code into live ONODE Core, then WEB6 and the parent.
