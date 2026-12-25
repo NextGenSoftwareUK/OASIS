@@ -310,7 +310,9 @@ public partial class HolonRepository
                 }
                 if(replicationPayload!=null)
                     await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,now,cancellation).ConfigureAwait(false);
-                else if(replica==null)
+                // An ambient transaction is committed by its owner, so it cannot be looked at again here: it always marks.
+                else if(replica==null && (!owned
+                    || await MongoDestinationBindings.HasFilledFileAsync(database,session,cancellation).ConfigureAwait(false)))
                     await MongoDestinationBindings.UnfillUnqueuedAsync(database,session,cancellation).ConfigureAwait(false);
                 if(conditional!=null)
                 {
@@ -326,6 +328,9 @@ public partial class HolonRepository
                 transactionNumber=session.WrappedCoreSession.CurrentTransaction.TransactionNumber;
                 commitAttempted=true;
                 await session.CommitTransactionAsync(cancellation).ConfigureAwait(false);
+                // A file that registered while this unqueued batch was being written is marked now, once.
+                if(replica==null && replicationPayload==null)
+                    await MongoDestinationBindings.MarkUnqueuedWriteAsync(database,CancellationToken.None).ConfigureAwait(false);
                 result.Result=true;result.IsSaved=true;result.SavedCount=entries.Count;
             }
             catch(Exception cause)

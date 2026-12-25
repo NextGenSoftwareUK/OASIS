@@ -13,49 +13,55 @@ spec.loader.exec_module(gate)
 class FailoverEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.expected = {"id": "record", "name": "acknowledged", "version": 1, "createdByAvatarId": "owner"}
-        self.route = {"RequestedProvider": "MongoDBOASIS", "InitialProvider": "MongoDBOASIS",
-            "ServingProvider": "SQLLiteDBOASIS", "RequestedStrategy": "Auto", "Succeeded": True}
+        self.route = {"RequestedProvider": "SQLLiteDBOASIS", "InitialProvider": "SQLLiteDBOASIS",
+            "ServingProvider": "MongoDBOASIS", "RequestedStrategy": "Auto", "Succeeded": True}
 
     def response(self, route=None):
         return {"isError": False, "result": dict(self.expected),
             "metaData": {"hyperDriveRoute": json.dumps(route or self.route)}}
 
-    def test_accepts_each_directed_replica_route(self):
-        for source in gate.PROVIDERS:
-            for target in gate.PROVIDERS:
-                if source == target:
-                    continue
-                route = dict(self.route, RequestedProvider=source, InitialProvider=source, ServingProvider=target)
-                with self.subTest(source=source, target=target):
-                    self.assertEqual(target, gate.verify_failover_response(self.response(route), self.expected, source)["ServingProvider"])
+    def test_accepts_each_copy_answered_by_the_main_store(self):
+        for source in ("SQLLiteDBOASIS", "Neo4jOASIS"):
+            route = dict(self.route, RequestedProvider=source, InitialProvider=source)
+            with self.subTest(source=source):
+                self.assertEqual(gate.MAIN, gate.verify_failover_response(self.response(route), self.expected, source)["ServingProvider"])
 
-    def test_rejects_same_provider_despite_correct_record(self):
-        route = dict(self.route, ServingProvider="MongoDBOASIS")
-        with self.assertRaises(ValueError):
-            gate.verify_failover_response(self.response(route), self.expected, "MongoDBOASIS")
+    def test_rejects_a_copy_as_the_serving_provider(self):
+        for serving in ("SQLLiteDBOASIS", "Neo4jOASIS"):
+            route = dict(self.route, ServingProvider=serving)
+            with self.subTest(serving=serving), self.assertRaises(ValueError):
+                gate.verify_failover_response(self.response(route), self.expected, "SQLLiteDBOASIS")
+
+    def test_refusal_requires_the_exact_code_and_no_record(self):
+        refused = {"isError": True, "errorCode": gate.REFUSED}
+        self.assertEqual(gate.REFUSED, gate.verify_refusal(refused, gate.REFUSED))
+        for response in ({"isError": False, "errorCode": gate.REFUSED}, dict(refused, errorCode="OTHER"),
+                         dict(refused, result=dict(self.expected))):
+            with self.subTest(response=response), self.assertRaises(ValueError):
+                gate.verify_refusal(response, gate.REFUSED)
 
     def test_rejects_missing_response_evidence(self):
         response = self.response()
         response["metaData"] = {}
         with self.assertRaises(ValueError):
-            gate.verify_failover_response(response, self.expected, "MongoDBOASIS")
+            gate.verify_failover_response(response, self.expected, "SQLLiteDBOASIS")
 
     def test_rejects_wrong_request_or_unenrolled_route(self):
         for key, value in [("RequestedProvider", "Default"), ("InitialProvider", "Neo4jOASIS"),
                 ("ServingProvider", "SolanaOASIS"), ("RequestedStrategy", "Other"), ("Succeeded", False)]:
             with self.subTest(field=key), self.assertRaises(ValueError):
-                gate.verify_failover_response(self.response(dict(self.route, **{key: value})), self.expected, "MongoDBOASIS")
+                gate.verify_failover_response(self.response(dict(self.route, **{key: value})), self.expected, "SQLLiteDBOASIS")
 
     def test_rejects_error_or_changed_acknowledged_record(self):
         for key in self.expected:
             response = self.response()
             response["result"][key] = "changed"
             with self.subTest(field=key), self.assertRaises(ValueError):
-                gate.verify_failover_response(response, self.expected, "MongoDBOASIS")
+                gate.verify_failover_response(response, self.expected, "SQLLiteDBOASIS")
         response = self.response()
         response["isError"] = True
         with self.assertRaises(ValueError):
-            gate.verify_failover_response(response, self.expected, "MongoDBOASIS")
+            gate.verify_failover_response(response, self.expected, "SQLLiteDBOASIS")
 
 
     def test_foreign_setup_cannot_touch_original_solana_cohort(self):

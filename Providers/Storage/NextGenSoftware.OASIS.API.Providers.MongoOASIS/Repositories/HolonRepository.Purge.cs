@@ -59,12 +59,15 @@ public partial class HolonRepository
                 foreach (var d in cursor.Current) ids.Add(d["_id"]);
         var removed = 0;
         if (ids.Count > 0)
-            await MongoDestinationBindings.MarkBeforeWriteAsync(_dbContext.MongoDB, cancellationToken).ConfigureAwait(false);
+            await MongoDestinationBindings.MarkUnqueuedWriteAsync(_dbContext.MongoDB, cancellationToken).ConfigureAwait(false);
         foreach (var id in ids)
         {
             var deleted = await raw.FindOneAndDeleteAsync(new BsonDocument("_id", id), cancellationToken: cancellationToken).ConfigureAwait(false);
             if (deleted != null) removed += CountStoredVersions(deleted);
         }
+        // Once for the purge: a replica file that registered while it ran is marked now.
+        if (ids.Count > 0)
+            await MongoDestinationBindings.MarkUnqueuedWriteAsync(_dbContext.MongoDB, cancellationToken).ConfigureAwait(false);
         return new HolonPurgeStoreOutcome
         {
             Store = "MongoDBOASIS", VersionsRemoved = removed,

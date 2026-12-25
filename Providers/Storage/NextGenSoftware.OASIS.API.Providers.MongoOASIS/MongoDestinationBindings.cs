@@ -67,19 +67,30 @@ internal static class MongoDestinationBindings
             .ConfigureAwait(false);
     }
 
-    /// <summary>The same, ahead of a write that queues nothing and does not mark inside its own transaction. Committed
-    /// on its own, so a write that then fails only leaves files marked that did not need to be; it also keeps unrelated
-    /// writes from conflicting on the shared document.</summary>
-    internal static async Task MarkBeforeWriteAsync(IMongoDatabase database, CancellationToken token = default)
+    /// <summary>Whether any registered file, other than those named, still counts as complete. Only then has a write
+    /// that queues nothing anything to mark.</summary>
+    internal static Task<bool> HasFilledFileAsync(IMongoDatabase database, IClientSessionHandle session,
+        CancellationToken token)
+        => database.GetCollection<BsonDocument>("CosmicDestinationBinding").Find(session, FilledFiles()).Limit(1)
+            .AnyAsync(token);
+
+    /// <summary>The same, outside a transaction, for a write that queues nothing and does not mark inside its own. It
+    /// writes nothing while no file counts as complete. A save calls it before writing and again after, so a file that
+    /// registers in between is still marked. Committed on its own, so a write that then fails only leaves files marked
+    /// that did not need to be.</summary>
+    internal static async Task MarkUnqueuedWriteAsync(IMongoDatabase database, CancellationToken token = default)
     {
+        if (!await database.GetCollection<BsonDocument>("CosmicDestinationBinding").Find(FilledFiles()).Limit(1)
+                .AnyAsync(token).ConfigureAwait(false)) return;
         await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(
             SequenceId(), UnqueuedIncrement(), new UpdateOptions { IsUpsert = true }, token).ConfigureAwait(false);
         await database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateManyAsync(
             FilledFiles(), Unfill(), cancellationToken: token).ConfigureAwait(false);
     }
 
-    internal static void MarkBeforeWrite(IMongoDatabase database)
+    internal static void MarkUnqueuedWrite(IMongoDatabase database)
     {
+        if (!database.GetCollection<BsonDocument>("CosmicDestinationBinding").Find(FilledFiles()).Limit(1).Any()) return;
         database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOne(
             SequenceId(), UnqueuedIncrement(), new UpdateOptions { IsUpsert = true });
         database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateMany(FilledFiles(), Unfill());

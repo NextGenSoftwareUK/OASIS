@@ -34,6 +34,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
             CancellationToken cancellationToken)
         {
             var result = new OASISResult<HostedSyncOperationBatchResult>();
+            var committed = false;
             try
             {
                 await EnsureSyncInitializedAsync(cancellationToken).ConfigureAwait(false);
@@ -50,12 +51,20 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                             transactionCancellationToken).ConfigureAwait(false);
                         return transactionResults;
                     }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    committed = true;
                     result.Result = new HostedSyncOperationBatchResult { OperationResults = operationResults };
                     result.IsSaved = true;
+                    // Once per batch: a replica file that registered while its records were being written is marked now.
+                    if (operationResults.Where((applied, index) => IsHolonDomainEntityType(operations[index].EntityType)
+                            && applied.Disposition == SyncOperationDisposition.Accepted).Any())
+                        await MongoDestinationBindings.MarkUnqueuedWriteAsync(Database.MongoDB, CancellationToken.None)
+                            .ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception ex) { SetSyncError(result, "MONGO_HOSTED_SYNC_APPLY_FAILED", "The hosted sync operation batch was not committed.", ex); }
+            catch (Exception ex) { SetSyncError(result, "MONGO_HOSTED_SYNC_APPLY_FAILED", committed
+                ? "The hosted sync operation batch was committed, but replica files could not be marked."
+                : "The hosted sync operation batch was not committed.", ex); }
             return result;
         }
 

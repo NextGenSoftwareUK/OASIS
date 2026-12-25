@@ -33,6 +33,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 (mutation.Kind == SyncOperationKind.Upsert && string.IsNullOrWhiteSpace(mutation.PayloadJson)))
                 return DomainError(result, "MONGO_DOMAIN_MUTATION_INVALID",
                     "OperationId, AvatarId, EntityId, VersionId, EntityType and a supported mutation kind are required; upserts also require a payload.");
+            var committed = false;
             try
             {
                 await EnsureSyncInitializedAsync(cancellationToken).ConfigureAwait(false);
@@ -60,6 +61,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                             return result;
                         }
                         await session.CommitTransactionAsync(cancellationToken).ConfigureAwait(false);
+                        committed = true;
                     }
                     catch
                     {
@@ -68,12 +70,18 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                         throw;
                     }
                 }
+                // A replica file that registered while the record was being written is marked now.
+                if (IsHolonDomainEntityType(mutation.EntityType) && result.Result?.AlreadyApplied != true)
+                    await MongoDestinationBindings.MarkUnqueuedWriteAsync(Database.MongoDB, CancellationToken.None)
+                        .ConfigureAwait(false);
             }
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 result = DomainError(result, "MONGO_DOMAIN_MUTATION_FAILED",
-                    "The authoritative OASIS domain mutation was not committed.");
+                    committed
+                        ? "The domain mutation was committed, but replica files could not be marked."
+                        : "The authoritative OASIS domain mutation was not committed.");
                 result.Exception = ex;
             }
             return result;
@@ -157,7 +165,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 current.VersionId = operation.VersionId;
                 current.Version=checked(current.Version+1);
                 var body=MongoNativeRecordWriter.PrepareHolonMutation(collection,current,observed);
-                await MongoDestinationBindings.MarkBeforeWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
+                await MongoDestinationBindings.MarkUnqueuedWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
                 var deleted = await raw.ReplaceOneAsync(session, rendered, body,
                     new ReplaceOptions { IsUpsert = false }, cancellationToken).ConfigureAwait(false);
                 if (!deleted.IsAcknowledged || deleted.MatchedCount != 1)
@@ -221,7 +229,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 incoming.ProviderUniqueStorageKey[
                     NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS] = incoming.Id;
                 var body=MongoNativeRecordWriter.PrepareHolonMutation(collection,incoming,observed);
-                await MongoDestinationBindings.MarkBeforeWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
+                await MongoDestinationBindings.MarkUnqueuedWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
                 var saved = await raw.ReplaceOneAsync(session, rendered, body,
                     new ReplaceOptions { IsUpsert = current == null }, cancellationToken).ConfigureAwait(false);
                 if (!saved.IsAcknowledged)
