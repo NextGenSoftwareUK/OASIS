@@ -90,6 +90,14 @@ namespace OGEditorSDK.UnitTests
         }
 
         [Fact]
+        public void AppendingTheSamePortalTwiceKeepsOneCopy()
+        {
+            OGMapSidecar.AppendPortal(Map, Portal());
+            OGMapSidecar.AppendPortal(Map, Portal());
+            Assert.Single(OGMapSidecar.Load(Map).Portals);
+        }
+
+        [Fact]
         public void PathSitsBesideTheMap() =>
             Assert.Equal(Path.Combine(_directory, "oasis_e1m1.json"), OGMapSidecar.GetSidecarPath(Map));
 
@@ -115,6 +123,31 @@ namespace OGEditorSDK.UnitTests
 
     public sealed class ConverterTests
     {
+        [Fact]
+        public void AnAdapterLibraryThatCannotBeLoadedIsReported()
+        {
+            string directory = Directory.CreateTempSubdirectory("ogeditor-adapters-").FullName;
+            try
+            {
+                File.WriteAllText(Path.Combine(directory, "broken.dll"), "not an assembly");
+                var registry = new OGMapFormatRegistry();
+                registry.LoadAdapters(directory);
+                Assert.Contains("broken.dll", Assert.Single(registry.Diagnostics).Message);
+            }
+            finally { Directory.Delete(directory, true); }
+        }
+
+        [Theory]
+        [InlineData("duke3d")]
+        [InlineData("wolf3d")]
+        public void AnEntityWithNoSpriteNumberIsWarnedAbout(string format)
+        {
+            var map = new OGMapIR();
+            map.PointEntities.Add(new OGPointEntity { Classname = "monster_shambler" });
+            var warnings = OGMapFormatRegistry.Instance.Get(format).ValidateForWrite(map);
+            Assert.Contains(warnings, d => d.EntityClass == "monster_shambler");
+        }
+
         [Theory]
         [InlineData("nope", "quake", "source")]
         [InlineData("quake", "nope", "destination")]

@@ -49,10 +49,15 @@ namespace OGEditorSDK
             return Path.Combine(dir, "oasis_" + name + ".json");
         }
 
-        /// <summary>Append a portal entry to the sidecar (creates the file if absent).</summary>
+        /// <summary>
+        /// Append a portal entry to the sidecar (creates the file if absent). Appending a portal identical to one
+        /// already saved changes nothing, so a call that failed after the save can safely be repeated.
+        /// </summary>
         public static void AppendPortal(string mapFilePath, PortalEntry entry)
         {
             var sidecar = Load(mapFilePath);
+            string saved = PortalJson(entry);
+            if (sidecar.Portals.Exists(p => PortalJson(p) == saved)) return;
             sidecar.Portals.Add(entry);
             Save(mapFilePath, sidecar);
         }
@@ -93,17 +98,7 @@ namespace OGEditorSDK
             sb.AppendLine("  \"portals\": [");
             for (int i = 0; i < d.Portals.Count; i++)
             {
-                var p = d.Portals[i];
-                sb.Append("    {");
-                sb.Append(" \"thingId\": "        + Num(p.ThingId) + ",");
-                sb.Append(" \"x\": "              + Num(p.X) + ",");
-                sb.Append(" \"y\": "              + Num(p.Y) + ",");
-                sb.Append(" \"destinationGame\": \"" + EscapeJson(p.DestinationGame) + "\",");
-                sb.Append(" \"destinationMap\": \""  + EscapeJson(p.DestinationMap)  + "\",");
-                sb.Append(" \"destinationX\": "  + Num(p.DestinationX) + ",");
-                sb.Append(" \"destinationY\": "  + Num(p.DestinationY) + ",");
-                sb.Append(" \"destinationZ\": "  + Num(p.DestinationZ));
-                sb.Append(" }");
+                sb.Append("    ").Append(PortalJson(d.Portals[i]));
                 if (i < d.Portals.Count - 1) sb.Append(",");
                 sb.AppendLine();
             }
@@ -125,6 +120,17 @@ namespace OGEditorSDK
             sb.Append("}");
             return sb.ToString();
         }
+
+        // The saved form of one portal; two portals are the same when this text is.
+        private static string PortalJson(PortalEntry p) =>
+            "{ \"thingId\": " + Num(p.ThingId) + "," +
+            " \"x\": " + Num(p.X) + "," +
+            " \"y\": " + Num(p.Y) + "," +
+            " \"destinationGame\": \"" + EscapeJson(p.DestinationGame) + "\"," +
+            " \"destinationMap\": \"" + EscapeJson(p.DestinationMap) + "\"," +
+            " \"destinationX\": " + Num(p.DestinationX) + "," +
+            " \"destinationY\": " + Num(p.DestinationY) + "," +
+            " \"destinationZ\": " + Num(p.DestinationZ) + " }";
 
         private static string Num(int v)    => v.ToString(CultureInfo.InvariantCulture);
         private static string Num(double v) => v.ToString("F3", CultureInfo.InvariantCulture);

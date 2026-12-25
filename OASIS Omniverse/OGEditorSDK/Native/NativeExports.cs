@@ -137,8 +137,12 @@ namespace OGEditorSDK.Native
                 string json = Marshal.PtrToStringUTF8((IntPtr)portalJson);
                 var    e    = OGMapSidecar.ParsePortal(json);
                 OGMapSidecar.AppendPortal(path, e);
-                // Also push to STAR API
-                try { ctx.StarApi?.PostPortal(json); } catch { /* non-fatal — sidecar already written */ }
+                // Also push to STAR. The sidecar is already saved (and appending is idempotent), so the caller can retry.
+                try { ctx.StarApi.PostPortal(json); }
+                catch (Exception ex)
+                {
+                    return SetErr(ctx, "Portal saved to the map sidecar but not to STAR: " + ex.Message, -7);
+                }
                 return 0;
             }
             catch (Exception ex) { return SetErr(ctx, ex, -6); }

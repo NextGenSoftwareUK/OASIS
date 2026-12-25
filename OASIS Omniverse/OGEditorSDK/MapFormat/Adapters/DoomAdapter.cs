@@ -22,16 +22,12 @@ namespace OGEditorSDK.MapFormat.Adapters
         public bool CanRead(string filePath)
         {
             if (!File.Exists(filePath)) return false;
-            try
-            {
-                using var fs = File.OpenRead(filePath);
-                if (fs.Length < 4) return false;
-                var sig = new byte[4];
-                fs.Read(sig, 0, 4);
-                string id = Encoding.ASCII.GetString(sig);
-                return id == "IWAD" || id == "PWAD";
-            }
-            catch { return false; }
+            using var stream = File.OpenRead(filePath);
+            if (stream.Length < 4) return false;
+            var sig = new byte[4];
+            stream.Read(sig, 0, 4);
+            string id = Encoding.ASCII.GetString(sig);
+            return id == "IWAD" || id == "PWAD";
         }
 
         // ── Read ──────────────────────────────────────────────────────────────
@@ -406,6 +402,15 @@ namespace OGEditorSDK.MapFormat.Adapters
                     yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
                         $"Entity '{pe.Classname}' has no Doom thing number and will not be written.")
                     { EntityClass = pe.Classname, Location = pe.Origin };
+                else if (OGThingActions.Has(pe))
+                    yield return OGThingActions.Lost(pe, "The Doom format");
+
+            foreach (var prim in map.WorldGeometry)
+                if (prim is OGSector sector)
+                    foreach (var line in sector.Linedefs)
+                        if (Array.Exists(line.Args, a => a != 0))
+                            yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                                $"The Doom format cannot store the args of the linedef with special {line.Special}, tag {line.Tag}; they will be lost.");
         }
 
         // ── ConversionFidelity ────────────────────────────────────────────────

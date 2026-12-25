@@ -296,6 +296,8 @@ static void cmd_portal_placer(void) {
                 GTK_DIALOG_MODAL,
                 rc == 0 ? GTK_MESSAGE_INFO : GTK_MESSAGE_ERROR, GTK_BUTTONS_OK,
                 rc == 0 ? "Portal appended to map sidecar."
+                : rc == -7 /* OGEDITOR_ERR_STAR_SYNC */
+                        ? "Portal saved to the map sidecar, but STAR was not updated. Place it again to retry."
                         : "SDK error %d — check OGEditorClient log.", rc);
             gtk_dialog_run(GTK_DIALOG(r)); gtk_widget_destroy(r);
         }

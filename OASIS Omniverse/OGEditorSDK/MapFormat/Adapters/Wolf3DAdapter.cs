@@ -98,14 +98,8 @@ namespace OGEditorSDK.MapFormat.Adapters
             }
 
             foreach (var e in map.PointEntities)
-            {
-                int gx = (int)(e.Origin.X / 64f);
-                int gy = (int)(e.Origin.Y / 64f);
-                int idx = gy * MAP_SIZE + gx;
-                if (idx >= 0 && idx < plane1.Length
-                    && int.TryParse(e.GetKey("wolf3d_sprite"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sprId))
-                    plane1[idx] = (ushort)sprId;
-            }
+                if (TryCell(e, out int cell) && TrySprite(e, out ushort sprite))
+                    plane1[cell] = sprite;   // anything else is reported by ValidateForWrite
 
             // Write the output path with .wlf extension if not already
             var outPath = Path.ChangeExtension(outputPath, ".wlf");
@@ -122,6 +116,19 @@ namespace OGEditorSDK.MapFormat.Adapters
                 if (!(prim is OGTile))
                     yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
                         $"Non-tile geometry ({prim.GetType().Name}) will be skipped in Wolf3D output.");
+            }
+
+            foreach (var e in map.PointEntities)
+            {
+                string problem = !TrySprite(e, out _) ? "has no Wolf3D sprite number"
+                    : !TryCell(e, out _) ? "is outside the 64x64 grid"
+                    : null;
+                if (problem != null)
+                    yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                        $"Entity '{e.Classname}' {problem} and will not be written.")
+                    { EntityClass = e.Classname, Location = e.Origin };
+                if (OGThingActions.Has(e))
+                    yield return OGThingActions.Lost(e, "Wolfenstein 3D");
             }
         }
 
@@ -140,6 +147,31 @@ namespace OGEditorSDK.MapFormat.Adapters
         public string RemapTexture(string sourceTexture, string sourceFormatId) => null;
 
         // ── Internal helpers ──────────────────────────────────────────────────
+
+        private static bool TryCell(OGEntity e, out int cell)
+        {
+            int gx = (int)Math.Floor(e.Origin.X / 64f), gy = (int)Math.Floor(e.Origin.Y / 64f);
+            cell = gy * MAP_SIZE + gx;
+            return gx >= 0 && gx < MAP_SIZE && gy >= 0 && gy < MAP_SIZE;
+        }
+
+        // Rows run downwards, so north is angle 270. Sprites 19-22 face north, east, south, west.
+        private static readonly float[] StartAngles = { 270f, 0f, 90f, 180f };
+
+        private static bool TrySprite(OGEntity e, out ushort sprite)
+        {
+            const string prefix = "wolf3d_sprite_";
+            if (e.Classname == OGEntityRemapper.PlayerStart)
+            {
+                int quarter = (int)Math.Round((((e.Angle % 360f) + 360f) % 360f) / 90f) % 4;   // 0 = east
+                sprite = (ushort)(19 + (quarter + 1) % 4);
+                return true;
+            }
+            string value = e.GetKey("wolf3d_sprite", null);
+            if (value == null && e.Classname != null && e.Classname.StartsWith(prefix, StringComparison.Ordinal))
+                value = e.Classname.Substring(prefix.Length);
+            return ushort.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out sprite);
+        }
 
         private void ReadTiles(ushort[] plane0, ushort[] plane1, OGMapIR ir)
         {
@@ -170,6 +202,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                             Origin    = new OGVector3(x * 64f + 32f, y * 64f + 32f, 0)
                         };
                         ent.Keys["wolf3d_sprite"] = p1.ToString(CultureInfo.InvariantCulture);
+                        if (p1 >= 19 && p1 <= 22) ent.Angle = StartAngles[p1 - 19];
                         ir.PointEntities.Add(ent);
                     }
                 }

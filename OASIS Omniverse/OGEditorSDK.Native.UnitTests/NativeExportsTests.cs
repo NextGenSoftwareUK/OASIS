@@ -51,6 +51,38 @@ namespace OGEditorSDK.Native.UnitTests
         }
 
         [Fact]
+        public void AFailedStarPushIsReportedAndRetryingDoesNotDuplicateThePortal()
+        {
+            delegate* unmanaged<byte*, byte*, IntPtr> init = &NativeExports.Init;
+            delegate* unmanaged<IntPtr, byte*, byte*, int> append = &NativeExports.AppendPortal;
+            delegate* unmanaged<IntPtr, byte*, int, int> lastError = &NativeExports.LastError;
+            string directory = System.IO.Directory.CreateTempSubdirectory("ogeditor-native-").FullName;
+            string map = System.IO.Path.Combine(directory, "e1m1.map");
+            byte[] url = Encoding.UTF8.GetBytes("http://127.0.0.1:1\0");   // nothing listens here
+            byte[] path = Encoding.UTF8.GetBytes(map + "\0");
+            byte[] portal = Encoding.UTF8.GetBytes("{\"thingId\":1,\"destinationGame\":\"OQUAKE\",\"destinationMap\":\"e1m1\"}\0");
+            byte* buffer = stackalloc byte[1024];
+            IntPtr handle;
+            fixed (byte* u = url) handle = init(u, null);
+            try
+            {
+                fixed (byte* p = path, j = portal)
+                {
+                    Assert.Equal(-7, append(handle, p, j));
+                    Assert.Equal(-7, append(handle, p, j));
+                }
+                Assert.Equal(0, lastError(handle, buffer, 1024));
+                Assert.Contains("not to STAR", Marshal.PtrToStringUTF8((IntPtr)buffer));
+                Assert.Single(OGEditorSDK.OGMapSidecar.Load(map).Portals);
+            }
+            finally
+            {
+                Close(handle);
+                System.IO.Directory.Delete(directory, true);
+            }
+        }
+
+        [Fact]
         public void ClassnameMapsToThingType()
         {
             delegate* unmanaged<IntPtr, byte*, byte*, int*, int> map = &NativeExports.ClassnameToThingType;

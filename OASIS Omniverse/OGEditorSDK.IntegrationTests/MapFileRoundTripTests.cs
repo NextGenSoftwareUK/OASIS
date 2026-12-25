@@ -35,6 +35,46 @@ namespace OGEditorSDK.IntegrationTests
         }
 
         [Fact]
+        public void DukeMapsKeepThePlayerStartAndSprites()
+        {
+            var adapter = OGMapFormatRegistry.Instance.Get("duke3d");
+            var source = new OGMapIR();
+            source.PointEntities.Add(new OGPointEntity { Classname = "info_player_start", Origin = new OGVector3(96, 64, 8), Angle = 90 });
+            source.PointEntities.Add(new OGPointEntity { Classname = "build_sprite_1680", Origin = new OGVector3(32, 16, 0) });
+            adapter.Write(source, At("start.map"));
+
+            var map = adapter.Read(At("start.map"));
+
+            var start = map.PointEntities.Single(e => e.Classname == "info_player_start");
+            Assert.Equal(96, start.Origin.X);
+            Assert.Equal(64, start.Origin.Y);
+            Assert.Equal(8, start.Origin.Z);
+            Assert.Equal(90, start.Angle);
+            Assert.Contains(map.PointEntities, e => e.Classname == "build_sprite_1680");
+        }
+
+        [Fact]
+        public void UdmfKeepsThingAndLineActionsAndDoomWarnsThatItCannot()
+        {
+            var source = SampleMaps.Sector();
+            source.PointEntities[0].Keys["tid"] = "12";
+            source.PointEntities[0].Keys["arg0"] = "3";
+            ((OGSector)source.WorldGeometry[0]).Linedefs[0].Args[1] = 7;
+            var udmf = OGMapFormatRegistry.Instance.Get("udmf");
+            udmf.Write(source, At("actions.udmf"));
+
+            var map = udmf.Read(At("actions.udmf"));
+
+            var thing = Assert.Single(map.PointEntities);
+            Assert.Equal("12", thing.GetKey("tid"));
+            Assert.Equal("3", thing.GetKey("arg0"));
+            Assert.Contains(((OGSector)map.WorldGeometry[0]).Linedefs, l => l.Args[1] == 7);
+
+            var result = new OGMapConverter().Convert(At("actions.udmf"), "udmf", At("actions.wad"), "doom");
+            Assert.Contains(result.Diagnostics, d => d.Message.Contains("tid/special/args"));
+        }
+
+        [Fact]
         public void QuakeMapsRoundTrip()
         {
             var adapter = OGMapFormatRegistry.Instance.Get("quake");

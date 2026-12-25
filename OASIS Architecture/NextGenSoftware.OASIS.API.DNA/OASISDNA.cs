@@ -15,6 +15,13 @@ namespace NextGenSoftware.OASIS.API.DNA
     public class OASISDNA
     {
         public OASIS OASIS { get; set; } = new OASIS();
+
+        /// <summary>
+        /// Root sections of the DNA file that belong to other tools (for example "Supervisor", read by the ONODE
+        /// Service). Kept so that saving the DNA does not delete them.
+        /// </summary>
+        [Newtonsoft.Json.JsonExtensionData]
+        private IDictionary<string, Newtonsoft.Json.Linq.JToken> _otherSections = new Dictionary<string, Newtonsoft.Json.Linq.JToken>();
     }
 
     public class OASIS

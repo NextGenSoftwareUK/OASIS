@@ -132,6 +132,8 @@ int main(int argc, char* argv[]) {
             argv[3], argv[4]);
         rc = g_append_portal(g_handle, argv[2], portal_js);
         if (rc == 0) printf("Portal appended to sidecar for %s\n", argv[2]);
+        else if (rc == -7) /* OGEDITOR_ERR_STAR_SYNC */
+            fprintf(stderr, "ERROR: Portal saved to the map sidecar, but STAR was not updated. Run the command again to retry.\n");
         else fprintf(stderr, "ERROR: append_portal returned %d\n", rc);
 
     } else if (strcmp(argv[1], "quests") == 0) {

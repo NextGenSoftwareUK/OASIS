@@ -16,6 +16,14 @@ namespace OGEditorSDK.MapFormat
         private readonly Dictionary<string, IOGMapFormatAdapter> _adapters =
             new Dictionary<string, IOGMapFormatAdapter>(StringComparer.OrdinalIgnoreCase);
 
+        private readonly List<OGConversionDiagnostic> _diagnostics = new List<OGConversionDiagnostic>();
+
+        /// <summary>Adapters that could not be loaded, and adapters that failed while detecting a file.</summary>
+        public IReadOnlyList<OGConversionDiagnostic> Diagnostics => _diagnostics;
+
+        private void Report(string message) =>
+            _diagnostics.Add(new OGConversionDiagnostic(DiagnosticSeverity.Warning, message));
+
         private static OGMapFormatRegistry _instance;
         public static OGMapFormatRegistry Instance => _instance ?? (_instance = CreateDefault());
 
@@ -30,7 +38,8 @@ namespace OGEditorSDK.MapFormat
             reg.Register(new Doom3Adapter());
             reg.Register(new Duke3DAdapter());
             reg.Register(new Wolf3DAdapter());
-            reg.LoadCommunityAdapters();
+            foreach (var folder in AdapterFolders())
+                reg.LoadAdapters(folder);
             return reg;
         }
 
@@ -64,7 +73,7 @@ namespace OGEditorSDK.MapFormat
                 foreach (var e in a.FileExtensions)
                 {
                     if (string.Equals(e, ext, StringComparison.OrdinalIgnoreCase)
-                        && a.CanRead(filePath))
+                        && Detects(a, filePath))
                     {
                         if (match != null) return null;  // ambiguous
                         match = a;
@@ -74,16 +83,25 @@ namespace OGEditorSDK.MapFormat
             return match;
         }
 
-        private void LoadCommunityAdapters()
+        // One adapter failing must not stop the others being asked; the failure is reported.
+        private bool Detects(IOGMapFormatAdapter adapter, string filePath)
         {
-            foreach (var folder in AdapterFolders())
+            try { return adapter.CanRead(filePath); }
+            catch (Exception ex)
             {
-                if (!Directory.Exists(folder)) continue;
-                foreach (var dll in Directory.GetFiles(folder, "*.dll"))
-                {
-                    try { LoadAssemblyAdapters(dll); }
-                    catch { /* community adapter load failure is non-fatal */ }
-                }
+                Report($"Format adapter '{adapter.FormatId}' could not check '{filePath}': {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Registers every adapter in the DLLs of a folder. Failures are listed in <see cref="Diagnostics"/>.</summary>
+        public void LoadAdapters(string folder)
+        {
+            if (!Directory.Exists(folder)) return;
+            foreach (var dll in Directory.GetFiles(folder, "*.dll"))
+            {
+                try { LoadAssemblyAdapters(dll); }
+                catch (Exception ex) { Report($"Format adapter library '{dll}' could not be loaded: {ex.Message}"); }
             }
         }
 
@@ -108,7 +126,7 @@ namespace OGEditorSDK.MapFormat
                     var adapter = (IOGMapFormatAdapter)Activator.CreateInstance(type);
                     Register(adapter);
                 }
-                catch { }
+                catch (Exception ex) { Report($"Format adapter '{type.FullName}' in '{dllPath}' could not be created: {ex.Message}"); }
             }
         }
     }

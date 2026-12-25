@@ -38,6 +38,7 @@ extern "C" {
 #define OGEDITOR_ERR_NOT_FOUND       -4
 #define OGEDITOR_ERR_JSON_PARSE      -5
 #define OGEDITOR_ERR_IO              -6
+#define OGEDITOR_ERR_STAR_SYNC       -7  /* saved locally; the STAR API call failed (safe to retry) */
 
 /* ── Handle ───────────────────────────────────────────────────────────────── */
 
@@ -117,7 +118,9 @@ OGEditorClient int ogeditor_get_portals_json(
  *   { "thingId":42, "x":512.0, "y":-256.0,
  *     "destinationGame":"OQUAKE2", "destinationMap":"base1",
  *     "destinationX":0.0, "destinationY":0.0, "destinationZ":0.0 }
- * @return OGEDITOR_OK or error code.
+ * Appending the same portal again does not duplicate it in the sidecar.
+ * @return OGEDITOR_OK, OGEDITOR_ERR_STAR_SYNC if the sidecar was saved but STAR was not updated
+ *         (see ogeditor_last_error), or another error code.
  */
 OGEditorClient int ogeditor_append_portal(
     OGEditorHandle handle,

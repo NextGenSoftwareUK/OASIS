@@ -22,16 +22,12 @@ namespace OGEditorSDK.MapFormat.Adapters
         public bool CanRead(string filePath)
         {
             if (!File.Exists(filePath)) return false;
-            try
-            {
-                // UDMF is text; read enough to find "namespace"
-                using var sr = new StreamReader(filePath, Encoding.UTF8);
-                var buf = new char[512];
-                int read = sr.Read(buf, 0, buf.Length);
-                string head = new string(buf, 0, read);
-                return head.IndexOf("namespace", StringComparison.OrdinalIgnoreCase) >= 0;
-            }
-            catch { return false; }
+            // UDMF is text; read enough to find "namespace"
+            using var sr = new StreamReader(filePath, Encoding.UTF8);
+            var buf = new char[512];
+            int read = sr.Read(buf, 0, buf.Length);
+            string head = new string(buf, 0, read);
+            return head.IndexOf("namespace", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         // ── Read ──────────────────────────────────────────────────────────────
@@ -49,12 +45,14 @@ namespace OGEditorSDK.MapFormat.Adapters
             var rawLines   = new List<Dictionary<string, string>>();
             var rawThings  = new List<Dictionary<string, string>>();
 
+            string udmfNamespace = null;
             while (pos < tokens.Count)
             {
                 string tok = tokens[pos];
                 if (tok == "namespace")
                 {
-                    // namespace = "doom"; — skip to ';'
+                    // namespace = "doom";
+                    if (pos + 2 < tokens.Count) udmfNamespace = tokens[pos + 2];
                     while (pos < tokens.Count && tokens[pos] != ";") pos++;
                     pos++; // skip ';'
                     continue;
@@ -90,7 +88,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                     CeilingTexture= GetStr(f,  "textureceiling","CEIL3_5"),
                     LightLevel    = GetInt(f,   "lightlevel",   160),
                     SectorSpecial = GetInt(f,   "special",      0),
-                    SectorTag     = GetInt(f,   "tag",          0)
+                    SectorTag     = GetInt(f,   "id",           GetInt(f, "tag", 0))
                 });
             }
 
@@ -111,8 +109,9 @@ namespace OGEditorSDK.MapFormat.Adapters
                 {
                     Flags   = GetInt(f, "flags",   0),
                     Special = GetInt(f, "special", 0),
-                    Tag     = GetInt(f, "tag",     0)
+                    Tag     = GetInt(f, "id",      GetInt(f, "tag", 0))
                 };
+                for (int a = 0; a < ld.Args.Length; a++) ld.Args[a] = GetInt(f, "arg" + a, 0);
 
                 if (v1idx >= 0 && v1idx < verts.Count) ld.Start = verts[v1idx];
                 if (v2idx >= 0 && v2idx < verts.Count) ld.End   = verts[v2idx];
@@ -156,6 +155,11 @@ namespace OGEditorSDK.MapFormat.Adapters
                 };
                 pe.Keys["type"]    = type.ToString(CultureInfo.InvariantCulture);
                 pe.Keys["options"] = ReadThingOptions(f).ToString(CultureInfo.InvariantCulture);
+                foreach (var key in OGThingActions.Keys)
+                {
+                    int value = GetInt(f, key == "tid" ? "id" : key, 0);
+                    if (value != 0) pe.Keys[key] = value.ToString(CultureInfo.InvariantCulture);
+                }
                 pointEnts.Add(pe);
             }
 
@@ -165,6 +169,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                 SourceFormat = FormatId,
                 Metadata     = new OGMapMetadata()
             };
+            if (udmfNamespace != null) ir.Metadata.Extra["udmf_namespace"] = udmfNamespace;
             ir.PointEntities.AddRange(pointEnts);
             foreach (var sec in sectors) ir.WorldGeometry.Add(sec);
             return ir;
@@ -215,7 +220,12 @@ namespace OGEditorSDK.MapFormat.Adapters
             }
 
             var sb = new StringBuilder();
-            sb.AppendLine("namespace = \"doom\";");
+            // The "doom" namespace has no thing tid/special or args; "zdoom" does.
+            bool needsActions = map.PointEntities.Exists(OGThingActions.Has) ||
+                                ldList.Exists(l => Array.Exists(l.Args, a => a != 0));
+            if (!map.Metadata.Extra.TryGetValue("udmf_namespace", out var udmfNamespace))
+                udmfNamespace = needsActions ? "zdoom" : "doom";
+            sb.AppendLine($"namespace = \"{udmfNamespace}\";");
             sb.AppendLine();
 
             // Vertices
@@ -233,7 +243,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                 sb.AppendLine($"\ttextureceiling = \"{sec.CeilingTexture ?? "CEIL3_5"}\";");
                 sb.AppendLine(FormattableString.Invariant($"\tlightlevel = {sec.LightLevel};"));
                 sb.AppendLine(FormattableString.Invariant($"\tspecial = {sec.SectorSpecial};"));
-                sb.AppendLine(FormattableString.Invariant($"\ttag = {sec.SectorTag};"));
+                sb.AppendLine(FormattableString.Invariant($"\tid = {sec.SectorTag};"));
                 sb.AppendLine("}");
             }
             sb.AppendLine();
@@ -292,7 +302,9 @@ namespace OGEditorSDK.MapFormat.Adapters
                 }
                 sb.AppendLine(FormattableString.Invariant($"\tflags = {ld.Flags};"));
                 sb.AppendLine(FormattableString.Invariant($"\tspecial = {ld.Special};"));
-                sb.AppendLine(FormattableString.Invariant($"\ttag = {ld.Tag};"));
+                sb.AppendLine(FormattableString.Invariant($"\tid = {ld.Tag};"));
+                for (int a = 0; a < ld.Args.Length; a++)
+                    if (ld.Args[a] != 0) sb.AppendLine(FormattableString.Invariant($"\targ{a} = {ld.Args[a]};"));
                 sb.AppendLine("}");
             }
             sb.AppendLine();
@@ -300,14 +312,8 @@ namespace OGEditorSDK.MapFormat.Adapters
             // Things
             foreach (var pe in map.PointEntities)
             {
-                string cn = pe.Classname ?? "";
-                int type = 0;
-                if (cn.StartsWith("udmf_thing_", StringComparison.OrdinalIgnoreCase))
-                    int.TryParse(cn.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
-                else if (cn.StartsWith("doom_thing_", StringComparison.OrdinalIgnoreCase))
-                    int.TryParse(cn.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
-                else
-                    int.TryParse(pe.GetKey("type", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
+                int type = ThingNumber(pe);
+                if (type <= 0) continue;   // reported by ValidateForWrite
 
                 sb.AppendLine("thing {");
                 sb.AppendLine($"\tx = {F(pe.Origin.X)};");
@@ -316,6 +322,9 @@ namespace OGEditorSDK.MapFormat.Adapters
                 sb.AppendLine(FormattableString.Invariant($"\tangle = {(int)pe.Angle};"));
                 sb.AppendLine(FormattableString.Invariant($"\ttype = {type};"));
                 WriteThingOptions(sb, pe);
+                foreach (var key in OGThingActions.Keys)
+                    if (int.TryParse(pe.GetKey(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+                        sb.AppendLine(FormattableString.Invariant($"\t{(key == "tid" ? "id" : key)} = {value};"));
                 sb.AppendLine("}");
             }
 
@@ -336,6 +345,12 @@ namespace OGEditorSDK.MapFormat.Adapters
             if (hasBrush)
                 yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
                     "OGBrush geometry (Brush3D family) is not supported by UDMF and will be ignored.");
+
+            foreach (var pe in map.PointEntities)
+                if (ThingNumber(pe) <= 0)
+                    yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                        $"Entity '{pe.Classname}' has no thing number and will not be written.")
+                    { EntityClass = pe.Classname, Location = pe.Origin };
         }
 
         public float ConversionFidelity(GeometryFamily src)
@@ -351,6 +366,13 @@ namespace OGEditorSDK.MapFormat.Adapters
         }
 
         public string RemapTexture(string sourceTexture, string sourceFormatId) => null;
+
+        private static int ThingNumber(OGEntity pe)
+        {
+            int type = OGEntityMappings.ParseThingClassname(pe.Classname);
+            if (type > 0) return type;
+            return int.TryParse(pe.GetKey("type", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out type) ? type : 0;
+        }
 
         // ── Thing options ─────────────────────────────────────────────────────
         // Doom packs spawn options into bits; UDMF spells each one out as a boolean field.

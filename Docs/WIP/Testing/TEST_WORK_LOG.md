@@ -462,3 +462,10 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Fixed, with tests: WEB7 HRV intervals and overflowing sample values refused; WEB8 bad bridge input is a 400 and a mesh load failure is reported; ONODE Service sends status names, reads the wizard DNA Supervisor section, returns 409 for a service that is not installed; wizard writes the canonical DNA shape; STAR ignite without subscribers and extinguish state.
 - Nothing built or run (PC memory fault). CI to verify.
 - Open: ONODE ProcessSupervisor sets OASISDNA_PATH for child services, but they read OASIS_DNA_PATH.
+
+## 2026-12-25 - silent failure fixes: ONODE, OGEditorSDK, WEB6 (Claude)
+
+- ONODE: SupervisorClient failures now throw SupervisorException (Manager and STAR CLI show them); child services get OASIS_DNA_PATH (closes the open item above); the setup wizard writes a full DNA from Default/OASIS_DNA.json with a fresh secret and SQLite storage; SaveDNA keeps other root sections.
+- OGEditorSDK: failed STAR portal push returns -7 and sidecar append is idempotent; adapter load/detect failures are reported; BUILD player start kept; BUILD/Wolf3D map or warn per entity; UDMF keeps tid/special/args, other targets warn.
+- WEB6 Web6ApiIntegrationTests fail with "NOT RUN" when settings are missing. No workflow runs that project against an instance.
+- Nothing built or run (PC memory fault). CI to verify.

@@ -23,14 +23,11 @@ namespace OGEditorSDK.MapFormat.Adapters
         {
             if (!File.Exists(filePath) || !filePath.EndsWith(".map", StringComparison.OrdinalIgnoreCase))
                 return false;
-            try
-            {
-                using var fs = File.OpenRead(filePath);
-                using var br = new BinaryReader(fs);
-                int version = br.ReadInt32();
-                return version == 7 || version == 8 || version == 9;
-            }
-            catch { return false; }
+            using var stream = File.OpenRead(filePath);
+            if (stream.Length < 4) return false;
+            using var reader = new BinaryReader(stream);
+            int header = reader.ReadInt32();
+            return header == 7 || header == 8 || header == 9;
         }
 
         public OGMapIR Read(string filePath)
@@ -108,6 +105,15 @@ namespace OGEditorSDK.MapFormat.Adapters
                 ir.WorldGeometry.Add(buildSec);
             }
 
+            var start = new OGPointEntity
+            {
+                Classname = OGEntityRemapper.PlayerStart,
+                Origin    = new OGVector3(posX, posY, posZ * FP_SCALE),
+                Angle     = ang * 360f / 2048f
+            };
+            start.Keys["sectnum"] = startSector.ToString(CultureInfo.InvariantCulture);
+            ir.PointEntities.Add(start);
+
             // Sprites → point entities
             foreach (var sp in sprites)
             {
@@ -145,26 +151,31 @@ namespace OGEditorSDK.MapFormat.Adapters
                 foreach (var prim in e.Geometry)
                     if (prim is OGBuildSector bs) AppendBuildSector(bs, sectors, walls);
 
+            var playerStart = map.PointEntities.Find(IsPlayerStart);
             foreach (var e in map.PointEntities)
             {
-                if (!int.TryParse(e.GetKey("picnum", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int picnum)) picnum = 0;
+                if (IsPlayerStart(e) || !TryPicNum(e, out short picnum)) continue;   // unmapped: reported by ValidateForWrite
                 sprites.Add(new RawSprite
                 {
-                    x     = (int)e.Origin.X,
-                    y     = (int)e.Origin.Y,
-                    z     = (int)(e.Origin.Z / FP_SCALE),
-                    ang   = (short)(e.Angle * 2048f / 360f),
-                    picnum= (short)picnum
+                    x       = (int)e.Origin.X,
+                    y       = (int)e.Origin.Y,
+                    z       = (int)(e.Origin.Z / FP_SCALE),
+                    ang     = (short)(e.Angle * 2048f / 360f),
+                    picnum  = picnum,
+                    lotag   = ShortKey(e, "lotag"),
+                    hitag   = ShortKey(e, "hitag"),
+                    statnum = ShortKey(e, "statnum"),
+                    sectnum = (short)Math.Max(0, SectorAt(e, sectors, walls))
                 });
             }
 
             // Header
             bw.Write((int)7);           // version
-            bw.Write((int)0);           // posx
-            bw.Write((int)0);           // posy
-            bw.Write((int)0);           // posz
-            bw.Write((short)0);         // ang
-            bw.Write((short)0);         // cursectnum
+            bw.Write(playerStart == null ? 0 : (int)playerStart.Origin.X);
+            bw.Write(playerStart == null ? 0 : (int)playerStart.Origin.Y);
+            bw.Write(playerStart == null ? 0 : (int)(playerStart.Origin.Z / FP_SCALE));
+            bw.Write(playerStart == null ? (short)0 : (short)(playerStart.Angle * 2048f / 360f));
+            bw.Write(playerStart == null ? (short)0 : (short)Math.Max(0, SectorAt(playerStart, sectors, walls)));
             bw.Write((short)sectors.Count);
 
             foreach (var sec in sectors) WriteSector(bw, sec);
@@ -182,6 +193,24 @@ namespace OGEditorSDK.MapFormat.Adapters
                     yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
                         $"WorldGeometry contains {prim.GetType().Name} — expected OGBuildSector for BUILD format. Will be skipped.");
             }
+
+            int starts = 0;
+            foreach (var e in map.PointEntities)
+            {
+                if (IsPlayerStart(e))
+                {
+                    if (++starts > 1)
+                        yield return EntityWarning(e, "A BUILD map has one player start; the extra one will not be written.");
+                }
+                else if (!TryPicNum(e, out _))
+                    yield return EntityWarning(e, $"Entity '{e.Classname}' has no BUILD picnum and will not be written.");
+
+                if (OGThingActions.Has(e))
+                    yield return OGThingActions.Lost(e, "The BUILD format");
+            }
+            if (starts == 0)
+                yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                    "The map has no player start; the BUILD player start is written at 0,0,0.");
         }
 
         public float ConversionFidelity(GeometryFamily src)
@@ -197,6 +226,44 @@ namespace OGEditorSDK.MapFormat.Adapters
         }
 
         public string RemapTexture(string sourceTexture, string sourceFormatId) => null;
+
+        // ── Entities ──────────────────────────────────────────────────────────
+
+        private static bool IsPlayerStart(OGPointEntity e) => e.Classname == OGEntityRemapper.PlayerStart;
+
+        private static OGConversionDiagnostic EntityWarning(OGEntity e, string message) =>
+            new OGConversionDiagnostic(DiagnosticSeverity.Warning, message) { EntityClass = e.Classname, Location = e.Origin };
+
+        // A sprite's identity is its picnum: the key a BUILD read stores, or the one in "build_sprite_N".
+        private static bool TryPicNum(OGEntity e, out short picnum)
+        {
+            const string prefix = "build_sprite_";
+            string value = e.GetKey("picnum", null);
+            if (value == null && e.Classname != null && e.Classname.StartsWith(prefix, StringComparison.Ordinal))
+                value = e.Classname.Substring(prefix.Length);
+            return short.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out picnum);
+        }
+
+        private static short ShortKey(OGEntity e, string key) =>
+            short.TryParse(e.GetKey(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out short v) ? v : (short)0;
+
+        // The first sector whose walls surround the entity (even-odd rule), or -1.
+        private static int SectorAt(OGEntity e, List<RawSector> sectors, List<RawWall> walls)
+        {
+            double x = e.Origin.X, y = e.Origin.Y;
+            for (int s = 0; s < sectors.Count; s++)
+            {
+                bool inside = false;
+                for (int w = sectors[s].wallptr; w < sectors[s].wallptr + sectors[s].wallnum; w++)
+                {
+                    RawWall a = walls[w], b = walls[walls[w].point2];
+                    if ((a.y > y) != (b.y > y) && x < a.x + (b.x - a.x) * (y - a.y) / (b.y - a.y))
+                        inside = !inside;
+                }
+                if (inside) return s;
+            }
+            return -1;
+        }
 
         // ── Raw struct reading ────────────────────────────────────────────────
 
