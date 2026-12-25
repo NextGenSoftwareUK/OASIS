@@ -4,6 +4,9 @@
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity"
   },
   "mcp": {
+   "WEB4 POST /api/avatar/change-password": "takes a password, which through MCP would pass through the AI model and its logs; use REST, gRPC, GraphQL or an SDK",
+   "WEB4 POST /api/avatar/change-email": "takes a password, which through MCP would pass through the AI model and its logs; use REST, gRPC, GraphQL or an SDK",
+   "WEB4 POST /api/avatar/confirm-email-change": "completes a sign-in email change with a token from an email; kept out of MCP with the rest of that flow",
    "WEB4 POST /api/subscription/usage/allowance-delegated": "internal: consuming services only, authenticated by service identity",
    "WEB4 * /api/stripe/webhook*": "payment provider callback",
    "WEB4 * /api/subscription/webhook*": "payment provider callback",
