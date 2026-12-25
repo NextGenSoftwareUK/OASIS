@@ -727,3 +727,9 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 
 - Fixed and pushed (809e646b3c, not yet verified): SDK pin with the ten missing routes (OASIS-API-Javascipt-Package-WEB4#30, do not squash or publish without David's yes); a wallet test that left its SQLite provider registered; stale submodule pins (WEB6#81, STAR-ODK#65 merged).
 - Open: the WEB7 WebAPI host tests hang (never ran in CI before; throwaway branch ci/web7-hang-diagnose names the test, then delete it); two save-holon overlap timeouts unexplained.
+
+## 25 December 2026: OASIS#831, later the same night - Warp (Claude)
+
+- Pushed 92cdb995e3 (not yet verified): netstandard2.1 hashing fix (OASIS-API-Core#91, merged) and the HoloOASIS HostedConductorNetwork DNA key in every main-repo copy. OASIS#709 is already included.
+- WEB7 integration job: not a deadlock. The xUnit gate tests booted OASIS from the default DNA, so every request waited on a MongoDB that is not there. Same fault in WEB8-WEB10 (no CI runs those). Fixed and committed locally (5a0291208f), being tried on ci/web7-hang-diagnose; not yet on #831.
+- Save-holon overlap timeouts: cause unproven (both stop at the request with replication on). The test now reports the server's reply.
