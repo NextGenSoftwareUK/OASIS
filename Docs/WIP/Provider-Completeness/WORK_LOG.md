@@ -580,3 +580,8 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 ## 2026-12-24 (night) - Atlas (Claude): Founders shop mail queue, payment check and resend link drafts
 - NFTFoundersLandingPage#21 (draft, a4a998a343): queued mail older than a day is held 30 days and never sent, each message is tried once per run, the payment check needs the scheduler header only when CRON_SECRET is set, and a failed confirmation after a mint is queued with the owner told. 315/317 local tests. NFTFoundersLandingPage#22 (draft, 5c603ca3ee, stacked on #21): resend activation only for shop-created accounts, password set from the emailed link, current lookup route. 320/322 local tests (the same 2 need modules CI installs). #20 unchanged; its CI was still pending. Nothing merged; no live calls or mail.
 - NFTFoundersLandingPage#22 updated (7fe5dee531): resend links also reach buyers whose first mint attempt failed or whose order an admin marked minted. 323/325 local tests (same 2 need modules CI installs). #21 cleared by review and unchanged; its held-email log line was left out. Not merged.
+
+## 2026-12-25 - Atlas (Claude): Founders shop follow-ups
+
+- NFTFoundersLandingPage#23 (draft, 37d54f401a, stacked on #22): the reviewer's R22-2, R22-3, R22-4 and E-4. 327/329 locally with stand-ins (2 packages not installed here).
+- GitHub tests green on #20, #21 and #22. Merging still needs David's yes; order 20, 21, 22, 23.
