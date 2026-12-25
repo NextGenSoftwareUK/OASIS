@@ -1129,3 +1129,5 @@ In progress on Core branch `feat/data-api-write-stores`: more database stores ca
 - 2026-12-24 19:05 UTC. The API image for cf67d8329f built after about 9.5 hours in the GitHub queue. [Desktop functional browser run 51649192807](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51649192807) is dispatched against it and not yet read. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
 
 - 2026-12-25 02:30 UTC. Browser run 51649192807 failed at its first step, before any browser test: it was dispatched without direct_candidate, so no scenario was selected. The step now says so. Redispatched with direct_candidate=core-stores. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
+
+- 2026-12-25 03:30 UTC. [Browser run 51709267703](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51709267703) started the API and ran the journey against real stores, then failed: replication of a new private record from MongoDB to Neo4j and SQLite is blocked with COSMIC_REPLICA_LINEAGE_CONFLICT. Cause not yet found. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
