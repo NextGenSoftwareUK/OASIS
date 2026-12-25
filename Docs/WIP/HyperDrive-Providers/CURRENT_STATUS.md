@@ -722,3 +722,8 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Merge order: OASIS-WEB6#81 and STAR-ODK#65 (merge commits), then #824, then #831. The purge part is cleared by the reviewer only if "WEB7 integration tests" passes.
 - Open: #831's checks had not finished; nothing was built locally. The API surface check is expected red for SDK methods still being added.
 - OASIS#809 (Free-plan operator lists): base merged in, conflict resolved, pushed; checks queued.
+
+## 25 December 2026: OASIS#831's failed checks - Warp (Claude)
+
+- Fixed and pushed (809e646b3c, not yet verified): SDK pin with the ten missing routes (OASIS-API-Javascipt-Package-WEB4#30, do not squash or publish without David's yes); a wallet test that left its SQLite provider registered; stale submodule pins (WEB6#81, STAR-ODK#65 merged).
+- Open: the WEB7 WebAPI host tests hang (never ran in CI before; throwaway branch ci/web7-hang-diagnose names the test, then delete it); two save-holon overlap timeouts unexplained.
