@@ -1127,3 +1127,5 @@ In progress on Core branch `feat/data-api-write-stores`: more database stores ca
 - 2026-12-24. Merged current Development into PR 683 and its Core and WEB6 branches; WEB4 and WEB6 APIs build with 0 errors locally. The outbox startup fix needs no separate PR: the file it repairs is not on Development. [API image build for cf67d8329f](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51556351992) is dispatched; the browser run follows it with that commit as api_source. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
 
 - 2026-12-24 19:05 UTC. The API image for cf67d8329f built after about 9.5 hours in the GitHub queue. [Desktop functional browser run 51649192807](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51649192807) is dispatched against it and not yet read. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
+
+- 2026-12-25 02:30 UTC. Browser run 51649192807 failed at its first step, before any browser test: it was dispatched without direct_candidate, so no scenario was selected. The step now says so. Redispatched with direct_candidate=core-stores. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
