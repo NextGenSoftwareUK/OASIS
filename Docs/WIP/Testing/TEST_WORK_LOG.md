@@ -447,3 +447,4 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Added on work/tess-coverage-gaps: clan lifecycle and item transfer, second STARNET version, edit by id, whole and chunked file uploads over HTTP, stored list round trips. First CI run pending; nothing built locally.
 - Added Core's first integration test project (holon lifecycle, avatar inventory). The solution tool dropped configuration lines for a project the solution no longer lists.
 - Coverage gate: the 100.01% "OASIS.Core" line is the output of test_coverage_summary.py, not a baseline figure, so nothing in the baseline changed. Web7/8/9 Core integration tests now run in the coverage job; short tests added for the providers and STAR CLI Lib that had dropped. Not run yet.
+- #831 merged: Development brought into the coverage branch, #827 (b026118dc3) and #828 (80921ed748). Nightly pin run not started: 286 runs queued (its limit is 20); start it once the queue is short.
