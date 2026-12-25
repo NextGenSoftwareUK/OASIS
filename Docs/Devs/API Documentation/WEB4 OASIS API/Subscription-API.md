@@ -17,7 +17,7 @@ All paths below are relative to `/api/subscription`. Public clients use the cons
 | POST usage/authorize | User bearer + service credential | Atomic reservation and authoritative owner/limits/status/expiry |
 | POST usage/start | Owning service credential | Durable execution-start acknowledgement |
 | POST usage/settle | Owning service credential | Atomic measured settlement; identical replay returns alreadySettled |
-| GET usage/current | User bearer | Current authoritative month/day usage, reserved exposure and limits |
+| GET usage/current | User bearer | Current authoritative month/day usage, reserved exposure and limits, and `hasActivePaidPlan` (what minting needs) |
 | GET usage/events?limit=100 | User bearer | Operation projections for this subscriber |
 | GET usage/audit?limit=100 | User bearer | Append-only accounting history |
 | POST authorize-request | — | 410 USAGE_PROTOCOL_REQUIRED; retired, never increments usage |

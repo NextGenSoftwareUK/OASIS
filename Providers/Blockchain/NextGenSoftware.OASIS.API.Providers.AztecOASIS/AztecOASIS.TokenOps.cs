@@ -38,162 +38,31 @@ namespace NextGenSoftware.OASIS.API.Providers.AztecOASIS
             return BurnTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address is required");
-                    return result;
-                }
-
-                // For Aztec, burning involves nullifying a private note
-                // We need the note ID and a proof to nullify it
-                // Since we don't have the note ID directly, we'll use BurnStablecoinAsync if available
-                var burnAmount = 1m; // Default amount - in production, retrieve from token data
-
-                try
-                {
-                    var burnResult = await _aztecService.BurnStablecoinAsync(
-                        request.OwnerPublicKey ?? string.Empty,
-                        burnAmount,
-                        request.Web3TokenId.ToString());
-
-                    if (burnResult != null && !burnResult.IsError && !string.IsNullOrEmpty(burnResult.Result))
-                    {
-                        result.Result.TransactionResult = burnResult.Result;
-                        result.IsError = false;
-                        result.Message = "Token burned successfully on Aztec.";
-                        return result;
-                    }
-                }
-                catch
-                {
-                    // Fall back to nullifying note
-                }
-
-                // Fallback: Generate a proof and nullify the note
-                // This requires the note ID which we don't have directly
-                OASISErrorHandling.HandleError(ref result, "Token burning requires note ID and proof generation. Please use BurnStablecoinAsync with proper parameters.");
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error burning token: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> BurnTokenAsync(IBurnWeb3TokenRequest request)
+            => Task.FromResult(NotSignedByTheCaller("burning"));
 
         public OASISResult<ITransactionResponse> LockToken(ILockWeb3TokenRequest request)
         {
             return LockTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
-        {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address is required");
-                    return result;
-                }
-
-                // Lock token by creating a private note in the bridge pool
-                var bridgePoolAddress = Environment.GetEnvironmentVariable("AZTEC_BRIDGE_POOL_ADDRESS") ?? "aztec_bridge_pool";
-                // Get amount from metadata or use default (in production, retrieve from token data)
-                var lockAmount = 1m; // Default amount - in production, retrieve from Web3TokenId
-
-                // Get from wallet address from avatar ID
-                var fromWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.AztecOASIS, request.LockedByAvatarId);
-                var fromWalletAddress = fromWalletResult.IsError || string.IsNullOrWhiteSpace(fromWalletResult.Result)
-                    ? "aztec_wallet"
-                    : fromWalletResult.Result;
-
-                // Create a private note in the bridge pool
-                var privateNote = await _aztecService.CreatePrivateNoteAsync(
-                    lockAmount,
-                    bridgePoolAddress,
-                    $"Locked from {fromWalletAddress}");
-
-                if (privateNote == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Failed to lock token");
-                    return result;
-                }
-
-                result.Result.TransactionResult = privateNote.NoteId ?? string.Empty;
-                result.IsError = false;
-                result.Message = "Token locked successfully on Aztec.";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error locking token: {ex.Message}", ex);
-            }
-            return result;
-        }
+        public Task<OASISResult<ITransactionResponse>> LockTokenAsync(ILockWeb3TokenRequest request)
+            => Task.FromResult(NotSignedByTheCaller("locking"));
 
         public OASISResult<ITransactionResponse> UnlockToken(IUnlockWeb3TokenRequest request)
         {
             return UnlockTokenAsync(request).Result;
         }
 
-        public async Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
+        public Task<OASISResult<ITransactionResponse>> UnlockTokenAsync(IUnlockWeb3TokenRequest request)
+            => Task.FromResult(NotSignedByTheCaller("unlocking"));
+
+        // These operations would go to the node's own Aztec service with nothing signed by the caller's key, so the node
+        // would pay for them. They are refused until they can be signed with the avatar's wallet.
+        private static OASISResult<ITransactionResponse> NotSignedByTheCaller(string operation)
         {
-            var result = new OASISResult<ITransactionResponse>(new TransactionResponse());
-            try
-            {
-                await EnsureActivatedAsync(result);
-                if (result.IsError) return result;
-
-                if (request == null || string.IsNullOrWhiteSpace(request.TokenAddress))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Token address is required");
-                    return result;
-                }
-
-                // Unlock token by creating a private note for the recipient from the bridge pool
-                // In production, this would involve generating a proof and transferring from bridge pool
-                // Get amount from metadata or use default (in production, retrieve from token data)
-                var unlockAmount = 1m; // Default amount - in production, retrieve from Web3TokenId
-                
-                // Get recipient address from avatar ID
-                var recipientWalletResult = await WalletHelper.GetWalletAddressForAvatarAsync(WalletManager.Instance, Core.Enums.ProviderType.AztecOASIS, request.UnlockedByAvatarId);
-                if (recipientWalletResult.IsError || string.IsNullOrWhiteSpace(recipientWalletResult.Result))
-                {
-                    OASISErrorHandling.HandleError(ref result, "Could not retrieve recipient wallet address for avatar");
-                    return result;
-                }
-                var recipientAddress = recipientWalletResult.Result;
-
-                // Create a private note for the recipient (unlocking from bridge pool)
-                var privateNote = await _aztecService.CreatePrivateNoteAsync(
-                    unlockAmount,
-                    recipientAddress,
-                    $"Unlocked from bridge pool");
-
-                if (privateNote == null)
-                {
-                    OASISErrorHandling.HandleError(ref result, "Failed to unlock token");
-                    return result;
-                }
-
-                result.Result.TransactionResult = privateNote.NoteId ?? string.Empty;
-                result.IsError = false;
-                result.Message = "Token unlocked successfully on Aztec.";
-            }
-            catch (Exception ex)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Error unlocking token: {ex.Message}", ex);
-            }
+            var result = new OASISResult<ITransactionResponse>();
+            OASISErrorHandling.HandleError(ref result, $"Token {operation} on Aztec is not supported: it cannot yet be signed with your own wallet.");
             return result;
         }
 
