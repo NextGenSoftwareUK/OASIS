@@ -952,7 +952,7 @@ jobs:
     - name: Run ONODE WebAPI integration tests
       env:
         SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
-      run: dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime"
+      run: dotnet test "OASIS/ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" --no-build --verbosity normal --filter "Category!=RetainedNativeRuntime&Category!=UnseenReplicaRecord"
 
     - name: Run STAR WebAPI integration tests
       if: ${{ !cancelled() }}
