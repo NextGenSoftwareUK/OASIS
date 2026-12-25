@@ -3847,7 +3847,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         var result = manager.GetAvatarForProviderUniqueStorageKey(providerKey, ProviderType.IPFSOASIS);
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().BeSameAs(avatar);
+        result.Result.Id.Should().Be(avatar.Id);
+        result.Result.Should().NotBeSameAs(avatar, "the reply is a copy without secrets");
         ProviderManager.Instance.CurrentStorageProvider.Should().BeSameAs(singletonBefore);
         provider.Verify(x => x.LoadAvatarByProviderKey(providerKey), Times.Once);
     }
@@ -3874,7 +3875,8 @@ public sealed partial class HyperDriveProviderExecutionTests
             .GetAvatarForProviderUniqueStorageKey(providerKey);
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().BeSameAs(avatar);
+        result.Result.Id.Should().Be(avatar.Id);
+        result.Result.Should().NotBeSameAs(avatar, "the reply is a copy without secrets");
         explicitlySelected.Verify(x => x.LoadAvatarByProviderKey(providerKey), Times.Once);
         runtimeDefault.Verify(x => x.LoadAvatarByProviderKey(It.IsAny<string>()), Times.Never);
     }
@@ -3908,7 +3910,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         var result = manager.GetAvatarForProviderPublicKey(publicKey, ProviderType.IPFSOASIS);
 
         result.IsError.Should().BeFalse(result.Message);
-        result.Result.Should().BeSameAs(avatar);
+        result.Result.Id.Should().Be(avatar.Id);
+        result.Result.Should().NotBeSameAs(avatar, "the reply is a copy without secrets");
         ProviderManager.Instance.CurrentStorageProvider.Should().BeSameAs(singletonBefore);
         provider.Verify(x => x.LoadAvatarByPublicKey(publicKey), Times.Once);
     }
