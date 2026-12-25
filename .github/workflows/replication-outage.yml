@@ -2,7 +2,7 @@ name: Replication through a MongoDB outage
 
 on:
   push:
-    branches: [work/warp-two-way]
+    branches: [work/warp-two-way, work/warp-two-way-providers]
 
 jobs:
   outage:
@@ -60,6 +60,30 @@ jobs:
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-3|' "$RUNNER_TEMP/outage.log"
           grep -q 'REFILL_COST|RF-10|' "$RUNNER_TEMP/outage.log"
+      - name: Start Neo4j
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          docker run -d --name outage-neo4j -p 127.0.0.1:7687:7687 -e NEO4J_AUTH=neo4j/oasis-fixture-only \
+            neo4j:5.26.0-community@sha256:5a015e53de1895e7eee1574ae0325cf8c4b89587222778108c594bdd45a474b5
+          for attempt in {1..90}; do
+            if docker exec outage-neo4j cypher-shell -u neo4j -p oasis-fixture-only 'RETURN 1' >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 90 ]]; sleep 2
+          done
+      - name: Stop MongoDB mid-run with Neo4j as the second store
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
+          OASIS_OUTAGE_NEO4J: 'bolt://localhost:7687'
+          OASIS_OUTAGE_NEO4J_PASSWORD: oasis-fixture-only
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=OutageNeo4j" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage-neo4j.log"
+          grep -q 'Passed NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive.Neo4jOutageReplicationTests' "$RUNNER_TEMP/outage-neo4j.log"
       - name: Boot and use a node with a single SQLite store
         if: ${{ !cancelled() }}
         working-directory: OASIS

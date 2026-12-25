@@ -1,5 +1,14 @@
 # HyperDrive/provider current status
 
+- 2026-12-25 - Two-way replication, Neo4j as the shared second store, Warp (Claude), branch `work/warp-two-way-providers`.
+  - Neo4j now keeps the caught-up mark (new node label `CosmicReplicaCaughtUp`, one per source authority), lists its
+    unfinished records, records destination approvals, and can be refilled from MongoDB.
+  - MongoDB tracks whether the Neo4j copy is complete, as it does for SQLite files. Neo4j is one server store shared by
+    every host, so it has one approval and is never retired.
+  - New outage test with real MongoDB and Neo4j (`Neo4jOutageReplicationTests`); result pending its first CI run.
+  - Still open: refilling SQLite files or MongoDB from Neo4j; queuing a change Neo4j receives onward to a third store;
+    two hosts can refill the shared Neo4j copy at the same time, which is untested.
+
 - 2026-12-05 - Track 5 CI triage after the API reset, Warp (Claude). Commits a0301041f3 and bf1adf76d8.
   - BigQuery: the emulator only had the `app` dataset; the workflow now creates `oasis_hyperdrive` before the test.
   - Convex: `ghcr.io/get-convex/convex-backend` now denies pulls; the image moved to `ghcr.io/convex/convex-backend`
