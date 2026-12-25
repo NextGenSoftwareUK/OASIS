@@ -179,7 +179,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                                     .PrepareReadSourceAsync(type, default);
                             },
                             idle.Value, isAlive: () => conductor.IsAlive,
-                            isNeeded: () => Services.Cql.CqlSandboxSidecar.IsRunningAsync(Controllers.HoloNETSandboxController.Sidecar));
+                            isNeeded: () => Services.Cql.CqlSandboxSidecar.IsRunningAsync(Controllers.HoloNETSandboxController.Sidecar)) { StartingMessage = () => Services.Cql.HoloOasisDevelopmentConductor.StateHoldsData ? "Opening HoloOASIS's saved data. This can take about four minutes." : null };
                         holo.BeginSweeping();
                         Services.Cql.HoloOasisOnDemand.Current = holo;
                     }
