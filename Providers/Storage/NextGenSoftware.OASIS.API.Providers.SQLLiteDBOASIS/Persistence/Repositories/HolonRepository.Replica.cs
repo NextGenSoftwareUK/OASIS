@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using Microsoft.Data.Sqlite;
+using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -67,7 +68,8 @@ public partial class HolonRepository
             persisted.TryGetValue(model.Id,out var current);
             if(replacesVersionId.HasValue)
             {
-                if(current==null || current.VersionId!=replacesVersionId.Value || current.Version>=model.Version)conflicts.Add(model.Id);
+                if(current==null || current.VersionId!=replacesVersionId.Value || current.Version>=model.Version
+                    || HasUnfinishedChange(connection,native,model.Id,plan.SourceAuthority))conflicts.Add(model.Id);
                 prior.Add(model.Id,current==null ? null:GetHolonFromEntity(current));continue;
             }
             using var command=connection.CreateCommand();command.Transaction=native;
@@ -130,6 +132,24 @@ public partial class HolonRepository
                 StampCapturedConcreteValues(record, prepared, route, concrete.Catalog);
             graph.Models[index]=prepared;
         }
+    }
+
+    /// <summary>Whether this store still has a change of its own to this record to pass back. Read in the writing
+    /// transaction, so a change made after a refill batch started is seen.</summary>
+    private static bool HasUnfinishedChange(SqliteConnection connection,SqliteTransaction native,string id,ProviderType destination)
+    {
+        using var command=connection.CreateCommand();command.Transaction=native;
+        var prefix="hyperdrive-target-v2:"+destination+":";
+        command.CommandText="SELECT TargetId,PayloadJson FROM CosmicHolonOutbox WHERE DeliveryState<>'Completed' "
+            +"AND (TargetId=$unbound OR substr(TargetId,1,length($prefix))=$prefix COLLATE BINARY) AND instr(PayloadJson,$id)>0";
+        command.Parameters.AddWithValue("$unbound",HolonReplicationRoutes.TargetId(destination));
+        command.Parameters.AddWithValue("$prefix",prefix);
+        command.Parameters.AddWithValue("$id",id);
+        using var rows=command.ExecuteReader();
+        // The text match only narrows the rows read; a record is listed when the delivery writes it.
+        while(rows.Read())
+            if(HolonDeliveryOrdering.Records(rows.GetString(1),rows.GetString(0)).Contains(Guid.Parse(id)))return true;
+        return false;
     }
 
     private static void WriteReplicaHeads(SqliteConnection connection,SqliteTransaction native,IEnumerable<IHolon> roots,CommittedHolonReplicaPlan plan)

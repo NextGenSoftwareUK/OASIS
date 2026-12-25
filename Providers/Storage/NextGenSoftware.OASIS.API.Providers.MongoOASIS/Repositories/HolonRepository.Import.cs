@@ -266,16 +266,21 @@ public partial class HolonRepository
                 finalizeResponse?.Invoke(bodies);
                 var receiptJson=conditional?.CaptureReceipt(observations,bodies,now);
                 string replicationPayload=null;
+                // Listed on each delivery row; taken from what was just validated so the payload is read only once.
+                IReadOnlyList<Core.Interfaces.IHolon> replicated=null;var replicatedDelete=false;
                 if(edit?.ReplicationEnrollment!=null)
                 {
                     replicationPayload=conditional.CaptureReplicationPayload?.Invoke()
                         ?? throw new System.IO.InvalidDataException("An enrolled write requires its frozen committed payload before mutation.");
                     var delivery=CommittedHolonReplicaPayload.Read(replicationPayload);
                     if(delivery.OperationId!=edit.OperationId || delivery.ActorId!=conditional.ActorId
-                        || delivery.SourceAuthority!=edit.Authority || delivery.SourceId!=edit.ReplicationEnrollment.SourceId)
+                        || delivery.SourceAuthority!=edit.Authority || delivery.SourceId!=edit.ReplicationEnrollment.SourceId
+                        || delivery.NativeRoutes.Count>0 && !delivery.NativeRoutes.Any(route=>route.TargetId==edit.ReplicationEnrollment.TargetIds[0]))
                         throw new System.IO.InvalidDataException("The replication payload differs from its enrolled source operation.");
-                    CommittedHolonReplicaSourceValidation.Validate(delivery,bodies.Values.Select(body=>
-                        Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)));
+                    replicated=bodies.Values.Select(body=>
+                        Helpers.DataHelper.ConvertMongoEntityToOASISHolon(BsonSerializer.Deserialize<Holon>(body),false)).ToList();
+                    replicatedDelete=delivery.Operation!=ConditionalHolonOperation.Save;
+                    CommittedHolonReplicaSourceValidation.Validate(delivery,replicated);
                 }
                 cancellation.ThrowIfCancellationRequested();
                 foreach(var entry in staged)
@@ -309,7 +314,8 @@ public partial class HolonRepository
                         bodies,now,cancellation).ConfigureAwait(false);
                 }
                 if(replicationPayload!=null)
-                    await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,now,cancellation).ConfigureAwait(false);
+                    await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,
+                        replicated,replicatedDelete,now,cancellation).ConfigureAwait(false);
                 // An ambient transaction is committed by its owner, so it cannot be looked at again here: it always marks.
                 else if(replica==null && (!owned
                     || await MongoDestinationBindings.HasFilledFileAsync(database,session,cancellation).ConfigureAwait(false)))

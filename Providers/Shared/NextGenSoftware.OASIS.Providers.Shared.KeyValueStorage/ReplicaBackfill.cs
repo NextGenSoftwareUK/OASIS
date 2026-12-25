@@ -43,7 +43,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             Func<Guid, int, CancellationToken, Task<IReadOnlyList<Guid>>> listIds, IOASISStorageProvider source,
             IOASISStorageProvider target,
             Func<CommittedHolonReplicaRequest, CancellationToken, Task<OASISResult<IEnumerable<IHolon>>>> initialize,
-            IReadOnlyCollection<Guid> skip = null, CancellationToken cancellationToken = default)
+            IReadOnlyCollection<Guid> skip = null, CancellationToken cancellationToken = default,
+            Func<Guid, Task<OASISResult<IHolon>>> loadTarget = null)
         {
             ArgumentNullException.ThrowIfNull(options);
             ArgumentNullException.ThrowIfNull(listIds);
@@ -61,6 +62,8 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
             var different = new List<Guid>();
             var skipped = new List<Guid>();
             var last = options.After;
+            // A caller with its own connection to the target supplies the load.
+            loadTarget ??= id => target.LoadHolonAsync(id, loadChildren: false);
             foreach (var id in ids)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -77,7 +80,7 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
                     failed.Add(new(id, "SOURCE_UNREADABLE"));
                     continue;
                 }
-                var (targetFailed, replica) = await LoadAsync(target, id).ConfigureAwait(false);
+                var (targetFailed, replica) = await LoadAsync(loadTarget, id).ConfigureAwait(false);
                 if (targetFailed)
                 {
                     failed.Add(new(id, "TARGET_UNREADABLE"));
@@ -124,9 +127,12 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         }
 
         /// <summary>A record that is not there is not a failed read.</summary>
-        internal static async Task<(bool Failed, IHolon Record)> LoadAsync(IOASISStorageProvider store, Guid id)
+        internal static Task<(bool Failed, IHolon Record)> LoadAsync(IOASISStorageProvider store, Guid id)
+            => LoadAsync(holonId => store.LoadHolonAsync(holonId, loadChildren: false), id);
+
+        internal static async Task<(bool Failed, IHolon Record)> LoadAsync(Func<Guid, Task<OASISResult<IHolon>>> load, Guid id)
         {
-            var loaded = await store.LoadHolonAsync(id, loadChildren: false).ConfigureAwait(false);
+            var loaded = await load(id).ConfigureAwait(false);
             if (loaded?.Result != null) return (false, loaded.Result);
             return (loaded == null || loaded.IsError && loaded.ErrorCode != OASISResultErrorCodes.RecordNotFound, null);
         }

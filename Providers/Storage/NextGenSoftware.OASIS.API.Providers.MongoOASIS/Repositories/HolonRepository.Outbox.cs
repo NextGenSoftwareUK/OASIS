@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -34,17 +35,17 @@ public partial class HolonRepository
     }
 
     private async Task WritePrimaryHolonObligationsAsync(IMongoDatabase database,IClientSessionHandle session,ConditionalHolonPlan plan,Guid actor,
-        string payload,DateTime now,CancellationToken cancellationToken)
+        string payload,IReadOnlyList<IHolon> records,bool isDelete,DateTime now,CancellationToken cancellationToken)
     {
         await MongoDestinationBindings.ApproveAsync(database, session, plan.ReplicationEnrollment,
             plan.OperationId, cancellationToken).ConfigureAwait(false);
         await InsertObligationsAsync(database, session, plan.OperationId, plan.ReplicationEnrollment, plan.Authority,
-            actor, payload, now, cancellationToken).ConfigureAwait(false);
+            actor, payload, records, isDelete, now, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task InsertObligationsAsync(IMongoDatabase database,IClientSessionHandle session,Guid operationId,
-        HolonReplicationEnrollment enrollment,ProviderType authority,Guid actor,string payload,DateTime now,CancellationToken cancellationToken,
-        System.Collections.Generic.IReadOnlyCollection<string> holders=null)
+        HolonReplicationEnrollment enrollment,ProviderType authority,Guid actor,string payload,IReadOnlyList<IHolon> records,bool isDelete,
+        DateTime now,CancellationToken cancellationToken,IReadOnlyCollection<string> holders=null)
     {
         // The counter shares the graph transaction: rolled-back source writes cannot consume or expose an obligation sequence.
         var counters=database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence");
@@ -61,10 +62,8 @@ public partial class HolonRepository
             throw new InvalidDataException("The primary outbox sequence regressed behind retained obligations.");
         var digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
         // Listed on each row so a refill can find the deliveries for a record without reading payloads.
-        var delivery=CommittedHolonReplicaPayload.ReadForTarget(payload,enrollment.TargetIds[0]);
-        var records=new BsonArray(HolonGraphWritePlan.Create(delivery.Roots,delivery.SaveChildren,delivery.Recursive,delivery.MaxChildDepth,0)
-            .Nodes.Select(node=>new BsonDocument{{"Id",node.Snapshot.Id.ToString("D")},{"Version",node.Snapshot.Version},
-                {"VersionId",node.Snapshot.VersionId.ToString("D")}}));
+        var listed=new BsonArray(records.Select(record=>new BsonDocument{{"Id",record.Id.ToString("D")},{"Version",record.Version},
+            {"VersionId",record.VersionId.ToString("D")}}));
         foreach(var target in enrollment.TargetIds)
         {
             sequence=checked(sequence+1);
@@ -77,7 +76,7 @@ public partial class HolonRepository
                 {"LeaseUntilUtcTicks",0L},{"NextAttemptUtcTicks",0L},{"CompletedAtUtcTicks",0L},
                 {"LastErrorCode",BsonNull.Value},{"LastErrorMessage",BsonNull.Value},
                 {"RecoveryEvidenceJson",BsonNull.Value},{"RecoveryEvidenceDigest",BsonNull.Value},
-                {"Records",records},{"IsDelete",delivery.Operation!=ConditionalHolonOperation.Save}
+                {"Records",listed},{"IsDelete",isDelete}
             },cancellationToken:cancellationToken).ConfigureAwait(false);
         }
     }
