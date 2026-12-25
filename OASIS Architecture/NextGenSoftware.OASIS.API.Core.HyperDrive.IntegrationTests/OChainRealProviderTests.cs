@@ -666,6 +666,15 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         else counted = await manager.CountSendsAsync(settings, "SolanaOASIS");
         Assert.Equal((19, 9.5m), counted);
         Assert.Equal((19, 0m), await manager.CountSendsAsync(settings, "EthereumOASIS"));
+
+        // Reading the hour itself names the part that is gone, and gives all parts in order once it is back.
+        var broken = await manager.GetOChainAnchorsAsync(hour);
+        Assert.Equal(OChainException.BrokenCode, broken.ErrorCode);
+        Assert.Contains("Part 1 ", broken.Message);
+        await StoreAsync(OChainAnchor.IdFor(hour, 1), hour, 1, 3, now);
+        var whole = await manager.GetOChainAnchorsAsync(hour);
+        Assert.False(whole.IsError, whole.Message);
+        Assert.Equal(new[] { 0, 1, 2 }, whole.Result.Select(anchor => anchor.Part));
     }
 
     [Theory]
