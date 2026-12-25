@@ -1,8 +1,33 @@
 #!/bin/sh
+# Refuses a push that deletes a branch, unless OASIS_ALLOW_BRANCH_DELETE names it.
 # Refuses a push when Railway's dependency pins do not match the parent gitlinks.
 # Enable once per clone:  git config core.hooksPath .githooks
 # Fix a refusal with:     python Scripts/sync_railway_dependency_manifest.py && git commit -am "sync Railway pins"
 # (CI also corrects this on Development/master, but fixing it before the push avoids a second deploy.)
+# The branch guard runs first, so it holds even where the pin check below cannot run.
+refs=$(cat)
+allowed=" $(printf '%s' "${OASIS_ALLOW_BRANCH_DELETE:-}" | tr '\n' ' ') "
+while read -r local_ref local_oid remote_ref remote_oid; do
+  # Git supplies an all-zero local object ID for a deletion.
+  [ "$local_oid" = 0000000000000000000000000000000000000000 ] || continue
+  case "$remote_ref" in refs/heads/*) branch=${remote_ref#refs/heads/} ;; *) continue ;; esac
+  case "$branch" in
+    Development|master|main|release/*)
+      echo "pre-push: refusing to delete the protected branch '$branch'. Nothing was pushed." >&2
+      echo "An empty shell variable is the usual cause: \$SHA:refs/heads/$branch with SHA unset deletes it." >&2
+      echo "Protected branches cannot be deleted from here, even with OASIS_ALLOW_BRANCH_DELETE set." >&2
+      exit 1 ;;
+  esac
+  case "$allowed" in
+    *" $branch "*) continue ;;
+  esac
+  echo "pre-push: this push would delete the branch '$branch'. Nothing was pushed." >&2
+  echo "An empty shell variable is the usual cause: \$SHA:refs/heads/$branch with SHA unset deletes it." >&2
+  echo "To delete it on purpose: OASIS_ALLOW_BRANCH_DELETE='$branch' git push origin --delete '$branch'" >&2
+  exit 1
+done <<EOF_REFS
+$refs
+EOF_REFS
 root=$(git rev-parse --show-toplevel) || exit 0
 cd "$root" || exit 0
 [ -f Scripts/sync_railway_dependency_manifest.py ] || exit 0
@@ -20,16 +45,8 @@ if [ -z "$PY" ]; then
   exit 1
 fi
 while read -r local_ref local_oid remote_ref remote_oid; do
-  # Git supplies a zero local object ID for ref deletions. An empty shell variable in a
-  # refspec (git push origin $N:refs/heads/X) deletes the branch, so never allow it here.
-  if [ "$local_oid" = 0000000000000000000000000000000000000000 ]; then
-    case "$remote_ref" in
-      refs/heads/Development|refs/heads/master|refs/heads/main)
-        echo "pre-push: refusing to delete $remote_ref." >&2
-        exit 1 ;;
-    esac
-    continue
-  fi
+  # Deletions were decided above.
+  [ "$local_oid" != 0000000000000000000000000000000000000000 ] || continue
   commit=$(git rev-parse --verify "${local_oid}^{commit}" 2>/dev/null) || continue
   # A commit built from a partial index silently deletes every file it left out.
   case "$remote_ref" in
@@ -65,5 +82,7 @@ while read -r local_ref local_oid remote_ref remote_oid; do
       exit 1
     fi
   fi
-done
+done <<EOF_REFS
+$refs
+EOF_REFS
 exit 0
