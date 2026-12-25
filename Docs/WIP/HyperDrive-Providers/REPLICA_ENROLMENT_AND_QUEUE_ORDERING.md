@@ -16,15 +16,14 @@ Records older than sync are copied only by the operator backfill.
 
 Found by reading code and settings, 25 December 2026; no database was read.
 
-- A read or failover can return an out-of-date or partial SQLite copy as success, with no warning.
+- Records should be read from and saved to the main store only. A shared rule for that is in progress.
 - The first edit of a record older than replication is refused and held, which stops WEB4's whole route. A new, empty
   SQLite file (another storage identity) also stops it. OASIS#836 fixes neither.
 
 Order (each settings change and any database read needs David's yes):
 
 1. Remove SQLite from `OASISHyperDriveConfig.AutoFailoverProviders` and `LoadBalancingProviders` (V2; keep
-   MongoDBOASIS in both, or startup fails). Queuing is unaffected. This does not fully close the stale reads: saved avatar
-   routing or a request can still name SQLite, so a code rule is also needed (review finding RC-18).
+   MongoDBOASIS in both, or startup fails). Queuing is unaffected.
 2. Decide whether SQLite stays a target. If not, remove it from the replication list and stop here. If so, it must be one
    file that survives deploys and that every queuing service and the worker reach. WEB4, WEB5 and WEB6 each have their
    own file today.

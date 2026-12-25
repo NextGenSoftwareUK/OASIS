@@ -757,7 +757,14 @@ Open: six providers not ready for hosted sync; the backfill command runs only in
 
 ## 25 December 2026: live replication read, RC-17 draft (Warp (Claude))
 
-- From code: a failover read can serve a stale SQLite copy silently; one edit of a pre-replication record, or a new
-  SQLite file, stops WEB4's route. Runbook now has an order for where replication is already on.
+- From code: one edit of a pre-replication record, or a new SQLite file, stops WEB4's route. Runbook now has an order
+  for where replication is already on.
 - RC-17 is draft OASIS#839 (off by default); its real-MongoDB test result is not read yet, and the listing command is not written.
-- Open: stale-read fix (settings, then code), RC-11 to RC-14 on OASIS#838, OASIS#831 proof results.
+- Open: RC-11 to RC-14 on OASIS#838, OASIS#831 proof results.
+
+## 25 December 2026: main store rule, first versions (Warp (Claude))
+
+- Reads and ordinary saves use the main store only: branches work/warp-copy-reads-web4 (Development) and
+  work/warp-copy-reads-web4-live (on the live WEB4 commit), with MongoDB and SQLite tests. Results not read yet.
+- Read in code: V2 avatar saves and deletes go through the same routing; WEB5 and WEB6 build from the same Core pin.
+- Open: test results, review, OASIS#831's last checks.
