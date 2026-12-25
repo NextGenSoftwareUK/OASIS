@@ -196,7 +196,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             try
             {
                 var a = await GetDocAsync<Avatar>(IdxAvatars, id.ToString());
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for ID '{id}'."); return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No avatar for ID '{id}'."); return result; }
                 result.Result = a; result.IsError = false; result.Message = "AlgoliaOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }
@@ -353,7 +353,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AlgoliaOASIS
             try
             {
                 var h = await GetDocAsync<Holon>(IdxHolons, id.ToString());
-                if (h == null || h.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No holon for ID '{id}'."); return result; }
+                if (h == null) { OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: No holon for ID '{id}'."); return result; }
                 result.Result = h; result.IsError = false; result.Message = "AlgoliaOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"AlgoliaOASIS: {ex.Message}"); }
