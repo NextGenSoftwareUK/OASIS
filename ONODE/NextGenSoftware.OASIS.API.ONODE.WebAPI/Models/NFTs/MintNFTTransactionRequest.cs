@@ -42,5 +42,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Models.NFT
         // DISABLED: see MintWeb3NFTRequest / SolanaService.cs — SPL Token SetAuthority 0x4 OwnerMismatch.
         // public bool? RevokeTokenAuthorities { get; set; }
         public bool? FreezeMetadata { get; set; }
+        /// <summary>Solana: mint as a compressed NFT. Omit for the default (compressed once the node has a tree).</summary>
+        public bool? Compressed { get; set; }
+        /// <summary>Send the same value again to finish an unconfirmed compressed mint without minting twice.</summary>
+        public string IdempotencyKey { get; set; }
     }
 }

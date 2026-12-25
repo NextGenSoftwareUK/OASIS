@@ -34,6 +34,14 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
 
+        public override async Task<JsonResponse> GetMyMintAllowance(SubEmptyRequest request, ServerCallContext context)
+        {
+            var report = await MintAllowanceReport.ForAsync(context.GetHttpContext().Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar);
+            return report.IsError
+                ? new JsonResponse { IsError = true, Message = report.Message }
+                : new JsonResponse { Json = JsonSerializer.Serialize(report.Result) };
+        }
+
         public override async Task<JsonResponse> GetMyOrders(SubByUserRequest request, ServerCallContext context)
         {
             try

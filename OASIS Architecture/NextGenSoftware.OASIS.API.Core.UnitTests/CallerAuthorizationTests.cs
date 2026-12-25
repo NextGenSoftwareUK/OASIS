@@ -351,6 +351,22 @@ public sealed class CallerAuthorizationTests
         Assert.Equal(CallerHolonWrites.ForbiddenCode, result.ErrorCode);
     }
 
+    [Theory]
+    [InlineData(HolonType.Web3NFT, null)]
+    [InlineData(HolonType.Holon, "NFT.WEB3NFT")]
+    [InlineData(HolonType.Holon, "nft.nfttokenaddress")]
+    public void AnOrdinaryCallerCannotWriteOrChangeAChainNftRecord(HolonType type, string key)
+    {
+        var caller = Guid.NewGuid();
+        var record = new Holon(type) { Id = Guid.NewGuid(), CreatedByAvatarId = caller };
+        if (key != null)
+            record.MetaData = new Dictionary<string, object> { [key] = "value" };
+        var stored = new OASISResult<IHolon>(record) { IsLoaded = true };
+
+        Assert.True(CallerHolonWrites.ValidateLookup(stored, record.Id, caller).IsError);
+        Assert.False(CallerHolonWrites.ValidateLookup(stored, record.Id, caller, callerIsWizard: true).IsError);
+    }
+
     [Fact]
     public async Task AChangeWithNoAvatarIsRefused()
     {

@@ -179,6 +179,16 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string PublicKey { get; set; }
         /// <summary>Comma-separated program addresses whose accounts native data import may read.</summary>
         public string NativeImportPrograms { get; set; }
+        /// <summary>RPC endpoint that serves the Metaplex DAS API, used to load compressed NFTs.</summary>
+        public string DasRpcUrl { get; set; } = "";
+        /// <summary>Bubblegum v2 Merkle tree compressed NFTs are minted into. Empty: compression is not set up.</summary>
+        public string MerkleTree { get; set; } = "";
+        /// <summary>Tree used once <see cref="MerkleTree"/> is full.</summary>
+        public string NextMerkleTree { get; set; } = "";
+        /// <summary>MPL-Core collection (with the BubblegumV2 plugin) compressed NFTs belong to.</summary>
+        public string CoreCollection { get; set; } = "";
+        /// <summary>Priority fee of a compressed mint, in micro-lamports per compute unit. 0 adds none.</summary>
+        public ulong PriorityFeeMicroLamports { get; set; } = 10000;
     }
 
     //public class HoloOASISProviderSettings : ProviderSettingsBase
@@ -369,8 +379,61 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<EscalationRuleConfig> EscalationRules { get; set; } = new List<EscalationRuleConfig>();
     }
 
+    /// <summary>NFTs one avatar may mint in a UTC month. NFTs and GeoNFTs share a number; nothing rolls over.</summary>
+    public class MonthlyMintLimit
+    {
+        public int Normal { get; set; }
+        public int Compressed { get; set; }
+    }
+
+    /// <summary>What a Founder holder gets on top of the plan they pay for.</summary>
+    public class FounderGrant
+    {
+        public int ExtraNormal { get; set; }
+        public int ExtraCompressed { get; set; }
+        /// <summary>The plan whose limits the holder has free for life, or null for none.</summary>
+        public string FreePlan { get; set; }
+        /// <summary>Replaces the free plan's normal limit. Never applies to a plan the holder pays for.</summary>
+        public int? FreePlanNormal { get; set; }
+        /// <summary>Replaces the free plan's compressed limit. Never applies to a plan the holder pays for.</summary>
+        public int? FreePlanCompressed { get; set; }
+        /// <summary>Monthly API requests, AI budget and storage of the free plan; null leaves the plan's own.</summary>
+        public int? FreePlanRequests { get; set; }
+        public decimal? FreePlanAiBudgetUsd { get; set; }
+        public int? FreePlanStorageGB { get; set; }
+    }
+
+    public class FounderGrantsConfig
+    {
+        /// <summary>Off until compressed minting works: holders were promised monthly NFTs that only compressed minting can give.</summary>
+        public bool Enabled { get; set; } = false;
+        /// <summary>The secret the Founders shop sends, as X-OASIS-Shop-Key, when it records a sale. At least 32 bytes; empty refuses every sale.</summary>
+        public string ShopKey { get; set; } = "";
+        public FounderGrant Genesis { get; set; } = new FounderGrant
+        {
+            FreePlan = "gold", FreePlanNormal = 0, FreePlanCompressed = 750,
+            FreePlanRequests = 3000000, FreePlanAiBudgetUsd = 1m, FreePlanStorageGB = 10
+        };
+        public FounderGrant CoreBuilder { get; set; } = new FounderGrant { ExtraCompressed = 250 };
+        public FounderGrant EarlySupporter { get; set; } = new FounderGrant { ExtraCompressed = 50 };
+    }
+
+    /// <summary>Monthly mint limits by active paid plan.</summary>
+    public class MintLimitsConfig
+    {
+        public MonthlyMintLimit Free { get; set; } = new MonthlyMintLimit();
+        public MonthlyMintLimit Bronze { get; set; } = new MonthlyMintLimit { Normal = 2, Compressed = 50 };
+        public MonthlyMintLimit Silver { get; set; } = new MonthlyMintLimit { Normal = 7, Compressed = 250 };
+        public MonthlyMintLimit Gold { get; set; } = new MonthlyMintLimit { Normal = 22, Compressed = 1000 };
+        /// <summary>Per contract: nothing until a number is entered.</summary>
+        public MonthlyMintLimit Enterprise { get; set; } = new MonthlyMintLimit();
+        public FounderGrantsConfig Founders { get; set; } = new FounderGrantsConfig();
+    }
+
     public class SubscriptionConfig
     {
+        /// <summary>Monthly mint limits per plan.</summary>
+        public MintLimitsConfig MintLimits { get; set; } = new MintLimitsConfig();
         /// <summary>
         /// Enables the legacy process-local HyperDrive quota counter. Disabled by default because this counter
         /// has no authenticated subscription identity; hosted runtimes must enforce quotas through the

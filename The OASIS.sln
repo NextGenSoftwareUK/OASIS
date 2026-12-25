@@ -2440,6 +2440,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Web7SignalPurge", "Scripts\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.MCP.Server.UnitTests", "WEB6\NextGenSoftware.OASIS.MCP.Server.UnitTests\NextGenSoftware.OASIS.MCP.Server.UnitTests.csproj", "{65D82ACF-35AB-4BBE-BEA6-273976EDE776}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests", "ONODE\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests.csproj", "{15469243-F82D-5735-A33D-CF77E54A2907}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness", "ONODE\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness.csproj", "{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.WebHost.IntegrationTests", "OASIS Architecture\NextGenSoftware.OASIS.WebHost.IntegrationTests\NextGenSoftware.OASIS.WebHost.IntegrationTests.csproj", "{CBEF7BBD-DAD2-4CAC-8D71-CD6C5745E6AF}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.WebHost", "OASIS Architecture\NextGenSoftware.OASIS.WebHost\NextGenSoftware.OASIS.WebHost.csproj", "{A754C6FD-DD03-43A1-B0AC-4336D492DAA8}"
@@ -2461,6 +2465,14 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Release|Any CPU.Build.0 = Release|Any CPU
 		{FB138A10-660F-4A65-8B93-688DB67DA18F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{FB138A10-660F-4A65-8B93-688DB67DA18F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FB138A10-660F-4A65-8B93-688DB67DA18F}.Release|Any CPU.ActiveCfg = Release|Any CPU

@@ -873,6 +873,13 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL
             return System.Text.Json.JsonSerializer.Serialize(r);
         }
 
+        public async Task<string> GetMyMintAllowance([Service] Microsoft.AspNetCore.Http.IHttpContextAccessor accessor)
+        {
+            var report = await NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.MintAllowanceReport.ForAsync(
+                accessor.HttpContext?.Items["Avatar"] as NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar);
+            return System.Text.Json.JsonSerializer.Serialize(report);
+        }
+
         public async Task<string> GetMyOrders(string userId, [Service] NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.ISubscriptionService subscriptionService, [Service] Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor)
         {
             var r = await subscriptionService.GetOrdersAsync(NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription.SubscriptionServiceIdentity.RequireSubscriber(httpContextAccessor.HttpContext, userId));

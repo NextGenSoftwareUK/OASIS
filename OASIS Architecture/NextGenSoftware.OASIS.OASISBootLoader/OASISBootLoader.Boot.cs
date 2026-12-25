@@ -91,8 +91,25 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             return BootOASISAsync(OASISDNA, activateDefaultStorageProvider).Result;
         }
 
+        /// <summary>
+        /// Looks the OASIS system account up by its email and says whether it is the real one: a System avatar named
+        /// "OASIS SYSTEM" with the username "root". Several matches are refused by the load. It never creates an account and
+        /// never writes the DNA.
+        /// </summary>
+        public static async Task<(OASISResult<IAvatar> Loaded, bool IsSystemAccount)> FindSystemAccountAsync()
+        {
+            OASISResult<IAvatar> loaded = await AvatarManager.Instance.LoadAvatarByEmailAsync(SYSTEM_EMAIL);
+            IAvatar avatar = loaded?.Result;
+            bool isSystemAccount = avatar != null && !loaded.IsError && avatar.AvatarType.Value == AvatarType.System
+                && avatar.Name == "OASIS SYSTEM" && avatar.Username == "root";
+
+            return (loaded, isSystemAccount);
+        }
+
         /// <summary>Explicit paid-admission host startup: passive Warm registration only. System-account
         /// provisioning and all provider activation belong to separately authorized operations, not boot.</summary>
+        // Deliberately no system account lookup here: a host booted this way makes no storage call at boot, and code that needs
+        // the id looks it up and keeps it itself. Do not add the lookup or fill in OASISSystemAccountId.
         public static async Task<OASISResult<bool>> BootOASISForAdmittedStorageAsync(string dnaPath)
         {
             if (IsOASISBooted || IsOASISBooting || ProviderManager.Instance.GetAllRegisteredProviders().Exists(provider => provider.IsProviderActivated))
@@ -297,7 +314,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                         // The system account is found by its email. A configured id is only ever a copy of an earlier lookup, so one
                         // that no longer matches a record (it was deleted or never existed) is dropped rather than trusted.
                         OASISDNA.OASIS.OASISSystemAccountId = null;
-                        OASISResult<IAvatar> oasisSystemAccountResult = await AvatarManager.Instance.LoadAvatarByEmailAsync(SYSTEM_EMAIL);
+                        var (oasisSystemAccountResult, isSystemAccount) = await FindSystemAccountAsync();
                         ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders(currentProviderFailOverList);
 
                         //if (!string.IsNullOrEmpty(OASISDNA.OASIS.OASISSystemAccountId))
@@ -306,7 +323,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
                             LoggingManager.EndLogAction($"DONE", LogType.Info);
                             LoggingManager.Log($"OASIS System Account Found: Id: {oasisSystemAccountResult.Result.Id}, Name: {oasisSystemAccountResult.Result.Name}, Email: {oasisSystemAccountResult.Result.Email}, Username: {oasisSystemAccountResult.Result.Username}, Type: {oasisSystemAccountResult.Result.AvatarType.Name}.", LogType.Info);
 
-                            if (oasisSystemAccountResult.Result.AvatarType.Value != AvatarType.System || oasisSystemAccountResult.Result.Name != "OASIS SYSTEM" || oasisSystemAccountResult.Result.Username != "root")
+                            if (!isSystemAccount)
                                 LoggingManager.Log($"OASIS System Account Invalid! Please change the SmtpUser to a different email in the Email section in the OASISDNA and then boot the OASIS again so a new OASIS System Account can be generated using the new email.", LogType.Error);
                             else
                             {

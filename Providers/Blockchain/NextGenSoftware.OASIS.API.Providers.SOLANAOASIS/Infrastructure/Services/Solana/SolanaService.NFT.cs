@@ -5,6 +5,7 @@ using NextGenSoftware.OASIS.API.Core.Objects.NFT.Requests;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Entities.DTOs.Requests;
 using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Entities.DTOs.Requests;
 using Solnet.Metaplex.Utilities;
+using NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Compression;
 using Solnet.Wallet;
 
 namespace NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.Infrastructure.Services.Solana;
@@ -42,6 +43,8 @@ public sealed partial class SolanaService
     public async Task<OASISResult<MintNftResult>> MintNftAsync(IMintWeb3NFTRequest mintNftRequest)
     {
         FinalizedSolanaRpc submissionState=null;
+        // True while an earlier recorded transaction has landed or still may.
+        var earlierMayHaveMinted = mintNftRequest?.MintJournal?.PriorAttempt != null;
         try
         {
             ArgumentNullException.ThrowIfNull(mintNftRequest);
@@ -51,6 +54,21 @@ public sealed partial class SolanaService
             var royaltyBasisPoints=royaltyPercentage.HasValue?checked((uint)royaltyPercentage.Value*100):SellerFeeBasisPoints;
             string verifyTransaction = null;
             string verifyWarning = null;
+            var journal = mintNftRequest.MintJournal;
+            if (journal?.PriorAttempt is { } prior)
+            {
+                var settled = await CompressedMintService.SettleAsync(new SolanaMintRpc(rpcClient), prior,
+                    TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(90));
+                if (settled == RecordedMintState.Succeeded)
+                    return await RecordedMintResultAsync(mintNftRequest, prior);
+                if (settled == RecordedMintState.Unknown)
+                {
+                    var unknown = new InvalidOperationException($"The mint {prior.Signature} is not finalized yet, so its outcome is unknown. Reconcile it before retrying; it is not minted again.");
+                    return HandleError<MintNftResult>(unknown.Message, unknown);
+                }
+                // It failed, or its blockhash expired without it landing: sign a new one.
+                earlierMayHaveMinted = false;
+            }
             Account mintAccount = new();
 
             Metadata tokenMetadata = new()
@@ -66,6 +84,8 @@ public sealed partial class SolanaService
             {
                 var finalized=FinalizedSolanaRpc.Wrap(rpcClient,oasisAccount);
                 submissionState=finalized.State;
+                if (journal != null)
+                    submissionState.BeforeSend = signed => RecordSignedMintAsync(journal, signed);
                 RequestResult<string> createNftResult = await new MetadataClient(finalized.Client).CreateNFT(
                     ownerAccount: oasisAccount,
                     mintAccount: mintAccount,
@@ -155,8 +175,58 @@ public sealed partial class SolanaService
         catch (Exception ex)
         {
             var evidence=submissionState?.DescribeFailure(ex) ?? ex;
-            return HandleError<MintNftResult>(evidence.Message,evidence);
+            var failed = HandleError<MintNftResult>(evidence.Message,evidence);
+            if (!earlierMayHaveMinted && submissionState?.SendStarted != true)
+                failed.ErrorCode = NextGenSoftware.OASIS.API.Core.Interfaces.NFT.Requests.NftMintErrorCodes.NothingSent;
+            return failed;
         }
+    }
+
+    private async Task RecordSignedMintAsync(INftMintJournal journal, byte[] signed)
+    {
+        // Read after signing, so it is never earlier than the transaction's own expiry.
+        var latest = await new SolanaMintRpc(rpcClient).GetLatestBlockhashAsync();
+        var recorded = await journal.RecordSignedAsync(new NftMintAttempt
+        {
+            // The first signature of the wire format: one count byte, then 64 bytes.
+            Signature = Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signed, 1, 64),
+            SignedTransactionBase64 = Convert.ToBase64String(signed),
+            LastValidBlockHeight = latest.LastValidBlockHeight
+        });
+        if (recorded.IsError)
+            throw new InvalidOperationException($"The signed mint could not be recorded, so it was not sent. {recorded.Message}");
+    }
+
+    /// <summary>The result of a recorded mint that landed, read from the signed transaction itself.</summary>
+    private async Task<OASISResult<MintNftResult>> RecordedMintResultAsync(IMintWeb3NFTRequest request, NftMintAttempt attempt)
+    {
+        var signed = Convert.FromBase64String(attempt.SignedTransactionBase64);
+        var transaction = Solnet.Rpc.Models.Transaction.Deserialize(signed);
+        // The stored body must be the transaction that was looked up: same signature, paid for and signed by this server.
+        var signature = signed.Length > 1 + 64 * signed[0] && signed[0] > 0 ? signed.AsSpan(1, 64).ToArray() : null;
+        if (signature == null || Solnet.Wallet.Utilities.Encoders.Base58.EncodeData(signature) != attempt.Signature
+            || transaction.FeePayer?.Key != oasisAccount.PublicKey.Key
+            || !oasisAccount.PublicKey.Verify(signed.AsSpan(1 + 64 * signed[0]).ToArray(), signature))
+            return HandleError<MintNftResult>($"The recorded mint {attempt.Signature} does not match its transaction, so nothing was delivered.");
+        // Keys are the fee payer, then the only other signer: the new mint account.
+        var mint = Solnet.Rpc.Models.Message.Deserialize(transaction.CompileMessage()).AccountKeys[1].Key;
+        string verifyTransaction = null, warning = null;
+        if (!string.IsNullOrEmpty(request.CollectionPublicKey))
+        {
+            try
+            {
+                verifyTransaction = await SetAndVerifyCollectionAsync(request.CollectionPublicKey, mint);
+            }
+            catch (Exception ex) when (!NextGenSoftware.OASIS.API.Core.Helpers.NativeMutationReconciliation.IsRequired(ex))
+            {
+                warning = $"NFT {mint} was already minted; its collection could not be verified now (it may already be). {ex.Message}";
+            }
+        }
+
+        var result = SuccessResult(new(mint, Solana, attempt.Signature, verifyTransaction));
+        if (warning != null)
+            OASISErrorHandling.HandleWarning(ref result, warning);
+        return result;
     }
 
     /// <summary>

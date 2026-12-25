@@ -6,6 +6,7 @@ import "Protos/common.proto";
 service SubscriptionService {
   rpc GetPlans(SubEmptyRequest) returns (JsonResponse);
   rpc GetMySubscriptions(SubByUserRequest) returns (JsonResponse);
+  rpc GetMyMintAllowance(SubEmptyRequest) returns (JsonResponse);
   rpc GetMyOrders(SubByUserRequest) returns (JsonResponse);
   rpc GetUsage(SubByUserRequest) returns (JsonResponse);
   rpc GetHyperDriveUsage(SubByUserRequest) returns (JsonResponse);

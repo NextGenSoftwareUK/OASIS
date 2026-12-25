@@ -406,3 +406,30 @@ star profile-dependencies oapp "My Game"
 ---
 
 *The DNA system enables unlimited creativity by allowing any Smart Brick to depend on any other Smart Brick, creating unique and complex applications.*
+
+## SubscriptionConfig.MintLimits
+
+NFTs one avatar may mint in a UTC month, by active paid plan. `Normal` and `Compressed` are counted separately; NFTs and
+GeoNFTs share each number; nothing rolls over.
+
+| Plan | Normal | Compressed |
+|---|---|---|
+| Free | 0 | 0 |
+| Bronze | 2 | 50 |
+| Silver | 7 | 250 |
+| Gold | 22 | 1,000 |
+| Enterprise | 0 until set | 0 until set |
+
+These limits have no switch: they are what lets a paid plan mint. They need `OASIS.OASISSystemAccountId`, which owns the counters; without it paid plans are refused. The plan catalogue returns `MonthlyNormalMints` and `MonthlyCompressedMints`.
+
+### MintLimits.Founders
+
+Off (`Enabled: false`) until compressed minting works. Extras are monthly and on top of the plan the holder pays for.
+
+| Tier | ExtraCompressed | ExtraNormal | Free plan |
+|---|---|---|---|
+| Genesis | 0 | 0 | Gold, with `FreePlanCompressed` 750, `FreePlanNormal` 0, `FreePlanRequests` 3,000,000, `FreePlanAiBudgetUsd` 1, `FreePlanStorageGB` 10 |
+| CoreBuilder | 250 | 0 | none |
+| EarlySupporter | 50 | 0 | none |
+
+A Genesis holder therefore gets 750 compressed and 0 normal a month. One who also pays for a plan gets the higher of the two for each limit, never the sum. The AI budget and storage values are recorded but not yet applied, and WEB4 does not yet enforce request limits on most routes.
