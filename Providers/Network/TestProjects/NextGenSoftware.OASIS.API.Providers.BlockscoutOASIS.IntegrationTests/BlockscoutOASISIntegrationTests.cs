@@ -29,6 +29,23 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.IntegrationTests
 
         private static BlockscoutOASIS Create() => new BlockscoutOASIS(Opt("OASIS_BLOCKSCOUT_BASE_URL", "https://eth.blockscout.com/api/v2"), Opt("OASIS_BLOCKSCOUT_API_KEY", ""));
 
+        /// <summary>
+        /// Block 1 from the public mainnet explorer. A public site that refuses or cannot be reached says nothing about the
+        /// provider, so that is reported as NOT REACHABLE, its own result: neither a pass nor a failure.
+        /// </summary>
+        [TestMethod, TestCategory("Live")]
+        public async Task Live_explorer_activates_and_returns_mainnet_block_one()
+        {
+            var provider = new BlockscoutOASIS();
+            var activation = await provider.ActivateProviderAsync();
+            if (activation.IsError) Assert.Inconclusive("NOT REACHABLE: " + activation.Message);
+
+            var block = await provider.LoadHolonAsync("1");
+
+            Assert.IsFalse(block.IsError, block.Message);
+            Assert.AreEqual("0x88e96d4537bea4d9c05d12549907b32561d3bf31f45aae734cdc119f13406cb6", block.Result.MetaData["hash"].ToString());
+        }
+
         private static async Task<BlockscoutOASIS> ActivatedAsync()
         {
             var provider = Create();

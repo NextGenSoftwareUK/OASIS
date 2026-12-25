@@ -60,6 +60,19 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.UnitTests
         public static void Stop() => _listener.Close();
 
         [TestMethod]
+        public async Task An_activated_provider_returns_the_block_it_asked_for()
+        {
+            var provider = new BlockscoutOASIS(_url);
+
+            var activation = await provider.ActivateProviderAsync();
+            var block = await provider.LoadHolonAsync("1");
+
+            Assert.IsFalse(activation.IsError, activation.Message);
+            Assert.IsFalse(block.IsError, block.Message);
+            Assert.AreEqual("0xb", block.Result.MetaData["hash"].ToString());
+        }
+
+        [TestMethod]
         public async Task Addresses_transactions_blocks_search_and_export_are_mapped()
         {
             var provider = new BlockscoutOASIS(_url, "key");
