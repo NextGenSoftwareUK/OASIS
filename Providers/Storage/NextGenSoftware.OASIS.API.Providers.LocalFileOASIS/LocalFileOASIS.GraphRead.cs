@@ -27,7 +27,7 @@ public partial class LocalFileOASIS
             IEnumerable<string> files=pointId.HasValue && !children ? File.Exists(pointPath) ? new[] {pointPath}:Array.Empty<string>():Directory.EnumerateFiles(_holonDirectory,"*.json").OrderBy(path=>path,StringComparer.Ordinal);
             foreach(var file in files)
             {
-                var row=OasisJson.DeserializeStored<Holon>(await File.ReadAllTextAsync(file))
+                var row=OasisJson.DeserializeStored<Holon>(await LocalFileReplicaStore.ReadSharedAsync(file))
                     ?? throw new InvalidDataException("Stored local holon is null.");
                 if(!Guid.TryParse(Path.GetFileNameWithoutExtension(file),out var id) || row.Id!=id || id==Guid.Empty)
                     throw new InvalidDataException("Local holon file identity differs from its canonical record.");

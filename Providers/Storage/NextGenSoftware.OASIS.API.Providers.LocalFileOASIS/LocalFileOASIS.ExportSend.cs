@@ -49,8 +49,8 @@ namespace NextGenSoftware.OASIS.API.Providers.LocalFileOASIS
                     var loadResult = await LoadHolonAsync(id, false, false, 0, true, false, 0);
                     if (!loadResult.IsError && loadResult.Result != null)
                     {
-                        // Delete the file
-                        File.Delete(holonFilePath);
+                        // Removed under the writer lock and remembered
+                        await Replica.DeleteUnqueuedAsync(id);
                         
                         result.Result = loadResult.Result;
                         result.IsError = false;

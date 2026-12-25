@@ -51,7 +51,7 @@ public partial class LocalFileOASIS : ICosmicQueryStorageProvider
                 try
                 {
                     using var file = new FileStream(Path.Combine(_holonDirectory, id.ToString("D") + ".json"),
-                        FileMode.Open, FileAccess.Read, FileShare.Read, 8192, FileOptions.Asynchronous);
+                        FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 8192, FileOptions.Asynchronous);
                     using var bytes = new MemoryStream();
                     var buffer = new byte[8192];
                     int count;

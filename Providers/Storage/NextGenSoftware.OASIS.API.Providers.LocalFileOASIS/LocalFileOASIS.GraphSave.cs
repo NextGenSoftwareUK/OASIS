@@ -12,13 +12,13 @@ public partial class LocalFileOASIS
         try
         {
             var plan=HolonGraphWritePlan.Create(new[] {source},children,recursive,depth,0);
-            var staged=new List<(PlannedHolonWrite Node,string Path,string Json)>();
+            var staged=new List<(PlannedHolonWrite Node,string Path)>();
             foreach(var node in plan.Nodes)
             {
                 var path=Path.Combine(_holonDirectory,node.Snapshot.Id+".json");
                 if(File.Exists(path))
                 {
-                    var original=OasisJson.DeserializeStored<NextGenSoftware.OASIS.API.Core.Holons.Holon>(await File.ReadAllTextAsync(path))
+                    var original=OasisJson.DeserializeStored<NextGenSoftware.OASIS.API.Core.Holons.Holon>(await LocalFileReplicaStore.ReadSharedAsync(path))
                         ?? throw new System.IO.InvalidDataException("Stored holon is null.");
                     node.Snapshot.CreatedDate=original.CreatedDate;node.Snapshot.CreatedByAvatarId=original.CreatedByAvatarId;
                     node.Snapshot.CreatedProviderType=original.CreatedProviderType;
@@ -30,7 +30,7 @@ public partial class LocalFileOASIS
                 }
                 node.Snapshot.ProviderUniqueStorageKey ??= new();
                 node.Snapshot.ProviderUniqueStorageKey.TryAdd(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.LocalFileOASIS,node.Snapshot.Id.ToString());
-                staged.Add((node,path,OasisJson.Serialize(node.Snapshot)));
+                staged.Add((node,path));
             }
             if(!IsProviderActivated)
             {
@@ -41,7 +41,7 @@ public partial class LocalFileOASIS
             foreach(var write in staged)
             {
                 dispatched=write.Path;
-                await File.WriteAllTextAsync(write.Path,write.Json);
+                await Replica.SaveUnqueuedAsync(new[] {(NextGenSoftware.OASIS.API.Core.Holons.Holon)write.Node.Snapshot});
                 acknowledged.Add(write.Path);dispatched=null;
                 write.Node.Source.Id=write.Node.Snapshot.Id;write.Node.Source.ParentHolonId=write.Node.Snapshot.ParentHolonId;
                 write.Node.Source.CreatedDate=write.Node.Snapshot.CreatedDate;write.Node.Source.CreatedByAvatarId=write.Node.Snapshot.CreatedByAvatarId;
