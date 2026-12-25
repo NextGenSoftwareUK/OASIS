@@ -24,13 +24,13 @@ public partial class CosmicTrackingTests
         public Func<int>? BeforeWrite;
     }
 
-    private static (HolonManager Manager, CounterStore Store) CounterFixture()
+    private static (HolonManager Manager, CounterStore Store) CounterFixture(bool v2)
     {
-        var fixture = Fixture(true, conditional: true);
+        var fixture = Fixture(v2, conditional: true);
         // The month's record id is derived from this key.
         fixture.Manager.OASISDNA.OASIS.Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings { RecordIdKey = "mint-allowance-unit-test-key" };
         var store = new CounterStore();
-        fixture.Provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
+        fixture.Provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, It.IsAny<bool>(), 0, true, false, 0))
             .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) =>
             {
                 lock (store.Gate)
@@ -69,10 +69,13 @@ public partial class CosmicTrackingTests
         return (fixture.Manager, store);
     }
 
-    [Fact]
-    public async Task ParallelMintReservationsNeverPassTheLimit()
+    // Both HyperDrive modes: each reads the month's record its own way, and a first mint finds none.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ParallelMintReservationsNeverPassTheLimit(bool v2)
     {
-        var (manager, _) = CounterFixture();
+        var (manager, _) = CounterFixture(v2);
         Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
         var results = await Task.WhenAll(Enumerable.Range(0, 12).Select(i => Task.Run(() =>
             manager.ReserveMintAsync(avatar, MintMeter.Normal, 2, 7, null, "f" + i, system, MintNow))));
@@ -83,10 +86,12 @@ public partial class CosmicTrackingTests
         view.Result.Left.Should().Be(7 - reserved);
     }
 
-    [Fact]
-    public async Task AMintIsReservedSettledAndReplayedThroughTheStoredRecord()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AMintIsReservedSettledAndReplayedThroughTheStoredRecord(bool v2)
     {
-        var (manager, store) = CounterFixture();
+        var (manager, store) = CounterFixture(v2);
         Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
         var first = await manager.ReserveMintAsync(avatar, MintMeter.Normal, 3, 7, "key-1", "same", system, MintNow);
         first.IsError.Should().BeFalse(first.Message);
@@ -103,10 +108,12 @@ public partial class CosmicTrackingTests
         store.Record.MetaData["oasisEntityType"].Should().Be("mintAllowance");
     }
 
-    [Fact]
-    public async Task AJournaledRetryResumesItsReservationAndIsCountedOnce()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AJournaledRetryResumesItsReservationAndIsCountedOnce(bool v2)
     {
-        var (manager, _) = CounterFixture();
+        var (manager, _) = CounterFixture(v2);
         Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
         var first = await manager.ReserveMintAsync(avatar, MintMeter.Compressed, 4, 4, "key-1", "same", system, MintNow, retrySafe: true);
         (await manager.SettleMintAsync(first.Result.Reservation, 1, 0, null, system, MintNow)).Result.Should().BeTrue();

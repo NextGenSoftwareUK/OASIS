@@ -19,7 +19,7 @@ public class MongoMintLastSlotTests
         var database = "oasis_mint_" + Guid.NewGuid().ToString("N")[..12];
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
         {
-            Security = new SecuritySettings { RecordIdKey = "mongo-last-slot-test-key" }, StorageProviders = new StorageProviderSettings()
+            Security = new SecuritySettings { RecordIdKey = "mongo-last-slot-test-key" }, StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
         } };
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
         try

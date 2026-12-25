@@ -28,7 +28,7 @@ public class MintSystemAccountAtMintTimeTests
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
         {
             SubscriptionConfig = new SubscriptionConfig(), Security = new SecuritySettings { RecordIdKey = "mint-account-test-key" },
-            StorageProviders = new StorageProviderSettings()
+            StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false }
         } };
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
         try
