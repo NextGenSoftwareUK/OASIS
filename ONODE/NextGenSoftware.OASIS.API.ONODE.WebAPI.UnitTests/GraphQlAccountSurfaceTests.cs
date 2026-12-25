@@ -4,7 +4,9 @@ using HotChocolate.Execution;
 using HotChocolate.Types;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Security.Mfa;
+using NextGenSoftware.Utilities;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.GraphQL;
 using NextGenSoftware.OASIS.API.ONODE.WebAPI.Security;
 
@@ -168,6 +170,40 @@ public class GraphQlAccountSurfaceTests
 
         Assert.Equal(string.Empty, ClientAddress.Of(new DefaultHttpContext()));
         Assert.Equal(string.Empty, ClientAddress.Of(null!));
+    }
+
+    private static DefaultHttpContext SignedIn(AvatarType? caller)
+    {
+        var context = new DefaultHttpContext();
+        if (caller != null)
+            context.Items["Avatar"] = new global::NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = Guid.NewGuid(), AvatarType = new EnumValue<AvatarType>(caller.Value) };
+        return context;
+    }
+
+    [Theory]
+    [InlineData(null, "AUTH_NOT_AUTHENTICATED")]
+    [InlineData(AvatarType.User, "AVATAR_NOT_CALLER")]
+    public async Task UpdateAvatar_RefusesAnAnonymousCallerAndAnotherAvatar(AvatarType? caller, string code)
+    {
+        var (executor, provider) = await ExecutorAsync(SignedIn(caller));
+        await using var _ = provider;
+
+        var result = (await executor.ExecuteAsync($"mutation {{ updateAvatar(id: \"{Guid.NewGuid()}\", firstName: \"x\") {{ id }} }}")).ToJson();
+
+        Assert.True(result.Contains(code), result);
+    }
+
+    [Theory]
+    [InlineData("email")]
+    [InlineData("username")]
+    public async Task UpdateAvatar_TakesNoEmailOrUsername(string argument)
+    {
+        var (executor, provider) = await ExecutorAsync(SignedIn(AvatarType.Wizard));
+        await using var _ = provider;
+
+        var result = (await executor.ExecuteAsync($"mutation {{ updateAvatar(id: \"{Guid.NewGuid()}\", {argument}: \"x@example.test\") {{ id }} }}")).ToJson();
+
+        Assert.True(result.Contains("\"errors\"") && result.Contains(argument), result);
     }
 
     private static int Count(string text, string value)
