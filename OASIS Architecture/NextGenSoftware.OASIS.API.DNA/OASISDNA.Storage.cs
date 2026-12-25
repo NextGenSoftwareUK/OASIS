@@ -404,6 +404,8 @@ namespace NextGenSoftware.OASIS.API.DNA
     {
         /// <summary>Off until compressed minting works: holders were promised monthly NFTs that only compressed minting can give.</summary>
         public bool Enabled { get; set; } = false;
+        /// <summary>The secret the Founders shop sends, as X-OASIS-Shop-Key, when it records a sale. At least 32 bytes; empty refuses every sale.</summary>
+        public string ShopKey { get; set; } = "";
         public FounderGrant Genesis { get; set; } = new FounderGrant
         {
             FreePlan = "gold", FreePlanNormal = 0, FreePlanCompressed = 750,

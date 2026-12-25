@@ -99,7 +99,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Middleware
             {
                 // The manager applies the paid-plan switch itself, so a plan that is not switched on yet is still a paid plan.
                 Services.Subscription.NftMintPermission.Outcome.Allowed or Services.Subscription.NftMintPermission.Outcome.NotYetAvailable => true,
-                Services.Subscription.NftMintPermission.Outcome.PlanUnavailable => null,
+                Services.Subscription.NftMintPermission.Outcome.PlanUnavailable or Services.Subscription.NftMintPermission.Outcome.FoundersUnverified => null,
                 _ => false
             };
             // The avatar's saved HyperDrive settings override the DNA defaults for its own requests only.

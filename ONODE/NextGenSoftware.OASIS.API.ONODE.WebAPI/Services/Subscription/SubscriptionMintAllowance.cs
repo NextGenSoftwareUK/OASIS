@@ -17,12 +17,12 @@ public sealed class SubscriptionMintAllowance : IMintAllowance
     private readonly MintLimitsConfig limits;
     private readonly Func<Guid, Task<string>> activePaidPlan;
     private readonly Func<DateTime> clock;
-    private readonly Func<Guid, Task<FounderTier?>> founderTier;
+    private readonly Func<Guid, Task<OASISResult<FounderTier?>>> founderTier;
 
     /// <param name="activePaidPlan">The avatar's plan id when it is paid and active, otherwise null.</param>
     public SubscriptionMintAllowance(HolonManager holons, Guid systemAccount, MintLimitsConfig limits,
         Func<Guid, Task<string>> activePaidPlan, Func<DateTime> utcNow = null,
-        Func<Guid, Task<FounderTier?>> founderTier = null)
+        Func<Guid, Task<OASISResult<FounderTier?>>> founderTier = null)
     {
         this.holons = holons ?? throw new ArgumentNullException(nameof(holons));
         this.systemAccount = systemAccount != Guid.Empty ? systemAccount : throw new ArgumentException("A system account is required.", nameof(systemAccount));
@@ -32,8 +32,13 @@ public sealed class SubscriptionMintAllowance : IMintAllowance
         this.founderTier = founderTier;
     }
 
-    private async Task<int> LimitFor(Guid avatarId, MintMeter meter)
-        => Limit(limits, await activePaidPlan(avatarId), founderTier == null ? null : await founderTier(avatarId), meter);
+    /// <summary>The limit, and why a Founder part could not be counted when it could not be checked.</summary>
+    private async Task<(int Limit, string Unchecked)> LimitFor(Guid avatarId, MintMeter meter)
+    {
+        string plan = await activePaidPlan(avatarId);
+        var held = founderTier == null || !limits.Founders.Enabled ? null : await founderTier(avatarId);
+        return (Limit(limits, plan, held is { IsError: false } ? held.Result : null, meter), held is { IsError: true } ? held.Message : null);
+    }
 
     /// <summary>The month's limit for a paid plan (null when none is active) and a Founder tier (null when none).</summary>
     public static int Limit(MintLimitsConfig limits, string paidPlan, FounderTier? tier, MintMeter meter)
@@ -64,11 +69,18 @@ public sealed class SubscriptionMintAllowance : IMintAllowance
             ? Math.Max(paidOrFreePlanLimit, granted) : paidOrFreePlanLimit;
 
     public async Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey, string requestFingerprint, bool retrySafe = false)
-        => await holons.ReserveMintAsync(avatarId, meter, count, await LimitFor(avatarId, meter), idempotencyKey, requestFingerprint, systemAccount, clock(), retrySafe);
+    {
+        var (limit, unverified) = await LimitFor(avatarId, meter);
+        var reserved = await holons.ReserveMintAsync(avatarId, meter, count, limit, idempotencyKey, requestFingerprint, systemAccount, clock(), retrySafe);
+        // The paid plan still works; a refusal says that the Founder part was not counted.
+        if (reserved.IsError && unverified != null)
+            reserved.Message = $"{reserved.Message} {unverified}";
+        return reserved;
+    }
 
     public Task<OASISResult<bool>> SettleAsync(MintReservation reservation, int minted, int provenFailed, string completedResult)
         => holons.SettleMintAsync(reservation, minted, provenFailed, completedResult, systemAccount, clock());
 
     public async Task<OASISResult<MintAllowanceView>> GetAsync(Guid avatarId, MintMeter meter)
-        => await holons.GetMintAllowanceAsync(avatarId, meter, await LimitFor(avatarId, meter), systemAccount, clock());
+        => await holons.GetMintAllowanceAsync(avatarId, meter, (await LimitFor(avatarId, meter)).Limit, systemAccount, clock());
 }

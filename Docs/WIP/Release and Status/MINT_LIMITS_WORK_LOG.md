@@ -53,3 +53,14 @@ needs adding: the defaults are in code.
 - The direct Solana mint routes (#769) do not go through the NFT manager and are not counted yet.
 - Founders: off. There is no server-side record of a verified Founders holding to read; asked the Tech Lead.
 - Uncompiled until CI. Integration test against a real engine and the harness are still to do.
+
+## 25 December 2026, Founders holdings - billing builder (Claude)
+- Built to the Tech Lead's definition, off unless `MintLimits.Founders.Enabled`: an avatar proves a wallet by signing a
+  one-time challenge; a Founder NFT counts only if its mint address is on the sold list (holons, written only by the shop's
+  server-to-server call with `MintLimits.Founders.ShopKey`) and a proven wallet owns it on chain now (DAS `getAsset`).
+- Ownership is asked at every Founder-counted mint. One NFT gives one avatar its allowance per month. When the chain cannot
+  be asked, the Founder part is refused with a message and a paid plan still works.
+- Endpoints: `POST /api/founders/sales`, `/wallet-challenge`, `/wallet-proof`, `/claim`.
+- Order data for the shop: asked Atlas. SDKs, MCP, Postman and docs for these endpoints are still to do, before switching on.
+- Railway, before switching on: `ShopKey` (a new random secret), `SolanaOASIS.DasRpcUrl`, `OASISSystemAccountId`.
+- Uncompiled until CI.

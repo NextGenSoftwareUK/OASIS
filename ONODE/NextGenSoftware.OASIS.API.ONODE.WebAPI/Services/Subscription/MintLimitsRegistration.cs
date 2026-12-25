@@ -27,6 +27,6 @@ public static class MintLimitsRegistration
             using IServiceScope scope = services.CreateScope();
             var record = await scope.ServiceProvider.GetRequiredService<ISubscriptionService>().GetSubscriptionAsync(avatarId.ToString("D"));
             return NftMintPermission.HasActivePaidPlan(record, DateTime.UtcNow) ? record.PlanId : null;
-        });
+        }, founderTier: services.GetRequiredService<Founders.FounderHoldings>().TierAsync);
     }
 }

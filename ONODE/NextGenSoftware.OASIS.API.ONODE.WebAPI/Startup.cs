@@ -557,6 +557,9 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
                     NextGenSoftware.OASIS.API.Core.Managers.SandboxOptions.Retention)));
             services.AddSingleton<Services.Subscription.IDelegatedUsageGrantRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
             services.AddSingleton<Services.Subscription.IAppAccountRepository>(provider => provider.GetRequiredService<Services.Subscription.MongoSubscriptionUsageRepository>());
+            services.AddSingleton(new Services.Founders.FounderHoldings(
+                new Services.Founders.HolonFounderRecords(() => OASISBootLoader.OASISBootLoader.OASISDNA),
+                new Services.Founders.DasNftOwners(() => OASISBootLoader.OASISBootLoader.OASISDNA)));
             services.AddSingleton<Services.Subscription.ISubscriptionService, Services.Subscription.SubscriptionService>();
             services.AddSingleton<Services.Subscription.UsageWarningReader>();
             services.AddHttpClient("UsageWarningEmail", client => client.Timeout = TimeSpan.FromSeconds(15));
