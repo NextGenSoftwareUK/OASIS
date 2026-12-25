@@ -6,7 +6,7 @@ public partial class SolanaRepository
     private const int HistoryPagesLimit=100;
     private const ulong HistoryPageSize=100;
 
-    public async Task<IReadOnlyList<(T Record,string Signature)>> GetAllAsync<T>(int version=0) where T:SolanaBaseDto,new()
+    public async Task<IReadOnlyList<(T Record,string Signature)>> GetAllAsync<T>(int version=0,bool includeDeleted=false) where T:SolanaBaseDto,new()
     {
         if(version<0) throw new ArgumentOutOfRangeException(nameof(version));
         var writer=oasisAccount.PublicKey.Key;
@@ -21,7 +21,7 @@ public partial class SolanaRepository
             if(response == null || !response.WasSuccessful || response.HttpStatusCode != HttpStatusCode.OK || response.Result == null)
                 throw new InvalidOperationException("Solana finalized history query failed; no partial collection returned.");
             if(response.Result.Count==0)
-                return selected.Values.Where(entry=>!entry.Record.IsDeleted).ToList();
+                return selected.Values.Where(entry=>includeDeleted || !entry.Record.IsDeleted).ToList();
             if(response.Result.Count>(int)HistoryPageSize)
                 throw new InvalidOperationException("Solana history exceeded the requested page size.");
             foreach(var entry in response.Result)

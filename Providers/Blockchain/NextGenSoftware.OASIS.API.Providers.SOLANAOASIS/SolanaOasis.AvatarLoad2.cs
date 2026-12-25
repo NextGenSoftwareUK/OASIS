@@ -52,7 +52,10 @@ public partial class SolanaOASIS
         return LoadAllAvatarDetailsAsync(version).Result;
     }
 
-    public override async Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
+    public override Task<OASISResult<IEnumerable<IAvatarDetail>>> LoadAllAvatarDetailsAsync(int version = 0)
+        => ReadAvatarDetailCollectionAsync(version,includeDeleted:false);
+
+    private async Task<OASISResult<IEnumerable<IAvatarDetail>>> ReadAvatarDetailCollectionAsync(int version,bool includeDeleted)
     {
         var result=new OASISResult<IEnumerable<IAvatarDetail>>();
         try
@@ -63,7 +66,7 @@ public partial class SolanaOASIS
                 var activation=await ActivateProviderAsync();
                 if(activation.IsError) throw new InvalidOperationException(activation.Message,activation.Exception);
             }
-            var records=await _solanaRepository.GetAllAsync<SolanaAvatarDetailDto>(version);
+            var records=await _solanaRepository.GetAllAsync<SolanaAvatarDetailDto>(version,includeDeleted);
             var mapped=new List<IAvatarDetail>();
             foreach(var entry in records)
             {
@@ -373,6 +376,6 @@ public partial class SolanaOASIS
     public override Task<OASISResult<IHolon>> LoadHolonAsync(Guid id, bool loadChildren = true,
         bool recursive = true, int maxChildDepth = 0, bool continueOnError = true,
         bool loadChildrenFromProvider = false, int version = 0)
-        => FindStoredIdentityAsync(id!=Guid.Empty,()=>LoadAllHolonsAsync(Core.Enums.HolonType.All,loadChildren,recursive,maxChildDepth,0,continueOnError,loadChildrenFromProvider,version),row=>row.Id==id);
+        => FindStoredIdentityAsync(id!=Guid.Empty,()=>ReadHolonCollectionAsync(row=>row.Id==id,loadChildren,recursive,maxChildDepth,0,loadChildrenFromProvider,version,includeDeleted:version==0),row=>row.Id==id);
 
 }

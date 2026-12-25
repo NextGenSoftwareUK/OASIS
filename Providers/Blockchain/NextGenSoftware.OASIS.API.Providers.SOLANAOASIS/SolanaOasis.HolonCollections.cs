@@ -38,7 +38,7 @@ public partial class SolanaOASIS
     }
 
     private async Task<OASISResult<IEnumerable<IHolon>>> ReadHolonCollectionAsync(Func<IHolon,bool> select,
-        bool loadChildren,bool recursive,int maxDepth,int initialDepth,bool fromProvider,int version)
+        bool loadChildren,bool recursive,int maxDepth,int initialDepth,bool fromProvider,int version,bool includeDeleted=false)
     {
         var result=new OASISResult<IEnumerable<IHolon>>();
         try
@@ -61,11 +61,13 @@ public partial class SolanaOASIS
                 }
                 return mapped;
             }
-            var roots=Map(await _solanaRepository.GetAllAsync<SolanaHolonDto>(version));
+            var roots=Map(await _solanaRepository.GetAllAsync<SolanaHolonDto>(version,includeDeleted));
             // Version selects roots only. Independently versioned descendants use current records.
             // These bounded finalized scans are not a cross-record point-in-time snapshot.
             var descendants=version>0 && loadChildren && fromProvider
                 ? Map(await _solanaRepository.GetAllAsync<SolanaHolonDto>()) : roots;
+            // A deleted record is only ever the requested root, never a descendant.
+            if(includeDeleted) descendants=descendants.Where(row=>!row.IsDeleted || select(row)).ToList();
             var project=HolonGraphProjection.Create(descendants,loadChildren,recursive,maxDepth,initialDepth,fromProvider,
                 source=>OasisJson.Deserialize<Core.Holons.Holon>(OasisJson.Serialize(source)));
             var selected=roots.Where(select).Select(project).ToList();
