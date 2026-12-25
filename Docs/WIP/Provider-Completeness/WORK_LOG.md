@@ -600,3 +600,32 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - Draft NFTFoundersLandingPage#24 (c62abda318): each minted order is sent to `POST /api/founders/sales` (OASIS#842), retried by the payment check job; no buyer details. 334/336 local, two missing packages. Nothing run live.
 - Open: review; key to be set in both places (ACTIONS-FOR-DAVID FOUNDERS-SHOP-KEY-2026-12-25); mint reply field `nftTokenAddress` confirmed by reading only. Shop PRs 20-23 are merged.
+
+### 25 December 2026 — shop sale report review fixes (Atlas)
+
+- NFTFoundersLandingPage#24 now 1b44e3981d: SR-2 (address kept only with its transaction), SR-1 (address read from the mint transaction, owner emailed if unclear, admin can set it), SR-3 shop side (owner emailed once for a refused sale), SR-4 (deleting an unsent sale needs confirmation). 340/342 local, two missing packages; nothing run live; admin page controls not tried in a browser.
+- Open: reviewer to read; OASIS#842 should answer 503 for its own storage failures (billing session told).
+
+## 25 Dec: Development merged into provider PRs (Atlas, Claude)
+
+- Pushed, not built or run locally: OASIS#814, #835 (with Core and STAR ODK submodule merges), #837, #841. Conflicts were submodule pointers, Railway pins, the work log and the DNA key count; no code conflicts.
+- Prepared, not yet pushed (to avoid flooding runners): #727, #762, #777, #830, #832, #834. #840 waits for OASIS#836.
+- Open: CI results; #834 .NET checks.
+
+- 25 December: NFTFoundersLandingPage#24 now 0064b75af1: SR-5 (an entered mint address is checked against the mint transaction, or needs confirmation) and SR-6 (5 s limit on the chain read, owner emailed after a day). 343/345 local, two missing packages. Reviewer to read. (Atlas)
+
+## 25 Dec: second batch pushed, first CI read (Atlas, Claude)
+
+- Pushed #727, #762, #777, #830, #832, #834 with Development merged.
+- #814, #835, #837, #841 and the second batch: CI queued or running, no failures yet, none ready.
+- #840: DynamoDB and Supabase receivers passed. Firestore failed 0/5 (test did not capture the storage identity); fixed in 6b54ccd610. SQL Server, Oracle and IPFS re-run with that push.
+
+### 2026-12-25 - Solana fixture tests and Blockscout leftovers (Atlas, Claude)
+- The three failing Solana tests need a local validator or public source settings, and were not tagged RequiresSetting, so a plain unit run included them. All three passed in their own workflows (runs 51577310677 and 51577318137, on the bridge branch). Tagged them and passed RunRequiresSetting=true in the Agave workflow: commit 7c84d882df on work/atlas-solana-test-tags ([skip ci], not run). Open: move it onto OASIS#814 when its queued checks have run.
+- Run 51577318137 still fails for blockscout (no key), ensoffchain, eigenlayer, bittensor and sign. Open: the last four were not investigated.
+- OASIS#834: the remaining eth*.blockscout.com strings are source identity values only, so no code change. Added the Orion allow-list merge note to the PR. Removed the obsolete patch file from the shared notes.
+
+### 2026-12-25 - Causes of four public-chain CQL failures, run 51577318137 (Atlas, Claude)
+- sign: HTTP 403 from mainnet-rpc.sign.global. ensoffchain: HTTP 429 from the public ENS off-chain endpoint. bittensor: HTTP 503 from the OnFinality public RPC. All passed on 13-14 December; no code change. Open: confirm on the next run that they pass again.
+- eigenlayer: HTTP 403 (Cloudflare) from eth.blockscout.com. OASIS#834 moves the probe to api.blockscout.com; needs the Blockscout key (BLOCKSCOUT-API-KEY in David's actions).
+- Cosmo told.

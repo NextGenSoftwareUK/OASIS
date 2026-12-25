@@ -25,6 +25,7 @@ if options.serve and not options.federated:
     raise RuntimeError("Serve requires explicit federation")
 sys.dont_write_bytecode = True
 from cosmic_linux_mongo_service import isolated_ci_mongo, owned_linux_mongo
+from owned_process import open_links
 
 ROOT = Path(__file__).resolve().parents[2] if options.ci_results else Path("/mnt/c/Source/OASIS-cosmic")
 STATE = Path("/var/tmp/oasis-keydb-cql")
@@ -149,7 +150,7 @@ with (STATE / "runner.lock").open("a") as lease:
                     listeners = [line.split() for line in Path("/proc/net/tcp").read_text().splitlines()[1:]
                                  if line.split()[1].endswith(":" + format(16390, "04X")) and line.split()[3] == "0A"]
                     if listeners:
-                        owned = {os.readlink(path) for path in Path(f"/proc/{process.pid}/fd").iterdir()}
+                        owned = open_links(process.pid)
                         assert len(listeners) == 1 and listeners[0][1].startswith("0100007F:") and "socket:[" + listeners[0][9] + "]" in owned
                         break
                     if time.monotonic() > deadline:

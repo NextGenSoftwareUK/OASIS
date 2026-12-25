@@ -23,6 +23,7 @@ if options.serve and not options.federated or options.federated and options.fixt
 sys.dont_write_bytecode = True
 from garnet_fixture_lifecycle import stop_owned_garnet
 from cosmic_linux_mongo_service import owned_linux_mongo
+from owned_process import open_links
 
 ROOT = Path("/mnt/c/Source/OASIS-cosmic")
 ORIGINAL = Path("/var/tmp/oasis-garnet-cql")
@@ -142,7 +143,7 @@ with (STATE / "runner.lock").open("a") as lease:
                     listeners = [line.split() for line in Path("/proc/net/tcp").read_text().splitlines()[1:]
                                  if line.split()[1].endswith(":" + format(16392, "04X")) and line.split()[3] == "0A"]
                     if listeners:
-                        owned = {os.readlink(path) for path in Path(f"/proc/{process.pid}/fd").iterdir()}
+                        owned = open_links(process.pid)
                         assert len(listeners) == 1 and listeners[0][1].startswith("0100007F:") and "socket:[" + listeners[0][9] + "]" in owned
                         break
                     if time.monotonic() > deadline:
