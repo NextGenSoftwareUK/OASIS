@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -193,7 +194,16 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                     var sourceSettings = await conductor.ProvisionAsync(configuration, default);
                     builder.ConfigureAppConfiguration((_, app) => app.AddInMemoryCollection(sourceSettings));
                 }
-                await builder.Build().RunAsync();
+                var host = builder.Build();
+                // Admitted storage boots passively and the development conductor starts its own provider.
+                if (conductor == null && configuration["PREPARED_STORAGE_ADMISSION_JSON"] == null)
+                {
+                    var activation = await OASISBootLoader.OASISBootLoader.GetAndActivateDefaultStorageProviderAsync();
+                    Services.PrimaryStorageStartupCheck.Require(activation.Result?.ProviderType.Value,
+                        NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.GetProviderAutoFailOverList()
+                            .Select(provider => provider.Value).ToList(), activation.Message);
+                }
+                await host.RunAsync();
             }
             catch (System.IO.IOException ex) when (ex.Message?.Contains("address already in use", StringComparison.OrdinalIgnoreCase) == true
                 || ex.InnerException?.Message?.Contains("address already in use", StringComparison.OrdinalIgnoreCase) == true)
