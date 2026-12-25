@@ -42,4 +42,21 @@ public partial class CosmicTrackingTests
         store.Record!.MetaData[HolonRevisionHistory.MetadataKey].Should().Be(HolonRevisionHistory.CurrentOnly);
         store.Record.MetaData["oasisEntityType"].Should().Be("mintAllowance");
     }
+
+    [Fact]
+    public async Task AJournaledRetryResumesItsReservationAndIsCountedOnce()
+    {
+        var (manager, _) = CounterFixture();
+        Guid avatar = Guid.NewGuid(), system = Guid.NewGuid();
+        var first = await manager.ReserveMintAsync(avatar, MintMeter.Compressed, 4, 4, "key-1", "same", system, MintNow, retrySafe: true);
+        (await manager.SettleMintAsync(first.Result.Reservation, 1, 0, null, system, MintNow)).Result.Should().BeTrue();
+
+        var retry = await manager.ReserveMintAsync(avatar, MintMeter.Compressed, 4, 4, "key-1", "same", system, MintNow, retrySafe: true);
+        retry.IsError.Should().BeFalse(retry.Message);
+        retry.Result.Reservation.Count.Should().Be(3);
+        (await manager.SettleMintAsync(retry.Result.Reservation, 3, 0, "done", system, MintNow)).Result.Should().BeTrue();
+        var view = await manager.GetMintAllowanceAsync(avatar, MintMeter.Compressed, 4, system, MintNow);
+        view.Result.Used.Should().Be(4);
+        view.Result.Reserved.Should().Be(0);
+    }
 }

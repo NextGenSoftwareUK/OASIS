@@ -38,3 +38,7 @@ needs adding: the defaults are in code.
   The plan limits go there: Wizards stay unlimited; with `MintLimits.Enabled` off (default) nothing changes; with it on, a caller with
   no allowance gets "NFT minting requires an active subscription. Please upgrade to a paid plan to use this feature."
 - Open: that wiring (agreeing the ONODE Core files with the compressed-mint work, OASIS#814/#835), then the rows marked Open above.
+- Retries: a journaled mint (Solana with an IdempotencyKey) that is retried now resumes its reservation, so it is counted once.
+- Found: OASIS#769 (open, conflicted) already has the single permission check, with the agreed refusal message, on every mint path.
+  The quotas go on top of it, so wiring waits for a merge order (#769, then the compressed-mint work). Founders with no paid plan
+  will need that check to admit them.

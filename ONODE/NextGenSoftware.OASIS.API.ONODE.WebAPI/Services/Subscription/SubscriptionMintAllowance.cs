@@ -63,8 +63,8 @@ public sealed class SubscriptionMintAllowance : IMintAllowance
            && limits.Founders.Genesis.FreePlanRequests is { } granted
             ? Math.Max(paidOrFreePlanLimit, granted) : paidOrFreePlanLimit;
 
-    public async Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey, string requestFingerprint)
-        => await holons.ReserveMintAsync(avatarId, meter, count, await LimitFor(avatarId, meter), idempotencyKey, requestFingerprint, systemAccount, clock());
+    public async Task<OASISResult<MintReserveOutcome>> ReserveAsync(Guid avatarId, MintMeter meter, int count, string idempotencyKey, string requestFingerprint, bool retrySafe = false)
+        => await holons.ReserveMintAsync(avatarId, meter, count, await LimitFor(avatarId, meter), idempotencyKey, requestFingerprint, systemAccount, clock(), retrySafe);
 
     public Task<OASISResult<bool>> SettleAsync(MintReservation reservation, int minted, int provenFailed, string completedResult)
         => holons.SettleMintAsync(reservation, minted, provenFailed, completedResult, systemAccount, clock());
