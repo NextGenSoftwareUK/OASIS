@@ -6,13 +6,26 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
 
 public sealed partial class NeoHolonReplicationOutbox : IHolonReplicationDestinationApprover
 {
-    public Task<OASISResult<int>> ApproveDestinationsAsync(HolonReplicationEnrollment enrollment,
+    public async Task<OASISResult<int>> ApproveDestinationsAsync(HolonReplicationEnrollment enrollment,
         CancellationToken cancellationToken = default)
+    {
+        var approved = await RecordApprovalsAsync(enrollment, cancellationToken).ConfigureAwait(false);
+        if (approved.IsError) return approved;
+        foreach (var route in enrollment.NativeRoutes.Where(route =>
+                     HolonReplicaRefill.IsTracked(route.TargetStorage.Authority)))
+            await FillIfEmptyAsync(NeoDestinationBindings.FileId(route.SourceStorage, route.TargetStorage), cancellationToken)
+                .ConfigureAwait(false);
+        return approved;
+    }
+
+    private Task<OASISResult<int>> RecordApprovalsAsync(HolonReplicationEnrollment enrollment,
+        CancellationToken cancellationToken)
         => Execute(async tx => {
             var added = await NeoDestinationBindings.ApproveAsync(tx, enrollment, Guid.NewGuid()).ConfigureAwait(false);
             return (new OASISResult<int>(added), added > 0);
