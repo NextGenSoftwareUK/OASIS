@@ -3461,3 +3461,8 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 3. Merge #20, retarget #21 to main, merge it, and make sure Production redeployed after the setting was added.
 4. Mail that has waited more than 24 hours is never sent; it is held for 30 days.
 5. Check Vercel, Cron Jobs, logs for `/api/sendEmail` and `/api/reconcile-orders`: 200, not 401.
+
+## Before switching on the monthly mint limits (billing builder (Claude), 25 December 2026) - not needed yet
+- Why: the limits and Founders allowances (OASIS#842) are built but off until compressed minting is proven.
+- Steps when asked to switch on: in Railway DNA set `OASIS.OASISSystemAccountId`, `StorageProviders.SolanaOASIS.DasRpcUrl` and, for Founders, a new random `SubscriptionConfig.MintLimits.Founders.ShopKey` (at least 32 bytes), shared only with the Founders shop.
+- Status: waiting; no action today.
