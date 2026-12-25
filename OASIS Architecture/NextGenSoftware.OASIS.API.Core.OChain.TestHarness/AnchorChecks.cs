@@ -153,10 +153,10 @@ internal static class AnchorChecks
                 now = await first.RetryOChainAnchorAsync(now.Result.Id, avatar);
                 Check("a retry looks a sent transaction up and does not send it again", now.Result?.Chains.Single().Attempts == 2, now.Message);
             }
-            Check("a tree is anchored on demand", !now.IsError && now.Result.Chains.Single().Status == nameof(OChainAnchorStatus.Anchored), now.Message);
+            Check("a tree is anchored on demand", !now.IsError && now.Result!.Chains.Single().Status == nameof(OChainAnchorStatus.Anchored), now.Message);
             if (!now.IsError)
             {
-                var proof = await first.GetHolonAnchorProofAsync(child.Id, 0, now.Result.Id, root.Id);
+                var proof = await first.GetHolonAnchorProofAsync(child.Id, 0, now.Result!.Id, root.Id);
                 Check("a child is proved up to that anchor", !proof.IsError && proof.Result.Proof.Root == now.Result.Root, proof.Message);
             }
 
