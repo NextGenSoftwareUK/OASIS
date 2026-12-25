@@ -8291,9 +8291,9 @@ const limits = () => ({
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
                 provider_timeout = 150 + 70 * len(public_providers) + (300 if ask_browser else 0)
-                # Allow Playwright's 20-minute test timeout and reporter cleanup.
+                # The journey and seven per-screen tests each have Playwright's 20-minute limit; allow an hour in all.
                 browser = run_owned_browser(browser_command, browser_env,
-                                            timeout=1230 if ui_matrix else provider_timeout)
+                                            timeout=3600 if ui_matrix else provider_timeout)
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -8356,7 +8356,7 @@ db.adminCommand({listDatabases: 1}).databases.forEach(entry => {
 """
                 print(docker('exec', mongo, 'mongosh', '--quiet', '--eval', blocked_rows, check=False, timeout=30).stdout, flush=True)
             if browser.returncode and not browser.stdout.strip():
-                raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
+                raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-40000:])
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
             public_proof = proof.pop('publicSources')
@@ -8414,7 +8414,7 @@ db.adminCommand({listDatabases: 1}).databases.forEach(entry => {
             else:
                 assert core_storage is None
             if browser.returncode and not failed_public:
-                raise RuntimeError('Owned WEB4 browser acceptance failed: ' + browser.stderr[-3000:])
+                raise RuntimeError('Owned WEB4 browser acceptance failed: ' + browser.stderr[-40000:])
             assert not failed_public or browser.returncode
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
             prepared_routes = os.environ.get('OASIS_SANDBOX_BROWSER_PREPARED_ROUTING') == 'true'

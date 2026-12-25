@@ -71,7 +71,7 @@ permissions:
 jobs:
   owned-browser:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.ui_matrix && 45 || inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
+    timeout-minutes: ${{ inputs.ui_matrix && 90 || inputs.routing_ask && 35 || inputs.direct_candidate == 'polybase-native' && 45 || inputs.direct_candidate == 'onion-native' && 30 || 20 }}
     name: Owned WEB4 browser (${{ matrix.candidate }}, ${{ matrix.engine }}, ${{ matrix.size }})
     strategy:
       fail-fast: false

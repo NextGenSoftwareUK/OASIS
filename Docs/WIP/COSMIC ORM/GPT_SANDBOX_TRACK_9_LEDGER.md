@@ -1143,6 +1143,20 @@ In progress on Core branch `feat/data-api-write-stores`: more database stores ca
 - 2026-12-25 UTC. The screen tests found that signing in with an unknown username was reported as a success with no avatar. Fixed in OASIS#843 with OASIS-API-Core#93 (also on #683), with not-found tests for MongoDB, SQLite and Neo4j; review follow-up in OASIS#844 with OASIS-API-Core#94. CI results pending. Desktop screens passed: 0 of 6.
 
 
+## 2026-12-25 - WEB4 sandbox screens: every action, and what tests it
+
+Suite: Web4Site tests/e2e/sandbox.spec.cjs on branch work/track9-e2e (the journey test plus one test for the header and one per screen). Written from the code; not yet run. Desktop screens passed: 0 of 6.
+
+- Header and tabs: navigation and footer links (addresses checked, not followed); tab click, keyboard and address hash; demo session, its failure and Retry; sign in (empty, wrong, unreachable, real); sign out and its failure; environment change.
+- HyperDrive Live: refresh, its failure and Retry; decision details; auto refresh on and off; signed out.
+- CQL Playground: provider, example, reset, refresh providers; run, retry, cancel, invalid JSON; preview and run CQL text, bad parameters; every Load example button; three virtual queries; list mappings; prepare and save records; links and the Oracle preset picker; signed out. Not covered: clicking external or local demo links; "Try HyperDrive on my copy" (needs public profiles).
+- Failover and Replication: save, check private copies, take offline, load, bring back, balanced reads, open SQL, ask for the copy, provider status failure; signed out.
+- Import Your Data: demo shop, list, choose database, preview, overrides, save mapping, import, verify, virtual mapping, own-database mode (save, pick, delete, required fields, unreachable server, each type, oversized file, SQLite upload). Not covered: a successful import from a real external database (none in CI).
+- COSMIC ORM: all four steps, success and failure.
+- Ask Your Data: signed out, empty question, public example, two-provider rule, draft failure; a real draft and Open in Playground only when the model runner is on.
+
+Each action that calls WEB4 also checks the busy bar, stage message, unavailable button, error text and recovery. Faults found by reading and fixed on the same branch: an environment change lost its "sign in again" message; signed-out virtual query and public example gave the wrong reason; preparing records showed no progress; busy buttons did not look or read as unavailable. The runner now allows 60 minutes for the whole browser run and prints up to 40,000 characters of errors.
+
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
