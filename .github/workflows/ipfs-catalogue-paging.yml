@@ -1,0 +1,72 @@
+name: IPFS catalogue paging
+
+on:
+  push:
+    branches: [work/warp-two-way-providers, Development]
+    paths:
+      - '.github/workflows/ipfs-catalogue-paging.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.IPFSOASIS/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.CatalogueTests/**'
+      - 'Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IntegrationTests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipfs-catalogue-paging-${{ github.ref == 'refs/heads/Development' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/Development' }}
+
+jobs:
+  paging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependency
+        working-directory: OASIS
+        run: grep -E '^(LIBRARIES_COMMIT|HOLOCHAIN_COMMIT)=[0-9a-f]{40}$' Docker/oasis-dependency-versions.env >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependency.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependency.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Paging, upgrade, refusal and writer tests
+        working-directory: OASIS
+        run: |
+          dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.CatalogueTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=normal"
+      - name: Ten thousand records on a disposable Kubo node
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          container="$(docker run -d -p 127.0.0.1:5001:5001 ipfs/kubo:v0.33.2)"
+          trap 'docker rm -f -v "$container" >/dev/null' EXIT
+          curl -fsS --retry 40 --retry-all-errors --retry-delay 2 --max-time 5 -X POST http://127.0.0.1:5001/api/v0/version >/dev/null
+          export IPFSOASIS_TEST_API=http://127.0.0.1:5001
+          export OASIS_IPFS_STORAGE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          echo "::add-mask::$OASIS_IPFS_STORAGE_ENCRYPTION_KEY"
+          timeout 2400 dotnet test Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.IntegrationTests \
+            -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 30m \
+            --filter "FullyQualifiedName~IPFSCataloguePagingKuboTests" --logger "console;verbosity=normal" \
+            --logger "trx;LogFileName=paging.trx" --results-directory "$RUNNER_TEMP/trx"
+          # A filter that matches nothing exits zero, so require the test to have run and passed.
+          grep -q 'total="1"[^>]*passed="1"' "$RUNNER_TEMP/trx/paging.trx"

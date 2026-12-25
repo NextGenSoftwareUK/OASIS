@@ -2,7 +2,7 @@ name: IPFS native engine
 
 on:
   push:
-    branches: [work/engine-ci, work/mira-track4, Development, work/hd-matrix-wiring]
+    branches: [work/engine-ci, work/mira-track4, Development, work/hd-matrix-wiring, work/warp-two-way-providers]
     paths:
       - '.github/workflows/ipfs-native-engine.yml'
       - 'Providers/Shared/TestSupport/HyperDriveFeatureConformance.cs'
@@ -96,6 +96,8 @@ jobs:
           # Not tests of behaviour: these reconcile or provision fixtures a person retains on one machine, and each refuses to
           # run without its explicit local runner.
           filter='FullyQualifiedName!~IPFSRestartTests.PersistsCurrentAndHistorical&FullyQualifiedName!~SeparateProcessesPreserve&FullyQualifiedName!~FixtureReconciliation&FullyQualifiedName!~IPFSHostedSourceNativeTests&FullyQualifiedName!~IPFSNamedRoleInspectionTests'
+          # Ten thousand records; it has its own workflow (ipfs-catalogue-paging.yml).
+          filter="$filter&FullyQualifiedName!~IPFSCataloguePagingKuboTests"
           for kind in IntegrationTests UnitTests CatalogueTests; do
             timeout 1200 dotnet test "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.IPFSOASIS.$kind" \
               -m:2 -nr:false -p:UseSharedCompilation=false --blame-hang-timeout 5m \

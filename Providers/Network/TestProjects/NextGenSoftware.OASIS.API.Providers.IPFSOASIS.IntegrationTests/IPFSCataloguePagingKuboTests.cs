@@ -76,7 +76,7 @@ public sealed class IPFSCataloguePagingKuboTests
             var replayed = await reader.ExecuteConditionalHolonWriteAsync(firstBatch!);
             Assert.True(replayed.IsSaved && !replayed.IsError, replayed.Message + replayed.Exception);
             Assert.Equal(500, replayed.Result.Count());
-            Assert.Equal(root, OASISDNAManager.LoadDNA(path).Result.OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress);
+            Assert.Equal(root, Assert.IsType<OASISDNA>(OASISDNAManager.LoadDNA(path).Result).OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress);
             await reader.DeActivateProviderAsync();
         }
         finally
