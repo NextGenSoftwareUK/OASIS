@@ -30,8 +30,11 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                     // After an Atlas upgrade, failover or primary change a pooled connection can point at a node that is no
                     // longer the primary. Fail selection fast (the 30 s default hid it behind every request) and recycle
                     // idle and old pooled connections so the pool re-resolves the topology instead of holding stale ones.
-                    settings.ServerSelectionTimeout = TimeSpan.FromSeconds(10);
-                    settings.ConnectTimeout = TimeSpan.FromSeconds(10);
+                    // A timeout named in the connection string is the operator's choice and is kept.
+                    if (!connectionString.Contains("serverSelectionTimeout", StringComparison.OrdinalIgnoreCase))
+                        settings.ServerSelectionTimeout = TimeSpan.FromSeconds(10);
+                    if (!connectionString.Contains("connectTimeout", StringComparison.OrdinalIgnoreCase))
+                        settings.ConnectTimeout = TimeSpan.FromSeconds(10);
                     settings.MaxConnectionIdleTime = TimeSpan.FromMinutes(5);
                     settings.MaxConnectionLifeTime = TimeSpan.FromMinutes(30);
                     client = NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleAwareMongo.Create(settings);

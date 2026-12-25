@@ -744,3 +744,8 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - The 04:49 UTC crash blanked this worktree's and Core's git indexes and the pin file; rebuilt and restored. Nothing pushed was lost.
 - Pushed 272a087aea (not yet verified): Core 72dc3ef and Development merged; SDK pin a30926d (883/883 WEB4 routes); shared SQLite slot cleared before tests register their own provider; WEB7-WEB10 tests boot from the test DNA (the WEB7 trial run passed).
 - Open: sign-up "a name already held twice is refused as taken" still fails on Development, cause unknown (the scenario now prints the whole reply); two save-holon overlap timeouts unexplained (the test now reports the server's reply).
+
+## 25 December 2026: outage workflow failures on work/warp-two-way - Warp (Claude)
+
+- Job timeout: the MongoDB provider replaced the connection string's serverSelectionTimeoutMS with 10 s, so the test store meant to give up in 100 ms took 10 s for each of several hundred attempts. A timeout named in the connection string is now kept; unit test added. The workflow dotnet test calls now have a hang timeout.
+- Refill step "requests read and save on the file while it is refilled": cause still open. The assertion now names the record, both stores' values, its deliveries and the file approval; the next run is needed.
