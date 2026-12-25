@@ -296,3 +296,8 @@ jobs:
               raise SystemExit(f"Expected exactly one passed native CQL test, got {outcomes}")
           print("native CQL passed")
           PY
+          if [[ "$PROVIDER" == "Milvus" ]]; then
+            # Replaces oasis_holons in the throwaway engine to exercise the schema upgrade, so it runs last.
+            dotnet vstest "$fixture/publish/NextGenSoftware.OASIS.API.Providers.$name.IntegrationTests.dll" --TestCaseFilter:"FullyQualifiedName~MilvusCqlBreadthNativeTests" --logger:"console;verbosity=detailed" --logger:"trx;LogFileName=breadth.trx" --ResultsDirectory:"$fixture/results"
+            grep -q 'passed="1"' "$fixture/results/breadth.trx"
+          fi

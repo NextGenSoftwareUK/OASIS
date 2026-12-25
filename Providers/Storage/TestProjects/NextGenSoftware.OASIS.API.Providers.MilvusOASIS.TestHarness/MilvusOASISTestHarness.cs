@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS.TestHarness
@@ -19,6 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS.TestHarness
             await TestProviderInformation();
             await TestAvatarOperations();
             await TestHolonOperations();
+            await TestCqlQueries();
             await TestProviderDeactivation();
 
             Console.WriteLine("\nAll tests complete. Press any key to exit.");
@@ -62,6 +65,33 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS.TestHarness
             Console.WriteLine(loadResult.IsError ? $"FAIL Load: {loadResult.Message}" : "PASS Load");
             var deleteResult = await _provider.DeleteHolonAsync(holon.Id);
             Console.WriteLine(deleteResult.IsError ? $"FAIL Delete: {deleteResult.Message}" : "PASS Delete");
+        }
+
+        private static async Task TestCqlQueries()
+        {
+            Console.WriteLine("\n--- Testing Native CQL ---");
+            var actor = Guid.NewGuid();
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "Milvus CQL Holon", CreatedByAvatarId = actor };
+            var saveResult = await _provider.SaveHolonAsync(holon, saveChildren: false);
+            if (saveResult.IsError) { Console.WriteLine($"FAIL Save: {saveResult.Message}"); return; }
+
+            var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.MilvusOASIS).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(actor, ProviderType.MilvusOASIS, new[] { holon.Id }).Result).Result;
+            async Task Run(string label, CosmicQuery<Holon> candidate)
+            {
+                var plan = CosmicQueryPlanner.Plan(candidate, ProviderType.MilvusOASIS,
+                    new[] { new CosmicQueryTarget(ProviderType.MilvusOASIS, _provider.QueryCapabilities) });
+                if (plan.IsError) { Console.WriteLine($"FAIL {label}: {plan.Message}"); return; }
+                var loaded = await _provider.ExecuteCosmicQueryAsync(plan.Result);
+                if (loaded.ErrorCode == "CQL_CONTENT_INDEX_INCOMPLETE")
+                    Console.WriteLine($"PASS {label}: refused, oasis_holons has no 'cql' content field.");
+                else Console.WriteLine(!loaded.IsError && loaded.Result.Count == 1 ? $"PASS {label}" : $"FAIL {label}: {loaded.Message}");
+            }
+
+            await Run("CQL by identity", query.Where(h => h.Id == holon.Id).Result);
+            await Run("CQL by content", query.Where(h => h.Name.StartsWith("Milvus CQL", StringComparison.Ordinal)).Result);
+            var deleteResult = await _provider.DeleteHolonAsync(holon.Id);
+            if (deleteResult.IsError) Console.WriteLine($"FAIL Delete: {deleteResult.Message}");
         }
 
         private static async Task TestProviderDeactivation()

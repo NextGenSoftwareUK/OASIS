@@ -28,6 +28,17 @@ Use this package for the responsibility described above, alongside its owning OA
 
 Provider adapters require their respective service configuration and credentials. Runtime libraries require the host application's lifecycle and persistent paths where applicable. Supply only the settings actually required by the owning component; do not copy production DNA into a client or public release.
 
+## Native CQL
+
+Identity queries work on any provisioned `oasis_holons` collection. Content queries (equality, `!=`, NOT, AND, OR, ordinal Contains/StartsWith/EndsWith on `Name`, `Description` and text metadata, number and boolean metadata comparisons, paging in identity order) also need one extra field, `cql`, of type `JSON` and nullable. The provider never creates it. Add it to a new collection's schema, or to an existing one:
+
+```sh
+curl -X POST "$MILVUS_URL/v2/vectordb/collections/fields/add" -H "Content-Type: application/json" \
+  -d '{"collectionName":"oasis_holons","schema":{"fieldName":"cql","dataType":"JSON","nullable":true}}'
+```
+
+Activate the provider again afterwards. Holons saved before that are refused for content queries with `CQL_CONTENT_INDEX_INCOMPLETE` until they are saved again, as are holons whose content exceeds 60,000 bytes. Ordering is not supported. A query is limited to 100 authorized holons.
+
 ## Errors and security
 
 For APIs returning `OASISResult<T>`, check `IsError`, `ErrorCode` and `Message`; do not treat a failed result as success. Preserve useful diagnostics without logging access tokens, passwords or private keys. Keep secrets in the host's appropriate protected configuration or platform storage.

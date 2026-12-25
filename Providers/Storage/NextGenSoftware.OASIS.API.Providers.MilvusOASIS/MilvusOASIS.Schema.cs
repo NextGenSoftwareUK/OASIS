@@ -10,6 +10,9 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
 
 public partial class MilvusOASIS
 {
+    // True once activation has seen the optional content field on the holon collection.
+    private bool _holonContent;
+
     private async Task EnsureCollectionAsync(string collection)
     {
         // Explicit provisioning: never turn a native error into replacement creation.
@@ -35,7 +38,12 @@ public partial class MilvusOASIS
             data.GetProperty("consistencyLevel").GetString()!="Strong" || data.GetProperty("load").GetString()!="LoadStateLoaded")
             throw new InvalidDataException("Milvus requires an explicitly provisioned loaded collection with Strong default consistency.");
         var fields=data.GetProperty("fields").EnumerateArray().ToDictionary(f=>f.GetProperty("name").GetString()!);
-        if(fields.Count!=6)throw new InvalidDataException("Unexpected Milvus storage fields.");
+        // The holon collection may also carry the nullable JSON content field; collections without it keep working.
+        var content = collection == CollHolons && fields.ContainsKey(MilvusCqlCompiler.ContentField);
+        if(content && (fields[MilvusCqlCompiler.ContentField].GetProperty("type").GetString()!="JSON" ||
+            fields[MilvusCqlCompiler.ContentField].GetProperty("primaryKey").GetBoolean()))
+            throw new InvalidDataException("Milvus field differs: "+MilvusCqlCompiler.ContentField);
+        if(fields.Count!=(content?7:6))throw new InvalidDataException("Unexpected Milvus storage fields.");
         void Field(string name,string type,string parameter,string expected,bool primary=false)
         {
             if(!fields.TryGetValue(name,out var field) || field.GetProperty("type").GetString()!=type ||
@@ -50,5 +58,6 @@ public partial class MilvusOASIS
         var indexes=data.GetProperty("indexes").EnumerateArray().Where(i=>i.GetProperty("fieldName").GetString()=="vector").ToArray();
         if(indexes.Length!=1 || indexes[0].GetProperty("indexName").GetString()!="vector_idx" || indexes[0].GetProperty("metricType").GetString()!="L2")
             throw new InvalidDataException("Milvus vector index differs from storage contract.");
+        if(collection == CollHolons) _holonContent = content;
     }
 }

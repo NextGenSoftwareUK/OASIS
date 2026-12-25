@@ -12,6 +12,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS;
 
@@ -67,11 +68,14 @@ public partial class MilvusOASIS : ICosmicQueryStorageProvider
             }
         }
 
+        // The sandbox reader never inspects the schema, so it serves identity selections only.
+        public override CosmicQueryCapabilities QueryCapabilities => BoundedIdentityCqlCompiler.Capabilities;
+
         public void Dispose() => ((MilvusOASIS)this)._http.Dispose();
     }
 
     public ProviderType QueryProviderType => Core.Enums.ProviderType.MilvusOASIS;
-    public CosmicQueryCapabilities QueryCapabilities => MilvusCqlCompiler.Capabilities;
+    public virtual CosmicQueryCapabilities QueryCapabilities => MilvusCqlCompiler.Capabilities;
 
     public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
         CosmicQueryPlan<T> plan, int maximumResults = 100,
@@ -88,7 +92,18 @@ public partial class MilvusOASIS : ICosmicQueryStorageProvider
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
             var selected = MilvusCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
+            // Identity-only selections also serve holons written without the content field.
+            string? contentFilter = null;
+            if (selected.IsError)
+            {
+                var content = MilvusCqlCompiler.CompileFilter(plan.Query, QueryProviderType);
+                if (content.IsError) return Error(content.ErrorCode, content.Message);
+                var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+                if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+                selected = MilvusCqlCompiler.Compile(scope.Result, QueryProviderType);
+                if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
+                contentFilter = content.Result;
+            }
             if (IsVersionControlEnabled) return Error("CQL_CAPABILITY_UNSUPPORTED", "Milvus history is not implemented.");
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
@@ -102,6 +117,20 @@ public partial class MilvusOASIS : ICosmicQueryStorageProvider
                 deadline.CancelAfter(TimeSpan.FromSeconds(15));
                 var ids = selected.Result.Select(id => id.ToString("D")).ToArray();
                 var filter = "id in " + JsonSerializer.Serialize(ids);
+                if (contentFilter != null)
+                {
+                    // Holons written without current content would be silently missed: refuse instead.
+                    var incomplete = !_holonContent;
+                    if (!incomplete)
+                    {
+                        var stored = await QueryIdentitiesAsync(filter, ids.Length, deadline.Token);
+                        var indexed = await QueryIdentitiesAsync(filter + " and " + MilvusCqlCompiler.ContentField + "[\"v\"] == " + MilvusCqlCompiler.ContentVersion, ids.Length, deadline.Token);
+                        incomplete = !stored.IsSubsetOf(indexed);
+                    }
+                    if (incomplete)
+                        return Error("CQL_CONTENT_INDEX_INCOMPLETE", "Content queries need the nullable JSON field 'cql' on oasis_holons and every authorized holon saved since it was added (and within its size limit).");
+                    filter += " and (" + contentFilter + ")";
+                }
                 using var request = new HttpRequestMessage(HttpMethod.Post,$"{_baseUrl}/v2/vectordb/entities/query") {
                     Content = Json(new {collectionName=CollHolons,filter,outputFields=new[]{"id","doc"},limit=ids.Length+1,offset=0,consistencyLevel="Strong"}) };
                 request.Headers.Add("Request-Timeout","15");
@@ -150,6 +179,24 @@ public partial class MilvusOASIS : ICosmicQueryStorageProvider
         { return Error("CQL_QUERY_FAILED", "Native Milvus query failed; no partial rows published.", cause); }
     }
     private sealed class NativePayloadLimitException : IOException { }
+
+    private async Task<HashSet<string>> QueryIdentitiesAsync(string filter, int count, CancellationToken token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/v2/vectordb/entities/query")
+        {
+            Content = Json(new { collectionName = CollHolons, filter, outputFields = new[] { "id" }, limit = count + 1, offset = 0, consistencyLevel = "Strong" })
+        };
+        request.Headers.Add("Request-Timeout", "15");
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        using var document = await ReadQueryResponseAsync(response, token);
+        if (document.RootElement.GetProperty("code").GetInt32() != 0)
+            throw new InvalidDataException("Native Milvus query failed.");
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var record in document.RootElement.GetProperty("data").EnumerateArray())
+            found.Add(record.GetProperty("id").GetString()!);
+        return found;
+    }
 
     private static async Task<JsonDocument> ReadQueryResponseAsync(HttpResponseMessage response,CancellationToken token)
     {

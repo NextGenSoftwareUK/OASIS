@@ -19,6 +19,9 @@ public partial class MilvusOASIS
         var expectedIds = rows.Select(row => (string)row["id"]).ToHashSet(StringComparer.Ordinal);
         if (rows.Count == 0 || expectedIds.Count != rows.Count)
             throw new InvalidDataException("Milvus upsert requires nonempty, unique document identities.");
+        if (collection == CollHolons && _holonContent)
+            foreach (var row in rows)
+                row[MilvusCqlCompiler.ContentField] = MilvusCqlCompiler.Content((string)row["doc"]);
         var maximumAcknowledgementBytes = 65536L + 64L * rows.Count;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         using var request = new HttpRequestMessage(HttpMethod.Post,$"{_baseUrl}/v2/vectordb/entities/upsert") {
