@@ -31,15 +31,15 @@ public sealed class WalletEscrowCapabilityTests
         provider.Setup(p=>p.UnlockToken(It.IsAny<IUnlockWeb3TokenRequest>())).Returns(unsafeSuccess);
         provider.Setup(p=>p.UnlockTokenAsync(It.IsAny<IUnlockWeb3TokenRequest>())).ReturnsAsync(unsafeSuccess);
         var dna=new OASISDNA();var providers=new ProviderManager(null,dna);providers.RegisterProvider(provider.Object);
-        var manager=new WalletManager(null,dna,providers);
+        var manager=new WalletManager(null,dna,providers);var caller=Guid.NewGuid();
         var lockRequest=new LockWeb4TokenRequest {ProviderType=new EnumValue<ProviderType>(ProviderType.HashgraphOASIS),
             LockId=field=="id" ? Guid.NewGuid():Guid.Empty,Amount=field=="amount" ? 1.25m:0,
             EscrowContractAddress=field=="escrow" ? "owned-escrow":null!};
         var unlockRequest=new UnlockWeb4TokenRequest {ProviderType=lockRequest.ProviderType,
             LockId=lockRequest.LockId,EscrowContractAddress=lockRequest.EscrowContractAddress};
         var result=unlock
-            ? asynchronous ? await manager.UnlockTokenAsync(unlockRequest):manager.UnlockToken(unlockRequest)
-            : asynchronous ? await manager.LockTokenAsync(lockRequest):manager.LockToken(lockRequest);
+            ? asynchronous ? await manager.UnlockTokenAsync(caller,unlockRequest):manager.UnlockToken(caller,unlockRequest)
+            : asynchronous ? await manager.LockTokenAsync(caller,lockRequest):manager.LockToken(caller,lockRequest);
         Assert.True(result.IsError);Assert.False(result.IsSaved);Assert.Null(result.Result);
         Assert.Equal("OASIS_ESCROW_CAPABILITY_REQUIRED",result.ErrorCode);
         Assert.IsType<NotSupportedException>(result.Exception);Assert.False(NativeMutationReconciliation.IsRequired(result.Exception));

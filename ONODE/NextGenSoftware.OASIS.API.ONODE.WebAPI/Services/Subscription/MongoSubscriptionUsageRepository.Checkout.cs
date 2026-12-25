@@ -98,6 +98,31 @@ public sealed partial class MongoSubscriptionUsageRepository : ISubscriptionChec
     public Task CloseCheckoutAsync(string avatarId, string operationId, string stripeSessionId, CancellationToken token)
         => AppendCheckoutAcknowledgementAsync(avatarId, operationId, stripeSessionId, true, token);
 
+    public async Task ReleaseCheckoutAsync(string avatarId, string operationId, CancellationToken token)
+    {
+        ValidateCheckoutIdentity(avatarId, operationId);
+        using var session = await _client.StartSessionAsync(cancellationToken: token);
+        session.StartTransaction(new TransactionOptions(readConcern: ReadConcern.Snapshot,
+            readPreference: ReadPreference.Primary, writeConcern: WriteConcern.WMajority));
+        var requested = await BillingAudit.Find(session, new BsonDocument("_id", CheckoutEventId(operationId, "requested")))
+            .SingleOrDefaultAsync(token);
+        if (requested == null || requested["UserId"].AsString != avatarId)
+            throw new InvalidOperationException("The checkout request does not belong to this account.");
+        if (await BillingAudit.Find(session, new BsonDocument("_id", CheckoutEventId(operationId, "created"))).AnyAsync(token))
+            throw new InvalidOperationException("A checkout with a provider session cannot be released; close it from its provider state.");
+        // The closed row is immutable evidence that this operation ended without a provider session.
+        await BillingAudit.InsertOneAsync(session, new BsonDocument {
+            { "_id", CheckoutEventId(operationId, "closed") }, { "Kind", "checkout-closed" }, { "UserId", avatarId },
+            { "CheckoutOperationId", operationId }, { "StripeSessionId", BsonNull.Value }, { "Released", true },
+            { "OccurredAtUtc", _time.GetUtcNow().UtcDateTime }
+        }, cancellationToken: token);
+        await BillingAudit.UpdateOneAsync(session,
+            new BsonDocument { { "_id", "checkout-slot:" + avatarId }, { "ActiveOperationId", operationId } },
+            Builders<BsonDocument>.Update.Unset("ActiveOperationId").Set("OccurredAtUtc", _time.GetUtcNow().UtcDateTime),
+            cancellationToken: token);
+        await session.CommitTransactionAsync(token);
+    }
+
     private async Task AppendCheckoutAcknowledgementAsync(string avatar, string operation, string providerSession,
         bool close, CancellationToken token)
     {

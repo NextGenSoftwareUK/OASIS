@@ -23,7 +23,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
-                var manager = CreateSeedsManager(avatarId);
+                var manager = CreateSeedsManager(Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()));
                 var result = await manager.LoadSeedTransactionsForAvatarAsync(avatarId);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }
@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             {
                 if (!Guid.TryParse(request.AvatarId, out var avatarId))
                     return new JsonResponse { IsError = true, Message = "Invalid avatar ID." };
-                var manager = CreateSeedsManager(avatarId);
+                var manager = CreateSeedsManager(Helpers.AuthenticatedRequestAvatar.RequireId(context.GetHttpContext()));
                 var result = await manager.SaveSeedTransactionAsync(avatarId, request.AvatarUsername, request.Amount, request.Memo);
                 return result.IsError
                     ? new JsonResponse { IsError = true, Message = result.Message }

@@ -8,15 +8,14 @@ namespace NextGenSoftware.OASIS.Web9.Core.Models
     {
         public string LayerName { get; set; }
 
-        public string BaseUrl { get; set; }
-
         public bool IsReachable { get; set; }
 
         public double ResponseTimeMs { get; set; }
 
-        /// <summary>Cheap, real metrics pulled from the layer's own endpoints where available, e.g. "registeredAgents": "3".</summary>
+        /// <summary>Layer metrics. Empty: the listing routes they would come from need a signed-in avatar and the aggregator has no service credential.</summary>
         public Dictionary<string, string> Metrics { get; set; } = new Dictionary<string, string>();
 
+        /// <summary>"Not reachable." when the probe failed, otherwise null. The detail is logged, never returned.</summary>
         public string Error { get; set; }
 
         public DateTime CheckedUtc { get; set; } = DateTime.UtcNow;

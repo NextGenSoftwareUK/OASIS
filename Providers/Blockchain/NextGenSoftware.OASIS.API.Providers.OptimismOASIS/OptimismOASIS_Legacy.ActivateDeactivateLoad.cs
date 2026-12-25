@@ -353,41 +353,6 @@ namespace NextGenSoftware.OASIS.API.Providers.OptimismOASIS
         }
 
         /// <summary>
-        /// Convert Avatar to Optimism blockchain format
-        /// </summary>
-        private string ConvertAvatarToOptimism(IAvatar avatar)
-        {
-            try
-            {
-                // Serialize Avatar to JSON with Optimism blockchain structure
-                var optimismData = new
-                {
-                    address = avatar.Username,
-                    email = avatar.Email,
-                    first_name = avatar.FirstName,
-                    last_name = avatar.LastName,
-                    created = avatar.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ssZ"),
-                    modified = avatar.ModifiedDate.ToString("yyyy-MM-ddTHH:mm:ssZ")
-                };
-
-                return System.Text.Json.JsonSerializer.Serialize(optimismData, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-            catch (Exception)
-            {
-                // Fallback to basic JSON serialization
-                return System.Text.Json.JsonSerializer.Serialize(avatar, new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-                });
-            }
-        }
-
-        /// <summary>
         /// Convert Holon to Optimism blockchain format
         /// </summary>
         private string ConvertHolonToOptimism(IHolon holon)

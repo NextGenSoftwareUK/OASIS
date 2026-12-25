@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Never cancelled: every run has its own group.
+  group: bnb-native-deployment-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     uses: ./.github/workflows/bnb-native-storage.yml

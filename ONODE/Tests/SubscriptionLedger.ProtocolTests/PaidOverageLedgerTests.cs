@@ -56,6 +56,35 @@ public sealed class PaidOverageLedgerTests : IAsyncLifetime
         Assert.True((await _ledger.SettleAsync(_user,request,default)).AlreadySettled);
         return settled.Aggregate;
     }
+    private Task Block() => _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records")
+        .UpdateOneAsync(x=>x.UserId==_user,Builders<SubscriptionRecord>.Update.Set(x=>x.OveragePaymentBlocked,true));
+    private async Task<SubscriptionRecord> Stored()=>await _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records").Find(x=>x.UserId==_user).FirstAsync();
+    [Fact]
+    public async Task ChoosingTheFreePlanKeepsTheOveragePaymentBlock()
+    {
+        await Block();
+        // Free can only be chosen once the paid subscription has ended.
+        await _client.GetDatabase(_dbName).GetCollection<SubscriptionRecord>("subscription_records")
+            .UpdateOneAsync(x=>x.UserId==_user,Builders<SubscriptionRecord>.Update.Set(x=>x.Status,"canceled"));
+        await _ledger.SaveSubscriptionAsync(new SubscriptionRecord{UserId=_user,PlanId="free",Status="active"});
+        Assert.True((await Stored()).OveragePaymentBlocked);
+    }
+    [Fact]
+    public async Task ConsentIsRefusedWhileTheOveragePaymentIsBlocked()
+    {
+        await Block();
+        var record=await Stored();
+        await Assert.ThrowsAsync<SubscriptionUsageConflictException>(()=>_ledger.SetPaidOverageConsentAsync(_user,
+            PersonalBillingPayerSnapshot.AfterVerification(record,_clock.Now),_pricing.Version,_pricing.PricingSha256,2,default));
+    }
+    [Fact]
+    public async Task AReleasedCheckoutNoLongerBlocksTheAccount()
+    {
+        string operation=await _ledger.BeginCheckoutAsync(_user,"silver",default);
+        Assert.Contains(await _ledger.GetPendingCheckoutsAsync(_user,default),x=>x.OperationId==operation);
+        await _ledger.ReleaseCheckoutAsync(_user,operation,default);
+        Assert.DoesNotContain(await _ledger.GetPendingCheckoutsAsync(_user,default),x=>x.OperationId==operation);
+    }
     [Fact]
     public async Task ConsentBypassesIncludedQuotasButOnlySuccessfulExtraRequestsAreBilled()
     {

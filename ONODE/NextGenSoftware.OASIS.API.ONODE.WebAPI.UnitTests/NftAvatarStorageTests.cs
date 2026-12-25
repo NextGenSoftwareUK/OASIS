@@ -19,6 +19,8 @@ public sealed class NftAvatarStorageTests
         var folder = Directory.CreateTempSubdirectory("oasis-avatar-nfts-");
         try
         {
+            // Another test may have left its own SQLite provider in the shared registry; this collection runs alone, so clear the slot.
+            NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS);
             using var provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(folder.FullName, "nfts.db")};Pooling=False");
             try
             {

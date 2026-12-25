@@ -333,7 +333,7 @@ const versionInfo = {
 - **[Tutorials](./TUTORIALS/)** - Step-by-step tutorials
 
 ### **Community**
-- **Discord**: [Join our Discord](https://discord.gg/oasis)
+- **Discord**: [Join our Discord](https://discord.gg/q9gMKU6)
 - **GitHub**: [Contribute on GitHub](https://github.com/oasisplatform)
 - **Documentation**: [docs.oasisplatform.world](https://docs.oasisplatform.world)
 
