@@ -372,7 +372,7 @@ public sealed partial class OracleNativeAcceptanceTests
             var changed=Copy(root);changed.Name="different-intent";var reused=await provider.ExecuteConditionalHolonWriteAsync(Request(changed,0,NextGenSoftware.OASIS.API.Core.Interfaces.ConditionalHolonOperation.Save,true));Assert.IsTrue(reused.IsError);Assert.AreEqual("COSMIC_OPERATION_ID_REUSED",reused.ErrorCode);
             foreach(var id in ids){var raw=await Read(verifier,"OASIS_HOLONS",id);Assert.IsNotNull(raw);using var parsed=JsonDocument.Parse(raw);Assert.AreEqual(2,parsed.RootElement.GetProperty("Version").GetInt32());}
             var soft=Request(Copy(second.Result.Single()),3,NextGenSoftware.OASIS.API.Core.Interfaces.ConditionalHolonOperation.SoftDelete);var tombstone=await provider.ExecuteConditionalHolonWriteAsync(soft);Assert.IsFalse(tombstone.IsError,tombstone.Exception?.ToString());committed.Add(soft);Assert.IsTrue(tombstone.IsDeleted);Assert.AreEqual(3,tombstone.Result.Single().Version);
-            foreach(var id in ids)Assert.IsNull((await provider.LoadHolonAsync(id,loadChildren:false)).Result);
+            foreach(var id in ids)Assert.IsTrue((await provider.LoadHolonAsync(id,loadChildren:false)).Result.IsDeleted);
             Assert.AreEqual(0,tombstone.SavedCount);Assert.AreEqual(2,tombstone.DeletedCount);Assert.IsTrue(tombstone.HasAnyHolonsChanged);
             var hard=Request(Copy(tombstone.Result.Single()),4,NextGenSoftware.OASIS.API.Core.Interfaces.ConditionalHolonOperation.HardDelete);var removed=await provider.ExecuteConditionalHolonWriteAsync(hard);Assert.IsFalse(removed.IsError,removed.Exception?.ToString());committed.Add(hard);foreach(var id in ids)Assert.IsNull(await Read(verifier,"OASIS_HOLONS",id));
             var historicalReplay=await provider.ExecuteConditionalHolonWriteAsync(create);Assert.IsFalse(historicalReplay.IsError,historicalReplay.Exception?.ToString());Assert.AreEqual(1,historicalReplay.Result.Single().Version);foreach(var id in ids)Assert.IsNull(await Read(verifier,"OASIS_HOLONS",id));
@@ -562,7 +562,7 @@ public sealed partial class OracleNativeAcceptanceTests
             }
             var deleted=await provider.DeleteHolonWithSoftDeleteAsync(id,true);Assert.IsFalse(deleted.IsError,deleted.Exception?.ToString());Assert.IsTrue(deleted.Result);
             var tombstoneRaw=await Read(verifier,"OASIS_HOLONS",id);Assert.IsNotNull(tombstoneRaw);using(var tombstone=JsonDocument.Parse(tombstoneRaw)){Assert.AreEqual(4,tombstone.RootElement.GetProperty("Version").GetInt32());Assert.AreNotEqual(DateTime.MinValue,tombstone.RootElement.GetProperty("DeletedDate").GetDateTime());Assert.AreEqual(payloads[2],tombstone.RootElement.GetProperty("Description").GetString());Assert.AreEqual(3,tombstone.RootElement.GetProperty("_oasis_record_history").GetProperty("records").GetArrayLength());}
-            Assert.IsNull((await provider.LoadHolonAsync(id,loadChildren:false)).Result);
+            Assert.IsTrue((await provider.LoadHolonAsync(id,loadChildren:false)).Result.IsDeleted);
             for(var version=1;version<=3;version++){var historical=await provider.LoadHolonAsync(id,loadChildren:false,version:version);Assert.IsFalse(historical.IsError,historical.Exception?.ToString());Assert.AreEqual(payloads[version-1],historical.Result.Description);}
             var removed=await provider.DeleteHolonWithSoftDeleteAsync(id,false);Assert.IsFalse(removed.IsError,removed.Exception?.ToString());Assert.IsNull(await Read(verifier,"OASIS_HOLONS",id));File.Delete(journal);
         }finally{await provider.DeActivateProviderAsync();}
@@ -864,7 +864,7 @@ public sealed partial class OracleNativeAcceptanceTests
             Assert.AreEqual(avatar.Version+1,deletedAvatar.Version);Assert.AreEqual(detail.Version+1,deletedDetail.Version);
             var retainedDetail=await Read(verifier,"OASIS_AVATAR_DETAILS",id);
             using(var history=JsonDocument.Parse(retainedDetail!))Assert.AreEqual(1,history.RootElement.GetProperty("_oasis_record_history").GetProperty("records")[0].GetProperty("Version").GetInt32());
-            Assert.IsNull((await provider.LoadAvatarAsync(id)).Result);Assert.IsNull((await provider.LoadAvatarDetailAsync(id)).Result);
+            Assert.IsTrue((await provider.LoadAvatarAsync(id)).Result.IsDeleted);Assert.IsTrue((await provider.LoadAvatarDetailAsync(id)).Result.IsDeleted);
             if(!resume){Assert.AreEqual(1,(await provider.LoadAvatarAsync(id,1)).Result.Version);Assert.AreEqual(1,(await provider.LoadAvatarDetailAsync(id,1)).Result.Version);}
             Assert.IsNull((await provider.LoadAvatarDetailByUsernameAsync(deletedDetail.Username)).Result);Assert.IsNull((await provider.LoadAvatarDetailByEmailAsync(deletedDetail.Email)).Result);
             var details=await provider.LoadAllAvatarDetailsAsync();Assert.IsFalse(details.IsError,details.Exception?.ToString());Assert.IsFalse(details.Result.Any(row=>row.Id==id));
@@ -887,7 +887,7 @@ public sealed partial class OracleNativeAcceptanceTests
             var holonDelete=await provider.DeleteHolonWithSoftDeleteAsync(id,true);Assert.IsFalse(holonDelete.IsError,holonDelete.Exception?.ToString());Assert.IsTrue(holonDelete.Result);
             var tombstone=NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStored<Holon>((await Read(verifier,"OASIS_HOLONS",id))!);
             Assert.IsTrue(tombstone.IsDeleted);Assert.IsFalse(tombstone.IsActive);Assert.AreNotEqual(DateTime.MinValue,tombstone.DeletedDate);
-            Assert.AreEqual(holon.ParentHolonId,tombstone.ParentHolonId);Assert.IsNull((await provider.LoadHolonAsync(id)).Result);
+            Assert.AreEqual(holon.ParentHolonId,tombstone.ParentHolonId);Assert.IsTrue((await provider.LoadHolonAsync(id)).Result.IsDeleted);
             var repeatHolon=provider.DeleteHolonWithSoftDelete(id.ToString(),true);Assert.IsFalse(repeatHolon.IsError,repeatHolon.Exception?.ToString());Assert.IsTrue(repeatHolon.Result);
             var repeatedHolon=NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.DeserializeStored<Holon>((await Read(verifier,"OASIS_HOLONS",id))!);
             Assert.AreEqual(tombstone.DeletedDate,repeatedHolon.DeletedDate);
