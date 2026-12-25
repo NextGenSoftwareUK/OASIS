@@ -456,3 +456,9 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - 74 unit, integration and harness projects written and added to the solution, on branch work/tess-test-projects (submodules use the same branch name). Unit 290/305, integration 281/305, harness 283/305, all three 278/305. Nothing built or run yet.
 - Web7/Web8 Core behaviour tests added. Coverage figures not measured yet.
 - Product bugs found by reading, not yet confirmed or fixed: WEB7 zero HRV intervals; WEB8 bridge input errors and mesh load failure reporting; ONODE Client/Manager status enums and setup-wizard DNA; STAR ignite/extinguish state and unknown service start; OGEditorSDK decimal culture, Doom to UDMF thing types, Quake entity positions; Edge sync version conflict after two offline edits and offline grant not sent over the nearby route.
+
+## 2026-12-25 - product bug fixes (Claude)
+
+- Fixed, with tests: WEB7 HRV intervals and overflowing sample values refused; WEB8 bad bridge input is a 400 and a mesh load failure is reported; ONODE Service sends status names, reads the wizard DNA Supervisor section, returns 409 for a service that is not installed; wizard writes the canonical DNA shape; STAR ignite without subscribers and extinguish state.
+- Nothing built or run (PC memory fault). CI to verify.
+- Open: ONODE ProcessSupervisor sets OASISDNA_PATH for child services, but they read OASIS_DNA_PATH.

@@ -71,8 +71,19 @@ namespace NextGenSoftware.OASIS.Web8.Core.UnitTests
         [TestMethod]
         public void UnknownFormat_IsNotSupportedBothWays()
         {
-            Assert.ThrowsException<NotSupportedException>(() => _bridge.TranslateInbound("x", (BridgeFormat)99, _source, _destination));
-            Assert.ThrowsException<NotSupportedException>(() => _bridge.TranslateOutbound(new MeshMessage { Payload = "{}" }, (BridgeFormat)99));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => _bridge.TranslateInbound("x", (BridgeFormat)99, _source, _destination));
+            Assert.ThrowsException<ArgumentOutOfRangeException>(() => _bridge.TranslateOutbound(new MeshMessage { Payload = "{}" }, (BridgeFormat)99));
+        }
+
+        [DataTestMethod]
+        [DataRow(null)]
+        [DataRow("not json")]
+        [DataRow("[1,2]")]
+        [DataRow("5")]
+        public void Outbound_APayloadThatIsNotAJsonObjectIsABadArgument(string payload)
+        {
+            foreach (BridgeFormat format in new[] { BridgeFormat.FormUrlEncoded, BridgeFormat.PlainText })
+                Assert.ThrowsException<ArgumentException>(() => _bridge.TranslateOutbound(new MeshMessage { Payload = payload }, format));
         }
     }
 }

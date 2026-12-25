@@ -160,6 +160,16 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.UnitTests
         }
 
         [TestMethod]
+        public void ProtocolBridgeGrpc_RefusesAMissingMessageAsInvalid()
+        {
+            var reply = new NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices.ProtocolBridgeGrpcService()
+                .TranslateOutbound(new NextGenSoftware.OASIS.Web8.WebAPI.Grpc.TranslateOutboundRequest { TargetFormat = "Json" }, null).Result;
+
+            Assert.IsTrue(reply.IsError);
+            Assert.AreEqual("The request is not valid.", reply.Message);
+        }
+
+        [TestMethod]
         public void ProtocolBridgeController_TranslatesBothWays()
         {
             var controller = new ProtocolBridgeController();

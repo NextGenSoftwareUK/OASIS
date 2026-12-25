@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Managers;
@@ -172,6 +173,32 @@ namespace NextGenSoftware.OASIS.Web8.Core.IntegrationTests
             Assert.IsFalse((await As(owner).HeartbeatAsync(stale)).IsError);
 
             Assert.IsFalse((await As(owner).ComputeRouteAsync(live, stale)).IsError);
+        }
+
+        [TestMethod]
+        public async Task Route_ReportsThatTheNodesCouldNotBeLoaded()
+        {
+            Guid owner = Guid.NewGuid();
+            Guid a = await RegisterAsync(owner, "http://127.0.0.1:9/"), b = await RegisterAsync(owner, "http://127.0.0.1:9/");
+            Guid? previousCaller = OASISRequestContext.CurrentAvatarId;
+            ProviderFaultGate.Enable();
+
+            try
+            {
+                // Takes the real store offline for this caller only, so loading the graph fails.
+                OASISRequestContext.CurrentAvatarId = owner;
+                ProviderFaultGate.Fault(owner, ProviderType.LocalFileOASIS, TimeSpan.FromMinutes(1));
+
+                var route = await As(owner).ComputeRouteAsync(a, b);
+
+                Assert.IsTrue(route.IsError);
+                Assert.AreEqual("The mesh nodes could not be loaded.", route.Message);
+            }
+            finally
+            {
+                ProviderFaultGate.Restore(owner, ProviderType.LocalFileOASIS);
+                OASISRequestContext.CurrentAvatarId = previousCaller;
+            }
         }
 
         [TestMethod]

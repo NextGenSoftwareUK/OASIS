@@ -101,6 +101,27 @@ namespace NextGenSoftware.OASIS.Web7.Core.IntegrationTests
         }
 
         [TestMethod]
+        public async Task Signals_RefuseHrvIntervalsAndMagnitudesThatWouldOverflowTheMetrics()
+        {
+            Guid owner = Guid.NewGuid();
+            Guid session = (await Sessions(owner).StartSessionAsync(true)).Result.Id;
+
+            foreach (double interval in new[] { 0, -800, double.Epsilon, SymbiosisSessionManager.MaxRrIntervalMs + 1 })
+            {
+                var sample = Sample();
+                sample.Values = new List<double> { interval, interval };
+                var refused = await Sessions(owner).SubmitSignalsAsync(session, new List<BioSignalSample> { sample });
+                Assert.IsTrue(refused.IsError, interval.ToString());
+                StringAssert.Contains(refused.Message, "RR intervals");
+            }
+
+            var huge = Sample();
+            huge.SignalType = BioSignalType.GSR;
+            huge.Values = new List<double> { 1e200, -1e200 };
+            Assert.IsTrue((await Sessions(owner).SubmitSignalsAsync(session, new List<BioSignalSample> { huge })).IsError);
+        }
+
+        [TestMethod]
         public async Task Signals_AreRefusedAfterTheSessionEndsAndWithoutStoredConsent()
         {
             Guid owner = Guid.NewGuid();
