@@ -456,7 +456,8 @@ public interface IOASISBatchHolonReader
 - Never return a holon that was not asked for, or the same holon twice. HyperDrive rejects such an answer.
 - Do not check permissions. `HolonManager` does that for every holon.
 
-`HolonManager.LoadHolonsByIdsAsync` uses it, up to 200 ids for each read, and so does child loading. A provider without it is read
+`HolonManager.LoadHolonsByIdsAsync` uses it, up to 200 ids for each read, and so do child loading and the owner check of a save
+(`CallerHolonWrites`). A provider without it is read
 one holon at a time, so implementing it is optional.
 
 #### IOASISSearchProvider
