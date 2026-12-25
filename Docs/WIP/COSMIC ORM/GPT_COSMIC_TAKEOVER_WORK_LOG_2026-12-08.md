@@ -210,3 +210,41 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Real engines on GitHub: DynamoDB green (run 51762819163, DynamoDB 9/11). SurrealDB running (run 51763208740). The other four are not yet run. Nothing was built on the PC.
 - The matrix is updated per provider only after its run is green. Items written before this need a re-save before content queries.
 - Open: draft PR not opened (the app's auto mode blocked the command that would have created it). Redis, Cassandra, ScyllaDB, Typesense and Meilisearch stay at 2/11: refused by each store's design.
+
+## 25 December 2026, about 05:30: PR 831 follow-up and engine results (Cosmo (Claude))
+
+- Development (after PR 831) merged into PR 775 (b286ebfb68, Core PR 75 at 6b858b2a7d) and PR 799 (c5e4d9ddc0); WEB7 to WEB10 keep the shared JwtMiddleware, with authorization after the API key gate.
+- `The OASIS.sln` on Development lists project files that do not exist (8 entries); removed on both PR branches.
+- SurrealDB metadata filters passed on the real engine (run 51763208740): 11/11. DynamoDB 9/11. ArcadeDB run 51770280763 started.
+- Still open: PR 775 MongoDB check (queued at 05:25), then RavenDB, Elasticsearch and OpenSearch runs.
+
+## 25 December 2026, about 06:10: Qdrant and Milvus content queries (Cosmo (Claude))
+
+- On `cosmo/phase2-next`: Qdrant (7429a74510) and Milvus (1eace41793) now filter names and typed metadata natively. Qdrant refuses Contains, starts/ends-with, ordering and number ranges; Milvus refuses ordering.
+- Milvus rollout: older provider builds require exactly six fields, so deploy everywhere before adding the `cql` field to a collection.
+- Queued on real engines: ArcadeDB, RavenDB, Elasticsearch, OpenSearch, Qdrant, Milvus (run 51774047600). PR 775 MongoDB check still queued at 05:57.
+- Not done: Chroma and LanceDB (no exact native NOT or not assessed), Supabase and PocketBase (need hosted schema changes).
+
+## 25 December 2026, about 06:45: LanceDB content queries and review (Cosmo (Claude))
+
+- LanceDB now filters names and typed metadata natively on `cosmo/phase2-next` (952c1d7a50): a content row beside each record, same table schema. A code review found one outdated Elasticsearch unit test, now fixed.
+- At 06:37 all engine runs (LanceDB and Milvus run 51778343026) and PR 775's MongoDB check were still queued.
+- PR 775 Solution Integrity fails only because the Core pointer is not on Core's Development until Core PR 75 merges.
+
+## 25 December 2026, about 08:25: engine results for phase 2 (Cosmo (Claude))
+
+- Green on real engines: ArcadeDB 11/11 (51770280763), RavenDB 9/11 (51774033240), Elasticsearch 11/11 (51774035971), OpenSearch 11/11 (51774041273), Qdrant 7/11 (51774044448). With SurrealDB 11/11 and DynamoDB 9/11 from earlier.
+- Still queued: LanceDB and Milvus (51778343026), PR 799 rerun (51766227283). PR 775 MongoDB is green at b286ebfb68.
+- The new unit tests and test harnesses on `cosmo/phase2-next` have not run yet: the branch has no pull request.
+
+## 25 December 2026, about 09:15: Milvus proven; LanceDB test fixed (Cosmo (Claude))
+
+- Milvus content queries passed on the real engine (run 51778343026, Milvus job): 10/11.
+- LanceDB failed in the same run on a test bug (culture-sensitive StartsWith/EndsWith, which CQL refuses); fixed and re-queued as run 51797204837.
+- The provider breadth workflows now also run unit tests and build the harnesses; those runs are queued. PR 799 MongoDB check still queued.
+
+## 25 December 2026, about 10:50: LanceDB proven; Chroma content queries written (Cosmo (Claude))
+
+- LanceDB passed on the real engine (run 51797204837): 10/11.
+- The six provider breadth runs passed again with their unit tests and harness builds. PR 799 MongoDB is green at c5e4d9ddc0; the rest of its CI is queued.
+- Chroma now filters names and typed metadata natively (36b049f0e2 on `cosmo/phase2-next`). Not yet compiled or proven: run 51807565966 is queued.
