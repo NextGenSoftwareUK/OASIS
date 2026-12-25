@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.TestHarness
@@ -19,6 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.TestHarness
             await TestProviderInformation();
             await TestAvatarOperations();
             await TestHolonOperations();
+            await TestCqlMetadata();
             await TestProviderDeactivation();
 
             Console.WriteLine("\nAll tests complete. Press any key to exit.");
@@ -37,6 +40,23 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS.TestHarness
             Console.WriteLine("\n--- Testing Provider Information ---");
             Console.WriteLine($"Provider Name: {_provider.ProviderName}");
             Console.WriteLine($"Provider Version: {_provider.GetProviderVersion()}");
+        }
+
+        private static async Task TestCqlMetadata()
+        {
+            var actor = Guid.NewGuid();
+            var tagged = new Holon { Id = Guid.NewGuid(), Name = "cql harness", CreatedByAvatarId = actor, IsNewHolon = true,
+                MetaData = new() { ["rank"] = 7L } };
+            var savedTagged = await _provider.SaveHolonAsync(tagged);
+            var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.OpenSearchOASIS).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(actor, ProviderType.OpenSearchOASIS, new[] { tagged.Id }).Result).Result
+                .Where(h => CosmicQueryMetadata.Value<long>(h, "rank") >= 7).Result;
+            var plan = CosmicQueryPlanner.Plan(query, ProviderType.OpenSearchOASIS,
+                new[] { new CosmicQueryTarget(ProviderType.OpenSearchOASIS, _provider.QueryCapabilities) });
+            var found = plan.IsError ? null : await _provider.ExecuteCosmicQueryAsync(plan.Result);
+            Console.WriteLine(savedTagged.IsError || found == null || found.IsError || found.Result.Count != 1
+                ? $"FAIL  CQL metadata filter: {savedTagged.Message} {plan.Message} {found?.Message}" : "PASS  CQL metadata filter");
+            await _provider.DeleteHolonAsync(tagged.Id);
         }
 
         private static async Task TestAvatarOperations()

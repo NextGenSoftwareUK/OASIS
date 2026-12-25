@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.TestHarness
@@ -54,6 +56,20 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS.TestHarness
 
             var loadedHolon = await provider.LoadHolonAsync(holon.Id);
             Console.WriteLine(loadedHolon.IsError ? $"FAIL  load holon: {loadedHolon.Message}" : "PASS  load holon");
+
+            var actor = Guid.NewGuid();
+            var tagged = new Holon { Id = Guid.NewGuid(), Name = "cql harness", CreatedByAvatarId = actor, IsNewHolon = true,
+                MetaData = new() { ["rank"] = 7L } };
+            var savedTagged = await provider.SaveHolonAsync(tagged);
+            var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.RavenDBOASIS).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(actor, ProviderType.RavenDBOASIS, new[] { tagged.Id }).Result).Result
+                .Where(h => CosmicQueryMetadata.Value<long>(h, "rank") >= 7).Result;
+            var plan = CosmicQueryPlanner.Plan(query, ProviderType.RavenDBOASIS,
+                new[] { new CosmicQueryTarget(ProviderType.RavenDBOASIS, provider.QueryCapabilities) });
+            var found = plan.IsError ? null : await provider.ExecuteCosmicQueryAsync(plan.Result);
+            Console.WriteLine(savedTagged.IsError || found == null || found.IsError || found.Result.Count != 1
+                ? $"FAIL  CQL metadata filter: {savedTagged.Message} {plan.Message} {found?.Message}" : "PASS  CQL metadata filter");
+            await provider.DeleteHolonAsync(tagged.Id);
 
             var deletedHolon = await provider.DeleteHolonAsync(holon.Id);
             Console.WriteLine(deletedHolon.IsError ? $"FAIL  delete holon: {deletedHolon.Message}" : "PASS  delete holon");
