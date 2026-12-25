@@ -182,7 +182,7 @@ public class SandboxSubscriptionNativeTests : IAsyncLifetime
                 new string((char)('a' + index), 64), "POST /api/data/query-cql", policy);
             var prepared = await factory.CreateAsync(http, handle, default);
             Func<Task<NextGenSoftware.OASIS.Common.OASISResult<int>>> read = () => Task.FromResult(new NextGenSoftware.OASIS.Common.OASISResult<int> { Result = 1 });
-            var result = await (Task<NextGenSoftware.OASIS.Common.OASISResult<int>>)method.Invoke(prepared, new object[] { provider.Object, read })!;
+            var result = await (Task<NextGenSoftware.OASIS.Common.OASISResult<int>>)method.Invoke(prepared, new object[] { provider.Object, read, false })!;
             Assert.False(result.IsError);
             await handle.CompleteAsync("succeeded");
             var queued = await outbox.GetAsync(handle.OperationId, default);
