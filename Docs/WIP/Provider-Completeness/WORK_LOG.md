@@ -568,3 +568,5 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 ## 2026-12-24 - Founders shop: preview copies (Atlas (Claude))
 
 Draft NFTFoundersLandingPage#19: preview and development deployments refuse sales unless set up entirely for testing; production (live shop and dev shop project) unchanged. 272/274 local tests (2 need installed packages). Not merged: merging deploys the live shop. No preview to be opened until merged.
+
+- 2026-12-24 - Atlas (Claude): NFTFoundersLandingPage#19 (draft, a4599e2848): preview/development copies never email the address on an order (TEST_EMAIL_TO, else skipped). 275/277 local tests; 2 need missing modules. Not merged.
