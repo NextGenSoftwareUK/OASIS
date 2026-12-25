@@ -16,6 +16,7 @@ public partial class MongoDBOASIS
             // MongoDbContext reuses its existing connection-string keyed MongoClient cache.
             // Keep candidate state local: an index error must not publish half an activation.
             var database=Database ?? new MongoDbContext(ConnectionString,DBName);
+            MongoHolonVersionStore.SetRetention(DBName,OASISDNA?.OASIS?.StorageProviders?.MongoDBOASIS?.RevisionHistoryVersionsToKeep ?? 0);
             SerializerRegister.GetInstance().RegisterGuidBsonSerializer();
             SerializerRegister.GetInstance().RegisterMetaDataDictionarySerializer();
             SerializerRegister.GetInstance().RegisterSTARNETDNADiscriminator();
@@ -36,6 +37,7 @@ public partial class MongoDBOASIS
                 await avatars.EnsurePublicIdentityIndexesAsync().ConfigureAwait(false);
             }
             await holons.UpgradeCqlMembershipAsync().ConfigureAwait(false);
+            MongoHolonVersionStore.EnsureFamilies(database.MongoDB);
             Database=database;
             _avatarRepository=avatars;
             _holonRepository=holons;

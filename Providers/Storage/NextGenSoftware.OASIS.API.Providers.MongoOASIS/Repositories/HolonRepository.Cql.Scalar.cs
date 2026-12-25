@@ -46,7 +46,7 @@ public partial class HolonRepository
                 if (session == null) throw new InvalidOperationException("Scalar membership validation requires its snapshot owner.");
                 await ValidateCqlMembershipAsync(session, Options, deadline.Token).ConfigureAwait(false);
             }
-            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(command.Pipeline),Options(),deadline.Token).ConfigureAwait(false);
+            using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(MongoRevisionArchiveProjection.Without(command.Pipeline)),Options(),deadline.Token).ConfigureAwait(false);
             var observed = false;
             var value = empty;
             while (await cursor.MoveNextAsync(deadline.Token).ConfigureAwait(false))

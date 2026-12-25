@@ -12,8 +12,8 @@ public class MongoHistoricalSearchTests
     [DataTestMethod][DataRow(false,1)][DataRow(false,2)][DataRow(false,3)][DataRow(true,1)][DataRow(true,2)][DataRow(true,3)]
     public void SelectionPrecedesPredicatesAndPreservesNativeTypesWithoutChangingEvidence(bool avatar,int version)
     {
-        var document=History(avatar);var before=document.ToBson();
-        var selected=SearchRepository.SelectSearchVersion(document,version,avatar);
+        var (document,versions)=History(avatar);var before=document.ToBson();
+        var selected=SearchRepository.SelectSearchVersion(document,version,avatar,versions);
         CollectionAssert.AreEqual(before,document.ToBson());
         if(version==3){Assert.IsNull(selected);return;}
         Assert.AreEqual(version,selected["Version"].AsInt32);Assert.IsFalse(selected.Contains(MongoNativeHolonHistory.Field));
@@ -24,10 +24,10 @@ public class MongoHistoricalSearchTests
     [DataTestMethod][DataRow(false)][DataRow(true)]
     public void ArchiveTamperingCannotBecomeSearchResults(bool avatar)
     {
-        var document=History(avatar);document[MongoNativeHolonHistory.Field]["records"][0]["sha256"]=new string('0',64);
-        Assert.ThrowsException<InvalidDataException>(()=>SearchRepository.SelectSearchVersion(document,1,avatar));
+        var (document,versions)=History(avatar);versions[0]["sha256"]=new string('0',64);
+        Assert.ThrowsException<InvalidDataException>(()=>SearchRepository.SelectSearchVersion(document,1,avatar,versions));
     }
-    private static BsonDocument History(bool avatar)
+    private static (BsonDocument Document,BsonDocument[] Versions) History(bool avatar)
     {
         _=new MongoDBOASIS("mongodb://127.0.0.1:1","search-history-no-io");var id=Guid.NewGuid();var physical=ObjectId.GenerateNewId();
         BsonDocument Document(int version,string name){
@@ -38,6 +38,6 @@ public class MongoHistoricalSearchTests
         }
         var old=Document(1,"old");var current=Document(2,"new");
         if(avatar)MongoNativeAccountHistory.StageAvatar(current,old);else MongoNativeHolonHistory.Stage(current,old);
-        return current;
+        return (current,new[]{MongoHolonVersionStore.TakePending(current)});
     }
 }

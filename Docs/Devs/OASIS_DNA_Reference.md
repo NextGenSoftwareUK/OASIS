@@ -942,6 +942,7 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.MongoDBOASIS` | section |  |
 | `OASIS.StorageProviders.MongoDBOASIS.ConnectionMode` | string | `"External"` |
 | `OASIS.StorageProviders.MongoDBOASIS.LocalAddress` | string | `""` |
+| `OASIS.StorageProviders.MongoDBOASIS.RevisionHistoryVersionsToKeep` | number | `0` |
 | `OASIS.StorageProviders.MongoDBOASIS.DBName` | string | `"OASISAPI_DEV"` |
 | `OASIS.StorageProviders.MongoDBOASIS.ConnectionString` | string | (secret: set per environment) |
 | `OASIS.StorageProviders.MongoDBOASIS.NativeImportDBName` | string | `""` |

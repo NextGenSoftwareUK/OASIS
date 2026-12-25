@@ -67,7 +67,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 FilterDefinition<Avatar> filter = Builders<Avatar>.Filter.Where(x => x.HolonId == id);
-                result.Result = await MongoAccountReadDeadline.RunAsync(_accountReadTimeout(), token => _dbContext.Avatar.Find(filter).FirstOrDefaultAsync(token));
+                result.Result = await MongoAccountReadDeadline.RunAsync(_accountReadTimeout(), token => _dbContext.Avatar.FindLive(filter).FirstOrDefaultAsync(token));
                 result.IsLoaded = result.Result != null;
                 result.LoadedCount = result.IsLoaded ? 1 : 0;
                 if (!result.IsLoaded) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
@@ -87,7 +87,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 FilterDefinition<Avatar> filter = Builders<Avatar>.Filter.Where(x => x.HolonId == id);
-                result.Result = _dbContext.Avatar.Find(filter).FirstOrDefault();
+                result.Result = _dbContext.Avatar.FindLive(filter).FirstOrDefault();
                 result.IsLoaded = result.Result != null;
                 result.LoadedCount = result.IsLoaded ? 1 : 0;
                 if (!result.IsLoaded) result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
@@ -107,7 +107,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var filter = Builders<Avatar>.Filter.Where(expression);
-                var matches = _dbContext.Avatar.Find(filter).Limit(2).ToList();
+                var matches = _dbContext.Avatar.FindLive(filter).Limit(2).ToList();
                 if (matches.Count > 1) throw new StorageIdentityAmbiguousException();
                 result.Result = matches.SingleOrDefault();
                 result.IsLoaded = result.Result != null;
@@ -130,7 +130,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var filter = Builders<Avatar>.Filter.Where(expression);
-                var matches = await MongoAccountReadDeadline.RunAsync(_accountReadTimeout(), token => _dbContext.Avatar.Find(filter).Limit(2).ToListAsync(token));
+                var matches = await MongoAccountReadDeadline.RunAsync(_accountReadTimeout(), token => _dbContext.Avatar.FindLive(filter).Limit(2).ToListAsync(token));
                 if (matches.Count > 1) throw new StorageIdentityAmbiguousException();
                 result.Result = matches.SingleOrDefault();
                 result.IsLoaded = result.Result != null;
@@ -157,7 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 //FilterDefinition<Avatar> filter = Builders<Avatar>.Sort.Descending(x => x.CreatedDate).(x => x.Username == username);
                 FilterDefinition<Avatar> filter = Builders<Avatar>.Filter.Where(x => x.Username == username);
                 //return await _dbContext.Avatar.FindAsync(filter).Result.FirstOrDefaultAsync();
-                List<Avatar> avatars = await _dbContext.Avatar.FindAsync(filter).Result.ToListAsync();
+                List<Avatar> avatars = await _dbContext.Avatar.FindLiveAsync(filter).Result.ToListAsync();
 
                 //Temp workaround till can find out how mongo sorts async collections!
                 avatars.Sort((x, y) => x.CreatedDate.CompareTo(y.CreatedDate));
@@ -181,7 +181,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 FilterDefinition<Avatar> filter = Builders<Avatar>.Filter.Where(x => x.Username == username);
-                result.Result = _dbContext.Avatar.Find(filter).SortByDescending(x => x.CreatedDate).FirstOrDefault();
+                result.Result = _dbContext.Avatar.FindLive(filter).SortByDescending(x => x.CreatedDate).FirstOrDefault();
             }
             catch (Exception ex)
             {
@@ -198,7 +198,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 FilterDefinition<Avatar> filter = Builders<Avatar>.Filter.Where(x => x.Username == username);
-                Avatar avatar = await _dbContext.Avatar.FindAsync(filter).Result.FirstOrDefaultAsync();
+                Avatar avatar = await _dbContext.Avatar.FindLiveAsync(filter).Result.FirstOrDefaultAsync();
 
                 if (avatar != null && password != avatar.Password)
                     return null;
@@ -238,7 +238,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<IEnumerable<Avatar>>();
             try
             {
-                result.Result = await _dbContext.Avatar.Find(x => version == 0 || x.Version == version).ToListAsync();
+                result.Result = await _dbContext.Avatar.FindLive(x => version == 0 || x.Version == version).ToListAsync();
             }
             catch (Exception ex)
             {
@@ -252,7 +252,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<IEnumerable<Avatar>>();
             try
             {
-                result.Result = _dbContext.Avatar.Find(x => version == 0 || x.Version == version).ToList();
+                result.Result = _dbContext.Avatar.FindLive(x => version == 0 || x.Version == version).ToList();
             }
             catch (Exception ex)
             {
@@ -272,7 +272,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<AvatarDetail>();
             try
             {
-                var matches = _dbContext.AvatarDetail.Find(expression).Limit(2).ToList();
+                var matches = _dbContext.AvatarDetail.FindLive(expression).Limit(2).ToList();
                 if (matches.Count > 1) throw new StorageIdentityAmbiguousException();
                 result.Result = matches.SingleOrDefault();
                 result.IsLoaded = result.Result != null;
@@ -292,7 +292,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<AvatarDetail>();
             try
             {
-                var matches = await _dbContext.AvatarDetail.Find(expression).Limit(2).ToListAsync();
+                var matches = await _dbContext.AvatarDetail.FindLive(expression).Limit(2).ToListAsync();
                 if (matches.Count > 1) throw new StorageIdentityAmbiguousException();
                 result.Result = matches.SingleOrDefault();
                 result.IsLoaded = result.Result != null;
@@ -314,7 +314,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var filter = Builders<AvatarDetail>.Filter.Where(x => x.HolonId == id);
-                result.Result = await _dbContext.AvatarDetail.Find(filter).FirstOrDefaultAsync();
+                result.Result = await _dbContext.AvatarDetail.FindLive(filter).FirstOrDefaultAsync();
                 result.IsLoaded = result.Result != null;
                 result.LoadedCount = result.IsLoaded ? 1 : 0;
                 if (result.Result == null) result.Message = "Avatar detail not found";
@@ -334,7 +334,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var filter = Builders<AvatarDetail>.Filter.Where(x => x.HolonId == id);
-                result.Result = _dbContext.AvatarDetail.Find(filter).FirstOrDefault();
+                result.Result = _dbContext.AvatarDetail.FindLive(filter).FirstOrDefault();
                 result.IsLoaded = result.Result != null;
                 result.LoadedCount = result.IsLoaded ? 1 : 0;
                 if (result.Result == null) result.Message = "Avatar detail not found";
@@ -354,7 +354,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var filter = Builders<AvatarDetail>.Filter.Where(x => x.Username == username);
-                result.Result = await _dbContext.AvatarDetail.Find(filter).FirstOrDefaultAsync();
+                result.Result = await _dbContext.AvatarDetail.FindLive(filter).FirstOrDefaultAsync();
 
                 if (result.Result == null)
                     OASISErrorHandling.HandleError(ref result, "Avatar Not Found");
@@ -374,7 +374,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             try
             {
                 var filter = Builders<AvatarDetail>.Filter.Where(x => x.Username == username);
-                result.Result = _dbContext.AvatarDetail.Find(filter).FirstOrDefault();
+                result.Result = _dbContext.AvatarDetail.FindLive(filter).FirstOrDefault();
 
                 if (result.Result == null)
                     OASISErrorHandling.HandleError(ref result, "Avatar Not Found");
@@ -392,7 +392,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<IEnumerable<AvatarDetail>>();
             try
             {
-                result.Result = await _dbContext.AvatarDetail.Find(x => version == 0 || x.Version == version).ToListAsync();
+                result.Result = await _dbContext.AvatarDetail.FindLive(x => version == 0 || x.Version == version).ToListAsync();
             }
             catch (Exception ex)
             {
@@ -406,7 +406,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<IEnumerable<AvatarDetail>>();
             try
             {
-                result.Result = _dbContext.AvatarDetail.Find(x => version == 0 || x.Version == version).ToList();
+                result.Result = _dbContext.AvatarDetail.FindLive(x => version == 0 || x.Version == version).ToList();
             }
             catch (Exception ex)
             {
@@ -438,7 +438,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 {
                     if (detailOnly)
                     {
-                        var matches = await _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).Limit(2).ToListAsync();
+                        var matches = await _dbContext.AvatarDetail.FindLive(session, x => x.HolonId == id).Limit(2).ToListAsync();
                         if (matches.Count > 1) throw new StorageIdentityAmbiguousException();
                         var detail = matches.SingleOrDefault() ?? throw new MissingDeletionIdentityException("Avatar detail deletion matched no persisted identity.");
                         if (softDelete)
@@ -452,17 +452,18 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         {
                             var write = await _dbContext.AvatarDetail.DeleteOneAsync(session, x => x.Id == detail.Id);
                             if (!write.IsAcknowledged || write.DeletedCount != 1) throw new InvalidOperationException("Detail hard deletion was not acknowledged.");
+                            await DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detail.Id);
                         }
                     }
                     else
                     {
-                        var avatar = await _dbContext.Avatar.Find(session, x => x.HolonId == id).FirstOrDefaultAsync();
+                        var avatar = await _dbContext.Avatar.FindLive(session, x => x.HolonId == id).FirstOrDefaultAsync();
                         if (avatar == null) throw new MissingDeletionIdentityException("Avatar deletion matched no persisted identity.");
                         if (softDelete)
                         {
                             if (avatar.DeletedDate != DateTime.MinValue)
                                 throw new StorageLifecycleConflictException("Avatar is already soft deleted.");
-                            var detail = await _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).FirstOrDefaultAsync();
+                            var detail = await _dbContext.AvatarDetail.FindLive(session, x => x.HolonId == id).FirstOrDefaultAsync();
                             if (detail == null) throw new StorageLifecycleConflictException("Avatar exists but its detail is missing; no pair deletion was written.");
                             if (detail.DeletedDate != DateTime.MinValue) throw new StorageLifecycleConflictException("Avatar detail is already soft deleted.");
                             var deletedDate = DateTime.UtcNow;
@@ -479,10 +480,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         }
                         else
                         {
+                            var detailKey = (await _dbContext.AvatarDetail.FindLive(session, x => x.HolonId == id).FirstOrDefaultAsync())?.Id;
                             var avatarWrite = await _dbContext.Avatar.DeleteOneAsync(session, x => x.HolonId == id);
                             var detailWrite = await _dbContext.AvatarDetail.DeleteOneAsync(session, x => x.HolonId == id);
                             if (!avatarWrite.IsAcknowledged || avatarWrite.DeletedCount != 1 || !detailWrite.IsAcknowledged)
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
+                            await DeleteVersionRecordsAsync(session, _dbContext.Avatar, avatar.Id);
+                            await DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detailKey);
                         }
                     }
                     commitAttempted = true;
@@ -533,7 +537,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 {
                     if (detailOnly)
                     {
-                        var matches = _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).Limit(2).ToList();
+                        var matches = _dbContext.AvatarDetail.FindLive(session, x => x.HolonId == id).Limit(2).ToList();
                         if (matches.Count > 1) throw new StorageIdentityAmbiguousException();
                         var detail = matches.SingleOrDefault() ?? throw new MissingDeletionIdentityException("Avatar detail deletion matched no persisted identity.");
                         if (softDelete)
@@ -547,17 +551,18 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         {
                             var write = _dbContext.AvatarDetail.DeleteOne(session, x => x.Id == detail.Id);
                             if (!write.IsAcknowledged || write.DeletedCount != 1) throw new InvalidOperationException("Detail hard deletion was not acknowledged.");
+                            DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detail.Id).GetAwaiter().GetResult();
                         }
                     }
                     else
                     {
-                        var avatar = _dbContext.Avatar.Find(session, x => x.HolonId == id).FirstOrDefault();
+                        var avatar = _dbContext.Avatar.FindLive(session, x => x.HolonId == id).FirstOrDefault();
                         if (avatar == null) throw new MissingDeletionIdentityException("Avatar deletion matched no persisted identity.");
                         if (softDelete)
                         {
                             if (avatar.DeletedDate != DateTime.MinValue)
                                 throw new StorageLifecycleConflictException("Avatar is already soft deleted.");
-                            var detail = _dbContext.AvatarDetail.Find(session, x => x.HolonId == id).FirstOrDefault();
+                            var detail = _dbContext.AvatarDetail.FindLive(session, x => x.HolonId == id).FirstOrDefault();
                             if (detail == null) throw new StorageLifecycleConflictException("Avatar exists but its detail is missing; no pair deletion was written.");
                             if (detail.DeletedDate != DateTime.MinValue) throw new StorageLifecycleConflictException("Avatar detail is already soft deleted.");
                             var deletedDate = DateTime.UtcNow;
@@ -574,10 +579,13 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                         }
                         else
                         {
+                            var detailKey = _dbContext.AvatarDetail.FindLive(session, x => x.HolonId == id).FirstOrDefault()?.Id;
                             var avatarWrite = _dbContext.Avatar.DeleteOne(session, x => x.HolonId == id);
                             var detailWrite = _dbContext.AvatarDetail.DeleteOne(session, x => x.HolonId == id);
                             if (!avatarWrite.IsAcknowledged || avatarWrite.DeletedCount != 1 || !detailWrite.IsAcknowledged)
                                 throw new InvalidOperationException("Permanent deletion was not acknowledged.");
+                            DeleteVersionRecordsAsync(session, _dbContext.Avatar, avatar.Id).GetAwaiter().GetResult();
+                            DeleteVersionRecordsAsync(session, _dbContext.AvatarDetail, detailKey).GetAwaiter().GetResult();
                         }
                     }
                     commitAttempted = true;
@@ -660,7 +668,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<bool>();
             try
             {
-                var avatar = await _dbContext.Avatar.Find(x => x.Id == providerKey).FirstOrDefaultAsync();
+                var avatar = await _dbContext.Avatar.FindLive(x => x.Id == providerKey).FirstOrDefaultAsync();
                 if (avatar == null)
                 {
                     return MissingDeletionIdentity();
@@ -681,7 +689,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
             var result = new OASISResult<bool>();
             try
             {
-                var avatar = _dbContext.Avatar.Find(x => x.Id == providerKey).FirstOrDefault();
+                var avatar = _dbContext.Avatar.FindLive(x => x.Id == providerKey).FirstOrDefault();
                 if (avatar == null)
                 {
                     return MissingDeletionIdentity();
@@ -693,6 +701,14 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 OASISErrorHandling.HandleError(ref result, "MongoDB avatar deletion selector failed.", ex);
                 return result;
             }
+        }
+
+        // Permanent deletion removes the account's whole history, including its version records.
+        private static Task DeleteVersionRecordsAsync<TNative>(IClientSessionHandle session, IMongoCollection<TNative> family, string nativeId)
+        {
+            if (string.IsNullOrEmpty(nativeId) || !ObjectId.TryParse(nativeId, out var key)) return Task.CompletedTask;
+            var raw = family.Database.GetCollection<BsonDocument>(family.CollectionNamespace.CollectionName, family.Settings);
+            return MongoHolonVersionStore.DeleteAsync(raw, key, session);
         }
     }
 }

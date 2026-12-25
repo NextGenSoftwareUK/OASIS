@@ -30,13 +30,32 @@ public partial class HolonRepository
         var route=CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon{Id=native.HolonId,MetaData=native.MetaData});
         if(route.IsError||route.Result!=null)
             return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_HISTORY_PRUNE_UNSUPPORTED",Message="History retention of a concrete-type routed record is not supported."};
-        var plan=MongoNativeHolonHistory.Prune(matches[0],new HashSet<int>(versions));
-        if(plan==null)return new OASISResult<CosmicHistoricalVersionPrune>(new CosmicHistoricalVersionPrune(Array.Empty<int>(),0)){IsSaved=true};
-        var filter=new BsonDocument{{"_id",matches[0]["_id"]},{"Version",stored},{MongoNativeHolonHistory.Field,matches[0][MongoNativeHolonHistory.Field]}};
-        var update=new BsonDocument("$set",new BsonDocument(MongoNativeHolonHistory.Field,plan.Value.Archive));
-        var written=await raw.UpdateOneAsync(filter,update,cancellationToken:deadline.Token).ConfigureAwait(false);
-        if(!written.IsAcknowledged||written.MatchedCount!=1||written.ModifiedCount!=1)
-            return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_HISTORY_PRUNE_CONFLICT",Message="The record changed during the prune; nothing was removed. Re-read before pruning."};
-        return new OASISResult<CosmicHistoricalVersionPrune>(new CosmicHistoricalVersionPrune(plan.Value.Pruned,plan.Value.Bytes)){IsSaved=true};
+        // History lives in version records (legacy records may still hold an embedded archive). Validate all of it first.
+        var versionRows=await MongoHolonVersionStore.LoadOneAsync(raw,matches[0]["_id"],deadline.Token).ConfigureAwait(false);
+        MongoNativeHolonHistory.Read(matches[0],requireUniqueLogicalVersions:false,versions:versionRows);
+        var wanted=new HashSet<int>(versions);
+        var doomed=versionRows.Where(row=>row["Version"].ToInt32()<current.Version&&wanted.Contains(row["Version"].ToInt32())).ToList();
+        var plan=MongoNativeHolonHistory.Prune(matches[0],wanted);
+        if(plan==null&&doomed.Count==0)return new OASISResult<CosmicHistoricalVersionPrune>(new CosmicHistoricalVersionPrune(Array.Empty<int>(),0)){IsSaved=true};
+        if(plan!=null)
+        {
+            var filter=new BsonDocument{{"_id",matches[0]["_id"]},{"Version",stored},{MongoNativeHolonHistory.Field,matches[0][MongoNativeHolonHistory.Field]}};
+            var update=new BsonDocument("$set",new BsonDocument(MongoNativeHolonHistory.Field,plan.Value.Archive));
+            var written=await raw.UpdateOneAsync(filter,update,cancellationToken:deadline.Token).ConfigureAwait(false);
+            if(!written.IsAcknowledged||written.MatchedCount!=1||written.ModifiedCount!=1)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_HISTORY_PRUNE_CONFLICT",Message="The record changed during the prune; nothing was removed. Re-read before pruning."};
+        }
+        // Archived revisions are immutable and strictly below the current version, so a concurrent save can only add
+        // newer version records; deleting these exact records by _id cannot lose a concurrent write.
+        if(doomed.Count>0)
+        {
+            var removed=await MongoHolonVersionStore.For(raw).DeleteManyAsync(
+                new BsonDocument("_id",new BsonDocument("$in",new BsonArray(doomed.Select(row=>row["_id"])))),deadline.Token).ConfigureAwait(false);
+            if(!removed.IsAcknowledged||removed.DeletedCount!=doomed.Count)
+                return new(){IsError=true,ErrorCount=1,ErrorCode="COSMIC_HISTORY_PRUNE_CONFLICT",Message="A version record changed during the prune. Re-read before pruning."};
+        }
+        var prunedVersions=(plan?.Pruned??Array.Empty<int>()).Concat(doomed.Select(row=>row["Version"].ToInt32())).Distinct().OrderBy(version=>version).ToArray();
+        var prunedBytes=(plan?.Bytes??0)+doomed.Sum(row=>(long)row.ToBson().Length);
+        return new OASISResult<CosmicHistoricalVersionPrune>(new CosmicHistoricalVersionPrune(prunedVersions,prunedBytes)){IsSaved=true};
     }
 }

@@ -13,18 +13,21 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories;
 
 public partial class SearchRepository
 {
-    internal static BsonDocument SelectSearchVersion(BsonDocument document,int version,bool avatar)
+    internal static BsonDocument SelectSearchVersion(BsonDocument document,int version,bool avatar,IEnumerable<BsonDocument> versions=null)
     {
         if(version<1)throw new ArgumentOutOfRangeException(nameof(version));
         IHolonBase selected=avatar
-            ?MongoNativeAccountHistory.ReadAvatar(document,selectedVersion:version).SingleOrDefault()
-            :MongoNativeHolonHistory.Read(document,selectedVersion:version).SingleOrDefault();
+            ?MongoNativeAccountHistory.ReadAvatar(document,selectedVersion:version,versions:versions).SingleOrDefault()
+            :MongoNativeHolonHistory.Read(document,selectedVersion:version,versions:versions).SingleOrDefault();
         if(selected==null)return null;
         BsonDocument snapshot=null;
         if(document["Version"].ToInt32()==version)snapshot=(BsonDocument)document.DeepClone();
         else if(document.TryGetValue(MongoNativeHolonHistory.Field,out var archive))
             foreach(var entry in archive["records"].AsBsonArray)
                 if(entry.AsBsonDocument.TryGetValue("bson",out var bson)&&bson["Version"].ToInt32()==version){snapshot=(BsonDocument)bson.DeepClone();break;}
+        if(snapshot==null&&versions!=null)
+            foreach(var row in versions)
+                if(row["Version"].ToInt32()==version&&row["bson"]["Version"].ToInt32()==version){snapshot=(BsonDocument)row["bson"].DeepClone();break;}
         if(snapshot==null)
         {
             // The validated schema1 JSON format cannot recover BSON subtypes it never retained.
@@ -46,7 +49,11 @@ public partial class SearchRepository
             var raw=collection.Database.GetCollection<BsonDocument>(collection.CollectionNamespace.CollectionName);
             using var cursor=synchronous?raw.FindSync(FilterDefinition<BsonDocument>.Empty):await raw.FindAsync(FilterDefinition<BsonDocument>.Empty).ConfigureAwait(false);
             while(synchronous?cursor.MoveNext():await cursor.MoveNextAsync().ConfigureAwait(false))
-                foreach(var document in cursor.Current){var selected=SelectSearchVersion(document,version,typeof(T)==typeof(Avatar));if(selected!=null)documents.Add(selected);}
+            {
+                var lookup=synchronous?MongoHolonVersionStore.Load(raw,cursor.Current.Select(row=>row["_id"]))
+                    :await MongoHolonVersionStore.LoadAsync(raw,cursor.Current.Select(row=>row["_id"])).ConfigureAwait(false);
+                foreach(var document in cursor.Current){var selected=SelectSearchVersion(document,version,typeof(T)==typeof(Avatar),lookup[document["_id"]]);if(selected!=null)documents.Add(selected);}
+            }
             cache.Add(typeof(T),documents);
         }
         var rendered=filter.Render(new RenderArgs<T>(collection.DocumentSerializer,collection.Settings.SerializerRegistry));

@@ -21,7 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
         {
             try
             {
-                return _dbContext.Holon.Find(BuildFilterForGetHolonsForParent(providerKey, holonType)).ToList();
+                return _dbContext.Holon.FindLive(BuildFilterForGetHolonsForParent(providerKey, holonType)).ToList();
             }
             catch
             {
@@ -128,7 +128,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 filter = Builders<Holon>.Filter.And(filter, BuildMetaDataFilter(metaKey, metaValue));
                 if (version != 0) filter &= Builders<Holon>.Filter.Eq(x => x.Version, version);
 
-                result.Result = await _dbContext.Holon.FindAsync(filter).Result.ToListAsync();
+                result.Result = await _dbContext.Holon.FindLiveAsync(filter).Result.ToListAsync();
             }
             catch (Exception ex)
             {
@@ -174,7 +174,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                     BuildHolonTypeFilter(holonType), BuildMetaDataFilter(metaKey, metaValue),
                     version == 0 ? Builders<Holon>.Filter.Empty : Builders<Holon>.Filter.Eq(x => x.Version, version));
 
-                result.Result = _dbContext.Holon.Find(filter).ToList();
+                result.Result = _dbContext.Holon.FindLive(filter).ToList();
             }
             catch (Exception ex)
             {
@@ -199,7 +199,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                     version == 0 ? Builders<Holon>.Filter.Empty : Builders<Holon>.Filter.Eq(x => x.Version, version),
                     BuildMetaDataMultiFilter(metaKeyValuePairs, metaKeyValuePairMatchMode));
 
-                result.Result = await _dbContext.Holon.Find(filter).ToListAsync().ConfigureAwait(false);
+                result.Result = await _dbContext.Holon.FindLive(filter).ToListAsync().ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -224,7 +224,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                     version == 0 ? Builders<Holon>.Filter.Empty : Builders<Holon>.Filter.Eq(x => x.Version, version),
                     BuildMetaDataMultiFilter(metaKeyValuePairs, metaKeyValuePairMatchMode));
 
-                result.Result = _dbContext.Holon.Find(filter).ToList();
+                result.Result = _dbContext.Holon.FindLive(filter).ToList();
 
                 //if (holonType != HolonType.All)
                 //    result.Result = matchedHolons.Where(x => x.HolonType == holonType).ToList();

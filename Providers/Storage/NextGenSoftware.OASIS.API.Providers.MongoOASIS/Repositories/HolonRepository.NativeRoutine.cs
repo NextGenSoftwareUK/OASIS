@@ -82,7 +82,7 @@ public partial class HolonRepository
                     : await _dbContext.MongoDB.AggregateAsync(session, definition, Options(), deadline.Token).ConfigureAwait(false);
             }
             else
-                cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, concrete.Pipeline(pipeline), Options(), deadline.Token).ConfigureAwait(false);
+                cursor = await _dbContext.Holon.AggregateAsync<BsonDocument>(session, concrete.Pipeline(MongoRevisionArchiveProjection.Without(pipeline)), Options(), deadline.Token).ConfigureAwait(false);
             var rows = new List<IReadOnlyDictionary<string, object>>();
             using (cursor)
                 while (rows.Count < limit && await cursor.MoveNextAsync(deadline.Token).ConfigureAwait(false))

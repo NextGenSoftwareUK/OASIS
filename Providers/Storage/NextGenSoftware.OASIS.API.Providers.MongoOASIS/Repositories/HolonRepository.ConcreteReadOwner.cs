@@ -82,31 +82,32 @@ public partial class HolonRepository
     }
 
     private async Task<IAsyncCursor<BsonDocument>> AggregateConcreteSourceAsync(IClientSessionHandle session,
-        IEnumerable<BsonDocument> pipeline,AggregateOptions options,CancellationToken token)
+        IEnumerable<BsonDocument> pipeline,AggregateOptions options,CancellationToken token,bool includeHistory=false)
     {
         if(options==null)throw new ArgumentNullException(nameof(options));
         var source=await CaptureConcreteReadOwnerAsync(session,()=>options,token).ConfigureAwait(false);
-        return await _dbContext.Holon.AggregateAsync<BsonDocument>(session,source.Pipeline(pipeline),options,token).ConfigureAwait(false);
+        return await _dbContext.Holon.AggregateAsync<BsonDocument>(session,source.Pipeline(includeHistory?pipeline:MongoRevisionArchiveProjection.Without(pipeline)),options,token).ConfigureAwait(false);
     }
 
     internal Task<List<BsonDocument>> ReadCapturedHolonDocumentsAsync(FilterDefinition<Entities.Holon> filter,
-        int maximumRows,CancellationToken cancellationToken=default,Action<CosmicStorageIdentity> concreteSource=null)
+        int maximumRows,CancellationToken cancellationToken=default,Action<CosmicStorageIdentity> concreteSource=null,bool includeHistory=false)
         =>WithinCapturedHolonReadAsync(async owner=>
         {
-            var rows=await owner.ReadDocumentsAsync(filter,maximumRows).ConfigureAwait(false);
+            var rows=await owner.ReadDocumentsAsync(filter,maximumRows,includeHistory).ConfigureAwait(false);
             if(owner.ConcreteStorageIdentity!=null)concreteSource?.Invoke(owner.ConcreteStorageIdentity);
             return rows;
         },cancellationToken);
 
     internal async Task<BsonDocument> ReadCapturedPointHolonDocumentAsync(FilterDefinition<Entities.Holon> filter,
-        CancellationToken cancellationToken=default,Action<CosmicStorageIdentity> concreteSource=null)
+        CancellationToken cancellationToken=default,Action<CosmicStorageIdentity> concreteSource=null,bool includeHistory=false)
     {
         if(filter==null)throw new ArgumentNullException(nameof(filter));
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);deadline.CancelAfter(TimeSpan.FromSeconds(30));
         var typed=_dbContext.Holon;
         var raw=typed.Database.GetCollection<BsonDocument>(typed.CollectionNamespace.CollectionName,typed.Settings);
         var rendered=filter.Render(new RenderArgs<Entities.Holon>(typed.DocumentSerializer,typed.Settings.SerializerRegistry));
-        var matches=await raw.Find(rendered, new FindOptions { MaxTime = TimeSpan.FromSeconds(30) }).Limit(2).ToListAsync(deadline.Token).ConfigureAwait(false);
+        var matches=await raw.Find(rendered, new FindOptions { MaxTime = TimeSpan.FromSeconds(30) })
+            .Project<BsonDocument>(includeHistory?new BsonDocument():new BsonDocument(MongoNativeHolonHistory.Field,0)).Limit(2).ToListAsync(deadline.Token).ConfigureAwait(false);
         if(matches.Count>1)throw new NextGenSoftware.OASIS.Common.StorageIdentityAmbiguousException();
         if(matches.Count==0)return null;
         var native=BsonSerializer.Deserialize<Entities.Holon>(matches[0]);
@@ -117,7 +118,7 @@ public partial class HolonRepository
         // one-read behavior. A real locator requires the captured multi-document
         // snapshot and is re-read there; failures cannot return its stub.
         if(marker.Result==null)return matches[0];
-        var complete=await ReadCapturedHolonDocumentsAsync(filter,2,deadline.Token,concreteSource).ConfigureAwait(false);
+        var complete=await ReadCapturedHolonDocumentsAsync(filter,2,deadline.Token,concreteSource,includeHistory).ConfigureAwait(false);
         if(complete.Count>1)throw new NextGenSoftware.OASIS.Common.StorageIdentityAmbiguousException();
         return complete.SingleOrDefault();
     }
@@ -135,7 +136,7 @@ public partial class HolonRepository
         {this.repository=repository;this.source=source;this.session=session;this.options=options;this.token=token;}
         internal CosmicConcreteTypeCatalog Catalog => source.Catalog;
         internal CosmicStorageIdentity ConcreteStorageIdentity=>source == null || !source.HasManifests ? null : source.Catalog.StorageIdentity;
-        internal async Task<List<BsonDocument>> ReadDocumentsAsync(FilterDefinition<Entities.Holon> filter,int maximumRows=10000)
+        internal async Task<List<BsonDocument>> ReadDocumentsAsync(FilterDefinition<Entities.Holon> filter,int maximumRows=10000,bool includeHistory=false)
         {
             if(filter==null)throw new ArgumentNullException(nameof(filter));
             if(maximumRows<1||maximumRows>10000)throw new ArgumentOutOfRangeException(nameof(maximumRows));
@@ -143,6 +144,7 @@ public partial class HolonRepository
             var collection=repository._dbContext.Holon;
             var rendered=filter.Render(new RenderArgs<Entities.Holon>(collection.DocumentSerializer,collection.Settings.SerializerRegistry));
             var pipeline=new[]{new BsonDocument("$match",rendered),new BsonDocument("$limit",maximumRows+1)};
+            if(!includeHistory)pipeline=MongoRevisionArchiveProjection.Without(pipeline);
             using var cursor = source == null
                 ? await collection.AggregateAsync<BsonDocument>(pipeline, options(), token).ConfigureAwait(false)
                 : await collection.AggregateAsync<BsonDocument>(session, source.Pipeline(pipeline), options(), token).ConfigureAwait(false);

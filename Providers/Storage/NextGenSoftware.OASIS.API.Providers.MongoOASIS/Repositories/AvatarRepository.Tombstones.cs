@@ -29,8 +29,8 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.Repositories
                 var retainHistory=_retainAccountHistory();
                 try
                 {
-                    var avatars=await _dbContext.Avatar.Find(session,row=>row.HolonId==tombstone.AvatarId).Limit(2).ToListAsync();
-                    var details=await _dbContext.AvatarDetail.Find(session,row=>row.HolonId==tombstone.AvatarId).Limit(2).ToListAsync();
+                    var avatars=await _dbContext.Avatar.FindLive(session,row=>row.HolonId==tombstone.AvatarId).Limit(2).ToListAsync();
+                    var details=await _dbContext.AvatarDetail.FindLive(session,row=>row.HolonId==tombstone.AvatarId).Limit(2).ToListAsync();
                     if(avatars.Count>1 || details.Count>1) throw new StorageIdentityAmbiguousException();
                     var avatar=avatars.SingleOrDefault() ?? throw new KeyNotFoundException("Mongo tombstone application requires an existing avatar.");
                     var detail=details.SingleOrDefault();

@@ -18,7 +18,7 @@ public partial class HolonRepository
         try
         {
             // No GetHolon call: that legacy lookup can write provider keys during a read.
-            var rows=await _dbContext.Holon.Find(lookup).Limit(2).ToListAsync();
+            var rows=await _dbContext.Holon.FindLive(lookup).Limit(2).ToListAsync();
             if(rows.Count>1) throw new StorageIdentityAmbiguousException();
             var observed=rows.SingleOrDefault();
             if(observed==null) return new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Holon not found."};

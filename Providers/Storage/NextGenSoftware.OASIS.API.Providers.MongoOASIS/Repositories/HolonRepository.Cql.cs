@@ -97,7 +97,7 @@ public partial class HolonRepository
         // The native pipeline owns filtering, exact sort keys, offset and page
         // boundaries. Disk spilling is explicitly disabled to bound resources.
         if(joinFetch!=null)joinFetch.NativeCommands++;
-        using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(command.Pipeline),options(),cancellationToken).ConfigureAwait(false);
+        using var cursor=await _dbContext.Holon.AggregateAsync<BsonDocument>(session,concreteOwner.Pipeline(MongoRevisionArchiveProjection.Without(command.Pipeline)),options(),cancellationToken).ConfigureAwait(false);
         var rows=new List<IHolon>();long bytes=0;
         while(await cursor.MoveNextAsync(cancellationToken).ConfigureAwait(false))
             foreach(var document in cursor.Current)
