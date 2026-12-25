@@ -27,8 +27,9 @@ public sealed class StarnetPublishingTests : IDisposable
     private readonly OASISDNA _dna;
     private readonly Guid _publisher = Guid.NewGuid();
     private readonly Guid _other = Guid.NewGuid();
-    private string Source => Path.Combine(_directory.FullName, "source");
-    private string Published => Path.Combine(_directory.FullName, "published");
+    private string? _serverFolder; // set by the case that runs as a server, which may only use folders it made itself
+    private string Source => Path.Combine(_serverFolder ?? _directory.FullName, "source");
+    private string Published => Path.Combine(_serverFolder ?? _directory.FullName, "published");
 
     public StarnetPublishingTests()
     {
@@ -238,6 +239,73 @@ public sealed class StarnetPublishingTests : IDisposable
         }
     }
 
+    // As the WEB5 API runs it: a server, V2, another store on the failover list and no IPFS node to reach, with
+    // the default package provider.
+    [Fact]
+    public async Task AServerKeepsThePackageInItsOwnStoreAndAsksNoProviderForACopy()
+    {
+        var failover = ProviderManager.Instance.IsAutoFailOverEnabled;
+        ServerFiles.UseServerMode(Path.Combine(_directory.FullName, "server"));
+        try
+        {
+            _serverFolder = ServerFiles.TempFolder();
+            var manager = await ManagerAsync(hyperDriveV2: true);
+            ProviderManager.Instance.UnRegisterProvider(ProviderType.IPFSOASIS);
+            ProviderManager.Instance.IsAutoFailOverEnabled = true;
+            ProviderManager.Instance.SetAndReplaceAutoFailOverListForProviders("MongoDBOASIS, SQLLiteDBOASIS, IPFSOASIS");
+
+            var itemId = await CreateAsync(manager);
+            foreach (var version in new[] { "1.0.0", "2.0.0" })
+                await PublishOnServerAsync(manager, version);
+
+            var versions = await VersionsAsync(manager, itemId);
+            versions.Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "2.0.0");
+            foreach (var version in versions)
+            {
+                var byId = await new HolonManager(_provider, _dna).LoadHolonAsync<STARHolon>(version.Id);
+                byId.IsError.Should().BeFalse(byId.Message);
+                byId.Result.Id.Should().Be(version.Id);
+            }
+
+            _serverFolder = ServerFiles.TempFolder();
+            var earlyId = await CreateAsync(manager);
+            await PublishOnServerAsync(manager, "0.9.0");
+
+            var listed = await manager.LoadAllAsync(_publisher, null);
+            listed.IsError.Should().BeFalse(listed.ErrorCode + " " + listed.Message);
+            listed.Result.Select(x => x.STARNETDNA.Version).Should().BeEquivalentTo("2.0.0", "0.9.0");
+            var found = await manager.SearchAsync<STARHolon>(_publisher, "tool");
+            found.IsError.Should().BeFalse(found.Message);
+            found.Result.Select(x => x.STARNETDNA.Version).Should().Contain("2.0.0").And.Contain("0.9.0");
+            (await manager.LoadAsync(_publisher, earlyId)).Result.STARNETDNA.PublishedOnSTARNET.Should().BeTrue();
+            StoredPackageRecords().Should().Be(0, "a server saves no package record among the items");
+        }
+        finally
+        {
+            _serverFolder = null;
+            ProviderManager.Instance.IsAutoFailOverEnabled = failover;
+            ServerFiles.UseLocalMode();
+        }
+    }
+
+    private async Task PublishOnServerAsync(STARHolonManager manager, string version)
+    {
+        WriteSource(version, version);
+        var published = await PublishAsync(manager, _publisher, ProviderType.IPFSOASIS);
+        published.IsError.Should().BeFalse(published.Message);
+        published.IsWarning.Should().BeFalse(published.Message);
+        published.Result.STARNETDNA.PublishedProviderType.Should().Be("None");
+    }
+
+    private long StoredPackageRecords()
+    {
+        using var database = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(_directory.FullName, "publishing.db")};Pooling=False");
+        database.Open();
+        using var command = database.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM Holon WHERE json_extract(MetaDataJson, '$.PublishedSTARNETHolon') <> ''";
+        return (long)command.ExecuteScalar()!;
+    }
+
     // MongoDB keeps the bytes as bytes. Needs the throwaway local server in OASIS_TEST_MONGODB_URI; fails without it.
     [Theory]
     [InlineData(false)]
@@ -259,12 +327,13 @@ public sealed class StarnetPublishingTests : IDisposable
             WriteSource("1.0.0", "one");
 
             var published = await PublishAsync(manager, _publisher, ProviderType.MongoDBOASIS);
-            var all = await new HolonManager(mongo, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon, providerType: ProviderType.MongoDBOASIS);
-            all.IsError.Should().BeFalse(all.ErrorCode + " " + all.Message);
-
             published.IsError.Should().BeFalse(published.Message);
             published.IsWarning.Should().BeFalse(published.Message);
             (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("MongoDBOASIS");
+
+            // Last: in Legacy, building this manager switches the whole process to MongoDB.
+            var all = await new HolonManager(mongo, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon, providerType: ProviderType.MongoDBOASIS);
+            all.IsError.Should().BeFalse(all.ErrorCode + " " + all.Message);
         }
         finally
         {
