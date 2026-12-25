@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/holons-by-ids.yml'
       - 'OASIS Architecture/**/HolonsByIds*.cs'
+      - 'OASIS Architecture/**/OwnerCheck*.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness/**'
       - 'Providers/Storage/**/*HolonBatchRead*.cs'
   workflow_dispatch:
@@ -61,7 +62,7 @@ jobs:
       - name: Unit tests
         run: >-
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -c Release
-          --filter "FullyQualifiedName~HolonsByIdsTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --filter "FullyQualifiedName~HolonsByIdsTests|FullyQualifiedName~OwnerCheckBatchReadTests" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Build the harness
         if: ${{ !cancelled() }}
@@ -96,7 +97,7 @@ jobs:
           SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
         run: >-
           dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" -c Release
-          --filter "FullyQualifiedName~HolonsByIdsRealProviderTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --filter "FullyQualifiedName~HolonsByIdsRealProviderTests|FullyQualifiedName~OwnerCheckRealProviderTests|FullyQualifiedName~MessagingSqliteTests.Caller" -m:2 -nr:false -p:UseSharedCompilation=false
           --logger "console;verbosity=normal" --logger "trx;LogFileName=integration.trx" --results-directory "$RUNNER_TEMP/results"
       - name: Neo4j integration test
         if: ${{ !cancelled() }}
@@ -118,7 +119,7 @@ jobs:
           python3 - "$RUNNER_TEMP/results" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          for name, least in (("unit", 27), ("integration", 8), ("neo4j", 1), ("children", 1)):
+          for name, least in (("unit", 36), ("integration", 26), ("neo4j", 1), ("children", 1)):
               rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
               assert len(rows) >= least and not bad, (name, len(rows), bad)

@@ -73,9 +73,16 @@ try
     Check("the other person's holon is refused", loaded.Result.RefusedIds.SequenceEqual(ids.Skip(count)));
     Check("the unknown id is missing", loaded.Result.MissingIds.SequenceEqual(new[] { absent }));
 
+    Console.WriteLine("Checking who may save a graph of them...");
+    IHolon Graph(IEnumerable<Guid> children) => new Holon { Id = Guid.NewGuid(), Children = children.Select(id => (IHolon)new Holon { Id = id }).ToList() };
+    Task<NextGenSoftware.OASIS.Common.OASISResult<bool>> OwnerCheck(IHolon graph) => CallerHolonWrites.ValidateAsync(manager, new[] { graph }, reader, false, true, true, 0);
+    var allowed = await OwnerCheck(Graph(ids.Take(count).Append(absent)));
+    Check("the owner may save their own holons and a new one", !allowed.IsError, allowed.Message);
+    Check("a graph with someone else's holon is refused", (await OwnerCheck(Graph(ids))).ErrorCode == CallerHolonWrites.ForbiddenCode);
+
     const int rounds = 9;
     Console.WriteLine($"Timing {rounds} rounds of {count} holons, one by one and in one call...");
-    List<double> singles = new(), batches = new();
+    List<double> singles = new(), batches = new(), checks = new();
     var wanted = ids.Take(count).ToList();
     for (var round = -1; round < rounds; round++) // Round -1 warms up and is not counted.
     {
@@ -85,10 +92,13 @@ try
         watch.Restart();
         if ((await manager.LoadHolonsByIdsAsync(wanted, Guid.Empty, systemRead: true)).Result?.Holons.Count != count) Check("timed batch read", false);
         var batch = watch.Elapsed.TotalMilliseconds;
-        if (round >= 0) { singles.Add(single); batches.Add(batch); }
+        watch.Restart();
+        if ((await OwnerCheck(Graph(wanted))).IsError) Check("timed owner check", false);
+        var check = watch.Elapsed.TotalMilliseconds;
+        if (round >= 0) { singles.Add(single); batches.Add(batch); checks.Add(check); }
     }
     double Median(List<double> values) => values.OrderBy(value => value).ElementAt(values.Count / 2);
-    Console.WriteLine($"BENCH {provider.ProviderType.Value} {count} holons: one by one {Median(singles):F1} ms, in one call {Median(batches):F1} ms (median of {rounds})");
+    Console.WriteLine($"BENCH {provider.ProviderType.Value} {count} holons: one by one {Median(singles):F1} ms, in one call {Median(batches):F1} ms, owner check of a save {Median(checks):F1} ms (median of {rounds})");
 }
 finally
 {

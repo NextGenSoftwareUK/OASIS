@@ -163,3 +163,37 @@ public sealed class HolonsByIdsRealProviderTests(HolonsByIdsStores stores) : ICl
         finally { await stores.ExecuteSqliteAsync("ALTER TABLE HolonAway RENAME TO Holon"); }
     }
 }
+
+/// <summary>On real engines the owner check of a caller's save answers for every holon exactly what a single load of it would.</summary>
+public sealed class OwnerCheckRealProviderTests(HolonsByIdsStores stores) : IClassFixture<HolonsByIdsStores>
+{
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    [InlineData(ProviderType.LocalFileOASIS)]
+    public async Task TheCheckAgreesWithASingleLoadOfEachHolon(ProviderType type)
+    {
+        Guid caller = Guid.NewGuid(), other = Guid.NewGuid();
+        var own = await stores.SaveAsync(type, caller);
+        var foreign = await stores.SaveAsync(type, other);
+        var deleted = await stores.SaveAsync(type, other);
+        var removed = await stores.Provider(type).DeleteHolonAsync(deleted.Id);
+        Assert.False(removed.IsError, removed.Message);
+        var manager = stores.Manager(type);
+
+        foreach (var id in new[] { own.Id, foreign.Id, deleted.Id, Guid.NewGuid() })
+        {
+            var single = CallerHolonWrites.ValidateLookup(await manager.LoadHolonAsync(id, loadChildren: false, allowMissing: true), id, caller);
+            var check = await CallerHolonWrites.ValidateAsync(manager, new IHolon[] { new Holon { Id = id } }, caller, false, true, true, 0);
+            Assert.Equal(single.IsError, check.IsError);
+            Assert.Equal(single.ErrorCode, check.ErrorCode);
+        }
+
+        var graph = new Holon { Id = own.Id, Children = new List<IHolon> { new Holon { Id = Guid.NewGuid() } } };
+        var allowed = await CallerHolonWrites.ValidateAsync(manager, new IHolon[] { graph }, caller, false, true, true, 0);
+        Assert.False(allowed.IsError, allowed.Message);
+        graph.Children[0].Children = new List<IHolon> { new Holon { Id = foreign.Id } };
+        var refused = await CallerHolonWrites.ValidateAsync(manager, new IHolon[] { graph }, caller, false, true, true, 0);
+        Assert.Equal(CallerHolonWrites.ForbiddenCode, refused.ErrorCode);
+    }
+}

@@ -19,7 +19,7 @@ public class HolonsByIdsTests
     private static readonly Guid Owner = Guid.NewGuid();
     private static readonly Guid Reader = Guid.NewGuid();
 
-    private sealed class Store
+    internal sealed class Store
     {
         internal readonly Dictionary<Guid, IHolon> Rows = new();
         internal readonly List<int> Batches = new();
@@ -42,7 +42,7 @@ public class HolonsByIdsTests
         }
     }
 
-    private static Store Create(bool batch = true, bool v2 = true)
+    internal static Store Create(bool batch = true, bool v2 = true)
     {
         var store = new Store();
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
