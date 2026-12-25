@@ -64,3 +64,7 @@ OASIS Architecture/NextGenSoftware.OASIS.API.Core.IntegrationTests/NextGenSoftwa
 WEB7/NextGenSoftware.OASIS.Web7.Core.IntegrationTests/NextGenSoftware.OASIS.Web7.Core.IntegrationTests.csproj
 WEB8/NextGenSoftware.OASIS.Web8.Core.IntegrationTests/NextGenSoftware.OASIS.Web8.Core.IntegrationTests.csproj
 WEB9/NextGenSoftware.OASIS.Web9.Core.IntegrationTests/NextGenSoftware.OASIS.Web9.Core.IntegrationTests.csproj
+WEB7/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests/NextGenSoftware.OASIS.Web7.WebAPI.UnitTests.csproj
+WEB8/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests/NextGenSoftware.OASIS.Web8.WebAPI.UnitTests.csproj
+WEB9/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests/NextGenSoftware.OASIS.Web9.WebAPI.UnitTests.csproj
+WEB10/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests/NextGenSoftware.OASIS.Web10.WebAPI.UnitTests.csproj
