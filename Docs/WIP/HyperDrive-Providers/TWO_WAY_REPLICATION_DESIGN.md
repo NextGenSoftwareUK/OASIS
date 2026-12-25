@@ -8,18 +8,23 @@ Agreed 25 December 2026. Replication set: MongoDB, Neo4j and SQLite. A save on a
    delivery rows in the same transaction as the data.
 2. **Destination approvals are written at startup**, so a save during an outage can still queue.
 3. **One held record holds only itself**, in every delivery worker.
-4. **Caught-up mark.** Each target keeps a mark, written by its delivery worker and confirmed regularly while the
-   main store is up. In an outage a target may serve reads, saves and permission checks only if its mark was complete
-   within a configurable time before the outage (start: 60 seconds). A target that was behind, wiped or unmarked may
-   not, and says so. A record known to be held or waiting is never served from a copy.
+4. **Caught-up mark.** Each target keeps a mark, written by its delivery worker with the ids of held records,
+   and confirmed regularly while the main store is up. A copy decides access only while its last complete
+   confirmation is under the window (60 seconds, typed DNA) old at the time of the request; after that it serves a
+   record only to its creator. On a copy only the creator saves or deletes. A held or waiting record is never served
+   from the copy. Serving from a copy stays off until every service that writes to the main store queues every change.
+   Until avatars have their own queue and mark, a copy answers nothing about roles, sessions or sign-in.
 5. **Shared second store.** Each service has its own SQLite file, so during an outage anything another service could
    have changed is served from Neo4j in preference.
 6. **Conflicts are reported, never overwritten.** Two saves of the same record during an outage are a conflict for an
    operator to resolve.
 7. **A store that has lost its data** is recognised and refilled before it counts as caught up.
 
-The mark cannot cover a change made on the main store after the last confirmation and not yet delivered. The window
-bounds that; the setting is typed DNA and appears in every DNA copy.
+Consequence: signed-in use stops about 60 seconds into a main store outage. A longer window keeps the service
+usable for longer, and also keeps ended sessions and removed access working for that long.
+
+**Destinations.** Approvals are kept per destination store, not per provider type, and a delivery worker takes only
+the routes for its own store. This comes before a second worker runs.
 
 ## Stages (each tested and releasable)
 
