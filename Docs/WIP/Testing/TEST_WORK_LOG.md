@@ -483,3 +483,10 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Product bug (sent to the Tech Lead, not fixed here): STAR cannot save its Omniverse on a fresh store; Core's save preparation cannot rebuild the STAR dimension classes.
 - Test faults fixed (unverified): pending count type in the sync integration tests; API harness content root.
 - Batch workflow now starts a disposable Mongo replica set and publishes the native editor library. Tests needing live WEB4/WEB5 APIs or a Holochain conductor still report NOT RUN as failures.
+
+## 2026-12-25 — three STAR test failures (Tess, Claude)
+
+- Product: SettingsManager ignored saved preferences when a provider returned them as JSON objects (LocalFile, System.Text.Json carriers), and replaced them on the next save. Now read from every carrier, with a unit test.
+- Product: `Interfaces/IHolonDNATemplate.cs` and `ICelestialBodyDNATemplate.cs` were compiled instead of copied to output, so STAR could not ignite from a build or publish.
+- Test: the STAR WebAPI harness passed `--urls`, which the host overrides; it now sets `PORT`.
+- Not built or run locally (faulty memory); awaiting CI.
