@@ -1998,6 +1998,7 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
 ### G7. GitHub Actions billing (all CI is blocked)
+- Still blocking 24 Dec 2026 (Atlas, Claude): OPORTAL-JS drafts 21 and 22 and STAR-ODK draft 61 have jobs refused with the same billing message, so those checks cannot run.
 - Status 13 Dec 2026: every OChat, STARNET and other private-repo job fails before its first step with "recent account payments have failed or your spending limit needs to be increased".
 - Steps: GitHub, Settings, Billing and plans: fix the failed payment or raise the Actions spending limit.
 - Why: no CI result (including the OChat Android, iOS and desktop builds and the BLE compile job) can be trusted until jobs run.
@@ -3422,3 +3423,47 @@ how do we get back to the documented limit?
 
 Thank you
 ```
+
+## NEO4J-PACKAGES-2026-12-24 - retire the duplicate Neo4jOASIS2 NuGet package (NOT URGENT, open)
+
+- **Context:** `NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` is an empty subclass of `Neo4jOASIS` (same storage code, so the same data). Nothing in OASIS registers it. It is published on NuGet; the repo's list shows 905 downloads, which is not 905 users (mirrors and bots count).
+- **Recommendation (Atlas):** deprecate it on NuGet pointing to `Neo4jOASIS`, then remove it from the repo in a later release.
+- **Order:** `Neo4jOASIS` must first be on NuGet at a current version. It is at 2.0.6, but it had no PackageId so the release scripts skipped it; the fix is in OASIS#830 and the next release after that merges would publish it.
+- **Your step:** say yes or no. Nothing is deprecated, unlisted or removed before your yes.
+
+## NUGET-UNPUBLISHED-PROVIDERS-2026-12-24 - providers never published to NuGet (NOT URGENT, open)
+
+- **Context:** 32 provider/shared projects under `Providers/` have no PackageId, so the release scripts skip them, and none is on nuget.org (checked 24 Dec). Separately, `EOSNewYork.EOSCore` is on nuget.org at 1.5.0 but has no PackageId.
+- **Basis:** (a) means a storage test against a real engine passed in CI on `Development`. The completeness matrix alone is a static audit and does not count. Anything unclear is in (b).
+
+**(a) Ready to publish (5)**
+- StellarOASIS (quickstart standalone + Kubo, run 46919963388, 2 Dec)
+- AWSS3OASIS (MinIO, an S3-compatible server, not AWS itself, run 49130609113, 13 Dec). Needs `NextGenSoftware.OASIS.Providers.Shared.S3` packed inside it (or published with it), or it will not install.
+- NostrOASIS, TablelandOASIS, UrbitOASIS (real relay / validator / ship, run 49106253592, 13 Dec)
+
+**(b) Not finished or not proven (26)**
+- AzureStorageOASIS (tested on the Azurite emulator only), OracleObjectStorageOASIS (marked not packable)
+- CelestiaOASIS (intermittent real-node failure, run 49111990553), EclipseOASIS and WakuOASIS (only narrower tests)
+- PolybaseOASIS (service retired), LivepeerOASIS, PrivyOASIS, PushProtocolOASIS, SuiZkLoginOASIS, TheGraphOASIS, DiscordOASIS, FarcasterOASIS, LensOASIS, LensV2OASIS (the matrix still shows gaps for several)
+- AkashOASIS, AlchemyOASIS, ENSOASIS, GitcoinPassportOASIS, InfuraOASIS, LayerZeroOASIS, SafeOASIS, ZkSyncSSOOASIS, LitProtocolOASIS, StoryProtocolOASIS, WorldIDOASIS (hosted services or chains; no real-engine storage run)
+
+**(c) Shared or internal, not packages on their own**
+- `NextGenSoftware.OASIS.Providers.Shared.S3` (1 of the 32)
+- `EOSNewYork.EOSCore`: no published package or project references it on its own (its sources sit inside EOSIOOASIS, whose nuget.org dependencies do not include it). Left unchanged; the old 1.5.0 stays as it is.
+
+- **Recommendation (Atlas):** publish (a) with the next release after your yes, hold (b), never publish (c) on its own.
+- **Your step:** say yes or no. Adding the ids is engineering work done after your yes.
+
+## 2026-12-24 - Founders shop: one setting for the scheduled mail job (Atlas, Claude) - Open
+Two scheduled jobs use one setting: the 10-minute mail job may be refused when the shop's queue secret is set, and the payment check asks for the same value once it exists (read from the code, not observed on the live shop). Fix: NFTFoundersLandingPage#21 (draft, after #20).
+1. Vercel, team oasis-team, project nft-founders-landing-page, Settings, Environment Variables: add `CRON_SECRET` once for Production with a new long random value (sensitive). Do not reuse another secret. It serves both jobs.
+2. It is needed for the mail job only if `EMAIL_QUEUE_SECRET` is listed; without `CRON_SECRET` the payment check still runs, but anyone can start it.
+3. Merge #20, retarget #21 to main, merge it, and make sure Production redeployed after the setting was added.
+4. Mail that has waited more than 24 hours is never sent; it is held for 30 days.
+5. Check Vercel, Cron Jobs, logs for `/api/sendEmail` and `/api/reconcile-orders`: 200, not 401.
+
+## FOUNDERS-SHOP-KEY-2026-12-25 — shared key for the shop to report sales (waiting, not urgent)
+
+- Why: the shop will report each Founders NFT it sells to WEB4 (NFTFoundersLandingPage#24, draft; endpoint in OASIS#842). Until the key is set in both places nothing is sent and sales wait; none are lost.
+- When OASIS#842 and shop PR 24 are merged and Founders is being switched on: make one random secret of at least 32 bytes; set it as `OASIS.SubscriptionConfig.MintLimits.Founders.ShopKey` in the Railway DNA, and the same value as `OASIS_SHOP_KEY_LIVE` in the shop's Vercel project (`OASIS_SHOP_KEY_TEST` for the dev shop). Do not paste it into chat.
+- Related: any order minted before the mint address was stored is counted in the shop log and needs its address added by hand.
