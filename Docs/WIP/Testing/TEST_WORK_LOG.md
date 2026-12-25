@@ -477,3 +477,9 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - Temporary batch workflow .github/workflows/tess-batch-tests.yml (project list Scripts/CI/tess-batch-projects.txt) builds and runs the new test projects; delete both before merge. Still queued.
 - ONODE release workflow now runs the new Client, Service and Manager tests (not yet run).
 - Open: ONODE setup assumes C:\Source\OASIS2 when no root path is set.
+
+## 2026-12-25 — batch parts 0 and 1 (Tess, Claude)
+
+- Product bug (sent to the Tech Lead, not fixed here): STAR cannot save its Omniverse on a fresh store; Core's save preparation cannot rebuild the STAR dimension classes.
+- Test faults fixed (unverified): pending count type in the sync integration tests; API harness content root.
+- Batch workflow now starts a disposable Mongo replica set and publishes the native editor library. Tests needing live WEB4/WEB5 APIs or a Holochain conductor still report NOT RUN as failures.

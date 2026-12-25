@@ -43,6 +43,24 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+      - name: Disposable Mongo replica set and native editor library for the tests that need them
+        working-directory: OASIS
+        run: |
+          set -euo pipefail
+          docker run --detach --name tess-mongo -p 127.0.0.1:27017:27017 mongo:8.0.15 --replSet oasisrs --bind_ip_all
+          for attempt in $(seq 1 60); do docker exec tess-mongo mongosh --quiet --eval 'db.adminCommand({ping:1})' >/dev/null 2>&1 && break; sleep 1; done
+          docker exec tess-mongo mongosh --quiet --eval 'rs.initiate({_id:"oasisrs",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          for attempt in $(seq 1 60); do docker exec tess-mongo mongosh --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)' >/dev/null 2>&1 && break; sleep 1; done
+          uri='mongodb://127.0.0.1:27017/?replicaSet=oasisrs&serverSelectionTimeoutMS=5000'
+          jq --arg uri "$uri" '.OASIS.StorageProviders.MongoDBOASIS.ConnectionString=$uri' "OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json" > "$RUNNER_TEMP/OASIS_DNA.json"
+          {
+            echo "MONGO_REPLICA_TEST_URI=mongodb://127.0.0.1:27017/?directConnection=true"
+            echo "MONGO_REPLICA_TEST_HOST=127.0.0.1:27017"
+            echo "SUBSCRIPTION_TEST_MONGODB_URI=$uri"
+            echo "OASIS_WEB7_PURGE_DNA=$RUNNER_TEMP/OASIS_DNA.json"
+          } >> "$GITHUB_ENV"
+          dotnet publish "OASIS Omniverse/OGEditorSDK/Native/OGEditorSDK.Native.csproj" -c Release -r linux-x64 -o "$RUNNER_TEMP/ogeditor"
+          echo "OGEDITOR_API_PATH=$(ls "$RUNNER_TEMP"/ogeditor/*ogeditor_api.so)" >> "$GITHUB_ENV"
       - name: Build and run this shard
         working-directory: OASIS
         env:
