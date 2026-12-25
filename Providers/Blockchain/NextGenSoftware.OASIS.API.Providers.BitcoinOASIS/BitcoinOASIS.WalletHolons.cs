@@ -227,6 +227,12 @@ public partial class BitcoinOASIS
         }
 
         result.Result = matches.Result.SingleOrDefault();
+        if (result.Result == null && version == 0)
+        {
+            var deleted = await LoadWalletRecordAsync<IHolon>(DecodeHolonTransactionAsync, holon => holon.Id == id, 0, includeDeleted: true);
+            if (!deleted.IsError && deleted.Result.IsDeleted)
+                return deleted;
+        }
         if (result.Result == null)
         {
             result.ErrorCode = OASISResultErrorCodes.RecordNotFound;

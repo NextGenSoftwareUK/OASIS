@@ -659,7 +659,8 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS.IntegrationTests
                     await Task.Delay(500);
                 }
                 var missingChild = await recovered.LoadHolonAsync(childId, loadChildren: false);
-                Assert.AreEqual(NextGenSoftware.OASIS.Common.OASISResultErrorCodes.RecordNotFound, missingChild.ErrorCode);
+                Assert.IsFalse(missingChild.IsError, missingChild.Message);
+                Assert.IsTrue(missingChild.Result.IsDeleted);
                 var prunedGraph = await recovered.LoadHolonAsync(privateHolon.Id, loadChildren: true, recursive: false);
                 Assert.IsFalse(prunedGraph.IsError, prunedGraph.Message);
                 Assert.AreEqual(0, prunedGraph.Result.Children.Count);

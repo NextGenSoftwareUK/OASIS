@@ -188,7 +188,7 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS
         }
 
         public override Task<OASISResult<IAvatarDetail>> LoadAvatarDetailAsync(Guid id, int version = 0)
-            => LoadWalletRecordAsync<IAvatarDetail>(DecodeAvatarDetailTransactionAsync, detail => detail.Id == id, version);
+            => LoadWalletRecordAsync<IAvatarDetail>(DecodeAvatarDetailTransactionAsync, detail => detail.Id == id, version, includeDeleted: true);
 
         public override OASISResult<IHolon> LoadHolon(Guid id, bool loadChildren = true, bool recursive = true, int maxChildDepth = 0, bool continueOnError = true, bool continueOnErrorRecursive = true, int version = 0)
         {
