@@ -232,6 +232,8 @@
         "ConnectionMode": "External", "LocalAddress": "",
         "ConnectionString": "http://localhost:5001",
         "LookUpIPFSAddress": "656565",
+        "CatalogueWriterId": "",
+        "CatalogueWriterTakeoverFrom": "",
         "CatalogueRootPointerPath": "",
         "EnableCqlCidKeySets": false,
         "NativeImportPaths": ""

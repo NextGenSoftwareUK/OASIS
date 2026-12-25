@@ -316,6 +316,8 @@
         "ConnectionMode": "External",
         "LocalAddress": "",
         "LookUpIPFSAddress": "QmV7AwEXdAG8r7CTjXRYpDk55aaSbWuNR9kpyycLkjLFE9",
+        "CatalogueWriterId": "",
+        "CatalogueWriterTakeoverFrom": "",
         "CatalogueRootPointerPath": "",
         "ConnectionString": "http://localhost:5001",
         "EnableCqlCidKeySets": false,
