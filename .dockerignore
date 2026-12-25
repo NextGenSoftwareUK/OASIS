@@ -26,6 +26,9 @@ Logos/
 **/TestHarness/
 **/UnitTests/
 **/IntegrationTests/
+**/*.TestHarness/
+**/*.UnitTests/
+**/*.IntegrationTests/
 **/TestResults/
 
 # Durable provider identities, credentials, native repositories and demo data

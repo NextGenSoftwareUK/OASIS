@@ -14,9 +14,9 @@ public sealed class AppPolicyOverrides
 
 public sealed partial class MongoSubscriptionUsageRepository
 {
-    /// <summary>Complete policy input, projected on Mongo; no admin-page cap or credential/billing fields.</summary>
+    /// <summary>Every account that sets a policy, filtered and projected on Mongo; no admin-page cap or credential/billing fields.</summary>
     public async Task<IReadOnlyList<AppPolicyOverrides>> ListAppPolicyOverridesAsync(CancellationToken cancellationToken = default)
-        => await AppAccounts.Find(_ => true)
+        => await AppAccounts.Find(account => account.Overrides.AccessLogEnabled != null || account.Overrides.SealedHistoryEnabled != null)
             .Project(account => new AppPolicyOverrides
             {
                 AppId = account.AppId,

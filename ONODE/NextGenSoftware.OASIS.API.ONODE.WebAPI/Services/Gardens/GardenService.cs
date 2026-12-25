@@ -79,7 +79,9 @@ public sealed class GardenService
     private Task CreateIndexes()=>Task.WhenAll(
         Plants.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Geo2DSphere("location"))),
         Care.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("avatar").Ascending("plant"))),
-        Rewards.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("avatar").Ascending("credited"))));
+        Rewards.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("avatar").Ascending("credited"))),
+        // The reward worker looks for uncredited rewards across all gardeners.
+        Rewards.Indexes.CreateOneAsync(new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("credited").Ascending("avatar"))));
     private static void Location(GardenLocation location)
     {
         if(location==null)throw new ArgumentException("Location is required.");

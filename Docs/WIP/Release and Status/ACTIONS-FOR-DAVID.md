@@ -3338,6 +3338,12 @@ Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): b
 
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
 
+## AUDIT-BATCH13-RAILWAY-2026-12-23 - Two Railway settings for faster, cheaper deploys (Tess, Claude)
+Status: waiting on David, 23 December 2026. Deep audit findings 7 (COST-4) and 58 (COST-3).
+
+- Production WEB4: set the service variable `OASIS_SANDBOX_RUNTIMES=false` and leave every `OASIS_SANDBOX_*` flag off there. Production then stops building and carrying the sandbox runtimes (smaller image, faster start). Check first that nothing on production uses a sandbox source.
+- After the batch 13 change merges: replace each WEB service's Watch Paths with its line from `python3 Scripts/Railway/watch_paths.py`, so tests, tools and unrelated projects stop redeploying it.
+
 ## DEEP-AUDIT-2-2026-12-23 - Android signing key and offline-grant key (Claude)
 Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
 
