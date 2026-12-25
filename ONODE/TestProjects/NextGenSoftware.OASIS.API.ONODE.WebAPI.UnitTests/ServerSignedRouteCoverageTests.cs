@@ -27,6 +27,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
         {
             ["NftController.SendNFTAsync"] = "The action refuses every avatar that is not a Wizard before reading the request.",
             ["OLandController.Fulfil"] = "Delivers only the caller's own order, and only once its payment is verified.",
+            ["OLandController.PurchaseOland"] = "The same delivery as Fulfil: the caller's own order, once its payment is verified.",
+            ["WalletController.SendTokenAsync"] = "Signs with the caller's own wallet or a key the caller supplies; between two chains it is Wizard only.",
+            ["WalletController.TransferBetweenWalletsAsync"] = "The same action as SendTokenAsync.",
+            ["WalletTokenController.BurnToken"] = "Signs with a wallet the avatar has proven control of; naming another avatar is Wizard only.",
         };
 
         private static readonly FieldInfo AllowedTypes =
