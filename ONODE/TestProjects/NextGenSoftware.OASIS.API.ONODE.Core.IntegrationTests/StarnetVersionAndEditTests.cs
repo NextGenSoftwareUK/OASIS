@@ -13,6 +13,13 @@ public sealed class StarnetVersionAndEditTests
 
     private async Task<(OAPPManager Manager, string Source, Guid Id)> NewItemAsync(LocalFileRig rig)
     {
+        // The managers load the publishing avatar, so it has to exist in the store.
+        var saved = await rig.Store.SaveAvatarAsync(new NextGenSoftware.OASIS.API.Core.Holons.Avatar
+        {
+            Id = _avatar, Username = "publisher-" + _avatar.ToString("N")[..8], Email = $"{_avatar:N}@example.invalid", IsActive = true,
+            Verified = DateTime.UtcNow, AvatarType = new NextGenSoftware.Utilities.EnumValue<AvatarType>(AvatarType.User)
+        });
+        Assert.False(saved.IsError, saved.Message);
         ServerFiles.UseLocalMode();
         var manager = new OAPPManager(rig.Store, _avatar, new STARDNA(), rig.Dna);
         string source = Path.Combine(rig.Folder, "source");
