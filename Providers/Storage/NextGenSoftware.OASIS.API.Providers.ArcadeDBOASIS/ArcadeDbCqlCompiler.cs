@@ -12,12 +12,14 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS;
 
 /// <summary>Compile admitted CQL to one ArcadeDB SQL query over typed content fields written beside each holon's
 /// opaque <c>doc</c> string: cqlName, cqlDescription, cqlNameOrder/cqlDescriptionOrder ("0" for null, "1"+value, so
-/// null sorts first and strings sort by Java UTF-16 code units, the CLR ordinal order), cqlDeleted and cqlVersion.
-/// Metadata stays refused: it exists only inside the doc string. Every value is a query parameter.</summary>
+/// null sorts first and strings sort by Java UTF-16 code units, the CLR ordinal order), cqlDeleted, cqlMeta and
+/// cqlVersion. MetaData scalars are written to the cqlMeta map under a name per type, so typed comparisons never cross
+/// domains. Every value is a query parameter.</summary>
 public static class ArcadeDbCqlCompiler
 {
     /// <summary>Version of the CQL content fields written beside doc.</summary>
-    public const int ContentVersion = 1;
+    /// 2 added cqlMeta.
+    public const int ContentVersion = 2;
     private static readonly CosmicQueryComparisonOperator[] AllComparisons = (CosmicQueryComparisonOperator[])Enum.GetValues(typeof(CosmicQueryComparisonOperator));
     private static readonly CosmicQueryComparisonOperator[] Equality = { CosmicQueryComparisonOperator.Equal, CosmicQueryComparisonOperator.NotEqual };
     private static readonly CosmicQueryStringOperator[] AllStringOperations =
@@ -25,13 +27,20 @@ public static class ArcadeDbCqlCompiler
 
     public static CosmicQueryCapabilities Capabilities { get; } = new(
         CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.Membership | CosmicQueryFeatures.And | CosmicQueryFeatures.Or |
-        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering |
+        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering | CosmicQueryFeatures.Metadata |
         CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith,
         new[] {
             new CosmicQueryFieldCapability("Id", typeof(Guid), Equality, Array.Empty<CosmicQueryStringOperator>(), supportsOrdering: true),
             new CosmicQueryFieldCapability("Name", typeof(string), AllComparisons, AllStringOperations, supportsOrdering: true),
             new CosmicQueryFieldCapability("Description", typeof(string), AllComparisons, AllStringOperations, supportsOrdering: true)
+        }, new[] {
+            new CosmicQueryMetadataCapability(typeof(string), Equality, AllStringOperations),
+            new CosmicQueryMetadataCapability(typeof(long), AllComparisons),
+            new CosmicQueryMetadataCapability(typeof(bool), Equality)
         });
+
+    private static string MetadataField(Type type, IEnumerable<string> segments)
+        => (type == typeof(long) ? "n_" : type == typeof(bool) ? "b_" : "s_") + CqlMetadataScalars.EncodePath(segments);
 
     /// <summary>The typed content fields for one stored holon record.</summary>
     public static IReadOnlyDictionary<string, object?> ContentFields(string storedJson)
@@ -45,7 +54,10 @@ public static class ArcadeDbCqlCompiler
         {
             ["cqlName"] = name, ["cqlDescription"] = description,
             ["cqlNameOrder"] = name == null ? "0" : "1" + name, ["cqlDescriptionOrder"] = description == null ? "0" : "1" + description,
-            ["cqlDeleted"] = deleted, ["cqlVersion"] = ContentVersion
+            ["cqlDeleted"] = deleted,
+            ["cqlMeta"] = CqlMetadataScalars.Read(document.RootElement)
+                .ToDictionary(scalar => MetadataField(scalar.Value.GetType(), scalar.Path), scalar => scalar.Value),
+            ["cqlVersion"] = ContentVersion
         };
     }
 
@@ -72,7 +84,7 @@ public static class ArcadeDbCqlCompiler
         }
         string Field(CosmicQueryPath path)
         {
-            if (path.IsMetadata) throw new ArgumentException("ArcadeDB CQL metadata exists only inside the doc string and is not admitted.");
+            if (path.IsMetadata) return "cqlMeta." + MetadataField(path.ValueType, path.Segments);
             return path.Segments.Single() switch
             {
                 "Name" => "cqlName",
@@ -105,6 +117,13 @@ public static class ArcadeDbCqlCompiler
                 case CosmicQueryComparison comparison when !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id":
                     var id = "(oasisId = " + Bind(((Guid)comparison.Literal.Value).ToString("D")) + ")";
                     return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "(NOT " + id + ")" : id;
+                case CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType != typeof(string):
+                {
+                    var field = Field(comparison.Path);
+                    var symbol = comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "<>" : Symbol(comparison.Operator);
+                    // A missing or wrong-typed value matches no number or boolean comparison, including !=.
+                    return "(" + field + " IS NOT NULL AND " + field + " " + symbol + " " + Bind(comparison.Literal.Value) + ")";
+                }
                 case CosmicQueryComparison comparison:
                 {
                     var field = Field(comparison.Path);

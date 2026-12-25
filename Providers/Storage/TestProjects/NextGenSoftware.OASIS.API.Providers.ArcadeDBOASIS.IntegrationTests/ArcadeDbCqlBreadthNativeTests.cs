@@ -31,7 +31,10 @@ public class ArcadeDbCqlBreadthNativeTests
         {
             ids[index] = Guid.NewGuid();
             var saved = await provider.SaveHolonAsync(new Holon { Id = ids[index], Name = names[index],
-                Description = index == 2 ? null! : "fruit*" + index, CreatedByAvatarId = actor, IsNewHolon = true }, saveChildren: false);
+                Description = index == 2 ? null! : "fruit*" + index, CreatedByAvatarId = actor, IsNewHolon = true,
+                // Damson has no metadata; Cherry stores rank and ripe as text, which must not match typed comparisons.
+                MetaData = index == 4 ? new() : new() { ["colour"] = new[] { "green", "yellow", "red", "Green" }[index],
+                    ["rank"] = index == 2 ? "30" : (object)(long)(index * 10), ["ripe"] = index == 2 ? "true" : (object)(index % 2 == 0) } }, saveChildren: false);
             Assert.IsFalse(saved.IsError, saved.Message);
         }
 
@@ -67,6 +70,19 @@ public class ArcadeDbCqlBreadthNativeTests
         await Ordered(Query(ids).OrderByDescending(h => h.Name), "apple", "Damson", "Cherry", "Banana", "Apple");
         await Ordered(Query(ids).OrderBy(h => h.Description).Result.ThenBy(h => h.Name), "Cherry", "Apple", "Banana", "apple", "Damson");
         await Ordered(Query(ids).OrderBy(h => h.Name).Result.Skip(1).Result.Take(2), "Banana", "Cherry");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<string>(h, "colour") == "green"), "Apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<string>(h, "colour") != "green"), "Banana", "Cherry", "apple", "Damson");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<string>(h, "colour").Contains("ree")), "Apple", "apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<string>(h, "colour").StartsWith("G", StringComparison.Ordinal)), "apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<string>(h, "colour").EndsWith("low", StringComparison.Ordinal)), "Banana");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") == 10), "Banana");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") != 10), "Apple", "apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") > 10), "apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") >= 10), "Banana", "apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") < 10), "Apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") <= 10), "Apple", "Banana");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") == true), "Apple");
+        await Set(Query(ids).Where(h => CosmicQueryMetadata.Value<bool>(h, "ripe") != true), "Banana", "apple");
 
     }
 }

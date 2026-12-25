@@ -653,7 +653,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ArcadeDBOASIS
                 var content = ArcadeDbCqlCompiler.ContentFields(json);
                 foreach (var field in content) parameters[field.Key] = field.Value!;
                 cql = ", cqlName = :cqlName, cqlDescription = :cqlDescription, cqlNameOrder = :cqlNameOrder, " +
-                      "cqlDescriptionOrder = :cqlDescriptionOrder, cqlDeleted = :cqlDeleted, cqlVersion = :cqlVersion";
+                      "cqlDescriptionOrder = :cqlDescriptionOrder, cqlDeleted = :cqlDeleted, cqlMeta = :cqlMeta, cqlVersion = :cqlVersion";
             }
             var sql = $"UPDATE {type} SET oasisId = :id, doc = :doc, username = :username, email = :email, parentHolonId = :parent{cql} UPSERT WHERE oasisId = :id";
             var resp = await CommandAsync(sql, parameters);
