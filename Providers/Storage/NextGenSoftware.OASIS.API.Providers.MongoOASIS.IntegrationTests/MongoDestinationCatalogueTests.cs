@@ -54,7 +54,8 @@ public sealed partial class CosmicConditionalWriteTests
             var captured = await provider.CaptureStorageIdentityAsync();
             Assert.False(captured.IsError, captured.Message);
             var source = captured.Result;
-            var sqlite = new CosmicStorageIdentity(ProviderType.SQLLiteDBOASIS, new string('B', 64), Guid.NewGuid());
+            // A server store: it keeps exactly one approved identity (per-host files are covered separately).
+            var sqlite = new CosmicStorageIdentity(ProviderType.SQLServerDBOASIS, new string('B', 64), Guid.NewGuid());
             var neo = new CosmicStorageIdentity(ProviderType.Neo4jOASIS, new string('C', 64), "declaration-only");
             HolonReplicationRouteBinding Route(CosmicStorageIdentity target, string policy = "policy-one") => new(source, target, policy);
             HolonReplicationEnrollment Enrol(params HolonReplicationRouteBinding[] routes)

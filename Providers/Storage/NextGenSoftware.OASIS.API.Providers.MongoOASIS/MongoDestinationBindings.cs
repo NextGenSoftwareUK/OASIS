@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,16 +23,31 @@ internal static class MongoDestinationBindings
         IMongoDatabase database, IClientSessionHandle session, CosmicStorageIdentity source,
         ProviderType target, CancellationToken token)
     {
+        var all = await ReadAllAsync(database, session, source, target, token).ConfigureAwait(false);
+        return (all.Bindings.FirstOrDefault(), all.Recorded && all.Bindings.Count > 0);
+    }
+
+    /// <summary>One approval for a server store; one per approved file for a per-host store.</summary>
+    internal static async Task<(IReadOnlyList<HolonReplicationDestinationBinding> Bindings, bool Recorded)> ReadAllAsync(
+        IMongoDatabase database, IClientSessionHandle session, CosmicStorageIdentity source,
+        ProviderType target, CancellationToken token)
+    {
         var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
-        var row = await approvals.Find(session, new BsonDocument("_id", Key(source, target)))
-            .SingleOrDefaultAsync(token).ConfigureAwait(false);
-        if (row != null)
-        {
-            if (!row.TryGetValue("RecordJson", out var json) || !json.IsString
-                || !row.TryGetValue("RecordDigest", out var digest) || !digest.IsString)
-                throw new InvalidDataException("Invalid native destination approval record.");
-            return (HolonDestinationBindingRecord.Read(json.AsString, digest.AsString, source, target), true);
-        }
+        var key = Key(source, target);
+        var keys = new BsonDocument("_id", HolonReplicationRoutes.IsPerHostStore(target)
+            ? new BsonDocument("$regex", "^" + System.Text.RegularExpressions.Regex.Escape(key) + "(:|$)")
+            : (BsonValue)key);
+        var rows = await approvals.Find(session, keys).Sort(new BsonDocument("_id", 1)).Limit(257)
+            .ToListAsync(token).ConfigureAwait(false);
+        if (rows.Count > 256) throw new InvalidDataException("Too many approved destinations; retire unused files.");
+        if (rows.Count > 0)
+            return (rows.Select(row =>
+            {
+                if (!row.TryGetValue("RecordJson", out var json) || !json.IsString
+                    || !row.TryGetValue("RecordDigest", out var digest) || !digest.IsString)
+                    throw new InvalidDataException("Invalid native destination approval record.");
+                return HolonDestinationBindingRecord.Read(json.AsString, digest.AsString, source, target);
+            }).ToArray(), true);
 
         // Upgrade bootstrap reads committed immutable route meaning, never live
         // target metadata. A missing approval is not permission to ignore history.
@@ -56,28 +73,42 @@ internal static class MongoDestinationBindings
             if (route == null) continue; // Older transport contains no native identity proof.
             if (route.SourceStorage.BindingFingerprint != source.BindingFingerprint || route.TargetStorage.Authority != target)
                 throw new InvalidDataException("Historical destination descriptor is outside the native source scope.");
-            return (new HolonReplicationDestinationBinding(route, operation, operation), false);
+            return (new[] { new HolonReplicationDestinationBinding(route, operation, operation) }, false);
         }
-        return (null, false);
+        return (Array.Empty<HolonReplicationDestinationBinding>(), false);
     }
 
-    internal static async Task ApproveAsync(IMongoDatabase database, IClientSessionHandle session,
+    internal static async Task<int> ApproveAsync(IMongoDatabase database, IClientSessionHandle session,
         HolonReplicationEnrollment enrollment, Guid operation, CancellationToken token)
     {
+        var added = 0;
         foreach (var proposed in enrollment.NativeRoutes)
         {
-            var known = await ReadAsync(database, session, proposed.SourceStorage, proposed.TargetStorage.Authority, token).ConfigureAwait(false);
-            if (known.Binding != null && known.Binding.Route.TargetStorage.BindingFingerprint != proposed.TargetStorage.BindingFingerprint)
-                throw new HolonDestinationRebindRequiredException();
-            if (known.Recorded) continue;
-            var binding = known.Binding ?? new HolonReplicationDestinationBinding(proposed, operation, operation);
-            var json = HolonDestinationBindingRecord.Capture(binding);
-            // The unique native _id serializes concurrent first approvals. A losing
-            // transaction must fail, never silently replace the winning identity.
-            await database.GetCollection<BsonDocument>("CosmicDestinationBinding").InsertOneAsync(session,
-                new BsonDocument { { "_id", Key(proposed.SourceStorage, proposed.TargetStorage.Authority) },
-                    { "RecordJson", json }, { "RecordDigest", HolonDestinationBindingRecord.Digest(json) } },
-                cancellationToken: token).ConfigureAwait(false);
+            var source = proposed.SourceStorage;
+            var target = proposed.TargetStorage.Authority;
+            var perHost = HolonReplicationRoutes.IsPerHostStore(target);
+            var known = await ReadAllAsync(database, session, source, target, token).ConfigureAwait(false);
+            var same = known.Bindings.FirstOrDefault(value =>
+                value.Route.TargetStorage.BindingFingerprint == proposed.TargetStorage.BindingFingerprint);
+            if (!perHost && same == null && known.Bindings.Count > 0) throw new HolonDestinationRebindRequiredException();
+            if (known.Recorded && same != null) continue;
+            var records = new List<HolonReplicationDestinationBinding>();
+            // A destination known only from history keeps its approval when another file is added.
+            if (!known.Recorded) records.AddRange(known.Bindings);
+            if (same == null) records.Add(new HolonReplicationDestinationBinding(proposed, operation, operation));
+            foreach (var binding in records)
+            {
+                var json = HolonDestinationBindingRecord.Capture(binding);
+                var id = perHost ? Key(source, target) + ":" + binding.Route.TargetStorage.BindingFingerprint : Key(source, target);
+                // The unique native _id serializes concurrent first approvals. A losing
+                // transaction must fail, never silently replace the winning identity.
+                await database.GetCollection<BsonDocument>("CosmicDestinationBinding").InsertOneAsync(session,
+                    new BsonDocument { { "_id", id }, { "RecordJson", json },
+                        { "RecordDigest", HolonDestinationBindingRecord.Digest(json) } },
+                    cancellationToken: token).ConfigureAwait(false);
+                added++;
+            }
         }
+        return added;
     }
 }

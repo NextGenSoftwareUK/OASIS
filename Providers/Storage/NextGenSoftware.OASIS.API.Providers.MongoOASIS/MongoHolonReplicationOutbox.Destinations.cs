@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Configuration;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
@@ -8,8 +11,32 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public sealed partial class MongoHolonReplicationOutbox
+public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDestinationSetCatalogue
 {
+    public Task<OASISResult<IReadOnlyList<HolonReplicationDestinationBinding>>> ReadDestinationBindingsAsync(
+        ProviderType targetAuthority, CancellationToken cancellationToken = default)
+        => Observe(async session => {
+            CosmicConcurrency.ValidateAuthority(targetAuthority);
+            if (_expectedSource == null || targetAuthority == _expectedSource.Authority)
+                throw new ArgumentException("A native-bound source and a different target are required.", nameof(targetAuthority));
+            var known = await MongoDestinationBindings.ReadAllAsync(_database, session, _expectedSource,
+                targetAuthority, cancellationToken).ConfigureAwait(false);
+            return new OASISResult<IReadOnlyList<HolonReplicationDestinationBinding>> { Result = known.Bindings };
+        }, cancellationToken);
+
+    public Task<OASISResult<int>> ApproveDestinationsAsync(HolonReplicationEnrollment enrollment,
+        CancellationToken cancellationToken = default)
+        => Mutate(async session => {
+            var added = await MongoDestinationBindings.ApproveAsync(_database, session, enrollment,
+                Guid.NewGuid(), cancellationToken).ConfigureAwait(false);
+            return (new OASISResult<int>(added), added > 0);
+        }, cancellationToken, () => {
+            ArgumentNullException.ThrowIfNull(enrollment);
+            if (_expectedSource == null || enrollment.NativeRoutes.Count == 0 || enrollment.NativeRoutes.Any(route =>
+                    route.SourceStorage.BindingFingerprint != _expectedSource.BindingFingerprint))
+                throw new ArgumentException("Approvals must name this native-bound source.", nameof(enrollment));
+        });
+
     public Task<OASISResult<HolonReplicationDestinationBinding>> ReadDestinationBindingAsync(
         ProviderType targetAuthority, CancellationToken cancellationToken = default)
         => Observe(async session => {

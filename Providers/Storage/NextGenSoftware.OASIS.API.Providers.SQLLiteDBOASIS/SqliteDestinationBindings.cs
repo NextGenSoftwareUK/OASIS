@@ -53,10 +53,11 @@ internal static class SqliteDestinationBindings
         return null;
     }
 
-    internal static void Approve(SqliteConnection connection,SqliteTransaction transaction,
+    internal static int Approve(SqliteConnection connection,SqliteTransaction transaction,
         HolonReplicationEnrollment enrollment,Guid operation)
     {
-        if(enrollment==null)return;
+        if(enrollment==null)return 0;
+        var added=0;
         foreach(var proposed in enrollment.NativeRoutes)
         {
             var known=Read(connection,transaction,proposed.SourceStorage,proposed.TargetStorage.Authority,out var recorded);
@@ -72,6 +73,8 @@ internal static class SqliteDestinationBindings
             insert.Parameters.AddWithValue("$json",json);
             insert.Parameters.AddWithValue("$digest",HolonDestinationBindingRecord.Digest(json));
             if(insert.ExecuteNonQuery()!=1)throw new InvalidDataException("Native destination approval was not recorded.");
+            added++;
         }
+        return added;
     }
 }

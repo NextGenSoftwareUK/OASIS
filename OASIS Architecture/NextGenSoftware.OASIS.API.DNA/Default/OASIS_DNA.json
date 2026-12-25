@@ -1009,6 +1009,8 @@
       "SyncHistoryCompactionIntervalMinutes": 60,
       "InactiveSyncDeviceRetentionDays": 30,
       "PerRecordDeliveryFromSequence": 0,
+      "ServeFromReplicaInOutage": false,
+      "ReplicaCaughtUpWindowSeconds": 60,
       "DefaultStrategy": "Auto",
       "AutoFailoverEnabled": true,
       "AutoReplicationEnabled": true,
