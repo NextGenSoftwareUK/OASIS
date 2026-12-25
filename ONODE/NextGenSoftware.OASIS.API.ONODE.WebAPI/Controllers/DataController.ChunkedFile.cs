@@ -151,7 +151,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 if (request.Index < 0 || request.Index >= manifest.ChunkIds.Count)
                     return TestDataHelper.CreateErrorResponse<byte[]>("Chunk index is out of range.", null, HttpStatusCode.BadRequest);
 
-                var chunk = await HolonManager.LoadFileAsync(manifest.ChunkIds[request.Index], AvatarId);
+                var chunk = await HolonManager.LoadFileChunkAsync(manifest.ChunkIds[request.Index], await FileCreatorAsync(request.Id));
                 return HttpResponseHelper.FormatResponse(chunk, HttpStatusCode.OK, request.ShowDetailedSettings);
             }
             finally
@@ -169,6 +169,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         public async Task<OASISHttpResponseMessage<IHolon>> DeleteChunkedFile(DeleteHolonRequest request)
         {
             ChunkedFileManifest manifest = null;
+            var fileCreator = Guid.Empty;
             if (!request.SoftDelete)
             {
                 var denied = await CheckFileReadAccessAsync<IHolon>(request.Id);
@@ -177,6 +178,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 var file = await HolonManager.LoadFileAsync(request.Id, AvatarId);
                 if (!file.IsError && file.Result != null)
                     manifest = ChunkedFileManifest.TryParse(file.Result);
+                if (manifest != null)
+                    fileCreator = await FileCreatorAsync(request.Id);
             }
 
             var deleted = await DeleteHolon(request);
@@ -186,7 +189,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             var leftover = 0;
             foreach (var chunkId in manifest.ChunkIds)
             {
-                var chunk = await HolonManager.DeleteHolonAsync(chunkId, AvatarId, false);
+                var chunk = await HolonManager.DeleteFileChunkAsync(chunkId, fileCreator, AvatarId);
                 if (chunk == null || chunk.IsError) leftover++;
             }
             if (leftover > 0)
@@ -194,6 +197,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
             return deleted;
         }
+
+        private async Task<Guid> FileCreatorAsync(Guid fileId) =>
+            (await HolonManager.LoadHolonAsync(fileId))?.Result?.CreatedByAvatarId ?? Guid.Empty;
 
         /// <summary>Returns a 404/403 response when the caller may not read the file, otherwise null. Wizards bypass.</summary>
         private async Task<OASISHttpResponseMessage<T>> CheckFileReadAccessAsync<T>(Guid fileId)
@@ -213,7 +219,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         /// Rebuilds a chunked file in memory so older clients calling load-file still get the whole file.
         /// Returns the original result untouched when the bytes are not a manifest.
         /// </summary>
-        private async Task<OASISResult<byte[]>> ExpandChunkedFileAsync(OASISResult<byte[]> file)
+        private async Task<OASISResult<byte[]>> ExpandChunkedFileAsync(Guid fileId, OASISResult<byte[]> file)
         {
             if (file == null || file.IsError || file.Result == null)
                 return file;
@@ -223,9 +229,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 return file;
 
             using var assembled = new MemoryStream(checked((int)Math.Min(manifest.TotalSize, int.MaxValue)));
+            var fileCreator = await FileCreatorAsync(fileId);
             foreach (var chunkId in manifest.ChunkIds)
             {
-                var chunk = await HolonManager.LoadFileAsync(chunkId, AvatarId);
+                var chunk = await HolonManager.LoadFileChunkAsync(chunkId, fileCreator);
                 if (chunk.IsError || chunk.Result == null)
                     return new OASISResult<byte[]> { IsError = true, Message = $"Chunk {chunkId} could not be loaded: {chunk.Message}" };
                 assembled.Write(chunk.Result, 0, chunk.Result.Length);
