@@ -797,7 +797,7 @@ public sealed class STARNETManagerOwnershipTests
 
         Record("create", await manager.CreateAsync(AvatarA, "New", "New holon", HolonType.Holon, "", providerType: store));
         Record("edit", await manager.EditAsync(AvatarA, seeded,
-            new STARNETDNA { Id = seeded.Id, Name = "A holon", CreatedByAvatarId = AvatarA, VersionSequence = 1 }, store));
+            new STARNETDNA { Id = seeded.Id, Name = "A holon", Description = "Edited", CreatedByAvatarId = AvatarA, VersionSequence = 1 }, store)); // an edit that changes nothing writes nothing
         Record("clone", await manager.CloneAsync(AvatarA, seeded.Id, "Copy", store));
         Record("COSMIC save", await new CosmicSaves(world.Store, AvatarA, world.Dna)
             .Save(new Holon { Name = "A record", HolonType = HolonType.Holon }, AvatarA, store));
