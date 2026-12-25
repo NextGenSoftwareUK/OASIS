@@ -70,13 +70,16 @@ public sealed class NFTImportOwnershipTests
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false,
                 AutoFailOverEnabled = false, AutoReplicationEnabled = false, AutoLoadBalanceEnabled = false }
         }};
-        var storage = new Mock<IOASISStorageProvider>();
+        var storage = new Mock<IOASISStorageProvider> { CallBase = true };
         storage.As<IPrivateAccountStore>();
         storage.SetupAllProperties();
         storage.Object.ProviderType = new EnumValue<ProviderType>(ProviderType.LocalFileOASIS);
         storage.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
         storage.Object.ProviderCapabilities = new List<EnumValue<ProviderCategory>>();
+        storage.Object.ProviderName = "fixture";
         storage.Object.IsProviderActivated = true;
+        storage.Setup(x => x.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        storage.Setup(x => x.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
         storage.Setup(x => x.LoadHolonAsync(It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync((Guid id, bool _, bool _, int _, bool _, bool _, int _) => id == _other.Id
                 ? new OASISResult<IHolon>(_other)
@@ -91,6 +94,7 @@ public sealed class NFTImportOwnershipTests
             });
         var registry = new CoreManagers.ProviderManager(null!, dna);
         registry.RegisterProvider(storage.Object);
+        Assert.False(registry.SetAndActivateCurrentStorageProvider(storage.Object).IsError);
         var manager = new NFTManager((IOASISStorageProvider)null!, _importer, dna);
         manager.Data = new CoreManagers.HolonManager(storage.Object, dna, registry);
         return manager;
