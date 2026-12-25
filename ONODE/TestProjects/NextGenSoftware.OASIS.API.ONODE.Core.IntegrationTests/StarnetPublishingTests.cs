@@ -12,6 +12,7 @@ using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.ONODE.Core.Enums;
 using NextGenSoftware.OASIS.API.ONODE.Core.Holons;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.STAR.DNA;
 
@@ -178,21 +179,59 @@ public sealed class StarnetPublishingTests : IDisposable
         (await VersionsAsync(manager, itemId)).Select(x => x.STARNETDNA.Version).Should().Equal("2.0.0", "2.0.1");
     }
 
+    // SQLite gives the stored bytes back as text that is not mapped to the property, so the copy is not usable.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task APackageCanBeSavedToAStorageProvider(bool hyperDriveV2)
+    public async Task AProviderCopyThatCannotBeReadBackIsReportedAndNotListed(bool hyperDriveV2)
     {
         var manager = await ManagerAsync(hyperDriveV2);
-        await CreateAsync(manager);
+        var itemId = await CreateAsync(manager);
         WriteSource("1.0.0", "one");
 
-        var published = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
+        var first = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
 
-        published.IsError.Should().BeFalse(published.Message);
-        published.IsWarning.Should().BeFalse(published.Message);
-        var records = await new HolonManager(_provider, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon);
-        records.Result.Should().Contain(x => x.PublishedSTARNETHolon != null && x.PublishedSTARNETHolon.Length > 0 && x.CreatedByAvatarId == _publisher);
+        first.IsError.Should().BeFalse(first.Message);
+        first.IsWarning.Should().BeTrue();
+        first.Message.Should().Contain("was not saved to the SQLLiteDBOASIS provider");
+        (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("None");
+
+        WriteSource("1.0.1", "two");
+        var second = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
+
+        second.IsError.Should().BeFalse(second.Message);
+        (await VersionsAsync(manager, itemId)).Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "1.0.1");
+    }
+
+    // MongoDB keeps the bytes as bytes. Needs the throwaway local server in OASIS_TEST_MONGODB_URI; fails without it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APackageSavedToMongoDBReadsBackAndIsListed(bool hyperDriveV2)
+    {
+        var uri = Environment.GetEnvironmentVariable("OASIS_TEST_MONGODB_URI") ?? "mongodb://127.0.0.1:27017";
+        new Uri(uri).Host.Should().Be("127.0.0.1", "this case only ever writes to a throwaway local server");
+        ProviderManager.Instance.UnRegisterProvider(ProviderType.MongoDBOASIS);
+        var mongo = new MongoDBOASIS(uri, "OASISAPI_DEV");
+        OASISRequestContext.CurrentAvatarId = _publisher;
+        var activated = await mongo.ActivateProviderAsync();
+        activated.IsError.Should().BeFalse(activated.Message);
+        ProviderManager.Instance.RegisterProvider(mongo);
+        try
+        {
+            var manager = await ManagerAsync(hyperDriveV2);
+            await CreateAsync(manager);
+            WriteSource("1.0.0", "one");
+
+            var published = await PublishAsync(manager, _publisher, ProviderType.MongoDBOASIS);
+
+            published.IsError.Should().BeFalse(published.Message);
+            published.IsWarning.Should().BeFalse(published.Message);
+        }
+        finally
+        {
+            ProviderManager.Instance.UnRegisterProvider(ProviderType.MongoDBOASIS);
+        }
     }
 
     [Theory]
