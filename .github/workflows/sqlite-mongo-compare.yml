@@ -1,0 +1,30 @@
+name: SQLite to MongoDB compare script
+
+on:
+  push:
+    paths:
+      - Scripts/DnaSync/sqlite-mongo-compare.py
+      - Scripts/DnaSync/tests/**
+      - .github/workflows/sqlite-mongo-compare.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    env:
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pymongo==4.10.1
+      - run: python -B -m unittest discover -s Scripts/DnaSync/tests -v
