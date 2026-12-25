@@ -199,7 +199,10 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
                 payload["cqlHolonId"] = key;
                 payload["cqlName"] = contentHolon.Name;
                 payload["cqlDescription"] = contentHolon.Description;
-                payload["cqlTextTruncated"] = OpenSearchCqlCompiler.ExceedsIndexedText(contentHolon.Name, contentHolon.Description);
+                var recordJson = StoredRecordJson.Serialize(contentHolon);
+                payload[CqlNestedMetadata.Field] = CqlNestedMetadata.Entries(recordJson);
+                payload["cqlTextTruncated"] = OpenSearchCqlCompiler.ExceedsIndexedText(contentHolon.Name, contentHolon.Description) ||
+                    CqlNestedMetadata.ExceedsIndexedText(recordJson, OpenSearchCqlCompiler.MaximumIndexedTextLength);
                 payload["cqlContentVersion"] = OpenSearchCqlCompiler.ContentVersion;
             }
             if (parentId.HasValue)
@@ -259,7 +262,8 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
                     ["cqlHolonId"] = new { type = "keyword" },
                     ["cqlName"] = new { type = "keyword", ignore_above = OpenSearchCqlCompiler.MaximumIndexedTextLength },
                     ["cqlDescription"] = new { type = "keyword", ignore_above = OpenSearchCqlCompiler.MaximumIndexedTextLength },
-                    ["cqlContentVersion"] = new { type = "integer" }, ["cqlTextTruncated"] = new { type = "boolean" } } })))
+                    ["cqlContentVersion"] = new { type = "integer" }, ["cqlTextTruncated"] = new { type = "boolean" },
+                    [CqlNestedMetadata.Field] = CqlNestedMetadata.Mapping(OpenSearchCqlCompiler.MaximumIndexedTextLength) } })))
                     mapping.EnsureSuccessStatusCode();
                 IsProviderActivated = true; result.Result = true; result.IsError = false; result.Message = "OpenSearchOASIS activated.";
             }

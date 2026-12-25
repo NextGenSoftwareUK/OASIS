@@ -18,7 +18,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS;
 public static class OpenSearchCqlCompiler
 {
     /// <summary>Version of the CQL content fields written beside dataJson.</summary>
-    public const int ContentVersion = 1;
+    public const int ContentVersion = 2; // 2 added nested cqlMeta
     /// <summary>Longer text is not indexed by the keyword field, so such documents are refused for content queries.</summary>
     public const int MaximumIndexedTextLength = 8191;
 
@@ -28,12 +28,16 @@ public static class OpenSearchCqlCompiler
 
     public static CosmicQueryCapabilities Capabilities { get; } = new(
         CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.Membership | CosmicQueryFeatures.And | CosmicQueryFeatures.Or |
-        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering |
+        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering | CosmicQueryFeatures.Metadata |
         CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith,
         new[] {
             new CosmicQueryFieldCapability("Id", typeof(Guid), Equality, Array.Empty<CosmicQueryStringOperator>(), supportsOrdering: true),
             new CosmicQueryFieldCapability("Name", typeof(string), Equality, AllStringOperations, supportsOrdering: true),
             new CosmicQueryFieldCapability("Description", typeof(string), Equality, AllStringOperations, supportsOrdering: true)
+        }, new[] {
+            new CosmicQueryMetadataCapability(typeof(string), Equality, AllStringOperations),
+            new CosmicQueryMetadataCapability(typeof(long), (CosmicQueryComparisonOperator[])Enum.GetValues(typeof(CosmicQueryComparisonOperator))),
+            new CosmicQueryMetadataCapability(typeof(bool), Equality)
         });
 
     public static bool ExceedsIndexedText(string name, string description)
@@ -95,7 +99,7 @@ public static class OpenSearchCqlCompiler
 
     private static string Field(CosmicQueryPath path)
     {
-        if (path.IsMetadata) throw new ArgumentException("OpenSearch CQL metadata semantics are not admitted.");
+        if (path.IsMetadata) throw new ArgumentException("OpenSearch CQL metadata is filtered through nested entries only.");
         return path.Segments.Single() switch
         {
             "Id" => "cqlHolonId",
@@ -141,17 +145,21 @@ public static class OpenSearchCqlCompiler
                 return Not(Predicate(not.Operand));
             case CosmicQueryComparison comparison when comparison.Literal.Kind == CosmicQueryScalarKind.Null:
                 throw new ArgumentException("OpenSearch CQL null literals are not admitted.");
+            case CosmicQueryComparison comparison when comparison.Path.IsMetadata:
+                return CqlNestedMetadata.Comparison(comparison.Path, comparison.Operator,
+                    comparison.Literal.Value is string operand ? Text(operand) : comparison.Literal.Value);
             case CosmicQueryComparison comparison:
                 var field = Field(comparison.Path);
                 var literal = comparison.Path.ValueType == typeof(Guid) ? ((Guid)comparison.Literal.Value).ToString("D") : Text((string)comparison.Literal.Value);
                 var term = new JsonObject { ["term"] = new JsonObject { [field] = literal } };
                 return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? Not(term) : term;
             case CosmicQueryStringMatch match:
-                var target = Field(match.Path);
+                var target = match.Path.IsMetadata ? CqlNestedMetadata.Field + ".s" : Field(match.Path);
+                JsonNode Scoped(JsonObject leaf) => match.Path.IsMetadata ? CqlNestedMetadata.Match(match.Path, leaf) : leaf;
                 if (match.Operator == CosmicQueryStringOperator.StartsWith)
-                    return new JsonObject { ["prefix"] = new JsonObject { [target] = new JsonObject { ["value"] = Text(match.Value), ["case_insensitive"] = false } } };
+                    return Scoped(new JsonObject { ["prefix"] = new JsonObject { [target] = new JsonObject { ["value"] = Text(match.Value), ["case_insensitive"] = false } } });
                 var pattern = match.Operator == CosmicQueryStringOperator.EndsWith ? "*" + Wildcard(match.Value) : "*" + Wildcard(match.Value) + "*";
-                return new JsonObject { ["wildcard"] = new JsonObject { [target] = new JsonObject { ["value"] = pattern, ["case_insensitive"] = false } } };
+                return Scoped(new JsonObject { ["wildcard"] = new JsonObject { [target] = new JsonObject { ["value"] = pattern, ["case_insensitive"] = false } } });
             case CosmicQueryMembership membership when !membership.Path.IsMetadata && membership.Path.Segments.Single() == "Id":
                 return new JsonObject { ["terms"] = new JsonObject { ["cqlHolonId"] = new JsonArray(membership.Values.Select(v => (JsonNode)JsonValue.Create(((Guid)v.Value).ToString("D"))).ToArray()) } };
             default:
