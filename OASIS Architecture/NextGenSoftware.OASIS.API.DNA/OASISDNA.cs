@@ -45,8 +45,14 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// <summary>Owner usage views, usage warnings (with email) and app pay-as-you-go. Node defaults; people and apps can override.</summary>
         public UsageVisibilitySettings UsageVisibility { get; set; } = new UsageVisibilitySettings();
         public OLandCommerceSettings OLand { get; set; } = new OLandCommerceSettings();
+        /// <summary>NFT settings: the most NFTs one mint request may create. See <see cref="NFTSettings"/>.</summary>
+        public NFTSettings NFT { get; set; } = new NFTSettings();
         public CqlSettings Cql { get; set; } = new CqlSettings();
         public Web6Settings Web6 { get; set; } = new Web6Settings();
+        /// <summary>Competition boards (leaderboards).</summary>
+        public CompetitionSettings Competition { get; set; } = new CompetitionSettings();
+        /// <summary>WEB8 mesh settings. See <see cref="Web8Settings"/>.</summary>
+        public Web8Settings Web8 { get; set; } = new Web8Settings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
         public string HyperDriveMode { get; set; } = HyperDriveModes.V2;
@@ -61,6 +67,8 @@ namespace NextGenSoftware.OASIS.API.DNA
         public ONETConfig ONET { get; set; } = new ONETConfig();
         public OfflineSessionGrantSettings OfflineSessionGrants { get; set; } = new OfflineSessionGrantSettings();
         public MessagingPushSettings MessagingPush { get; set; } = new MessagingPushSettings();
+        /// <summary>Per-avatar send and group-invitation limits. See <see cref="MessagingSettings"/>.</summary>
+        public MessagingSettings Messaging { get; set; } = new MessagingSettings();
 
         /// <summary>The id of the OASIS system account. Boot finds that account by its email and sets this every boot, discarding any
         /// value configured here, so leave it empty: a copied id that matches no record is never used.</summary>
@@ -238,6 +246,30 @@ namespace NextGenSoftware.OASIS.API.DNA
         public List<string> AllowedScopes { get; set; } = new List<string>();
     }
 
+    /// <summary>Competition boards (leaderboards).</summary>
+    public class CompetitionSettings
+    {
+        /// <summary>
+        /// Most points one avatar can gain on one competition board (one competition type and season) in one UTC day.
+        /// Further gains that day are not added and the caller gets a warning. Karma boards are exempt: they mirror
+        /// karma, which has its own rules. 0 turns the cap off.
+        /// </summary>
+        public long MaxScoreGainPerDay { get; set; } = 500;
+    }
+
+    /// <summary>
+    /// WEB8 galactic mesh. A node's endpoint URL is contacted by the server when a message is relayed, so by default only https
+    /// URLs whose host resolves to public addresses are accepted, at registration and again on every connection.
+    /// </summary>
+    public class Web8Settings
+    {
+        /// <summary>
+        /// Lets mesh nodes use http URLs and loopback, private or link-local addresses. Development machines only: on a hosted
+        /// node it would let any registered endpoint point the relay at the server's own network. Default false.
+        /// </summary>
+        public bool AllowDevelopmentMeshEndpoints { get; set; } = false;
+    }
+
     /// <summary>
     /// Settings for WEB6 - the unified AI abstraction/aggregation layer (NextGenSoftware.OASIS.Web6.*), covering
     /// the multi-provider completion router (AIProviderManager), the FAHRN reasoning-network controller agent
@@ -281,6 +313,14 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// </summary>
         public bool EnableHolonicBraid { get; set; } = false;
 
+        /// <summary>
+        /// Key that seals the secrets WEB6 keeps in holon metadata (avatar provider keys, orchestrator adapter tokens)
+        /// with AES-256-GCM: the base64 of 32 random bytes. Required: WEB6 refuses to start without it. When empty, the
+        /// WEB6_VAULT_KEY environment variable is used. A secret: set it only in the deployed DNA (Railway
+        /// OASIS_DNA_JSON) or a local untracked DNA, never in a committed file.
+        /// </summary>
+        public string VaultKey { get; set; } = "";
+
         public OpenServSettings OpenServ { get; set; } = new OpenServSettings();
         public FAHRNSettings FAHRN { get; set; } = new FAHRNSettings();
         public HolonicBraidSettings HolonicBraid { get; set; } = new HolonicBraidSettings();
@@ -299,6 +339,15 @@ namespace NextGenSoftware.OASIS.API.DNA
 
         /// <summary>Base URL for Web5 API — used by avatar context injection and StarnetContextManager. Env var WEB5_API_BASE_URL takes priority.</summary>
         public string Web5BaseUrl { get; set; } = "https://api.star.oasisomniverse.one";
+
+        /// <summary>
+        /// Public base URL of this deployment's WEB6 API, used by WEB4's CQL ask route (POST api/data/query-cql/ask) to draft a
+        /// query; the caller's bearer token is sent there. Env var OASIS_WEB6_BASE_URL takes priority. Never derived from a
+        /// request's Host header. Empty by default so a deployment whose DNA does not name its WEB6 never sends a bearer
+        /// token to another environment's WEB6: the ask route then answers that it is not configured. Every environment's
+        /// DNA sets its own WEB6 URL.
+        /// </summary>
+        public string Web6BaseUrl { get; set; } = "";
 
         /// <summary>When true, inject avatar context (Web4 karma + Web5 quests) into every completion request that has an AvatarId set. Overridable per-request via CompletionRequest.InjectAvatarContext.</summary>
         public bool InjectAvatarContext { get; set; } = false;
@@ -438,7 +487,13 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class SecuritySettings
     {
-        public bool HideVerificationToken { get; set; }
+        /// <summary>
+        /// When true (the default, also when a DNA file leaves the key out), avatars returned by the AvatarManager carry no
+        /// email verification token. A caller can still ask for the token explicitly with
+        /// <c>HideAuthDetails(avatar, hideVerificationToken: false)</c>; the register route does this for a Wizard caller or a
+        /// permitted programmatic sign-up, so the token then travels in the avatar's own verificationToken property.
+        /// </summary>
+        public bool HideVerificationToken { get; set; } = true;
         /// <summary>
         /// When true, a username or email counts as free only when the current provider and every provider named in
         /// AutoFailOverProvidersForCheckIf...AlreadyInUse answered "not found"; any other answer refuses the sign-up or
@@ -446,8 +501,19 @@ namespace NextGenSoftware.OASIS.API.DNA
         /// counts as free. Turn it on only once each of those providers reports a missing avatar as not found.
         /// </summary>
         public bool StrictAvatarAvailabilityCheck { get; set; } = false;
-        public bool HideRefreshTokens { get; set; }
+        /// <summary>
+        /// When true (the default, also when a DNA file leaves the key out), avatars returned by the AvatarManager carry no
+        /// refresh tokens. Sign-in and refresh replies still carry the caller's own refreshToken, set after hiding.
+        /// An explicit <c>hideRefreshTokens</c> argument to <c>HideAuthDetails</c> wins over this setting.
+        /// </summary>
+        public bool HideRefreshTokens { get; set; } = true;
         public string SecretKey { get; set; }
+        /// <summary>
+        /// The secret that fixes server-made record ids (for example an avatar's map visit score record). It is its own key, never the
+        /// JWT <see cref="SecretKey"/>: rotating the JWT key must not change record ids (that would orphan every record and reset the
+        /// daily and season caps). Rotate it only with a migration. Empty means features that need it refuse to record. Default empty.
+        /// </summary>
+        public string RecordIdKey { get; set; } = "";
         public int RemoveOldRefreshTokensAfterXDays { set; get; }
         /// <summary>JWT (access token) expiration in minutes. Industry standard 5–60; default 15. Used when issuing tokens on authenticate/refresh.</summary>
         public int JwtTokenExpirationMinutes { get; set; } = 15;
@@ -477,6 +543,22 @@ namespace NextGenSoftware.OASIS.API.DNA
         public string ApiKey { get; set; } = "";
         /// <summary>Per-IP rate limiting. Configurable per deployment; defaults provide sensible protection out of the box.</summary>
         public RateLimitingSettings RateLimiting { get; set; } = new RateLimitingSettings();
+        /// <summary>
+        /// Networks (CIDR) of the proxies in front of this host. Every OASIS web host (WEB4 to WEB10, STAR) takes the client
+        /// address and scheme from X-Forwarded-For and X-Forwarded-Proto only when the connection comes from one of these
+        /// networks, and never honours X-Forwarded-Host. Rate limits, session and sign-in records and audit entries use that
+        /// address. An empty list trusts no proxy (the connecting address is the client).
+        /// The default is the private and loopback ranges: on Railway a container is reachable only through Railway's edge,
+        /// which connects from a private address, and a public client can never arrive from a private source address, so the
+        /// defaults trust the edge without trusting any caller. Narrow it to the edge's actual range where that is known.
+        /// </summary>
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public List<string> TrustedProxyNetworks { get; set; } = new List<string>(DefaultTrustedProxyNetworks);
+        /// <summary>The default of <see cref="TrustedProxyNetworks"/>: RFC 1918, carrier-grade NAT, unique local IPv6 and loopback.</summary>
+        public static readonly IReadOnlyList<string> DefaultTrustedProxyNetworks = new[]
+        {
+            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128"
+        };
         /// <summary>OIDC / OAuth 2.0 provider settings for HerzID white-label SSO.</summary>
         public OidcSettings Oidc { get; set; } = new OidcSettings();
         /// <summary>HerzID registration, vouching, QEA seal and voice biometric settings.</summary>
@@ -487,14 +569,61 @@ namespace NextGenSoftware.OASIS.API.DNA
 
     public class OidcSettings
     {
-        /// <summary>Base URL of this OASIS instance as published to OIDC clients (e.g. "https://oasisomniverse.one"). Auto-detected from request host when empty.</summary>
+        /// <summary>Base URL of this OASIS instance as published to OIDC clients (e.g. "https://api.web4.oasisomniverse.one"): the issuer of every OIDC token and the base of the discovery document. Required when Enabled is true: the OAuth endpoints answer a configuration error while it is empty, and it is never taken from the request (its Host and X-Forwarded-Host headers are set by the client or a proxy). An absolute https URL (http only on a loopback host) with no query or fragment.</summary>
         public string Issuer { get; set; } = "";
         /// <summary>Display name returned in the OIDC discovery document.</summary>
         public string ProviderName { get; set; } = "OASIS";
         /// <summary>When true the /.well-known/openid-configuration, /oauth/jwks, /oauth/userinfo, /oauth/authorize and /oauth/token endpoints are active.</summary>
         public bool Enabled { get; set; } = false;
-        /// <summary>Access token lifetime in seconds for OAuth authorisation-code grants (defaults to JwtTokenExpirationMinutes × 60).</summary>
-        public int AccessTokenLifetimeSeconds { get; set; } = 0;
+        /// <summary>Seconds an authorisation code stays valid after /oauth/authorize issues it. A code works once, for the client and redirect URI it was issued to. Default 60.</summary>
+        public int AuthorizationCodeLifetimeSeconds { get; set; } = 60;
+        /// <summary>The origins of the OASIS sign-in hub page(s) that may call /oauth/authorize from a browser with fetch and read the answer. Only these origins get CORS headers on that endpoint, and only a request from one of them that prefers application/json gets the JSON answer; every other request gets the normal 302. A client application's own origin never does, because the answer carries an authorisation code. Exact origins (scheme, host and port, https or http on a loopback host, no path or trailing slash). Default: none, so no browser origin can read the answer; the real hub origin goes in each deployment's DNA once the hub is live. Use a dedicated origin for the hub (for example a sign-in subdomain with a strict CSP and no third-party scripts): every script on a hub origin can read codes.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> HubOrigins { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>The OAuth clients allowed to use this OASIS instance as their sign-in. A client that is not listed here is refused, and a redirect URI is only used when it equals one of the client's RedirectUris exactly. Default: none, so nothing can sign in through /oauth/authorize until a client is registered.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<OidcClientSettings> Clients { get; set; } = new System.Collections.Generic.List<OidcClientSettings>();
+        /// <summary>The RSA keys that sign ID tokens and OAuth access tokens (RS256), published without their private parts at /oauth/jwks. Required when Enabled is true: with no usable key the OAuth endpoints answer a configuration error (no key is generated and nothing falls back to the shared secret). Each key is at least 2048 bits. The newest key whose NotBefore has passed signs; every key not yet past RetireAfter is published and accepted, so a new key can be published before it signs and an old one kept until its tokens expire. Default: none. Create a key with Scripts/Oidc/new_oidc_signing_key.py and set its PEM with Scripts/Security/rotate_dna_secret.py, never in a committed file.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<OidcSigningKeySettings> SigningKeys { get; set; } = new System.Collections.Generic.List<OidcSigningKeySettings>();
+    }
+
+    /// <summary>One RSA key that signs OIDC tokens (see OidcSettings.SigningKeys).</summary>
+    public class OidcSigningKeySettings
+    {
+        /// <summary>The key id (kid) in the token header and the key set. Unique, and never reused for another key.</summary>
+        public string Kid { get; set; } = "";
+        /// <summary>The RSA private key in PEM form (PKCS#8 "PRIVATE KEY" or PKCS#1 "RSA PRIVATE KEY"), at least 2048 bits. A secret: set it in the deployment's DNA only.</summary>
+        public string PrivateKeyPem { get; set; } = "";
+        /// <summary>UTC time from which the key may sign (null: now). Publish a new key with a later NotBefore so clients have its public part before it signs.</summary>
+        public System.DateTime? NotBefore { get; set; }
+        /// <summary>UTC time after which the key is neither published nor accepted (null: never). Keep an old key until the tokens it signed have expired.</summary>
+        public System.DateTime? RetireAfter { get; set; }
+    }
+
+    /// <summary>One registered OAuth client (an application that signs avatars in through this OASIS instance).</summary>
+    public class OidcClientSettings
+    {
+        /// <summary>The client_id the application sends. Must be unique.</summary>
+        public string ClientId { get; set; } = "";
+        /// <summary>Display name for administrators.</summary>
+        public string Name { get; set; } = "";
+        /// <summary>Lower-case hex SHA-256 of the client secret for a confidential client (a server-side application). Leave empty for a public client (a browser or mobile application), which must use PKCE with the S256 method. Store only the hash here; the secret itself stays with the application.</summary>
+        public string ClientSecretSha256 { get; set; } = "";
+        /// <summary>The redirect URIs this client may use, compared character for character (scheme, host, port, path and query). Absolute URIs without a fragment; http only for localhost.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> RedirectUris { get; set; } = new System.Collections.Generic.List<string>();
+        /// <summary>The scopes this client may be granted (default openid, profile and email). It gets the requested scopes that are
+        /// listed here; a request naming none of them, or a scope the server does not know, is refused. Add herzid for the HerzID
+        /// claims. oasis_api gives the client the avatar's full WEB4 session token (wallets included), so list it only for a
+        /// first-party application; without it the access token only works at /oauth/userinfo.</summary>
+        // Replaced, not appended: a configured list is the list, otherwise it is added to these defaults.
+        [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+        public System.Collections.Generic.List<string> AllowedScopes { get; set; } = new System.Collections.Generic.List<string> { "openid", "profile", "email" };
     }
 
     public class HerzIdSettings

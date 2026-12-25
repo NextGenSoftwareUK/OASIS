@@ -185,24 +185,33 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.GrpcServices
             return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
         }
 
-        public override Task<JsonResponse> ImportWeb4NFTFromFile(ImportNftFromFileRequest request, ServerCallContext context)
-        {
-            return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
-        }
-
+        /// <summary>Imports the content of an NFT JSON file (json) as a new NFT owned by the importer; no server path is taken.</summary>
         public override Task<JsonResponse> ImportWeb4NFT(ImportNftByAvatarRequest request, ServerCallContext context)
+            => ImportAsync(request.ImportedByAvatarId, request.Json, request.ProviderType);
+
+        private static async Task<JsonResponse> ImportAsync(string importedByAvatarId, string json, string providerType)
         {
-            return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
+            try
+            {
+                if (!Guid.TryParse(importedByAvatarId, out var avatarId)) return new JsonResponse { IsError = true, Message = "imported_by_avatar_id must be a GUID." };
+                var nft = JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.NFT.Web4NFT>(string.IsNullOrWhiteSpace(json) ? "null" : json);
+                if (nft == null) return new JsonResponse { IsError = true, Message = "json must be the content of an NFT JSON file." };
+                var result = await CreateNFTManager().ImportWeb4NFTAsync(avatarId, nft, Enum.TryParse<NextGenSoftware.OASIS.API.Core.Enums.ProviderType>(providerType, true, out var provider) ? provider : NextGenSoftware.OASIS.API.Core.Enums.ProviderType.Default);
+                return result.IsError ? new JsonResponse { IsError = true, Message = result.Message } : new JsonResponse { Json = JsonSerializer.Serialize(result.Result) };
+            }
+            catch (Exception ex) { return new JsonResponse { IsError = true, Message = ex.Message }; }
         }
 
-        public override Task<JsonResponse> ExportWeb4NFTToFile(ExportNftRequest request, ServerCallContext context)
-        {
-            return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
-        }
+
 
         public override Task<JsonResponse> ExportWeb4NFT(ExportNftObjectRequest request, ServerCallContext context)
         {
-            return Task.FromResult(new JsonResponse { IsError = true, Message = "Not yet implemented." });
+            try
+            {
+                var nft = JsonSerializer.Deserialize<NextGenSoftware.OASIS.API.Core.Objects.NFT.Web4NFT>(request.Json ?? "");
+                return Task.FromResult(nft == null ? new JsonResponse { IsError = true, Message = "Invalid request." } : new JsonResponse { Json = JsonSerializer.Serialize(nft) });
+            }
+            catch (Exception ex) { return Task.FromResult(new JsonResponse { IsError = true, Message = ex.Message }); }
         }
 
         public override Task<JsonResponse> SearchWeb4GeoNFTs(SearchNftRequest request, ServerCallContext context)

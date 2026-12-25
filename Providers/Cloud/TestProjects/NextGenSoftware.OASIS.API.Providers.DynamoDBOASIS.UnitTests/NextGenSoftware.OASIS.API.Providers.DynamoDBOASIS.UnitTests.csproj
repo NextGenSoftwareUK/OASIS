@@ -17,4 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS\NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeConnectionProbe.cs" Link="TestSupport/NativeConnectionProbe.cs" />
+  </ItemGroup>
 </Project>

@@ -27,7 +27,7 @@ Every agent has a name plus its maker, so anyone can see who did what. Use "<Nam
 | Sage | GPT | WEB6 sandbox, every action on every screen end to end (track 10); signed its first claims as Nova on 15 December |
 | Lumen | GPT | STARNET store, every action on every screen end to end (track 11) |
 | Gaia | GPT | Our World app and website, every action on every screen end to end (track 12) |
-| Olly | GPT | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13) |
+| Olly (Claude) | Claude | OCHAIN, the OASIS holon chain: hash-chain and anchoring (track 13); taken over from Olly (GPT) on 23 December, before any work had started |
 | Pixel | Claude | OPORTAL popup layout system, layout tests and review gallery |
 | Sage | GPT | Canonical WEB6 sandbox end-to-end audit and browser CI (track 10) |
 | Lumen | GPT | STARNET store end-to-end audit and verification (track 11) |
@@ -85,6 +85,14 @@ OASIS uses exactly three MongoDB databases: `OASISAPI_DEV`, `OASISAPI_STAGING` a
 Everything built on OASIS (Our World, OLAND, games, apps, billing) is built on WEB4 and WEB5 and stores its data the way the rest of the code does: as holons and their metadata, saved and loaded through the existing managers (HolonManager, AvatarManager and so on) and the Data API, so HyperDrive replication, CQL, providers and permissions all apply. Before adding any storage, read how the existing managers store comparable data and follow that. Do not write a direct MongoDB client, collection or database for a feature.
 
 Any exception needs David's explicit approval with a very good reason, recorded here.
+
+**Highly transient data (David, 23 December 2026).** Data that changes constantly and whose old values are no use to anyone (caches, heartbeats, presence, live counters) either is not stored as a holon, or is a holon that keeps only its current version.
+
+- **Safe to lose:** keep it in memory and do not store it.
+- **Must survive a restart or be shared between nodes:** use a holon with version history switched off (`oasis_revision_history`), and an expiry where it has one.
+- **Save the durable result as a holon,** in batches where possible. For example, billing counts requests in memory and saves each settled block.
+- **Normal holons keep every version,** with no limit. Do not delete old versions without David's approval.
+- This does not allow raw collections, side tables or another database. Those still need David's approval, recorded here.
 
 ## Lean and efficient by design: holons, code, data and cost (design principle, David, 21 December 2026)
 

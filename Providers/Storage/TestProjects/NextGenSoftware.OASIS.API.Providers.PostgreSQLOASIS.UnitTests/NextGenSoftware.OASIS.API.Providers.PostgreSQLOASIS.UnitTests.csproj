@@ -20,4 +20,7 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS\NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS.csproj" />
     <ProjectReference Include="..\..\..\..\OASIS Architecture\NextGenSoftware.OASIS.API.Core\NextGenSoftware.OASIS.API.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Shared/TestSupport/NativeConnectionProbe.cs" Link="TestSupport/NativeConnectionProbe.cs" />
+  </ItemGroup>
 </Project>

@@ -41,6 +41,8 @@ GET /api/settings/system
 Authorization: Bearer YOUR_TOKEN
 ```
 
+`requireTwoFactor` is always the avatar's real two-factor sign-in state (enrolled and enforced), never a stored preference. `PUT /api/settings/system` refuses a `requireTwoFactor` value that differs from that state; enrol or disable two-factor with `POST /api/avatar/mfa/enrol`, `/confirm` or `/disable`.
+
 **Response:**
 ```json
 {

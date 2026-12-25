@@ -663,3 +663,126 @@ OPORTAL isolated browser: Orders retry 46459343666 recovered the exact WEB4 invo
 - 21 Dec 2026 (Warp (Claude)): zkPass excluded (vendor FAQ fetched) and OpenZeppelinDefender retired (Atlas, PR 627). Track 5 reads 456/564 (188 providers). Five stay counted pending vendor pages: Synapse, WRLD3D, Cargo, TheSandbox, GOMap.
 - 21 Dec 2026 (Warp (Claude)): the WEB4 route manifest check failed on Development with 15 unreviewed actions from two new controllers. HoloNETSandboxController (11 actions) only forwards over HTTP to the separate sandbox service, so LocalOrNonStorageEndpoint. MessagingController push subscriptions (4 actions) store through MessagingPushService and HolonPushSubscriptionStore, which uses the mode-aware HolonManager, so CoveredFeatureManagerDelegation. Rows added to HYPERDRIVE_WEB4_ROUTE_MANIFEST.csv.
 - 21 Dec 2026 (Warp (Claude)): WRLD3D and GOMap excluded as map renderers (vendor pages fetched). Track 5 reads 456/558 (186 providers). Three stay counted: Synapse, Cargo, TheSandbox.
+
+## 22 December 2026 - Warp (Claude): name claim removal landed, sign-up error code, Development repaired
+
+- Claim removal merged: OASIS PR 672 (0b7f362043), Core PR 41, STAR ODK PR 41. Core PR 51 restored "a failed sign-up returns no avatar"; Core PR 54 (a29bc33baa) carries the provider ErrorCode through SaveAvatar and SaveAvatarAsync; OASIS PR 707 (9af659ccbe) adds FailedSignUpTests and pins Core and the Railway manifest together.
+- Development red checks fixed in PR 672: DNA reference key index regenerated; 26 Core.UnitTests (karma, settings, account save) updated for the settings-system-record rule and the hidden save reply, using the same edits as PR 693 (1057/1057 pass locally).
+- Track 5 count unchanged: 456/558 cells. Open: Synapse, Cargo (vendor pages), TheSandbox (David: developer-API access), seven real-method gaps with Atlas, hosted test accounts waiting on David (ACTIONS-FOR-DAVID.md).
+
+## 2026-12-23 — Deep audit batch 7: HyperDrive request path (Warp (Claude))
+
+In Core PR 59 and its parent PR. Not built or run locally; CI is the first compile and test.
+
+- Done: time limit per provider and per request (reads fail over; hung writes are reported as uncertain and not replayed); no replication snapshot without a replica target; telemetry in bounded queues that the status endpoints read; usage counters written in batches; findings 37, 60, 61.
+- Open: ordinary saves still replicate during the request (only atomic enrolled writes use the outbox, so moving them needs outbox support on every replicating provider). The synchronous `RouteRequest` path has no time limit, and a provider that blocks before its first `await` cannot be interrupted.
+- Open: the DNA templates set `ProviderMethodCallTimeOutSeconds` to 99, so reads fail over after 99 s, not the C# default of 10 s. No DNA value was changed.
+
+## 2026-12-23 — Ordinary saves through the outbox, and replication history retention (Warp (Claude))
+
+- `StorageProviders.ReplicateHolonSavesThroughOutbox` (off): ordinary holon saves commit a delivery row per replica with the write; `OASISRequestContext.WaitForReplication` keeps a caller's replication inline.
+- `StorageProviders.ReplicationHistoryRetentionDays` (0, keep): the delivery worker removes operations every target confirmed, after that many days, on MongoDB, SQLite and Neo4j. Pending, blocked and failed deliveries (535/543 included) are never removed. No run against live data.
+- Both keys are in all DNA copies, both at their off values. Railway `OASIS_DNA_JSON` needs no change until one is turned on.
+- Code is in PR 737 / Core PR 59 / STAR ODK PR 53, not yet merged. Projects compile and the SQLite retention test passes.
+- Open: the Mongo and Neo4j paths need real-engine runs in CI before either switch is turned on. Avatar saves have no atomic outbox and still replicate during the request.
+
+## 2026-12-23 — Deep audit batch 14, first part (Warp (Claude))
+
+- PR 760 (with Core PR 69 and ONODE.Core PR 34): removed the four unused `_Legacy` providers, commented-out and superseded files and committed logs/patches; STAR WebUI out of the solutions with a CI check; boot log noise gone; avatar session figures now come from persisted credentials.
+- Kept despite the audit: the Synchronization project compiles four files from Core's folder, and `VoterRow` had only one definition.
+- Core unit tests: 5,885 passed, 5 skipped; the one failure is the new test below.
+- Open: empty catches (finding 53) and shipping stubs (56). On the default "Free" plan, V2 failover skips MongoDB in the operator's own list (confirmed by test); fix waits for the audit session's avatar-store branch.
+
+## 2026-12-23 — Batch 14 correction (Warp (Claude))
+
+- The first push of PR 760 deleted `SeedsController.cs`, which has a live `api/seeds` route. Restored before merge.
+- Avalanche and Optimism `_Legacy` classes are kept (since fixed and tested by other work); only Fantom and BNB Chain are removed.
+- After merging Development: builds clean, Core unit tests 6,372 passed, 5 skipped. HolonType stored numbers are now pinned by a test.
+- Free-plan failover fix written and tested (branch `work/warp-operator-lists-plan`, local), waiting for the avatar-store hotfix's Development port.
+
+## 24 December 2026: tests no longer open network listeners - Warp (Claude)
+
+- ONODE.Core and both ONODEManager test projects listen on 127.0.0.1 only, proven with netstat (OASIS#780; master version OASIS#786, to go with the next master release).
+- The six ONET, Edge.ONET.Runtime and Edge.NearbySync test and harness projects are collected on work/warp-loopback-side-projects (draft OASIS#787). Not yet compiled or run.
+- Once OASIS#787 merges, close work/warp-loopback-onet-it, work/warp-loopback-edge-onet-it and work/warp-loopback-nearby-it. Those six folders on work/tess-newtests, work/tess-next and work/warp-hd2 are superseded.
+- The PC's hold on network tests stays until OASIS#780 is on Development and master and the active branches have taken it.
+- Update: all six projects on OASIS#787 now compile (0 errors); their tests are left to CI. The Free-plan operator-list fix is OASIS#809 (Core#83, STAR-ODK#62), Core tests 6,479 passed, 5 skipped.
+
+## 24 December 2026: swallowed failures (audit finding 53, first batch) - Warp (Claude)
+
+- Failed swap rollbacks (token and NFT) and failed loads in the holon access check are now reported (draft OASIS#820, OASIS-API-Core#89).
+- Not yet compiled or tested: the compiler on David's PC crashed twice (illegal instruction). GitHub's run decides.
+- Open: the rest of the empty catch blocks (104 found in Core and ONODE.Core, many in the interop providers).
+- OASIS#780: Development merged in and the stale DNA key index fixed. Its other failing checks (projects in no solution, stale REST transport, missing avatar MCP tools, STAR sign-in tests) are on Development itself and are with the Tech Lead to assign.
+
+## 24 December 2026: turning Development's checks green - Warp (Claude)
+
+- OASIS#831 (open) combines #709, #807, #781, #825, #823 and Tess's #792 with merge commits, plus STAR-ODK#65, OASIS-WEB6#81, one stale ledger test fix.
+- Found: the WEB7 operator purge of Ephemeral sessions found nothing (it listed as an anonymous reader). #831 carries Tess's #792 version of the fix.
+- Merge order: OASIS-WEB6#81 and STAR-ODK#65 (merge commits), then #824, then #831. The purge part is cleared by the reviewer only if "WEB7 integration tests" passes.
+- Open: #831's checks had not finished; nothing was built locally. The API surface check is expected red for SDK methods still being added.
+- OASIS#809 (Free-plan operator lists): base merged in, conflict resolved, pushed; checks queued.
+
+## 25 December 2026: OASIS#831's failed checks - Warp (Claude)
+
+- Fixed and pushed (809e646b3c, not yet verified): SDK pin with the ten missing routes (OASIS-API-Javascipt-Package-WEB4#30, do not squash or publish without David's yes); a wallet test that left its SQLite provider registered; stale submodule pins (WEB6#81, STAR-ODK#65 merged).
+- Open: the WEB7 WebAPI host tests hang (never ran in CI before; throwaway branch ci/web7-hang-diagnose names the test, then delete it); two save-holon overlap timeouts unexplained.
+
+## 25 December 2026: OASIS#831, later the same night - Warp (Claude)
+
+- Pushed 92cdb995e3 (not yet verified): netstandard2.1 hashing fix (OASIS-API-Core#91, merged) and the HoloOASIS HostedConductorNetwork DNA key in every main-repo copy. OASIS#709 is already included.
+- WEB7 integration job: not a deadlock. The xUnit gate tests booted OASIS from the default DNA, so every request waited on a MongoDB that is not there. Same fault in WEB8-WEB10 (no CI runs those). Fixed and committed locally (5a0291208f), being tried on ci/web7-hang-diagnose; not yet on #831.
+- Save-holon overlap timeouts: cause unproven (both stop at the request with replication on). The test now reports the server's reply.
+
+## 25 December 2026: OASIS#831 after the PC crash - Warp (Claude)
+
+- The 04:49 UTC crash blanked this worktree's and Core's git indexes and the pin file; rebuilt and restored. Nothing pushed was lost.
+- Pushed 272a087aea (not yet verified): Core 72dc3ef and Development merged; SDK pin a30926d (883/883 WEB4 routes); shared SQLite slot cleared before tests register their own provider; WEB7-WEB10 tests boot from the test DNA (the WEB7 trial run passed).
+- Open: sign-up "a name already held twice is refused as taken" still fails on Development, cause unknown (the scenario now prints the whole reply); two save-holon overlap timeouts unexplained (the test now reports the server's reply).
+
+## 25 December 2026 - replica enrolment, backfill and ordering (Warp (Claude))
+
+- OASIS#836 (draft): all nine receivers take records older than replication; operator-run backfill; per-record queue
+  order on MongoDB, SQLite and Neo4j. Design and open items: `REPLICA_ENROLMENT_AND_QUEUE_ORDERING.md`. Unverified until
+  its engine tests report.
+- OASIS#831: fixes for the shared-registry test failures (e154dcce65, bb7f6fa396); CI not yet read. The duplicate-name
+  sign-up failure is not fixed.
+
+## 25 December: OASIS#836 reworked after review (Warp (Claude))
+
+Automatic acceptance of unseen records is withdrawn (Tech Lead). The operator backfill lists what the target lacks,
+copies only confirmed ids and completes the refused deliveries the copy covers. See
+REPLICA_ENROLMENT_AND_QUEUE_ORDERING.md. Pushed at ed544cf79a; engine tests not yet read, reviewer not yet asked.
+Open: six providers not ready for hosted sync; the backfill command runs only in the sandbox.
+
+## 25 December 2026: live replication read, RC-17 draft (Warp (Claude))
+
+- From code: one edit of a pre-replication record, or a new SQLite file, stops WEB4's route. Runbook now has an order
+  for where replication is already on.
+- RC-17 is draft OASIS#839 (off by default); its real-MongoDB test result is not read yet, and the listing command is not written.
+- Open: RC-11 to RC-14 on OASIS#838, OASIS#831 proof results.
+
+## 25 December 2026: main store rule, first versions (Warp (Claude))
+
+- Reads and ordinary saves use the main store only: branches work/warp-copy-reads-web4 (Development) and
+  work/warp-copy-reads-web4-live (on the live WEB4 commit), with MongoDB and SQLite tests. Results not read yet.
+- Read in code: V2 avatar saves and deletes go through the same routing; WEB5 and WEB6 build from the same Core pin.
+- Open: test results, review, OASIS#831's last checks.
+
+## 25 December 2026: two-way replication stage 1 (Warp (Claude))
+
+- Built on branch `work/warp-two-way` (head `6d207016fc`): every plain holon save and delete queues with the write,
+  per-file destination approvals, a caught-up mark, a copy access rule, and refill of a copy from a main store that
+  already holds records. Refill and serving from a copy are off by default. Design: TWO_WAY_REPLICATION_DESIGN.md.
+- Not merged and not proven: nothing has compiled or run yet; the GitHub outage test is queued.
+- Open: independent review of the latest refill fixes, sign-in decision, the sandbox screen message, avatars (stage 2),
+  WEB5 to WEB10 (stage 3), conflict tool (stage 4), a shared second store (Neo4j is stopped).
+
+### Later the same day
+
+- Refill of a copy from the main store added to stage 1 (off by default), with its review fixes; refill tests and
+  cost measurements added (`work/warp-two-way` `024f6a4a7f`). GitHub runs were still queued, so nothing is proven.
+- Before the branch can merge: compile and tests green on the exact commit, the MongoDB smoke test, and a merge of
+  Development after the live fixes land there. Before serving from a copy is switched on: David's yes, a sign-in
+  decision and a sandbox screen message.
+- Unreadable-trigger-state test added on `work/warp-trigger-state-test` (`101bd3c405`), not yet run or merged.

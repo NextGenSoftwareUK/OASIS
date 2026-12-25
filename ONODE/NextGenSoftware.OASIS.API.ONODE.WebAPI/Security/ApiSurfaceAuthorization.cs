@@ -15,7 +15,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Security
     {
         public static readonly IReadOnlySet<string> PublicGraphQLRootFields = new HashSet<string>(StringComparer.Ordinal)
         {
-            "register", "authenticate", "verifyEmail", "forgotPassword", "resetPassword"
+            "register", "authenticate", "authenticateMfa", "verifyEmail", "forgotPassword", "resetPassword"
         };
 
         public static readonly IReadOnlySet<string> PublicGrpcMethods = new HashSet<string>(StringComparer.Ordinal)
