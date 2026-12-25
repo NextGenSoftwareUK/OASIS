@@ -5,7 +5,6 @@ on:
     branches: [work/gpt-m09]
     paths:
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests.csproj"
-      - "Docker/oasis-dependency-versions.env"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/CqlV1Web4NativeTests.CompositePrimaryKey.cs"
       - ".github/workflows/qualify-cql-composite-primary-native.yml"
   workflow_dispatch:

@@ -891,8 +891,16 @@ namespace NextGenSoftware.OASIS.API.RestTransport.Web4
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/get-current-egg-quest-leader-board") }, request, context);
         public override Task<RestResponse> GetMyEggs(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("GET", "/api/eggs/my-eggs") }, request, context);
+        public override Task<RestResponse> Cleanup(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/eggs/cleanup/{visitId:guid}") }, request, context);
         public override Task<RestResponse> DiscoverEgg(RestRequest request, ServerCallContext context)
             => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/eggs/discover") }, request, context);
+        public override Task<RestResponse> Incubate(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/eggs/incubate/{eggId:guid}") }, request, context);
+        public override Task<RestResponse> Arena(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/pets/arena") }, request, context);
+        public override Task<RestResponse> Care(RestRequest request, ServerCallContext context)
+            => RestGrpc.Invoke(_dispatcher, new RestRoute[] { new("POST", "/api/pets/care") }, request, context);
     }
 
     public sealed class RestEOSIOGrpcService : RestEOSIOService.RestEOSIOServiceBase
