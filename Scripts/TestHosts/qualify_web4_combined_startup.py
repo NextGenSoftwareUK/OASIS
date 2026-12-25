@@ -1,28 +1,38 @@
 """Cloud-only combined WEB4/OpenVINO startup with fresh isolated accounting data."""
 import argparse, bz2, ipaddress, json, os, re, secrets, subprocess, tempfile, time
 from pathlib import Path
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from base64 import b64encode
 from hashlib import file_digest, sha256
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 import socket
+import sqlite3
 from owned_web5_startup import OwnedApiBridge, OwnedWeb5Process, run_owned_browser
 from owned_docker_resources import missing_resource
 
 
-def configuration(root, mongo, marker, profile='full'):
+def configuration(root, mongo, marker, profile='full', *, ui_matrix=False):
     if profile not in ('full', 'tron-api', 'maplibre', 'cql-api'):
         raise ValueError('Explicit known startup profile required.')
-    dna = json.loads((root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA/Default/OASIS_DNA.json').read_text(encoding='utf-8-sig'))
+    dna_root = root / 'OASIS Architecture/NextGenSoftware.OASIS.API.DNA'
+    dna = json.loads((dna_root / 'Default/OASIS_DNA.json').read_text(encoding='utf-8-sig'))
     oasis = dna['OASIS']; storage = oasis['StorageProviders']
     oasis['HyperDriveMode'] = 'OASISHyperDrive2'
     for key in list(storage):
         if key.startswith('Auto') and isinstance(storage[key], bool): storage[key] = False
         if key.startswith('Auto') and isinstance(storage[key], str): storage[key] = 'MongoDBOASIS'
     storage['OASISProviderBootType'] = 'Warm'
-    storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': marker + '_avatars'}
+    if ui_matrix:
+        # Use only the tracked development database name. The connection remains the owned CI container.
+        development = json.loads((dna_root / 'OASIS_DNA.Development.json').read_text(encoding='utf-8-sig'))
+        database = development['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
+        if not isinstance(database, str) or not database.strip():
+            raise RuntimeError('Development DNA must provide the MongoDB database name.')
+    else:
+        database = marker + '_avatars'
+    storage['MongoDBOASIS'] = {'ConnectionString': mongo, 'DBName': database}
     hd = oasis['OASISHyperDriveConfig']
     for key in ['OfflineSyncEnabled','EnableHostedSync','EnableSyncHistoryCompaction','AutoFailoverEnabled','AutoReplicationEnabled','AutoLoadBalancingEnabled']: hd[key] = False
     for key in ['EnabledProviders','AutoFailoverProviders','AutoReplicationProviders','LoadBalancingProviders']: hd[key] = ['MongoDBOASIS']
@@ -47,11 +57,16 @@ def configuration(root, mongo, marker, profile='full'):
         'routes':[{'method':'POST','path':'/api/data/query-cql','policy':policy}]}
     env = {'OASIS_DNA_JSON':json.dumps(dna,separators=(',',':')),
         'PREPARED_STORAGE_ADMISSION_JSON':json.dumps(admission,separators=(',',':')),
-        'SUBSCRIPTION_USAGE_ENABLED':'true','SUBSCRIPTION_MONGODB_CONNECTION_STRING':mongo,
-        'SUBSCRIPTION_MONGODB_DATABASE':marker+'_accounting',
-        'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING':mongo,'SUBSCRIPTION_OUTBOX_DATABASE':marker+'_outbox',
+        'SUBSCRIPTION_USAGE_ENABLED':'true',
         'SUBSCRIPTION_LEDGER_INITIAL_STATE':'empty-new-installation',
         'PORT':'8080','ASPNETCORE_URLS':'http://+:8080'}
+    if ui_matrix:
+        env['SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID'] = str(uuid5(NAMESPACE_URL, f'oasis-owned-web4-sandbox:{marker}'))
+    else:
+        env.update(SUBSCRIPTION_MONGODB_CONNECTION_STRING=mongo,
+                   SUBSCRIPTION_MONGODB_DATABASE=marker+'_accounting',
+                   SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING=mongo,
+                   SUBSCRIPTION_OUTBOX_DATABASE=marker+'_outbox')
     if profile == 'full':
         env.update(OASIS_SANDBOX_OPENVINO='true', CQL_OPENVINO_MODEL_QUERY_SOURCE_OWNER='a5808c3e-7031-47e7-92de-48a659568f1b')
     else:
@@ -61,7 +76,18 @@ def configuration(root, mongo, marker, profile='full'):
 
 
 
-def validate_sandbox_routing(proof, providers, require_balance):
+def require_holon_storage(environment, service):
+    legacy = ('SUBSCRIPTION_MONGODB_CONNECTION_STRING', 'SUBSCRIPTION_MONGODB_DATABASE',
+              'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING', 'SUBSCRIPTION_OUTBOX_DATABASE')
+    configured = [key for key in legacy if environment.get(key)]
+    if configured:
+        raise RuntimeError(f'{service} browser qualification requires holon-backed storage. Remove legacy settings: ' + ', '.join(configured))
+    owner = environment.get('SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID')
+    if not owner or UUID(owner).int == 0:
+        raise RuntimeError(f'{service} browser qualification requires a dedicated holon outbox owner.')
+
+
+def validate_sandbox_routing(proof, providers, require_balance, *, require_lookup=False):
     assert proof['storedCopies'] == providers
     assert proof['failoverSources'] == providers
     assert proof['visitorFaultsIsolated'] is True
@@ -69,10 +95,18 @@ def validate_sandbox_routing(proof, providers, require_balance):
     if require_balance:
         assert sorted(proof['balancedReads']) == sorted(providers)
         fields.add('balancedReads')
+    if require_lookup:
+        lookup = proof['routedLookup']
+        tokens = lookup['warmPromptTokens']
+        assert type(tokens) is int and tokens > 0
+        assert lookup == {'typedCopies': len(providers), 'sqlCopies': len(providers),
+                          'askCopies': len(providers), 'warmPromptTokens': tokens,
+                          'visitorPrivateCopies': 0}
+        fields.add('routedLookup')
     assert set(proof) == fields
 
 
-def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None):
+def configure_sandbox_browser(environment, marker, neo_password, *, routing_storage=None, ui_matrix=False):
     """Configure only the runner-owned sandbox stores and the exercised API routes."""
     sandbox_dna = json.loads(environment['OASIS_DNA_JSON'])
     stores = ['MongoDBOASIS', 'SQLLiteDBOASIS', 'Neo4jOASIS']
@@ -80,10 +114,15 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         stores.extend(routing_storage)
     oasis = sandbox_dna['OASIS']
     oasis['Sandbox']['Providers'] = ','.join(stores)
+    if ui_matrix:
+        oasis.setdefault('NativeImport', {})['ConnectionEncryptionKey'] = secrets.token_hex(32)
     # Both browser contexts and their discovery requests share one owned runner address.
     oasis['Security']['RateLimiting']['RequestsPerWindow'] = 300
     storage = oasis['StorageProviders']
-    storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + marker + '_sandbox.sqlite;Pooling=False'}
+    database = storage['MongoDBOASIS']['DBName']
+    if not isinstance(database, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', database):
+        raise RuntimeError('The owned browser database name is invalid.')
+    storage['SQLLiteDBOASIS'] = {'ConnectionString': 'Data Source=/tmp/' + database + '.sqlite;Pooling=False'}
     storage['Neo4jOASIS'] = {'ConnectionString': 'bolt://neo4j:7687', 'Username': 'neo4j',
                              'Password': neo_password}
     if routing_storage:
@@ -114,6 +153,39 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
         {'method': 'POST', 'path': '/api/data/query-cql/federation',
          'policy': dict(query, maximumProviderAttempts=len(stores))},
     ]
+    if ui_matrix:
+        connection_route = '/api/native-data/MongoDBOASIS/connections'
+        sandbox_admission['routes'] += [{'method': verb, 'path': route, 'policy': dict(query, maximumProviderAttempts=16)}
+            for verb, route in (('GET', connection_route), ('PUT', connection_route + '/matrix-owned-connection'),
+                                ('DELETE', connection_route + '/matrix-owned-connection'))]
+        product_route = '/api/native-data/MongoDBOASIS/sources/products'
+        loyalty_label = oasis['Sandbox']['DemoNeo4jLabel']
+        sandbox_admission['routes'] += [
+            {'method': method, 'path': route, 'policy': dict(query, maximumProviderAttempts=limit)}
+            for method, route, limit in (
+                ('POST', '/api/sandbox/native-demo', 16),
+                ('POST', '/api/native-data/MongoDBOASIS/virtual-mappings/prepare', 16),
+                ('POST', '/api/native-data/SQLLiteDBOASIS/virtual-mappings/prepare', 16),
+                ('POST', '/api/native-data/Neo4jOASIS/virtual-mappings/prepare', 16),
+                ('POST', '/api/native-data/virtual-mappings/snapshot/prepare', 16),
+                ('POST', '/api/data/query-cql/projection', 1),
+                ('POST', '/api/data/query-cql/projection/mixed', 4),
+                ('GET', '/api/native-data/MongoDBOASIS/sources', 8),
+                ('GET', '/api/native-data/SQLLiteDBOASIS/sources', 8),
+                ('GET', '/api/native-data/Neo4jOASIS/sources', 8),
+                ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/preview', 16),
+                ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/import', 32),
+                ('POST', f'/api/native-data/Neo4jOASIS/sources/{loyalty_label}/preview', 16),
+                ('PUT', product_route + '/mapping', 16),
+                ('POST', product_route + '/preview', 16),
+                ('POST', '/api/native-data/MongoDBOASIS/sources/customers/preview', 16),
+                ('POST', '/api/native-data/MongoDBOASIS/sources/orders/preview', 16),
+                ('POST', product_route + '/import', 32),
+            )
+        ]
+        sandbox_admission['storageTariffs'] += [
+            {'provider': 'MongoDBOASIS', 'operation': verb, 'costUsd': 0, 'catalogueVersion': catalogue}
+            for verb in ('LoadAvatar', 'SaveAvatar', 'LoadAvatarDetail', 'SaveAvatarDetail')]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
@@ -150,7 +222,49 @@ def mastodon_public_status_ids():
     return ids
 
 
-def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nostr_seed=None, nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None):
+def configure_owned_zksync_os(environment, deployment, endpoint):
+    if (set(deployment) != {'chainId', 'genesisHash', 'modules'} or deployment['chainId'] != '6565'
+            or not re.fullmatch(r'0x[0-9a-f]{64}', deployment['genesisHash'])):
+        raise ValueError('Invalid owned ZKsync OS deployment identity.')
+    modules = deployment['modules']
+    if (not isinstance(modules, list) or len(modules) != 3 or any(
+            not isinstance(module, dict) or set(module) != {'address', 'runtimeSha256'}
+            or not re.fullmatch(r'0x[0-9a-f]{40}', module['address'])
+            or not re.fullmatch(r'[0-9a-f]{64}', module['runtimeSha256']) for module in modules)):
+        raise ValueError('Three reviewed ZKsync OS validators are required.')
+    addresses = sorted(module['address'] for module in modules)
+    if len(set(addresses)) != 3 or 'CQL_ZKSYNC_SSO_PUBLIC_SOURCE_JSON' in environment:
+        raise ValueError('Select one current validator catalogue with distinct addresses.')
+    environment['CQL_ZKSYNC_OS_VALIDATORS_JSON'] = json.dumps(dict(
+        deployment, rpcUrl=endpoint, sourceOwner=str(uuid4())), separators=(',', ':'))
+    environment['SSL_CERT_FILE'] = '/run/oasis-zksync-os-ca.pem'
+    identity_scope = f"zksync-sso-finalized-validators:{deployment['chainId']}:{deployment['genesisHash']}"
+    return [str(UUID(bytes=sha256((identity_scope + ':' + address).encode('ascii')).digest()[:16]))
+            for address in addresses]
+
+
+
+def orion_settlement_fixture():
+    """Return the reviewed public deployment receipts and their CQL identities."""
+    events = [
+        {'transactionHash': '0xa51fad3a95a6b1e2054e76d7ffb7e00be95afde4d212966dab64653aa508599b',
+         'blockHash': '0x0b12c8ef990702d986fbee23380d6df337110223c908a82fcb64e525578eb51f',
+         'blockNumber': 15500684, 'logIndex': 65},
+        {'transactionHash': '0x5defa3704b8ee53b1cab33d0721ad14c2160da6a308f2fcc709dcfcc2f83b80e',
+         'blockHash': '0xba65a75d0797079fa28beb4ed97e6cdfe0f93fe4c1eb7c2a304cb7d308e7d6f6',
+         'blockNumber': 15503530, 'logIndex': 690},
+        {'transactionHash': '0x5052282f46f1110912ab71d56e7d66013d2caa53c8420379687e52c1bc123576',
+         'blockHash': '0xd24425742e284a21097b486da4914f4fc78982197ea9d518c35c8a70820fe409',
+         'blockNumber': 19178692, 'logIndex': 157},
+    ]
+    keys = [str(UUID(bytes=sha256(('orion-ethereum-trades:' + event['transactionHash'] + ':' +
+                                  str(event['logIndex'])).encode('ascii')).digest()[:16])) for event in events]
+    configuration = json.dumps(
+        {'sourceOwner': str(uuid4()), 'events': events}, separators=(',', ':'))
+    return configuration, keys
+
+
+def configure_public_browser(environment, selected_providers, *, mastodon_ids=(), nostr_seed=None, nats_seed=None, dapr_plan=None, waku_seed=None, gun_ids=None, orbit_seed=None, dynamo_ids=None, pgvector_seed=None, arcade_seed=None, milvus_seed=None, minio_seed=None, lance_seed=None, marqo_ids=None, postgres_seed=None, turso_seed=None, druid_ids=None, pinot_ids=None, scuttlebutt_seed=None, redis_family_seeds=None, pocketbase_seed=None, meilisearch_seed=None, typesense_seed=None, qdrant_seed=None, solr_seed=None, chroma_seed=None, surrealdb_seed=None, elasticsearch_seed=None, couchdb_seed=None, timescale_seed=None, couchbase_seed=None, arangodb_seed=None, opensearch_seed=None, wide_column_seeds=None, duckdb_seed=None, sqlserver_seed=None, cockroach_seed=None, clickhouse_seed=None, influx_seed=None, weaviate_seed=None, ravendb_seed=None, memcached_seed=None, oracle_seed=None, solid_seed=None, ipfs_seed=None, temporal_seed=None, gomap_seed=None, appwrite_seed=None, holo_seed=None, supabase_seed=None, d1_seed=None, convex_seed=None, vitess_seed=None, tron_seed=None, tableland_seed=None, deno_seed=None, pinecone_seed=None, workers_kv_seed=None, fastly_seed=None, netlify_seed=None, fauna_seed=None, nile_seed=None, fly_seed=None, onion_seed=None, web3core_seed=None, polybase_seed=None, ceramic_seed=None, neon_seed=None, basechain_seed=None, reservoir_seed=None, zksync_os_seed=None):
     """Enroll the selected reviewed read-only catalogues for the owned browser."""
     admission = json.loads(environment['PREPARED_STORAGE_ADMISSION_JSON'])
     accounts = ['eosio', 'eosio.token', 'eosio.msig']
@@ -1306,6 +1420,44 @@ def configure_public_browser(environment, selected_providers, *, mastodon_ids=()
                            CQL_NATS_PUBLIC_SOURCE_PASSWORD=secrets.token_urlsafe(32),
                            CQL_NATS_PUBLIC_SOURCE_JSON=descriptor,
                            OASIS_SANDBOX_NATS_BOOTSTRAP_JSON=bootstrap)
+    if 'InfuraOASIS' in requested:
+        project = os.environ.get('OASIS_INFURA_COMMUNITY_PROJECT_ID', '')
+        if not re.fullmatch(r'[a-fA-F0-9]{32}', project):
+            raise RuntimeError('The owned Infura fixture requires the documented ethers community project.')
+        environment['CQL_INFURA_ETHEREUM_CATALOGUE_OWNER'] = str(uuid4())
+        environment['CQL_INFURA_API_KEY'] = project
+        infura_ids = [str(UUID(bytes=sha256(f'infura-ethereum-finalized-blocks:{height}'.encode()).digest()[:16]))
+                      for height in (19694600, 24031164, 24031165)]
+        catalogues.append(('InfuraOASIS', None, None, infura_ids, 30000, {}))
+    if 'MapboxOASIS' in requested:
+        from urllib.request import urlopen
+
+        url = ('https://raw.githubusercontent.com/mapbox/mapbox-gl-styles/'
+               'cdaa4c195b007a59129c812843be141c4d9a1978/styles/basic-v8.json')
+        digest = '8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582'
+        with urlopen(url, timeout=25) as response:
+            if response.geturl() != url:
+                raise RuntimeError('Mapbox Basic style export redirected from its pinned official URL.')
+            archive = response.read(24577)
+        if len(archive) != 23859 or sha256(archive).hexdigest() != digest:
+            raise RuntimeError('The official Mapbox Basic v8 export digest does not match the reviewed source.')
+        scope = 'mapbox-style-layers:basic-v8:' + digest
+        layer_ids = ('background', 'landuse_overlay_national_park', 'landuse_park')
+        keys = [str(UUID(bytes=sha256((scope + ':' + layer).encode('ascii')).digest()[:16])) for layer in layer_ids]
+        environment.update(CQL_MAPBOX_BASIC_STYLE_OWNER=str(uuid4()),
+                           CQL_MAPBOX_BASIC_STYLE_BASE64=b64encode(archive).decode('ascii'))
+        catalogues.append(('MapboxOASIS', None, None, keys, 30000, {}))
+    if 'OrionProtocolOASIS' in requested:
+        configuration, keys = orion_settlement_fixture()
+        environment['CQL_ORION_SETTLEMENTS_JSON'] = configuration
+        catalogues.append(('OrionProtocolOASIS', None, None, keys, 30000, {}))
+    if zksync_os_seed is not None:
+        provider = 'ZkSyncSSOOASIS'
+        if provider not in requested:
+            raise ValueError('Select the ZKsync SSO provider for its owned validator fixture.')
+        keys = configure_owned_zksync_os(environment, *zksync_os_seed)
+        catalogues = [row for row in catalogues if row[0] != provider]
+        catalogues.append((provider, None, None, keys, 30000, {}))
     if not requested or len(requested) != len(selected_providers) or not requested <= {row[0] for row in catalogues}:
         raise ValueError('Select distinct supported browser catalogue providers.')
     dna = json.loads(environment['OASIS_DNA_JSON'])
@@ -4272,6 +4424,63 @@ def seed_owned_d1(docker, network, marker, created, directory, source):
     if request(['PRIVATE-OTHER'])[0] != 400 or request(exact, method='POST')[0] != 405:
         raise RuntimeError('The D1 Worker did not reject out-of-catalogue selection and writes.')
     return {'symbols': exact, 'owner': str(uuid4()), 'ca': ca}
+
+
+@contextmanager
+def owned_zksync_os_bridge(work, gateway):
+    """Expose only native metadata reads from the runner-owned ZKsync L2."""
+    host = 'zksync-os-rpc'
+    if not ipaddress.ip_address(gateway).is_private:
+        raise ValueError('The owned ZKsync bridge must bind a private runner network.')
+    tls, ca = owned_fixture_tls(work, host)
+    methods = {'eth_chainId', 'eth_getBlockByNumber', 'eth_getCode', 'eth_call'}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def do_POST(self):
+            length = self.headers.get('Content-Length', '')
+            if (self.path != '/' or not length.isascii() or not length.isdecimal()
+                    or len(length) > 5 or not 0 < int(length) <= 16384):
+                self.send_error(400)
+                return
+            self.connection.settimeout(10)
+            try:
+                body = self.rfile.read(int(length))
+                request = json.loads(body)
+                if (not isinstance(request, dict) or request.get('jsonrpc') != '2.0'
+                        or not isinstance(request.get('method'), str) or request['method'] not in methods
+                        or not isinstance(request.get('params'), list)):
+                    self.send_error(403)
+                    return
+                with closing(HTTPConnection('127.0.0.1', 3050, timeout=10)) as upstream:
+                    upstream.request('POST', '/', body, {'Content-Type': 'application/json'})
+                    reply = upstream.getresponse()
+                    payload = reply.read(1048577)
+                    if reply.status != 200 or len(payload) > 1048576:
+                        self.send_error(502)
+                        return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except (OSError, HTTPException, ValueError):
+                self.close_connection = True
+
+    with ThreadingHTTPServer((gateway, 0), Handler) as server:
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        tls_context.load_cert_chain(tls / 'server.pem', tls / 'server.key')
+        server.socket = tls_context.wrap_socket(server.socket, server_side=True)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'https://{host}:{server.server_port}/', ca
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
 
 
 def owned_fixture_tls(work, host):
@@ -7345,10 +7554,21 @@ def main():
     marker='oasis_startup_'+os.environ['GITHUB_RUN_ID']+'_'+os.environ['GITHUB_RUN_ATTEMPT']
     assert re.fullmatch('oasis_startup_[0-9]+_[0-9]+',marker)
     network=marker+'_net';mongo=marker+'_mongo';api=marker+'_api';created=[]
+    sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
+    ui_matrix = os.environ.get('OASIS_SANDBOX_UI_MATRIX') == 'true'
+    require_browser_storage = bool(sandbox_site) or ui_matrix
+    if require_browser_storage:
+        # Validate storage before starting any runner-owned provider or model.
+        preflight = configuration(root, 'mongodb://mongo:27017/?replicaSet=rs0', marker,
+                                  o.profile, ui_matrix=True)
+        require_holon_storage(preflight, 'WEB4')
+    if ui_matrix and os.environ.get('OASIS_SANDBOX_UI_ENGINE', 'chromium') == 'chromium' and os.environ.get('OASIS_SANDBOX_UI_SIZE', 'desktop') == 'desktop':
+        site = Path(sandbox_site).resolve(strict=True)
+        subprocess.run(['node', str(site / 'tests/e2e/run-backend-cql-contract.cjs')], cwd=site, check=True,
+                       env=dict(os.environ, OASIS_SANDBOX_API_SOURCE_ROOT=str(root.resolve(strict=True))), timeout=30)
     processes=ExitStack();web5_process=None;catalogue_proxy=None
     fixture_workspace = None
     web5_app=os.environ.get('OASIS_STARTUP_WEB5_APP', '')
-    sandbox_site = os.environ.get('OASIS_SANDBOX_SITE_ROOT', '')
     core_stores = os.environ.get('OASIS_SANDBOX_BROWSER_CORE_STORES') == 'true'
     selection = '' if core_stores else os.environ.get('OASIS_SANDBOX_BROWSER_PUBLIC_PROVIDERS', '')
     public_providers = tuple(selection.split(',')) if selection else ()
@@ -7363,8 +7583,18 @@ def main():
         'PgVectorOASIS', 'ArcadeDBOASIS', 'MilvusOASIS', 'MinIOOASIS',
         'LanceDBOASIS', 'MarqoOASIS', 'PostgreSQLOASIS', 'TursoOASIS',
         'DruidOASIS', 'PinotOASIS', 'ScuttlebuttOASIS', 'KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'PocketBaseOASIS', 'MeilisearchOASIS', 'TypesenseOASIS', 'QdrantOASIS', 'SolrOASIS', 'ChromaOASIS', 'SurrealDBOASIS', 'ElasticsearchOASIS', 'CouchDBOASIS', 'TimescaleDBOASIS', 'CouchbaseOASIS', 'ArangoDBOASIS', 'OpenSearchOASIS', 'CassandraOASIS', 'ScyllaDBOASIS', 'DuckDBOASIS', 'SQLServerDBOASIS', 'CockroachDBOASIS', 'ClickHouseOASIS', 'InfluxDBOASIS', 'WeaviateOASIS', 'RavenDBOASIS', 'MemcachedOASIS', 'OracleDBOASIS', 'SOLIDOASIS', 'IPFSOASIS', 'TemporalOASIS', 'GOMapOASIS', 'AppwriteOASIS', 'RedisOASIS', 'ValKeyOASIS', 'HoloOASIS', 'SupabaseOASIS', 'CloudflareD1OASIS', 'ConvexOASIS', 'PlanetScaleOASIS', 'TRONOASIS', 'TablelandOASIS', 'DenoDeployOASIS', 'PineconeOASIS', 'CloudflareOASIS', 'FastlyOASIS', 'CeramicOASIS', 'NeonOASIS', 'BasechainOASIS',
-        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS',
+        'NetlifyBlobsOASIS', 'FaunaOASIS', 'NileOASIS', 'FlyIOOASIS', 'OnionOASIS', 'Web3CoreOASIS', 'PolybaseOASIS', 'LocalFileOASIS', 'ReservoirOASIS', 'MapboxOASIS',
     }
+    zksync_os_deployment = None
+    if descriptor := os.environ.get('OASIS_SANDBOX_ZKSYNC_OS_DEPLOYMENT'):
+        if not sandbox_site or public_providers != ('ZkSyncSSOOASIS',) or o.profile != 'cql-api':
+            raise ValueError('Select only the owned ZKsync OS validator browser scope.')
+        deployment_file = Path(descriptor).resolve(strict=True)
+        if not deployment_file.is_relative_to(Path(os.environ['RUNNER_TEMP']).resolve(strict=True)):
+            raise ValueError('The owned ZKsync OS descriptor must be runner-temporary data.')
+        with deployment_file.open(encoding='ascii') as reader:
+            zksync_os_deployment = json.loads(reader.read(4097))
+        local_providers.add('ZkSyncSSOOASIS')
     owned_nostr = os.environ.get('OASIS_SANDBOX_OWNED_NOSTR') == 'true'
     if owned_nostr and set(public_providers) != {'NostrOASIS'}:
         raise RuntimeError('The owned relay needs exactly its own browser candidate.')
@@ -7624,6 +7854,19 @@ def main():
             tableland_seed = seed_owned_tableland(docker, network, marker, created, tmp, root) if 'TablelandOASIS' in public_providers else None
             tableland_mount = [] if tableland_seed is None else [
                 '--mount', f"type=bind,src={tableland_seed['ca']},dst=/run/oasis-tableland-ca.pem,readonly"]
+            zksync_os_seed = None
+            zksync_os_mount = []
+            if zksync_os_deployment is not None:
+                owned_network = json.loads(docker('network', 'inspect', network).stdout)[0]
+                if not owned_network['Internal'] or owned_network['Labels']['oasis.startup.owner'] != marker:
+                    raise RuntimeError('The ZKsync bridge requires the isolated browser network.')
+                gateway = owned_network['IPAM']['Config'][0]['Gateway']
+                zksync_work = Path(tmp) / 'zksync-os'
+                zksync_work.mkdir(mode=0o700)
+                endpoint, certificate = processes.enter_context(owned_zksync_os_bridge(zksync_work, gateway))
+                zksync_os_seed = (zksync_os_deployment, endpoint)
+                zksync_os_mount = ['--add-host', f'zksync-os-rpc:{gateway}', '--mount',
+                                   f'type=bind,src={certificate},dst=/run/oasis-zksync-os-ca.pem,readonly']
             tron_seed = seed_owned_tron(docker, network, marker, created, tmp) if 'TRONOASIS' in public_providers else None
             tron_mount = [] if tron_seed is None else [
                 '--mount', f"type=bind,src={tron_seed['ca']},dst=/run/oasis-tron-ca.pem,readonly"]
@@ -7691,7 +7934,9 @@ def main():
                 provider: seed_owned_redis_family(docker, network, marker, created, tmp, image, root, provider.removesuffix('OASIS'))
                 for provider in ('KeyDBOASIS', 'DragonflyOASIS', 'GarnetOASIS', 'RedisOASIS', 'ValKeyOASIS') if provider in public_providers
             }
-            fixture_env=configuration(root,mongo_uri,marker,o.profile)
+            fixture_env=configuration(root,mongo_uri,marker,o.profile,ui_matrix=require_browser_storage)
+            if require_browser_storage:
+                require_holon_storage(fixture_env, 'WEB4')
             ask_browser = os.environ.get("OASIS_SANDBOX_BROWSER_ASK") == "true"
             if ask_browser:
                 if not sandbox_site or os.environ.get("OASIS_SANDBOX_BROWSER_BALANCING") != "true":
@@ -7717,13 +7962,13 @@ def main():
                         raise RuntimeError('Unknown additional routing store: ' + routed_store)
                     if routing_storage is None:
                         routing_storage = {routed_store: {'ConnectionString': connection}}
-                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage)
+                configure_sandbox_browser(fixture_env, marker, neo_password, routing_storage=routing_storage, ui_matrix=ui_matrix)
                 if public_providers:
                     mastodon_ids = mastodon_public_status_ids() if 'ActivityPubOASIS' in public_providers else ()
                     if nostr_seed is not None:
                         fixture_env['SSL_CERT_FILE'] = '/run/oasis-nostr-ca.pem'
                     browser_profiles = configure_public_browser(fixture_env, public_providers, mastodon_ids=mastodon_ids, nostr_seed=nostr_seed,
-                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed)
+                                                               nats_seed=nats_seed, dapr_plan=dapr_plan, waku_seed=waku_seed, gun_ids=gun_ids, orbit_seed=orbit_seed, dynamo_ids=dynamo_ids, pgvector_seed=pgvector_seed, arcade_seed=arcade_seed, milvus_seed=milvus_seed, minio_seed=minio_seed, lance_seed=lance_seed, marqo_ids=marqo_ids, postgres_seed=postgres_seed, turso_seed=turso_seed, druid_ids=druid_ids, pinot_ids=pinot_ids, scuttlebutt_seed=scuttlebutt_seed, redis_family_seeds=redis_family_seeds, pocketbase_seed=pocketbase_seed, meilisearch_seed=meilisearch_seed, typesense_seed=typesense_seed, qdrant_seed=qdrant_seed, solr_seed=solr_seed, chroma_seed=chroma_seed, surrealdb_seed=surrealdb_seed, elasticsearch_seed=elasticsearch_seed, couchdb_seed=couchdb_seed, timescale_seed=timescale_seed, couchbase_seed=couchbase_seed, arangodb_seed=arangodb_seed, opensearch_seed=opensearch_seed, wide_column_seeds=wide_column_seeds, duckdb_seed=duckdb_seed, sqlserver_seed=sqlserver_seed, cockroach_seed=cockroach_seed, clickhouse_seed=clickhouse_seed, influx_seed=influx_seed, weaviate_seed=weaviate_seed, ravendb_seed=ravendb_seed, memcached_seed=memcached_seed, oracle_seed=oracle_seed, solid_seed=solid_seed, ipfs_seed=ipfs_seed, temporal_seed=temporal_seed, gomap_seed=gomap_seed, appwrite_seed=appwrite_seed, holo_seed=holo_seed, supabase_seed=supabase_seed, d1_seed=d1_seed, convex_seed=convex_seed, vitess_seed=vitess_seed, tron_seed=tron_seed, tableland_seed=tableland_seed, deno_seed=deno_seed, pinecone_seed=pinecone_seed, workers_kv_seed=workers_kv_seed, fastly_seed=fastly_seed, netlify_seed=netlify_seed, fauna_seed=fauna_seed, nile_seed=nile_seed, fly_seed=fly_seed, onion_seed=onion_seed, web3core_seed=web3core_seed, polybase_seed=polybase_seed, ceramic_seed=ceramic_seed, neon_seed=neon_seed, basechain_seed=basechain_seed, reservoir_seed=reservoir_seed, zksync_os_seed=zksync_os_seed)
             if popup_breadth or popup_group != 'none':
                 # This explicit new-image scenario needs collection authority under passive boot.
                 admission=json.loads(fixture_env['PREPARED_STORAGE_ADMISSION_JSON'])
@@ -7892,7 +8137,7 @@ def main():
                 assert result == {'ids': [dapr_plan['prefix'] + suffix for suffix in ('e', '1', '2')],
                                   'records': 4, 'recoveryVerified': True}
             docker('create','--name',api,'--label','oasis.startup.owner='+marker,'--network',network,
-                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*nostr_mount,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
+                '--memory','3g','--cpus','2','--env-file',str(envfile),*data_mount,*lance_mount,*cockroach_mount,*ravendb_mounts,*nostr_mount,*gomap_mount,*holo_mount,*supabase_mount,*d1_mount,*convex_mount,*vitess_mount,*tron_mount,*zksync_os_mount,*tableland_mount,*deno_mount,*pinecone_mount,*workers_kv_mount,*fastly_mount,*netlify_mount,*polybase_mount,*fauna_mount,*fly_mount,*ceramic_mount,*neon_mount,*basechain_mount,*reservoir_mount,image)
             created.append(('container', api))
             if lance_seed is not None:
                 docker('cp', str(lance_seed['managedProbe']), api + ':/app/LanceSdkProbe.dll')
@@ -8016,15 +8261,39 @@ const limits = () => ({
             browser_command = ['node', str(root / 'Scripts/TestHosts/Fixtures/sandbox-startup-browser.cjs')]
             browser_env = dict(os.environ, OASIS_STARTUP_API_URL=bridge.url,
                                OASIS_SANDBOX_BROWSER_PUBLIC_PROFILES=json.dumps(browser_profiles))
+            if ui_matrix:
+                browser_env['OASIS_SANDBOX_API_SOURCE_ROOT'] = str(root.resolve(strict=True))
+                browser_env['OASIS_SANDBOX_LOGIN_DB'] = json.loads(fixture_env['OASIS_DNA_JSON'])['OASIS']['StorageProviders']['MongoDBOASIS']['DBName']
+                # A real, disposable source file supplied by the browser test account.
+                database = browser_env['OASIS_SANDBOX_LOGIN_DB']
+                if not re.fullmatch(r'[A-Za-z0-9_]+', database):
+                    raise RuntimeError('Invalid configured database filename.')
+                upload_dir = Path(tmp) / 'browser-input'
+                upload_dir.mkdir()
+                upload = upload_dir / (database + '.sqlite')
+                with closing(sqlite3.connect(upload)) as source:
+                    source.execute('CREATE TABLE suppliers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, region TEXT NOT NULL)')
+                    source.executemany('INSERT INTO suppliers VALUES (?, ?, ?)',
+                                       [(1, 'Sandbox North', 'North'), (2, 'Sandbox South', 'South')])
+                    source.commit()
+                browser_env['OASIS_SANDBOX_SQLITE_UPLOAD'] = str(upload)
+                test_root = Path(sandbox_site) / 'tests' / 'e2e'
+                runtime = Path(browser_env['OASIS_PROFILE_BROWSER_RUNTIME'])
+                browser_command = ['node', str(runtime / 'node_modules/@playwright/test/cli.js'), 'test',
+                                   '--config', str(test_root / 'playwright.config.cjs'),
+                                   '--output', str(Path(browser_env['OASIS_SANDBOX_UI_SCREENSHOTS']).parent / 'web4-test-results')]
             browser_env.pop('OASIS_SANDBOX_URBIT_BROWSER_SOURCE', None)
             if ask_browser:
                 from owned_sandbox_ask import start_web6
-                start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created)
+                start_web6(docker, processes, marker, api, fixture_env, created,
+                           validate_storage=require_holon_storage if require_browser_storage else None)
                 model_bridge = processes.enter_context(OwnedApiBridge(model_address, port=11434))
                 browser_env['OASIS_SANDBOX_OLLAMA_WARM_URL'] = model_bridge.url
             if urbit_source is None:
+                provider_timeout = 150 + 70 * len(public_providers) + (300 if ask_browser else 0)
+                # The journey and seven per-screen tests each have Playwright's 20-minute limit; allow an hour in all.
                 browser = run_owned_browser(browser_command, browser_env,
-                                            timeout=150 + 70 * len(public_providers) + (300 if ask_browser else 0))
+                                            timeout=3600 if ui_matrix else provider_timeout)
             else:
                 owned_network = urbit_source['network']
                 info = json.loads(docker('network', 'inspect', owned_network).stdout)[0]
@@ -8073,8 +8342,21 @@ const limits = () => ({
                         ready.write_text(json.dumps({'ownerId': owner, 'ids': private_ids}), encoding='ascii')
                         ready.replace(state / 'ready.json')
                         browser = running.result()
+            if browser.returncode:
+                # Name the holons behind any blocked replica delivery; the owned database is removed after this run.
+                blocked_rows = r"""
+const secret = /key|secret|token|password|credential|mnemonic|seed/i;
+const redact = (key, value) => secret.test(key) && typeof value === 'string' ? '[redacted]' : value;
+db.adminCommand({listDatabases: 1}).databases.forEach(entry => {
+    db.getSiblingDB(entry.name).CosmicHolonOutbox.find({LastErrorCode: {$ne: null}}).sort({Sequence: 1}).limit(3).forEach(row => {
+        const text = JSON.stringify(row, redact).replace(/\\?"([^"\\]*(?:key|secret|token|password|mnemonic|seed)[^"\\]*)\\?":\\?"[^"\\]*\\?"/gi, '"$1":"[redacted]"');
+        print('BLOCKED ' + entry.name + ' ' + text.slice(0, 6000));
+    });
+});
+"""
+                print(docker('exec', mongo, 'mongosh', '--quiet', '--eval', blocked_rows, check=False, timeout=30).stdout, flush=True)
             if browser.returncode and not browser.stdout.strip():
-                raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-3000:])
+                raise RuntimeError('Owned WEB4 sandbox browser failed: ' + browser.stderr[-40000:])
             proof = json.loads(browser.stdout)
             cohort = proof.pop('cohort')
             public_proof = proof.pop('publicSources')
@@ -8121,7 +8403,8 @@ const limits = () => ({
                     expected_core['sqlFederation'] = {'providers': providers, 'exactCopies': 3, 'foreignRows': 0}
                 if visible_routing:
                     routing_proof = core_storage['visibleRouting']
-                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True)
+                    validate_sandbox_routing(routing_proof, providers + list(routing_storage or {}), True,
+                                             require_lookup=ui_matrix)
                     expected_core['visibleRouting'] = routing_proof
                 if os.environ.get('OASIS_SANDBOX_BROWSER_ROUTING_STORE') == 'SQLServerDBOASIS':
                     expected_core['ordinarySqlServerFederation'] = {
@@ -8130,13 +8413,17 @@ const limits = () => ({
                 assert core_storage == expected_core
             else:
                 assert core_storage is None
-            assert bool(failed_public) == bool(browser.returncode)
+            if browser.returncode and not failed_public:
+                raise RuntimeError('Owned WEB4 browser acceptance failed: ' + browser.stderr[-40000:])
+            assert not failed_public or browser.returncode
             assert isinstance(failed_stages, dict) and set(failed_stages) == set(failed_public)
             prepared_routes = os.environ.get('OASIS_SANDBOX_BROWSER_PREPARED_ROUTING') == 'true'
             public_stages = ('native', 'preparation', 'pairing', 'repeat-preparation', 'replicas', 'privacy')
             native_sql = os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_SQL') == 'true'
             if native_sql:
                 public_stages += ('native-sql',)
+            if ask_browser and os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') != 'true':
+                public_stages += ('native-ask',)
             if prepared_routes:
                 public_stages += ('prepared-copy-routing',)
             assert all(stage in public_stages for stage in failed_stages.values())
@@ -8159,9 +8446,26 @@ const limits = () => ({
                     metadata_key = profiles_by_provider[provider]['metadataKey']
                     field = 'Id' if metadata_key is None else 'metadata.' + metadata_key
                     expected_public['nativeSql'] = {'source': provider, 'field': field, 'rows': 1}
+                if ask_browser and os.environ.get('OASIS_SANDBOX_BROWSER_NATIVE_GUID_FEDERATION') != 'true':
+                    ask = provider_proof['publicAsk']
+                    profile = profiles_by_provider[provider]
+                    field = 'Id' if profile['metadataKey'] is None else 'metadata.' + profile['metadataKey']
+                    keys = ask['keys']
+                    assert isinstance(keys, list) and 1 <= len(keys) <= 3
+                    assert all(isinstance(key, str) for key in keys)
+                    assert keys == sorted(set(keys)) and set(keys) <= set(profile['keys'])
+                    if provider in {'MapboxOASIS', 'ConnextOASIS'}:
+                        assert keys == sorted(profile['keys'])
+                    tokens = ask['warmPromptTokens']
+                    assert type(tokens) is int and tokens > 0
+                    expected_public['publicAsk'] = {
+                        'source': provider, 'field': field, 'rows': len(keys), 'keys': keys,
+                        'warmPromptTokens': tokens, 'web6Digest': os.environ['OASIS_SANDBOX_ASK_WEB6_DIGEST'],
+                    }
                 if prepared_routes:
                     routing_proof = provider_proof['visibleRouting']
-                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True)
+                    validate_sandbox_routing(routing_proof, ['MongoDBOASIS', *proof['replicaProviders']], True,
+                                             require_lookup=ui_matrix and ask_browser)
                     expected_public['visibleRouting'] = routing_proof
                 assert provider_proof == expected_public
                 ids.extend(copies)
@@ -8484,11 +8788,19 @@ print(JSON.stringify(facts));
             observed=json.loads(docker('inspect',api).stdout)[0]
             assert observed['Config']['Labels']['oasis.startup.owner']==marker
             (out/'process-state.json').write_text(json.dumps(observed['State'],indent=2))
-            logs=docker('logs','--tail','250',api,check=False)
+            logs=docker('logs','--tail','20000',api,check=False)
             log=logs.stdout+'\n'+logs.stderr
             # Never retain configuration or generated signing material in diagnostic output.
-            safe = [line for line in log.splitlines() if not re.search(r'(?i)secret|password|token|key|connectionstring|[{}]',line)]
-            (out/'process.log').write_text('\n'.join(safe)[-32768:])
+            # Keep every line so crash causes stay visible, but mask the value after any credential-like name
+            # and drop lines that carry connection strings, bearer tokens or JWT shapes.
+            mask = re.compile(r'(?i)((?:secret|password|token|key|pwd|connectionstring)[A-Za-z0-9_]*)\s*[=:]\s*\S+')
+            drop = re.compile(r'(?i)mongodb(\+srv)?://|bearer\s+[A-Za-z0-9._-]{8,}|eyJ[A-Za-z0-9_-]{10,}')
+            safe = [mask.sub(r'\1=[masked]',line)[:260] for line in log.splitlines() if not drop.search(line)]
+            # A fatal runtime error prints a very long stack: keep its start (the failing frame) and the last lines.
+            fatal = next((index for index,line in enumerate(safe) if re.search(r'Fatal error|Unhandled exception|Stack overflow|AccessViolation|Internal CLR error|Segmentation',line)), None)
+            if fatal is not None: safe = safe[max(fatal-40,0):fatal+160] + ['--- end of fatal error head; last lines follow ---'] + safe[-80:]
+            else: safe = safe[-300:]
+            (out/'process.log').write_text('\n'.join(safe)[:60000])
         for kind,name in reversed(created):
             state=json.loads(docker(kind,'inspect',name).stdout)[0]
             labels=state['Config']['Labels'] if kind in ('container', 'image') else state['Labels'];assert labels['oasis.startup.owner']==marker

@@ -46,6 +46,8 @@ class OwnedOverpassProxy:
             'BlueSkyOASIS': ('public.api.bsky.app:443',),
             'MatrixOASIS': ('matrix.org:443',),
             'ENSOASIS': ('ethereum-rpc.publicnode.com:443',),
+            'OrionProtocolOASIS': ('eth.blockscout.com:443', 'ethereum-rpc.publicnode.com:443'),
+            'InfuraOASIS': ('mainnet.infura.io:443',),
             'ChainLinkOASIS': ('eth.drpc.org:443',),
             'BlockscoutOASIS': ('eth.blockscout.com:443',),
             'ThreeFoldOASIS': ('gridproxy.grid.tf:443',),
@@ -148,7 +150,7 @@ class OwnedOverpassProxy:
         self.maximum_connections = connections_per_destination * len(self.destinations) if count else 2
         self.maximum_window = 120 * count if count else 90
         # These anonymous catalogue checks deliberately space requests and reuse TLS connections.
-        paced_uses = {'BittensorOASIS', 'ENSOffchainOASIS', 'SafeOASIS'}
+        paced_uses = {'ConnextOASIS', 'BittensorOASIS', 'ENSOffchainOASIS', 'SafeOASIS'}
         self.maximum_tunnel_seconds = 180 if paced_uses.intersection(public_providers) else 45
         self.maximum_bytes = 5 * 1024 * 1024
         self.client = None

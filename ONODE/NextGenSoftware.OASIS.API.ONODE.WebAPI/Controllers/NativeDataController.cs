@@ -328,6 +328,10 @@ private int Limit(int? requestedRecords)        {            var options = Nativ
                 return reader;
             }
 
+            if (ProviderFaultGate.IsEnabled && Services.Sandbox.SandboxNativeDemoCatalogue.Supports(providerType))
+                return new Services.Sandbox.SandboxNativeDemoCatalogue(
+                    HolonManager, AvatarId, providerType);
+
             var resolved = ProviderManager.Instance.ResolveStorageProvider(providerType);
             if (resolved.IsError || resolved.Result == null)
             {

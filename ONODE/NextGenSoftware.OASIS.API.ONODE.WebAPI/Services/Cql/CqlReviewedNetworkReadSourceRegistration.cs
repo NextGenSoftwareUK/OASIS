@@ -524,6 +524,18 @@ public static class CqlReviewedNetworkReadSourceRegistration
                 ReviewedNativeCatalogueQuerySource.ZkSyncOs(ssoValidators)));
         }
 
+        var mapboxExport = configuration["CQL_MAPBOX_BASIC_STYLE_BASE64"];
+        var mapboxOwnerSetting = configuration["CQL_MAPBOX_BASIC_STYLE_OWNER"];
+        if (mapboxExport != null || mapboxOwnerSetting != null)
+        {
+            if (!sandboxEnabled || mapboxExport == null ||
+                !Guid.TryParseExact(mapboxOwnerSetting, "D", out var mapboxOwner) ||
+                mapboxOwner == Guid.Empty)
+                throw new InvalidOperationException("The Mapbox export reader requires sandbox mode and an explicit owner.");
+            services.AddSingleton<CqlReadSourceProfile>(_ => new CqlReadSourceProfile(
+                ReviewedNativeCatalogueQuerySource.MapboxBasicStyle(mapboxOwner, mapboxExport)));
+        }
+
         if (configuration["CQL_ORION_SETTLEMENTS_JSON"] is string orionSettlements)
         {
             if (!sandboxEnabled)

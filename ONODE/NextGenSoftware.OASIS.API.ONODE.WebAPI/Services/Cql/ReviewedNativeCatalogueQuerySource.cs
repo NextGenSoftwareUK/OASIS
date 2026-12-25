@@ -14,6 +14,7 @@ using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Providers.MapboxOASIS;
 using NextGenSoftware.OASIS.API.Providers.OrionProtocolOASIS;
 using NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 using NextGenSoftware.OASIS.Common;
@@ -25,6 +26,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Cql;
 internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmicQueryStorageProvider,
     ICosmicReadOnlyQueryActivation
 {
+    private const string MapboxBasicStyleDigest = "8809296411421fa35d2e07c4d5cc8a729b33b721abae3a8d7b065e7348204582";
     private readonly string source;
     private readonly int expectedNativeRows;
     private readonly string recordLabel;
@@ -70,9 +72,31 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
             "Orion Exchange settlement", "Reviewed finalized Orion Exchange settlement metadata.");
     }
 
+    internal static ReviewedNativeCatalogueQuerySource MapboxBasicStyle(Guid owner, string encodedStyle)
+    {
+        if (owner == Guid.Empty || encodedStyle.Length is < 1 or > 32768)
+            throw new ArgumentException("The reviewed Mapbox style requires an explicit owner and a bounded export.");
+
+        var bytes = Convert.FromBase64String(encodedStyle);
+        if (!string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), MapboxBasicStyleDigest,
+                StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The Mapbox export does not match the reviewed Basic v8 style.");
+
+        const string sourceName = "mapbox-style-layers";
+        var connection = new NativeConnection
+        {
+            ["styleId"] = "basic-v8",
+            ["styleJsonBase64"] = encodedStyle
+        };
+        return new(new MapboxNativeStyleReader(), sourceName, owner, connection,
+            new[] { "background", "landuse_overlay_national_park", "landuse_park" },
+            "Mapbox Basic style layer", "Reviewed layers from the official Mapbox Basic v8 export.",
+            sourceName + ":basic-v8:" + MapboxBasicStyleDigest, expectedNativeRows: 20);
+    }
+
     private ReviewedNativeCatalogueQuerySource(INativeDataImportProvider reader, string source, Guid owner,
         NativeConnection connection, IEnumerable<string> nativeKeys, string recordLabel, string description,
-        string? identityScope = null)
+        string? identityScope = null, int? expectedNativeRows = null)
     {
         this.reader = reader;
         this.source = source;
@@ -81,7 +105,7 @@ internal sealed class ReviewedNativeCatalogueQuerySource : OASISProvider, ICosmi
         this.recordLabel = recordLabel;
         _ = reader.DescribeNativeConnection(connection);
         identities = nativeKeys.ToDictionary(key => key, key => LogicalId(identityScope ?? source, key), StringComparer.Ordinal);
-        this.expectedNativeRows = identities.Count;
+        this.expectedNativeRows = expectedNativeRows ?? identities.Count;
 
         ProviderType = new EnumValue<ProviderType>(QueryProviderType);
         ProviderName = QueryProviderType.ToString();

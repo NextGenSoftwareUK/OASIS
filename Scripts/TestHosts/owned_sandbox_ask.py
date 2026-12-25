@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import tempfile
 import time
+from uuid import NAMESPACE_URL, uuid5
 
 _ML_IMAGE = 'ollama/ollama@sha256:2c9595c555fd70a28363489ac03bd5bf9e7c5bdf2890373c3a830ffd7252ce6d'
 _MODEL = 'llama3.2:latest'
@@ -43,13 +44,12 @@ def start_model(docker, marker, network, created):
     return state['NetworkSettings']['Networks'][network]['IPAddress']
 
 
-def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
+def start_web6(docker, processes, marker, api, fixture_env, created, *, validate_storage=None):
     web6 = marker+'_sandbox_web6'
     digest = os.environ.get('OASIS_SANDBOX_ASK_WEB6_DIGEST', '')
     if not re.fullmatch(r'sha256:[a-f0-9]{64}', digest):
         raise RuntimeError('The isolated Ask test requires an immutable WEB6 image digest')
     image = _WEB6_REPO + '@' + digest
-    docker('pull', image, timeout=240)
     web6_env = {
         'OASIS_DNA_JSON': fixture_env['OASIS_DNA_JSON'],
         'PORT': '8081',
@@ -58,11 +58,13 @@ def start_web6(docker, processes, marker, api, mongo_uri, fixture_env, created):
         'WEB4_API_BASE_URL': 'http://127.0.0.1:8080',
         'SUBSCRIPTION_USAGE_ENABLED': 'true',
         'SUBSCRIPTION_SERVICE_KEY_WEB6': fixture_env['SUBSCRIPTION_SERVICE_KEY_WEB6'],
-        'SUBSCRIPTION_OUTBOX_MONGO_CONNECTION_STRING': mongo_uri,
-        'SUBSCRIPTION_OUTBOX_DATABASE': marker+'_ask_outbox',
+        'SUBSCRIPTION_HOLON_OUTBOX_OWNER_ID': str(uuid5(NAMESPACE_URL, f'oasis-owned-web6-ask:{marker}')),
         'OLLAMA_BASE_URL': 'http://sandbox-ollama:11434',
         'OLLAMA_FREE_MODEL': _MODEL.split(':', 1)[0],
     }
+    if validate_storage is not None:
+        validate_storage(web6_env, 'WEB6')
+    docker('pull', image, timeout=240)
     directory = processes.enter_context(tempfile.TemporaryDirectory(prefix='oasis-ask-', dir=os.environ['RUNNER_TEMP']))
     envfile = Path(directory)/'web6-environment'
     envfile.touch(mode=0o600)

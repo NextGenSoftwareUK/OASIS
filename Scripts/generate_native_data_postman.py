@@ -216,6 +216,10 @@ def collection():
         item("Delete a saved connection", "DELETE", "/api/native-data/{{provider}}/connections/{{connectionName}}"),
     ])
     mappings = folder("Saved mappings (how a source becomes holons)", [
+        item("Prepare a private virtual snapshot", "POST", "/api/native-data/virtual-mappings/snapshot/prepare", {
+            "provider": "{{provider}}", "mappingId": "00000000-0000-0000-0000-000000000001",
+            "rowId": "00000000-0000-0000-0000-000000000002",
+            "query": {"select": ["name"], "take": 20}}),
         item("List saved mappings for a provider", "GET", "/api/native-data/{{provider}}/mappings"),
         item("Save a mapping", "PUT", "/api/native-data/{{provider}}/sources/{{sourceName}}/mapping", MAPPING),
         item("Delete a mapping", "DELETE", "/api/native-data/{{provider}}/sources/{{sourceName}}/mapping"),

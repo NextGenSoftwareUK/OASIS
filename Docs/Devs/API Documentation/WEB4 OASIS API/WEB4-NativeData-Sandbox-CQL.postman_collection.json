@@ -1843,6 +1843,32 @@
           "name": "Saved mappings (how a source becomes holons)",
           "item": [
             {
+              "name": "Prepare a private virtual snapshot",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{bearerToken}}"
+                  }
+                ],
+                "url": "{{web4BaseUrl}}/api/native-data/virtual-mappings/snapshot/prepare",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"provider\": \"{{provider}}\",\n  \"mappingId\": \"00000000-0000-0000-0000-000000000001\",\n  \"rowId\": \"00000000-0000-0000-0000-000000000002\",\n  \"query\": {\n    \"select\": [\n      \"name\"\n    ],\n    \"take\": 20\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "List saved mappings for a provider",
               "request": {
                 "method": "GET",
