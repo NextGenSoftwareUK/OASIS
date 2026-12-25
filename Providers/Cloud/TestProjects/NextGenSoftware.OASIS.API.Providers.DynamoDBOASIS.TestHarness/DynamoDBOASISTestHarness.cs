@@ -1,6 +1,8 @@
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using System;
 using System.Threading.Tasks;
 
@@ -27,6 +29,7 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.TestHarness
                 await TestProviderInformation();
                 await TestAvatarOperations();
                 await TestHolonOperations();
+                await TestCqlMetadata();
                 await TestProviderDeactivation();
                 Console.WriteLine("\n=== All Tests Completed Successfully! ===");
             }
@@ -38,6 +41,27 @@ namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS.TestHarness
 
             Console.WriteLine("\nPress any key to exit...");
             Console.ReadKey();
+        }
+
+        private static async Task TestCqlMetadata()
+        {
+            Console.WriteLine("--- Testing CQL Metadata Filters ---");
+            var actor = Guid.NewGuid();
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "cql harness", CreatedByAvatarId = actor, IsNewHolon = true,
+                MetaData = new() { ["rank"] = 7L } };
+            var saved = await _provider.SaveHolonAsync(holon, saveChildren: false);
+            if (saved.IsError) throw new Exception(saved.Message);
+            var query = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.DynamoDBOASIS).Result)
+                .WithReadAccess(CosmicQueryReadAccess.AuthoritativeRecords(actor, ProviderType.DynamoDBOASIS, new[] { holon.Id }).Result).Result
+                .Where(h => CosmicQueryMetadata.Value<long>(h, "rank") >= 7).Result;
+            var plan = CosmicQueryPlanner.Plan(query, ProviderType.DynamoDBOASIS,
+                new[] { new CosmicQueryTarget(ProviderType.DynamoDBOASIS, _provider.QueryCapabilities) });
+            if (plan.IsError) throw new Exception(plan.Message);
+            var found = await _provider.ExecuteCosmicQueryAsync(plan.Result);
+            if (found.IsError || found.Result.Count != 1) throw new Exception(found.Message ?? "The saved holon was not selected.");
+            Console.WriteLine("rank >= 7 selected the saved holon");
+            await _provider.DeleteHolonAsync(holon.Id);
+            Console.WriteLine();
         }
 
         private static async Task TestProviderActivation()

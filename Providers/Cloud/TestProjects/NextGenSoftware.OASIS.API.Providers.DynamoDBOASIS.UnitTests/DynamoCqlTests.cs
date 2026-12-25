@@ -32,6 +32,26 @@ public class DynamoCqlTests
         Assert.IsTrue(DynamoCqlCompiler.Compile(Query(ids), ProviderType.AWSOASIS).IsError);
     }
 
+    [TestMethod]
+    public void MetadataScalarsBecomeTypedAttributesAndStaleOnesAreRemoved()
+    {
+        var item = new Dictionary<string, AttributeValue> {
+            ["data_json"] = new() { S = "{\"MetaData\":{\"a\":\"xy\",\"n\":5,\"d\":1.5,\"b\":false,\"o\":{\"k\":2},\"l\":[1]}}" },
+            [DynamoCqlContent.MetadataAttribute(DynamoCqlContent.TextPrefix, new[] { "gone" })] = new() { S = "old" } };
+        DynamoCqlContent.Apply(item);
+        string Name(string prefix, params string[] path) => DynamoCqlContent.MetadataAttribute(prefix, path);
+        Assert.AreEqual("cql_s_61", Name(DynamoCqlContent.TextPrefix, "a"));
+        Assert.AreEqual("xy", item[Name(DynamoCqlContent.TextPrefix, "a")].S);
+        Assert.AreEqual("yx", item[Name(DynamoCqlContent.ReversedPrefix, "a")].S);
+        Assert.AreEqual("5", item[Name(DynamoCqlContent.NumberPrefix, "n")].N);
+        Assert.AreEqual("2", item[Name(DynamoCqlContent.NumberPrefix, "o", "k")].N);
+        Assert.IsFalse(item[Name(DynamoCqlContent.BooleanPrefix, "b")].BOOL);
+        Assert.IsFalse(item.ContainsKey(Name(DynamoCqlContent.NumberPrefix, "d")), "a fraction never matches a whole-number comparison");
+        Assert.IsFalse(item.ContainsKey(Name(DynamoCqlContent.NumberPrefix, "l")));
+        Assert.IsFalse(item.ContainsKey(Name(DynamoCqlContent.TextPrefix, "gone")));
+        Assert.AreEqual("2", item["cql_version"].N);
+    }
+
     [DataTestMethod]
     [DataRow("name")] [DataRow("metadata")] [DataRow("order")] [DataRow("graph")] [DataRow("bound")]
     public void UnsupportedShapesRejectBeforeNativeDispatch(string kind)

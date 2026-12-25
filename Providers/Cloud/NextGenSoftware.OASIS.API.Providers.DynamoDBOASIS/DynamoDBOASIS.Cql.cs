@@ -160,7 +160,7 @@ public partial class DynamoDBOASIS : ICosmicQueryStorageProvider
             var keys = chunk.Select(id => new AttributeValue { S = id.ToString() }).ToList();
             var list = "[" + string.Join(", ", keys.Select(_ => "?")) + "]";
             // Items written before the CQL attributes would be silently missed, so they refuse the query.
-            var pending = await ExecutePartiQlAsync("SELECT id FROM \"OasisHolons\" WHERE id IN " + list + " AND cql_version IS MISSING", keys, cancellationToken).ConfigureAwait(false);
+            var pending = await ExecutePartiQlAsync("SELECT id FROM \"OasisHolons\" WHERE id IN " + list + " AND (cql_version IS MISSING OR cql_version < " + DynamoCqlContent.Version + ")", keys, cancellationToken).ConfigureAwait(false);
             if (pending.Count != 0)
                 return Error("CQL_CONTENT_INDEX_INCOMPLETE", "Some authorized holons predate the DynamoDB CQL attributes; re-save them before content queries.");
             var items = await ExecutePartiQlAsync("SELECT * FROM \"OasisHolons\" WHERE id IN " + list + " AND is_deleted = false AND " + filter.Where,
