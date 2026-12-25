@@ -126,11 +126,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI
                 Environment.ExitCode = await Services.HyperDrive.ReplicaBaselineRepairCommand.RunAsync(args);
                 return;
             }
-            if (args.Length > 0 && args[0] == "--cosmic-backfill-replica")
-            {
-                Environment.ExitCode = await Services.HyperDrive.ReplicaBackfillCommand.RunAsync(args);
-                return;
-            }
             if (args.Length > 0 && args[0] == "--cosmic-inspect-held")
             {
                 Environment.ExitCode = await Services.HyperDrive.ReplicaHeldObligationInspectCommand.RunAsync(args);

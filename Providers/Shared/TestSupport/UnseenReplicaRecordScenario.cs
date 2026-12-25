@@ -12,7 +12,7 @@ using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 /// <summary>
-/// Delivery refuses a later version of a record a replica has never seen; the operator backfill enrols it. Run against a real SQLite source and a real MongoDB, SQLite or Neo4j target.
+/// Delivery refuses a later version of a record a replica has never seen; an explicit first copy enrols it. Run against a real SQLite source and a real MongoDB, SQLite or Neo4j target.
 /// </summary>
 public static class UnseenReplicaRecordScenario
 {
@@ -54,22 +54,10 @@ public static class UnseenReplicaRecordScenario
                     new[] { new HolonWriteCondition(batched.Id, null) }),
                     new[] { new ConditionalHolonUnitOfWorkEntry(batched, ConditionalHolonOperation.Save) })), "a batch on the target");
 
-            // The operator's dry run lists it, nothing is copied until its id is confirmed, and then it carries on.
-            Task<IReadOnlyList<Guid>> List(Guid after, int take, System.Threading.CancellationToken token)
-                => Task.FromResult<IReadOnlyList<Guid>>(after == Guid.Empty ? new[] { second.Id } : Array.Empty<Guid>());
-            var options = new ReplicaBackfillOptions(actor, sourceId, SourceType, targetType, DateTime.UtcNow,
-                Apply: false, Limit: 10, Pause: TimeSpan.Zero, After: Guid.Empty);
-            var dry = await ReplicaBackfill.RunAsync(options, List, source, target);
-            Require(dry.MissingIds.Single() == second.Id && dry.Copied == 0 && dry.Warning != null, "a dry run lists and warns");
-            var other = await ReplicaBackfill.RunAsync(options with { Apply = true, ConfirmedIds = new[] { Guid.NewGuid() } },
-                List, source, target);
-            Require(other.Copied == 0 && other.Failed.Count == 0, "an unconfirmed record is not copied");
-            var confirmed = options with { Apply = true, ConfirmedIds = new[] { second.Id } };
-            var run = await ReplicaBackfill.RunAsync(confirmed, List, source, target);
-            Require(run.Copied == 1 && run.Failed.Count == 0 && run.Finished,
-                "the backfill copies the confirmed record: " + string.Join(",", run.Failed.Select(failure => failure.Code)));
-            var rerun = await ReplicaBackfill.RunAsync(confirmed, List, source, target);
-            Require(rerun.Present == 1 && rerun.Copied == 0, "a repeated run copies nothing");
+            // An explicit first copy enrols it, and it then carries on.
+            Succeeded(await ((ICommittedHolonReplicaInitializationStorageProvider)target).InitializeCommittedHolonReplicaAsync(
+                new CommittedHolonReplicaRequest(Guid.NewGuid(), sourceId, SourceType, actor, ConditionalHolonOperation.Save,
+                    new[] { second }, saveChildren: false)), "a first copy of the refused record");
             var third = await EditAsync(source, actor, second, "third");
             Succeeded(await ApplyAsync(target, sourceId, actor, third), "the next revision after enrolment");
             var fourth = await EditAsync(source, actor, third, "fourth");
