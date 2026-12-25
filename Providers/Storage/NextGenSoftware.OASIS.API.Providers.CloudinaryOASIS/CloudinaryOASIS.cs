@@ -203,7 +203,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
                 var json = await DownloadRawAsync($"oasis/avatars/{id}");
                 if (json == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for ID '{id}'."); return result; }
                 var a = Des<Avatar>(json);
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for ID '{id}'."); return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No avatar for ID '{id}'."); return result; }
                 result.Result = a; result.IsError = false; result.Message = "CloudinaryOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: {ex.Message}"); }
@@ -412,7 +412,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CloudinaryOASIS
                 var json = await DownloadRawAsync($"oasis/holons/{id}");
                 if (json == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No holon for ID '{id}'."); return result; }
                 var h = Des<Holon>(json);
-                if (h == null || h.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No holon for ID '{id}'."); return result; }
+                if (h == null) { OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: No holon for ID '{id}'."); return result; }
                 result.Result = h; result.IsError = false; result.Message = "CloudinaryOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"CloudinaryOASIS: {ex.Message}"); }
