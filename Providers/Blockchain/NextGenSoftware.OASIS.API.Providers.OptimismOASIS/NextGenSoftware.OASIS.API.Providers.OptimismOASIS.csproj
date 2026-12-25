@@ -49,15 +49,11 @@
     <ProjectReference Include="..\..\..\OASIS Architecture\NextGenSoftware.OASIS.Common\NextGenSoftware.OASIS.Common.csproj" />
     <ProjectReference Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.csproj" />
   </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Nethereum.HdWallet" Version="7.0.0" />
     <PackageReference Include="Nethereum.RPC" Version="7.0.0" />
     <PackageReference Include="Nethereum.Signer" Version="7.0.0" />
     <PackageReference Include="Nethereum.Web3" Version="7.0.0" />
-  </ItemGroup>
-
-  <ItemGroup>
   </ItemGroup>
 
   <ItemGroup>

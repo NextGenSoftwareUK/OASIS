@@ -58,6 +58,34 @@ public sealed class TronNftMintSafetyTests
         Assert.Contains("MintedByAvatarId",result.Message);Assert.False(provider.IsProviderActivated);
     }
 
+    // A recipient avatar given without SendToAddressAfterMinting never passed NFTManager.ValidateNFTRequest, the one
+    // recipient rule. The provider refuses it before any chain call instead of choosing a wallet itself, and never mints
+    // to the minter instead.
+    [Theory]
+    [InlineData("id")] [InlineData("username")] [InlineData("email")]
+    public async Task ARecipientAvatarWithoutTheAddressIsRefusedBeforeAnyChainCall(string selector)
+    {
+        var minter=Guid.NewGuid();var key=new string('0',63)+"1";
+        var ciphertext=Rijndael256.Rijndael.Encrypt(key,new string('k',32),Rijndael256.KeySize.Aes256);
+        var minterRecord=new Core.Holons.Avatar{Id=minter,Username="minter",Email="minter@example.invalid",IsActive=true,
+            ProviderWallets=new(){[Core.Enums.ProviderType.TRONOASIS]=new(){new Core.Objects.ProviderWallet{Id=Guid.NewGuid(),AvatarId=minter,
+                ProviderType=Core.Enums.ProviderType.TRONOASIS,IsDefaultWallet=true,
+                WalletAddress=new TronNet.TronECKey(key,TronNet.TronNetwork.MainNet).GetPublicAddress(),PrivateKey=ciphertext}}}};
+        var (manager,storage)=TronNativeStorageIndependenceTests.WalletManagerFor(minterRecord);
+        var provider=new TRONOASIS(rpcEndpoint:"http://127.0.0.1:1",walletManager:manager);
+        var request=new Core.Objects.NFT.Requests.MintWeb3NFTRequest{Amount=1,MintedByAvatarId=minter,
+            JSONMetaDataURL="https://example.invalid/metadata",NFTStandardType=Core.Enums.NFTStandardType.TRC721,
+            MetaData=new(){{"MintFunctionSignature","mint(address,uint256,string)"},{"TokenAddress","contract"},{"TokenId","1"}},
+            SendToAvatarAfterMintingId=selector=="id"?Guid.NewGuid():Guid.Empty,
+            SendToAvatarAfterMintingUsername=selector=="username"?"recipient":null,
+            SendToAvatarAfterMintingEmail=selector=="email"?"recipient@example.invalid":null};
+        var result=await provider.MintNFTAsync(request);
+        Assert.True(result.IsError);Assert.Null(result.Result);
+        Assert.Contains("SendToAddressAfterMinting",result.Message);
+        Assert.False(provider.IsProviderActivated);
+        Assert.False((await storage.DeActivateProviderAsync()).IsError);
+    }
+
     private static byte[] Encode(BigInteger id, string uri)
     {
         var address = new byte[21];

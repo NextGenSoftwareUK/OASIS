@@ -1,3 +1,99 @@
+## BLOCKSCOUT-API-KEY-2026-12-24 - Create a free Blockscout account and API key (Atlas (Claude))
+
+Status: waiting on David, 24 December 2026. No deadline; Blockscout reads stay unavailable until then.
+
+- Why: the old default, eth.blockscout.com, refuses server calls with a challenge page, and Blockscout's supported API (api.blockscout.com) needs a key on every tier, including the free one ([docs](https://docs.blockscout.com/devs/pro-api-responses-and-routes)).
+- Steps: (1) sign in at https://dev.blockscout.com and create an API key on the free plan (starts `proapi_`); (2) in the Railway `OASIS_DNA_JSON` of WEB4 dev, staging and production, under `OASIS.StorageProviders`, add `"BlockscoutOASIS": { "BaseUrl": "https://api.blockscout.com/1/api/v2", "ApiKey": "<the key>" }`; (3) add the same key as the GitHub Actions secret `OASIS_BLOCKSCOUT_API_KEY` for the live tests.
+- If a deployment sets `CQL_BLOCKSCOUT_PUBLIC_SOURCE_JSON`, change its `apiUrl` to `https://api.blockscout.com/1/api/v2/`.
+
+## USAGE-RECORDS-TIDY-2026-12-24 - Later: approve a one-off tidy of some usage records (Atlas (Claude))
+
+Status: waiting on engineering; nothing to do yet. You will be asked once the related change is live. Details are in the private
+repo: OASISDocs `Security/USAGE-FINGERPRINT-FOLLOW-UP-2026-12-24.md`, section "Existing records".
+
+## STAGING-RESET-LINK-2026-12-24 - Give staging its own portal address so its email links work (Security audit 3 (Claude))
+
+Status: open, not urgent, 24 December 2026. Only people testing on staging are affected. Production is fine.
+
+- Problem: staging emails link to the live portal, because `OASIS.Email.OASISWebSiteURL` is https://oportal.oasisomniverse.one there. The portal chooses its API from its own address: `dev.` uses the dev APIs and every other address uses production (OPORTAL-JS `assets/js/config.js`, line 5). So a password reset link from staging sends a staging token to the production API, which does not know it, and the reset fails. Email verification links fail the same way. Found by reading the code, not tried on staging.
+- Right staging value: `https://staging.oportal.oasisomniverse.one`. That address does not exist yet, so the order below matters.
+- Why you: steps 2 and 3 need your Vercel, DNS and Railway accounts.
+
+Steps:
+
+1. Agent, after your go-ahead: in OPORTAL-JS `assets/js/config.js`, change line 5 to `window.apiEnvPrefix = (/^(dev|staging)\./i.exec(window.location.hostname) || [''])[0].toLowerCase();`. On staging, WEB5 must use `staging.api.web5`, because `staging.api.starnet` has no DNS record (lines 50 and 220). Add the staging address to `scripts/test-api-environments.mjs`, then release to `main`. Founders has no staging site, so that part of the portal will not work on staging.
+2. You, in Vercel: open the project that serves oportal.oasisomniverse.one, then Settings, Domains. Add `staging.oportal.oasisomniverse.one` to the production (`main`) deployment and create the DNS record Vercel shows.
+3. You, in Railway, staging only: in `OASIS_DNA_JSON` on all 7 API services, set `OASIS.Email.OASISWebSiteURL` to `https://staging.oportal.oasisomniverse.one` and add `https://staging.oportal.oasisomniverse.one/reset-password.html` to `OASIS.Email.PasswordResetReturnHosts`. If that list is not there, add it with just this entry.
+4. Agent: request a reset on staging, open the emailed link and check that the new password works.
+
+- Until then, a tester can finish a reset by posting `token` (from the emailed link), `newPassword` and `confirmNewPassword` to `https://staging.api.web4.oasisomniverse.one/api/avatar/reset-password`.
+- Dev may have the same fault: the committed `OASIS_DNA.Development.json` also names the live portal. The live dev value has not been checked. The right one is `https://dev.oportal.oasisomniverse.one`, which already exists, so only the DNA would need changing.
+
+## FOUNDERS-LIVE-2026-12-24 - Four steps now that Founders sales are open (Tech Lead (Claude))
+
+Status: open, 24 December 2026. Sales opened the same day. Agents cannot spend money or sign with a wallet.
+
+1. Top up the OASIS minting wallet `Hoy9VvULRVG16UUvP97D7FkdjFqzTd9uHfr1rYE6wPMd`. It held about 0.45 SOL, enough for roughly 75 of the 170 places at about 0.006 SOL each. About 1 SOL in total covers them all with some to spare.
+2. Confirm that `HrpG81jRD99G3dBrLAXozUM8uJA7jC7jhM7ob9CYWCj4` is your wallet: buyers' SOL goes there.
+3. In Vercel, live project `nft-founders-landing-page`, check that `OWNER_NOTIFICATION_EMAIL` is set. The shop uses it to tell you about an order that needs a decision.
+4. Decide whether to make one real purchase on the live site. The full path is proven on a private Solana network with simulated card payments, but no real buyer has used the new version yet.
+
+## USAGE-FIGURES-2026-12-24 - Read out two usage figures for a cost estimate (billing builder (Claude))
+Status: open, 24 December 2026. Why: the cost estimate uses assumed figures. Nothing needs changing.
+1. Atlas: open the cluster, Metrics: data size plus index size. Then Billing: last month's cluster charge.
+2. Railway: workspace, Usage, this billing period: CPU, memory and egress cost for the WEB4 service; and from the service's Metrics, its request count for the same period.
+
+## OCHAIN-SWITCH-ON-2026-12-24 - Decide when OCHAIN is switched on (Olly (Claude))
+
+Status: not urgent, 24 December 2026. Nothing to do until OASIS PR 739 is reviewed, merged and deployed to dev. It ships switched off.
+
+- What: OCHAIN stamps holons so that a change made outside OASIS can be found, and can publish an hourly hash to a chain as proof. Plan: `Docs/WIP/OCHAIN/OCHAIN_RELEASE_PLAN.md`.
+- Step 1, after the dev deploy: say yes to adding `OASIS.OChain` to the dev `OASIS_DNA_JSON`, covering one or two holon types.
+- Step 2, for anchoring on dev: create a separate Solana devnet wallet that holds only free test funds, and put its key in the dev DNA yourself. Never in chat or files.
+- Later, only if you want them: which main networks to anchor to and how often (this costs real fees), independent validators (stage 3), and a token (stage 4, needs legal advice first).
+- Why you: live settings, wallets and spending are yours to approve.
+
+## CI-SCAN-CHANGES-2026-12-24 - Approve merging four CI pull requests (Atlas (Claude))
+
+Status: waiting on David, 24 December 2026. Draft, not merged; checks queued.
+
+- What: the scan workflow on work branches no longer re-scans history that Development and master already hold ([790](https://github.com/NextGenSoftwareUK/OASIS/pull/790) Development, [791](https://github.com/NextGenSoftwareUK/OASIS/pull/791) master); a scan that cannot run now fails, and a daily job catches pushes tagged to skip CI ([794](https://github.com/NextGenSoftwareUK/OASIS/pull/794) Development, [793](https://github.com/NextGenSoftwareUK/OASIS/pull/793) master).
+- Why you: they change CI on Development and master.
+- Step: once their checks are green, say yes to merging all four. The agent then starts the daily job once by hand and checks it passes.
+
+## GITHUB-SECRET-SCANNING-2026-12-24 - Optional: turn on GitHub's secret scanning and push protection for the OASIS repo (Atlas (Claude))
+
+Status: optional, not urgent, 24 December 2026. Nothing waits on it.
+
+- What it does: secret scanning checks the repository's whole git history, all branches, for keys and tokens in formats GitHub knows, and raises an alert for each. Push protection stops a push that contains one before it reaches GitHub; someone with write access can override it by giving a reason. It adds to the gitleaks check we already run.
+- Cost: GitHub's docs say secret scanning is free for public repositories ([About secret scanning](https://docs.github.com/en/code-security/concepts/secret-security/about-secret-scanning), [Enabling push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enabling-push-protection-for-your-repository)). The OASIS repository currently reports it as turned off.
+- Steps: (1) open https://github.com/NextGenSoftwareUK/OASIS; (2) Settings (under the repository name); (3) in the sidebar, under "Security and quality", Advanced Security; (4) to the right of "Secret Protection", Enable, then Enable Secret Protection; (5) in the "Secret Protection" section, to the right of "Push protection", Enable.
+- Expect: after turning it on it will probably list older values from the history that are already dealt with. Check them against what has already been handled before doing anything; they are not new.
+
+## NPM-SDK-PUBLISH-2026-12-24 - Let the SDKs publish to npm, when you are ready to release (deep audit part 2 session, Claude)
+
+Status: waiting on David, 24 December 2026. No rush: nothing should be published until the server routes are live.
+
+- What: npm refused the last uploads of `@oasisomniverse/web4-api` and `web6-api` (E404, "not found or you do not have permission").
+- Why: the SDK release cannot publish until npm accepts the workflow.
+- Steps: on npmjs.com, for each `@oasisomniverse` SDK package, Settings, Trusted publishing, add GitHub Actions with that package's repository and workflow `publish.yml`. Then say yes to the release when asked.
+- Until then: no SDK repository pull request is merged to main or master.
+
+## HOLOOASIS-OFFLINE-CONDUCTOR-2026-12-23 - Approve the offline hosted Holochain conductor (Cosmo (Claude))
+Status: waiting on David, 23 December 2026. Draft, not merged or deployed; CI still queued.
+
+- What: OASIS PR 773 (DNA templates: STAR-ODK PR 55) makes the conductor WEB4 starts use a bootstrap and relay server on the same machine instead of Holochain's public ones. No Railway setting is needed; offline is the default.
+- Why: details are in OASISDocs, Security/Holochain-Dependencies/2026-12-23-reachability.md.
+- Step: once its "offline" CI job is green, say yes to merging it and deploying WEB4.
+- Also: HoloNET-ORM and HyperNET CI do not start because of the Actions billing item (GITHUB-ACTIONS-BILLING) below.
+
+## WEB6-VAULT-ROTATE-2026-12-22 - Provider keys stored in the WEB6 vault must be rotated once the new vault is live (Sonnet session, round 3)
+
+- Context: until now WEB6 sealed stored avatar provider keys with `WEB6_VAULT_KEY` or, when that was missing, a fixed string that is in the public repository. `WEB6_VAULT_KEY` is not set on dev, staging or production, so every stored provider key counts as exposed.
+- What ships: the new vault seals them with AES-GCM under the real vault key and converts the old values on first read and by a sweep at WEB6 start. The conversion does not make the old values safe; the provider keys themselves must change.
+- Steps for David: (1) set `OASIS.Web6.VaultKey` (base64 of 32 random bytes) in the Railway `OASIS_DNA_JSON` of WEB6 dev, staging and production before deploying; the host refuses to start without it. (2) After the deploy, tell users who stored provider keys (OpenAI, Anthropic and others) to create new keys at the provider, revoke the old ones and save the new ones.
+- Status: step (1) DONE 22 December 2026: `OASIS.Web6.VaultKey` is set on WEB6 dev, staging and production (confirmed by the Tech Lead). Step (2) after the deploy is still open. Branch `fix/web6-agents-and-endpoints`.
+
 ## TECH-LEAD-BOARD-2026-12-16 - GPT agent items that need David (Tech Lead, Claude)
 Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
 
@@ -12,6 +108,15 @@ Status: waiting on David, 16 December 2026. Never put secrets in chat or files.
 2026-11-19 — ATLAS/DEVELOPMENT CLARIFICATION COMPLETE: David clarified that Development updates were never frozen by his Atlas load restriction. Heavy database qualification stays isolated; small paced Atlas checks and verified Dev rollouts are authorized. Earlier cloud/stand-down wording below is historical and superseded on this point; no further owner confirmation or repeated sign-in is requested. Staging/production approval and PIPER data protections remain.
 
 2026-11-18 — CLOUD ACTIONS SUPERSEDED / DEFERRED BY DAVID: cloud migration is abandoned and work resumes locally with isolated remote CI. This supersedes CLOUD-CQL-ACCESS-PREFLIGHT-2026-11-18 and CLOUD-CQL-HANDOFF-START-2026-11-18 for the current task; no cloud setup or repeated sign-in is requested. The latest named cloud chat reports Core read restored, startup still failed without a task ID. Historical access failures below are retained. Full roadmap and shared-cluster/deployment stand-down remain intact.
+
+## API-KEY-HEALTH-PATHS-2026-12-22 - Check the Railway health check path of each API service (B19c builder (Claude))
+Status: waiting on David, 22 December 2026. Branch `fix/reset-flow`, not yet released.
+
+When the API key gate is on (DNA `Security.RequireApiKey`), each host now answers one health path without the key. Why: a
+Railway health check on any other path would get 401 and fail the deploy. Steps: in Railway, open each service's
+Settings, Deploy, Healthcheck Path, and check it is empty or exactly: WEB4 `/api/health`, WEB5 (STAR) `/api/health`, WEB6
+`/v1/health`, WEB7 to WEB10 `/health`. Reply with any that differ. If you switch the gate on, MCP clients also need the key:
+set `OASIS_API_KEY` where the OASIS MCP server runs (HTTP MCP clients send the `X-OASIS-API-Key` header).
 
 ## Track 9 WEB4 CQL provider setup
 
@@ -29,12 +134,70 @@ Identify an existing approved nonproduction SQL Server database on which the Tra
 
 **Closed, 20 December 2026, Mike (GPT).** The Atlas-compatible WEB6 namespace repair is deployed; one hosted publication and independent active-version readback passed with all prior model entries and pricing preserved. [Hosted evidence](../OPORTAL/Evidence/OPORTAL_HOSTED_FUNCTIONAL_BREADTH_2026-12-20.md).
 
+## OIDC-SIGNING-KEYS-2026-12-21 - OIDC settings to set before OIDC is switched on in a deployment (OIDC builder (Claude))
+Status: waiting on David, 21 December 2026. Only needed where `OASIS.Security.Oidc.Enabled` is true (false by default). Never put a key in chat or in a file inside a repository.
+
+Context: with branch `work/oidc-hub-signing` (OASIS repo; local, not merged yet), WEB4's OAuth endpoints sign ID tokens and client access tokens with an RSA key from the DNA (RS256, published at `/oauth/jwks`) and take the issuer only from the DNA. If OIDC is enabled and either setting is missing, every OAuth endpoint answers a configuration error instead of guessing. Every client must also send PKCE (S256), and each client gets only the scopes listed for it. Full guide: `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` (section 10) and `Docs/Devs/OASIS_DNA_Reference.md` (`OASIS.Security.Oidc`).
+
+Steps, for each deployment that has OIDC on (Railway `OASIS_DNA_JSON`):
+
+1. `OASIS.Security.Oidc.Issuer`: set it to the public WEB4 URL clients call, for example `https://api.web4.oasisomniverse.one` in production (no trailing slash). Not a secret.
+2. Create a signing key on your PC, outside every repository: `python Scripts/Oidc/new_oidc_signing_key.py --out C:/Users/<you>/oidc-keys/oasis-prod.pem`. It prints the kid and the DNA entry (with `"PrivateKeyPem": "pending"`); the key is never printed.
+3. Add that entry to `OASIS.Security.Oidc.SigningKeys` in the deployment's `OASIS_DNA_JSON`.
+4. Set the key: `python Scripts/Security/rotate_dna_secret.py --path "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem" --value-file C:/Users/<you>/oidc-keys/oasis-prod.pem --env prod --dry-run`, then the same without `--dry-run`. Then delete the PEM file, or keep it in your password manager.
+5. `OASIS.Security.Oidc.HubOrigins`: `[]` until the sign-in hub is live (the old template value `["https://oasisomniverse.one"]` should not stay in a live DNA), then the hub's own origin only.
+6. `OASIS.Security.Oidc.Clients[].AllowedScopes`: default `["openid", "profile", "email"]`. For the HERZ app's client: add `"herzid"` for the HerzID claims, and `"oasis_api"` only if the app calls other WEB4 endpoints with the token (with it the client gets the avatar's full WEB4 session token).
+7. Tell the owners of existing clients (the HERZ app) before deploying: every client now sends `code_challenge` with `code_challenge_method=S256` and the `code_verifier` at `/oauth/token`, and the access token works only at `/oauth/userinfo` unless the client has `oasis_api`.
+
+Rotation later: create a new key with `--not-before` a few days ahead, add it as a second entry (it is published before it signs), and set `RetireAfter` on the old key to a time after its last token has expired.
+
+If OIDC is not enabled in any deployment, nothing is needed now. The new keys (`SigningKeys`, `Clients[].AllowedScopes`) have empty or safe defaults.
+
 ## SECURITY-AUDIT-3-2026-12-08 - Account and settings steps from security audit 3 (Security audit 3 (Claude))
 - URGENT 13 Dec: steps D-2 and D-10 in the private notes (a key rotation and a sign-out of all sessions) now come first.
 
 Status: waiting on David, updated 9 December 2026.
 
 There are seven steps in all: one account password change, key revocations and rotations, GitHub repository settings, and (new, urgent) rotating a database credential and two API keys for the Founders site. They are listed with full context in the private audit notes, OASISDocs `Security/Audit-2026-12-08-v3/ACTIONS.md`, items D-1 to D-7. The details stay private, so they are not repeated here. D-7 (the Founders site credential and keys) and D-1 (an account password change) are the most urgent. Please tell the Tech Lead when D-7 is done, because the related code fix is pushed only after it.
+
+## NFT-MINT-RULES-2026-12-22 - NFT mint rules: one DNA key on Railway, and three decisions (B21 (Claude))
+
+Status: added 22 December 2026. The code is on branch `fix/nft-mint-rules` in OASIS, OASIS API Core, ONODE Core, WEB6 and STAR ODK (local, not pushed); work log `Docs/WIP/NFT/NFT_MINT_RULES_WORKLOG.md`.
+
+1. Railway (when the branch ships): add `"NFT": { "MaximumNumberToMint": 1024 }` inside the `OASIS` section of `OASIS_DNA_JSON` for WEB4, WEB5 and WEB6 in every environment. Leaving it out is safe (the code default is 1024, the same as `OLand.MaximumParcelsPerOrder`); adding it keeps Railway in step with the DNA templates.
+2. Decision: minting and reminting through the API now need a Wizard avatar on every surface (REST, gRPC, GraphQL, MCP), the rule `mint-nft` already had. Paid OLAND orders still mint for the buyer. If paying users should mint (for example a paid plan), say which plan and the code adds it in `NFTManager.AdmitMintAsync`. The STAR CLI (single-user process) can still mint for its signed-in avatar with its own accounts.
+3. Decision: OASIS cannot check the SEEDS chain today, so only a Wizard can record a SEEDS transaction. Recording one for any avatar from a chain transaction id would need the SEEDS provider to look the transfer up first. Say if you want that built.
+4. For your information: SEEDS records written before this change carry no record marker and are no longer listed. Collections minted before 22 December 2026 carry no collection address on their OASIS record, so only a Wizard can change their size or mint into them until the record is updated.
+
+## MFA-LIVE-SETTING-2026-12-13 - Live MFA setting, and the next MCP server release (Security audit 3 (Claude))
+
+Status: step 2 approved by David on 14 December 2026; step 1 (the `SecretKey` confirmation) still waiting on David. The code is on branch `security/mcp-auth-keys` in OASIS, Core, WEB6 and STAR ODK, and on `security/mcp-auth-keys-on-set2` merged onto the search projection set (not pushed).
+
+1. Tell the Tech Lead whether `OASIS.Security.Mfa.Enabled` is `true` in the live `OASIS_DNA_JSON` of WEB4, WEB5 and WEB6 on Railway. Every DNA template in the repo has it `false`, and an agent may not read the live value. When it is `true`, the WEB5 and WEB6 services must be able to reach the MongoDB database named in their DNA once this change ships; if they cannot, sign-in returns an error. When it is `false`, nothing changes for anyone. When it is `true`, also confirm that `OASIS.Security.SecretKey` is set in the same DNA (do not send the value): it encrypts the authenticator app secrets, setting one up is refused without it, and changing it later stops existing set-ups from working.
+2. APPROVED by David, 14 December 2026 ("ok fine", to the Tech Lead): release once the branch has merged into Development. After the merge, approve a new MCP server release (`publish-mcp.yml`, next version after 3.1.0) so the npm and NuGet packages carry the token-first set-up guide. The hosted tool changes ship with the normal WEB6 deploy.
+
+## CHAIN-NETWORK-DNA-2026-12-21 - Check five chain network settings in the live DNA before the next deploy (Security audit 3 (Claude))
+
+Status: waiting on David, added 21 December 2026. Code is on branch `fix/provider-connections-and-avatar-storage` (OASIS and API Core, local, not pushed).
+
+The boot loader no longer falls back to mainnet when the DNA leaves a chain's network settings out. Aptos, TRON, Hedera (Hashgraph), NEAR and Base now refuse to register, with an error naming the missing key, unless their DNA block sets them; every other provider still starts. Every DNA copy in the repo already sets them to the values the old code assumed, so nothing changes where the live DNA matches the repo. An agent may not read the live value, so please check it.
+
+1. In Railway, open the `OASIS_DNA_JSON` variable of each service that boots providers (WEB4 to WEB10) in development, staging and production.
+2. Check that these keys exist under `OASIS.StorageProviders` and are not empty. The values below are the ones the repo copies hold (and the old code assumed):
+   - `AptosOASIS.RpcEndpoint` = `https://fullnode.mainnet.aptoslabs.com`, `AptosOASIS.Network` = `mainnet`, `AptosOASIS.ContractAddress` = `0x1`
+   - `TRONOASIS.RpcEndpoint` = `https://api.trongrid.io`, `TRONOASIS.Network` = `mainnet`, `TRONOASIS.ChainId` = `0x2b6653dc`
+   - `HashgraphOASIS.RpcEndpoint` = `https://mainnet-public.mirrornode.hedera.com`, `HashgraphOASIS.Network` = `mainnet`, `HashgraphOASIS.ChainId` = `0`
+   - `NEAROASIS.RpcEndpoint` = `https://rpc.mainnet.near.org`, `NEAROASIS.Network` = `mainnet`, `NEAROASIS.ChainId` = `mainnet`, `NEAROASIS.ContractAddress` = `oasis.near`
+   - `BaseOASIS.RpcEndpoint` = `https://mainnet.base.org`, `BaseOASIS.ChainId` = `0x2105`
+3. Add any that are missing (use a testnet value instead if that service should not be on mainnet), then tell the Tech Lead. If a provider is not wanted on a service, leaving its block out is fine: only that provider fails to register.
+
+## NFT-MINT-DEVNET-PAYER-2026-12-14 - Optional: a funded devnet wallet for the NFT mint test (Security audit 3 (Claude))
+
+Status: optional, not blocking, added 14 December 2026. The NFT mint end-to-end test now runs on a local Solana test chain in CI and needs nothing from you. An optional second job runs the same test on the public Solana devnet, and it is skipped until this secret exists. Solana closed the devnet airdrop that the test used, so devnet test SOL now comes only from the web faucet, which needs your sign-in.
+
+1. Create a new throwaway Solana wallet used only for this test (never a real wallet). Keep its secret key as the 64-number JSON array that Solana tools save.
+2. Sign in at faucet.solana.com, choose devnet, and send about 5 devnet SOL to that wallet's address. Each test run uses about 0.05.
+3. In GitHub, NextGenSoftwareUK/OASIS, Settings, Secrets and variables, Actions, add a repository secret named `SOLANA_DEVNET_PAYER_KEYPAIR` holding that JSON array. Then tell the Tech Lead.
 
 ## LEELA-WEB6-2026-12-08 - Leela on OASIS WEB6: an avatar and one decision (Leela WEB6 (Claude))
 
@@ -95,11 +258,19 @@ Found since:
 - Windows logged 10 corrected PCI Express errors in two weeks on the CPU root port 0:1:0, normally the graphics card slot.
 - No disk errors were logged in that time.
 
-Next steps:
-1. In the BIOS, turn XMP off if it is on, and choose Intel Default Settings if offered.
-2. Power off, unplug and reseat the graphics card and the RAM.
-3. Update the BIOS from 3801 to the newest for the exact board model (Pro H610M-CT2 D4) on the ASUS support site.
-4. If it still crashes, ask Intel or the PC seller about a warranty replacement for the CPU.
+Update, 24 December 2026: 13 blue screens since 15 December, two of them today (06:54, 0x154; 11:01, 0x139), and a compiler and Windows Defender crashed within 20 seconds of each other at 10:44. Memory was tested on 6 December without errors, so the next steps below still stand: Intel Default Settings in the BIOS, the BIOS update, then a CPU warranty claim. Until then agents run one build at a time.
+
+Update, 24 December 2026 (Atlas (Claude)):
+- Windows logged 26 unexpected restarts since 12 December, with many different stop codes (memory management among them). No disk or controller errors are logged.
+- Git twice failed to read an object in the shared repository (two different objects, about an hour apart). Both later read correctly from the same unchanged file, so the PC is still sometimes misreading good data.
+- The BIOS now reports version 4007 (the older note above says 3801).
+- Until this is fixed: automatic Git clean-up stays off in C:\Source\OASIS, work is pushed often, and a local pass is not enough on its own for a merge or release (GitHub's run on the same commit has to agree).
+
+Next steps, in this order:
+1. In the BIOS choose Intel Default Settings and turn XMP off.
+2. Update the BIOS if ASUS has a newer one than 4007 for the exact board model (Pro H610M-CT2 D4).
+3. Run a longer memory test overnight (MemTest86 from a USB stick).
+4. If it still crashes or misreads, make a CPU warranty claim with Intel or the PC seller.
 
 ## PLAN-LIMITS-2026-12-06 - New plan limits, before production
 
@@ -1826,6 +1997,17 @@ Still not enabled: router models such as `openrouter/auto` and per-request fees,
 - **Reason** The private key signs every push, so only you should hold it. Changing it later invalidates existing browser subscriptions (people re-subscribe the next time they open OChat).
 - **Context** [Messaging ledger item 7](../MESSAGING_REMAINING_WORK.md). Native iOS and Android push (FCM and APNs, `platform: fcm|apns` on the same routes) still waits on the accounts in G5.
 
+### G7. GitHub Actions billing (all CI is blocked)
+- Still blocking 24 Dec 2026 (Atlas, Claude): OPORTAL-JS drafts 21 and 22 and STAR-ODK draft 61 have jobs refused with the same billing message, so those checks cannot run.
+- Status 13 Dec 2026: every OChat, STARNET and other private-repo job fails before its first step with "recent account payments have failed or your spending limit needs to be increased".
+- Steps: GitHub, Settings, Billing and plans: fix the failed payment or raise the Actions spending limit.
+- Why: no CI result (including the OChat Android, iOS and desktop builds and the BLE compile job) can be trusted until jobs run.
+
+### G8. Dev test avatar for the STARNET /messaging browser check
+- Status 13 Dec 2026: no seed or fixture file in STARNET or OASIS holds a dev WEB4 test login, and creating an account needs your yes.
+- Steps: either say "yes, create a test avatar on dev WEB4" in the OChat/STARNET session, or put a test username and password in a place the session can read (not in Git).
+- Why: STARNET PR 1 (head 5669b155) is verified by build and 8 Jest tests only; the real-browser check of the page, safety numbers and push needs a signed-in avatar.
+
 ## Google Maps and HERE API keys for the map providers
 
 - Open 2026-11-22. GoogleMapsOASIS and HEREMapsOASIS now call the real vendor APIs. They are verified against recorded vendor responses in `map-platforms-unit-tests.yml`, but not yet live.
@@ -3003,11 +3185,51 @@ David action — authorize the existing Stripe Sandbox for Track 11 and configur
 
 Lumen (GPT) owns the runner configuration, billing-storage compatibility and sandbox fixture cleanup. Before interacting with checkout, the test will verify test mode from the Stripe session created by WEB4. [Track 11 work log](../STARNET/STARNET_STORE_E2E_WORK_LOG.md) · [Stripe Checkout Session](https://docs.stripe.com/api/checkout/sessions/object)
 
+## OIDC-CLIENTS-2026-12-14 - Register the OAuth clients in the live DNA (Security audit 3 (Claude))
+
+Status: waiting on David, 14 December 2026. Code is on branch `security/oidc-signin-checks` (not merged yet).
+
+`/oauth/authorize` and `/oauth/token` now serve only the clients listed in `OASIS.Security.Oidc.Clients`. Every DNA template ships with an empty list, so OAuth sign-in stays closed until a client is listed. No OASIS app, site, portal or SDK sample in our repositories uses these endpoints (checked 14 December 2026): they sign in with `/api/avatar/authenticate`, which this change does not touch. Only external apps (the HERZ apps) could be using OAuth.
+
+Do these in order on the WEB4 service in Railway, dev first and then production:
+
+1. Before deploying the branch, open `OASIS_DNA_JSON` and look at `OASIS.Security.Oidc.Enabled`.
+   - `false`, or no `Oidc` section: nothing to change. Deploy as normal and stop here.
+   - `true`: do step 2 before you deploy, or every app that signs in through OAuth stops working.
+2. Only when `Enabled` is `true`: ask the HERZ team which apps use "Login with OASIS". For each one add an entry to `OASIS.Security.Oidc.Clients`:
+   - `ClientId`: the client id the app sends.
+   - `Name`: the app's name.
+   - `RedirectUris`: every callback URL the app uses, one per environment, exactly as the app sends it (https; http only for localhost; no `#`).
+   - `ClientSecretSha256`: for an app with its own server (it keeps a client secret), the lower-case hex SHA-256 of that secret. Leave it empty for a browser or mobile app; that app must use PKCE (S256).
+   Also add `"AuthorizationCodeLifetimeSeconds": 60`. Leave `Issuer` as it is (WEB4 checks every access token against it). `AccessTokenLifetimeSeconds` is no longer read, so you may delete it. Never put a client secret itself in the DNA or send it to an agent; only its SHA-256.
+3. Deploy the branch.
+4. Tell the HERZ app owners what changed for them: the app signs the avatar in to OASIS first and calls `/oauth/authorize` with that OASIS token; errors come back to the app's redirect URI with its state; the access token from `/oauth/token` is a normal WEB4 session token; there is no `id_token`, so the app reads the user from `/oauth/userinfo`. `Docs/OASIS-Avatar-SSO-HerzID-Integration-Guide.md` describes the flow.
+
+Nothing else in the branch needs a setting. `OASIS.Security.Mfa.Apps` lists the apps whose sign-ins need the second step. When the list is set, a sign-in skips the second step only when it comes from an app that proves who it is (it sends `X-OASIS-App-Id` with its `X-OASIS-App-Key`) and that app is not in the list; a sign-in from no verified app always asks for the second step. PIPER and the WEB4 subscription client already send both headers. STAR beam-in and ignite always check the password.
+
+
+## WEB7-10-CALLER-AUTH-2026-12-21 - Two settings for the WEB7 to WEB10 signed-in caller change (B23 (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on branch `fix/web7-10-caller-auth` (parent repository, Core, STAR ODK and WEB6 submodules, the four WEB7 to WEB10 SDK repositories and OASISDocsWebsite), not pushed or merged yet. Work log: `Docs/WIP/WEB7-10/CALLER_AUTH_WORKLOG.md`.
+
+1. Railway DNA key (do this before or with the deploy; every service that loads OASIS_DNA_JSON: WEB4, WEB5, WEB6, WEB7, WEB8, WEB9 and WEB10, dev, staging and production). In `OASIS_DNA_JSON` add, inside the `OASIS` section:
+   `"Web8": { "AllowDevelopmentMeshEndpoints": false }`
+   If a `Web8` section already exists, add only the `AllowDevelopmentMeshEndpoints` key. `false` is also the built-in default, so a service that misses the key still behaves correctly; the key keeps the live DNA in step with the templates. Never set it to `true` on Railway: it lets WEB8 nodes register and relay to plain http and private addresses, which is meant only for a developer's own machine.
+2. Decision: a service credential for the WEB9 status metrics. WEB9 used to add node and agent counts from WEB8 `/v1/mesh/nodes` and WEB6 `/v1/reasoning-network/agents` to its status report, but those listings now need a signed-in avatar and WEB9 has no identity of its own, so the counts were dropped (the report keeps reachability and response time). To bring them back, WEB9 needs a read-only service identity that WEB6 and WEB8 accept, for example a service avatar whose token is held in WEB9's DNA, or a shared service key checked by WEB6 and WEB8 for these two read-only count routes. Reply with the option you want; nothing else is blocked on it.
+
+## WEB7-SIGNAL-PURGE-2026-12-23 - Purge the stored WEB7 session data on live (Atlas (Claude))
+
+- Context: WEB7 kept earlier signal-derived values in the saved versions of Ephemeral session records. `fix/web7-10-caller-auth` stops new data being stored; what is already on live stays until purged.
+- Steps: after that branch is merged and deployed, say yes to a dry run in the Atlas session (it reads live and only counts), then, having seen the counts, yes to `--apply`. It permanently deletes ended and abandoned Ephemeral session records; this cannot be undone. Script: `Scripts/Web7SignalPurge`.
+- Not covered: database backups and any replica in another storage provider.
+- 2026-12-24 (Tess, Claude): do not do the dry run until PR 792 is merged. Before it, the script read only public sessions, so its counts were wrong. No record found that it has been run.
+- Status: open, 2026-12-23. Script not yet compiled or run.
+
 ## TECH-LEAD-2026-12-22 - Open items from the Tech Lead handover (Tech Lead, Claude)
 Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 
 - Say yes in the DNA session for production `OASIS.Email.PasswordResetReturnHosts`.
-- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway).
+- Read-only check in Git Bash: `py -3 Scripts/Railway/check_dna_flag.py OASIS.Security.Oidc.Enabled production staging`. Also check `OASIS.Email.OASISWebSiteURL` is plain https in both (the script shows a text value only as "<not a scalar>", so look in Railway). The `OASISWebSiteURL` check is DONE, 24 December 2026 (Tech Lead (Claude), read only): it is https://oportal.oasisomniverse.one, plain https, on all 7 API services in production and staging.
 - Admin-merge Core PR 41 and STAR ODK PR 41 (unblocks Warp PR 672).
 - Decide whether to resume the paused sessions (Cosmo, Warp, Tess, Atlas, sign-in with OASIS, HoloNET sandbox).
 - Provide the Railway edge IP range for the trusted-proxy list, and set the new DNA keys listed in the third security audit report.
@@ -3015,4 +3237,237 @@ Status: waiting on David, 22 December 2026. Never put secrets in chat or files.
 - Time-sensitive, by 23 December: read the new private report in OASISDocs (commit b120e79), section "Decide first", items 1 and 2.
 - Approve pushing and merging the verified integration branch (tip 65ec1c5a74, local) for a quick release; asked 22 December.
 - Before the pipeline branch deploys: set OASIS.Web6.Web6BaseUrl in OASIS_DNA_JSON on every environment, production included (live https://api.web6.oasisomniverse.one, dev https://dev.api.web6.oasisomniverse.one, staging its own). There is no default now; without it the CQL ask route answers 503.
+- DONE 22 December 2026 (confirmed by the Tech Lead): OASIS.Security.RecordIdKey (32 random bytes, base64) is set in OASIS_DNA_JSON for WEB4 on dev, staging and production. Was: Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## STARNET-PUBLISHED-BACKFILL-2026-12-22 - Backfill the published key on existing STARNET records (Atlas (Claude))
+
+Context: the anonymous STARNET list and search now ask the store for records whose metadata has `StarnetPublished = "1"` instead of loading every record and filtering in memory. New saves write the key. Records saved before this branch do not have it, so they would disappear from the anonymous list until the backfill runs. Status: waiting for your yes (2026-12-22). Nothing has been run against dev, staging or production.
+
+1. Deploy the branch `fix/starnet-packages-and-star-api` to the environment first.
+2. Dry run (writes nothing; prints each record that would change), with an admin avatar's JWT:
+   `OASIS_API_URL=<WEB4 URL> OASIS_API_TOKEN=<admin JWT> python Scripts/Migrations/backfill_starnet_published.py`
+3. If the list looks right, run it again with `--apply`. It is safe to re-run: records already correct are skipped and ids are kept.
+4. Do dev first, then staging, then production.
+
+## GEOHOTSPOT-STATE-2026-12-22 - GeoHotSpot trigger counters start again from zero (Atlas (Claude))
+
+Context: a GeoHotSpot's trigger counters and receipts moved out of the hotspot's own metadata (which its owner can write) into one reserved record per hotspot. Counters stored in the old place are not trusted and not copied. Effect: on the first trigger after deploy, a hotspot with a limited quantity (`GlobalSpawnQuantity` or `PlayerSpawnQuantity`) can be triggered up to its limit again. Status: accepted by the Tech Lead (2026-12-22); no action for you unless you disagree. The reset is the default: accept the reset (the old counters could be edited by the hotspot owner, so they were never reliable). If you do not accept it, tell the Tech Lead before the branch is deployed, and a one-off import will be written.
+
+## WEB6-SCHEDULE-COPY-2026-12-22 - Copy WEB6 agent schedules into holons (Atlas (Claude))
+
+Context: WEB6 schedules moved from the Mongo collection `web6_agent_schedules` to holons. Existing schedules must be copied or they disappear for their owners. Run history is not copied. Status: waiting for your yes (2026-12-22). Nothing has been run.
+
+1. Deploy the WEB6 branch `fix/web6-agents-and-endpoints` to the environment first (it stops reading the old collection).
+2. Dry run, with the WEB6 service's own `OASIS_DNA_JSON` in the environment plus the old database's connection string (never put it in a file):
+   `WEB6_SCHEDULE_COPY_MONGODB_URI=<uri> WEB6_SCHEDULE_COPY_DATABASE=<database name> bash Scripts/Migrations/copy_web6_schedules.sh`
+3. If the list looks right, run it again with `--apply`. Safe to re-run: schedules already copied are skipped and ids are kept.
+4. Dev first, then staging, then production. Leave the old collection in place until the owners confirm their schedules.
+
+
+## BILLING-RETURN-ORIGINS-2026-12-22 - Railway return origins and settings fields (Billing and orders round 2, Sonnet 5.5 (Claude))
+
+Status: waiting on David, 22 December 2026. Code is on branch `fix/billing-and-orders` (not merged yet).
+
+1. `OASIS.SubscriptionConfig.AllowedReturnOrigins` now REPLACES the built-in list when `OASIS_DNA_JSON` sets it (before, a configured list was added to the defaults). Open `OASIS_DNA_JSON` for each environment and make sure the list holds every origin Stripe may send a subscriber back to:
+   - live: `https://oasisomniverse.one`, `https://www.oasisomniverse.one`, `https://web4.oasisomniverse.one`, `https://sandbox.oasisomniverse.one`, `https://oportal.oasisomniverse.one`, `https://oasisweb4.one`;
+   - dev: the same list plus `https://dev.oportal.oasisomniverse.one`;
+   - staging: its own portal origin.
+   If the key is missing the typed default (the live list) applies, so nothing breaks, but dev then has no dev-portal return.
+2. Tell Mike (OPORTAL): the privacy settings `showAchievements`, `showGifts`, `showStats`, `showLocation`, `allowFriendRequests`, `allowGifts` and `allowChat`, and the system Display Settings `showKarma`, `showAchievements`, `showGifts`, `showStats` and `showLocation`, are retired. The API no longer returns them and drops them on write. The privacy screen keeps `profileVisibility` and `showKarma`; the security screen keeps `requireTwoFactor`.
+
+## WEB6-VAULT-KEY-2026-12-21 - Set the WEB6 vault key before the next WEB6 deploy (B24 fix builder (Claude))
+
+Status: steps 1-3 DONE 22 December 2026 (the key is set on WEB6 dev, staging and production, confirmed by the Tech Lead); deploy step open. Never put the key itself in chat, files or a commit.
+
+WEB6 (branch `fix/web6-agents-and-endpoints`) now seals the provider API keys avatars store and the orchestrator adapter
+tokens with a 32-byte key, and it refuses to start without one. The previous scheme used a key built into the code.
+
+1. On your own machine make the key: `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`.
+   Make a different key for each environment and keep each in your password manager: losing it makes the stored keys
+   unreadable.
+2. In Railway, for each WEB6 service (dev first, then live), set `OASIS.Web6.VaultKey` inside `OASIS_DNA_JSON` to that
+   environment's key. The environment variable `WEB6_VAULT_KEY` works too; the DNA value wins when both are set.
+3. If `WEB6_VAULT_KEY` is already set on a service to anything that is not the base64 of 32 bytes, replace it, or WEB6
+   will not start.
+4. Deploy. Provider keys saved under the old scheme cannot be read any more; avatars save them again (nothing reads them
+   for completions yet). Orchestrator tokens stored in clear are sealed the first time each adapter is used.
+
+Two variables are no longer read by WEB6 and can be removed when convenient: `WEB6_WEBHOOK_SECRET` (each receiver now
+sends its own `callbackSecret` with the job) and `ENABLE_GENERIC_EXCEPTION_HANDLING` (callers now always get a fixed
+message with an error id; the detail goes to the log).
+
+## PIPELINE-TRUSTED-PROXIES-2026-12-21 - Confirm the Railway edge address range for forwarded headers (B22b (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on branch `fix/pipeline-and-realtime` (not merged yet).
+
+WEB4 to WEB10 and the STAR WebAPI now take the client address and scheme from `X-Forwarded-For` and `X-Forwarded-Proto` only when the connection comes from a network in the new DNA key `OASIS.Security.TrustedProxyNetworks`. The default is the private ranges plus carrier-grade NAT and loopback (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `fc00::/7`, `127.0.0.0/8`, `::1/128`), which covers how Railway's edge proxy normally reaches a service. Nothing needs to change in Railway for the release to work, but the list can be narrowed once the real edge range is known.
+
+What I need from you (agents never read production logs):
+
+1. After the branch is deployed to dev, open the WEB4 dev service logs in Railway and find one request line that shows the connecting (remote) address of the Railway edge, or add a temporary log of `HttpContext.Connection.RemoteIpAddress` if none shows it.
+2. Tell me the address (or range) you see. If it is inside the default list, nothing more is needed. If it is outside it, sign-in records, rate limits and redirects would see the proxy instead of the client: tell me straight away and I will add the range.
+3. (Review item L4, 22 December, exact steps.) Once you have the address from step 1, narrow the list so a client inside a private range cannot spoof its address. In Railway, for each of WEB4 dev, staging and production (and WEB5 to WEB10 and STAR if they have their own `OASIS_DNA_JSON`), open the `OASIS_DNA_JSON` variable and set under `OASIS.Security` the key `TrustedProxyNetworks` to a list holding only that range, for example `["100.64.0.0/10"]` if the edge address you saw starts 100.64 to 100.127, or `["10.0.0.0/8"]` if it starts with 10. Use the narrowest range that contains the address you saw; if Railway's edge address varies between requests, keep the whole block it comes from. Redeploy and check one sign-in record shows a public client address, not the proxy. If sign-in records show the proxy address afterwards, put the previous value back and tell me. Until you do this the default (all private ranges) stays in force, which is safe but wider than needed. The code default is not narrowed in the repository, because a wrong default would hide every client address. Set `OASIS.Security.TrustedProxyNetworks` in `OASIS_DNA_JSON` to just that range on each service.
+4. Added 22 December 2026 (one check settles how the client address is read): from outside Railway, call a dev WEB4 route that records the caller's address (for example a failed sign-in) with the request header `X-Forwarded-For: 198.51.100.7`, then read which address the access log or sign-in record shows. If it shows your own address, Railway's edge appends or replaces the header and nothing changes. If it shows 198.51.100.7, the edge passes the header through: tell me and the helper will read Railway's documented `X-Real-IP` instead. Railway does not document `X-Forwarded-For`, so this has to be confirmed on the real edge.
+5. Also new: every host now refuses to start when no DNA is loaded or when `TrustedProxyNetworks` is written as `null` (use `[]` to trust no proxy, or remove the key to use the defaults).
+
+Also new in the same branch (no action needed unless you want a different value): `OASIS.Web6.Web6BaseUrl` (where WEB4's CQL ask route sends drafts; default the live WEB6 URL, the dev DNA uses the dev URL) and `OASIS.Competition.MaxScoreGainPerDay` (default 500). Exact Railway values are in the [work log](../Pipeline/PIPELINE_AND_REALTIME_FIXES_WORKLOG.md).
+
+## ONET-NODE-REGISTRATION-2026-12-21 - ONET node registration settings in the live DNA (B25b fix builder (Claude))
+
+Status: waiting on David, 21 December 2026. Code is on local branch `fix/onode-core-managers` (not pushed or merged yet). Do this when that branch is deployed.
+
+`POST /api/v1/onet/nodes/register` no longer accepts anonymous registrations by default. A caller now needs the server's `X-ONET-API-Key` or a Wizard sign-in; an anonymous key-only registration (no node address) works only when `OASIS.ONET.AllowOpenNodeRegistration` is `true`. Community nodes register with the bootstrap server this way when they start, so the bootstrap server must allow it or they stop registering.
+
+On the WEB4 service in Railway, edit `OASIS_DNA_JSON`, dev first and then production:
+
+1. `OASIS.ONET.AllowOpenNodeRegistration`: set to `true` on the bootstrap server (the WEB4 service that community nodes list in `BootstrapServers`, today `https://api.web4.oasisomniverse.one`) so community nodes keep registering their keys as they do now. Leave it `false` (the default) everywhere else.
+2. `OASIS.ONET.ONETApiKey`: if it is empty on the bootstrap server, set a long random value (for example 32 random bytes as hex). Nodes that also register their address need it.
+3. `OASIS.ONET.BootstrapApiKey`: on a node you run that should register its address with the bootstrap server, set this to the bootstrap server's `ONETApiKey`. Leave it empty on the bootstrap server itself.
+
+Never send the key values to an agent or put them in chat or files. Without step 1, community nodes get 401 from the bootstrap server; nothing else breaks.
+
+## MISSION-COMPLETION-RULE-2026-12-21 - Can a mission with no quests be completed? (B25b fix builder (Claude))
+
+Status: DECIDED 22 December 2026 (recorded decision, section 3 of the audit report): a mission with no linked quests cannot be completed, because there is nothing to complete and completing it would award score for nothing. No action needed from David unless he wants a different rule. Nothing is blocked; the code is on local branch `fix/onode-core-managers` (not pushed or merged yet).
+
+`MissionManager.CompleteMissionAsync` (STAR `POST /api/missions/{id}/complete` and the MCP tool `web5_mission_complete`) now decides completion from what is stored: every quest linked to the mission (by `ParentMissionId`, created by the mission's owner) must be complete, and a mission with no linked quests cannot be completed. Before, any caller could mark any mission complete and put itself on the leaderboard.
+
+The current rule is: no linked quests means the mission cannot be completed. If missions without quests should still be completable (for example a "visit this place" mission), say which check should count as done instead, and the rule will be added. Otherwise no action is needed.
+
+Wider point on the same missions entry (22 December 2026, Sonnet 5.5 builder): because only a mission's author can complete it, a mission leaderboard can list at most its author, so multiplayer missions cannot work until quest progress is recorded per player by the server. Quest completion itself is still the caller's word. This is a design decision (record per-player quest progress on the server), not a quick fix; say if you want it scheduled.
+
 - Before the pipeline branch deploys: add a long random OASIS.Security.RecordIdKey (separate from the JWT secret) to OASIS_DNA_JSON for WEB4 on dev, staging and production, using a hidden-input script; never put it in chat.
+
+## DEEP-AUDIT-2-2026-12-23 - Android signing key and offline-grant key (Claude)
+Status: waiting on David, 23 December 2026. Never put secrets in chat or files.
+
+- **Permanent Android signing key for Our World.** The project has no release keystore (builds use the debug key), and a key can never be changed once the app is published. In your own terminal run `keytool -genkeypair -v -keystore ourworld-release.keystore -alias ourworld -keyalg RSA -keysize 4096 -validity 10000`, keep the file and both passwords in your password manager with an offline backup, then tell the Tech Lead. The build will read them from GitHub Actions secrets, which you add yourself.
+- **Offline sign-in for games (optional).** Games now sign in online unless a public offline-grant key is configured. To turn offline play on, confirm that WEB4 has `OfflineSessionGrants` enabled with its signing key pair, and give the Tech Lead the public key only.
+
+## FOUNDERS-MINT-2026-12-23 — Merge the Founders mint fix and retry stuck paid orders (open, 2026-12-23)
+
+- Why: paid mints on the live Founders site are refused until this is merged.
+- Steps: 1. Approve and merge https://github.com/NextGenSoftwareUK/NFTFoundersLandingPage/pull/9 (merging deploys the site). 2. On the admin page, for each order waiting on a mint decision whose reason is about the recipient address or wallet, check the wallet on chain, then press Retry mint (allowed 15 minutes after the last attempt). 3. A buyer whose OASIS account was first created by a failed attempt gets no activation link; they need a password reset.
+- 2026-12-23: before merging, a test mint on the dev site: set MINT_OPEN=true on the Vercel project nft-founders-landing-page-dev, then place one order there with the Stripe test card, a disposable Devnet wallet and the simulated email.
+- 2026-12-23: also check that the avatar the Founders site mints with (the live and test OASIS avatar usernames in its Vercel settings) is a Wizard. WEB4 refuses a non-Wizard mint, and the order then waits for a mint decision on the admin page. Not verified.
+
+## SOLANA-DAS-RPC-2026-12-23 - DAS access for compressed NFTs, needed before staging, not before (Atlas (Claude))
+
+Context: compressed Solana mints need an RPC with the DAS API (`getAsset`, `getAssetProof`) for transfer, burn and ownership checks. Local validator tests do not need it. Status: waiting on David, 23 December 2026; nothing has been signed up for.
+
+1. First check whether our QuickNode account already covers it: sign in at QuickNode, open https://dashboard.quicknode.com/metaplex-digital-asset-api and see whether Metaplex DAS is enabled for our Solana endpoint (or `Add-ons` on the endpoint). Each add-on shows its price before you enable it. If it is available, enable it on the Solana endpoint (devnet for staging, mainnet for live); the endpoint URL does not change.
+2. Only if QuickNode does not suit: open a free account at https://dashboard.helius.dev and create an API key.
+3. Where the key or URL goes: the typed DNA setting `OASIS.StorageProviders.SOLANAOASIS.DasRpcUrl` in `OASIS_DNA_JSON` for each environment (Railway, hidden-input script). The setting arrives with the compressed NFT build. Never put it in git or chat.
+
+Sizing (assumes about 1.5 DAS calls and 10 other RPC calls per mint; real use may differ):
+
+| Mints a month | DAS calls | Helius (all RPC through it) | Helius (DAS only) | QuickNode DAS |
+|---|---|---|---|---|
+| 5,000 | 7,500 | $0 (about 125k of 1M free credits) | $0 | $0 (10,000 free) |
+| 50,000 | 75,000 | $49 a month (about 1.25M credits, over the free 1M) | $0 (750k credits) | $49 a month (over the 50,000 in the $10 tier) |
+
+Prices read 23 December 2026 from helius.dev/pricing and quicknode.com/metaplex-das-api. QuickNode's figures are from a page FAQ and may be account-plan tiers: confirm on the dashboard.
+
+
+## FOUNDERS-DEVNET-PROOF-2026-12-24: close the game and fund a test wallet (open)
+
+Needed to prove a Founders mint locally before sales open. Nothing here uses a real key or real money.
+
+1. Close GTA5. It holds about 17 GB, so the local database tests and the mint proof cannot start Docker.
+2. Open https://faucet.solana.com, choose **devnet**, and send 1 SOL to `4L1bBVGEtcXFzKEkiXN1PudTFj527ibnVAJShV7pZout`
+   (a throwaway wallet made for this test; the automatic faucet refuses, and the web page has a human check).
+
+Status: waiting on David (2026-12-24). - Atlas (Claude)
+
+## STAGING-DATABASE-2026-12-24 - Staging database user rights (batch 8 builder, Claude)
+
+Status: open, 24 December 2026.
+
+Why: staging is not running on MongoDB. At start-up WEB4 and WEB6 report that `createIndex` is not allowed on `oasis_staging.Holon` and carry on with a local SQLite file, so staging data does not last past a deployment. The DNA signs in as `oasis_staging` (not the `oasis_staging_gate` user planned in October). The rule since 14 December is that staging uses `OASISAPI_STAGING`; there is no approved exception.
+
+Your steps (Atlas, only you can do these):
+1. Sign in at [cloud.mongodb.com](https://cloud.mongodb.com/), open the OASIS project, then **Security > Database Access**.
+2. Edit the user `oasis_staging` (keep the password, so no connection string changes).
+3. Under **Specific Privileges** add `readWrite` on database `OASISAPI_STAGING` (leave Collection empty).
+4. Until the single-database change (OASIS pull request 651) is deployed to staging, also keep or add `readWrite` on `oasis_subscription_accounting_staging`.
+5. Remove any `readWrite` on `OASISAPI_LIVE`, `OASISAPI_DEV` or `readWriteAnyDatabase` if present, then **Update User**.
+6. Say "staging user is ready". No password or connection string is needed.
+
+What an agent then does, with your yes, in this order: merge 813 (release gate) and 812 (script) together, run `Scripts/Railway/set_staging_database.py --apply` (changes only the database name for the seven staging services, no redeploy), deploy staging and check the start-up logs for MongoDB errors. The old `oasis_staging` database is dropped later, under THREE-DATABASES-2026-12-14.
+
+## ACTIONS-HOSTED-RUNNER-LIMIT-2026-12-24 (open) - Tess (Claude)
+
+**Ask GitHub Support why so few Actions jobs run at once.** Only your account can raise it: https://support.github.com/contact , category Actions, for the organisation NextGenSoftwareUK.
+
+What to tell them: at 18:35 UTC on 24 Dec 2026 the OASIS repository had 353 runs queued and 5 in progress (about 6 jobs). The organisation is on the Free plan, documented as 20 concurrent standard jobs (https://docs.github.com/en/actions/reference/limits). The queued jobs ask for standard Ubuntu runners and githubstatus.com showed Actions operational. Why: the API gives no reason for a queued hosted job, so only GitHub can say.
+
+**Rough usage (24 Dec, OASIS repository, sampled):** about 16,000 job-minutes a day are wanted; 6 jobs at once give about 8,600, so the queue only grows. At the documented 20 jobs it would be about 28,800.
+
+**Paste this to GitHub Support:**
+
+```
+Subject: Only about 6 Actions jobs run at once on the Free plan
+
+Hello,
+
+Our organisation NextGenSoftwareUK is on the Free plan. At 18:35 UTC on 24 December 2026 the repository
+NextGenSoftwareUK/OASIS had 353 workflow runs queued and only 5 in progress (about 6 jobs). The other recently
+active repositories in the organisation had no job running.
+
+Your documented limit for the Free plan is 20 concurrent standard hosted jobs. The queued jobs request standard
+Ubuntu runners, the repository is public, and githubstatus.com reported Actions as operational. The API gives no
+reason for a queued job.
+
+Could you tell us why so few jobs are running, and whether a limit has been applied to our organisation? If so,
+how do we get back to the documented limit?
+
+Thank you
+```
+
+## NEO4J-PACKAGES-2026-12-24 - retire the duplicate Neo4jOASIS2 NuGet package (NOT URGENT, open)
+
+- **Context:** `NextGenSoftware.OASIS.API.Providers.Neo4jOASIS2` is an empty subclass of `Neo4jOASIS` (same storage code, so the same data). Nothing in OASIS registers it. It is published on NuGet; the repo's list shows 905 downloads, which is not 905 users (mirrors and bots count).
+- **Recommendation (Atlas):** deprecate it on NuGet pointing to `Neo4jOASIS`, then remove it from the repo in a later release.
+- **Order:** `Neo4jOASIS` must first be on NuGet at a current version. It is at 2.0.6, but it had no PackageId so the release scripts skipped it; the fix is in OASIS#830 and the next release after that merges would publish it.
+- **Your step:** say yes or no. Nothing is deprecated, unlisted or removed before your yes.
+
+## NUGET-UNPUBLISHED-PROVIDERS-2026-12-24 - providers never published to NuGet (NOT URGENT, open)
+
+- **Context:** 32 provider/shared projects under `Providers/` have no PackageId, so the release scripts skip them, and none is on nuget.org (checked 24 Dec). Separately, `EOSNewYork.EOSCore` is on nuget.org at 1.5.0 but has no PackageId.
+- **Basis:** (a) means a storage test against a real engine passed in CI on `Development`. The completeness matrix alone is a static audit and does not count. Anything unclear is in (b).
+
+**(a) Ready to publish (5)**
+- StellarOASIS (quickstart standalone + Kubo, run 46919963388, 2 Dec)
+- AWSS3OASIS (MinIO, an S3-compatible server, not AWS itself, run 49130609113, 13 Dec). Needs `NextGenSoftware.OASIS.Providers.Shared.S3` packed inside it (or published with it), or it will not install.
+- NostrOASIS, TablelandOASIS, UrbitOASIS (real relay / validator / ship, run 49106253592, 13 Dec)
+
+**(b) Not finished or not proven (26)**
+- AzureStorageOASIS (tested on the Azurite emulator only), OracleObjectStorageOASIS (marked not packable)
+- CelestiaOASIS (intermittent real-node failure, run 49111990553), EclipseOASIS and WakuOASIS (only narrower tests)
+- PolybaseOASIS (service retired), LivepeerOASIS, PrivyOASIS, PushProtocolOASIS, SuiZkLoginOASIS, TheGraphOASIS, DiscordOASIS, FarcasterOASIS, LensOASIS, LensV2OASIS (the matrix still shows gaps for several)
+- AkashOASIS, AlchemyOASIS, ENSOASIS, GitcoinPassportOASIS, InfuraOASIS, LayerZeroOASIS, SafeOASIS, ZkSyncSSOOASIS, LitProtocolOASIS, StoryProtocolOASIS, WorldIDOASIS (hosted services or chains; no real-engine storage run)
+
+**(c) Shared or internal, not packages on their own**
+- `NextGenSoftware.OASIS.Providers.Shared.S3` (1 of the 32)
+- `EOSNewYork.EOSCore`: no published package or project references it on its own (its sources sit inside EOSIOOASIS, whose nuget.org dependencies do not include it). Left unchanged; the old 1.5.0 stays as it is.
+
+- **Recommendation (Atlas):** publish (a) with the next release after your yes, hold (b), never publish (c) on its own.
+- **Your step:** say yes or no. Adding the ids is engineering work done after your yes.
+
+## 2026-12-24 - Founders shop: one setting for the scheduled mail job (Atlas, Claude) - Open
+Two scheduled jobs use one setting: the 10-minute mail job may be refused when the shop's queue secret is set, and the payment check asks for the same value once it exists (read from the code, not observed on the live shop). Fix: NFTFoundersLandingPage#21 (draft, after #20).
+1. Vercel, team oasis-team, project nft-founders-landing-page, Settings, Environment Variables: add `CRON_SECRET` once for Production with a new long random value (sensitive). Do not reuse another secret. It serves both jobs.
+2. It is needed for the mail job only if `EMAIL_QUEUE_SECRET` is listed; without `CRON_SECRET` the payment check still runs, but anyone can start it.
+3. Merge #20, retarget #21 to main, merge it, and make sure Production redeployed after the setting was added.
+4. Mail that has waited more than 24 hours is never sent; it is held for 30 days.
+5. Check Vercel, Cron Jobs, logs for `/api/sendEmail` and `/api/reconcile-orders`: 200, not 401.
+
+## FOUNDERS-SHOP-KEY-2026-12-25 — shared key for the shop to report sales (waiting, not urgent)
+
+- Why: the shop will report each Founders NFT it sells to WEB4 (NFTFoundersLandingPage#24, draft; endpoint in OASIS#842). Until the key is set in both places nothing is sent and sales wait; none are lost.
+- When OASIS#842 and shop PR 24 are merged and Founders is being switched on: make one random secret of at least 32 bytes; set it as `OASIS.SubscriptionConfig.MintLimits.Founders.ShopKey` in the Railway DNA, and the same value as `OASIS_SHOP_KEY_LIVE` in the shop's Vercel project (`OASIS_SHOP_KEY_TEST` for the dev shop). Do not paste it into chat.
+- Related: any order minted before the mint address was stored is counted in the shop log and needs its address added by hand.
+
+### FOUNDERS-SHOP-KEY-2026-12-25 update
+
+- Set `OASIS_SHOP_KEY_LIVE` for Vercel **Production only** (not Preview or Development), and make it different from the test key `OASIS_SHOP_KEY_TEST`. Set both sides yourself.

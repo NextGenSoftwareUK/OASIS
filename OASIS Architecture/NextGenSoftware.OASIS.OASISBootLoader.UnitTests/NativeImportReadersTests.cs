@@ -191,7 +191,7 @@ namespace NextGenSoftware.OASIS.OASISBootLoader.UnitTests
                 (ProviderType.VercelKVOASIS, new NativeConnection { ["url"] = "https://localhost/", ["token"] = "t", ["patterns"] = "a:*" }),
                 (ProviderType.QuestDBOASIS, new NativeConnection { ["url"] = "https://localhost/" }),
                 (ProviderType.BigQueryOASIS, new NativeConnection { ["projectId"] = "p", ["dataset"] = "d", ["accessToken"] = "t", ["endpoint"] = "https://localhost/" }),
-                (ProviderType.OracleDBOASIS, new NativeConnection { ["host"] = "localhost", ["serviceName"] = "s", ["username"] = "u", ["password"] = "p" }),
+                (ProviderType.OracleDBOASIS, new NativeConnection { ["host"] = "localhost", ["serviceName"] = "s", ["username"] = "u", ["password"] = "p", ["serverCertDn"] = "CN=db.example.com" }),
                 (ProviderType.CouchbaseOASIS, new NativeConnection { ["url"] = "https://localhost/", ["bucket"] = "b", ["username"] = "u", ["password"] = "p" }),
                 (ProviderType.AzureCosmosDBOASIS, new NativeConnection { ["endpoint"] = "https://localhost:8081/", ["key"] = "k", ["database"] = "d" }),
                 (ProviderType.SOLIDOASIS, new NativeConnection { ["podUrl"] = "https://localhost/", ["containers"] = "x" }),

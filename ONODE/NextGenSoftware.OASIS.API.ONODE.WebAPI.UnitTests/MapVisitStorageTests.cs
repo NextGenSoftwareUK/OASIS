@@ -13,10 +13,7 @@ public sealed class MapVisitStorageTests
     [Fact]
     public async Task NativeMapVisitSurvivesNewManagersAndKeepsAvatarHistoryPrivate()
     {
-        // VisitLocation also updates the existing competition service. Run only in the isolated CI worker.
-        if (Environment.GetEnvironmentVariable("OASIS_NATIVE_MAP_VISITS") != "owned-ci")
-            return;
-
+        // A private temporary SQLite store: the visit and its competition scores never leave it.
         var folder = Directory.CreateTempSubdirectory("oasis-map-visits-");
         try
         {
@@ -29,10 +26,13 @@ public sealed class MapVisitStorageTests
                 OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
                 {
                     HyperDriveMode = HyperDriveModes.V2,
-                    StorageProviders = new StorageProviderSettings()
+                    StorageProviders = new StorageProviderSettings(),
+                    Security = new SecuritySettings { SecretKey = "map-storage-test-secret-key-0123456789", RecordIdKey = "map-storage-record-id-key-0123456789" }
                 }
             };
 
+            // Another test may have left its own SQLite provider in the shared registry; this collection runs alone, so clear the slot.
+            NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS);
             using (var writer = new SQLLiteDBOASIS(connection))
             {
                 try
@@ -40,6 +40,8 @@ public sealed class MapVisitStorageTests
                     var activation = await writer.ActivateProviderAsync();
                     Assert.False(activation.IsError, activation.Message);
                     var manager = ForAvatar(writer, avatar, dna);
+                    var seeded = await manager.SaveLocationAsync(new MapLocation { Id = location, Name = "Harbour", Latitude = 50.1, Longitude = -5.5, Type = LocationType.Social, IsActive = true });
+                    Assert.False(seeded.IsError, seeded.Message);
                     var empty = await manager.GetMapStatsAsync(avatar);
                     Assert.False(empty.IsError, empty.Message);
                     Assert.Equal(0, Assert.IsType<int>(empty.Result["totalVisits"]));
@@ -47,6 +49,12 @@ public sealed class MapVisitStorageTests
                     var visit = await manager.VisitLocationAsync(avatar, location, "Exploration");
                     Assert.False(visit.IsError, visit.Message);
                     Assert.True(visit.Result);
+                    // Repeat visits the same day raise the count on the one row; they add no rows.
+                    for (var repeat = 0; repeat < 2; repeat++)
+                    {
+                        var again = await manager.VisitLocationAsync(avatar, location);
+                        Assert.False(again.IsError, again.Message);
+                    }
                 }
                 finally
                 {
@@ -66,11 +74,12 @@ public sealed class MapVisitStorageTests
                 Assert.Equal(location, stored.LocationId);
                 Assert.Equal(avatar, stored.AvatarId);
                 Assert.Equal("Exploration", stored.Purpose);
+                Assert.Equal(3, stored.Count);
                 Assert.NotEqual(default(DateTime), stored.VisitedAt);
 
                 var stats = await reopened.GetMapStatsAsync(avatar);
                 Assert.False(stats.IsError, stats.Message);
-                Assert.Equal(1, Assert.IsType<int>(stats.Result["totalVisits"]));
+                Assert.Equal(3, Assert.IsType<int>(stats.Result["totalVisits"]));
                 var unrelated = await ForAvatar(reader, otherAvatar, dna).GetVisitHistoryAsync(otherAvatar);
                 Assert.False(unrelated.IsError, unrelated.Message);
                 Assert.Empty(unrelated.Result);
@@ -98,6 +107,6 @@ public sealed class MapVisitStorageTests
         var providers = new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = false, IsAutoLoadBalanceEnabled = false, IsAutoReplicationEnabled = false };
         providers.RegisterProvider(provider);
-        return new MapManager(provider, avatar, dna) { Data = new HolonManager(provider, dna, providers) };
+        return new MapManager(provider, avatar, dna) { Data = new HolonManager(provider, dna, providers), CatalogueWriterCheck = _ => Task.FromResult(true) };
     }
 }

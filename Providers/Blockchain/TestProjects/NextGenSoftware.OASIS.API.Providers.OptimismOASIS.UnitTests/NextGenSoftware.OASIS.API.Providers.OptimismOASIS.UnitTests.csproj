@@ -19,4 +19,10 @@
     <ProjectReference Include="..\..\NextGenSoftware.OASIS.API.Providers.OptimismOASIS\NextGenSoftware.OASIS.API.Providers.OptimismOASIS.csproj" />
   </ItemGroup>
 
+  <!-- The loopback JSON-RPC test double shared with the Web3Core unit tests (no node, no chain). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="..\NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS.UnitTests\FakeEvmRpc.cs" Link="FakeEvmRpc.cs" />
+  </ItemGroup>
+
 </Project>

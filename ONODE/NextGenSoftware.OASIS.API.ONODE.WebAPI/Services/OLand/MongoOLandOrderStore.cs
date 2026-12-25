@@ -100,7 +100,8 @@ public sealed class MongoOLandOrderStore : IOLandOrderStore
         (await orders.UpdateOneAsync(x => x.Id == id && x.State == from, Builders<OLandOrder>.Update.Set(x => x.State, to), cancellationToken: token)).ModifiedCount == 1;
     public async Task AttachStripe(string id, string session, string url, CancellationToken token)
     {
-        var filter = Builders<OLandOrder>.Filter.Eq(x => x.Id, id) &
+        // Releasing a checkout and attaching its session are exclusive on the record: a session attaches only to an order that is still starting.
+        var filter = Builders<OLandOrder>.Filter.Eq(x => x.Id, id) & Builders<OLandOrder>.Filter.Eq(x => x.State, "checkout_starting") &
             (Builders<OLandOrder>.Filter.Eq(x => x.StripeSessionId, null) | Builders<OLandOrder>.Filter.Eq(x => x.StripeSessionId, session));
         var result = await orders.UpdateOneAsync(filter, Builders<OLandOrder>.Update.Set(x => x.StripeSessionId, session).Set(x => x.CheckoutUrl, url), cancellationToken: token);
         if (result.MatchedCount != 1) throw Conflict("Checkout session identity changed.");
@@ -140,11 +141,45 @@ public sealed class MongoOLandOrderStore : IOLandOrderStore
             return true;
         }, Options(), token);
     }
+    public async Task<bool> ExpireUnstarted(string id, DateTime nowUtc, CancellationToken token)
+    {
+        using var session = await client.StartSessionAsync(cancellationToken: token);
+        return await session.WithTransactionAsync(async (s, ct) =>
+        {
+            var result = await orders.UpdateOneAsync(s, x => x.Id == id && x.State == "checkout_starting" && x.StripeSessionId == null && x.ExpiresUtc <= nowUtc,
+                Builders<OLandOrder>.Update.Set(x => x.State, "expired").Unset(x => x.ActiveAvatar), cancellationToken: ct);
+            if (result.ModifiedCount != 1) return false;
+            await claims.DeleteManyAsync(s, Builders<OLandParcelClaim>.Filter.Where(x => x.OrderId == id && !x.Owned), cancellationToken: ct);
+            return true;
+        }, Options(), token);
+    }
+    public async Task<bool> Reverse(string id, string from, string to, bool releaseParcels, CancellationToken token)
+    {
+        using var session = await client.StartSessionAsync(cancellationToken: token);
+        return await session.WithTransactionAsync(async (s, ct) =>
+        {
+            // A parcel whose NFT was minted (or is being minted) stays held after a refund: the token still exists on chain until an
+            // administrator revokes it, and releasing the parcel now would let someone else buy land that already has an owner.
+            if (releaseParcels)
+            {
+                var current = await orders.Find(s, x => x.Id == id && x.State == from).FirstOrDefaultAsync(ct);
+                if (current != null && OLandOrder.HoldsMintedToken(current.MintState)) releaseParcels = false;
+            }
+            var update = Builders<OLandOrder>.Update.Set(x => x.State, to);
+            if (releaseParcels) update = update.Unset(x => x.ActiveAvatar);
+            var result = await orders.UpdateOneAsync(s, x => x.Id == id && x.State == from, update, cancellationToken: ct);
+            if (result.ModifiedCount != 1) return false;
+            if (releaseParcels) await claims.DeleteManyAsync(s, Builders<OLandParcelClaim>.Filter.Where(x => x.OrderId == id), cancellationToken: ct);
+            return true;
+        }, Options(), token);
+    }
     public async Task<bool> BeginMint(string id, CancellationToken token) =>
         (await orders.UpdateOneAsync(x => x.Id == id && x.State == "paid" && x.MintState == "not_started",
             Builders<OLandOrder>.Update.Set(x => x.MintState, "submitting"), cancellationToken: token)).ModifiedCount == 1;
     public Task CompleteMint(string id, string transactionId, string message, CancellationToken token) => orders.UpdateOneAsync(
-        x => x.Id == id && x.State == "paid" && x.MintState == "submitting", Builders<OLandOrder>.Update
+        // The mint claim is the invariant: a refund or dispute that moved the order away from "paid" during the mint must not lose the
+        // transaction id, because it is what an administrator needs to revoke the token.
+        x => x.Id == id && x.MintState == "submitting", Builders<OLandOrder>.Update
             .Set(x => x.MintState, string.IsNullOrWhiteSpace(transactionId) ? "needs_reconciliation" : "minted")
             .Set(x => x.MintTransactionId, transactionId).Set(x => x.MintMessage, message), cancellationToken: token);
     private static TransactionOptions Options() => new(readConcern: ReadConcern.Snapshot, writeConcern: WriteConcern.WMajority);

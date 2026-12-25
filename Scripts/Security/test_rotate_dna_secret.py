@@ -276,5 +276,78 @@ class SinglePathRun(unittest.TestCase):
         self.assertEqual(json.dumps(self.store), original)
 
 
+PEM_OLD = "pending"
+# Not a key: the PEM armour is split so the text never looks like one to a secret scanner.
+PEM_NEW = "-----BEGIN " + "PRIVATE KEY-----\nTESTONLYnotakeyAAAA\nTESTONLYnotakeyBBBB\n-----END " + "PRIVATE KEY-----"
+PEM_PATH = "OASIS.Security.Oidc.SigningKeys[1].PrivateKeyPem"
+
+
+def oidc_dna(pem=PEM_OLD):
+    return json.dumps({"OASIS": {"Security": {"Oidc": {"Enabled": True, "SigningKeys": [
+        {"Kid": "old", "PrivateKeyPem": "kept-value", "NotBefore": None, "RetireAfter": "2027-01-31T00:00:00Z"},
+        {"Kid": "new", "PrivateKeyPem": pem, "NotBefore": "2027-01-01T00:00:00Z", "RetireAfter": None}]}}}}, indent=2)
+
+
+class ListPaths(unittest.TestCase):
+    def test_get_path_reads_array_items(self):
+        dna = json.loads(oidc_dna())
+        self.assertEqual(r.get_path(dna, PEM_PATH), PEM_OLD)
+        self.assertEqual(r.get_path(dna, "OASIS.Security.Oidc.SigningKeys[0].Kid"), "old")
+        self.assertIsNone(r.get_path(dna, "OASIS.Security.Oidc.SigningKeys[2].PrivateKeyPem"))
+        self.assertIsNone(r.get_path(dna, "OASIS.Security.Oidc[0]"))
+        self.assertIsNone(r.get_path(dna, "OASIS.Security.Oidc.SigningKeys.PrivateKeyPem"))
+
+    def test_set_path_text_changes_only_that_item(self):
+        text = oidc_dna()
+        updated, compared = r.set_path_text(text, PEM_PATH, PEM_NEW)
+        dna = json.loads(updated)
+        self.assertEqual(r.get_path(dna, PEM_PATH), PEM_NEW)
+        self.assertEqual(r.get_path(dna, "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem"), "kept-value")
+        self.assertEqual(compared, len(list(r.leaves(json.loads(text)))) - 1)
+
+
+class ValueFile(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.file = os.path.join(self.folder.name, "key.pem")
+        self.store = {"s1": {"OASIS_DNA_JSON": oidc_dna()}}
+        for p in [mock.patch.object(r, "services", lambda: [{"id": "s1", "name": "WEB4"}]),
+                  mock.patch.object(r, "variables_of", lambda env, svc: dict(self.store[svc])),
+                  mock.patch.object(r, "upsert_variable", lambda i: self.store[i["serviceId"]].__setitem__(i["name"], i["value"])),
+                  mock.patch.object(r, "BACKUPS", {})]:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_main(self, *args):
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["rotate_dna_secret.py", "--env", "dev", "--path", PEM_PATH, *args]), redirect_stdout(out):
+            r.main()
+        return out.getvalue()
+
+    def test_a_pem_from_a_file_sets_one_list_item_and_is_never_printed(self):
+        with open(self.file, "w", encoding="utf-8", newline="") as f:
+            f.write(PEM_NEW.replace("\n", "\r\n") + "\r\n")
+
+        output = self.run_main("--value-file", self.file)
+
+        dna = json.loads(self.store["s1"]["OASIS_DNA_JSON"])
+        self.assertEqual(r.get_path(dna, PEM_PATH), PEM_NEW)
+        self.assertEqual(r.get_path(dna, "OASIS.Security.Oidc.SigningKeys[0].PrivateKeyPem"), "kept-value")
+        self.assertIn("other settings unchanged", output)
+        self.assertNotIn("TESTONLY", output)
+
+    def test_an_empty_file_changes_nothing(self):
+        open(self.file, "w").close()
+        original = json.dumps(self.store)
+        with self.assertRaises(SystemExit):
+            self.run_main("--value-file", self.file)
+        self.assertEqual(json.dumps(self.store), original)
+
+    def test_a_file_and_a_variable_together_are_refused(self):
+        with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), mock.patch.object(sys, "stderr", io.StringIO()):
+            self.run_main("--value-file", self.file, "--value-env", "X")
+
+
 if __name__ == "__main__":
     unittest.main()

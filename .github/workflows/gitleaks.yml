@@ -1,7 +1,8 @@
 name: Secret scan (gitleaks)
 
-# Pushes and pull requests scan only their new commits and fail on a new secret. The first push of a new
-# branch scans the commits that no other branch already has. A weekly scheduled run, a manual run with
+# Every scan fails on a new secret. A push to a work branch scans all its commits that the protected branches
+# do not have; a push to a protected branch scans the pushed commits. Pull requests from this repository's own
+# branches are not scanned again, since their pushes were; pull requests from forks are scanned. A weekly scheduled run, a manual run with
 # full_history=true and pushes to security/** branches scan the whole history and upload a redacted report.
 # HISTORY_GATE below decides whether those full-history scans also fail the run.
 
@@ -26,8 +27,14 @@ env:
   # than rewritten. Set 'true' once each historic finding is rotated and listed in .gitleaksignore.
   HISTORY_GATE: 'false'
 
+concurrency:
+  # Never cancelled: every run has its own group.
+  group: gitleaks-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   gitleaks:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,12 +59,20 @@ jobs:
             echo "logopts=" >> "$GITHUB_OUTPUT"; echo "gate=$HISTORY_GATE" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = "pull_request" ]; then
             echo "logopts=$BASE..HEAD" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != "$zero" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "logopts=$BEFORE..HEAD" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = "push" ]; then
-            # A new branch, or a force push whose old tip this clone lacks: scan every commit that no other
-            # branch already has, not only the tip.
-            echo "logopts=HEAD --not --exclude=origin/$GITHUB_REF_NAME --remotes=origin" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
+            protected='^(Development|master|main)$'
+            if [[ "$GITHUB_REF_NAME" =~ $protected ]] && [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != "$zero" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              range="$BEFORE..HEAD"
+            elif [[ "$GITHUB_REF_NAME" =~ $protected ]]; then
+              range="HEAD --not --exclude=origin/$GITHUB_REF_NAME --remotes=origin"
+            else
+              # The whole branch each time, so commits pushed under [skip ci] are scanned by the next push.
+              range="HEAD --not"
+              for name in Development master main; do
+                if git rev-parse -q --verify "origin/$name" >/dev/null; then range="$range origin/$name"; fi
+              done
+            fi
+            echo "logopts=$range" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
           else
             echo "logopts=-1" >> "$GITHUB_OUTPUT"; echo "gate=true" >> "$GITHUB_OUTPUT"
           fi

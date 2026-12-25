@@ -38,7 +38,8 @@ message UnifiedStatusReport {
 
 message LayerStatus {
   string layer_name = 1;
-  string base_url = 2;
+  reserved 2; // base_url: no longer returned
+  reserved "base_url";
   bool is_reachable = 3;
   double response_time_ms = 4;
   map<string, string> metrics = 5;
