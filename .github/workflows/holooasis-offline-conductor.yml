@@ -6,6 +6,7 @@ on:
       - '.github/workflows/holooasis-offline-conductor.yml'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Cql/HoloOasis*.cs'
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisTwoConductorMemoryTests.cs'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/CqlHoloOasisOfflineConductorTests.cs'
   workflow_dispatch:
 
@@ -57,6 +58,11 @@ jobs:
           HOLONET_CONDUCTOR_FOLDER: ${{ runner.temp }}/oasis-holonet-tools
         run: |
           dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests -m:2 -nr:false -p:UseSharedCompilation=false --filter 'FullyQualifiedName~CqlHoloOasisOfflineConductorTests' --logger 'console;verbosity=normal'
+      - name: Memory of two conductors running together
+        working-directory: OASIS
+        env: *env
+        run: |
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests --no-build --filter 'FullyQualifiedName~CqlHoloOasisTwoConductorMemoryTests' --logger 'console;verbosity=detailed'
       - name: Run again with no way off the machine, recording every attempt
         working-directory: OASIS
         env: *env
