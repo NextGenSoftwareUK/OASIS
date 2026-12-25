@@ -236,3 +236,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Green on real engines: ArcadeDB 11/11 (51770280763), RavenDB 9/11 (51774033240), Elasticsearch 11/11 (51774035971), OpenSearch 11/11 (51774041273), Qdrant 7/11 (51774044448). With SurrealDB 11/11 and DynamoDB 9/11 from earlier.
 - Still queued: LanceDB and Milvus (51778343026), PR 799 rerun (51766227283). PR 775 MongoDB is green at b286ebfb68.
 - The new unit tests and test harnesses on `cosmo/phase2-next` have not run yet: the branch has no pull request.
+
+## 25 December 2026, about 09:15: Milvus proven; LanceDB test fixed (Cosmo (Claude))
+
+- Milvus content queries passed on the real engine (run 51778343026, Milvus job): 10/11.
+- LanceDB failed in the same run on a test bug (culture-sensitive StartsWith/EndsWith, which CQL refuses); fixed and re-queued as run 51797204837.
+- The provider breadth workflows now also run unit tests and build the harnesses; those runs are queued. PR 799 MongoDB check still queued.
