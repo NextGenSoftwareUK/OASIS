@@ -345,6 +345,7 @@ jobs:
         working-directory: OASIS
         env:
           OASIS_MONGO_NATIVE_IMPORT_CONNECTION: 'mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0&retryWrites=true&serverSelectionTimeoutMS=2000&connectTimeoutMS=2000'
+          OASIS_UNSEEN_REPLICA_MONGO: 'mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0'
           OASIS_MONGO_REPLICA_SET_CONNECTION: 'mongodb://localhost:27017,localhost:27018,localhost:27019/?replicaSet=rs0&retryWrites=true&serverSelectionTimeoutMS=2000&connectTimeoutMS=2000'
         run: >-
           dotnet test
