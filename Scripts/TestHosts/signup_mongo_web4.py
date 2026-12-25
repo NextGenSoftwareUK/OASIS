@@ -102,7 +102,8 @@ def scenarios(phase, database, strict):
         observe(phase, f'two sign-ups at the same moment, same {field}', f'both accepted in {doubled}/{rounds} rounds')
 
     if strict:
-        mongo(database, f'const a=d.Avatar.findOne({{Username:{json.dumps(name)}}});delete a._id;a.HolonId=UUID();d.Avatar.insertOne(a)')
+        # The app stores record ids as text; a binary id would make the row unreadable rather than a second holder.
+        mongo(database, f'const a=d.Avatar.findOne({{Username:{json.dumps(name)}}});delete a._id;a.HolonId=require("crypto").randomUUID();d.Avatar.insertOne(a)')
         answer = register(name, tag + 'f@startup.invalid')
         refused = not answer['ok'] and 'already in use' in answer['message']
         # The message alone hides why a lookup failed; the whole reply says which provider answered what.
