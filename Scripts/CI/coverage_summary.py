@@ -124,6 +124,11 @@ def main(argv):
         return 1
     with open(baseline_path, encoding='utf-8') as f:
         baseline = json.load(f)
+    # A pull request run measures only some assemblies completely (coverage_scope.py); only those are compared.
+    only = [name for name in os.environ.get('COVERAGE_GATE_ONLY', '').split('\n') if name]
+    if only:
+        baseline = {name: value for name, value in baseline.items() if name in only}
+        print('Compared with the baseline: ' + (', '.join(sorted(baseline)) or 'no assembly in it'))
     found = drops(summary, baseline)
     for line in found:
         print('COVERAGE DROP: ' + line)
