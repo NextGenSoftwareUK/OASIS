@@ -21,7 +21,7 @@ var purge = await new SymbiosisSessionManager(Guid.Empty, OASISBootLoader.OASISD
 
 if (purge.Result != null)
     Console.WriteLine($"{(apply ? "Applied" : "Dry run")}: {purge.Result.Sessions} session(s), {purge.Result.Matched} to delete, " +
-                      $"{purge.Result.Deleted} deleted, {purge.Result.Failed} failed.");
+                      $"{purge.Result.Deleted} deleted, {purge.Result.Failed} failed, {purge.Result.Skipped} skipped (details unreadable).");
 
 if (purge.IsError)
 {
