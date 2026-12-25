@@ -165,7 +165,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
             {
                 var s = GetSession();
                 var row = s.Execute(s.Prepare($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_avatars WHERE id = ?").Bind(id)).FirstOrDefault();
-                if (row == null || row.GetValue<bool>("is_deleted")) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
+                if (row == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
                 var avatar = Des<Avatar>(row.GetValue<string>("data_json")); if (avatar == null) { OASISErrorHandling.HandleError(ref result, "CassandraOASIS: Deserialise failed."); return await Task.FromResult(result); }
                 result.Result = avatar; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "CassandraOASIS: Avatar loaded.";
             }
@@ -465,7 +465,7 @@ namespace NextGenSoftware.OASIS.API.Providers.CassandraOASIS
             {
                 var s = GetSession();
                 var row = s.Execute(s.Prepare($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_holons WHERE id = ?").Bind(id)).FirstOrDefault();
-                if (row == null || row.GetValue<bool>("is_deleted")) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
+                if (row == null) { OASISErrorHandling.HandleError(ref result, $"CassandraOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return await Task.FromResult(result); }
                 var holon = Des<Holon>(row.GetValue<string>("data_json")); if (holon == null) { OASISErrorHandling.HandleError(ref result, "CassandraOASIS: Deserialise failed."); return await Task.FromResult(result); }
                 result.Result = holon; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "CassandraOASIS: Holon loaded.";
             }
