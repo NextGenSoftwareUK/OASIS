@@ -74,7 +74,8 @@ public partial class HolonReplicationHostingTests
             return Task.FromResult(new OASISResult<HolonDeliveryInspection>(new HolonDeliveryInspection(1,Guid.NewGuid(),target,state,0,
                 state==HolonDeliveryState.ReconciliationRequired ? "OWNED_RECONCILIATION":null,null,null)));
         }
-        public Task<OASISResult<HolonDeliveryInspection>> InspectAsync(long sequence,CancellationToken token=default)=>throw new NotSupportedException();
+        public Task<OASISResult<HolonDeliveryInspection>> InspectAsync(long sequence,CancellationToken token=default)
+            =>Task.FromResult(new OASISResult<HolonDeliveryInspection>(new HolonDeliveryInspection(sequence,Guid.NewGuid(),"target",HolonDeliveryState.InFlight,1,null,null,null)));
     }
     private static HostedSyncFanOutItem Item(string source="source",Guid? actor=null)
     {

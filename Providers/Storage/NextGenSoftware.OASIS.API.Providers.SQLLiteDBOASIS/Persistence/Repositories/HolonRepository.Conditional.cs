@@ -96,6 +96,8 @@ public partial class HolonRepository
                     : failure is SqliteMigrationFenceException fence ? fence.Code
                     : failure is OperationCanceledException ? replicaRequest!=null ? "COSMIC_REPLICA_WRITE_CANCELLED":"COSMIC_CONDITIONAL_WRITE_CANCELLED"
                     : replicaRequest!=null && !admissionComplete && failure is ArgumentException ? "COSMIC_REPLICA_WRITE_INVALID"
+                    // Busy, locked, I/O error or cannot open: the replica file was not reached.
+                    : replicaRequest!=null && failure is SqliteException {SqliteErrorCode:5 or 6 or 10 or 14} ? "COSMIC_REPLICA_TARGET_UNREACHABLE"
                     : replicaRequest!=null ? "COSMIC_REPLICA_WRITE_FAILED":"COSMIC_CONDITIONAL_WRITE_FAILED",
                     uncertain ? "Reconcile the original durable operation receipt before another mutation.":"The atomic write did not commit.",
                     uncertain ? replicaRequest!=null ? new SqliteReplicaReconciliationException(replicaRequest.OperationId,replicaRequest.SourceId,failure)
