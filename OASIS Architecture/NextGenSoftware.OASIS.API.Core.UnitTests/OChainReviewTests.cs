@@ -2,6 +2,7 @@ using FluentAssertions;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Holons.OChain;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
+using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.API.DNA;
 using Xunit;
 
@@ -185,6 +186,42 @@ public class OChainReviewTests
         (settings.AllowMainnet, settings.MainnetMaxFeePerTransaction, settings.MainnetMaxFeePerDay).Should().Be((false, 0m, 0m));
         OChainNetwork.Evm(1337).MinimumConfirmations.Should().Be(2);
         OChainNetwork.Evm(1).MinimumConfirmations.Should().Be(0);
+    }
+
+    [Fact]
+    public void AnOrdinarySaveCannotUseTheIdOfAnAnchor()
+    {
+        foreach (var id in Enumerable.Range(0, 500).SelectMany(number => new[] { OChainAnchor.IdFor(OChainAnchor.WindowOf(Ten.AddHours(number)), 0), OChainAnchor.IdForDemand(Ten, number) }))
+        {
+            OChainAnchor.IsReservedId(id).Should().BeTrue();
+            var holon = new Holon { Id = id, Name = "in the way" };
+            holon.Invoking(item => SystemHolonWrites.Demand(item)).Should().Throw<SystemHolonWriteDeniedException>();
+            using (SystemHolonWrites.Enter()) holon.Invoking(item => SystemHolonWrites.Demand(item)).Should().NotThrow();
+        }
+        Enumerable.Range(0, 1000).Select(_ => Guid.NewGuid()).Should().NotContain(id => OChainAnchor.IsReservedId(id));
+        new Holon { Id = Guid.NewGuid() }.Invoking(item => SystemHolonWrites.Demand(item)).Should().NotThrow();
+        OChainAnchor.IsReservedId(Guid.Empty).Should().BeFalse();
+    }
+
+    [Fact]
+    public void AnHourlyAnchorIsSentOnlyWhileTheDailyLimitsCanCountItsHour()
+    {
+        var value = OChainHash.Sha256(new byte[] { 1 });
+        // Made late, 40 hours after its hour: it is judged by the hour and not by when it was made.
+        var hourly = AnchorOf("2026122310", Ten.AddHours(40), value);
+        hourly.MayBeSentAt(Ten.AddHours(48), 48).Should().BeTrue();
+        hourly.MayBeSentAt(Ten.AddHours(49.1), 48).Should().BeFalse();
+        var demand = OChainAnchor.Create(OChainAnchor.IdForDemand(Ten, 0), null, 0, 1, new[] { value }, new[] { "SolanaOASIS" }, Ten);
+        demand.MayBeSentAt(Ten.AddHours(48), 48).Should().BeTrue();
+        demand.MayBeSentAt(Ten.AddHours(48.1), 48).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ATransactionIsTakenAsDroppedOnlyTenMinutesAfterTheLastSend()
+    {
+        var chain = new OChainAnchorChain { Sends = { new OChainAnchorSend { At = Ten.AddHours(-1) }, new OChainAnchorSend { At = Ten } } };
+        chain.IsDropped(Ten.AddMinutes(9)).Should().BeFalse();
+        chain.IsDropped(Ten.AddMinutes(10)).Should().BeTrue();
     }
 
     [Theory]

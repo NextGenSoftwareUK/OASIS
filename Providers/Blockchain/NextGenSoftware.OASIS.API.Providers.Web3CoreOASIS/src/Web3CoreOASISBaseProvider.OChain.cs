@@ -33,13 +33,17 @@ public partial class Web3CoreOASISBaseProvider : IOChainAnchorProvider
             var sender = _web3CoreOASIS.ForContractTransaction(_chainPrivateKey, _web3CoreOASIS.SigningAddress, "[]");
             var receipt = await sender.SendDataAsync(Encoding.UTF8.GetBytes(text),
                 network.IsTestNetwork ? null : Nethereum.Web3.Web3.Convert.ToWei(maximumFee ?? 0)).ConfigureAwait(false);
-            return new OASISResult<OChainReceipt>(new OChainReceipt
+            var written = new OChainReceipt
             {
                 TransactionId = receipt.TransactionHash, Network = network.Id,
                 Fee = receipt.GasUsed == null || receipt.EffectiveGasPrice == null ? null
-                    : Nethereum.Web3.Web3.Convert.FromWei(receipt.GasUsed.Value * receipt.EffectiveGasPrice.Value),
-                IsFinal = await IsFinalAsync(network, receipt.BlockNumber?.Value, cancellationToken).ConfigureAwait(false)
-            }) { IsSaved = true };
+                    : Nethereum.Web3.Web3.Convert.FromWei(receipt.GasUsed.Value * receipt.EffectiveGasPrice.Value)
+            };
+            // The transaction is on the chain and paid for, so nothing that fails now, a cancellation included, may lose its id.
+            // Not final is the safe answer: the transaction is looked up later instead of being sent again.
+            try { written.IsFinal = await IsFinalAsync(network, receipt.BlockNumber?.Value, cancellationToken).ConfigureAwait(false); }
+            catch (Exception) { written.IsFinal = false; }
+            return new OASISResult<OChainReceipt>(written) { IsSaved = true };
         }
         catch (Web3MutationReconciliationException error)
         {

@@ -586,6 +586,46 @@ public sealed class OChainRealProviderTests : IClassFixture<OChainStores>
         planted.MetaData["oasis_ochain_record"] = "anchor";
         planted.MetaData["oasis_ochain_anchor"] = "{}";
         Assert.True((await manager.SaveHolonAsync(planted, _avatar, saveChildren: false)).IsError);
+        var squatter = New("in the way");
+        squatter.Id = OChainAnchor.IdFor(OChainAnchor.WindowOf(DateTime.UtcNow.AddHours(1)), 0);
+        Assert.True((await manager.SaveHolonAsync(squatter, _avatar, saveChildren: false)).IsError);
+        Assert.Null((await _stores.Provider(type).LoadHolonAsync(squatter.Id, loadChildren: false)).Result);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.MongoDBOASIS)]
+    [InlineData(ProviderType.SQLLiteDBOASIS)]
+    public async Task AnAnchorIsSavedOnlyOverTheCopyThatWasRead(ProviderType type)
+    {
+        var manager = _stores.Manager(type, On());
+        var anchor = OChainAnchor.Create(OChainAnchor.IdFor("test:" + Guid.NewGuid().ToString("N"), 0), null, 0, 1,
+            new[] { OChainHash.Sha256(new byte[] { 1 }) }, new[] { "SolanaOASIS" }, DateTime.UtcNow);
+        var record = New("anchor");
+        record.Id = anchor.Id;
+        record.MetaData["oasis_ochain_record"] = "anchor";
+        record.MetaData["oasis_ochain_anchor"] = Newtonsoft.Json.JsonConvert.SerializeObject(anchor);
+        using (SystemHolonWrites.Enter())
+        {
+            var created = await manager.SaveHolonAsync(record, _avatar, saveChildren: false);
+            Assert.False(created.IsError, created.Message);
+        }
+        var mine = await manager.ReadAnchorForWriteAsync(anchor.Id, _avatar);
+        var theirs = await manager.ReadAnchorForWriteAsync(anchor.Id, _avatar);
+        anchor.Chains[0].Attempts = 1;
+        Assert.NotNull(await manager.UpdateAnchorAsync(theirs.Authority, theirs.Holon, anchor, _avatar));
+
+        // This node read the record before the other one took it, so it must not get the lease.
+        anchor.Chains[0].Attempts = 7;
+        Assert.Null(await manager.UpdateAnchorAsync(mine.Authority, mine.Holon, anchor, _avatar));
+
+        // A copy without this store's revision, as a replica returns it, is refused instead of written over the stored one.
+        var copy = await manager.ReadAnchorForWriteAsync(anchor.Id, _avatar);
+        copy.Holon.ProviderMetaData.Remove(copy.Authority);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => manager.UpdateAnchorAsync(copy.Authority, copy.Holon, anchor, _avatar));
+        Assert.Contains(HolonManager.SystemRecordRevisionMissingErrorCode, refused.Message);
+
+        var stored = await manager.ReadAnchorForWriteAsync(anchor.Id, _avatar);
+        Assert.Contains("\"Attempts\":1", stored.Holon.MetaData["oasis_ochain_anchor"].ToString());
     }
 
     [Theory]

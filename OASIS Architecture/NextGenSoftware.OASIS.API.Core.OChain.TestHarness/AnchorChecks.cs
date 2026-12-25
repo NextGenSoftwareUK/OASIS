@@ -30,8 +30,9 @@ internal static class AnchorChecks
         if (args.Length < 2 || !Uri.TryCreate(args[1], UriKind.Absolute, out var endpoint) || !endpoint.IsLoopback)
         { Console.Error.WriteLine("Usage: anchor evm <loopback uri> <chain id> <contract> | anchor solana <loopback uri>"); return 2; }
         IOASISStorageProvider chain;
+        using var relay = args[0] == "evm" ? new RpcRelay(endpoint) : null;
         if (args[0] == "evm" && args.Length == 4)
-            chain = new EthereumOASIS_Web3Core(args[1], Required("OCHAIN_TEST_PRIVATE_KEY"), args[3], BigInteger.Parse(args[2], CultureInfo.InvariantCulture));
+            chain = new EthereumOASIS_Web3Core(relay!.Endpoint.ToString(), Required("OCHAIN_TEST_PRIVATE_KEY"), args[3], BigInteger.Parse(args[2], CultureInfo.InvariantCulture));
         else if (args[0] == "solana" && args.Length == 2)
         {
             var secret = JsonSerializer.Deserialize<int[]>(await File.ReadAllTextAsync(Required("OASIS_SOLANA_FRESH_KEYPAIR")))!.Select(value => checked((byte)value)).ToArray();
@@ -89,6 +90,14 @@ internal static class AnchorChecks
             child.Description = "changed";
             child = await Save(child);
 
+            Console.WriteLine("Taking the ids of the coming anchors with ordinary holons...");
+            OChainStamp.TryRead(child.MetaData, out var coming);
+            foreach (var id in new[] { OChainAnchor.IdFor(coming.Window, 0), OChainAnchor.IdForDemand(DateTime.UtcNow, 0) })
+            {
+                var squatted = await first.SaveHolonAsync(new Holon { Id = id, Name = "in the way" }, avatar, saveChildren: false);
+                Check("an ordinary holon cannot take the id of a coming anchor", squatted.IsError, squatted.Message);
+            }
+
             // As if run just after the hour ended.
             var later = DateTime.UtcNow.AddHours(1).AddMinutes(6);
             Console.WriteLine("Anchoring the hour on two nodes at once...");
@@ -137,6 +146,8 @@ internal static class AnchorChecks
                 Check("an on-demand EVM anchor is Sent first", now.Result.Chains.Single().Status == nameof(OChainAnchorStatus.Sent), now.Message);
                 await RpcAsync("evm_revert", beforeSend!); // The chain replaces the block and drops the transaction.
                 now = await first.RetryOChainAnchorAsync(now.Result.Id, avatar);
+                Check("a transaction the node does not know stays Sent at first", now.Result?.Chains.Single() is { Attempts: 1, Status: nameof(OChainAnchorStatus.Sent) }, now.Message);
+                now = await first.RetryOChainAnchorAsync(now.Result!.Id, avatar, DateTime.UtcNow.AddMinutes(11));
                 Check("a transaction the chain dropped is sent again", !now.IsError && now.Result.Chains.Single() is { Attempts: 2, TransactionId.Length: > 0 }, now.Message);
                 await MineAsync();
                 now = await first.RetryOChainAnchorAsync(now.Result.Id, avatar);
@@ -155,6 +166,19 @@ internal static class AnchorChecks
             var refused = await first.AnchorHolonAsync(root.Id, avatar);
             Check("the daily limit refuses another transaction", refused.ErrorCode == OChainException.LimitCode, refused.ErrorCode + " " + refused.Message);
             limits.MaxTransactionsPerDay = usual;
+
+            if (relay != null)
+            {
+                Console.WriteLine("Failing the node's answer straight after a send...");
+                relay.FailFinalityAfterSend(true);
+                var sent = await first.AnchorHolonAsync(root.Id, avatar);
+                relay.FailFinalityAfterSend(false);
+                Check("the node failed once after the send", relay.Failed == 1, relay.Failed + " failed calls");
+                Check("a sent transaction keeps its id when the node then fails", sent.Result?.Chains.Single() is { Attempts: 1, Status: nameof(OChainAnchorStatus.Sent), TransactionId.Length: > 0 }, sent.Message);
+                await MineAsync();
+                if (sent.Result != null) sent = await first.RetryOChainAnchorAsync(sent.Result.Id, avatar);
+                Check("it is found again and not paid for twice", sent.Result?.Chains.Single() is { Attempts: 1, Status: nameof(OChainAnchorStatus.Anchored) }, sent.Message);
+            }
 
             Console.WriteLine("Blocking every change to a stored record...");
             await ExecuteAsync(Database("main.db"), "CREATE TRIGGER ochain_block BEFORE UPDATE ON Holon BEGIN SELECT RAISE(ABORT, 'blocked by the harness'); END");

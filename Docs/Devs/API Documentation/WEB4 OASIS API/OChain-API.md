@@ -92,7 +92,7 @@ Even then nothing is spent on a main network until both fee limits are raised fr
 | `GET /api/ochain/anchor/{anchorId}?checkChains=true` | One anchor. `checkChains` reads the transaction and compares the root. |
 | `GET /api/ochain/anchor-proof/{holonId}/{version}` | A proof from that version to a root on a chain, with its anchor. Optional `anchorId` and `rootHolonId` select an on-demand anchor. |
 | `POST /api/ochain/anchor/{holonId}` | Anchors the holon and everything below it now. Wizard only, because each chain charges a fee. It waits until a block has it, which can take a minute. |
-| `POST /api/ochain/anchor/{anchorId}/retry` | Tries an anchor that is not final yet again. Wizard only. A sent transaction is looked up, and sent again only when the chain does not have it. Not for anchors older than `LookBackHours`. |
+| `POST /api/ochain/anchor/{anchorId}/retry` | Tries an anchor that is not final yet again. Wizard only. A sent transaction is looked up, and sent again only when the chain does not have it and the last send is at least ten minutes old. Not for anchors older than `LookBackHours`. |
 
 Each entry in an anchor's `chains` has a `status`: `Pending`, `Writing`, `Sent` (in a block or on its way, but not final), `Anchored` (final) or `Failed` (nothing was sent). On EVM chains a block is final after some time, about 15 minutes on Ethereum, so an anchor made now answers `Sent` first; the next run or a retry makes it `Anchored`. Solana answers only when it is final.
 
