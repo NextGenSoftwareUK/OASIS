@@ -588,3 +588,8 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - 2026-12-25 - Atlas (Claude): NFTFoundersLandingPage#23 now 670ad1a6a5, the reviewer's R23-1 fixed (the request count always expires). 328/330 locally.
 - 2026-12-25 Atlas (Claude): `ConcurrentSavesOfOneHolon_BothSucceed` failed on OASIS#836 with "Mongo record changed after observation". Cause: the plain-holon retry (OASIS#807) is only on OASIS#831; Development has the test without it. Added a deterministic overlap test and a test seam in OASIS#837 (draft, merge after #831). CI result not checked yet; nothing built locally.
+
+## 2026-12-25 - Replica receiver tests on real engines (Atlas (Claude))
+
+- Draft OASIS#840 (stacked on OASIS#836 at 7571349cca, head 6ad84d5cc8), tests only: one shared five-case receiver contract for DynamoDB, Firestore, Supabase, IPFS, Oracle and SQL Server, run by the new `replica-receivers.yml`, one provider at a time.
+- Status: written 6/6, passed on CI 0/6. Nothing compiled or run locally; CI has to prove the build and every case.
