@@ -17,6 +17,9 @@ using Xunit;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive;
 
+// The web API declares its own Avatar in an enclosing namespace; these tests save the Core holon.
+using Avatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
+
 /// <summary>Stage 2 of two-way replication, at the store level: accounts reach SQLite, MongoDB is stopped, sessions are
 /// issued and ended and a password is changed on SQLite, and when MongoDB returns it takes the sessions and holds the
 /// password change.</summary>
