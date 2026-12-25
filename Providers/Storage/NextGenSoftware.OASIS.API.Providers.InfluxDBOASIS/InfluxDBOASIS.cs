@@ -165,11 +165,11 @@ from(bucket: ""{EscapeFlux(bucket)}"")
 
         // ─── Avatar loading ───────────────────────────────────────────────────────
 
-        private async Task<Avatar?> LoadAvatarByTagAsync(string tagName, string tagValue)
+        private async Task<Avatar?> LoadAvatarByTagAsync(string tagName, string tagValue, bool includeDeleted = false)
         {
             var flux = LatestByIdFlux(_bucket, "oasis_avatars", $"r.{tagName} == \"{EscapeFlux(tagValue)}\"");
             var records = await QueryAsync(flux);
-            var rec = records.FirstOrDefault(r => !FieldBool(r, "is_deleted"));
+            var rec = records.FirstOrDefault(r => includeDeleted || !FieldBool(r, "is_deleted"));
             if (rec == null) return null;
             return Des<Avatar>(Field(rec, "data_json"));
         }
@@ -179,7 +179,7 @@ from(bucket: ""{EscapeFlux(bucket)}"")
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            try { var a = await LoadAvatarByTagAsync("id", id.ToString()); if (a == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded."; }
+            try { var a = await LoadAvatarByTagAsync("id", id.ToString(), includeDeleted: true); if (a == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; } result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: {ex.Message}"); }
             return result;
         }
@@ -384,7 +384,7 @@ from(bucket: ""{EscapeFlux(bucket)}"")
             try
             {
                 var records = await QueryAsync(LatestByIdFlux(_bucket, "oasis_holons", $"r.id == \"{EscapeFlux(id.ToString())}\""));
-                var rec = records.FirstOrDefault(r => !FieldBool(r, "is_deleted")); if (rec == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                var rec = records.FirstOrDefault(); if (rec == null) { OASISErrorHandling.HandleError(ref result, $"InfluxDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var holon = Des<Holon>(Field(rec, "data_json")); if (holon == null) { OASISErrorHandling.HandleError(ref result, "InfluxDBOASIS: Deserialise failed."); return result; }
                 result.Result = holon; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "InfluxDBOASIS: loaded.";
             }
