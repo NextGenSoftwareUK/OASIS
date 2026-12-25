@@ -6,6 +6,7 @@ using NextGenSoftware.OASIS.API.DNA;
 using NextGenSoftware.OASIS.API.Providers.LocalFileOASIS;
 using NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 using NextGenSoftware.OASIS.API.Providers.Neo4jOASIS;
+using NextGenSoftware.OASIS.API.Providers.PostgreSQLOASIS;
 using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
 namespace NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests;
@@ -21,6 +22,7 @@ public sealed class DeletedRecordReadTests
     [InlineData("SQLite")]
     [InlineData("MongoDB")]
     [InlineData("Neo4j")]
+    [InlineData("PostgreSQL")]
     public async Task NoOrdinaryReadReturnsADeletedHolon(string providerName)
     {
         string folder = Directory.CreateTempSubdirectory("oasis-deleted-reads-").FullName;
@@ -35,7 +37,8 @@ public sealed class DeletedRecordReadTests
                 "LocalFile" => new LocalFileOASIS(storageDirectory: folder),
                 "SQLite" => new SQLLiteDBOASIS("Data Source=" + Path.Combine(folder, "reads.db")),
                 "MongoDB" => new MongoDBOASIS(Env("MONGO_REPLICA_TEST_URI"), "OASISAPI_DEV", dna),
-                _ => new Neo4jOASIS(Env("NEO4J_TEST_URI"), "neo4j", Env("NEO4J_TEST_PASSWORD"))
+                "Neo4j" => new Neo4jOASIS(Env("NEO4J_TEST_URI"), "neo4j", Env("NEO4J_TEST_PASSWORD")),
+                _ => new PostgreSQLOASIS(Env("POSTGRES_TEST_CONNECTION"))
             };
             var activated = await store.ActivateProviderAsync();
             Assert.False(activated.IsError, activated.Message);
