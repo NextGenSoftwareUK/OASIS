@@ -31,3 +31,6 @@
 - Behaviour change for all 22: the other providers in the old lists (Arbitrum, LocalFile and so on) are no longer tried.
 - New CI job boots every MongoDB-first copy without a database (expects SQLite) and with MongoDB (expects MongoDB).
   Result pending. #650 stays a draft until it passes.
+- Boot results: fix branch all green (run 51839279659). #650 redo (run 51839392111): every copy starts on SQLite with
+  no database; with MongoDB, 19 of 22 start on MongoDB. The COSMOS, Pinata and IPFS harness copies have an empty MongoDB
+  address, so they start on SQLite; the job now expects that for such copies.

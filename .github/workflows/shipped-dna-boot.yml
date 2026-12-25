@@ -173,7 +173,10 @@ jobs:
           while IFS= read -r dna; do
             grep -qE '"AutoFailoverProviders"[[:space:]]*:[[:space:]]*\[[[:space:]]*"MongoDBOASIS"' "$dna" || continue
             total=$((total+1))
-            if timeout 600 dotnet run --no-build --project "$project" -c Release -- --shipped-dna "$dna" "$MAIN" > boot.log 2>&1; then
+            # A copy with no MongoDB address cannot use one, so it runs on SQLite either way.
+            expected="$MAIN"
+            if tr -d '\r\n' < "$dna" | grep -qE '"MongoDBOASIS"[[:space:]]*:[[:space:]]*\{[^}]*"ConnectionString"[[:space:]]*:[[:space:]]*""'; then expected=SQLLiteDBOASIS; fi
+            if timeout 600 dotnet run --no-build --project "$project" -c Release -- --shipped-dna "$dna" "$expected" > boot.log 2>&1; then
               echo "OK   $dna"
             else
               failed=$((failed+1)); echo "FAIL $dna"; grep -E 'Boot:|Error Occured|Exception' boot.log | head -5
