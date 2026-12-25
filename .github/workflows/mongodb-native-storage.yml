@@ -14,6 +14,10 @@ on:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/**'
       - 'Providers/Shared/TestSupport/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/MintSystemAccountAtMintTimeTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
   workflow_dispatch:
 
 permissions:
@@ -86,3 +90,7 @@ jobs:
           export OASIS_MONGO_CONFORMANCE_URI="mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000"
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj"             --filter "FullyQualifiedName~SharedStorageInterfaceAgainstRetainedMongo"             -p:IncludeCoreStorageConformance=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/test.log"
           grep -q 'HYPERDRIVE_MATRIX|MongoDBOASIS|' "$RUNNER_TEMP/test.log"
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests.csproj" \
+            --filter "FullyQualifiedName~MongoMintLastSlotTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"
+          dotnet test "ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.csproj" \
+            --filter "FullyQualifiedName~MintSystemAccountAtMintTimeTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed"

@@ -31,7 +31,7 @@ The STAR CLI's own `STAR_DNA.json` follows the same rule with the `STAR_DNA_PATH
 |---|---|---|---|
 | `IsProduction` | `false` | ✅ | Switches between dev and production behaviour throughout the API. Set `true` on Railway live. |
 | `Terms` | Lorem ipsum | ⚠️ | Terms of service text served to clients. Currently placeholder — replace with real terms before launch. |
-| `OASISSystemAccountId` | empty | ❌ | GUID of the OASIS system/admin avatar. Boot finds that account by its email and sets this value every boot, discarding any configured value, so leave it empty. |
+| `OASISSystemAccountId` | empty | ❌ | GUID of the OASIS system/admin avatar. Boot finds that account by its email and sets this value every boot, discarding any configured value, so leave it empty. A host booted for prepared storage admission deliberately skips this; code that needs the id looks it up and keeps it itself. |
 | `OASISAPIURL` | `https://dev.api...` | ✅ | The base URL of this API instance. Used in email verification links, redirect URLs, and ONET registration. **Must be the live URL in production.** |
 | `NetworkId` | `onet-network` | ✅ | Identifier for the ONET peer-to-peer network this node belongs to. |
 | `SettingsLookupHolonId` | `00000000-...` | 🔧 | Future: load DNA settings from a Holon stored on the network instead of from the file. All zeros = disabled, use file. |

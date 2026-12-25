@@ -26,8 +26,9 @@ public sealed class HolonFounderRecords : IFounderRecords
         Func<TRecord, (TRecord Save, OASISResult<TResult> Answer)> decide) where TRecord : class
     {
         var oasis = dna()?.OASIS;
-        if (!Guid.TryParse(oasis?.OASISSystemAccountId, out Guid system) || system == Guid.Empty)
-            return new OASISResult<TResult> { IsError = true, Message = "OASIS.OASISSystemAccountId is not set, so Founder records have no owner." };
+        Guid system = await Subscription.SystemAccountId.ResolveAsync(dna());
+        if (system == Guid.Empty)
+            return new OASISResult<TResult> { IsError = true, Message = "Founder records are temporarily unavailable. Please try again later." };
 
         Guid id = SystemRecordIds.Derive(oasis.Security?.RecordIdKey, kind, key);
         return await holons().UpdateSystemRecordAsync<TResult>(id, system, stored =>

@@ -137,3 +137,7 @@ Still open: no browser tests for the two new screens; the STARNET page has not b
 - Live port: kept in OASISDocs until its base is released. Open: hand-merge the quota code into live ONODE Core, then WEB6 and the parent.
 
 - WEB6 mint tools have their own client with a timeout per NFT and send an IdempotencyKey; mint-and-place now passes IdempotencyKey and Compressed to the manager (no controller test yet). Not built.
+
+## 2026-12-25: system account on admitted-storage hosts (billing builder, Claude)
+
+- Found while porting step 1: a host booted for prepared storage admission has no OASISSystemAccountId, so every counted mint and every Founder record write would be refused. Both now look the account up on first need (SystemAccountId), without writing the shared settings. Not compiled or tested.
