@@ -261,3 +261,9 @@ Read only; the hApp itself contains none of these (`holochain` is a test depende
 - Design for HoloOASIS as a HyperDrive provider: `Docs/WIP/HyperDrive-Providers/HOLOOASIS_CONDUCTOR_DESIGN.md`.
 - Draft PR 855 measures two conductors running together.
 - Open: green CI, then split the conductors, find the slow start, zome guarantees with Warp. Finish holochain-client-csharp PR 39.
+
+### 25 December 2026: sandbox board slow to read (Cosmo (Claude))
+
+- PR 39 WebKit failures: reading the board took 30 to 35 s on dev (one conductor call per message), longer than the tests wait.
+- Fix on `work/sandbox-e2e-stage4` (e99582f0) and `work/sandbox-web4` (f9162cba): each message is read once. Deployed to the dev sandbox; reads of just-posted messages take 0.3 to 0.5 s. Browser test result not yet read.
+- Kept-state start-time measurement written on `test/holo-kept-start-time` (not run yet).
