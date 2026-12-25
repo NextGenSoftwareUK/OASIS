@@ -207,7 +207,8 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
                 await EnsureIndexAsync("oasis-holons", new { parentHolonId = strKw, holonType = intProp, isDeleted = boolProp, dataJson = new { type = "text", index = false } });
                 // CQL content fields are additive; documents written before them stay excluded from content queries.
                 await EsPutAsync("/oasis-holons/_mapping", new { properties = new { holonId = strKw, name = cqlText, description = cqlText,
-                    cqlContentVersion = intProp, cqlTextTruncated = boolProp } });
+                    cqlContentVersion = intProp, cqlTextTruncated = boolProp,
+                    cqlMeta = CqlNestedMetadata.Mapping(ElasticsearchCqlCompiler.MaximumIndexedTextLength) } });
                 IsProviderActivated = true; result.Result = true; result.IsError = false; result.Message = "ElasticsearchOASIS activated — indices ready.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); }
@@ -483,7 +484,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
                 ["holonId"] = key,
                 ["name"] = snapshot.Name,
                 ["description"] = snapshot.Description,
-                ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(snapshot.Name, snapshot.Description),
+                [CqlNestedMetadata.Field] = CqlNestedMetadata.Entries(payload.ToJsonString()),
+                ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(snapshot.Name, snapshot.Description) ||
+                    CqlNestedMetadata.ExceedsIndexedText(payload.ToJsonString(), ElasticsearchCqlCompiler.MaximumIndexedTextLength),
                 ["cqlContentVersion"] = ElasticsearchCqlCompiler.ContentVersion
             });
             node.Source.Id = snapshot.Id;
@@ -585,7 +588,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ElasticsearchOASIS
                 var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
                 await UpsertDocAsync("oasis-holons", id.ToString(), new Dictionary<string, object?> { ["parentHolonId"] = holon.ParentHolonId.ToString(), ["holonType"] = (int)holon.HolonType, ["isDeleted"] = true, ["dataJson"] = Ser(holon),
                     ["holonId"] = id.ToString("D"), ["name"] = holon.Name, ["description"] = holon.Description,
-                    ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(holon.Name, holon.Description), ["cqlContentVersion"] = ElasticsearchCqlCompiler.ContentVersion });
+                    [CqlNestedMetadata.Field] = CqlNestedMetadata.Entries(NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.Serialize(holon)),
+                    ["cqlTextTruncated"] = ElasticsearchCqlCompiler.ExceedsIndexedText(holon.Name, holon.Description) ||
+                        CqlNestedMetadata.ExceedsIndexedText(NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.Serialize(holon), ElasticsearchCqlCompiler.MaximumIndexedTextLength), ["cqlContentVersion"] = ElasticsearchCqlCompiler.ContentVersion });
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"ElasticsearchOASIS: Holon '{id}' soft-deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ElasticsearchOASIS: {ex.Message}"); }
