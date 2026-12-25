@@ -39,7 +39,7 @@ public sealed class SqliteOnlyBootTests
             var routing = ProviderManager.Instance;
             Assert.Equal(ProviderType.SQLLiteDBOASIS, routing.CurrentStorageProviderType.Value);
             Assert.False(routing.IsAutoReplicationEnabled);
-            Assert.Empty(routing.GetQueuedReplicationProviders());
+            Assert.Empty(routing.GetProvidersThatAreAutoReplicating());
             Assert.Equal(ProviderType.SQLLiteDBOASIS, Assert.Single(routing.GetAllRegisteredProviders()).ProviderType.Value);
 
             var actor = Guid.Parse(OASISDNAManager.OASISDNA.OASIS.OASISSystemAccountId);
