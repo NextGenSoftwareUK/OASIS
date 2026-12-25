@@ -28,11 +28,12 @@ internal sealed class ConditionalHolonStore
         _barrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name, bool conditionalWrites = true)
+    public Mock<IOASISStorageProvider> NewProvider(ProviderType type, string name, bool conditionalWrites = true, bool typedQueries = false)
     {
         var provider = new Mock<IOASISStorageProvider>();
         // As<T> must precede any use of provider.Object.
         var conditional = conditionalWrites ? provider.As<IConditionalHolonStorageProvider>() : null;
+        if (typedQueries) provider.As<NextGenSoftware.OASIS.API.Core.Queries.ICosmicQueryScalarStorageProvider>();
         provider.SetupAllProperties();
         provider.Object.ProviderType = new EnumValue<ProviderType>(type);
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
