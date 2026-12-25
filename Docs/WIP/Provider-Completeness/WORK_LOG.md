@@ -576,3 +576,8 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - Draft NFTFoundersLandingPage#24 (c62abda318): each minted order is sent to `POST /api/founders/sales` (OASIS#842), retried by the payment check job; no buyer details. 334/336 local, two missing packages. Nothing run live.
 - Open: review; key to be set in both places (ACTIONS-FOR-DAVID FOUNDERS-SHOP-KEY-2026-12-25); mint reply field `nftTokenAddress` confirmed by reading only. Shop PRs 20-23 are merged.
+
+### 25 December 2026 — shop sale report review fixes (Atlas)
+
+- NFTFoundersLandingPage#24 now 1b44e3981d: SR-2 (address kept only with its transaction), SR-1 (address read from the mint transaction, owner emailed if unclear, admin can set it), SR-3 shop side (owner emailed once for a refused sale), SR-4 (deleting an unsent sale needs confirmation). 340/342 local, two missing packages; nothing run live; admin page controls not tried in a browser.
+- Open: reviewer to read; OASIS#842 should answer 503 for its own storage failures (billing session told).
