@@ -5,7 +5,9 @@ on:
     branches: [ main, master, Development ]
     # Documentation lands on both branches as its own commits; those must not start, and so cancel, the pipeline.
     paths-ignore: [ 'Docs/**', '**/*.md' ]
+  workflow_dispatch:
   pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
     branches: [ main, master, Development ]
     paths-ignore: [ 'Docs/**', '**/*.md' ]
 
@@ -25,57 +27,111 @@ env:
   NODE_VERSION: '24.x'
 
 jobs:
+  draft-notice:
+    # A skipped job counts as passed. This one fails, so a draft can never look tested.
+    name: "NOT TESTED - draft: the CI pipeline did not run"
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::This pull request is a draft, so the CI pipeline did not run. Mark it ready for review, or run the workflow by hand on the branch."
+          exit 1
+
+  changes:
+    name: Which native CQL providers changed
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      selected: ${{ steps.pick.outputs.selected }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pick
+        env:
+          # Releases, tags and manual runs compare nothing, so every provider runs.
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.ref == 'refs/heads/Development' && github.event.before || '' }}
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s Scripts/CI -p test_changed_native_cql.py
+          python3 -B Scripts/CI/changed_native_cql.py "$BASE" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+
   qdrant-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'qdrant')
     uses: ./.github/workflows/qdrant-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   weaviate-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'weaviate')
     uses: ./.github/workflows/weaviate-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   redis-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'redis')
     uses: ./.github/workflows/redis-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   valkey-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'valkey')
     uses: ./.github/workflows/valkey-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   dragonfly-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'dragonfly')
     uses: ./.github/workflows/dragonfly-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   keydb-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'keydb')
     uses: ./.github/workflows/keydb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   couchdb-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'couchdb')
     uses: ./.github/workflows/couchdb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   opensearch-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'opensearch')
     uses: ./.github/workflows/opensearch-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   surrealdb-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'surrealdb')
     uses: ./.github/workflows/surrealdb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   arango-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'arango')
     uses: ./.github/workflows/arango-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
 
   questdb-native-cql:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.selected), 'questdb')
     uses: ./.github/workflows/questdb-native-cql.yml
     secrets:
       PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
@@ -85,6 +141,7 @@ jobs:
   # rots silently. This job fails the pipeline on both conditions - a project missing
   # from the solutions, and any error in the full production build.
   solution-integrity:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Solution Integrity
     runs-on: ubuntu-latest
     defaults:
@@ -188,6 +245,7 @@ jobs:
   # Zilliz, Snowflake, BigQuery, Redshift, Databricks, MotherDuck, Xata, Upstash,
   # LanceDB Cloud) are deliberately absent: there is nothing to stand up locally.
   provider-integration:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Provider Integration (${{ matrix.backend.name }})
     runs-on: ubuntu-latest
     strategy:
@@ -668,6 +726,7 @@ jobs:
 
   # Build and Test OASIS Architecture Projects
   test-oasis-architecture:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Test OASIS Architecture
     runs-on: ubuntu-latest
     strategy:
@@ -725,6 +784,7 @@ jobs:
 
   # Build and Test ONODE Projects
   test-onode:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Test ONODE
     runs-on: ubuntu-latest
     strategy:
@@ -782,6 +842,7 @@ jobs:
 
   # Build and Test STAR ODK Projects
   test-star-odk:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Test STAR ODK
     runs-on: ubuntu-latest
     strategy:
@@ -850,6 +911,7 @@ jobs:
 
   # OASIS Omniverse: game-side Hub bridge (OGEngineClient) and Hub runtime logic tests
   test-omniverse:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Test OASIS Omniverse
     runs-on: ubuntu-latest
     strategy:
@@ -962,6 +1024,7 @@ jobs:
 
   # STARAPIClient Unit + Integration + Harness
   test-starapi-client:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Test OGEngineClient
     runs-on: ubuntu-latest
     steps:
@@ -1118,6 +1181,7 @@ jobs:
 
   # Security and Quality Checks
   security-scan:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Security Scan
     runs-on: ubuntu-latest
     
@@ -1209,6 +1273,7 @@ jobs:
 
   # Code Quality
   code-quality:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     name: Code Quality
     runs-on: ubuntu-latest
     

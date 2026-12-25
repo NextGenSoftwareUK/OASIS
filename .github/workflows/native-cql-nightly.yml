@@ -1,0 +1,60 @@
+name: Native CQL restart, all providers
+
+# The CI pipeline runs these only when a change can affect them. This runs them all once a night.
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-cql-nightly
+  cancel-in-progress: false
+
+jobs:
+  qdrant:
+    uses: ./.github/workflows/qdrant-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  weaviate:
+    uses: ./.github/workflows/weaviate-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  redis:
+    uses: ./.github/workflows/redis-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  valkey:
+    uses: ./.github/workflows/valkey-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  dragonfly:
+    uses: ./.github/workflows/dragonfly-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  keydb:
+    uses: ./.github/workflows/keydb-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  couchdb:
+    uses: ./.github/workflows/couchdb-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  opensearch:
+    uses: ./.github/workflows/opensearch-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  surrealdb:
+    uses: ./.github/workflows/surrealdb-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  arango:
+    uses: ./.github/workflows/arango-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+  questdb:
+    uses: ./.github/workflows/questdb-native-cql.yml
+    secrets:
+      PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}

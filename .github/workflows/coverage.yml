@@ -8,6 +8,7 @@ on:
     branches: [ Development, master ]
     paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
   pull_request:
+    types: [ opened, synchronize, reopened, ready_for_review ]
     branches: [ Development, master ]
     paths: [ '**', '!Docs/**', '!**/*.md', 'Docs/**/*.json' ]  # tests read JSON registries under Docs
   workflow_dispatch:
@@ -25,7 +26,19 @@ permissions:
   contents: read
 
 jobs:
+  draft-notice:
+    # A skipped job counts as passed. This one fails, so a draft can never look tested.
+    name: "NOT TESTED - draft: code coverage did not run"
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "::error::This pull request is a draft, so code coverage did not run. Mark it ready for review, or run the workflow by hand on the branch."
+          exit 1
+
   coverage:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
