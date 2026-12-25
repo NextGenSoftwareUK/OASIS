@@ -13,7 +13,7 @@ public sealed class OwnAvatarReplyTests
     public void TheOwnerAndAWizardGetTheAvatar_AndOthersGetTheMissingReply()
     {
         var owner = Guid.NewGuid();
-        var found = new OASISResult<IAvatar>(new Avatar { Id = owner });
+        var found = new OASISResult<IAvatar>(new NextGenSoftware.OASIS.API.Core.Holons.Avatar { Id = owner });
 
         Assert.Same(found, OwnAvatarReply.For(found, owner, false));
         Assert.Same(found, OwnAvatarReply.For(found, Guid.NewGuid(), true));

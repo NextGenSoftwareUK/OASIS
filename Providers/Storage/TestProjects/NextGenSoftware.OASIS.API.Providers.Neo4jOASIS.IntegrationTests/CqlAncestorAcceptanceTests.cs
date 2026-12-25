@@ -76,7 +76,7 @@ public sealed class CqlAncestorAcceptanceTests
         Child(publicRoot, true);
 
         // a holon stored under an avatar's id grants nothing on that avatar's holons
-        var held = Make(true, creator: actor, flags: Inherit(actor)); roots.Add(held);
+        var held = Make(true, plain: true, creator: actor, flags: Inherit(actor)); roots.Add(held);
         var under = Child(held, false); under.CreatedByAvatarId = held.Id;
         Child(under, false).CreatedByAvatarId = held.Id;
 

@@ -58,6 +58,7 @@ public partial class SQLLiteDBOASISIntegrationTests
 
         // a holon stored under an avatar's id grants nothing on that avatar's holons
         var held = await Add(null, true, creator: actor, flags: Inherit(actor));
+        plain.Add(held); // the actor created it, so the plain rule admits it too
         var top = await Add(held, false, creator: held);
         await Add(top, false, creator: held);
 

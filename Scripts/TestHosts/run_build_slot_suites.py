@@ -1,6 +1,6 @@
 """One build slot, in order: WEB4 build, the unit suites, the private Core tests and the ancestor-query tests.
 
-Usage: python run_build_slot_suites.py <log folder>
+Usage: python run_build_slot_suites.py <log folder> [steps to run, comma separated]
 Run from a clean checkout. It starts one loopback MongoDB container for the database tests (only when the Unity editor is
 closed) or uses the one left for it under that name, and removes that container afterwards. The ONODE.Core tests run with the one filter this PC allows: the ONET and
 ONODEManager classes open listeners and are reported as not run.
@@ -13,6 +13,7 @@ import sys
 import time
 
 LOGS = sys.argv[1]
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None
 ONODE_FILTER = 'FullyQualifiedName!~ONET&FullyQualifiedName!~ONODEManager'
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 os.chdir(ROOT)
@@ -69,6 +70,8 @@ def clean_outputs():
 
 
 def step(name, arguments, env=None):
+    if ONLY and name not in ONLY:
+        return True
     say('start ' + name)
     log_path = os.path.join(LOGS, name + '.log')
     extra = ['--blame-hang-timeout', '10m'] if arguments[0] == 'test' else []
@@ -134,7 +137,8 @@ try:
         step('web4-unit', ['test', WEB + '.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj'])
         step('sqlite-ancestor', ['test', STORAGE + 'SQLLiteDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests.csproj',
                                  '--filter', 'FullyQualifiedName~NativeCqlAncestor'])
-        ready, docker_started = start_mongo()
+        wanted = ONLY is None or {'mongo-ancestor', 'core-private'} & set(ONLY)
+        ready, docker_started = start_mongo() if wanted else (False, False)
         if ready:
             env = dict(os.environ, SUBSCRIPTION_TEST_MONGODB_URI=REPLICA, OASIS_OWNED_RECOVERY_REPLICA_URI=DIRECT,
                        OASIS_MONGO_METADATA_URI=REPLICA)
