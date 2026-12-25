@@ -108,7 +108,7 @@ public sealed class HolonReplicationHostedService : BackgroundService
     {
         while(!token.IsCancellationRequested)
         {
-            OASISResult<HolonOutboxDispatchResult> result;
+            OASISResult<HolonOutboxDispatchResult> result;var waitsOnHeld=false;
             try
             {
                 await NextGenSoftware.OASIS.API.Core.Services.Hosting.IdleSleep.WaitUntilAwakeAsync(token);
@@ -120,13 +120,11 @@ public sealed class HolonReplicationHostedService : BackgroundService
                     State.Update(targetId,HolonReplicationRouteAvailability.Degraded,probe?.ErrorCode ?? "COSMIC_OUTBOX_HEAD_UNAVAILABLE");
                     await Task.Delay(_options.ErrorPollInterval,token).ConfigureAwait(false);continue;
                 }
-                if(head?.State==HolonDeliveryState.ReconciliationRequired)
-                {
-                    State.Update(targetId,HolonReplicationRouteAvailability.Degraded,"COSMIC_OUTBOX_RECONCILIATION_REQUIRED");
-                    await Task.Delay(_options.ErrorPollInterval,token).ConfigureAwait(false);continue;
-                }
+                // A held head no longer stops the route: unrelated records are still delivered, and the route stays degraded.
+                var headHeld=head?.State==HolonDeliveryState.ReconciliationRequired;
                 var probeWarning=probe.IsWarning || probe.Exception!=null;
-                var headCode=probeWarning ? "COSMIC_OUTBOX_HEAD_WARNING":head?.ErrorCode;
+                var headCode=headHeld ? "COSMIC_OUTBOX_RECONCILIATION_REQUIRED":probeWarning ? "COSMIC_OUTBOX_HEAD_WARNING":head?.ErrorCode;
+                waitsOnHeld=headHeld;
                 State.Update(targetId,headCode==null ? HolonReplicationRouteAvailability.Healthy:HolonReplicationRouteAvailability.Degraded,headCode);
                 if(head==null){await Task.Delay(probeWarning ? _options.ErrorPollInterval:_options.PollInterval,token).ConfigureAwait(false);continue;}
                 result=await dispatcher.DispatchOnceAsync(targetId,_options.MaximumBatch,_options.LeaseDuration,token).ConfigureAwait(false);
@@ -142,7 +140,8 @@ public sealed class HolonReplicationHostedService : BackgroundService
             if(result.IsError)_logger.LogError(result.Exception,"COSMIC route {TargetId} failed ({Code}).",targetId,result.ErrorCode);
             else if(result.IsWarning)_logger.LogWarning(result.Exception,"COSMIC route {TargetId} completed with a retained warning.",targetId);
             else if(result.Result?.CompletedCount>0)_logger.LogInformation("COSMIC route {TargetId} completed {Count} obligations.",targetId,result.Result.CompletedCount);
-            await Task.Delay(result.IsError ? _options.ErrorPollInterval:_options.PollInterval,token).ConfigureAwait(false);
+            await Task.Delay(result.IsError || waitsOnHeld && !(result.Result?.CompletedCount>0)
+                ? _options.ErrorPollInterval:_options.PollInterval,token).ConfigureAwait(false);
         }
     }
 }

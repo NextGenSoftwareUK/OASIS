@@ -81,6 +81,8 @@ public static class UnseenReplicaRecordScenario
             var rerun = await ReplicaBackfill.RunAsync(options with { Apply = true }, List, source, target);
             Require(rerun.Present == 1 && rerun.Copied == 0, "a repeated run copies nothing");
 
+            await HeldRecordStopsOnlyItsOwnWritesAsync(target, targetType, actor);
+
             Console.WriteLine($"UNSEEN_REPLICA|{targetType}|PASS");
         }
         finally
@@ -89,6 +91,48 @@ public static class UnseenReplicaRecordScenario
             await target.DeActivateProviderAsync();
             folder.Delete(true);
         }
+    }
+
+    /// <summary>The engine's own outbox: a held record blocks its later writes and no other record.</summary>
+    private static async Task HeldRecordStopsOnlyItsOwnWritesAsync(IOASISStorageProvider provider, ProviderType type, Guid actor)
+    {
+        var targetId = "ordering-" + Guid.NewGuid().ToString("N");
+        var enrollment = new HolonReplicationEnrollment("ordering-source-" + Guid.NewGuid().ToString("N"), new[] { targetId });
+        async Task<IHolon> Replicated(IHolon value, IHolon predecessor)
+        {
+            var expected = predecessor == null ? (Guid?)null : CosmicConcurrency.GetProviderRevisionId(predecessor, type);
+            var result = await ((IAtomicHolonReplicationStorageProvider)provider).ExecuteReplicatingHolonWriteAsync(
+                new ConditionalHolonWriteRequest(new ConditionalHolonWrite(Guid.NewGuid(), actor, type,
+                    new[] { new HolonWriteCondition(value.Id, expected) }), ConditionalHolonOperation.Save, new[] { value }, saveChildren: false),
+                enrollment);
+            Succeeded(result, $"replicated save on {type}");
+            return result.Result.Single();
+        }
+
+        var held = await Replicated(New(), null);
+        var other = await Replicated(New(), null);
+        var later = Copy(held);
+        later.Name = "later write of the held record";
+        await Replicated(later, held);
+
+        var outbox = ((IHolonReplicationOutboxSource)provider).GetHolonReplicationOutbox().Result;
+        async Task<HolonDeliveryClaim> Claim()
+        {
+            var claimed = await outbox.ClaimNextAsync(targetId, "ordering-worker", TimeSpan.FromMinutes(1));
+            Succeeded(claimed, "claim");
+            return claimed.Result;
+        }
+        bool Names(HolonDeliveryClaim claim, IHolon record)
+            => claim != null && HolonDeliveryOrdering.Records(claim.PayloadJson, targetId).Contains(record.Id);
+
+        var first = await Claim();
+        Require(Names(first, held), "the oldest obligation is claimed first");
+        Succeeded(await outbox.FinishAsync(first, HolonDeliveryOutcome.ReconciliationRequired, "TEST_HELD", "held by the test"), "hold");
+        var second = await Claim();
+        Require(Names(second, other), "an unrelated record passes a held one");
+        Require(await Claim() == null, "a later write of the held record waits");
+        Succeeded(await outbox.FinishAsync(second, HolonDeliveryOutcome.Completed), "complete");
+        Require(await Claim() == null, "the held record still blocks its own later write");
     }
 
     private static Holon New() => new() { Id = Guid.NewGuid(), Name = "unseen replica record" };

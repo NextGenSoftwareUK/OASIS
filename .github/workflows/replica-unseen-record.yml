@@ -8,6 +8,8 @@ on:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/Neo4jOASIS.Replica.cs'
       - 'Providers/Shared/TestSupport/UnseenReplicaRecordScenario.cs'
       - '**/UnseenReplicaRecordTests.cs'
+      - '**/*HolonReplicationOutbox.cs'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/HolonDeliveryOrdering.cs'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/ReplicaBackfill.cs'
       - '.github/workflows/replica-unseen-record.yml'
   push:
