@@ -147,7 +147,9 @@ internal sealed class HoloOasisOnDemand : IDisposable
         activeRequests = Volatile.Read(ref active),
         lastUsed = lastUsed == default ? (DateTime?)null : lastUsed,
         startupSeconds,
-        uptimeSeconds = running ? (long)(now() - startedAt).TotalSeconds : 0
+        uptimeSeconds = running ? (long)(now() - startedAt).TotalSeconds : 0,
+        message = starting && HoloOasisDevelopmentConductor.StateHoldsData
+            ? "Opening HoloOASIS's saved data. This can take about four minutes." : null
     };
 
     public void Dispose() => timer?.Dispose();

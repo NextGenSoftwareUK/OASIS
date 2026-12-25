@@ -61,6 +61,21 @@ public sealed class CqlHoloOasisDevelopmentConductorTests
             HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state);
             Assert.False(Directory.Exists(state));
             Assert.True(IoFile.Exists(tools));
+
+            // Teaching records only: wiped. Holding data, or no record of what it holds: kept.
+            foreach (var (kind, kept) in new (string?, bool)[] { (HoloOasisDevelopmentConductor.TeachingOnly, false),
+                (HoloOasisDevelopmentConductor.HoldsData, true), ("", true), (null, true) })
+            {
+                Directory.CreateDirectory(state);
+                IoFile.WriteAllText(Path.Combine(state, "kept"), "data");
+                if (kind == null) IoFile.Delete(HoloOasisDevelopmentConductor.StateKindFile);
+                else IoFile.WriteAllText(HoloOasisDevelopmentConductor.StateKindFile, kind);
+                HoloOasisDevelopmentConductor.PrepareState();
+                Assert.Equal(kept, IoFile.Exists(Path.Combine(state, "kept")));
+                Assert.Equal(kept, HoloOasisDevelopmentConductor.StateHoldsData);
+                HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state);
+            }
+            IoFile.Delete(HoloOasisDevelopmentConductor.StateKindFile);
             HoloOasisDevelopmentConductor.RemoveTeachingDirectory(state); // already gone: nothing to do
         }
         finally
@@ -171,6 +186,82 @@ public sealed class CqlHoloOasisDevelopmentConductorTests
                 await hosted.StopAsync();
             }
             await VerifyManagedBootLoaderAsync(configuration, ids);
+        }
+    }
+
+    // Real conductor: what is saved through HoloOASIS is still there after an idle stop, a wake and a restart of the host.
+    [HoloOasisLinuxConductorFact]
+    public async Task KeepsASavedRecordAcrossIdleStopWakeAndRestart()
+    {
+        var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).ToArray();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["RAILWAY_ENVIRONMENT_ID"] = "a31011a2-d047-4057-b5e8-57d52ebcfefe",
+            ["RAILWAY_SERVICE_ID"] = "5123199a-43c4-4439-9921-e10e2aec7841",
+            ["CQL_HOLOOASIS_LOCAL_DEMO:Enabled"] = "true",
+            [CqlPublicReadCatalogue.ConfigurationKey] = JsonSerializer.Serialize(
+                new Dictionary<string, Guid[]> { [nameof(ProviderType.HoloOASIS)] = ids })
+        }).Build();
+        // Start from nothing, whatever an earlier test left.
+        if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
+            HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
+        var record = new Holon { Id = Guid.NewGuid(), Name = "Kept across restarts" };
+        var conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
+        var boot = await BootLoader.BootOASISForAdmittedStorageAsync(
+            CqlHoloOasisConductorTests.CreateFixtureDna(new Uri("ws://127.0.0.1:65464")));
+        Assert.True(boot.Result && !boot.IsError, boot.Message);
+        var provider = Assert.IsType<CanonicalHoloOasis>(ProviderManager.Instance.GetStorageProvider(ProviderType.HoloOASIS));
+        var now = DateTime.UtcNow;
+        using var onDemand = new HoloOasisOnDemand(token => conductor.StartAndProvisionAsync(configuration, token),
+            async () =>
+            {
+                if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+                await conductor.StopAsync();
+            }, TimeSpan.FromMinutes(10), () => now, isAlive: () => conductor.IsAlive);
+        try
+        {
+            await onDemand.AcquireAsync(default);
+            Assert.False(HoloOasisDevelopmentConductor.StateHoldsData);     // the teaching records alone leave it disposable
+            await ActivateAsync();
+            var saved = await provider.SaveHolonAsync(record, saveChildren: false);
+            Assert.False(saved.IsError, saved.Message);
+            Assert.True(HoloOasisDevelopmentConductor.StateHoldsData);
+            onDemand.Release();
+
+            now = now.AddMinutes(11);
+            await onDemand.SweepAsync();
+            Assert.False(conductor.IsAlive);
+            await onDemand.AcquireAsync(default);       // wake
+            await LoadAsync();
+            onDemand.Release();
+
+            await provider.DeActivateProviderAsync();       // the host restarts
+            await conductor.StopAsync();
+            conductor = HoloOasisDevelopmentConductor.CreateIfEnabled(configuration);
+            await conductor.StartAndProvisionAsync(configuration, default);
+            await LoadAsync();
+        }
+        finally
+        {
+            if (provider.IsProviderActivated) await provider.DeActivateProviderAsync();
+            await conductor.StopAsync();
+            // Leave nothing for the tests that expect a disposable conductor.
+            if (Directory.Exists(HoloOasisDevelopmentConductor.ConductorDataDirectory))
+                HoloOasisDevelopmentConductor.RemoveTeachingDirectory(HoloOasisDevelopmentConductor.ConductorDataDirectory);
+        }
+
+        async Task ActivateAsync()
+        {
+            var activated = await provider.ActivateProviderAsync();
+            Assert.True(activated.Result && !activated.IsError, activated.Message);
+        }
+
+        async Task LoadAsync()
+        {
+            await ActivateAsync();
+            var loaded = await provider.LoadHolonAsync(record.Id, loadChildren: false, recursive: false);
+            Assert.False(loaded.IsError, loaded.Message);
+            Assert.Equal(record.Name, loaded.Result.Name);
         }
     }
 
