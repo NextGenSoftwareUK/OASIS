@@ -1271,9 +1271,6 @@
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
     },
-    "NFT": {
-      "MaximumNumberToMint": 1024
-    },
     "Competition": {
       "MaxScoreGainPerDay": 500
     },

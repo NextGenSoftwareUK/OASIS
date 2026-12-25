@@ -80,7 +80,6 @@ namespace NextGenSoftware.OASIS.API.DNA
         public CompetitionSettings Competition { get; set; } = new CompetitionSettings();
         /// <summary>WEB8 mesh settings. See <see cref="Web8Settings"/>.</summary>
         public Web8Settings Web8 { get; set; } = new Web8Settings();
-        public NFTSettings NFT { get; set; } = new NFTSettings();
         
         // HyperDrive mode switch: "Legacy" or "OASISHyperDrive2"
         public string HyperDriveMode { get; set; } = HyperDriveModes.Legacy;
