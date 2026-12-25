@@ -27,7 +27,8 @@ public class MintSystemAccountAtMintTimeTests
         var database = "oasis_mint_" + Guid.NewGuid().ToString("N")[..12];
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
         {
-            SubscriptionConfig = new SubscriptionConfig(), Security = new SecuritySettings { RecordIdKey = "mint-account-test-key" }
+            SubscriptionConfig = new SubscriptionConfig(), Security = new SecuritySettings { RecordIdKey = "mint-account-test-key" },
+            StorageProviders = new StorageProviderSettings()
         } };
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
         try
@@ -50,7 +51,8 @@ public class MintSystemAccountAtMintTimeTests
             none.ErrorCode.Should().Be(NFTManager.MintPlanUnavailableErrorCode);
 
             // An account under the fixed email that is not of type System is not trusted.
-            var record = new Avatar
+            // This namespace's own Avatar is a different, API-facing class.
+            var record = new NextGenSoftware.OASIS.API.Core.Holons.Avatar
             {
                 Id = Guid.NewGuid(), Username = "root", Email = "anorak@oasisomniverse.one", FirstName = "OASIS", LastName = "SYSTEM",
                 Password = "hashed", AvatarType = new EnumValue<AvatarType>(AvatarType.User)

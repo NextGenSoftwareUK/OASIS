@@ -17,10 +17,15 @@ public class MongoMintLastSlotTests
         var connection = Environment.GetEnvironmentVariable("OASIS_MONGO_CONFORMANCE_URI")
             ?? throw new InvalidOperationException("OASIS_MONGO_CONFORMANCE_URI must point at a throwaway replica set.");
         var database = "oasis_mint_" + Guid.NewGuid().ToString("N")[..12];
-        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS { Security = new SecuritySettings { RecordIdKey = "mongo-last-slot-test-key" } } };
+        var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+        {
+            Security = new SecuritySettings { RecordIdKey = "mongo-last-slot-test-key" }, StorageProviders = new StorageProviderSettings()
+        } };
         var provider = new MongoDBOASIS(connection, database) { OASISDNA = dna };
         try
         {
+            // ProviderManager reads its activation settings from here.
+            ProviderManager.Instance.OASISDNA = dna;
             ProviderManager.Instance.RegisterProvider(provider);
             var active = await ProviderManager.Instance.SetAndActivateCurrentStorageProviderAsync(provider.ProviderType.Value);
             Assert.IsFalse(active.IsError, active.Message);

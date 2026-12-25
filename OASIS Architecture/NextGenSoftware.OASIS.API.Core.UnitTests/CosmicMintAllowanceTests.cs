@@ -27,6 +27,8 @@ public partial class CosmicTrackingTests
     private static (HolonManager Manager, CounterStore Store) CounterFixture()
     {
         var fixture = Fixture(true, conditional: true);
+        // The month's record id is derived from this key.
+        fixture.Manager.OASISDNA.OASIS.Security = new NextGenSoftware.OASIS.API.DNA.SecuritySettings { RecordIdKey = "mint-allowance-unit-test-key" };
         var store = new CounterStore();
         fixture.Provider.Setup(p => p.LoadHolonAsync(It.IsAny<Guid>(), false, true, 0, true, false, 0))
             .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) =>
