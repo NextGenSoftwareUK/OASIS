@@ -10,7 +10,7 @@ using NextGenSoftware.OASIS.API.Core.Holons;
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests;
 
 [TestClass]
-public sealed class MongoNativeMetadataQueryTests
+public sealed partial class MongoNativeMetadataQueryTests
 {
     [TestMethod]
     public Task NativeMongoMetadataQueriesReturnExactAllAndAnyMatches() =>

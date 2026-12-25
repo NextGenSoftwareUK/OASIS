@@ -56,6 +56,11 @@ public partial class SQLLiteDBOASISIntegrationTests
         var parent = await Add(null, true, flags: Inherit(actor));
         for (var level = 1; level <= 20; level++) parent = await Add(parent, level <= 16);
 
+        // a holon stored under an avatar's id grants nothing on that avatar's holons
+        var held = await Add(null, true, creator: actor, flags: Inherit(actor));
+        var top = await Add(held, false, creator: held);
+        await Add(top, false, creator: held);
+
         // a parent that is not a stored holon ends the walk without error
         await Add(Guid.NewGuid(), false);
 
