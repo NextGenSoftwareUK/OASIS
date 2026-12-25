@@ -72,7 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~AvatarNotFoundTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/SQLLiteDBOASIS.log"
-          grep -q "Passed UnknownAvatar_IsReportedAsRecordNotFound" "$RUNNER_TEMP/SQLLiteDBOASIS.log"
+          grep -qE "Passed .*UnknownAvatar_IsReportedAsRecordNotFound" "$RUNNER_TEMP/SQLLiteDBOASIS.log"
       - name: Neo4j
         shell: bash
         env:
@@ -82,4 +82,4 @@ jobs:
         run: |
           set -euo pipefail
           dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests.csproj" --filter "FullyQualifiedName~AvatarNotFoundTests" -m:2 -nr:false -p:UseSharedCompilation=false --logger "console;verbosity=detailed" | tee "$RUNNER_TEMP/Neo4jOASIS.log"
-          grep -q "Passed UnknownAvatar_IsReportedAsRecordNotFound" "$RUNNER_TEMP/Neo4jOASIS.log"
+          grep -qE "Passed .*UnknownAvatar_IsReportedAsRecordNotFound" "$RUNNER_TEMP/Neo4jOASIS.log"

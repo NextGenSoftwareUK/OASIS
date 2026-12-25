@@ -1159,6 +1159,8 @@ Each action that calls WEB4 also checks the busy bar, stage message, unavailable
 
 - 2026-12-25 UTC. The sign-in fix did not compile (its password check had the same name as one already in AvatarManager), which failed most checks on #843 and the #683 image build. Renamed and pushed to OASIS#843, #844, Core#93, #94 and #683; image run 51785149792. CI not yet rerun. Desktop screens passed: 0 of 6.
 
+- 2026-12-25 UTC. Image e771e37843 built. [Six-screen run 51799119446](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51799119446) dispatched. Fixed two test faults on the sign-in PRs (HyperDrive mode type in #844; the not-found workflow looked for the wrong result line). Desktop screens passed: 0 of 6.
+
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
