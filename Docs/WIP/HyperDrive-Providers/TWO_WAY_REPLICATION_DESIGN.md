@@ -1,0 +1,42 @@
+# HyperDrive two-way replication: design
+
+Agreed 25 December 2026. Replication set: MongoDB, Neo4j and SQLite. A save on any of them reaches the others.
+
+## Rules
+
+1. **Every change queues with the write.** Owned saves, plain saves, clans, file uploads and deletes commit their
+   delivery rows in the same transaction as the data.
+2. **Destination approvals are written at startup**, so a save during an outage can still queue.
+3. **One held record holds only itself**, in every delivery worker.
+4. **Caught-up mark.** Each target keeps a mark, written by its delivery worker and confirmed regularly while the
+   main store is up. In an outage a target may serve reads, saves and permission checks only if its mark was complete
+   within a configurable time before the outage (start: 60 seconds). A target that was behind, wiped or unmarked may
+   not, and says so. A record known to be held or waiting is never served from a copy.
+5. **Shared second store.** Each service has its own SQLite file, so during an outage anything another service could
+   have changed is served from Neo4j in preference.
+6. **Conflicts are reported, never overwritten.** Two saves of the same record during an outage are a conflict for an
+   operator to resolve.
+7. **A store that has lost its data** is recognised and refilled before it counts as caught up.
+
+The mark cannot cover a change made on the main store after the last confirmation and not yet delivered. The window
+bounds that; the setting is typed DNA and appears in every DNA copy.
+
+## Stages (each tested and releasable)
+
+| Stage | Content | State |
+|---|---|---|
+| 1 | Holons: every path queues, startup approvals, per-record ordering, caught-up mark, two-way on WEB4 | open |
+| 2 | Avatars: durable queue for sign-in and account changes | open |
+| 3 | WEB5 to WEB10: a worker per store, refill of an empty file. Correct without permanent disks | open |
+| 4 | Operator tool to list and resolve conflicts | open |
+
+## Proof
+
+One outage test on GitHub with real MongoDB, Neo4j and SQLite: stop MongoDB mid-run; saves, sign-in and deletes
+carry on; bring it back; compare all stores as equal. It runs from the start and fails until each stage passes.
+
+## Depends on
+
+- The deployed Neo4j services were stopped on 26 November 2026 to save cost (data volumes kept). Stage 1 needs one
+  running before Neo4j can take part in production.
+- Delivery workers must not be paused (`OASIS_PAUSE_HYPERDRIVE_WORKERS`).
