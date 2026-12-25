@@ -223,3 +223,46 @@ namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
         }
     }
 }
+
+namespace NextGenSoftware.OASIS.Web9.Core.UnitTests
+{
+    /// <summary>A probe still running for one layer set is kept while another set is probed. Signed: Tess (Claude).</summary>
+    [TestClass]
+    public class SingularityAggregationPendingProbeTests
+    {
+        [TestMethod]
+        public async Task APendingProbeIsKeptWhileAnotherLayerSetIsProbed()
+        {
+            // Accepts the connection into its backlog and answers only when told to, so the first probe stays pending.
+            TcpListener silent = new TcpListener(IPAddress.Loopback, 0);
+            silent.Start();
+            try
+            {
+                string slow = $"http://127.0.0.1:{((IPEndPoint)silent.LocalEndpoint).Port}";
+                SingularityAggregationManager pendingManager = new SingularityAggregationManager
+                {
+                    LayerBaseUrls = new Dictionary<string, string> { ["WEB4"] = slow }
+                };
+                Task<UnifiedStatusReport> pending = pendingManager.GetUnifiedStatusAsync();
+
+                UnifiedStatusReport other = await new SingularityAggregationManager
+                {
+                    LayerBaseUrls = new Dictionary<string, string> { ["WEB7"] = "http://127.0.0.1:1" }
+                }.GetUnifiedStatusAsync();
+
+                Assert.AreEqual(1, other.TotalLayerCount);
+                Assert.IsFalse(pending.IsCompleted);
+                Assert.AreSame(pending, pendingManager.GetUnifiedStatusAsync());
+
+                using (TcpClient connection = await silent.AcceptTcpClientAsync())
+                    connection.Client.LingerState = new LingerOption(true, 0);
+                silent.Stop();
+                Assert.IsFalse((await pending).AllLayersHealthy);
+            }
+            finally
+            {
+                silent.Stop();
+            }
+        }
+    }
+}
