@@ -68,7 +68,7 @@ public sealed class SignInEnumerationTests
     [InlineData(HyperDriveModes.V2, false, true)]
     [InlineData(HyperDriveModes.V2, true, false)]
     [InlineData(HyperDriveModes.V2, true, true)]
-    public async Task EveryStoreAnswerAndModeGivesTheSameReply(HyperDriveModes mode, bool byEmail, bool missingIsError)
+    public async Task EveryStoreAnswerAndModeGivesTheSameReply(string mode, bool byEmail, bool missingIsError)
     {
         var lookups = new List<string>();
         await WithOneAccount(async () =>
@@ -89,7 +89,7 @@ public sealed class SignInEnumerationTests
     [Theory]
     [InlineData(HyperDriveModes.Legacy)]
     [InlineData(HyperDriveModes.V2)]
-    public async Task AFailedLookupDoesNotPassOnTheStoreError(HyperDriveModes mode) => await WithOneAccount(async () =>
+    public async Task AFailedLookupDoesNotPassOnTheStoreError(string mode) => await WithOneAccount(async () =>
     {
         foreach (var name in new[] { Unknown, Unknown + "@example.test" })
         {
@@ -125,7 +125,7 @@ public sealed class SignInEnumerationTests
         => AccountSurfacePolicyTests.CallGrpc("/oasis.web4.AvatarService/Authenticate",
             new AuthenticateAvatarRequest { Username = username, Password = WrongPassword }, caller: null);
 
-    private static async Task WithOneAccount(Func<Task> call, HyperDriveModes mode = HyperDriveModes.Legacy,
+    private static async Task WithOneAccount(Func<Task> call, string mode = HyperDriveModes.Legacy,
         bool missingIsError = false, bool storeDown = false, List<string> lookups = null)
     {
         var dna = new OASISDNA();
