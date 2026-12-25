@@ -30,6 +30,15 @@ Agreed 25 December 2026. Replication set: MongoDB, Neo4j and SQLite. A save on a
    - **On return**, a change made on a copy is applied only if the actor has access on the main store now; otherwise it
      is held as a conflict.
    - A held or waiting record is never served from the copy. Serving from a copy stays off until every writer queues.
+   - **When the main store returns**, a service sends its waiting changes, removals first, before it reads those records
+     from the main store again. Until a record's change has arrived, that record is refused or served from the copy. A
+     removal is never lost to a conflict: if it cannot be applied as saved, the refusal is written to the main store and
+     stays until an operator decides.
+   - On a copy, a save may not widen access: it may not add a grant, make a record public or change its owner. System
+     records (wallets, credits, usage, claims and similar) are refused.
+   - If it is not known whether the main store committed a removal, the refusal stays until that is known. On return, a
+     change is applied only if the actor has access now, their account is active, and the session that made the change
+     has not since been ended.
 5. **Shared second store.** Each service has its own SQLite file, so during an outage anything another service could
    have changed is served from Neo4j in preference.
 6. **Conflicts are reported, never overwritten.** Two saves of the same record during an outage are a conflict for an
@@ -68,7 +77,7 @@ Stage 1 must be correct with MongoDB and WEB4's SQLite only; a shared second sto
 | Records that service wrote, or received while caught up | safe to read, save and delete | safe |
 | Records another service saved after the last delivery | not visible; the copy can be out of date | visible |
 | Permission changes made by another service inside the window | not visible to this one | visible |
-| Two services saving the same record | each on its own file, a conflict when MongoDB returns | detected at save |
+| Two services saving the same record | each on its own file, a conflict when MongoDB returns | detected at save when both have lost MongoDB, otherwise when it returns |
 | A service that restarts without a disk | copy and queued saves lost | survives |
 
 **Cheaper shared stores.** Any store with atomic binding, a transaction-bound outbox and a committed receiver
@@ -85,3 +94,4 @@ checked here.
   transaction, keeping its operation id.
 - Only a running delivery worker registers a destination file; one not seen for a set time is retired. A new file is
   not complete until it has been filled.
+- A retired file that comes back is filled again before it is marked complete.

@@ -210,3 +210,10 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Real engines on GitHub: DynamoDB green (run 51762819163, DynamoDB 9/11). SurrealDB running (run 51763208740). The other four are not yet run. Nothing was built on the PC.
 - The matrix is updated per provider only after its run is green. Items written before this need a re-save before content queries.
 - Open: draft PR not opened (the app's auto mode blocked the command that would have created it). Redis, Cassandra, ScyllaDB, Typesense and Meilisearch stay at 2/11: refused by each store's design.
+
+## 25 December 2026, about 05:30: PR 831 follow-up and engine results (Cosmo (Claude))
+
+- Development (after PR 831) merged into PR 775 (b286ebfb68, Core PR 75 at 6b858b2a7d) and PR 799 (c5e4d9ddc0); WEB7 to WEB10 keep the shared JwtMiddleware, with authorization after the API key gate.
+- `The OASIS.sln` on Development lists project files that do not exist (8 entries); removed on both PR branches.
+- SurrealDB metadata filters passed on the real engine (run 51763208740): 11/11. DynamoDB 9/11. ArcadeDB run 51770280763 started.
+- Still open: PR 775 MongoDB check (queued at 05:25), then RavenDB, Elasticsearch and OpenSearch runs.
