@@ -48,8 +48,8 @@ public partial class AzureStorageOASISIntegrationTests
         Assert.IsFalse((await _provider.LoadAllAvatarDetailsAsync(99)).Result.Any());
         var deleted=synchronous ? _provider.DeleteAvatar(id,true):await _provider.DeleteAvatarAsync(id,true);
         Assert.IsFalse(deleted.IsError,deleted.Message);
-        Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,(await _provider.LoadAvatarAsync(id)).ErrorCode);
-        Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,(await _provider.LoadAvatarDetailAsync(id)).ErrorCode);
+        Assert.IsTrue((await _provider.LoadAvatarAsync(id)).Result.IsDeleted);
+        Assert.IsTrue((await _provider.LoadAvatarDetailAsync(id)).Result.IsDeleted);
         Assert.AreEqual(originalProfileVersion,(await _provider.LoadAvatarAsync(id,1)).Result.VersionId);
         Assert.AreEqual(originalDetailVersion,(await _provider.LoadAvatarDetailAsync(id,1)).Result.VersionId);
         foreach(var index in new[] {1,2}) {

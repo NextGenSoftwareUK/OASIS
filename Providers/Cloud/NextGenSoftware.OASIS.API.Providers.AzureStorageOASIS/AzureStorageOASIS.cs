@@ -336,7 +336,7 @@ namespace NextGenSoftware.OASIS.API.Providers.AzureStorageOASIS
         public override OASISResult<IAvatar> LoadAvatar(Guid id, int version = 0) => LoadAvatarAsync(id, version).Result;
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarByProviderKeyAsync(string providerKey, int version = 0)
-            =>await ReadAvatarByKeyAsync(providerKey,version);
+            =>await ReadAvatarByKeyAsync(providerKey,version,includeDeleted:true);
 
         private async Task<OASISResult<IAvatar>> ReadAvatarByKeyAsync(string providerKey,int version,bool includeDeleted=false)
         {

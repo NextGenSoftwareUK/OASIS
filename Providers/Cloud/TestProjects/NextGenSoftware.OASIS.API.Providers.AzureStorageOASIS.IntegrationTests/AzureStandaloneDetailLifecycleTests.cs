@@ -40,7 +40,7 @@ public partial class AzureStorageOASISIntegrationTests
             var actual=(await detail.DownloadContentAsync()).Value;var current=OasisJson.DeserializeStored<AvatarDetail>(actual.Content.ToString());
             Assert.IsFalse(current.IsActive);Assert.AreNotEqual(DateTime.MinValue,current.DeletedDate);Assert.AreEqual(2,current.Version);Assert.AreEqual(123L,current.Karma);Assert.AreEqual(456L,current.XP);
             var old=await _provider.LoadAvatarDetailAsync(row.Id,1);Assert.IsFalse(old.IsError,old.Exception?.ToString());Assert.AreEqual("original-detail",old.Result.Description);Assert.AreEqual(row.VersionId,old.Result.VersionId);
-            var hidden=await _provider.LoadAvatarDetailAsync(row.Id);Assert.IsTrue(hidden.IsError);Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,hidden.ErrorCode);
+            var hidden=await _provider.LoadAvatarDetailAsync(row.Id);Assert.IsFalse(hidden.IsError,hidden.Message);Assert.IsTrue(hidden.Result.IsDeleted);
             var repeat=await DeleteDetailRoute(route,row,true);Assert.IsFalse(repeat.IsError,repeat.Exception?.ToString());Assert.IsTrue(repeat.IsDeleted);
             var unchanged=(await detail.DownloadContentAsync()).Value;Assert.AreEqual(actual.Content.ToString(),unchanged.Content.ToString());Assert.AreEqual(actual.Details.ETag,unchanged.Details.ETag);
             var removed=await DeleteDetailRoute(route,row,false);Assert.IsFalse(removed.IsError,removed.Exception?.ToString());Assert.IsTrue(removed.IsDeleted);

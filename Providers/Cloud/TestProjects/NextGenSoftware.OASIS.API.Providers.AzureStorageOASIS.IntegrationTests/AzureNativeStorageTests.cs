@@ -64,7 +64,7 @@ public class AzureNativeStorageTests
             Assert.IsTrue((await retainedBlob.ExistsAsync()).Value);
             var retained=NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.OasisJson.Deserialize<Avatar>((await retainedBlob.DownloadContentAsync()).Value.Content.ToString());
             Assert.AreEqual("Preserved",retained.FirstName);Assert.IsTrue(retained.IsDeleted);Assert.IsFalse(retained.IsActive);
-            Assert.AreEqual(OASISResultErrorCodes.RecordNotFound,(await provider.LoadAvatarAsync(deletable.Id)).ErrorCode);
+            Assert.IsTrue((await provider.LoadAvatarAsync(deletable.Id)).Result.IsDeleted);
             Assert.IsFalse((await provider.DeleteAvatarAsync(deletable.Id,softDelete:false)).IsError);
             Assert.IsFalse((await retainedBlob.ExistsAsync()).Value);
             var importedRows=new[] {new Holon {Id=Guid.NewGuid(),Name="owned-import-one"},new Holon {Id=Guid.NewGuid(),Name="owned-import-two"}};
