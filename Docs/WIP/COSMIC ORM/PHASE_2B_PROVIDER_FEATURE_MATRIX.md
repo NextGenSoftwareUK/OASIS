@@ -47,7 +47,7 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | ArangoDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46473417352](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46473417352) |
 | Couchbase | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46479677976](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46479677976) |
 | OpenSearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46486695023](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46486695023) |
-| SurrealDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46493064753](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46493064753) |
+| SurrealDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46493064753](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46493064753); metadata CI [51763208740](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51763208740) |
 | RavenDB | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 6/11 | CI [46504662196](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46504662196) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
@@ -60,7 +60,7 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | ArcadeDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46538329095](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46538329095) |
 | PouchDB (CouchDB 3.5 server) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46548397914](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46548397914) |
 | Litestream (local SQLite) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46545939306](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46545939306) |
-| DynamoDB (DynamoDB Local) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 6/11 | CI [46563196528](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46563196528) |
+| DynamoDB (DynamoDB Local) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 9/11 | CI [46563196528](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46563196528); metadata CI [51762819163](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51762819163) |
 | Meilisearch | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 
 Total: 244/319 features native and verified (29 providers).
@@ -97,7 +97,7 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
   generated jsonb column in the hosted schema; metadata and ordering would stay refused. Queued.
 - **MySQL/MariaDB provider:** reuses `MySqlFamilyCqlCompiler` (authority-keyed); content is granted once its own native journey passes.
 - **SurrealDB:** done with typed `cql_*` fields written beside the opaque `DataJson` on every save and a readiness gate;
-  metadata stays refused because it exists only inside `DataJson`.
+  text, whole-number and true/false metadata filter from the typed `cql_meta` object written the same way.
 - **RavenDB:** typed `Cql*` fields beside `DataJson`, `exact()` equality and prefix/suffix, non-stale waits and a readiness gate.
   Contains (analyzed search), Name/Description ordering (lower-cased index terms) and metadata stay refused.
 - **Typesense:** a native probe (CI 46512903549) showed `name:=Apple` also matches `apple` (case-insensitive exact filter)
@@ -113,7 +113,7 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **Oracle:** strings compare in Oracle binary (UTF-8 byte) order through a "1"-prefixed key, so `""` stays distinct from NULL; typed metadata uses JSON_EXISTS path filters.
 - **PouchDB:** reuses the CouchDB Mango compiler with camelCase top-level names (PouchDB's stored shape); field ordering refused as for CouchDB. CouchDB re-verified on that change (46550137879).
 - **Firebase (Realtime Database):** REST queries allow one `orderBy` with one `equalTo`/range per request and no AND/OR, so content composition is refused by design (identity reads only).
-- **DynamoDB:** every holon write path also writes typed `cql_name`/`cql_description` (plus code-point reversals so EndsWith runs as `begins_with`) and `cql_version`; content filters run natively as PartiQL over partition-key chunks of the catalogue. Items written before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE`. Metadata, ordering and in-store paging are refused (no cross-partition order; Limit counts before the filter).
+- **DynamoDB:** every holon write path also writes typed `cql_name`/`cql_description` (plus code-point reversals so EndsWith runs as `begins_with`) and `cql_version`; content filters run natively as PartiQL over partition-key chunks of the catalogue. Items written before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE`. Text, whole-number and true/false metadata are written as typed attributes and filtered the same way; ordering and in-store paging are refused (no cross-partition order; Limit counts before the filter).
 - **PocketBase:** holons are one opaque `data_json` text field its filters cannot inspect; typed collection fields are owner-provisioned. Queued; identity reads meanwhile.
 - **Druid, Pinot:** stored through the shared key-value backend; content queries are out of scope by design (identity reads only).
 - **EdgeSQLite:** a device sync-state store, not an OASIS holon storage provider; not applicable.
