@@ -29,6 +29,29 @@ namespace NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS.IntegrationTests
 
         private static BlockscoutOASIS Create() => new BlockscoutOASIS(Opt("OASIS_BLOCKSCOUT_BASE_URL", "https://eth.blockscout.com/api/v2"), Opt("OASIS_BLOCKSCOUT_API_KEY", ""));
 
+        /// <summary>Three anonymous address reads from the public explorer: identity and an exact or absent balance.</summary>
+        [TestMethod, TestCategory("Live")]
+        public async Task Live_explorer_addresses_report_identity_and_exact_balance()
+        {
+            using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            foreach (var address in new[] { "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+                "0x6b175474e89094c44da98b954eedeac495271d0f", "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" })
+            {
+                System.Net.Http.HttpResponseMessage response = null;
+                try { response = await client.GetAsync("https://eth.blockscout.com/api/v2/addresses/" + address); }
+                catch (Exception error) when (error is System.Net.Http.HttpRequestException or TaskCanceledException)
+                { Assert.Inconclusive("NOT RUN: the public explorer is not reachable: " + error.Message); }
+                if (!response.IsSuccessStatusCode)
+                    Assert.Inconclusive($"NOT RUN: the public explorer answered {(int)response.StatusCode}.");
+
+                using var row = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                Assert.AreEqual(address, row.RootElement.GetProperty("hash").GetString().ToLowerInvariant());
+                var balance = row.RootElement.GetProperty("coin_balance");
+                if (balance.ValueKind != System.Text.Json.JsonValueKind.Null)
+                    StringAssert.Matches(balance.GetString(), new System.Text.RegularExpressions.Regex("^(0|[1-9][0-9]{0,77})$"));
+            }
+        }
+
         /// <summary>
         /// Block 1 from the public mainnet explorer. A public site that refuses or cannot be reached says nothing about the
         /// provider, so that is reported as NOT REACHABLE, its own result: neither a pass nor a failure.

@@ -62,3 +62,54 @@ jobs:
 
       - name: Run tests
         run: dotnet test "OASIS/${{ matrix.project }}" --filter "${{ matrix.filter }}" --logger "console;verbosity=normal"
+
+  web5-skips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: STAR on MongoDB and SQLite, and the Core unit tests with their servers
+        run: |
+          set -uo pipefail
+          docker run --detach --name mongo -p 127.0.0.1:27017:27017 mongo:8.0.15
+          docker run --detach --name redis -p 127.0.0.1:27932:6379 redis:7.4-alpine
+          sleep 15
+          star="OASIS/STAR ODK/NextGenSoftware.OASIS.STAR.WebAPI.IntegrationTests"
+          core="OASIS/OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests"
+          failed=0
+          for storage in MongoDBOASIS SQLLiteDBOASIS; do
+            STAR_TEST_STORAGE=$storage dotnet test "$star" --filter "FullyQualifiedName~STARWebAPIIntegrationTests" --logger "trx;LogFilePrefix=$storage" --results-directory "$RUNNER_TEMP/trx" || failed=1
+          done
+          dotnet test "$core" --filter "FullyQualifiedName!~IdleSleep" --logger trx --results-directory "$RUNNER_TEMP/trx" || failed=1
+          OASIS_IDLE_MONGO=mongodb://127.0.0.1:27017/ OASIS_IDLE_REDIS=127.0.0.1:27932 dotnet test "$core" --filter "FullyQualifiedName~IdleSleep" --logger trx --results-directory "$RUNNER_TEMP/trx" || failed=1
+          python3 OASIS/Scripts/CI/check_skips.py "$RUNNER_TEMP/trx" || failed=1
+          exit $failed
