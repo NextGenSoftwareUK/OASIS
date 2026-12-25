@@ -1171,6 +1171,8 @@ Each action that calls WEB4 also checks the busy bar, stage message, unavailable
 
 - 2026-12-25 UTC. Run 51811933979 did not start: Core cannot price SaveAvatar, so that entry stopped the API. Removed it and, to match live, left the connection and mapping routes outside prepared storage. A hosted route that saves an avatar cannot currently be priced (Core StorageAttemptTariff).
 
+- 2026-12-25 UTC. Core#93 merged (580dfed493). #843 updated to f871c991e5 on it; #844 to 4f8fa1c50b with Core#94 at 2c061070b8. Checks pending. Screen run 51818195212 pending.
+
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
