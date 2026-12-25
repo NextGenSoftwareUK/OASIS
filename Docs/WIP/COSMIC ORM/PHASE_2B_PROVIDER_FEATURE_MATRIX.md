@@ -38,7 +38,7 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | CouchDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46412464888](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46412464888) |
 | Azure Cosmos DB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | ✅ | 9/11 | CI emulator [46444034730](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46444034730) |
 | Redis | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
-| Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081) |
+| Elasticsearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46430026081](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46430026081); metadata CI [51774035971](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51774035971) |
 | DuckDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | in-process native journey `DuckDbCqlBreadthNativeTests` 1/1 (16 checks) |
 | ClickHouse | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46447974003](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46447974003) |
 | TimescaleDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46456027635](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46456027635) |
@@ -46,9 +46,9 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | PlanetScale (MySQL family) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | MySQL 8.4 engine CI [46465747470](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46465747470); hosted Vitess not yet exercised |
 | ArangoDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46473417352](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46473417352) |
 | Couchbase | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46479677976](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46479677976) |
-| OpenSearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46486695023](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46486695023) |
+| OpenSearch | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46486695023](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46486695023); metadata CI [51774041273](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51774041273) |
 | SurrealDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46493064753](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46493064753); metadata CI [51763208740](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51763208740) |
-| RavenDB | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 6/11 | CI [46504662196](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46504662196) |
+| RavenDB | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 9/11 | CI [46504662196](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46504662196); metadata CI [51774033240](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51774033240) |
 | Cassandra | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | ScyllaDB | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only |
 | Typesense | ✅ | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | 🚫 | ✅ | 2/11 | identity reads only; probe CI [46512903549](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46512903549) |
@@ -57,7 +57,7 @@ Phase 2b covers every storage provider with a real local engine for CI. The rest
 | Nile (local Nile engine) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536103387](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536103387) |
 | pgvector | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46536102835](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46536102835) |
 | Oracle Database (Free 23ai) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46539526709](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46539526709) |
-| ArcadeDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 🚫 | ✅ | ✅ | 8/11 | CI [46538329095](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46538329095) |
+| ArcadeDB | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46538329095](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46538329095); metadata CI [51770280763](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51770280763) |
 | PouchDB (CouchDB 3.5 server) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | ✅ | 10/11 | CI [46548397914](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46548397914) |
 | Litestream (local SQLite) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 11/11 | CI [46545939306](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46545939306) |
 | DynamoDB (DynamoDB Local) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🚫 | 🚫 | 9/11 | CI [46563196528](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/46563196528); metadata CI [51762819163](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51762819163) |
@@ -77,8 +77,8 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
   plain numeric comparison would be wrong.
 - **Cosmos DB field ordering:** multi-field `ORDER BY` needs composite indexes that are not provisioned.
 - **Redis:** a plain key-value store here, with no server-side query language (no RediSearch module).
-- **Elasticsearch metadata:** dynamic mappings cannot keep CQL's typed domains apart, so metadata stays refused.
-  Name and Description are exact keyword fields written with every holon (`cqlContentVersion` 1); documents saved
+- **Elasticsearch metadata:** filtered through a static nested `cqlMeta` mapping that keeps text, whole numbers and true/false apart.
+  Name and Description are exact keyword fields written with every holon (`cqlContentVersion` 2, which adds typed `cqlMeta` entries); documents saved
   before them, or with text over 8191 characters, make content queries refuse (`CQL_CONTENT_INDEX_INCOMPLETE`)
   until re-saved, while identity reads still serve them.
 - **ArangoDB ordering:** AQL `SORT` and string `<`/`>` use ICU collation, not byte order, so text ranges and Name/Description
@@ -86,7 +86,7 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **Cassandra and ScyllaDB:** holon content is one `data_json` TEXT column, and their query language has no JSON
   functions or substring search in WHERE (`ALLOW FILTERING` only filters typed columns), so content cannot be native.
 - **OpenSearch:** dynamic mappings already own `name`/`description` (text plus a 256-character keyword), so CQL writes
-  dedicated `cqlName`/`cqlDescription` keyword fields with the same readiness gate as Elasticsearch; metadata stays refused.
+  dedicated `cqlName`/`cqlDescription` keyword fields with the same readiness gate and nested `cqlMeta` metadata as Elasticsearch.
 - **Meilisearch:** filter equality is case-insensitive and type-loose (`rank = 20` also matches the string `"20"`), and
   there is no Contains or EndsWith. CQL's ordinal, typed semantics cannot be met.
 
@@ -99,7 +99,8 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
 - **SurrealDB:** done with typed `cql_*` fields written beside the opaque `DataJson` on every save and a readiness gate;
   text, whole-number and true/false metadata filter from the typed `cql_meta` object written the same way.
 - **RavenDB:** typed `Cql*` fields beside `DataJson`, `exact()` equality and prefix/suffix, non-stale waits and a readiness gate.
-  Contains (analyzed search), Name/Description ordering (lower-cased index terms) and metadata stay refused.
+  Contains (analyzed search) and Name/Description ordering (lower-cased index terms) stay refused; typed metadata filters from `CqlMeta`.
+- **Qdrant:** typed `cql_*` payload fields; Id, Name/Description and metadata `==`/`!=`, boolean composition and paging pass on the real engine ([51774044448](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51774044448)). Contains, StartsWith/EndsWith, ordering and number ranges are refused (7/11).
 - **Typesense:** a native probe (CI 46512903549) showed `name:=Apple` also matches `apple` (case-insensitive exact filter)
   and the auto schema coerced the string `"20"` into an int64 field, so `rank:=20` matches both. CQL's ordinal, typed semantics
   cannot be met; identity reads only.
@@ -109,7 +110,7 @@ PostgreSQL-family CQL now opens connections through each provider's own `CreateC
   cores (owner-provisioned collections), then exact term/wildcard queries on `name`/`description`.
 - **QuestDB:** holon content is one `data` column; `json_extract` can give exact Name/Description, ordering and paging natively
   (8/11; metadata refused because its JSON type cannot be checked). Verified in CI 46525941406 (tables provisioned WAL/DEDUP by the workflow).
-- **ArcadeDB:** holons are one opaque `doc` string. Each save also writes typed `cqlName`/`cqlDescription`, null-first order keys and `cqlDeleted`/`cqlVersion`; records saved before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE` until re-saved. Metadata stays refused (it exists only inside `doc`).
+- **ArcadeDB:** holons are one opaque `doc` string. Each save also writes typed `cqlName`/`cqlDescription`, null-first order keys and `cqlDeleted`/`cqlVersion`; records saved before that refuse content queries with `CQL_CONTENT_INDEX_INCOMPLETE` until re-saved. Typed metadata filters from the `cqlMeta` map written the same way.
 - **Oracle:** strings compare in Oracle binary (UTF-8 byte) order through a "1"-prefixed key, so `""` stays distinct from NULL; typed metadata uses JSON_EXISTS path filters.
 - **PouchDB:** reuses the CouchDB Mango compiler with camelCase top-level names (PouchDB's stored shape); field ordering refused as for CouchDB. CouchDB re-verified on that change (46550137879).
 - **Firebase (Realtime Database):** REST queries allow one `orderBy` with one `equalTo`/range per request and no AND/OR, so content composition is refused by design (identity reads only).
