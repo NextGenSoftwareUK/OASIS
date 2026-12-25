@@ -58,7 +58,8 @@ public partial class HolonRepository
             using var reader=command.ExecuteReader();
             if(!reader.Read())
             {
-                if(plan.IsInitialBaseline)
+                // A record this replica has never seen arrives whole, so a later version is copied as its first one.
+                if(plan.IsInitialBaseline || model.Version!=1)
                 {
                     reader.Close();
                     using var previous=connection.CreateCommand();previous.Transaction=native;
@@ -70,7 +71,7 @@ public partial class HolonRepository
                     previous.Parameters.AddWithValue("$id",model.Id);
                     if(current!=null || previous.ExecuteScalar()!=null)conflicts.Add(model.Id);
                 }
-                else if(current!=null || model.Version!=1 || model.PreviousVersionId!=Guid.Empty)conflicts.Add(model.Id);
+                else if(current!=null)conflicts.Add(model.Id);
                 prior.Add(model.Id,null);continue;
             }
             if(plan.IsInitialBaseline){conflicts.Add(model.Id);continue;}

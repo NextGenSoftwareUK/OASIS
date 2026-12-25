@@ -36,7 +36,12 @@ public partial class HolonRepository
                 new FindOneAndUpdateOptions<BsonDocument>{IsUpsert=true,ReturnDocument=ReturnDocument.Before},token).ConfigureAwait(false);
             if(initialize && previous!=null)throw new MongoReplicaConflictException(new[]{id});
         }
-        if(!initialize)return;
+        if(initialize)await AssertNoRetainedReceiptsAsync(session,ids,token).ConfigureAwait(false);
+    }
+
+    /// <summary>Throws unless this store can show it has never acknowledged a write of any of these records.</summary>
+    private async Task AssertNoRetainedReceiptsAsync(IClientSessionHandle session, IEnumerable<Guid> ids, CancellationToken token)
+    {
         var receipts=_dbContext.MongoDB.GetCollection<BsonDocument>("CosmicWriteReceipt");
         // Historical receipts without explicit membership cannot establish absence.
         // An explicit audited migration is required; never guess or silently adopt them.
@@ -62,7 +67,12 @@ public partial class HolonRepository
                 .SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
             if (head == null)
             {
-                if (current != null || !plan.IsInitialBaseline && (row.Version != 1 || row.PreviousVersionId != Guid.Empty)) conflicts.Add(row.HolonId);
+                // A record this replica has never seen arrives whole, so a later version is copied as its first one.
+                // A live record, or any retained write of it here, is this store's own lineage and stays a conflict.
+                // (A baseline has already proved that above.)
+                if (current != null) conflicts.Add(row.HolonId);
+                else if (!plan.IsInitialBaseline && row.Version != 1)
+                    await AssertNoRetainedReceiptsAsync(session, new[] { row.HolonId }, cancellation).ConfigureAwait(false);
                 previous.Add(row.HolonId, null); continue;
             }
             if(plan.IsInitialBaseline){conflicts.Add(row.HolonId);continue;}
