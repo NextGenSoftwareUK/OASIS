@@ -5,9 +5,9 @@ Olly (Claude), 24 December 2026. Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DE
 ## Where it stands
 
 - Stages 1 and 2 are both built and are in the same pull requests. Stage 1 cannot be released without the stage 2 code. That is safe, because everything is off by default, and anchoring has its own switch.
-- The OCHAIN workflow passed on `424272ccd5` (run `51460057285`): SQLite, MongoDB, a local EVM chain and a local Solana validator.
-- With the review fixes (`d43fcb4ca2`), the main OCHAIN job, EVM anchoring and HyperDrive contract validation passed. Anchoring on the local Solana validator failed; the fix is in `2f49064fba`, and CI has not finished on it yet.
-- The independent review found 4 blockers and 6 should-fix items, in both stages. All ten are fixed on `work/ochain`. The reviewer gets the commit when CI is green.
+- The OCHAIN workflow passed on `2f49064fba` (run `51710382153`), with the review fixes: SQLite, MongoDB, a local EVM chain and a local Solana validator.
+- HyperDrive contract validation passed on the same commit. Code coverage, Edge Runtime and the main CI/CD pipeline had not finished there at 23:05 on 24 December.
+- The independent review found 4 blockers and 6 should-fix items, in both stages. All ten are fixed and tested. The reviewer has the commit for a second look.
 - `Verified` is now only answered when the caller kept an earlier root or commitment and it is still the current one. Other matching data is `Consistent`, with a list of what is not proven.
 - Stages 3 (validators) and 4 (token) are not started. Both need David's decision.
 
@@ -65,8 +65,8 @@ Nothing here is done by merging or deploying.
 
 | Item | State |
 |---|---|
-| Batches, chain writers, schedule, on-demand anchoring, proofs, all API surfaces | Built, green in the OCHAIN workflow on `424272ccd5`, before the review fixes |
-| Independent review | Findings fixed in the code; second look not done yet |
+| Batches, chain writers, schedule, on-demand anchoring, proofs, all API surfaces | Built, green in the OCHAIN workflow on `2f49064fba`, with the review fixes |
+| Independent review | Findings fixed and tested; second look not done yet |
 | Anchoring on a public devnet | Not run; only local chains have been used |
 | Anchoring from primaries other than MongoDB and SQLite | Not built; the job stops and says so |
 | Mainnet | Refused unless `AllowMainnet` is on and both `MainnetMaxFeePerTransaction` and `MainnetMaxFeePerDay` are raised from 0. Needs David's approval |
