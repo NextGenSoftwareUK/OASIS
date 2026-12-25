@@ -39,7 +39,11 @@ public sealed class LoopbackFounders : IAsyncDisposable
         var activated = await provider.ActivateProviderAsync();
         if (activated.IsError) throw new InvalidOperationException(activated.Message);
 
-        int port = Random.Shared.Next(20000, 40000);
+        // The operating system names a free port; a guessed one collides now and then.
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        int port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
         string dasUrl = $"http://127.0.0.1:{port}/";
         var system = Guid.NewGuid();
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
