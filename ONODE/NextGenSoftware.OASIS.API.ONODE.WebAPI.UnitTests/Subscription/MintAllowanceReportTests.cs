@@ -35,7 +35,7 @@ public sealed class MintAllowanceReportTests : IDisposable
     public async Task AnAllowanceThatStartUpCannotMakeYetIsUsedOnceItCan()
     {
         IMintAllowance? ready = null;
-        var deferred = new MintLimitsRegistration.DeferredMintAllowance(() => ready!);
+        var deferred = new MintLimitsRegistration.DeferredMintAllowance(() => Task.FromResult(ready!));
         (await deferred.ReserveAsync(Guid.NewGuid(), MintMeter.Normal, 1, null!, "f")).ErrorCode
             .Should().Be(NFTManager.MintPlanUnavailableErrorCode);
 
