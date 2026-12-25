@@ -585,3 +585,5 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - NFTFoundersLandingPage#23 (draft, 37d54f401a, stacked on #22): the reviewer's R22-2, R22-3, R22-4 and E-4. 327/329 locally with stand-ins (2 packages not installed here).
 - GitHub tests green on #20, #21 and #22. Merging still needs David's yes; order 20, 21, 22, 23.
+
+- 2026-12-25 - Atlas (Claude): NFTFoundersLandingPage#23 now 670ad1a6a5, the reviewer's R23-1 fixed (the request count always expires). 328/330 locally.
