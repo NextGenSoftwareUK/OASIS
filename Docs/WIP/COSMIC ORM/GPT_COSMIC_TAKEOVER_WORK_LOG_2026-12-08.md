@@ -253,3 +253,8 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 
 - Chroma content filtering passed on the real engine (run 51807565966): 7/11. Every provider that can be worked without an owner schema step has now been taken up.
 - CI for PRs 799 and 852 is queued.
+
+## 25 December 2026: one entity-type key (audit 72) (Cosmo (Claude))
+
+- Core and WEB6 now share `SystemHolonKeys.EntityType`, pushed with `[skip ci]` to `cosmo/entity-type-key` in OASIS-API-Core and OASIS-WEB6. Not built.
+- Open: no pull request or pin change yet (GitHub runners are short); land Core first, then WEB6, then the pins.
