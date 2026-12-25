@@ -24,6 +24,7 @@ Design: [OCHAIN_DESIGN.md](../../Devs/OCHAIN_DESIGN.md). Branch: `work/ochain` i
 ## Open items
 
 - CI on the merge with Development, then the merge of OASIS#739 with OCHAIN switched off. The Tech Lead cancelled its queued runs on 25 December to let two urgent fixes go first, and will restart them. Do not rerun or push to that branch until then.
+- `merge/live-fixes` (Atlas) changes files that OCHAIN also changes. Once it is on Development, merge Development into the OCHAIN branches. A dry run on 25 December showed no text conflicts in Core and WEB6; in the main repository and STAR ODK the DNA copies conflict (keep both the `NFT` and `OChain` blocks), and in the main repository the pins and submodule pointers as well.
 - Anchoring stays off, test networks included. Its follow-up work is on `work/ochain-anchoring` and needs the reviewer.
 - The new batch read (OASIS#848, Core PR 95) and the counting that uses it are not compiled or tested yet. They are stacked on the provider batch reads of OASIS#734 and Core PR 58, which must merge first.
 - The save cost below compares OCHAIN on with OCHAIN off. It does not compare with the code before PR 739, in which SQLite did not always write the whole row.
