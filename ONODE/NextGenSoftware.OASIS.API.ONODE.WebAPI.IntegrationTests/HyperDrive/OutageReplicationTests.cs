@@ -839,6 +839,46 @@ public sealed class OutageReplicationTests
                 Assert.Equal("the following change", await Name(copy, records[0].Id));
                 Assert.Equal(0, await outbox.CountDocumentsAsync(RowsFor(records[0].Id)));
             });
+            var stopped = new Holon();
+            await Step("a run stopped after the copy leaves a delivery that then completes", async () =>
+            {
+                await Enrolled(stopped, "copied before the stop");
+                await EmptyTheFileMark();
+                var route = new NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRouteBinding(
+                    (await mongo.CaptureStorageIdentityAsync()).Result, (await copy.CaptureStorageIdentityAsync()).Result,
+                    NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.DefaultPolicyBinding);
+                var source = new HookedRefillSource(
+                    (NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.IHolonReplicaRefillSource)mongo, 0, null,
+                    () => throw new InvalidOperationException("stopped before progress was saved"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.HolonReplicaRefill.RunBatchAsync(source, mongo,
+                        copy, route, 50, TimeSpan.FromSeconds(1), Console.WriteLine));
+                Assert.Equal("copied before the stop", await Name(copy, stopped.Id));
+                Assert.NotEqual(0, await outbox.CountDocumentsAsync(RowsFor(stopped.Id)));
+                await Pass(copyHost, refill: false);
+                Assert.Equal(0, await outbox.CountDocumentsAsync(RowsFor(stopped.Id)));
+                await Refill();
+            });
+            await Step("another VersionId at the version already held is refused", async () =>
+            {
+                var current = (await mongo.LoadHolonAsync(stopped.Id, loadChildren: false)).Result;
+                var identity = (await copy.CaptureStorageIdentityAsync()).Result;
+                var route = new NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRouteBinding(
+                    (await mongo.CaptureStorageIdentityAsync()).Result, identity,
+                    NextGenSoftware.OASIS.API.Core.Configuration.HolonReplicationRoutes.DefaultPolicyBinding);
+                Task<NextGenSoftware.OASIS.Common.OASISResult<IEnumerable<NextGenSoftware.OASIS.API.Core.Interfaces.IHolon>>> Deliver()
+                    => copy.ApplyBoundCommittedHolonReplicaAsync(new NextGenSoftware.OASIS.API.Core.Interfaces.CommittedHolonReplicaRequest(
+                        Guid.NewGuid(), route.SourceId, ProviderType.MongoDBOASIS, actor,
+                        NextGenSoftware.OASIS.API.Core.Interfaces.ConditionalHolonOperation.Save, new[] { current },
+                        saveChildren: false), identity);
+                var held = (await copy.LoadHolonAsync(stopped.Id, loadChildren: false)).Result;
+                var same = await Deliver();
+                Assert.False(same.IsError, same.Message);
+                current.VersionId = Guid.NewGuid();
+                var other = await Deliver();
+                Assert.Equal("COSMIC_REPLICA_LINEAGE_CONFLICT", other.ErrorCode);
+                Assert.Equal(held.VersionId, (await copy.LoadHolonAsync(stopped.Id, loadChildren: false)).Result.VersionId);
+            });
             await Step("an older waiting delivery does not make a record verified", async () =>
             {
                 await Enrolled(records[1], "queued revision");

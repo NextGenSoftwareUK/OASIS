@@ -8,8 +8,10 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive;
 
 /// <summary>A refill source that runs a test's own write straight after a chosen read of the waiting deliveries, so the
-/// write lands at a known point of a batch. Every call goes to the real source.</summary>
-internal sealed class HookedRefillSource(IHolonReplicaRefillSource source, int afterRead, Func<Task> hook) : IHolonReplicaRefillSource
+/// write lands at a known point of a batch. It can also run one before progress is saved, to stop a batch there.
+/// Every call goes to the real source.</summary>
+internal sealed class HookedRefillSource(IHolonReplicaRefillSource source, int afterRead, Func<Task> hook,
+    Func<Task> beforeSave = null) : IHolonReplicaRefillSource
 {
     private int _reads;
     public bool Ran { get; private set; }
@@ -35,9 +37,12 @@ internal sealed class HookedRefillSource(IHolonReplicaRefillSource source, int a
     public Task<HolonReplicaRefillWait> ReadRefillWaitAsync(CosmicStorageIdentity from, CosmicStorageIdentity file,
         string targetId, int maximum, CancellationToken cancellationToken = default)
         => source.ReadRefillWaitAsync(from, file, targetId, maximum, cancellationToken);
-    public Task<bool> SaveRefillAsync(CosmicStorageIdentity from, CosmicStorageIdentity file, HolonReplicaRefillState state,
+    public async Task<bool> SaveRefillAsync(CosmicStorageIdentity from, CosmicStorageIdentity file, HolonReplicaRefillState state,
         IReadOnlyCollection<string> coveredRowIds, bool filled, CancellationToken cancellationToken = default)
-        => source.SaveRefillAsync(from, file, state, coveredRowIds, filled, cancellationToken);
+    {
+        if (beforeSave != null) await beforeSave();
+        return await source.SaveRefillAsync(from, file, state, coveredRowIds, filled, cancellationToken);
+    }
     public Task<IReadOnlyList<Guid>> ReadUnservedRecordsAsync(CosmicStorageIdentity from, CosmicStorageIdentity file,
         CancellationToken cancellationToken = default) => source.ReadUnservedRecordsAsync(from, file, cancellationToken);
 }

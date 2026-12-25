@@ -138,7 +138,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
     private async Task<List<Holon>> PrepareCommittedReplicaHolonsAsync(IAsyncTransaction transaction,List<Holon> submitted,
         Dictionary<Guid,Holon> observed,NeoAtomicHolonWrite write,CommittedHolonReplicaPlan plan,bool archive)
     {
-        var previous=new Dictionary<Guid,Holon>();var conflicts=new List<Guid>();
+        var previous=new Dictionary<Guid,Holon>();var conflicts=new List<Guid>();var held=new Dictionary<Guid,Guid>();
         if(plan.IsInitialBaseline)
         {
             if(observed.Values.Any(value=>value!=null))throw new NeoReplicaConflictException(observed.Where(pair=>pair.Value!=null).Select(pair=>pair.Key));
@@ -167,6 +167,12 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             var sourceId=validated.Evidence.SourceId;var sourceKind=validated.Evidence.SourceAuthority.ToString();
             var hardDeleted=validated.Evidence.HardDeleted;
             previous.Add(item.Id,current ?? stored);
+            if(plan.Operation!=ConditionalHolonOperation.HardDelete && !hardDeleted
+                && sourceId==plan.SourceId && sourceKind==plan.SourceAuthority.ToString()
+                && current!=null && current.VersionId==item.VersionId && current.Version==item.Version
+                && stored.VersionId==item.VersionId && stored.Version==item.Version
+                && CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)==revision)
+                held.Add(item.Id,revision);
             // The same version under a different revision was rewritten here without a new version: never taken over.
             if(basedOnCurrent && !(current.VersionId==stored.VersionId
                 && CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)!=revision))continue;
@@ -175,6 +181,11 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
                 || (hardDeleted ? current!=null : current==null || current.VersionId!=stored.VersionId
                     || current.Version!=stored.Version || CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)!=revision))
                 conflicts.Add(item.Id);
+        }
+        if(submitted.Count!=0 && held.Count==submitted.Count)
+        {
+            write.HeldAcknowledgement=plan.AcknowledgeHeld(held);
+            return submitted;
         }
         if(conflicts.Count!=0)throw new NeoReplicaConflictException(conflicts);
         foreach(var record in submitted)

@@ -288,7 +288,13 @@ public partial class HolonRepository
                 }
             }
             if(replica==null&&operation==ConditionalHolonOperation.Save)ValidateSaveLifecycle(graph.Models,persisted);
-            if(replica!=null)PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete,replacesVersionId);
+            if(replica!=null && PrepareReplicaModels(connection,native,graph,persisted,replica,replicaConcrete,replacesVersionId)
+                is { } heldRevisions)
+            {
+                // Already held: acknowledged, and the uncommitted transaction is rolled back.
+                result=ConditionalSuccess(replica.AcknowledgeHeld(heldRevisions),operation);
+                knownAcknowledgement=true;return result;
+            }
             var now = DateTime.UtcNow;
             var archiveRevisions=_versionControlEnabled();
             // Detach authoritative prior values before any model, history or native write changes.

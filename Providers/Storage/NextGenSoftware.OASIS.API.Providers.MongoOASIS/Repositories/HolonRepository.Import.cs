@@ -73,6 +73,21 @@ public partial class HolonRepository
             if(owned)session.StartTransaction(new TransactionOptions(readConcern:ReadConcern.Snapshot,writeConcern:WriteConcern.WMajority.With(journal:true)));
             var commitAttempted=false;var mutationsStarted=false;
             string sessionId=null;long transactionNumber=0;
+            // For an outcome that already stands: an earlier receipt, or a delivery already held in full.
+            async Task AcknowledgeWithoutWritingAsync()
+            {
+                // The validated receipt proves the original durable outcome. Closing this
+                // admission transaction cannot revoke it, or trigger a second abort attempt.
+                // Record-gate touches are aborted, never committed by receipt replay.
+                if (replica != null) markReplicaReceiptReplay?.Invoke();
+                result.Result=true; result.IsSaved=true; result.SavedCount=entries.Count;
+                try { if(owned)await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false); }
+                catch(Exception cleanup)
+                {
+                    result.IsWarning=true; result.WarningCount++; result.Exception=cleanup;
+                    result.Message="Mongo committed acknowledgement replay succeeded, but read-only transaction cleanup failed.";
+                }
+            }
             try
             {
                 await ValidateReplicaStorageBindingAsync(database, session, conditional?.ExpectedStorage, cancellation,
@@ -108,17 +123,7 @@ public partial class HolonRepository
                             throw new MongoConditionalIntentException();
                         try { conditional.ReplayReceipt(receipt["ResultJson"].AsString); }
                         catch (Exception invalid) { throw new MongoConditionalReceiptException("Stored conditional acknowledgement is invalid.", invalid); }
-                        // The validated receipt proves the original durable outcome. Closing this
-                        // admission transaction cannot revoke it, or trigger a second abort attempt.
-                        // Record-gate touches are aborted, never committed by receipt replay.
-                        if (replica != null) markReplicaReceiptReplay?.Invoke();
-                        result.Result=true; result.IsSaved=true; result.SavedCount=entries.Count;
-                        try { if(owned)await session.AbortTransactionAsync(CancellationToken.None).ConfigureAwait(false); }
-                        catch(Exception cleanup)
-                        {
-                            result.IsWarning=true; result.WarningCount++; result.Exception=cleanup;
-                            result.Message="Mongo committed acknowledgement replay succeeded, but read-only transaction cleanup failed.";
-                        }
+                        await AcknowledgeWithoutWritingAsync().ConfigureAwait(false);
                         return result;
                     }
                     // Positive receipt replay commits neither graph nor admission touches. For an absent receipt, a
@@ -205,7 +210,15 @@ public partial class HolonRepository
                         if(observedEntities.TryGetValue(proposal.HolonId,out var previous))
                             HolonSaveLifecycle.RequireCompatibleSave(previous.DeletedDate,previous.DeletedByAvatarId,proposal.IsActive,proposal.DeletedDate,proposal.DeletedByAvatarId);
                 if(replica!=null)
-                    await PrepareCommittedReplicaEntitiesAsync(database,session, entries, observations, replica, cancellation).ConfigureAwait(false);
+                {
+                    var held=await PrepareCommittedReplicaEntitiesAsync(database,session, entries, observations, replica, cancellation).ConfigureAwait(false);
+                    if(held!=null)
+                    {
+                        conditional.ReplayReceipt(ConditionalHolonReceipt.Write(held,replica));
+                        await AcknowledgeWithoutWritingAsync().ConfigureAwait(false);
+                        return result;
+                    }
+                }
                 var now=DateTime.UtcNow;
                 for(var index=0;index<entries.Count;index++)
                 {

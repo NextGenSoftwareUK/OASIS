@@ -45,6 +45,8 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         internal IAsyncTransaction Ambient { get; set; }
         internal NeoConcreteMutation ConcreteMutation { get; set; }
         internal bool AmbientReplayed { get; set; }
+        /// <summary>The acknowledged roots of a replica delivery already held in full; nothing is written for it.</summary>
+        internal List<IHolon> HeldAcknowledgement { get; set; }
     }
     private sealed class NeoConditionalIntentException() : InvalidOperationException("Operation ID is bound to different write intent or actor.");
     private sealed class NeoConditionalReceiptException(Exception cause) : IOException("Stored conditional acknowledgement is invalid.",cause);
