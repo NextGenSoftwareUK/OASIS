@@ -35,6 +35,9 @@ public partial class Neo4jOASIS
                 if (!await HasHolonWriteSchemaAsync(session).ConfigureAwait(false))
                     throw new InvalidDataException("Neo4j requires native holon, receipt, replica-head, historical-version, unique-claim and primary-outbox identity constraints before activation.");
             }
+            // One caught-up mark for each source authority, so concurrent confirmations cannot create two.
+            await (await session.RunAsync("CREATE CONSTRAINT oasis_cosmic_replica_caught_up IF NOT EXISTS FOR (m:CosmicReplicaCaughtUp) REQUIRE m.SourceAuthority IS UNIQUE").ConfigureAwait(false))
+                .ConsumeAsync().ConfigureAwait(false);
             await EnsureOutboxTargetOrderingIndexAsync(session).ConfigureAwait(false);
             await EnsureMigrationFenceSchemaAsync(session).ConfigureAwait(false);
             await EnsureProfileIdentitySchemaAsync(session).ConfigureAwait(false);

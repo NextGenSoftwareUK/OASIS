@@ -32,6 +32,8 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
     private sealed class NeoAtomicHolonWrite(IAtomicHolonWritePlan plan, Guid actor, CancellationToken cancellation) : NeoHolonTransactionState
     {
         internal CosmicStorageIdentity ExpectedStorage { get; set; }
+        /// <summary>A refill refresh: the held version this first copy may replace.</summary>
+        internal Guid? ReplacesVersionId { get; set; }
         internal string StorageBindingCodePrefix { get; set; }="COSMIC_REPLICA_STORAGE_BINDING";
         internal IReadOnlyList<IHolon> PreviousRecords { get; set; }
         internal HolonCommittedDelta Delta { get; set; }

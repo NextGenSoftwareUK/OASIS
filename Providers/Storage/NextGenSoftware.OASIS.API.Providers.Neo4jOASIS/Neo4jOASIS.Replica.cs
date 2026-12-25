@@ -111,7 +111,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         CancellationToken cancellationToken=default)=>ApplyReplicaAsync(request,true,null,cancellationToken);
 
     private async Task<OASISResult<IEnumerable<IHolon>>> ApplyReplicaWriteAsync(CommittedHolonReplicaRequest request,bool initialize,
-        CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken)
+        CosmicStorageIdentity expectedStorage, CancellationToken cancellationToken, Guid? replacesVersionId=null)
     {
         try
         {
@@ -127,7 +127,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             var plan=initialize ? CommittedHolonReplicaPlan.CreateInitialBaseline(request,ReplicaProviderType.Neo4jOASIS)
                 :CommittedHolonReplicaPlan.Create(request,ReplicaProviderType.Neo4jOASIS);
             return await SaveHolonSnapshotsAsync(request.Roots,request.SaveChildren,request.Recursive,request.MaxChildDepth,0,
-                new NeoAtomicHolonWrite(plan,request.ActorId,cancellationToken) { ExpectedStorage = expectedStorage }).ConfigureAwait(false);
+                new NeoAtomicHolonWrite(plan,request.ActorId,cancellationToken) { ExpectedStorage = expectedStorage, ReplacesVersionId = replacesVersionId }).ConfigureAwait(false);
         }
         catch(Exception cause)
         {
@@ -141,7 +141,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         Dictionary<Guid,Holon> observed,NeoAtomicHolonWrite write,CommittedHolonReplicaPlan plan,bool archive)
     {
         var previous=new Dictionary<Guid,Holon>();var conflicts=new List<Guid>();var held=new Dictionary<Guid,IHolon>();
-        if(plan.IsInitialBaseline)
+        if(plan.IsInitialBaseline && write.ReplacesVersionId==null)
         {
             if(observed.Values.Any(value=>value!=null))throw new NeoReplicaConflictException(observed.Where(pair=>pair.Value!=null).Select(pair=>pair.Key));
             await VerifyInitialReplicaAbsenceAsync(transaction,submitted.Select(row=>row.Id).ToHashSet(),write.Cancellation).ConfigureAwait(false);
@@ -157,6 +157,13 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             // A change made on a copy is accepted when it was based on exactly the version held here now.
             var basedOnCurrent=!plan.IsInitialBaseline && current!=null && current.VersionId!=Guid.Empty
                 && item.PreviousVersionId==current.VersionId && item.Version-1==current.Version;
+            if(write.ReplacesVersionId is Guid replaces)
+            {
+                if(current==null || current.VersionId!=replaces || current.Version>=item.Version
+                    || await HasUnfinishedChangeAsync(transaction,item.Id,plan.SourceAuthority).ConfigureAwait(false))
+                    conflicts.Add(item.Id);
+                previous.Add(item.Id,current);continue;
+            }
             if(created)
             {
                 if(basedOnCurrent){previous.Add(item.Id,current);continue;}

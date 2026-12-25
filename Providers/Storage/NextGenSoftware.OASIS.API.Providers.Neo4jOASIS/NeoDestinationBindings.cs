@@ -56,8 +56,9 @@ internal static class NeoDestinationBindings
         return (null, false);
     }
 
-    internal static async Task ApproveAsync(IAsyncTransaction tx, HolonReplicationEnrollment enrollment, Guid operation)
+    internal static async Task<int> ApproveAsync(IAsyncTransaction tx, HolonReplicationEnrollment enrollment, Guid operation)
     {
+        var added = 0;
         foreach (var proposed in enrollment.NativeRoutes)
         {
             var known = await ReadAsync(tx, proposed.SourceStorage, proposed.TargetStorage.Authority).ConfigureAwait(false);
@@ -75,7 +76,9 @@ internal static class NeoDestinationBindings
                     digest = HolonDestinationBindingRecord.Digest(json), established = binding.EstablishedOperationId.ToString("D") })
                 .ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
             if (written["count"].As<long>() != 1) throw new InvalidDataException("Native destination approval was not recorded.");
+            added++;
         }
+        return added;
     }
 
     private static string Text(INode node, string property)
