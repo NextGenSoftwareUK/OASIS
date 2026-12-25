@@ -135,31 +135,24 @@ namespace NextGenSoftware.OASIS.OASISBootLoader
             return result;
         }
 
+        /// <summary>
+        /// The DNA file to boot from: OASIS_DNA_PATH when it is set (the documented way to run from a read-only install
+        /// with a writable per-user copy), otherwise <paramref name="OASISDNAPath"/> under the app folder.
+        /// </summary>
+        internal static string ResolveBootDNAPath(string OASISDNAPath)
+        {
+            string configured = Environment.GetEnvironmentVariable(OASISDNAManager.OASISDNAPathEnvironmentVariable);
+            return !string.IsNullOrWhiteSpace(configured) ? configured : Path.Combine(AppContext.BaseDirectory, OASISDNAPath);
+        }
+
         private static OASISResult<OASISDNA> LoadOASISDNA(string OASISDNAPath)
         {
-            string dnaPath = Environment.GetEnvironmentVariable("OASIS_DNA_PATH") ?? Path.Combine(AppContext.BaseDirectory, OASISDNAPath);
-
-            Console.WriteLine($"2CurrentDirectory: {Environment.CurrentDirectory}");
-            Console.WriteLine($"BaseDirectory: {AppContext.BaseDirectory}");
-            Console.WriteLine($"DNA Path being used: {OASISDNAManager.OASISDNAPath}");
-            Console.WriteLine($"AppRootDirectory: {AppPathHelper.ResolveAppRootDirectory()}");
-            Console.WriteLine($"AppRootDirectory: {AppPathHelper.ResolveAppRootDirectory()}");
-            Console.WriteLine($"OASISDNAPath: {OASISDNAPath}");
-            Console.WriteLine($"dnaPath: {dnaPath}");
-
-            var dnaResult = OASISDNAManager.LoadDNA(dnaPath);
-
-            Console.WriteLine($"DNA Load Success: {!dnaResult.IsError}");
-            Console.WriteLine($"DNA Load Message: {dnaResult.Message}");
-            Console.WriteLine($"OASISDNA null: {OASISDNAManager.OASISDNA == null}");
-
-            return dnaResult;
-            //return OASISDNAManager.LoadDNA(OASISDNAPath);
+            return OASISDNAManager.LoadDNA(ResolveBootDNAPath(OASISDNAPath));
         }
 
         private static async Task<OASISResult<OASISDNA>> LoadOASISDNAAsync(string OASISDNAPath)
         {
-            return await OASISDNAManager.LoadDNAAsync(OASISDNAPath);
+            return await OASISDNAManager.LoadDNAAsync(ResolveBootDNAPath(OASISDNAPath));
         }
 
         private static OASISResult<bool> LoadProviderLists()

@@ -19,7 +19,21 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS*/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/**'
-      - 'ONODE/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'OASIS Omniverse/OGEngineClient'
+      - 'HoloNET-ORM'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/ONODEManager'  # submodule pin
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'Scripts/build_holonet_generated_fixture.ps1'
+      - 'Scripts/fetch_holochain_ios_runtime.ps1'
+      - 'Scripts/sync_our_world_edge_package.ps1'
+      - 'Scripts/validate_ogengine_unity_asset_store_package.ps1'
+      - 'Scripts/validate_our_world_edge_integration.ps1'
+      - 'Scripts/holochain_android_runtime.version.json'
       - 'Tools/NextGenSoftware.OASIS.HyperDrive.Migration/**'
       - 'Scripts/validate_edge_runtime_release.ps1'
       - 'Scripts/test_holonet_live_release.ps1'
@@ -57,7 +71,21 @@ on:
       - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.HoloOASIS*/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests/**'
-      - 'ONODE/**'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'OASIS Omniverse/OGEngineClient'
+      - 'HoloNET-ORM'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'ONODE/ONODEManager'  # submodule pin
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/**'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/**'
+      - 'Scripts/build_holonet_generated_fixture.ps1'
+      - 'Scripts/fetch_holochain_ios_runtime.ps1'
+      - 'Scripts/sync_our_world_edge_package.ps1'
+      - 'Scripts/validate_ogengine_unity_asset_store_package.ps1'
+      - 'Scripts/validate_our_world_edge_integration.ps1'
+      - 'Scripts/holochain_android_runtime.version.json'
       - 'Tools/NextGenSoftware.OASIS.HyperDrive.Migration/**'
       - 'Scripts/validate_edge_runtime_release.ps1'
       - 'Scripts/test_holonet_live_release.ps1'
@@ -78,10 +106,17 @@ on:
       - 'UnityPackages/com.nextgensoftware.oasis.edge/**'
       - 'Scripts/EdgeReleaseInspector/**'
       - '.github/workflows/edge-runtime-validation.yml'
+      - 'Docker/oasis-dependency-versions.env'  # the Libraries and Holochain pins it checks out
+      - 'STAR ODK'  # submodule pin; its CLI is in the dependency security check
 
 # The validate job asks for the attestation scopes below; a calling workflow must grant them too.
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: edge-runtime-validation-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') && contains(github.workflow_ref, '/edge-runtime-validation.yml@')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') && contains(github.workflow_ref, '/edge-runtime-validation.yml@') }}
 
 jobs:
   validate-desktop-protected-sessions:

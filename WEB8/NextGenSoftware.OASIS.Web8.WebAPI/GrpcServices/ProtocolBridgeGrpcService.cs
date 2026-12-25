@@ -27,7 +27,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return Task.FromResult(new TranslateInboundResponse { IsError = true, Message = ex.Message });
+                return Task.FromResult(new TranslateInboundResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) });
             }
         }
 
@@ -44,7 +44,7 @@ namespace NextGenSoftware.OASIS.Web8.WebAPI.GrpcServices
             }
             catch (Exception ex)
             {
-                return Task.FromResult(new TranslateOutboundResponse { IsError = true, Message = ex.Message });
+                return Task.FromResult(new TranslateOutboundResponse { IsError = true, Message = Web8GrpcCaller.Failure(ex, context) });
             }
         }
     }

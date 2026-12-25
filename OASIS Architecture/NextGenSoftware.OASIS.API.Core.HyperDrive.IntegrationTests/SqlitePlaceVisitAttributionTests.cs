@@ -23,6 +23,8 @@ public sealed class SqlitePlaceVisitAttributionTests
             var providers = new ProviderManager(provider, dna)
                 { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
             providers.RegisterProvider(provider);
+            // The managers register it in the process-wide list; a later test registers its own SQLite provider.
+            using var registration = new ProcessRegistration(provider);
             var selected = providers.SetAndActivateCurrentStorageProvider(provider);
             Assert.False(selected.IsError, selected.Message);
 
@@ -87,5 +89,10 @@ public sealed class SqlitePlaceVisitAttributionTests
         {
             directory.Delete(recursive: true);
         }
+    }
+
+    private sealed class ProcessRegistration(SQLLiteDBOASIS provider) : IDisposable
+    {
+        public void Dispose() => ProviderManager.Instance.UnRegisterProvider(provider);
     }
 }

@@ -5,13 +5,17 @@ on:
     branches: [Development, work/mira-track4]
     paths:
       - 'Core'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.LayerZeroV2OASIS/LayerZeroNativeMessageReader.cs'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.StargateOASIS/NextGenSoftware.OASIS.API.Providers.StargateOASIS.csproj'
       - '.github/workflows/stargate-native-data.yml'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.StargateOASIS.UnitTests/StargateNativeMessageTests.cs'
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: stargate-native-data-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   native:

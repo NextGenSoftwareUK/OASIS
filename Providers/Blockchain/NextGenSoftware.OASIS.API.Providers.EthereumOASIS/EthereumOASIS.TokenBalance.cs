@@ -215,7 +215,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
         async Task<OASISResult<ITransactionResponse>> IOASISBlockchainStorageProvider.LockTokenAsync(ILockWeb3TokenRequest request)
         {
             return await ExecuteTokenEscrowAsync(request?.LockId ?? Guid.Empty, request?.TokenAddress, request?.EscrowContractAddress,
-                request?.LockedByAvatarId ?? Guid.Empty, request?.FromWalletPrivateKey, request?.FromWalletAddress, request?.Amount ?? 0, false);
+                request?.LockedByAvatarId ?? Guid.Empty, request?.FromWalletPrivateKey, request?.FromWalletAddress, request?.Amount ?? 0, false, null);
         }
 
         OASISResult<ITransactionResponse> IOASISBlockchainStorageProvider.UnlockToken(IUnlockWeb3TokenRequest request)
@@ -226,7 +226,7 @@ namespace NextGenSoftware.OASIS.API.Providers.EthereumOASIS
         async Task<OASISResult<ITransactionResponse>> IOASISBlockchainStorageProvider.UnlockTokenAsync(IUnlockWeb3TokenRequest request)
         {
             return await ExecuteTokenEscrowAsync(request?.LockId ?? Guid.Empty, request?.TokenAddress, request?.EscrowContractAddress,
-                request?.UnlockedByAvatarId ?? Guid.Empty, null, null, 0, true);
+                request?.UnlockedByAvatarId ?? Guid.Empty, null, null, 0, true, request?.SigningPrivateKeys);
         }
 
 

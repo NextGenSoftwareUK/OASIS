@@ -29,6 +29,8 @@ Railway project **OASIS**, environments `production`, `dev` and `staging`.
 
 The promotion doc records that push auto-deploys for staging and production were disabled for that gated workflow, which was still being proven. Check each service's source settings before assuming a push to `master` deploys by itself.
 
+The gated release workflow (`railway-staged-release.yml`) runs after a successful `master` CI run. As checked on 24 December 2026 it stops at its credential check, because no Railway token is stored for it, so it deploys nothing. Storing those tokens would make every `master` push that passes CI deploy to staging without a further step; production would still wait for approval.
+
 ## Configuration
 
 - Each service in each environment has its own `OASIS_DNA_JSON` variable. `Docker/entrypoint.onode.sh` writes it to `/app/OASIS_DNA.json` at start-up. It is the live DNA.

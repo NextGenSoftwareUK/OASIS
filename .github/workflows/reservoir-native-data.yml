@@ -6,13 +6,17 @@ on:
     paths:
       - ".github/workflows/reservoir-native-data.yml"
       - "Core"
-      - "Docker/oasis-dependency-versions.env"
       - "Scripts/TestHosts/Fixtures/ReservoirSandbox/**"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS/ReservoirNativeTokenReader.cs"
       - "Providers/Network/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.csproj"
       - "Providers/Network/TestProjects/NextGenSoftware.OASIS.API.Providers.ReservoirOASIS.UnitTests/ReservoirNativeTokenTests.cs"
 permissions:
   contents: read
+
+concurrency:
+  # Only superseded pull-request and work-branch runs are cancelled.
+  group: reservoir-native-data-${{ ((github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/')) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   native:

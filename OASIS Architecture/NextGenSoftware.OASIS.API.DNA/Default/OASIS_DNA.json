@@ -52,6 +52,7 @@
       "StrictAvatarAvailabilityCheck": false,
       "HideRefreshTokens": true,
       "SecretKey": "",
+      "RecordIdKey": "",
       "RemoveOldRefreshTokensAfterXDays": 0,
       "JwtTokenExpirationMinutes": 15,
       "RefreshTokenExpirationDays": 7,
@@ -90,7 +91,10 @@
         "Enabled": false,
         "Issuer": "",
         "ProviderName": "OASIS",
-        "AccessTokenLifetimeSeconds": 0
+        "AuthorizationCodeLifetimeSeconds": 60,
+        "HubOrigins": [],
+        "Clients": [],
+        "SigningKeys": []
       },
       "HerzId": {
         "Enabled": false,
@@ -121,6 +125,7 @@
         "WindowSegments": 6,
         "QueueLimit": 0
       },
+      "TrustedProxyNetworks": [ "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7", "127.0.0.0/8", "::1/128" ],
       "Mfa": {
         "Enabled": false,
         "Issuer": "OASIS",
@@ -147,7 +152,7 @@
       "DisableAllEmails": true,
       "SendVerificationEmail": true,
       "OASISWebSiteURL": "https://oportal.oasisomniverse.one",
-      "PasswordResetReturnHosts": ["oportal.oasisomniverse.one", "dev.oportal.oasisomniverse.one", "portal.oasisomniverse.one", "piper.oasisomniverse.one"],
+      "PasswordResetReturnHosts": ["https://oportal.oasisomniverse.one/reset-password.html", "https://portal.oasisomniverse.one/reset-password.html", "piper.oasisomniverse.one"],
       "ResendKey": ""
     },
     "ONODE": { "HostProfile": { "Name": "", "CanRunSidecars": true, "AllowedSidecars": [], "MaxMemoryMB": 0, "Architecture": "x64", "IdleSleep": { "Enabled": false, "IdleMinutes": 5 } } },
@@ -187,6 +192,7 @@
         "UseLocalNode": true,
         "UseHoloNetwork": true,
         "HoloNetworkURI": "https://holo.host/",
+        "HostedConductorNetwork": "Offline",
         "LocalNodeURI": "ws://localhost:8888",
         "HoloNETORMUseReflection": false,
         "STARBasePath": "",
@@ -718,6 +724,14 @@
       "EscalationRules": []
     },
     "SubscriptionConfig": {
+      "AllowedReturnOrigins": [
+        "https://oasisomniverse.one",
+        "https://www.oasisomniverse.one",
+        "https://web4.oasisomniverse.one",
+        "https://sandbox.oasisomniverse.one",
+        "https://oportal.oasisomniverse.one",
+        "https://oasisweb4.one"
+      ],
       "PlanType": "Free",
       "MaxReplicationsPerMonth": 100,
       "MaxFailoversPerMonth": 10,
@@ -803,6 +817,8 @@
       "AdvertisedAddress": "",
       "InstanceId": "",
       "ONETApiKey": "",
+      "AllowOpenNodeRegistration": false,
+      "BootstrapApiKey": "",
       "EnableHyperDriveSyncHost": false,
       "RemotelyAdvertisedProviderTypes": [],
       "CapabilityRegistryNodeIds": [],
@@ -871,6 +887,9 @@
       "BatchSize": 500,
       "MaxHolonIdsPerEvent": 200
     },
+    "Competition": {
+      "MaxScoreGainPerDay": 500
+    },
     "Web6": {
       "OllamaBaseUrl": "",
       "OllamaFreeModel": "",
@@ -924,6 +943,7 @@
       "PreferOpenServ": false,
       "EnableFAHRN": false,
       "EnableHolonicBraid": false,
+      "VaultKey": "",
       "ApiKeys": {
         "OpenAI": "",
         "Anthropic": "",
@@ -946,6 +966,7 @@
       },
       "Web4BaseUrl": "https://api.oasisomniverse.one",
       "Web5BaseUrl": "https://api.star.oasisomniverse.one",
+      "Web6BaseUrl": "https://api.web6.oasisomniverse.one",
       "InjectAvatarContext": false,
       "SelfRegisterAsOrchestrator": true,
       "DefaultMonthlyBudgetUSD": 0.0,
@@ -955,6 +976,9 @@
         "SimilarityThreshold": 0.95,
         "MaxEntries": 1000
       }
+    },
+    "Web8": {
+      "AllowDevelopmentMeshEndpoints": false
     },
     "OfflineSessionGrants": {
       "Enabled": false,
@@ -972,6 +996,11 @@
       "MaximumSubscriptionsPerAvatar": 20,
       "TimeToLiveSeconds": 86400,
       "AllowedEndpointHostSuffixes": ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"]
+    },
+    "Messaging": {
+      "MaxSendsPerMinute": 60,
+      "MaxSendsPerDay": 5000,
+      "MaxGroupInvitesPerDay": 200
     },
     "OASISHyperDriveConfig": {
       "IsEnabled": true,
@@ -1222,6 +1251,9 @@
       "CancelUrl": "",
       "CoinGeckoDemoApiKey": "",
       "Chains": {}
+    },
+    "NFT": {
+      "MaximumNumberToMint": 1024
     },
     "IsProduction": false
   }

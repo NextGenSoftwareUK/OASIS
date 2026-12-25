@@ -15,15 +15,13 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId, out Guid avatarId))
-                    return new StartSessionResponse { IsError = true, Message = "Invalid avatar_id GUID." };
 
                 var retention = RetentionMode.Ephemeral;
                 if (!string.IsNullOrWhiteSpace(request.Retention))
                     System.Enum.TryParse<RetentionMode>(request.Retention, true, out retention);
 
-                var manager = new SymbiosisSessionManager(avatarId);
-                var result  = await manager.StartSessionAsync(avatarId, request.ConsentGranted, retention);
+                var manager = new SymbiosisSessionManager(Web7GrpcCaller.AvatarId(context));
+                var result  = await manager.StartSessionAsync(request.ConsentGranted, retention);
 
                 if (result.IsError)
                     return new StartSessionResponse { IsError = true, Message = result.Message };
@@ -37,7 +35,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new StartSessionResponse { IsError = true, Message = ex.Message };
+                return new StartSessionResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -45,11 +43,10 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId,  out Guid avatarId)  ||
-                    !Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new GetSessionResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                if (!Guid.TryParse(request.SessionId, out Guid sessionId))
+                    return new GetSessionResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
-                var manager = new SymbiosisSessionManager(avatarId);
+                var manager = new SymbiosisSessionManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.GetSessionAsync(sessionId);
 
                 if (result.IsError)
@@ -64,7 +61,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new GetSessionResponse { IsError = true, Message = ex.Message };
+                return new GetSessionResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -72,9 +69,8 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId,  out Guid avatarId)  ||
-                    !Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new SubmitSignalsResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                if (!Guid.TryParse(request.SessionId, out Guid sessionId))
+                    return new SubmitSignalsResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
                 var samples = request.Samples.Select(s =>
                 {
@@ -92,7 +88,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
                     };
                 }).ToList();
 
-                var manager = new SymbiosisSessionManager(avatarId);
+                var manager = new SymbiosisSessionManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.SubmitSignalsAsync(sessionId, samples);
 
                 if (result.IsError)
@@ -107,7 +103,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new SubmitSignalsResponse { IsError = true, Message = ex.Message };
+                return new SubmitSignalsResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -115,11 +111,10 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
         {
             try
             {
-                if (!Guid.TryParse(request.AvatarId,  out Guid avatarId)  ||
-                    !Guid.TryParse(request.SessionId, out Guid sessionId))
-                    return new EndSessionResponse { IsError = true, Message = "One or more GUIDs are invalid." };
+                if (!Guid.TryParse(request.SessionId, out Guid sessionId))
+                    return new EndSessionResponse { IsError = true, Message = Web7GrpcCaller.InvalidRequestMessage };
 
-                var manager = new SymbiosisSessionManager(avatarId);
+                var manager = new SymbiosisSessionManager(Web7GrpcCaller.AvatarId(context));
                 var result  = await manager.EndSessionAsync(sessionId);
 
                 if (result.IsError)
@@ -134,7 +129,7 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
             }
             catch (Exception ex)
             {
-                return new EndSessionResponse { IsError = true, Message = ex.Message };
+                return new EndSessionResponse { IsError = true, Message = Web7GrpcCaller.Failure(ex, context) };
             }
         }
 
@@ -151,7 +146,8 @@ namespace NextGenSoftware.OASIS.Web7.WebAPI.Grpc
                 ConsentGranted = src.ConsentGranted,
                 IsActive       = src.IsActive,
                 Retention      = src.Retention.ToString(),
-                StartedUtc     = Timestamp.FromDateTime(DateTime.SpecifyKind(src.StartedUtc, DateTimeKind.Utc))
+                StartedUtc     = Timestamp.FromDateTime(DateTime.SpecifyKind(src.StartedUtc, DateTimeKind.Utc)),
+                AuditEntriesDropped = src.AuditEntriesDropped
             };
 
             if (src.EndedUtc.HasValue)
