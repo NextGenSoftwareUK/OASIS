@@ -445,3 +445,5 @@ Next, in order: read the coverage gate on the Development run once it completes 
 
 - A deleted clan was still returned: ClanManager marked it deleted but never checked the mark. Fixed in draft PR 856 (Core branch work/tess-clan-delete), with a test on LocalFile, SQLite and MongoDB.
 - Open: the test run (51822830962) is still queued, so nothing is proven; remove the temporary tess-clan-delete.yml before merge.
+
+- 25 Dec, later: ClanDeleteTests passed 3/3 on LocalFile, SQLite and MongoDB (run 51822830962). PR 856 is ready for review; its other checks have not run (queue hold).
