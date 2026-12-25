@@ -48,6 +48,9 @@ internal static class ReplicaBackfillCommand
 
     internal static async Task<ReplicaBackfillReport> ExecuteAsync(OASISDNA dna, Request request)
     {
+        // Not cleared by review (RC-11 to RC-14): copying stays off everywhere until it is.
+        if (request.Apply)
+            throw new InvalidOperationException("The replica backfill is not ready to apply; only a dry run is allowed.");
         if (request.RecordsPerSecond is < 1 or > 50)
             throw new ArgumentException("A rate of 1 to 50 records a second is required.");
         var targetType = ReplicaBaselineRepairCommand.TargetProfile(request.TargetProvider);
