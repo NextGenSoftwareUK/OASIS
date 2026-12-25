@@ -547,3 +547,26 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 - Compressed NFTs (Bubblegum v2): design approved (one shared tree, depth 18 / buffer 64 / canopy 10); mint and load being built. Live tree, collection and DAS access need David (ACTIONS-FOR-DAVID SOLANA-DAS-RPC-2026-12-23).
 - Blockscout: its API now needs a key on every tier (account needed, not created); code change not started.
 - Waiting after these: conditional holon writes (AWSOASIS on DynamoDB, Azure Blob, Cosmos); avatar fields dropped by MongoDB/SQLite (held until FB-W4A-4).
+
+## 2026-12-24 - Atlas (Claude): conditional writes on cloud providers
+- AWSOASIS already has them through DynamoDBOASIS, with race tests. Azure Blob and Cosmos cannot meet the graph-plus-receipt contract with their current layout; no code changed. Options: CONDITIONAL_WRITES_CLOUD.md.
+
+## 2026-12-24 (afternoon) - Atlas (Claude)
+
+- Blockscout: provider, Connext, Orion, zkPass, scripts and Core test moved to the official API (OASIS#832, #834). The later script and test changes are untested; the search across other repos is still open.
+- Compressed NFTs (OASIS#814): transfer and burn added; retry-safety changes saved after a PC crash (95b12e71f5). Not yet built or tested; the private-chain round trip has not passed. Not ready to merge.
+- Core#60: the refuse-by-default decision passed to its owner, who applied it.
+- Neo4jOASIS2: a duplicate nothing registers but published on NuGet; decision with David. Neo4jOASIS had no PackageId, added in OASIS#830 (not pack-tested).
+- Unpublished provider projects listed for David in ACTIONS-FOR-DAVID.
+- Open: OASIS#727, 762, 777, 830, 832 wait for OASIS#831 before Development is merged in.
+
+## 2026-12-24 (evening) - Atlas (Claude)
+
+- NFTFoundersLandingPage draft PR 18 (d0bb5d0): the order id is sent as the mint request key, and the admin retry needs a wallet check. 241/243 stand-in tests pass locally; 2 need installed dependencies (CI). Draft until David approves: merging deploys the live shop.
+- The live WEB4 code (7ab762c5db) ignores the extra request field; OASIS#835 reads it. #835, ONODE-Core#42 and #814 are not yet tested or merged.
+
+## 2026-12-24 - Founders shop: preview copies (Atlas (Claude))
+
+Draft NFTFoundersLandingPage#19: preview and development deployments refuse sales unless set up entirely for testing; production (live shop and dev shop project) unchanged. 272/274 local tests (2 need installed packages). Not merged: merging deploys the live shop. No preview to be opened until merged.
+
+- 2026-12-24 - Atlas (Claude): NFTFoundersLandingPage#19 (draft, a4599e2848): preview/development copies never email the address on an order (TEST_EMAIL_TO, else skipped). 275/277 local tests; 2 need missing modules. Not merged.

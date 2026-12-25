@@ -714,3 +714,11 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - Not yet compiled or tested: the compiler on David's PC crashed twice (illegal instruction). GitHub's run decides.
 - Open: the rest of the empty catch blocks (104 found in Core and ONODE.Core, many in the interop providers).
 - OASIS#780: Development merged in and the stale DNA key index fixed. Its other failing checks (projects in no solution, stale REST transport, missing avatar MCP tools, STAR sign-in tests) are on Development itself and are with the Tech Lead to assign.
+
+## 24 December 2026: turning Development's checks green - Warp (Claude)
+
+- OASIS#831 (open) combines #709, #807, #781, #825, #823 and Tess's #792 with merge commits, plus STAR-ODK#65, OASIS-WEB6#81, one stale ledger test fix.
+- Found: the WEB7 operator purge of Ephemeral sessions found nothing (it listed as an anonymous reader). #831 carries Tess's #792 version of the fix.
+- Merge order: OASIS-WEB6#81 and STAR-ODK#65 (merge commits), then #824, then #831. The purge part is cleared by the reviewer only if "WEB7 integration tests" passes.
+- Open: #831's checks had not finished; nothing was built locally. The API surface check is expected red for SDK methods still being added.
+- OASIS#809 (Free-plan operator lists): base merged in, conflict resolved, pushed; checks queued.
