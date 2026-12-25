@@ -105,3 +105,4 @@ jobs:
             dotnet run --project "$project" --no-build || failed=1
           done
           exit "$failed"
+# Runs as one batch when this file changes on the pull request.
