@@ -32,6 +32,7 @@ public sealed class SignInEnumerationTests
 {
     private const string Known = "known-account";
     private const string Unknown = "no-such-account";
+    private const string KnownEmail = "known@example.test";
     private const string WrongPassword = "not-the-password-1";
 
     [Fact]
@@ -55,6 +56,49 @@ public sealed class SignInEnumerationTests
         Assert.Equal(wrong.Body, unknown.Body);
         Assert.Contains("Email or password is incorrect", System.Text.Encoding.UTF8.GetString(unknown.Body));
     });
+
+    /// <summary>
+    /// Both HyperDrive modes, by username and by email, against a store that reports a missing account plainly and one that
+    /// reports it as an error with the not-found code, as Neo4j does.
+    /// </summary>
+    [Theory]
+    [InlineData(HyperDriveModes.Legacy, false, false)]
+    [InlineData(HyperDriveModes.Legacy, true, true)]
+    [InlineData(HyperDriveModes.V2, false, false)]
+    [InlineData(HyperDriveModes.V2, false, true)]
+    [InlineData(HyperDriveModes.V2, true, false)]
+    [InlineData(HyperDriveModes.V2, true, true)]
+    public async Task EveryStoreAnswerAndModeGivesTheSameReply(HyperDriveModes mode, bool byEmail, bool missingIsError)
+    {
+        var lookups = new List<string>();
+        await WithOneAccount(async () =>
+        {
+            var unknown = await Rest(byEmail ? Unknown + "@example.test" : Unknown);
+            var unknownLookups = lookups.ToArray();
+            lookups.Clear();
+            var wrong = await Rest(byEmail ? KnownEmail : Known);
+
+            Assert.Equal(wrong, unknown);
+            Assert.Contains("Email or password is incorrect", unknown);
+            // The same reads either way, so the time taken does not tell them apart.
+            Assert.Equal(unknownLookups.OrderBy(x => x), lookups.OrderBy(x => x));
+        }, mode, missingIsError, lookups: lookups);
+    }
+
+    /// <summary>A store that is down is described to nobody: one general message, without the store's own words.</summary>
+    [Theory]
+    [InlineData(HyperDriveModes.Legacy)]
+    [InlineData(HyperDriveModes.V2)]
+    public async Task AFailedLookupDoesNotPassOnTheStoreError(HyperDriveModes mode) => await WithOneAccount(async () =>
+    {
+        foreach (var name in new[] { Unknown, Unknown + "@example.test" })
+        {
+            var reply = await Rest(name);
+
+            Assert.Contains("temporarily unavailable", reply);
+            Assert.DoesNotContain("private-store-detail", reply);
+        }
+    }, mode, storeDown: true);
 
     [Fact]
     public async Task GraphQlReplyDoesNotRevealWhetherTheAccountExists() => await WithOneAccount(async () =>
@@ -81,10 +125,11 @@ public sealed class SignInEnumerationTests
         => AccountSurfacePolicyTests.CallGrpc("/oasis.web4.AvatarService/Authenticate",
             new AuthenticateAvatarRequest { Username = username, Password = WrongPassword }, caller: null);
 
-    private static async Task WithOneAccount(Func<Task> call)
+    private static async Task WithOneAccount(Func<Task> call, HyperDriveModes mode = HyperDriveModes.Legacy,
+        bool missingIsError = false, bool storeDown = false, List<string> lookups = null)
     {
         var dna = new OASISDNA();
-        dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
+        dna.OASIS.HyperDriveMode = mode;
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         dna.OASIS.Security ??= new SecuritySettings();
         dna.OASIS.Email ??= new EmailSettings();
@@ -92,12 +137,18 @@ public sealed class SignInEnumerationTests
 
         var account = new CoreAvatar
         {
-            Id = Guid.NewGuid(), Username = Known, Email = "known@example.test", IsActive = true, Verified = DateTime.UtcNow,
+            Id = Guid.NewGuid(), Username = Known, Email = KnownEmail, IsActive = true, Verified = DateTime.UtcNow,
             Password = PasswordEncryptionHelper.HashPassword("the-real-password-1", dna.OASIS.Security.AvatarPassword)
         };
-        OASISResult<IAvatar> Load(string name) => name == Known
-            ? new OASISResult<IAvatar>(account) { IsLoaded = true }
-            : new OASISResult<IAvatar> { ErrorCode = OASISResultErrorCodes.RecordNotFound };
+        OASISResult<IAvatar> Load(string kind, string name)
+        {
+            lookups?.Add(kind);
+            if (storeDown)
+                return new OASISResult<IAvatar> { IsError = true, ErrorCount = 1, Message = "private-store-detail" };
+            return name == (kind == "email" ? KnownEmail : Known)
+                ? new OASISResult<IAvatar>(account) { IsLoaded = true }
+                : new OASISResult<IAvatar> { IsError = missingIsError, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "No Avatar found" };
+        }
 
         var provider = new Mock<IOASISStorageProvider>();
         provider.SetupAllProperties();
@@ -105,8 +156,12 @@ public sealed class SignInEnumerationTests
         provider.SetupGet(p => p.ProviderCategory).Returns(new EnumValue<ProviderCategory>(ProviderCategory.Storage));
         provider.SetupGet(p => p.ProviderName).Returns("fixture");
         provider.SetupGet(p => p.IsProviderActivated).Returns(true);
-        provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>())).Returns((string name, int _) => Load(name));
-        provider.Setup(p => p.LoadAvatarByUsernameAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string name, int _) => Load(name));
+        provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        provider.Setup(p => p.ActivateProviderAsync()).ReturnsAsync(new OASISResult<bool>(true));
+        provider.Setup(p => p.LoadAvatarByUsername(It.IsAny<string>(), It.IsAny<int>())).Returns((string name, int _) => Load("username", name));
+        provider.Setup(p => p.LoadAvatarByUsernameAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string name, int _) => Load("username", name));
+        provider.Setup(p => p.LoadAvatarByEmail(It.IsAny<string>(), It.IsAny<int>())).Returns((string name, int _) => Load("email", name));
+        provider.Setup(p => p.LoadAvatarByEmailAsync(It.IsAny<string>(), It.IsAny<int>())).ReturnsAsync((string name, int _) => Load("email", name));
 
         var routing = new ProviderManager(null, dna)
             { IsAutoFailOverEnabled = false, IsAutoReplicationEnabled = false, IsAutoLoadBalanceEnabled = false };
