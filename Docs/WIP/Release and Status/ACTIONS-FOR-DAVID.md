@@ -3467,3 +3467,12 @@ Two scheduled jobs use one setting: the 10-minute mail job may be refused when t
 - Steps when asked to switch on: in Railway DNA set `OASIS.OASISSystemAccountId`, `StorageProviders.SolanaOASIS.DasRpcUrl` and, for Founders, a new random `SubscriptionConfig.MintLimits.Founders.ShopKey` (at least 32 bytes), shared only with the Founders shop.
 - Status: waiting; no action today.
 - Shop side (NFTFoundersLandingPage#24, Atlas, draft): set the same key in the shop as `OASIS_SHOP_KEY_LIVE` (and `OASIS_SHOP_KEY_TEST` for test mode, matching the DNA of the environment it calls). Orders minted before that change have no stored mint address, so they need recording by hand.
+## FOUNDERS-SHOP-KEY-2026-12-25 — shared key for the shop to report sales (waiting, not urgent)
+
+- Why: the shop will report each Founders NFT it sells to WEB4 (NFTFoundersLandingPage#24, draft; endpoint in OASIS#842). Until the key is set in both places nothing is sent and sales wait; none are lost.
+- When OASIS#842 and shop PR 24 are merged and Founders is being switched on: make one random secret of at least 32 bytes; set it as `OASIS.SubscriptionConfig.MintLimits.Founders.ShopKey` in the Railway DNA, and the same value as `OASIS_SHOP_KEY_LIVE` in the shop's Vercel project (`OASIS_SHOP_KEY_TEST` for the dev shop). Do not paste it into chat.
+- Related: any order minted before the mint address was stored is counted in the shop log and needs its address added by hand.
+
+### FOUNDERS-SHOP-KEY-2026-12-25 update
+
+- Set `OASIS_SHOP_KEY_LIVE` for Vercel **Production only** (not Preview or Development), and make it different from the test key `OASIS_SHOP_KEY_TEST`. Set both sides yourself.

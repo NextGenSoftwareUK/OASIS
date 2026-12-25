@@ -12,6 +12,8 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription
     /// <summary>
     /// The one check behind every minting operation of this API: a Wizard, or an active paid plan. The plan is read
     /// from the subscription records for the signed-in avatar, never from the request or the avatar's own data.
+    /// Other holders who may mint are admitted in <see cref="CheckAsync(IAvatar, IServiceProvider)"/>, beside the
+    /// plan check; what a plan may mint, and how often, is limited in NFTManager where a mint is admitted.
     /// </summary>
     public static class NftMintPermission
     {

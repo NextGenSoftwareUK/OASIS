@@ -624,3 +624,19 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Not built or tested locally (local builds paused); CI is the first build.
 
 - 2026-12-25 Atlas (Claude): fixed the map platform unit workflow, red on Development since 13 December (OASIS#841, draft): the shared job checked out without submodules, and four fixture tests ran without their files. Untested locally; the PR run is the check. Also noted: OASIS#613 (Decentraland) already has a green real Catalyst run (49125825869, 13 Dec) and is mergeable; OASIS#840 (replica receivers) awaits its CI. Most remaining completeness stubs need vendor test accounts or an official N/A citation.
+
+### 25 December 2026 — shop reports sales to WEB4 (Atlas)
+
+- Draft NFTFoundersLandingPage#24 (c62abda318): each minted order is sent to `POST /api/founders/sales` (OASIS#842), retried by the payment check job; no buyer details. 334/336 local, two missing packages. Nothing run live.
+- Open: review; key to be set in both places (ACTIONS-FOR-DAVID FOUNDERS-SHOP-KEY-2026-12-25); mint reply field `nftTokenAddress` confirmed by reading only. Shop PRs 20-23 are merged.
+
+### 25 December 2026 — shop sale report review fixes (Atlas)
+
+- NFTFoundersLandingPage#24 now 1b44e3981d: SR-2 (address kept only with its transaction), SR-1 (address read from the mint transaction, owner emailed if unclear, admin can set it), SR-3 shop side (owner emailed once for a refused sale), SR-4 (deleting an unsent sale needs confirmation). 340/342 local, two missing packages; nothing run live; admin page controls not tried in a browser.
+- Open: reviewer to read; OASIS#842 should answer 503 for its own storage failures (billing session told).
+
+## 25 Dec: Development merged into provider PRs (Atlas, Claude)
+
+- Pushed, not built or run locally: OASIS#814, #835 (with Core and STAR ODK submodule merges), #837, #841. Conflicts were submodule pointers, Railway pins, the work log and the DNA key count; no code conflicts.
+- Prepared, not yet pushed (to avoid flooding runners): #727, #762, #777, #830, #832, #834. #840 waits for OASIS#836.
+- Open: CI results; #834 .NET checks.
