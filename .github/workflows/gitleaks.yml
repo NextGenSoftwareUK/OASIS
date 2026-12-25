@@ -69,13 +69,13 @@ jobs:
           LOG_OPTS: ${{ steps.range.outputs.logopts }}
         run: |
           set -uo pipefail
-          args=(git /repo --redact --no-banner --report-format json --report-path /repo/gitleaks-report.json --exit-code 1)
-          if [ -n "$LOG_OPTS" ]; then args+=("--log-opts=$LOG_OPTS"); fi
+          export GITLEAKS="docker run --rm -e GIT_CONFIG_COUNT -e GIT_CONFIG_KEY_0 -e GIT_CONFIG_VALUE_0 -v $PWD:/repo ghcr.io/gitleaks/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46"
+          export GITLEAKS_REPO=/repo
           code=0
-          docker run --rm -v "$PWD:/repo" \
-            ghcr.io/gitleaks/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 \
-            "${args[@]}" || code=$?
+          bash Scripts/CI/secret_scan_run.sh gitleaks-report.json "$LOG_OPTS" || code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          # A scan that could not run fails whatever the history gate says.
+          [ "$code" != 2 ] || exit 2
 
       - name: Summarise findings
         if: always()
