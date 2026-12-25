@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 
 namespace OGEditorSDK.MapFormat.Adapters
@@ -116,10 +117,10 @@ namespace OGEditorSDK.MapFormat.Adapters
                     Origin    = new OGVector3(sp.x, sp.y, sp.z * FP_SCALE),
                     Angle     = sp.ang * 360f / 2048f
                 };
-                ent.Keys["picnum"]  = sp.picnum.ToString();
-                ent.Keys["lotag"]   = sp.lotag.ToString();
-                ent.Keys["hitag"]   = sp.hitag.ToString();
-                ent.Keys["statnum"] = sp.statnum.ToString();
+                ent.Keys["picnum"]  = sp.picnum.ToString(CultureInfo.InvariantCulture);
+                ent.Keys["lotag"]   = sp.lotag.ToString(CultureInfo.InvariantCulture);
+                ent.Keys["hitag"]   = sp.hitag.ToString(CultureInfo.InvariantCulture);
+                ent.Keys["statnum"] = sp.statnum.ToString(CultureInfo.InvariantCulture);
                 ir.PointEntities.Add(ent);
             }
 
@@ -146,7 +147,7 @@ namespace OGEditorSDK.MapFormat.Adapters
 
             foreach (var e in map.PointEntities)
             {
-                if (!int.TryParse(e.GetKey("picnum", "0"), out int picnum)) picnum = 0;
+                if (!int.TryParse(e.GetKey("picnum", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int picnum)) picnum = 0;
                 sprites.Add(new RawSprite
                 {
                     x     = (int)e.Origin.X,

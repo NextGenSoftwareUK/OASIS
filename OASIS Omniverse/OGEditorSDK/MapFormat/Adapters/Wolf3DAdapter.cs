@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -102,7 +103,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                 int gy = (int)(e.Origin.Y / 64f);
                 int idx = gy * MAP_SIZE + gx;
                 if (idx >= 0 && idx < plane1.Length
-                    && int.TryParse(e.GetKey("wolf3d_sprite"), out int sprId))
+                    && int.TryParse(e.GetKey("wolf3d_sprite"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sprId))
                     plane1[idx] = (ushort)sprId;
             }
 
@@ -168,7 +169,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                             Classname = $"wolf3d_sprite_{p1}",
                             Origin    = new OGVector3(x * 64f + 32f, y * 64f + 32f, 0)
                         };
-                        ent.Keys["wolf3d_sprite"] = p1.ToString();
+                        ent.Keys["wolf3d_sprite"] = p1.ToString(CultureInfo.InvariantCulture);
                         ir.PointEntities.Add(ent);
                     }
                 }

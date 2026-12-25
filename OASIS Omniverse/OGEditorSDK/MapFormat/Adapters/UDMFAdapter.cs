@@ -149,12 +149,13 @@ namespace OGEditorSDK.MapFormat.Adapters
                 int type = GetInt(f, "type", 0);
                 var pe   = new OGPointEntity
                 {
-                    Classname = $"udmf_thing_{type:D4}",
+                    Classname = "udmf_thing_" + type.ToString("D4", CultureInfo.InvariantCulture),
                     Origin    = new OGVector3(GetFloat(f, "x", 0), GetFloat(f, "y", 0),
                                              GetFloat(f, "height", 0)),
                     Angle     = GetFloat(f, "angle", 0)
                 };
-                pe.Keys["type"] = type.ToString();
+                pe.Keys["type"]    = type.ToString(CultureInfo.InvariantCulture);
+                pe.Keys["options"] = ReadThingOptions(f).ToString(CultureInfo.InvariantCulture);
                 pointEnts.Add(pe);
             }
 
@@ -226,13 +227,13 @@ namespace OGEditorSDK.MapFormat.Adapters
             foreach (var sec in sectors)
             {
                 sb.AppendLine("sector {");
-                sb.AppendLine($"\theightfloor = {(int)sec.FloorHeight};");
-                sb.AppendLine($"\theightceiling = {(int)sec.CeilingHeight};");
+                sb.AppendLine(FormattableString.Invariant($"\theightfloor = {(int)sec.FloorHeight};"));
+                sb.AppendLine(FormattableString.Invariant($"\theightceiling = {(int)sec.CeilingHeight};"));
                 sb.AppendLine($"\ttexturefloor = \"{sec.FloorTexture ?? "FLOOR4_8"}\";");
                 sb.AppendLine($"\ttextureceiling = \"{sec.CeilingTexture ?? "CEIL3_5"}\";");
-                sb.AppendLine($"\tlightlevel = {sec.LightLevel};");
-                sb.AppendLine($"\tspecial = {sec.SectorSpecial};");
-                sb.AppendLine($"\ttag = {sec.SectorTag};");
+                sb.AppendLine(FormattableString.Invariant($"\tlightlevel = {sec.LightLevel};"));
+                sb.AppendLine(FormattableString.Invariant($"\tspecial = {sec.SectorSpecial};"));
+                sb.AppendLine(FormattableString.Invariant($"\ttag = {sec.SectorTag};"));
                 sb.AppendLine("}");
             }
             sb.AppendLine();
@@ -247,12 +248,12 @@ namespace OGEditorSDK.MapFormat.Adapters
 
                 int sfIdx = sideIdx++;
                 sb.AppendLine("sidedef {");
-                sb.AppendLine($"\tsector = {fSec};");
+                sb.AppendLine(FormattableString.Invariant($"\tsector = {fSec};"));
                 sb.AppendLine($"\ttexturetop = \"{NullToMinus(ld.UpperTexture)}\";");
                 sb.AppendLine($"\ttexturemiddle = \"{NullToMinus(ld.MiddleTexture)}\";");
                 sb.AppendLine($"\ttexturebottom = \"{NullToMinus(ld.LowerTexture)}\";");
-                sb.AppendLine($"\toffsetx = {(int)ld.OffsetX};");
-                sb.AppendLine($"\toffsety = {(int)ld.OffsetY};");
+                sb.AppendLine(FormattableString.Invariant($"\toffsetx = {(int)ld.OffsetX};"));
+                sb.AppendLine(FormattableString.Invariant($"\toffsety = {(int)ld.OffsetY};"));
                 sb.AppendLine("}");
 
                 int sbIdx2 = -1;
@@ -267,7 +268,7 @@ namespace OGEditorSDK.MapFormat.Adapters
                     }
                     sbIdx2 = sideIdx++;
                     sb.AppendLine("sidedef {");
-                    sb.AppendLine($"\tsector = {backSec};");
+                    sb.AppendLine(FormattableString.Invariant($"\tsector = {backSec};"));
                     sb.AppendLine($"\ttexturetop = \"{NullToMinus(ld.BackUpperTexture)}\";");
                     sb.AppendLine($"\ttexturemiddle = \"{NullToMinus(ld.BackMiddleTexture)}\";");
                     sb.AppendLine($"\ttexturebottom = \"{NullToMinus(ld.BackLowerTexture)}\";");
@@ -277,21 +278,21 @@ namespace OGEditorSDK.MapFormat.Adapters
                 }
 
                 sb.AppendLine("linedef {");
-                sb.AppendLine($"\tv1 = {v1};");
-                sb.AppendLine($"\tv2 = {v2};");
-                sb.AppendLine($"\tsidefront = {sfIdx};");
+                sb.AppendLine(FormattableString.Invariant($"\tv1 = {v1};"));
+                sb.AppendLine(FormattableString.Invariant($"\tv2 = {v2};"));
+                sb.AppendLine(FormattableString.Invariant($"\tsidefront = {sfIdx};"));
                 if (sbIdx2 >= 0)
                 {
-                    sb.AppendLine($"\tsideback = {sbIdx2};");
+                    sb.AppendLine(FormattableString.Invariant($"\tsideback = {sbIdx2};"));
                     sb.AppendLine("\ttwosided = true;");
                 }
                 else
                 {
                     sb.AppendLine("\ttwosided = false;");
                 }
-                sb.AppendLine($"\tflags = {ld.Flags};");
-                sb.AppendLine($"\tspecial = {ld.Special};");
-                sb.AppendLine($"\ttag = {ld.Tag};");
+                sb.AppendLine(FormattableString.Invariant($"\tflags = {ld.Flags};"));
+                sb.AppendLine(FormattableString.Invariant($"\tspecial = {ld.Special};"));
+                sb.AppendLine(FormattableString.Invariant($"\ttag = {ld.Tag};"));
                 sb.AppendLine("}");
             }
             sb.AppendLine();
@@ -302,18 +303,19 @@ namespace OGEditorSDK.MapFormat.Adapters
                 string cn = pe.Classname ?? "";
                 int type = 0;
                 if (cn.StartsWith("udmf_thing_", StringComparison.OrdinalIgnoreCase))
-                    int.TryParse(cn.Substring(11), out type);
+                    int.TryParse(cn.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
                 else if (cn.StartsWith("doom_thing_", StringComparison.OrdinalIgnoreCase))
-                    int.TryParse(cn.Substring(11), out type);
+                    int.TryParse(cn.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
                 else
-                    int.TryParse(pe.GetKey("type", "0"), out type);
+                    int.TryParse(pe.GetKey("type", "0"), NumberStyles.Integer, CultureInfo.InvariantCulture, out type);
 
                 sb.AppendLine("thing {");
                 sb.AppendLine($"\tx = {F(pe.Origin.X)};");
                 sb.AppendLine($"\ty = {F(pe.Origin.Y)};");
                 sb.AppendLine($"\theight = {F(pe.Origin.Z)};");
-                sb.AppendLine($"\tangle = {(int)pe.Angle};");
-                sb.AppendLine($"\ttype = {type};");
+                sb.AppendLine(FormattableString.Invariant($"\tangle = {(int)pe.Angle};"));
+                sb.AppendLine(FormattableString.Invariant($"\ttype = {type};"));
+                WriteThingOptions(sb, pe);
                 sb.AppendLine("}");
             }
 
@@ -349,6 +351,48 @@ namespace OGEditorSDK.MapFormat.Adapters
         }
 
         public string RemapTexture(string sourceTexture, string sourceFormatId) => null;
+
+        // ── Thing options ─────────────────────────────────────────────────────
+        // Doom packs spawn options into bits; UDMF spells each one out as a boolean field.
+
+        private static void WriteThingOptions(StringBuilder sb, OGEntity pe)
+        {
+            // Entities from formats without spawn options appear on every skill (Doom's 7).
+            if (!int.TryParse(pe.GetKey("options", "7"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int o))
+                o = 7;
+
+            void Flag(string name, bool set)
+            {
+                if (set) sb.AppendLine("\t" + name + " = true;");
+            }
+
+            Flag("skill1", (o & 1) != 0);
+            Flag("skill2", (o & 1) != 0);
+            Flag("skill3", (o & 2) != 0);
+            Flag("skill4", (o & 4) != 0);
+            Flag("skill5", (o & 4) != 0);
+            Flag("ambush", (o & 8) != 0);
+            Flag("single", (o & 16) == 0);
+            Flag("dm",     (o & 32) == 0);
+            Flag("coop",   (o & 64) == 0);
+            Flag("friend", (o & 128) != 0);
+        }
+
+        private static int ReadThingOptions(Dictionary<string, string> f)
+        {
+            bool Is(string name) => string.Equals(GetStr(f, name, "false"), "true", StringComparison.OrdinalIgnoreCase);
+
+            int o = 0;
+            if (Is("skill1") || Is("skill2")) o |= 1;
+            if (Is("skill3")) o |= 2;
+            if (Is("skill4") || Is("skill5")) o |= 4;
+            if (Is("ambush")) o |= 8;
+            if (!Is("single")) o |= 16;
+            if (!Is("dm"))     o |= 32;
+            if (!Is("coop"))   o |= 64;
+            if (Is("friend"))  o |= 128;
+            return o;
+        }
 
         // ── Tokenizer ─────────────────────────────────────────────────────────
 
@@ -443,7 +487,7 @@ namespace OGEditorSDK.MapFormat.Adapters
         private static int GetInt(Dictionary<string, string> f, string k, int def)
         {
             if (!f.TryGetValue(k, out string v)) return def;
-            if (int.TryParse(v, out int r)) return r;
+            if (int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int r)) return r;
             if (float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float rf)) return (int)rf;
             return def;
         }

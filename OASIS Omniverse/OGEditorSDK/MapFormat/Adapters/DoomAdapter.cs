@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -193,11 +194,12 @@ namespace OGEditorSDK.MapFormat.Adapters
                     short opts = br.ReadInt16();
                     var pe = new OGPointEntity
                     {
-                        Classname = $"doom_thing_{type:D4}",
+                        Classname = "doom_thing_" + type.ToString("D4", CultureInfo.InvariantCulture),
                         Origin    = new OGVector3(tx, ty, 0),
                         Angle     = ang
                     };
-                    pe.Keys["options"] = opts.ToString();
+                    pe.Keys["type"]    = type.ToString(CultureInfo.InvariantCulture);
+                    pe.Keys["options"] = opts.ToString(CultureInfo.InvariantCulture);
                     pointEntities.Add(pe);
                 }
             }
@@ -305,10 +307,10 @@ namespace OGEditorSDK.MapFormat.Adapters
             {
                 string cn = pe.Classname ?? "";
                 if (cn.StartsWith("doom_thing_", StringComparison.OrdinalIgnoreCase)
-                    && short.TryParse(cn.Substring(11), out short thingType))
+                    && short.TryParse(cn.Substring(11), NumberStyles.Integer, CultureInfo.InvariantCulture, out short thingType))
                 {
                     pe.Keys.TryGetValue("options", out string optStr);
-                    short opts = short.TryParse(optStr, out short parsedOpts) ? parsedOpts : (short)7;
+                    short opts = short.TryParse(optStr, NumberStyles.Integer, CultureInfo.InvariantCulture, out short parsedOpts) ? parsedOpts : (short)7;
                     thingOut.Add(((short)pe.Origin.X, (short)pe.Origin.Y,
                                    (short)pe.Angle, thingType, opts));
                 }
@@ -398,6 +400,12 @@ namespace OGEditorSDK.MapFormat.Adapters
             if (hasBrush)
                 yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
                     "OGBrush geometry (Brush3D family) is not supported by the Doom format and will be ignored.");
+
+            foreach (var pe in map.PointEntities)
+                if (OGEntityMappings.ParseThingClassname(pe.Classname) < 0)
+                    yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                        $"Entity '{pe.Classname}' has no Doom thing number and will not be written.")
+                    { EntityClass = pe.Classname, Location = pe.Origin };
         }
 
         // ── ConversionFidelity ────────────────────────────────────────────────

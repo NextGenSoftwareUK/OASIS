@@ -110,6 +110,27 @@ namespace NextGenSoftware.OASIS.HyperDrive.Synchronization.IntegrationTests
             Assert.AreEqual(0, await device.PendingAsync());
         }
 
+        [TestMethod]
+        public async Task AConflictBehindSeveralServerVersionsStillDeliversThemAll()
+        {
+            using var server = new LoopbackHostedSyncServer();
+            using var first = new EdgeDevice(server.AvatarId, server.CreateTransport());
+            using var second = new EdgeDevice(server.AvatarId, server.CreateTransport());
+            var id = Guid.NewGuid();
+            var version = await first.WriteAsync(id, Guid.Empty, "{\"n\":1}");
+            await SyncAsync(first);
+            await SyncAsync(second);
+
+            var next = await first.WriteAsync(id, version, "{\"n\":2}");
+            var winner = await first.WriteAsync(id, next, "{\"n\":3}");
+            await second.WriteAsync(id, version, "{\"n\":4}");
+            await SyncAsync(first);
+            var cycle = await SyncAsync(second);
+
+            Assert.AreEqual(1, cycle.ConflictCount);
+            Assert.AreEqual(winner, (await second.ReadAsync(id)).VersionId);
+        }
+
         private sealed class FailOnce : IEdgeSQLiteTransactionFaultInjector
         {
             private int _failed;

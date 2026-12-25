@@ -27,6 +27,20 @@ namespace OGEditorSDK.MapFormat
         private static void RemapEntity(OGEntity e, string src, string dst,
             List<OGConversionDiagnostic> diagnostics)
         {
+            // An entity an earlier conversion could not map is restored from its stash, so converting
+            // back (or on to a third format) starts from the real classname, not the placeholder.
+            if (e.Classname == "info_oasis_unknown"
+                && e.Keys.TryGetValue("oasis_original_classname", out var original)
+                && e.Keys.TryGetValue("oasis_original_format", out var originalFormat))
+            {
+                e.Keys.Remove("oasis_original_classname");
+                e.Keys.Remove("oasis_original_format");
+                e.Classname      = original;
+                e.OASISThingType = -1;
+                if (originalFormat == dst) return;
+                src = originalFormat;
+            }
+
             // If already tagged with an OASIS thing type, use that
             if (e.OASISThingType > 0)
             {

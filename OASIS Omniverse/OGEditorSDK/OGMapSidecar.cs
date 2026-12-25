@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -86,6 +87,7 @@ namespace OGEditorSDK
 
         private static string Serialise(OGSidecarData d)
         {
+            // JSON numbers are culture-independent: never format them with the machine's culture.
             var sb = new StringBuilder();
             sb.AppendLine("{");
             sb.AppendLine("  \"portals\": [");
@@ -93,14 +95,14 @@ namespace OGEditorSDK
             {
                 var p = d.Portals[i];
                 sb.Append("    {");
-                sb.Append(" \"thingId\": "        + p.ThingId + ",");
-                sb.Append(" \"x\": "              + p.X.ToString("F3") + ",");
-                sb.Append(" \"y\": "              + p.Y.ToString("F3") + ",");
-                sb.Append(" \"destinationGame\": \"" + Esc(p.DestinationGame) + "\",");
-                sb.Append(" \"destinationMap\": \""  + Esc(p.DestinationMap)  + "\",");
-                sb.Append(" \"destinationX\": "  + p.DestinationX.ToString("F3") + ",");
-                sb.Append(" \"destinationY\": "  + p.DestinationY.ToString("F3") + ",");
-                sb.Append(" \"destinationZ\": "  + p.DestinationZ.ToString("F3"));
+                sb.Append(" \"thingId\": "        + Num(p.ThingId) + ",");
+                sb.Append(" \"x\": "              + Num(p.X) + ",");
+                sb.Append(" \"y\": "              + Num(p.Y) + ",");
+                sb.Append(" \"destinationGame\": \"" + EscapeJson(p.DestinationGame) + "\",");
+                sb.Append(" \"destinationMap\": \""  + EscapeJson(p.DestinationMap)  + "\",");
+                sb.Append(" \"destinationX\": "  + Num(p.DestinationX) + ",");
+                sb.Append(" \"destinationY\": "  + Num(p.DestinationY) + ",");
+                sb.Append(" \"destinationZ\": "  + Num(p.DestinationZ));
                 sb.Append(" }");
                 if (i < d.Portals.Count - 1) sb.Append(",");
                 sb.AppendLine();
@@ -111,10 +113,10 @@ namespace OGEditorSDK
             {
                 var e = d.CrossGameEntities[i];
                 sb.Append("    {");
-                sb.Append(" \"thingId\": "    + e.ThingId + ",");
-                sb.Append(" \"thingType\": "  + e.ThingType + ",");
-                sb.Append(" \"sourceGame\": \"" + Esc(e.SourceGame) + "\",");
-                sb.Append(" \"displayName\": \"" + Esc(e.DisplayName) + "\"");
+                sb.Append(" \"thingId\": "    + Num(e.ThingId) + ",");
+                sb.Append(" \"thingType\": "  + Num(e.ThingType) + ",");
+                sb.Append(" \"sourceGame\": \"" + EscapeJson(e.SourceGame) + "\",");
+                sb.Append(" \"displayName\": \"" + EscapeJson(e.DisplayName) + "\"");
                 sb.Append(" }");
                 if (i < d.CrossGameEntities.Count - 1) sb.Append(",");
                 sb.AppendLine();
@@ -124,44 +126,94 @@ namespace OGEditorSDK
             return sb.ToString();
         }
 
-        private static string Esc(string s) =>
-            (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+        private static string Num(int v)    => v.ToString(CultureInfo.InvariantCulture);
+        private static string Num(double v) => v.ToString("F3", CultureInfo.InvariantCulture);
 
-        // ── Minimal JSON parser (Regex-based, sufficient for our own output) ───────
+        /// <summary>Escape a value for use inside a JSON string literal.</summary>
+        public static string EscapeJson(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (c == '\\' || c == '"') sb.Append('\\').Append(c);
+                else if (c < ' ') sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                else sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
+        // ── Minimal JSON parser (Regex-based, for flat portal / entity objects) ───
+
+        // A JSON object with no nested objects; braces inside string values are allowed.
+        private const string FlatObject = @"\{(?:[^{}""]|""(?:\\.|[^""\\])*"")*\}";
 
         private static OGSidecarData Parse(string json)
         {
             var d = new OGSidecarData();
-            foreach (Match pm in Regex.Matches(json, @"\{[^{}]*""thingId""[^{}]*""destinationGame""[^{}]*\}"))
+            foreach (Match m in Regex.Matches(json, FlatObject))
             {
-                d.Portals.Add(new PortalEntry
-                {
-                    ThingId         = Int("thingId", pm.Value),
-                    X               = Dbl("x", pm.Value),
-                    Y               = Dbl("y", pm.Value),
-                    DestinationGame = Str("destinationGame", pm.Value),
-                    DestinationMap  = Str("destinationMap", pm.Value),
-                    DestinationX    = Dbl("destinationX", pm.Value),
-                    DestinationY    = Dbl("destinationY", pm.Value),
-                    DestinationZ    = Dbl("destinationZ", pm.Value),
-                });
-            }
-            foreach (Match em in Regex.Matches(json, @"\{[^{}]*""thingId""[^{}]*""sourceGame""[^{}]*\}"))
-            {
-                d.CrossGameEntities.Add(new CrossGameEntityEntry
-                {
-                    ThingId     = Int("thingId", em.Value),
-                    ThingType   = Int("thingType", em.Value),
-                    SourceGame  = Str("sourceGame", em.Value),
-                    DisplayName = Str("displayName", em.Value),
-                });
+                if (Regex.IsMatch(m.Value, "\"destinationGame\"\\s*:"))
+                    d.Portals.Add(ParsePortal(m.Value));
+                else if (Regex.IsMatch(m.Value, "\"sourceGame\"\\s*:"))
+                    d.CrossGameEntities.Add(new CrossGameEntityEntry
+                    {
+                        ThingId     = Int("thingId", m.Value),
+                        ThingType   = Int("thingType", m.Value),
+                        SourceGame  = Str("sourceGame", m.Value),
+                        DisplayName = Str("displayName", m.Value),
+                    });
             }
             return d;
         }
 
-        private static int    Int(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*(-?\\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : 0; }
-        private static double Dbl(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*(-?[\\d.]+)"); return m.Success ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0; }
-        private static string Str(string key, string json) { var m = Regex.Match(json, "\"" + key + "\":\\s*\"([^\"]*)\""); return m.Success ? m.Groups[1].Value.Replace("\\\"", "\"").Replace("\\\\", "\\") : ""; }
+        /// <summary>Parse one portal JSON object (the shape written to the sidecar).</summary>
+        public static PortalEntry ParsePortal(string json) => new PortalEntry
+        {
+            ThingId         = Int("thingId", json),
+            X               = Dbl("x", json),
+            Y               = Dbl("y", json),
+            DestinationGame = Str("destinationGame", json),
+            DestinationMap  = Str("destinationMap", json),
+            DestinationX    = Dbl("destinationX", json),
+            DestinationY    = Dbl("destinationY", json),
+            DestinationZ    = Dbl("destinationZ", json),
+        };
+
+        private static int Int(string key, string json)
+        {
+            var m = Regex.Match(json, "\"" + key + "\":\\s*(-?\\d+)");
+            return m.Success ? int.Parse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture) : 0;
+        }
+
+        private static double Dbl(string key, string json)
+        {
+            var m = Regex.Match(json, "\"" + key + "\":\\s*(-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)");
+            return m.Success ? double.Parse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture) : 0;
+        }
+
+        private static string Str(string key, string json)
+        {
+            var m = Regex.Match(json, "\"" + key + "\":\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+            return m.Success ? Unescape(m.Groups[1].Value) : "";
+        }
+
+        // One pass, so an escaped backslash is never re-read as the start of another escape.
+        private static string Unescape(string s) =>
+            Regex.Replace(s, @"\\(u[0-9a-fA-F]{4}|.)", m =>
+            {
+                string e = m.Groups[1].Value;
+                if (e.Length == 5) return ((char)int.Parse(e.Substring(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString();
+                switch (e)
+                {
+                    case "n": return "\n";
+                    case "r": return "\r";
+                    case "t": return "\t";
+                    case "b": return "\b";
+                    case "f": return "\f";
+                    default:  return e;
+                }
+            });
     }
 
     /// <summary>In-memory representation of one map's OASIS sidecar.</summary>

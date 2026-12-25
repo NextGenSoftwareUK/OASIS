@@ -14,11 +14,12 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
     /// The peer on the other end is a device that can answer exchanges (a gateway with internet, or another
     /// Edge device acting as a store).
     /// </summary>
-    public sealed class NearbyPeerSyncTransport : IHyperDriveSyncTransport
+    public sealed class NearbyPeerSyncTransport : IHyperDriveSyncTransport, IHyperDriveOfflineSessionAwareTransport
     {
         private readonly NearbyNode _node;
         private readonly string _peerNodeId;
         private readonly TimeSpan? _timeout;
+        private HyperDriveOfflineSessionGrant _offlineSessionGrant;
 
         public NearbyPeerSyncTransport(NearbyNode node, string peerNodeId, TimeSpan? timeout = null)
         {
@@ -27,11 +28,16 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
             _timeout = timeout;
         }
 
+        /// <summary>The grant travels only to the configured peer, which a gateway needs to forward the exchange.</summary>
+        public void SetOfflineSessionGrant(HyperDriveOfflineSessionGrant grant) =>
+            _offlineSessionGrant = grant ?? throw new ArgumentNullException(nameof(grant));
+
         public async Task<OASISResult<SyncExchangeResponse>> ExchangeAsync(SyncExchangeRequest request, CancellationToken cancellationToken)
         {
             var result = new OASISResult<SyncExchangeResponse>();
             if (request == null)
                 return Fail(result, "NEARBY_EXCHANGE_REQUEST_REQUIRED", "A sync exchange request is required.", null);
+            if (_offlineSessionGrant != null) request.OfflineSessionGrant = _offlineSessionGrant;
             try
             {
                 var payload = Encoding.UTF8.GetBytes(HyperDriveJson.Serialize(request));

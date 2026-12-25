@@ -135,7 +135,7 @@ namespace OGEditorSDK.Native
             {
                 string path = Marshal.PtrToStringUTF8((IntPtr)mapFilePath);
                 string json = Marshal.PtrToStringUTF8((IntPtr)portalJson);
-                var    e    = ParsePortalJson(json);
+                var    e    = OGMapSidecar.ParsePortal(json);
                 OGMapSidecar.AppendPortal(path, e);
                 // Also push to STAR API
                 try { ctx.StarApi?.PostPortal(json); } catch { /* non-fatal — sidecar already written */ }
@@ -331,8 +331,7 @@ namespace OGEditorSDK.Native
             return 0;
         }
 
-        private static string Esc(string s) =>
-            (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"");
+        private static string Esc(string s) => OGMapSidecar.EscapeJson(s);
 
         private static int SetErr(Context ctx, Exception ex, int code)
         {
@@ -356,25 +355,6 @@ namespace OGEditorSDK.Native
                 string.Equals(gameId, OGameId.ODUKE3D_RT, StringComparison.OrdinalIgnoreCase)) return OGEntityMappings.DukeActorToDoom;
             if (string.Equals(gameId, OGameId.OWOLF3D, StringComparison.OrdinalIgnoreCase)) return OGEntityMappings.WolfActorToDoom;
             return null;
-        }
-
-        private static PortalEntry ParsePortalJson(string json)
-        {
-            // Minimal parse — the JSON shape matches what we write via ogeditor_append_portal
-            static int    I(string k, string s) { var m = System.Text.RegularExpressions.Regex.Match(s, "\"" + k + "\":\\s*(-?\\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : 0; }
-            static double D(string k, string s) { var m = System.Text.RegularExpressions.Regex.Match(s, "\"" + k + "\":\\s*(-?[\\d.]+)"); return m.Success ? double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0; }
-            static string S(string k, string s) { var m = System.Text.RegularExpressions.Regex.Match(s, "\"" + k + "\":\\s*\"([^\"]*)\""); return m.Success ? m.Groups[1].Value : ""; }
-            return new PortalEntry
-            {
-                ThingId         = I("thingId",         json),
-                X               = D("x",               json),
-                Y               = D("y",               json),
-                DestinationGame = S("destinationGame",  json),
-                DestinationMap  = S("destinationMap",   json),
-                DestinationX    = D("destinationX",     json),
-                DestinationY    = D("destinationY",     json),
-                DestinationZ    = D("destinationZ",     json),
-            };
         }
     }
 }

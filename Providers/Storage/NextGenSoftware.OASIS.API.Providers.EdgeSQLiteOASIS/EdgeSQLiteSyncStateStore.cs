@@ -465,10 +465,17 @@ snapshot_id=$snapshot_id,snapshot_page_index=$snapshot_page_index WHERE singleto
                     {
                         if (!await WasRemoteChangeAppliedAsync(connection, transaction, change.ChangeId, cancellationToken).ConfigureAwait(false))
                         {
-                            await EnsureRemoteChangeCanAdvanceEntityAsync(connection, transaction, change, cancellationToken)
-                                .ConfigureAwait(false);
-                            await ApplyEntityAsync(connection, transaction, change.EntityId, change.EntityType, change.Kind,
-                                change.VersionId, change.PayloadJson, change.ChangedUtc, cancellationToken).ConfigureAwait(false);
+                            // The feed also returns this device its own accepted writes. The entity already
+                            // holds that write (or a later local edit built on it), so it is only recorded as
+                            // seen: applying it would move the entity backwards.
+                            if (!await IsEchoOfAcceptedLocalOperationAsync(connection, transaction, change, cancellationToken)
+                                    .ConfigureAwait(false))
+                            {
+                                await EnsureRemoteChangeCanAdvanceEntityAsync(connection, transaction, change, cancellationToken)
+                                    .ConfigureAwait(false);
+                                await ApplyEntityAsync(connection, transaction, change.EntityId, change.EntityType, change.Kind,
+                                    change.VersionId, change.PayloadJson, change.ChangedUtc, cancellationToken).ConfigureAwait(false);
+                            }
                             using (var command = CreateCommand(connection, transaction,
                                 "INSERT INTO sync_inbox(change_id, applied_utc) VALUES($change_id, $applied_utc);"))
                             {
@@ -961,6 +968,26 @@ ON CONFLICT(operation_id) DO UPDATE SET code=excluded.code, message=excluded.mes
             }
         }
 
+        private static async Task<bool> IsEchoOfAcceptedLocalOperationAsync(SqliteConnection connection,
+            SqliteTransaction transaction, SyncRemoteChange change, CancellationToken cancellationToken)
+        {
+            if (change == null || change.VersionId == Guid.Empty) return false;
+            // Version ids are unique to the write that created them, so no other device's change can match.
+            // Commands are excluded: they never write the local entity themselves.
+            using (var command = CreateCommand(connection, transaction, @"SELECT EXISTS(
+SELECT 1 FROM sync_outbox
+WHERE entity_type=$entity_type AND entity_id=$entity_id AND state=1 AND kind=$kind AND kind<>$command_kind
+ AND local_version_id=$version_id AND result_version_id=$version_id);"))
+            {
+                Add(command, "$entity_type", (object)change.EntityType ?? DBNull.Value);
+                Add(command, "$entity_id", change.EntityId.ToString("D"));
+                Add(command, "$kind", (int)change.Kind);
+                Add(command, "$command_kind", (int)SyncOperationKind.Command);
+                Add(command, "$version_id", change.VersionId.ToString("D"));
+                return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 1;
+            }
+        }
+
         private static async Task EnsureRemoteChangeCanAdvanceEntityAsync(SqliteConnection connection,
             SqliteTransaction transaction, SyncRemoteChange change, CancellationToken cancellationToken)
         {
@@ -994,6 +1021,24 @@ WHERE entity_type=$entity_type AND entity_id=$entity_id AND state=2 AND result_v
                 Add(conflict, "$entity_id", change.EntityId.ToString("D"));
                 Add(conflict, "$version_id", change.VersionId.ToString("D"));
                 if (Convert.ToInt32(await conflict.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 1)
+                    return;
+            }
+
+            // When the server moved on by several versions, the conflict names only the newest one. The
+            // versions leading up to it are accepted while the entity still holds a rejected local edit and
+            // the change starts from the version a rejected edit was based on.
+            using (var rejected = CreateCommand(connection, transaction, @"SELECT EXISTS(
+SELECT 1 FROM sync_outbox
+WHERE entity_type=$entity_type AND entity_id=$entity_id AND state=2 AND local_version_id=$current_version_id)
+AND EXISTS(
+SELECT 1 FROM sync_outbox
+WHERE entity_type=$entity_type AND entity_id=$entity_id AND state=2 AND base_version_id=$previous_version_id);"))
+            {
+                Add(rejected, "$entity_type", change.EntityType);
+                Add(rejected, "$entity_id", change.EntityId.ToString("D"));
+                Add(rejected, "$current_version_id", currentVersionId.ToString("D"));
+                Add(rejected, "$previous_version_id", change.PreviousVersionId.ToString("D"));
+                if (Convert.ToInt32(await rejected.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false)) == 1)
                     return;
             }
 
