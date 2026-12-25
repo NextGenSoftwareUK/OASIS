@@ -49,6 +49,9 @@ public sealed class MintLimitTests
         var plans = await new SubscriptionPlanCatalogue(new Prices(), () => new MintLimitsConfig()).GetAllAsync();
         var gold = System.Linq.Enumerable.Single(plans, plan => plan.Id == "gold");
         Assert.Equal(22, gold.MonthlyNormalMints);
+        Assert.Contains("1,000 compressed and 22 normal NFTs a month", gold.Features);
+        Assert.DoesNotContain(System.Linq.Enumerable.Single(plans, plan => plan.Id == "free").Features, line => line.Contains("NFTs a month"));
+        Assert.Contains("NFT minting limits by contract", System.Linq.Enumerable.Single(plans, plan => plan.Id == "enterprise").Features);
         Assert.Equal("GBP", gold.Currency);
         Assert.Equal(100, System.Linq.Enumerable.Single(plans, plan => plan.Id == "free").MaxStorageMB);
     }

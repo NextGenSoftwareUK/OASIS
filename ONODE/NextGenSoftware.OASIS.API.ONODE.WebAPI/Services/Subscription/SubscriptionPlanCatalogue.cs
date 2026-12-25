@@ -162,6 +162,12 @@ public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader price
                     "bronze" => limits.Bronze, "silver" => limits.Silver, "gold" => limits.Gold, "enterprise" => limits.Enterprise, _ => limits.Free
                 };
                 result.MonthlyNormalMints = limit.Normal; result.MonthlyCompressedMints = limit.Compressed;
+                // Every plan screen lists Features, so they all say this the same way.
+                if (definition.IsContactSales)
+                    result.Features = result.Features.Append("NFT minting limits by contract").ToArray();
+                else if (limit.Compressed > 0 || limit.Normal > 0)
+                    result.Features = result.Features.Append(System.FormattableString.Invariant(
+                        $"{limit.Compressed:#,0} compressed and {limit.Normal:#,0} normal NFTs a month")).ToArray();
             }
             if (definition.Id != "free" && !definition.IsContactSales)
             {
