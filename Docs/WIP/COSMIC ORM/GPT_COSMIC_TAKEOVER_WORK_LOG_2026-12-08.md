@@ -170,3 +170,43 @@ Built the Tech Lead's design. Core (OASIS-API-Core PR 44, branch cosmo/unversion
 - Core PR 58 and OASIS PR 734 (branch cosmo/audit-batch9): Mongo child graphs read one level per query, batch reads by id and by parent, cached reflection, one serialisation per cached row.
 - Not built or run locally (no local builds); waiting on CI.
 - Still open: batched ancestor loads for visibility (CORE-8), PostgreSQL batch reads, finding 42.
+
+## 2026-12-23 — Audit batch 17 and fixes (Cosmo (Claude))
+
+- Batch 17 opened as [OASIS PR 775](https://github.com/NextGenSoftwareUK/OASIS/pull/775) and [Core PR 75](https://github.com/NextGenSoftwareUK/OASIS-API-Core/pull/75) (merge Core first): generated test inventory (57), shared WEB7-10 host library (71), one list of manager-owned record types with push subscriptions now protected (72), solution check and vendored-library record (73, 75). Local, on the merged tree: Core 6390 passed/5 skipped, WebHost 7 unit + 1 integration, SubscriptionServiceAdapters 77, WEB7-10, harness and CQL demo build.
+- Fixed a race in eight native restart runners (a descriptor closing while being listed failed the Dragonfly restart check).
+- Merged Development into PR 676 (WEB6 pin had fallen behind) and PR 592.
+- Open: WEB5 copies and Program.cs consolidation (71); merging the duplicate ONODE test projects (24, waits for PR 713); WEB6 HolonA2AStore still repeats the entity-type key (72).
+
+## 2026-12-24 — Batch 17 follow-ups (Cosmo (Claude))
+
+- Audit 24: [OASIS PR 783](https://github.com/NextGenSoftwareUK/OASIS/pull/783) merges the duplicate ONODE WebAPI test projects. Counts before and after: unit 2517/2517, integration 90/90. Merged unit run: 2365 passed, 168 skipped, 0 failed. Integration tests are left to CI.
+- Batch 9 (audit 12): PostgreSQL batch holon reads pushed to `cosmo/audit-batch9`; compiled, native test left to CI.
+- PR 775 now uses the existing `Scripts/check_solution_coverage.py` instead of a second check.
+- Open: 168 skipped ONODE WebAPI unit tests; the ONODE Core and WebAPI TestHarness duplicate projects (audit 24); WEB5 copies and Program.cs consolidation (71); WEB6 HolonA2AStore entity-type key (72).
+
+- 2026-12-24, Cosmo (Claude): the ONODE harness duplicates are merged too (PR 783): identical Core harness copy deleted; the OIDC/webhook harness is WebAPI.ScenarioHarness, now in the solution and building. Audit 24 has nothing left open once 783 merges.
+
+## 2026-12-24 — Skipped ONODE WebAPI tests and batched parent loads (Cosmo (Claude), build still queued)
+
+168 skipped unit tests, grouped by what each needs:
+- MongoDB replica set only (subscription tests, plus one Stripe sandbox each in two classes): moving to the integration project, where they fail without the engine. 8 of them ran in no workflow before.
+- Provider native HTTP tests (about 46): MongoDB, live public endpoints and a source file under LocalState; CI runs only Hedera, EOSIO and TON.
+- Prepared public batch review (41): needs an export that is not in the repository.
+- Reviewed public Mongo HTTP (12): run by the qualify-*-web4 workflows.
+- Garden and places (2): raw collections, replaced by holons in PR 774.
+- The rest: single-provider or hosted probes behind their own settings.
+
+Parent loads (CORE-8): a priced request pays one tariff per routed read, so it keeps one read per parent; only unpriced requests read a level in one batch. The charge is unchanged.
+
+- 2026-12-24, Cosmo (Claude): local builds paused, so the skipped-test move (PR 799) and batched parent loads (Core PR 80, PR 798) are up as drafts, not built locally; CI is the check.
+- 2026-12-24, Cosmo (Claude): PR 799 now also has the prepared public batch review as a TestHarness command (`review-prepared-batch`) instead of 41 skipped tests, and the 12 reviewed public Mongo tests in the integration project. Not built locally; six CI checks were red at 13:46 with 21 still running, all apparently inherited from Development (concurrency group: PRs 773/781/824; ledger compile: 781; MongoDB concurrent save: 807, now via 831; YamlDotNet: 709). PR 775's database lanes passed except that MongoDB test; it waits for PR 831, then update and rerun that lane.
+- 2026-12-24, Cosmo (Claude): PR 799's coverage job ran 7 retained Sui/TRON runtime tests it cannot serve; coverage and the usage protocol workflow now exclude them as ci-cd does (48cce5e4a7, CI result not yet read). Its other coverage failures (STAR sign-in 9, Blockscout live 1) are outside this change.
+- 2026-12-24, Cosmo (Claude): on 48cce5e4a7 the coverage job no longer fails in the ONODE integration project. Still red there: STAR sign-in tests (with Tess) and BlockscoutOASIS Live_explorer_activates_and_returns_mainnet_block_one, where the public explorer answers 403 to the CI runner (provider area, open).
+
+## 25 December 2026: typed metadata filters on more providers (Cosmo (Claude))
+
+- Branch `cosmo/phase2-next`, stacked on PR 775, one commit per provider: DynamoDB, SurrealDB, ArcadeDB, RavenDB, Elasticsearch, OpenSearch. Each filters text, whole-number and true/false metadata in the store's own query language. Head 9022382bb4.
+- Real engines on GitHub: DynamoDB green (run 51762819163, DynamoDB 9/11). SurrealDB running (run 51763208740). The other four are not yet run. Nothing was built on the PC.
+- The matrix is updated per provider only after its run is green. Items written before this need a re-save before content queries.
+- Open: draft PR not opened (the app's auto mode blocked the command that would have created it). Redis, Cassandra, ScyllaDB, Typesense and Meilisearch stay at 2/11: refused by each store's design.

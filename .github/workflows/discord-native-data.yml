@@ -4,9 +4,7 @@ on:
   push:
     branches: [Development, work/mira-track4]
     paths:
-      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
       - 'Directory.Build.targets'
-      - 'Docker/oasis-dependency-versions.env'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS/DiscordOASIS.cs'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS/DiscordPublicGuildQuerySource.cs'
       - 'Providers/Social/NextGenSoftware.OASIS.API.Providers.DiscordOASIS/NextGenSoftware.OASIS.API.Providers.DiscordOASIS.csproj'
