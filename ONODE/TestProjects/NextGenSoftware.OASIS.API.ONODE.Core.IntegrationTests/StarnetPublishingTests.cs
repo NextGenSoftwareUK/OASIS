@@ -198,6 +198,27 @@ public sealed class StarnetPublishingTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task WithAStoredPackageAndNoCloudTheSecondVersionIsItsOwnRecord(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+        WriteSource("1.0.0", "one");
+        (await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS)).IsError.Should().BeFalse();
+
+        WriteSource("2.0.0", "two");
+        var second = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
+
+        second.IsError.Should().BeFalse(second.Message);
+        second.Result.Id.Should().NotBe(itemId);
+        var versions = await VersionsAsync(manager, itemId);
+        versions.Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "2.0.0");
+        versions[0].Id.Should().Be(itemId);
+        (await DownloadedContentAsync(manager, itemId, versions[0])).Should().Be("one");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task APackageThatCannotBeSavedIsReportedAndTheNextVersionStillKeepsTheFirst(bool hyperDriveV2)
     {
         var manager = await ManagerAsync(hyperDriveV2);
