@@ -57,6 +57,17 @@ public class FounderHoldingsTests
     }
 
     [Fact]
+    public async Task ATierCannotBeSoldPastItsSupplyAndAResentSaleTakesNoPlace()
+    {
+        for (int i = 0; i < 20; i++)
+            (await holdings.RecordSaleAsync($"order-{i}", i == 0 ? mint : new Account().PublicKey.Key, FounderTier.Genesis, "mainnet")).IsError.Should().BeFalse();
+
+        (await holdings.RecordSaleAsync("order-0", mint, FounderTier.Genesis, "mainnet")).IsError.Should().BeFalse();
+        (await holdings.RecordSaleAsync("order-20", new Account().PublicKey.Key, FounderTier.Genesis, "mainnet")).ErrorCode.Should().Be(FounderHoldings.SaleRefusedCode);
+        (await holdings.RecordSaleAsync("order-21", new Account().PublicKey.Key, FounderTier.Genesis, "devnet")).IsError.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ATypedAddressOrAnotherWalletsSignatureProvesNothing()
     {
         var avatar = Guid.NewGuid();

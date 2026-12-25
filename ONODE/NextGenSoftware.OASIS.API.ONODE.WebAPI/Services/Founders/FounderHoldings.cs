@@ -23,6 +23,12 @@ public sealed class FounderNft
     public string UsedMonth { get; set; }
 }
 
+/// <summary>The mint addresses sold in one tier on one network, so no tier can be sold past its supply.</summary>
+public sealed class FounderSold
+{
+    public List<string> Mints { get; set; } = new();
+}
+
 /// <summary>An avatar's proven wallets and the Founders NFTs it has claimed with them.</summary>
 public sealed class FounderHolder
 {
@@ -53,6 +59,7 @@ public sealed class FounderHoldings
 {
     private const string NftKind = "founderNft";
     private const string HolderKind = "founderHolder";
+    private const string SoldKind = "founderSold";
     private static readonly TimeSpan ChallengeLifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>The sale itself is wrong (bad input, or it conflicts with the recorded one); sending it again cannot work.</summary>
@@ -72,12 +79,40 @@ public sealed class FounderHoldings
         clock = utcNow ?? (() => DateTime.UtcNow);
     }
 
-    public Task<OASISResult<bool>> RecordSaleAsync(string orderId, string mintAddress, Subscription.FounderTier tier, string network)
+    /// <summary>The published supply of each tier.</summary>
+    public static int Supply(Subscription.FounderTier tier) => tier switch
+    {
+        Subscription.FounderTier.Genesis => 20,
+        Subscription.FounderTier.CoreBuilder => 50,
+        _ => 100
+    };
+
+    public async Task<OASISResult<bool>> RecordSaleAsync(string orderId, string mintAddress, Subscription.FounderTier tier, string network)
     {
         if (string.IsNullOrWhiteSpace(orderId) || !IsAddress(mintAddress) || !Enum.IsDefined(tier) || network is not ("mainnet" or "devnet"))
-            return Task.FromResult(RefuseSale("An orderId, a mint address, a known tier and a network (mainnet or devnet) are required."));
+            return RefuseSale("An orderId, a mint address, a known tier and a network (mainnet or devnet) are required.");
 
-        return records.UpdateAsync<FounderNft, bool>(NftKind, mintAddress, stored =>
+        // A mint already on the list takes no new place; a new one must fit in its tier first.
+        var known = await ReadAsync<FounderNft>(NftKind, mintAddress);
+        if (known.IsError)
+            return Refuse<bool>(known.Message);
+        if (known.Result == null)
+        {
+            var place = await records.UpdateAsync<FounderSold, bool>(SoldKind, $"{network}:{tier}", sold =>
+            {
+                sold ??= new FounderSold();
+                if (sold.Mints.Contains(mintAddress))
+                    return (null, new OASISResult<bool>(true));
+                if (sold.Mints.Count >= Supply(tier))
+                    return (null, RefuseSale($"All {Supply(tier)} places in this tier are already recorded."));
+                sold.Mints.Add(mintAddress);
+                return (sold, new OASISResult<bool>(true));
+            });
+            if (place.IsError)
+                return place;
+        }
+
+        return await records.UpdateAsync<FounderNft, bool>(NftKind, mintAddress, stored =>
         {
             if (stored == null)
                 return (new FounderNft { MintAddress = mintAddress, Tier = tier, Network = network, OrderId = orderId }, new OASISResult<bool>(true));
