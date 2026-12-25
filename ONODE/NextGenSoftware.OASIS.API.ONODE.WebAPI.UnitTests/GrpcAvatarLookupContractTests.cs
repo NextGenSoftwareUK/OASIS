@@ -96,6 +96,8 @@ public sealed class GrpcAvatarLookupContractTests
                 StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30, LogSwitchingProviders = false }
             }
         };
+        // Another test may have left its own SQLite provider in the shared registry; this collection runs alone, so clear the slot.
+        NextGenSoftware.OASIS.API.Core.Managers.ProviderManager.Instance.UnRegisterProvider(NextGenSoftware.OASIS.API.Core.Enums.ProviderType.SQLLiteDBOASIS);
         Assert.True(shared.RegisterProvider(provider.Object));
         try
         {
