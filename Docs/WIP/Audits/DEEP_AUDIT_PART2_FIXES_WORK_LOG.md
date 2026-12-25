@@ -257,3 +257,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, sign in again after the email code.** oasisweb4.com#10 and Oportal-Old#1 now reload the portal and open its sign-in panel with a message (16 and 13 browser tests pass locally). Note: `avatar/sign-in.html` on oasisweb4.com saves only `oasis_jwt`, not the key the portal reads, so signing in there does not sign in to the portal; to be fixed.
 
 **2026-12-24, sign-in page fixed.** oasisweb4.com#10 now keeps the sign-in from `avatar/sign-in.html` where the portal reads it; 14 browser tests pass locally.
+
+**2026-12-24, sign in again after a password change.** Oportal-Old#1 and oasisweb4.com#10 warn before saving, then open sign-in with "Password changed. Please sign in again."; password and email cannot change in one save. OPORTAL has no signed-in password change. Not run locally (runs paused); GitHub browser tests pending.
