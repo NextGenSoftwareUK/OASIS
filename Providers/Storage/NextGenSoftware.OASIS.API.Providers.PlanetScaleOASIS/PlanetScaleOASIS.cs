@@ -143,12 +143,22 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
             return Des<Avatar>(reader.GetString("data_json"));
         }
 
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
+        }
+
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
             try
             {
-                var avatar = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString()));
+                var avatar = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString()))
+                    ?? MarkDeleted(await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=1 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString())));
                 if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"PlanetScaleOASIS: No avatar found for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = avatar; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"PlanetScaleOASIS: Avatar loaded for ID '{id}'.";
             }
@@ -224,7 +234,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
                 await using var connection = await OpenAsync();
                 await using var transaction = await connection.BeginTransactionAsync();
                 var sql = softDelete
-                    ? "UPDATE oasis_avatars SET is_deleted=1 WHERE id=@id AND is_deleted=0"
+                    ? "UPDATE oasis_avatars SET is_deleted=1, data_json=JSON_SET(data_json,'$.DeletedDate',DATE_FORMAT(UTC_TIMESTAMP(6),'%Y-%m-%dT%H:%i:%s.%fZ'),'$.IsActive',CAST('false' AS JSON)) WHERE id=@id AND is_deleted=0"
                     : "DELETE FROM oasis_avatars WHERE id=@id";
                 await using var command = new MySqlCommand(sql, connection, transaction);
                 command.Parameters.AddWithValue("@id", id.ToString());
@@ -465,6 +475,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
             try
             {
                 var holons = await QueryHolonsAsync("SELECT data_json FROM oasis_holons WHERE id=@id AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString()));
+                if (holons.Count == 0 && version == 0) { var flagged = await QueryHolonsAsync("SELECT data_json FROM oasis_holons WHERE id=@id AND is_deleted=1 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString())); if (flagged.Count == 1) holons = new() { MarkDeleted((NextGenSoftware.OASIS.API.Core.Holons.Holon)flagged[0]) }; }
                 if (holons.Count == 0) { OASISErrorHandling.HandleError(ref result, $"PlanetScaleOASIS: No holon found for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = holons[0]; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"PlanetScaleOASIS: Holon loaded for ID '{id}'.";
             }
@@ -535,7 +546,7 @@ namespace NextGenSoftware.OASIS.API.Providers.PlanetScaleOASIS
                 var loaded = await LoadHolonAsync(id);
                 if (loaded.IsError) return loaded;
                 await using var conn = await OpenAsync();
-                await using var cmd = new MySqlCommand("UPDATE oasis_holons SET is_deleted=1 WHERE id=@id AND is_deleted=0", conn);
+                await using var cmd = new MySqlCommand("UPDATE oasis_holons SET is_deleted=1, data_json=JSON_SET(data_json,'$.DeletedDate',DATE_FORMAT(UTC_TIMESTAMP(6),'%Y-%m-%dT%H:%i:%s.%fZ'),'$.IsActive',CAST('false' AS JSON)) WHERE id=@id AND is_deleted=0", conn);
                 cmd.Parameters.AddWithValue("@id", id.ToString());
                 if (await cmd.ExecuteNonQueryAsync() != 1)
                 {
