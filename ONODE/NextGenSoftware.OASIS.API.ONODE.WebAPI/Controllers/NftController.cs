@@ -589,7 +589,6 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                         Response.StatusCode = StatusCodes.Status409Conflict;
                         break;
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintPlanUnavailableErrorCode:
-                    case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.PaidMintingNotAvailableErrorCode:
                         Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                         break;
                     case NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager.MintQuantityOutOfRangeErrorCode:
