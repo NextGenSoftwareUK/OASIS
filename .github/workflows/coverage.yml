@@ -111,6 +111,7 @@ jobs:
             "WEB9/NextGenSoftware.OASIS.Web9.Core.UnitTests/NextGenSoftware.OASIS.Web9.Core.UnitTests.csproj"
             "WEB10/NextGenSoftware.OASIS.Web10.Core.UnitTests/NextGenSoftware.OASIS.Web10.Core.UnitTests.csproj"
             # Real managers on a throwaway local file store: no engine or network needed.
+            "OASIS Architecture/NextGenSoftware.OASIS.API.Core.IntegrationTests/NextGenSoftware.OASIS.API.Core.IntegrationTests.csproj"
             "WEB7/NextGenSoftware.OASIS.Web7.Core.IntegrationTests/NextGenSoftware.OASIS.Web7.Core.IntegrationTests.csproj"
             "WEB8/NextGenSoftware.OASIS.Web8.Core.IntegrationTests/NextGenSoftware.OASIS.Web8.Core.IntegrationTests.csproj"
             "WEB9/NextGenSoftware.OASIS.Web9.Core.IntegrationTests/NextGenSoftware.OASIS.Web9.Core.IntegrationTests.csproj"
