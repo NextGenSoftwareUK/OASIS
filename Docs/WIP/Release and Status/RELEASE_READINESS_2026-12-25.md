@@ -314,3 +314,5 @@ Also differing:
 **A. Ready apart from known failures (1)**
 
 [14](https://github.com/NextGenSoftwareUK/ONODEManager/pull/14)
+
+- The nightly pin full run (PR 824, `pin-full-run.yml`) only starts on its schedule once that file is on master; until then Tess (Claude) starts it by hand after a shared pin change (not before PR 831 is merged).
