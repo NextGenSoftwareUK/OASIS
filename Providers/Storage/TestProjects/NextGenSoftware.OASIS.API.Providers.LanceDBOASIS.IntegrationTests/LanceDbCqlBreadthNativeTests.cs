@@ -48,8 +48,8 @@ public sealed class LanceDbCqlBreadthNativeTests
         await Expect(Query().Where(h => h.Name == "Beta").Result);
         await Expect(Query().Where(h => h.Name != "beta").Result, a, c);
         await Expect(Query().Where(h => h.Name.Contains("_%'")).Result, a);
-        await Expect(Query().Where(h => h.Name.StartsWith("Al")).Result, a);
-        await Expect(Query().Where(h => h.Name.EndsWith("ta")).Result, b);
+        await Expect(Query().Where(h => h.Name.StartsWith("Al", StringComparison.Ordinal)).Result, a);
+        await Expect(Query().Where(h => h.Name.EndsWith("ta", StringComparison.Ordinal)).Result, b);
         await Expect(Query().Where(h => h.Name.Contains("first")).Result);
         await Expect(Query().Where(h => h.Description != "first").Result, b, c);
         await Expect(Query().Where(h => !h.Description.Contains("ph")).Result, a, c);

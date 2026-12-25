@@ -41,9 +41,9 @@ public class LanceDbContentCqlTests
     {
         Assert.AreEqual("(value LIKE '%|Fn=hg27g25|%')", Filter(Query().Where(h => h.Name == "'%").Result));
         Assert.AreEqual("(NOT (value LIKE '%|Fn=hg61|%'))", Filter(Query().Where(h => h.Name != "a").Result));
-        Assert.AreEqual("(value LIKE '%|Fd=hg61%')", Filter(Query().Where(h => h.Description.StartsWith("a")).Result));
+        Assert.AreEqual("(value LIKE '%|Fd=hg61%')", Filter(Query().Where(h => h.Description.StartsWith("a", StringComparison.Ordinal)).Result));
         Assert.AreEqual("(regexp_match(value, '[|]Fn=h(g[0-9A-F]{2})*g61[|]'))",
-            Filter(Query().Where(h => h.Name.EndsWith("a")).Result));
+            Filter(Query().Where(h => h.Name.EndsWith("a", StringComparison.Ordinal)).Result));
         StringAssert.Contains(Filter(Query().Where(h => CosmicQueryMetadata.Value<long>(h, "n") > 0L).Result), "(value LIKE '%|i6E=11%')");
         Assert.AreEqual("key IS NULL", Filter(Query().Where(h => CosmicQueryMetadata.Value<long>(h, "n") > long.MaxValue).Result));
         Assert.IsTrue(LanceDBCqlCompiler.CompileFilter(Query().OrderBy(h => h.Name).Result, ProviderType.LanceDBOASIS).IsError);
