@@ -141,18 +141,19 @@ public sealed class NFTAndOLandOwnershipTests
     }
 
     [Fact]
-    public async Task AnOLandUpdateWritesANewOLandVersionWithItsOwnId()
+    public async Task AnOLandUpdateChangesThatOLandAndKeepsItsOwner()
     {
         using var world = new World();
         var oland = world.Seed(Owner, HolonType.OLand);
 
-        var updated = await world.OLands(Owner).UpdateOlandAsync(new Oland { Id = oland.Id, Price = 2 });
+        var updated = await world.OLands(Wizard).UpdateOlandAsync(new Oland { Id = oland.Id, Price = 2 });
 
         updated.IsError.Should().BeFalse(updated.Message);
-        var written = world.All().Where(h => h.Id != oland.Id).Should().ContainSingle().Subject;
-        written.HolonType.Should().Be(HolonType.OLand);
-        written.Id.Should().NotBe(Guid.Empty);
-        written.MetaData[nameof(Oland.PreviousId)].ToString().Should().Be(oland.Id.ToString());
+        updated.Result.Should().Be(oland.Id.ToString());
+        var written = world.All().Should().ContainSingle().Subject;
+        written.Id.Should().Be(oland.Id);
+        written.MetaData[nameof(Oland.Price)].ToString().Should().Be("2");
+        written.CreatedByAvatarId.Should().Be(Owner);
     }
 
     [Fact]
