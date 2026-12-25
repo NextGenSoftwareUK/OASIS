@@ -197,44 +197,11 @@ public partial class SolanaOASIS
         return LockNFTAsync(request).Result;
     }
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> LockNFTAsync(ILockWeb3NFTRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        OASISResult<IWeb3NFTTransactionResponse> result = new(new Web3NFTTransactionResponse());
-
-        try
-        {
-            // Lock NFT by transferring it to a bridge pool address or locking contract
-            // For Solana, this typically involves transferring to a program-owned account
-            var bridgePoolAddress = _oasisSolanaAccount.PublicKey.Key;
-            
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = string.Empty, // Would be retrieved from request in real implementation
-                ToWalletAddress = bridgePoolAddress,
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1 // NFTs are typically 1:1
-            };
-
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to lock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.IsSaved = true;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception e)
-        {
-            OASISErrorHandling.HandleError(ref result, e.Message, e);
-        }
-
-        return result;
+        return Task.FromResult(RefuseNftBridge<IWeb3NFTTransactionResponse>("lock",
+            "the lock request carries no sender wallet or signing key"));
     }
 
     public OASISResult<IWeb3NFTTransactionResponse> UnlockNFT(IUnlockWeb3NFTRequest request)
@@ -242,43 +209,20 @@ public partial class SolanaOASIS
         return UnlockNFTAsync(request).Result;
     }
 
-    public async Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
+    public Task<OASISResult<IWeb3NFTTransactionResponse>> UnlockNFTAsync(IUnlockWeb3NFTRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        OASISResult<IWeb3NFTTransactionResponse> result = new(new Web3NFTTransactionResponse());
+        return Task.FromResult(RefuseNftBridge<IWeb3NFTTransactionResponse>("unlock",
+            "the unlock request carries no recipient wallet"));
+    }
 
-        try
-        {
-            // Unlock NFT by transferring it back from bridge pool to original owner
-            // For Solana, this involves transferring from program-owned account back to user
-            var bridgePoolAddress = _oasisSolanaAccount.PublicKey.Key;
-            
-            var sendRequest = new SendWeb3NFTRequest
-            {
-                FromNFTTokenAddress = request.NFTTokenAddress,
-                FromWalletAddress = bridgePoolAddress,
-                ToWalletAddress = string.Empty, // Would be retrieved from request in real implementation
-                TokenAddress = request.NFTTokenAddress,
-                TokenId = request.Web3NFTId.ToString(),
-                Amount = 1
-            };
+    internal const string NftBridgeUnsupportedCode = "SOLANA_NFT_BRIDGE_UNSUPPORTED";
 
-            var sendResult = await SendNFTAsync(sendRequest);
-            if (sendResult.IsError || sendResult.Result == null)
-            {
-                OASISErrorHandling.HandleError(ref result, $"Failed to unlock NFT: {sendResult.Message}", sendResult.Exception);
-                return result;
-            }
-
-            result.IsError = false;
-            result.IsSaved = true;
-            result.Result.TransactionResult = sendResult.Result.TransactionResult;
-        }
-        catch (Exception e)
-        {
-            OASISErrorHandling.HandleError(ref result, e.Message, e);
-        }
-
+    private static OASISResult<T> RefuseNftBridge<T>(string operation, string reason)
+    {
+        OASISResult<T> result = new() { ErrorCode = NftBridgeUnsupportedCode };
+        OASISErrorHandling.HandleError(ref result,
+            $"Solana NFT bridge {operation} is not supported: {reason}. Nothing was sent to the chain.");
         return result;
     }
 

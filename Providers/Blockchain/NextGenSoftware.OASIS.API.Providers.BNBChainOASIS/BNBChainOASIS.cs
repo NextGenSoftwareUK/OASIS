@@ -52,6 +52,9 @@ namespace NextGenSoftware.OASIS.API.Providers.BNBChainOASIS
 
     public partial class BNBChainOASIS_Legacy : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private readonly HttpClient _httpClient;
         private readonly string _rpcEndpoint;
         private readonly string _chainId;

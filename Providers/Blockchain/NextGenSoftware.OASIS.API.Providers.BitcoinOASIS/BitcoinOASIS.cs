@@ -40,6 +40,8 @@ namespace NextGenSoftware.OASIS.API.Providers.BitcoinOASIS
 {
     public partial class BitcoinOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IDisposable
     {
+        public bool CanBeNFTBridgeSource => true;
+
         private readonly HttpClient _httpClient;
         private readonly string _rpcEndpoint;
         private readonly string _network;

@@ -52,6 +52,8 @@ namespace NextGenSoftware.OASIS.API.Providers.Web3CoreOASIS;
 public partial class Web3CoreOASISBaseProvider(string hostUri, string chainPrivateKey, string contractAddress, BigInteger? expectedChainId = null) :
     OASISStorageProviderBase, IOASISDBStorageProvider, IOASISNETProvider, IOASISSuperStar, IOASISBlockchainStorageProvider, IOASISNFTProvider
 {
+    public bool CanBeNFTBridgeDestination => true;
+
     private readonly string _hostURI = hostUri;
     private readonly Lazy<Web3> _walletBalanceClient = new(() => new Web3(hostUri));
     private readonly string _chainPrivateKey = chainPrivateKey;

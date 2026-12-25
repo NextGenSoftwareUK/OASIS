@@ -41,6 +41,9 @@ namespace NextGenSoftware.OASIS.API.Providers.HoloOASIS
 {
     public partial class HoloOASIS : OASISStorageProviderBase, IOASISStorageProvider, IOASISNETProvider, IOASISBlockchainStorageProvider, IOASISSmartContractProvider, IOASISNFTProvider, IOASISSuperStar, IOASISLocalStorageProvider
     {
+        public bool CanBeNFTBridgeSource => true;
+        public bool CanBeNFTBridgeDestination => true;
+
         private const string HOLO_NETWORK_URI = "https://holo.host";
         public const string OASIS_HAPP_ID = "oasis";
         private static string OASIS_HAPP_PATH => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "OASIS_hAPP", "oasis.happ"));
