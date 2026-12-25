@@ -15,6 +15,13 @@ namespace NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage
         /// <summary>How many unfinished obligations one claim looks past; a target with more held than this waits.</summary>
         public const int Window = 200;
 
+        /// <summary>The one rule both delivery workers use for a route whose first unfinished obligation is held. It is
+        /// passed only when per-record delivery is switched on and that obligation is at or after the configured sequence.
+        /// The first unfinished obligation is the oldest one, so a route with any older held (preserved) delivery is left
+        /// exactly as it is.</summary>
+        public static bool MayPassHeldHead(long headSequence, long perRecordFromSequence)
+            => perRecordFromSequence > 0 && headSequence >= perRecordFromSequence;
+
         public static HashSet<Guid> Records(string payload, string targetId)
         {
             var delivery = CommittedHolonReplicaPayload.ReadForTarget(payload, targetId);

@@ -1087,6 +1087,7 @@
       "EnableSyncHistoryCompaction": true,
       "SyncHistoryCompactionIntervalMinutes": 60,
       "InactiveSyncDeviceRetentionDays": 30,
+      "PerRecordDeliveryFromSequence": 0,
       "DefaultStrategy": "Auto",
       "AutoFailoverEnabled": true,
       "AutoReplicationEnabled": true,

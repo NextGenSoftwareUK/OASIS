@@ -41,12 +41,14 @@ public sealed class HolonReplicationHostedService : BackgroundService
     private readonly HolonReplicationHostOptions _options;
     private readonly ILogger<HolonReplicationHostedService> _logger;
     private int _executionEntered;
+    private readonly long _perRecordFromSequence;
     public HolonReplicationHostState State {get;}
     public HolonReplicationHostedService(IEnumerable<HolonReplicationCatalog> catalogs,HolonReplicationHostOptions options,
         ILogger<HolonReplicationHostedService> logger) : this(catalogs,options,logger,new HolonReplicationHostState()) { }
     public HolonReplicationHostedService(IEnumerable<HolonReplicationCatalog> catalogs,HolonReplicationHostOptions options,
-        ILogger<HolonReplicationHostedService> logger,HolonReplicationHostState state)
+        ILogger<HolonReplicationHostedService> logger,HolonReplicationHostState state,long perRecordDeliveryFromSequence=0)
     {
+        _perRecordFromSequence=perRecordDeliveryFromSequence;
         State=state ?? throw new ArgumentNullException(nameof(state));
         _catalogs=catalogs?.ToArray() ?? throw new ArgumentNullException(nameof(catalogs));
         _options=options ?? throw new ArgumentNullException(nameof(options));_logger=logger ?? throw new ArgumentNullException(nameof(logger));
@@ -120,13 +122,15 @@ public sealed class HolonReplicationHostedService : BackgroundService
                     State.Update(targetId,HolonReplicationRouteAvailability.Degraded,probe?.ErrorCode ?? "COSMIC_OUTBOX_HEAD_UNAVAILABLE");
                     await Task.Delay(_options.ErrorPollInterval,token).ConfigureAwait(false);continue;
                 }
-                // A held head no longer stops the route: unrelated records are still delivered, and the route stays degraded.
+                // With per-record delivery on, unrelated records pass a held head; the route stays degraded.
                 var headHeld=head?.State==HolonDeliveryState.ReconciliationRequired;
                 var probeWarning=probe.IsWarning || probe.Exception!=null;
                 var headCode=headHeld ? "COSMIC_OUTBOX_RECONCILIATION_REQUIRED":probeWarning ? "COSMIC_OUTBOX_HEAD_WARNING":head?.ErrorCode;
                 waitsOnHeld=headHeld;
                 State.Update(targetId,headCode==null ? HolonReplicationRouteAvailability.Healthy:HolonReplicationRouteAvailability.Degraded,headCode);
                 if(head==null){await Task.Delay(probeWarning ? _options.ErrorPollInterval:_options.PollInterval,token).ConfigureAwait(false);continue;}
+                if(headHeld && !HolonDeliveryOrdering.MayPassHeldHead(head.Sequence,_perRecordFromSequence))
+                {await Task.Delay(_options.ErrorPollInterval,token).ConfigureAwait(false);continue;}
                 result=await dispatcher.DispatchOnceAsync(targetId,_options.MaximumBatch,_options.LeaseDuration,token).ConfigureAwait(false);
                 var code=result.IsError ? result.ErrorCode ?? "COSMIC_OUTBOX_DISPATCH_FAILED"
                     :result.Result?.ReconciliationCount>0 ? "COSMIC_OUTBOX_RECONCILIATION_REQUIRED"
