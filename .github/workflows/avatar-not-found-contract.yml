@@ -9,7 +9,6 @@ on:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/**'
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/**'
       - 'Providers/Storage/TestProjects/**/*NotFoundTests.cs'
-      - 'Docker/oasis-dependency-versions.env'
       - '.github/workflows/avatar-not-found-contract.yml'
   workflow_dispatch:
 
