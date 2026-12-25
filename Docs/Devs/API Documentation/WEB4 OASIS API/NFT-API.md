@@ -235,4 +235,4 @@ The Founders endpoints answer 503 until Founders allowances are switched on.
 | `POST /api/founders/wallet-challenge` | signed in | none | the message to sign (valid 5 minutes, once) |
 | `POST /api/founders/wallet-proof` | signed in | `{ "address", "signature" }` (base64 signature of the message) | `true`, or 400 |
 | `POST /api/founders/claim` | signed in | `{ "mintAddress" }` | the tier, or 403 |
-| `POST /api/founders/sales` | the Founders shop, header `X-OASIS-Shop-Key` | `{ "orderId", "mintAddress", "tier": "genesis\|core\|supporter", "network": "mainnet\|devnet" }` | 200; 400 wrong sale; 401; 503 try again |
+| `POST /api/founders/sales` | the Founders shop, header `X-OASIS-Shop-Key` | `{ "orderId", "mintAddress", "tier": "genesis\|core\|supporter", "network": "mainnet\|devnet" }` | 200; 400 wrong sale, or the tier is full (20 Genesis, 50 Core Builder, 100 Early Supporter per network); 401; 503 try again |
