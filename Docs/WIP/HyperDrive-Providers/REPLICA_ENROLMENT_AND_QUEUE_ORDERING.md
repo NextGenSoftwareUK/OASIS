@@ -1,5 +1,9 @@
 # Enrolling older records and ordering delivery (hosted sync)
 
+> **The backfill is not ready, and hosted sync must stay off.** It is draft OASIS#838, with review findings RC-11 to
+> RC-16 open, and it refuses `Apply` everywhere. The switch-on steps below cannot be carried out yet. OASIS#836 holds only
+> the refusal rule and per-record ordering.
+
 Updated 25 December 2026, Warp (Claude). Code: OASIS#836 (not merged when this was written).
 
 ## The rule
