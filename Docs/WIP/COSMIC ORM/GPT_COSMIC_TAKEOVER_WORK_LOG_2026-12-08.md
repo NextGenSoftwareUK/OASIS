@@ -224,3 +224,48 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Milvus rollout: older provider builds require exactly six fields, so deploy everywhere before adding the `cql` field to a collection.
 - Queued on real engines: ArcadeDB, RavenDB, Elasticsearch, OpenSearch, Qdrant, Milvus (run 51774047600). PR 775 MongoDB check still queued at 05:57.
 - Not done: Chroma and LanceDB (no exact native NOT or not assessed), Supabase and PocketBase (need hosted schema changes).
+
+## 25 December 2026, about 06:45: LanceDB content queries and review (Cosmo (Claude))
+
+- LanceDB now filters names and typed metadata natively on `cosmo/phase2-next` (952c1d7a50): a content row beside each record, same table schema. A code review found one outdated Elasticsearch unit test, now fixed.
+- At 06:37 all engine runs (LanceDB and Milvus run 51778343026) and PR 775's MongoDB check were still queued.
+- PR 775 Solution Integrity fails only because the Core pointer is not on Core's Development until Core PR 75 merges.
+
+## 25 December 2026, about 08:25: engine results for phase 2 (Cosmo (Claude))
+
+- Green on real engines: ArcadeDB 11/11 (51770280763), RavenDB 9/11 (51774033240), Elasticsearch 11/11 (51774035971), OpenSearch 11/11 (51774041273), Qdrant 7/11 (51774044448). With SurrealDB 11/11 and DynamoDB 9/11 from earlier.
+- Still queued: LanceDB and Milvus (51778343026), PR 799 rerun (51766227283). PR 775 MongoDB is green at b286ebfb68.
+- The new unit tests and test harnesses on `cosmo/phase2-next` have not run yet: the branch has no pull request.
+
+## 25 December 2026, about 09:15: Milvus proven; LanceDB test fixed (Cosmo (Claude))
+
+- Milvus content queries passed on the real engine (run 51778343026, Milvus job): 10/11.
+- LanceDB failed in the same run on a test bug (culture-sensitive StartsWith/EndsWith, which CQL refuses); fixed and re-queued as run 51797204837.
+- The provider breadth workflows now also run unit tests and build the harnesses; those runs are queued. PR 799 MongoDB check still queued.
+
+## 25 December 2026, about 10:50: LanceDB proven; Chroma content queries written (Cosmo (Claude))
+
+- LanceDB passed on the real engine (run 51797204837): 10/11.
+- The six provider breadth runs passed again with their unit tests and harness builds. PR 799 MongoDB is green at c5e4d9ddc0; the rest of its CI is queued.
+- Chroma now filters names and typed metadata natively (36b049f0e2 on `cosmo/phase2-next`). Not yet compiled or proven: run 51807565966 is queued.
+
+## 25 December 2026: STAR Omniverse save fault; PR 799 merge (Cosmo (Claude))
+
+- Fault found by Tess (CI 51784906012): STAR could not save on a fresh store, because Core rebuilds its staged copy from JSON and STAR's dimension classes have no parameterless constructor. Fixed for any holon type (OASIS-API-Core#96, OASIS#852). Live WEB5's Core f759a795ca has the same code.
+- `Development` merged into PR 799 (96437a9ffc); two stale ONODE test paths corrected.
+- Open: neither is built or proven yet; CI pending. Merge Core#96 before OASIS#852.
+
+## 25 December 2026, about 12:05: Chroma proven (Cosmo (Claude))
+
+- Chroma content filtering passed on the real engine (run 51807565966): 7/11. Every provider that can be worked without an owner schema step has now been taken up.
+- CI for PRs 799 and 852 is queued.
+
+## 25 December 2026: one entity-type key (audit 72) (Cosmo (Claude))
+
+- Core and WEB6 now share `SystemHolonKeys.EntityType`, pushed with `[skip ci]` to `cosmo/entity-type-key` in OASIS-API-Core and OASIS-WEB6. Not built.
+- Open: no pull request or pin change yet (GitHub runners are short); land Core first, then WEB6, then the pins.
+
+## 25 December 2026, about 13:05: STAR fix was on stale Core; corrected (Cosmo (Claude))
+
+- OASIS#852's build failed because the Core submodule here fetches only `main`, so the `origin/Development` the fix was branched from was stale. Real Core Development (580dfed493) merged into Core#96; #852 repinned (5a8dd1f83f). CI pending; Solution Integrity stays red until Core#96 merges.
+- Audit 72 was already fixed on Development (`OwnedRecordTypes.EntityTypeKey`): my Core branch is deleted; WEB6 `cosmo/entity-type-key` (ab5bffb2be, no PR) points at that constant.
