@@ -65,3 +65,4 @@ needs adding: the defaults are in code.
 - Railway, before switching on: `ShopKey` (a new random secret), `SolanaOASIS.DasRpcUrl`, `OASISSystemAccountId`.
 - Uncompiled until CI.
 - The three direct Solana mint routes (REST, GraphQL, gRPC) are now counted, one normal NFT each.
+- Core now refuses an ordinary save of a Founders record. Added `WebAPI.Mint.IntegrationTests` and `WebAPI.Mint.TestHarness` (real MongoDB replica set in CI; the chain is a loopback DAS endpoint, so ownership on a real chain is not proven yet).

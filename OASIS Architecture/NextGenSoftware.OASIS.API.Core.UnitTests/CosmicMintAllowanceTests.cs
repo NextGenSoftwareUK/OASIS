@@ -54,7 +54,7 @@ public partial class CosmicTrackingTests
         var retry = await manager.ReserveMintAsync(avatar, MintMeter.Compressed, 4, 4, "key-1", "same", system, MintNow, retrySafe: true);
         retry.IsError.Should().BeFalse(retry.Message);
         retry.Result.Reservation.Count.Should().Be(3);
-        (await manager.SettleMintAsync(retry.Result.Reservation, 3, 0, "done", system, MintNow)).Result.Should().BeTrue();
+        (await manager.SettleMintAsync(retry.Result.Reservation, 4, 0, "done", system, MintNow)).Result.Should().BeTrue();
         var view = await manager.GetMintAllowanceAsync(avatar, MintMeter.Compressed, 4, system, MintNow);
         view.Result.Used.Should().Be(4);
         view.Result.Reserved.Should().Be(0);

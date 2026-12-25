@@ -2448,6 +2448,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.Web9.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NextGenSoftware.OASIS.Web10.WebAPI.IntegrationTests", "WEB10\NextGenSoftware.OASIS.Web10.WebAPI.IntegrationTests\NextGenSoftware.OASIS.Web10.WebAPI.IntegrationTests.csproj", "{6C81F825-6DD0-49D2-9C2A-D5D194631686}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests", "ONODE\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.IntegrationTests.csproj", "{15469243-F82D-5735-A33D-CF77E54A2907}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness", "ONODE\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness\NextGenSoftware.OASIS.API.ONODE.WebAPI.Mint.TestHarness.csproj", "{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2461,6 +2465,14 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15469243-F82D-5735-A33D-CF77E54A2907}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5FC54C5C-C04C-56EE-AB9E-184D6623FE1C}.Release|Any CPU.Build.0 = Release|Any CPU
 		{FB138A10-660F-4A65-8B93-688DB67DA18F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{FB138A10-660F-4A65-8B93-688DB67DA18F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FB138A10-660F-4A65-8B93-688DB67DA18F}.Release|Any CPU.ActiveCfg = Release|Any CPU

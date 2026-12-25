@@ -18,8 +18,9 @@ public sealed class HolonFounderRecords : IFounderRecords
 {
     private const string RecordKey = "founderRecord";
     private readonly Func<OASISDNA> dna;
+    private readonly Func<HolonManager> holons;
 
-    public HolonFounderRecords(Func<OASISDNA> dna) => this.dna = dna;
+    public HolonFounderRecords(Func<OASISDNA> dna, Func<HolonManager> holons) => (this.dna, this.holons) = (dna, holons);
 
     public async Task<OASISResult<TResult>> UpdateAsync<TRecord, TResult>(string kind, string key,
         Func<TRecord, (TRecord Save, OASISResult<TResult> Answer)> decide) where TRecord : class
@@ -29,7 +30,7 @@ public sealed class HolonFounderRecords : IFounderRecords
             return new OASISResult<TResult> { IsError = true, Message = "OASIS.OASISSystemAccountId is not set, so Founder records have no owner." };
 
         Guid id = SystemRecordIds.Derive(oasis.Security?.RecordIdKey, kind, key);
-        return await HolonManager.Instance.UpdateSystemRecordAsync<TResult>(id, system, stored =>
+        return await holons().UpdateSystemRecordAsync<TResult>(id, system, stored =>
         {
             if (stored != null && stored.CreatedByAvatarId != system)
                 return new OASISResult<SystemRecordDecision<TResult>> { IsError = true, Message = "The stored record was not created by the system account." };
