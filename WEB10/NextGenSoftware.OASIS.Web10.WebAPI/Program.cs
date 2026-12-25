@@ -133,6 +133,7 @@ app.UseCors("AllowAll");
 app.UseRateLimiter();
 app.UseRouting();
 app.UseMiddleware<NextGenSoftware.OASIS.Web10.WebAPI.Middleware.JwtMiddleware>();
+// A request without the API key is answered by the key gate, before authorization asks who is signed in.
 // The Docker HEALTHCHECK (Docker/Dockerfile.web10) and the OPORTAL API Health screen probe /health.
 NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyMiddleware.Use(app, new NextGenSoftware.OASIS.API.HostMiddleware.ApiKeyGatePaths("/health"));
 // After the gate, so a request without the key is told about the key, not asked to sign in.

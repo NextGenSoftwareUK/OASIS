@@ -27,6 +27,10 @@ public sealed class PlacesController : OASISControllerBase
     public Task<OASISResult<object>> Visits([FromQuery] int offset = 0, [FromQuery] int limit = 50)
         => places.Visits(AvatarId, offset, limit);
 
+    [HttpPost("cross-time")]
+    public Task<OASISResult<CrossTimeView>> CrossTime([FromBody] CrossTimeCommand command)
+        => CrossTimeManager.PlayAsync(AvatarId,command);
+
     [HttpPost("observe")]
     public Task<OASISResult<PlaceVisitRecord>> Observe([FromBody] PlaceObservation observation, CancellationToken token)
         => places.Observe(AvatarId, observation, token);
