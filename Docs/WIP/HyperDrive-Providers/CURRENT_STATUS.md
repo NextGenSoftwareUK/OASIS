@@ -751,3 +751,10 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
 - The 04:49 UTC crash blanked this worktree's and Core's git indexes and the pin file; rebuilt and restored. Nothing pushed was lost.
 - Pushed 272a087aea (not yet verified): Core 72dc3ef and Development merged; SDK pin a30926d (883/883 WEB4 routes); shared SQLite slot cleared before tests register their own provider; WEB7-WEB10 tests boot from the test DNA (the WEB7 trial run passed).
 - Open: sign-up "a name already held twice is refused as taken" still fails on Development, cause unknown (the scenario now prints the whole reply); two save-holon overlap timeouts unexplained (the test now reports the server's reply).
+
+## 25 December 2026: shared replica base, first on LocalFile - Warp (Claude)
+
+- New shared base (Providers/Shared/...KeyValueStorage): HolonStateReplica (receiver, conditional and queued writes, outbox, destination approvals, caught-up mark, refill) over IHolonReplicaStateStore; a provider declares IStateBackedHolonReplicaProvider and supplies Replica.
+- LocalFile uses it: one id.json per record as before, state in HolonReplica/state.json, journal for multi-file commits, one writer at a time. It is now a per-host store like SQLite (Core eae3626; Mongo and Neo4j catalogues count its files).
+- Not yet verified: nothing built locally. Workflow replication-outage runs the LocalFile outage test, unit tests and local HyperDrive feature tests.
+- Open: other providers (IPFS, SQLite, Neo4j and the rest) still have their own code; no new LocalFile harness case; the state file is rewritten whole on each replica write and keeps all receipts and queue entries.

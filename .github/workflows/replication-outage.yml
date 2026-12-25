@@ -93,6 +93,33 @@ jobs:
             --filter "Category=SqliteOnly" -m:2 -nr:false \
             --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/sqlite-only.log"
           grep -q 'Passed SqliteOnlyBootTests' "$RUNNER_TEMP/sqlite-only.log"
+      - name: Stop MongoDB mid-run with LocalFile as the second store
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        env:
+          OASIS_OUTAGE_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0&serverSelectionTimeoutMS=5000'
+          OASIS_OUTAGE_MONGO_CONTAINER: outage-mongo
+        run: |
+          set -o pipefail
+          dotnet test ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests \
+            --filter "Category=OutageLocalFile" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/outage-localfile.log"
+          grep -q 'Passed NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.HyperDrive.LocalFileOutageReplicationTests' "$RUNNER_TEMP/outage-localfile.log"
+      - name: LocalFile replica unit tests and HyperDrive features
+        if: ${{ !cancelled() }}
+        working-directory: OASIS
+        run: |
+          set -o pipefail
+          status=0
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.UnitTests \
+            --filter "FullyQualifiedName~LocalFileReplicaTests" -m:2 -nr:false \
+            --logger "console;verbosity=detailed" 2>&1 | tee "$RUNNER_TEMP/localfile-unit.log" || status=1
+          grep -q 'Passed ASecondWriterIsRefusedAndNothingChanges' "$RUNNER_TEMP/localfile-unit.log" || status=1
+          dotnet test Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.LocalFileOASIS.IntegrationTests \
+            --filter "FullyQualifiedName~LocalStoresHyperDriveFeatureTests" -m:2 -nr:false || status=1
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" \
+            --filter "FullyQualifiedName~LocalGraphPartialWrite|FullyQualifiedName~TypedGraphWrites" -m:2 -nr:false || status=1
+          exit "$status"
       - name: Copy engine and copy-back unit tests
         if: ${{ !cancelled() }}
         working-directory: OASIS
