@@ -424,8 +424,10 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
         // own decrypt request returns their decrypted private keys (see WithoutKeyMaterial).
         private bool CanReadWallets(Guid id) => OwnsWalletAvatar(id) || IsWizardCaller;
 
+        // A name is matched exactly, as the lookup behind it does: a name that differs only in letter case is not the owner.
         private bool CanReadWallets(string requested, string authenticated) =>
-            OwnsWalletIdentity(requested, authenticated) || IsWizardCaller;
+            IsWizardCaller || (AvatarId != Guid.Empty && !string.IsNullOrWhiteSpace(authenticated) &&
+                string.Equals(requested, authenticated, StringComparison.Ordinal));
 
         private OASISResult<T> RejectWalletRead<T>() =>
             RejectWalletAccess<T>("Only the wallet owner or a Wizard can read these wallets.");
