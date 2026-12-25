@@ -114,11 +114,6 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS
                     OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: Avatar {id} not found.");
                     result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                 }
-                else if (doc.IsDeleted)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: Avatar {id} has been deleted.");
-                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
-                }
                 else
                 {
                     result.Result = doc;
@@ -441,11 +436,6 @@ namespace NextGenSoftware.OASIS.API.Providers.MilvusOASIS
                 if (doc == null)
                 {
                     OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: Holon {id} not found.");
-                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
-                }
-                else if (doc.IsDeleted)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"MilvusOASIS: Holon {id} has been deleted.");
                     result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                 }
                 else
