@@ -1,0 +1,264 @@
+using System.IO.Compression;
+using System.Reflection;
+using System.Text;
+using FluentAssertions;
+using Newtonsoft.Json.Linq;
+using NextGenSoftware.OASIS.API.Core;
+using NextGenSoftware.OASIS.API.Core.Enums;
+using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Managers;
+using NextGenSoftware.OASIS.API.Core.Objects;
+using NextGenSoftware.OASIS.API.DNA;
+using NextGenSoftware.OASIS.API.ONODE.Core.Enums;
+using NextGenSoftware.OASIS.API.ONODE.Core.Holons;
+using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
+using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
+using NextGenSoftware.OASIS.STAR.DNA;
+
+namespace NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests;
+
+/// <summary>Creating, editing and publishing versions of a STARNET item against a real store.</summary>
+public sealed class StarnetPublishingTests : IDisposable
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("oasis-publishing-");
+    private readonly string? _packageStore = Environment.GetEnvironmentVariable("STARNET_PACKAGE_STORE");
+    private readonly SQLLiteDBOASIS _provider;
+    private readonly OASISDNA _dna;
+    private readonly Guid _publisher = Guid.NewGuid();
+    private readonly Guid _other = Guid.NewGuid();
+    private string Source => Path.Combine(_directory.FullName, "source");
+    private string Published => Path.Combine(_directory.FullName, "published");
+
+    public StarnetPublishingTests()
+    {
+        Environment.SetEnvironmentVariable("STARNET_PACKAGE_STORE", Path.Combine(_directory.FullName, "packages"));
+        _dna = new OASISDNA
+        {
+            OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            {
+                StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false, ActivateProviderTimeOutSeconds = 30, ProviderMethodCallTimeOutSeconds = 30 }
+            }
+        };
+        ProviderManager.Instance.OASISDNA = _dna;
+        ProviderManager.Instance.UnRegisterProvider(ProviderType.SQLLiteDBOASIS);
+        ProviderManager.Instance.DefaultGlobalStorageProvider = null;
+        ProviderManager.Instance.OverrideProviderType = false;
+        _provider = new SQLLiteDBOASIS($"Data Source={Path.Combine(_directory.FullName, "publishing.db")};Pooling=False");
+    }
+
+    // Every case runs on both mapping paths: live uses V2, the tracked DNA copies say Legacy.
+    private async Task<STARHolonManager> ManagerAsync(bool hyperDriveV2)
+    {
+        _dna.OASIS.HyperDriveMode = hyperDriveV2 ? HyperDriveModes.V2 : HyperDriveModes.Legacy;
+        var current = await ProviderManager.Instance.SetAndActivateCurrentStorageProviderAsync(_provider);
+        current.IsError.Should().BeFalse(current.Message);
+        // The manager that loads publisher names is a process-wide instance; point it at this test's store.
+        typeof(AvatarManager).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, new AvatarManager(_provider, _dna));
+
+        foreach (var id in new[] { _publisher, _other })
+        {
+            OASISRequestContext.CurrentAvatarId = id;
+            var saved = await AvatarManager.Instance.SaveAvatarAsync(new Avatar { Id = id, Username = "u" + id.ToString("N"), Email = id.ToString("N") + "@example.test" });
+            saved.IsError.Should().BeFalse(saved.Message);
+        }
+
+        OASISRequestContext.CurrentAvatarId = _publisher;
+        return new STARHolonManager(_provider, _publisher, new STARDNA(), _dna);
+    }
+
+    private async Task<Guid> CreateAsync(STARHolonManager manager)
+    {
+        var type = Enum.GetValues(typeof(STARHolonType)).GetValue(0)!;
+        var created = await manager.CreateAsync(_publisher, "tool", "first", type, Source, providerType: ProviderType.SQLLiteDBOASIS);
+        created.IsError.Should().BeFalse(created.Message);
+        return created.Result.Id;
+    }
+
+    private void WriteSource(string version, string content)
+    {
+        Directory.CreateDirectory(Source);
+        File.WriteAllText(Path.Combine(Source, "content.txt"), content);
+        var file = Directory.GetFiles(Source, "*.json").Single();
+        var dna = JObject.Parse(File.ReadAllText(file));
+        dna["Version"] = version;
+        File.WriteAllText(file, dna.ToString());
+    }
+
+    private Task<NextGenSoftware.OASIS.Common.OASISResult<STARHolon>> PublishAsync(STARHolonManager manager, Guid avatarId, ProviderType packageProvider = ProviderType.None)
+        => manager.PublishAsync(avatarId, Source, "content.txt", Published, uploadToCloud: false,
+            providerType: ProviderType.SQLLiteDBOASIS, binaryProviderType: packageProvider);
+
+    private async Task EditAsync(STARHolonManager manager, Guid itemId, string description)
+    {
+        var dna = (STARNETDNA)(await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA;
+        dna.Description = description;
+        var edited = await manager.EditAsync(itemId, dna, _publisher);
+        edited.IsError.Should().BeFalse(edited.Message);
+        edited.Result.STARNETDNA.Description.Should().Be(description);
+    }
+
+    private async Task<List<STARHolon>> VersionsAsync(STARHolonManager manager, Guid itemId)
+    {
+        var versions = await manager.LoadVersionsAsync(itemId);
+        versions.IsError.Should().BeFalse(versions.Message);
+        return versions.Result.OrderBy(x => x.STARNETDNA.Version).ToList();
+    }
+
+    private async Task<string> DownloadedContentAsync(STARHolonManager manager, Guid itemId, STARHolon version)
+    {
+        var package = await manager.DownloadPackageAsync(_publisher, itemId, version.STARNETDNA.VersionSequence);
+        package.IsError.Should().BeFalse(package.Message);
+        using var zip = new ZipArchive(new MemoryStream(package.Result.Content), ZipArchiveMode.Read);
+        using var reader = new StreamReader(zip.GetEntry("content.txt")!.Open(), Encoding.UTF8);
+        return await reader.ReadToEndAsync();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASecondVersionIsPublishedBesideTheFirst(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+        await EditAsync(manager, itemId, "edited before release");
+
+        WriteSource("1.0.0", "one");
+        var first = await PublishAsync(manager, _publisher);
+        first.IsError.Should().BeFalse(first.Message);
+        await EditAsync(manager, itemId, "edited between releases");
+
+        WriteSource("1.0.1", "two");
+        var second = await PublishAsync(manager, _publisher);
+        second.IsError.Should().BeFalse(second.Message);
+        second.Result.Id.Should().NotBe(itemId);
+
+        await EditAsync(manager, itemId, "edited after both");
+        var versions = await VersionsAsync(manager, itemId);
+        versions.Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "1.0.1");
+        versions[0].Id.Should().Be(itemId);
+        (await DownloadedContentAsync(manager, itemId, versions[0])).Should().Be("one");
+        (await DownloadedContentAsync(manager, itemId, versions[1])).Should().Be("two");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFirstPublishMayUseAnyVersion(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+
+        WriteSource("2.0.0", "two");
+        var published = await PublishAsync(manager, _publisher);
+
+        published.IsError.Should().BeFalse(published.Message);
+        published.Result.Id.Should().Be(itemId);
+        (await VersionsAsync(manager, itemId)).Should().ContainSingle().Which.STARNETDNA.Version.Should().Be("2.0.0");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePlainPublishAlsoAddsAVersion(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+        WriteSource("2.0.0", "two");
+        var first = manager.Publish(_publisher, Source, "content.txt", Published, uploadToCloud: false,
+            providerType: ProviderType.SQLLiteDBOASIS, binaryProviderType: ProviderType.None);
+        first.IsError.Should().BeFalse(first.Message);
+        first.Result.Id.Should().Be(itemId);
+
+        WriteSource("2.0.1", "three");
+        var second = manager.Publish(_publisher, Source, "content.txt", Published, uploadToCloud: false,
+            providerType: ProviderType.SQLLiteDBOASIS, binaryProviderType: ProviderType.None);
+
+        second.IsError.Should().BeFalse(second.Message);
+        (await VersionsAsync(manager, itemId)).Select(x => x.STARNETDNA.Version).Should().Equal("2.0.0", "2.0.1");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APackageCanBeSavedToAStorageProvider(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        await CreateAsync(manager);
+        WriteSource("1.0.0", "one");
+
+        var published = await PublishAsync(manager, _publisher, ProviderType.SQLLiteDBOASIS);
+
+        published.IsError.Should().BeFalse(published.Message);
+        published.IsWarning.Should().BeFalse(published.Message);
+        var records = await new HolonManager(_provider, _dna).LoadAllHolonsAsync<STARHolon>(HolonType.STARHolon);
+        records.Result.Should().Contain(x => x.PublishedSTARNETHolon != null && x.PublishedSTARNETHolon.Length > 0 && x.CreatedByAvatarId == _publisher);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APackageThatCannotBeSavedIsReportedAndTheNextVersionStillKeepsTheFirst(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+        WriteSource("1.0.0", "one");
+        var first = await PublishAsync(manager, _publisher, ProviderType.IPFSOASIS); // not registered here
+        first.IsError.Should().BeFalse(first.Message);
+        first.IsWarning.Should().BeTrue();
+        first.Message.Should().Contain("was not saved");
+
+        WriteSource("1.0.1", "two");
+        var second = await PublishAsync(manager, _publisher);
+
+        second.IsError.Should().BeFalse(second.Message);
+        (await VersionsAsync(manager, itemId)).Select(x => x.STARNETDNA.Version).Should().Equal("1.0.0", "1.0.1");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnotherAvatarIsRefusedAtEveryStep(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        var itemId = await CreateAsync(manager);
+        WriteSource("1.0.0", "one");
+        (await PublishAsync(manager, _publisher)).IsError.Should().BeFalse();
+        var stored = (await manager.LoadAsync(_publisher, itemId)).Result;
+        OASISRequestContext.CurrentAvatarId = _other;
+
+        var dna = (STARNETDNA)stored.STARNETDNA;
+        dna.Description = "taken";
+        (await manager.EditAsync(itemId, dna, _other)).IsError.Should().BeTrue();
+        WriteSource("1.0.1", "theirs");
+        (await PublishAsync(manager, _other)).IsError.Should().BeTrue();
+        stored.STARNETDNA.Version = "1.0.1";
+        (await manager.FininalizePublishAsync(_other, stored, false, ProviderType.SQLLiteDBOASIS)).IsError.Should().BeTrue();
+
+        OASISRequestContext.CurrentAvatarId = _publisher;
+        var versions = await VersionsAsync(manager, itemId);
+        versions.Should().ContainSingle().Which.STARNETDNA.Description.Should().NotBe("taken");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UpdateStillRefusesARecordWithNoId(bool hyperDriveV2)
+    {
+        var manager = await ManagerAsync(hyperDriveV2);
+        await CreateAsync(manager);
+
+        var updated = await manager.UpdateAsync(_publisher, new STARHolon { Name = "new" });
+
+        updated.IsError.Should().BeTrue();
+    }
+
+    public void Dispose()
+    {
+        Environment.SetEnvironmentVariable("STARNET_PACKAGE_STORE", _packageStore);
+        typeof(AvatarManager).GetField("_instance", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, null);
+        OASISRequestContext.CurrentAvatarId = Guid.Empty;
+        _provider.DeActivateProvider();
+        ProviderManager.Instance.UnRegisterProvider(ProviderType.SQLLiteDBOASIS);
+        _directory.Delete(recursive: true);
+    }
+}
