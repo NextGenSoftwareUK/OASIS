@@ -48,8 +48,8 @@ public partial class SQLLiteDBOASISIntegrationTests
         }
         else
         {
-            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS)
-                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS);
+            var result = synchronous ? manager.LoadAllHolons(loadChildren:true,maxChildDepth:1,cache:false,providerType:ProviderType.SQLLiteDBOASIS,systemRead:true)
+                : await manager.LoadAllHolonsAsync(loadChildren:true,maxChildDepth:1,providerType:ProviderType.SQLLiteDBOASIS,systemRead:true);
             if (invalidChild) AssertFailure(result);
             else { result.IsError.Should().BeFalse(result.Message + result.Exception); loaded = result.Result.Single(row => row.Id == root.Id); }
         }
