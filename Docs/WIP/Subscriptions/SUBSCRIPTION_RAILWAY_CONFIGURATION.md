@@ -266,3 +266,8 @@ Telemetry is a separate optional operational feature. Leave `SUBSCRIPTION_TELEME
 5. Before production promotion, configure the corresponding live-mode Stripe customer portal and repeat the approved release checks with production settings.
 
 Paid overage rates are agreed in USD: Bronze 0.001, Silver 0.0005, Gold 0.0002 and Enterprise 0.0001 per extra successful request, with WEB6 AI excess at catalogue cost and no margin. Follow [the paid overage runbook](SUBSCRIPTION_PAID_OVERAGES.md) to verify consent, caps, USD collection, signed webhooks and administrator statements.
+
+## Staging database name
+
+Staging's main database is `OASISAPI_STAGING` (`MongoDBOASIS.DBName` in each service's DNA), which the release gate checks. Set it with
+`Scripts/Railway/set_staging_database.py` once the staging database user has rights on it. The accounting database setting is unchanged.
