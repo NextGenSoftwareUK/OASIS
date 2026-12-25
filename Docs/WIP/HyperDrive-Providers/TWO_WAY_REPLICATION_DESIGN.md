@@ -9,17 +9,26 @@ Agreed 25 December 2026. Replication set: MongoDB, Neo4j and SQLite. A save on a
 2. **Destination approvals are written at startup**, so a save during an outage can still queue.
 3. **One held record holds only itself**, in every delivery worker.
 4. **Outage rule.** Each target keeps a caught-up mark, written by its delivery worker with the ids of held records.
-   - A copy that was caught up when the outage began keeps serving for the whole outage, and changes made on it take
-     effect there at once.
-   - While both stores are up, a removal (access taken away, session ended, account disabled, record made private or
-     deleted) is confirmed only once the copy has it, or the reply says it is pending. A pending removal is kept
-     durably and that record or session is refused on the copy.
-   - Where this copy cannot see other services' changes (a file per service, no shared store), the service reports
-     reduced mode: signed-in people keep their own records; other people's private records are refused.
-   - Always refused from a copy during an outage: reading or exporting keys, sending or minting, payments, changing
-     a password or email address, granting access, and admin actions.
-   - How long a session is trusted without a fresh confirmation is a typed DNA setting; the default is the session's
-     own expiry.
+   - **When the outage began** is the first failed contact with the main store, stored in the copy so a restart keeps
+     it. The copy was caught up only if its last complete confirmation was under 60 seconds old then; a missing or
+     future time means it was not. A copy that was not serves a record only to its creator.
+   - A caught-up copy keeps serving for the whole outage, and changes made on it take effect there at once.
+   - **Allowed list.** A copy refuses everything except: reading a holon, saving or deleting a holon, removing access,
+     ending a session, renewing a session and (stage 2) signing in. The managers enforce it, for every API.
+   - Until stage 2 a copy answers nothing about avatars, sessions or sign-in.
+   - **Removals** (access, sessions, accounts, deletes, privacy, password change or reset, two-factor change, API key or
+     consent revoked, role or group membership removed): the service making it writes a refusal to the shared store,
+     or to the copy where there is none, then commits to the main store, then clears the refusal once the copy has the
+     change. If the commit fails the refusal is withdrawn. If the refusal cannot be written, the reply says the removal
+     is not yet in force and names the copy. Every service checks the refusals before serving a copy.
+   - **Sessions.** A session renewed on a copy keeps its original end time and each credential renews once. The trusted
+     time without a fresh confirmation is a typed DNA setting, defaulting to that end time. New sign-in needs a
+     caught-up copy, no reduced mode and no waiting refusal. Registration is refused.
+   - **Reduced mode** applies to any service without MongoDB and without a shared store: public records are served,
+     records shared with the person (including group records) are refused, as are other people's private records, and
+     lists apply the same rule to each result and say they are incomplete.
+   - **On return**, a change made on a copy is applied only if the actor has access on the main store now; otherwise it
+     is held as a conflict.
    - A held or waiting record is never served from the copy. Serving from a copy stays off until every writer queues.
 5. **Shared second store.** Each service has its own SQLite file, so during an outage anything another service could
    have changed is served from Neo4j in preference.
