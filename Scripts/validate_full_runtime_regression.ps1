@@ -44,7 +44,7 @@ function Assert-TestReport {
 $suites = @(
     @{ Project = 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests.csproj'; Report = 'onode-core.trx'; Minimum = 163 },
     @{ Project = 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests.csproj'; Report = 'onode-core-integration.trx'; Minimum = 42 },
-    @{ Project = 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj'; Report = 'onode-webapi.trx'; Minimum = 83 },
+    @{ Project = 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj'; Report = 'onode-webapi.trx'; Minimum = 83 },
     @{ Project = 'STAR ODK/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests/NextGenSoftware.OASIS.STAR.STARDNA.UnitTests.csproj'; Report = 'star-dna.trx'; Minimum = 1 }
 )
 

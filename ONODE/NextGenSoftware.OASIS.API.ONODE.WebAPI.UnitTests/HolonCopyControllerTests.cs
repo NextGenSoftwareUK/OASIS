@@ -16,6 +16,7 @@ using CoreAvatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
+[Collection(SerialTestsCollection.Name)]
 public sealed class HolonCopyControllerTests
 {
     [Theory]

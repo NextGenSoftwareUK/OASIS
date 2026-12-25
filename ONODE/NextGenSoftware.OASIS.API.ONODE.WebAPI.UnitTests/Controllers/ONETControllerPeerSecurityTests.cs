@@ -129,7 +129,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers
         }
     }
 
-    [CollectionDefinition(Name)]
+    [CollectionDefinition(Name, DisableParallelization = true)]
     public class ONETControllerSingletonCollection
     {
         public const string Name = "ONETController static manager singleton";

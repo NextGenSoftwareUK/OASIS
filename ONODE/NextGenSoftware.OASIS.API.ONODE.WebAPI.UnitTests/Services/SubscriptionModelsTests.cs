@@ -3,8 +3,9 @@ using NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.Subscription;
 using Xunit;
 using FluentAssertions;
 
-namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Services
+namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 {
+    [Collection(SerialTestsCollection.Name)]
     public class SubscriptionModelsTests
     {
         // ── SubscriptionRecord ──────────────────────────────────────────────

@@ -4,6 +4,7 @@ using FluentAssertions;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
 {
+    [Collection(SerialTestsCollection.Name)]
     public class ONODEWebAPITests
     {
         [Fact]

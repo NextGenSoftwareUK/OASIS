@@ -733,7 +733,7 @@ jobs:
           - project: NextGenSoftware.OASIS.API.ONODE.Core
             test: TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.UnitTests/NextGenSoftware.OASIS.API.ONODE.Core.Tests/NextGenSoftware.OASIS.API.ONODE.Core.Tests.csproj
           - project: NextGenSoftware.OASIS.API.ONODE.WebAPI
-            test: TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj
+            test: NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests/NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.csproj
     
     steps:
     - name: Checkout OASIS

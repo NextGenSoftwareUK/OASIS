@@ -17,6 +17,7 @@ using CoreAvatar = NextGenSoftware.OASIS.API.Core.Holons.Avatar;
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests.Controllers;
 
 // Only the owner of an avatar, or a Wizard, may link a wallet address to it (all three routes).
+[Collection(SerialTestsCollection.Name)]
 public sealed class KeysControllerLinkWalletAddressTests
 {
     private const string Unauthorized = "Unauthorized. You can only manage keys for your own avatar.";
