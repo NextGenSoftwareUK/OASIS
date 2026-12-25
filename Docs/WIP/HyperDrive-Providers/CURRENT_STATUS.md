@@ -747,3 +747,10 @@ In Core PR 59 and its parent PR. Not built or run locally; CI is the first compi
   its engine tests report.
 - OASIS#831: fixes for the shared-registry test failures (e154dcce65, bb7f6fa396); CI not yet read. The duplicate-name
   sign-up failure is not fixed.
+
+## 25 December: OASIS#836 reworked after review (Warp (Claude))
+
+Automatic acceptance of unseen records is withdrawn (Tech Lead). The operator backfill lists what the target lacks,
+copies only confirmed ids and completes the refused deliveries the copy covers. See
+REPLICA_ENROLMENT_AND_QUEUE_ORDERING.md. Pushed at ed544cf79a; engine tests not yet read, reviewer not yet asked.
+Open: six providers not ready for hosted sync; the backfill command runs only in the sandbox.
