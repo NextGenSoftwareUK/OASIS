@@ -286,6 +286,7 @@ namespace NextGenSoftware.OASIS.API.Core.UnitTests
             Assert.False(first.IsError, first.Message);
             Assert.Equal(3, first.Result.RecordsRead);
             Assert.Equal(3, first.Result.HolonsCreated);
+            Assert.NotNull(first.Result.FirstImportedHolonId);
             Assert.False(first.Result.Truncated);
             Assert.Equal(new[] { ((string)null, 2), ("1", 2) }, provider.Reads);
 

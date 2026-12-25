@@ -154,35 +154,12 @@ def configure_sandbox_browser(environment, marker, neo_password, *, routing_stor
          'policy': dict(query, maximumProviderAttempts=len(stores))},
     ]
     if ui_matrix:
-        # Saved connections and import mappings live on the avatar record. Live WEB4 does not price those
-        # routes (Core has no SaveAvatar price), so they stay outside prepared storage here too.
-        product_route = '/api/native-data/MongoDBOASIS/sources/products'
-        loyalty_label = oasis['Sandbox']['DemoNeo4jLabel']
+        # Price the same routes live WEB4 does. Live prices no data-import or demo-data route, so pricing them here
+        # would refuse or change writes that succeed there.
         sandbox_admission['routes'] += [
-            {'method': method, 'path': route, 'policy': dict(query, maximumProviderAttempts=limit)}
-            for method, route, limit in (
-                ('POST', '/api/sandbox/native-demo', 16),
-                ('POST', '/api/native-data/MongoDBOASIS/virtual-mappings/prepare', 16),
-                ('POST', '/api/native-data/SQLLiteDBOASIS/virtual-mappings/prepare', 16),
-                ('POST', '/api/native-data/Neo4jOASIS/virtual-mappings/prepare', 16),
-                ('POST', '/api/native-data/virtual-mappings/snapshot/prepare', 16),
-                ('POST', '/api/data/query-cql/projection', 1),
-                ('POST', '/api/data/query-cql/projection/mixed', 4),
-                ('GET', '/api/native-data/MongoDBOASIS/sources', 8),
-                ('GET', '/api/native-data/SQLLiteDBOASIS/sources', 8),
-                ('GET', '/api/native-data/Neo4jOASIS/sources', 8),
-                ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/preview', 16),
-                ('POST', '/api/native-data/SQLLiteDBOASIS/sources/suppliers/import', 32),
-                ('POST', f'/api/native-data/Neo4jOASIS/sources/{loyalty_label}/preview', 16),
-                ('POST', product_route + '/preview', 16),
-                ('POST', '/api/native-data/MongoDBOASIS/sources/customers/preview', 16),
-                ('POST', '/api/native-data/MongoDBOASIS/sources/orders/preview', 16),
-                ('POST', product_route + '/import', 32),
-            )
+            {'method': 'POST', 'path': '/api/data/query-cql/projection', 'policy': dict(query, maximumProviderAttempts=1)},
+            {'method': 'POST', 'path': '/api/data/query-cql/projection/mixed', 'policy': dict(query, maximumProviderAttempts=4)},
         ]
-        sandbox_admission['storageTariffs'] += [
-            {'provider': 'MongoDBOASIS', 'operation': verb, 'costUsd': 0, 'catalogueVersion': catalogue}
-            for verb in ('LoadAvatar', 'LoadAvatarDetail', 'SaveAvatarDetail')]
     environment['PREPARED_STORAGE_ADMISSION_JSON'] = json.dumps(sandbox_admission, separators=(',', ':'))
 
 
