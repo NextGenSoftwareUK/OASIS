@@ -249,11 +249,20 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
             Message = lookup.Message
         };
 
-        private async Task<Avatar?> GetAvatarByFilterAsync(string filter)
+        private async Task<Avatar?> GetAvatarByFilterAsync(string filter, bool includeDeleted = false)
         {
-            var rows = await ReadCompleteRows($"oasis_avatars?{filter}&is_deleted=eq.false",
+            var rows = await ReadCompleteRows($"oasis_avatars?{filter}{(includeDeleted ? "" : "&is_deleted=eq.false")}",
                 DeserializeList<AvatarRow>, row => ParseAvatarRow(row).Id, default, singleIdentity: true).ConfigureAwait(false);
-            return rows.Count == 0 ? null : ParseAvatarRow(rows[0]);
+            return rows.Count == 0 ? null : rows[0].is_deleted ? MarkDeleted(ParseAvatarRow(rows[0])) : ParseAvatarRow(rows[0]);
+        }
+
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
         }
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
@@ -261,7 +270,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
             var result = new OASISResult<IAvatar>();
             try
             {
-                var avatar = await GetAvatarByFilterAsync($"id=eq.{id}").ConfigureAwait(false);
+                var avatar = await GetAvatarByFilterAsync($"id=eq.{id}", includeDeleted: true).ConfigureAwait(false);
                 if (avatar == null) { OASISErrorHandling.HandleError(ref result, $"SupabaseOASIS: No avatar found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 if (avatar.Id != id)
                     throw new System.IO.InvalidDataException("Supabase returned a different avatar identity.");
@@ -340,7 +349,17 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
                     $"oasis_avatars?id=eq.{id}{activeFilter}&select=id,is_deleted");
                 request.Headers.Add("Prefer", "return=representation");
                 if (softDelete)
-                    request.Content = JsonContent(new { is_deleted = true });
+                    {
+                    var live = await GetAvatarByFilterAsync($"id=eq.{id}").ConfigureAwait(false);
+                    var body = new Dictionary<string, object> { ["is_deleted"] = true };
+                    if (live != null)
+                    {
+                        live.DeletedDate = DateTime.UtcNow;
+                        live.IsActive = false;
+                        body["data_json"] = Serialize(live);
+                    }
+                    request.Content = JsonContent(body);
+                }
 
                 bool found;
                 try
@@ -604,7 +623,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
             var result = new OASISResult<IHolon>();
             try
             {
-                var holons = await GetHolonsByFilterAsync($"id=eq.{id}&is_deleted=eq.false").ConfigureAwait(false);
+                var holons = await GetHolonsByFilterAsync($"id=eq.{id}").ConfigureAwait(false);
                 if (holons.Count > 1 || holons.Count == 1 && holons[0].Id != id) throw new System.IO.InvalidDataException("Supabase returned unexpected primary identities.");
                 if (holons.Count == 0) { OASISErrorHandling.HandleError(ref result, $"SupabaseOASIS: No holon found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = holons[0]; result.IsLoaded = true; result.LoadedCount = 1; result.Message = $"SupabaseOASIS: Holon loaded for ID '{id}'.";
@@ -681,6 +700,7 @@ namespace NextGenSoftware.OASIS.API.Providers.SupabaseOASIS
             {
                 var loaded = await LoadHolonAsync(id, loadChildren: false).ConfigureAwait(false);
                 if (loaded.IsError || loaded.Result == null) return loaded;
+                if (loaded.Result.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"SupabaseOASIS: No live holon found with ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 // A soft delete is one canonical acknowledged write. Keep the
                 // payload and native deletion projection in agreement, with the
                 // same uncertain-outcome contract as every other holon save.
