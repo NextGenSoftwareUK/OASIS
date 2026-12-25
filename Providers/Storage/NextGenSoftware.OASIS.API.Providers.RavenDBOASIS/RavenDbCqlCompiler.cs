@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -13,7 +14,8 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS;
 public static class RavenDbCqlCompiler
 {
     /// <summary>Version of the CQL content fields written beside DataJson.</summary>
-    public const int ContentVersion = 1;
+    /// 2 added CqlMeta.
+    public const int ContentVersion = 2;
 
     public static CosmicQueryCapabilities Capabilities => ContentCapabilities;
 
@@ -22,16 +24,32 @@ public static class RavenDbCqlCompiler
 
     private static readonly CosmicQueryComparisonOperator[] Equality = { CosmicQueryComparisonOperator.Equal, CosmicQueryComparisonOperator.NotEqual };
 
-    /// <summary>Content capabilities: exact() equality and prefix/suffix over the typed CqlName/CqlDescription fields.
-    /// Contains (analyzed search), Name/Description ordering (lower-cased index terms) and metadata stay refused.</summary>
+    /// <summary>Content capabilities: exact() equality and prefix/suffix over the typed CqlName/CqlDescription fields and
+    /// text metadata, and comparisons over whole-number and true/false metadata in CqlMeta (one name per type).
+    /// Contains (analyzed search) and ordering (lower-cased index terms) stay refused.</summary>
     public static CosmicQueryCapabilities ContentCapabilities { get; } = new(
         CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.Membership | CosmicQueryFeatures.And | CosmicQueryFeatures.Or |
-        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith,
+        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Metadata | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith,
         new[] {
             new CosmicQueryFieldCapability("Id", typeof(Guid), Equality),
             new CosmicQueryFieldCapability("Name", typeof(string), Equality, new[] { CosmicQueryStringOperator.StartsWith, CosmicQueryStringOperator.EndsWith }),
             new CosmicQueryFieldCapability("Description", typeof(string), Equality, new[] { CosmicQueryStringOperator.StartsWith, CosmicQueryStringOperator.EndsWith })
+        }, new[] {
+            new CosmicQueryMetadataCapability(typeof(string), Equality, new[] { CosmicQueryStringOperator.StartsWith, CosmicQueryStringOperator.EndsWith }),
+            new CosmicQueryMetadataCapability(typeof(long), (CosmicQueryComparisonOperator[])Enum.GetValues(typeof(CosmicQueryComparisonOperator))),
+            new CosmicQueryMetadataCapability(typeof(bool), Equality)
         });
+
+    private static string MetadataField(Type type, IEnumerable<string> segments)
+        => (type == typeof(long) ? "n_" : type == typeof(bool) ? "b_" : "s_") + CqlMetadataScalars.EncodePath(segments);
+
+    /// <summary>The CqlMeta object for one stored record.</summary>
+    public static Dictionary<string, object> MetadataFields(string dataJson)
+    {
+        using var document = JsonDocument.Parse(dataJson);
+        return CqlMetadataScalars.Read(document.RootElement)
+            .ToDictionary(scalar => MetadataField(scalar.Value.GetType(), scalar.Path), scalar => scalar.Value);
+    }
 
     public sealed record NativeSelection(string Where, IReadOnlyDictionary<string, object> Parameters);
 
@@ -52,7 +70,7 @@ public static class RavenDbCqlCompiler
             parameters[name] = value;
             return "$" + name;
         }
-        string Field(CosmicQueryPath path) => path.IsMetadata ? throw new ArgumentException("RavenDB CQL metadata is not admitted.")
+        string Field(CosmicQueryPath path) => path.IsMetadata ? "CqlMeta." + MetadataField(path.ValueType, path.Segments)
             : path.Segments[0] switch { "Name" => "CqlName", "Description" => "CqlDescription", _ => throw new ArgumentException("RavenDB CQL field is not admitted.") };
         string Literal(string value) => value.Contains('\0') ? throw new ArgumentException("RavenDB strings cannot contain NUL.") : Bind(value);
         string Not(string inner) => "(true and not (" + inner + "))";
@@ -68,6 +86,17 @@ public static class RavenDbCqlCompiler
                 case CosmicQueryComparison comparison when !comparison.Path.IsMetadata && comparison.Path.Segments[0] == "Id":
                     var id = "(id() = " + Bind("OasisHolons/" + ((Guid)comparison.Literal.Value).ToString("D")) + ")";
                     return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? Not(id) : id;
+                case CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType != typeof(string):
+                    var field = Field(comparison.Path);
+                    // A missing or wrong-typed value matches no number or boolean comparison, including !=.
+                    var symbol = comparison.Operator switch
+                    {
+                        CosmicQueryComparisonOperator.GreaterThan => ">", CosmicQueryComparisonOperator.GreaterThanOrEqual => ">=",
+                        CosmicQueryComparisonOperator.LessThan => "<", CosmicQueryComparisonOperator.LessThanOrEqual => "<=",
+                        _ => "="
+                    };
+                    var test = field + " " + symbol + " " + Bind(comparison.Literal.Value);
+                    return "(exists(" + field + ") and " + (comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? Not(test) : "(" + test + ")") + ")";
                 case CosmicQueryComparison comparison:
                     // exact() compares case-sensitively; inequality is the complement (null and absent are unequal).
                     var equal = "exact(" + Field(comparison.Path) + " = " + Literal((string)comparison.Literal.Value) + ")";

@@ -133,6 +133,7 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
             // Typed CQL content fields beside the opaque DataJson; documents without the version are refused for content queries.
             public string? CqlName { get; set; }
             public string? CqlDescription { get; set; }
+            public Dictionary<string, object>? CqlMeta { get; set; }
             public int CqlContentVersion { get; set; }
         }
 
@@ -418,6 +419,8 @@ namespace NextGenSoftware.OASIS.API.Providers.RavenDBOASIS
                     document.DataJson = Ser(snapshot);
                     document.CqlName = snapshot.Name;
                     document.CqlDescription = snapshot.Description;
+                    document.CqlMeta = RavenDbCqlCompiler.MetadataFields(
+                        NextGenSoftware.OASIS.API.Core.Serialization.StoredRecordJson.Serialize(snapshot));
                     document.CqlContentVersion = RavenDbCqlCompiler.ContentVersion;
                     if (current == null) await session.StoreAsync(document, id);
                     staged.Add((node, document, id));
