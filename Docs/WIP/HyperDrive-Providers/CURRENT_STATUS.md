@@ -768,3 +768,12 @@ Open: six providers not ready for hosted sync; the backfill command runs only in
   work/warp-copy-reads-web4-live (on the live WEB4 commit), with MongoDB and SQLite tests. Results not read yet.
 - Read in code: V2 avatar saves and deletes go through the same routing; WEB5 and WEB6 build from the same Core pin.
 - Open: test results, review, OASIS#831's last checks.
+
+## 25 December 2026: two-way replication stage 1 (Warp (Claude))
+
+- Built on branch `work/warp-two-way` (head `6d207016fc`): every plain holon save and delete queues with the write,
+  per-file destination approvals, a caught-up mark, a copy access rule, and refill of a copy from a main store that
+  already holds records. Refill and serving from a copy are off by default. Design: TWO_WAY_REPLICATION_DESIGN.md.
+- Not merged and not proven: nothing has compiled or run yet; the GitHub outage test is queued.
+- Open: independent review of the latest refill fixes, sign-in decision, the sandbox screen message, avatars (stage 2),
+  WEB5 to WEB10 (stage 3), conflict tool (stage 4), a shared second store (Neo4j is stopped).
