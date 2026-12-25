@@ -259,3 +259,5 @@ Progress: 43/74 findings fixed in full on a draft PR. CI results for these draft
 **2026-12-24, sign-in page fixed.** oasisweb4.com#10 now keeps the sign-in from `avatar/sign-in.html` where the portal reads it; 14 browser tests pass locally.
 
 **2026-12-24, sign in again after a password change.** Oportal-Old#1 and oasisweb4.com#10 warn before saving, then open sign-in with "Password changed. Please sign in again."; password and email cannot change in one save. OPORTAL has no signed-in password change. Not run locally (runs paused); GitHub browser tests pending.
+
+**2026-12-25, dashboard follow-ups.** Removed an unused `createWallet` method that posted to the wrong route (drafts OASISPortalDashboard#1, Oportal-Old#2). Browser tests on the account drafts had not run in CI: `ubuntu-latest` moved to 26.04, which this Playwright does not support; pinned to 24.04, results pending. The Vercel preview on Oportal-Old#1 fails on every commit, cause not read (no access to that Vercel team).
