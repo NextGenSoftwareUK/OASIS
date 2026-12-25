@@ -19,6 +19,14 @@ public sealed class SeedSpecies
 public static class GardenRules
 {
     public const int PlantKarma=500, CareKarma=50, WaterCapacity=5;
+    public static string FollowingElement(Guid actor,IEnumerable<NextGenSoftware.OASIS.API.Core.Managers.Egg> collection) =>
+        collection.Where(e=>e?.Nest!=null && e.AvatarId==actor && e.IsHatched && e.HatchedPets!=null)
+            .SelectMany(e=>e.HatchedPets)
+            .FirstOrDefault(p=>p!=null && p.IsActive && p.Progress?.ReturnUtc==null)?.Element ?? string.Empty;
+    public static int RefillAmount(string companion) => WaterCapacity+(companion=="Water" ? 1 : 0);
+    public static int PlantGrowthDays(SeedSpecies species,string companion) =>
+        companion=="Nature" ? Math.Max(1,species.GrowthDays-species.GrowthDays/5) : species.GrowthDays;
+
     public static SeedSpecies[] Species {get;private set;}=new SeedSpecies[]{
         new(){Id="wildflower",Name="Wildflower",Shape="flower",GrowthDays=7,CareRequired=10},
         new(){Id="rose",Name="Rose bush",Shape="bush",GrowthDays=14,CareRequired=20},

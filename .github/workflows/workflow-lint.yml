@@ -1,10 +1,10 @@
 name: Workflow lint
 on:
   pull_request:
-    paths: ['.github/workflows/**', 'Scripts/CI/*workflow_concurrency*.py']
+    paths: ['.github/workflows/**', 'Scripts/CI/*workflow_concurrency*.py', 'Scripts/CI/*pin_path_filters*.py', 'Scripts/CI/*pin_full_run*.py', 'Scripts/CI/pin-full-run.txt']
   push:
     branches: [Development, master]
-    paths: ['.github/workflows/**', 'Scripts/CI/*workflow_concurrency*.py']
+    paths: ['.github/workflows/**', 'Scripts/CI/*workflow_concurrency*.py', 'Scripts/CI/*pin_path_filters*.py', 'Scripts/CI/*pin_full_run*.py', 'Scripts/CI/pin-full-run.txt']
 permissions:
   contents: read
 concurrency:
@@ -22,3 +22,7 @@ jobs:
         run: python3 Scripts/CI/check_workflow_concurrency.py
       - name: Lint and generator tests
         run: python3 -m unittest discover -s Scripts/CI -p 'test_workflow_concurrency.py'
+      - name: A dependency pin change starts only the priority workflows
+        run: |
+          python3 Scripts/CI/pin_path_filters.py
+          python3 -m unittest discover -s Scripts/CI -p 'test_pin_*.py'
