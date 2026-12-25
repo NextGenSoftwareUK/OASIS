@@ -69,7 +69,9 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
         }
         catch (Exception cause) when (cause is Neo4jException || cause is InvalidDataException || cause is ArgumentException)
         {
-            throw new NeoReplicaStorageBindingException(codePrefix+"_INVALID",
+            // A cluster that is unreachable or changing leader cannot be asked; that says nothing about its binding.
+            throw new NeoReplicaStorageBindingException(
+                codePrefix+(cause is ServiceUnavailableException or SessionExpiredException ? "_UNAVAILABLE":"_INVALID"),
                 "Native receiver identity could not be verified in the replica transaction.", cause);
         }
         cancellationToken.ThrowIfCancellationRequested();

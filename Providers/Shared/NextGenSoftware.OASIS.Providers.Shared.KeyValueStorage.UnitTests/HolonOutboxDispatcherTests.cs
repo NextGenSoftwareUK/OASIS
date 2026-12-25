@@ -136,7 +136,7 @@ public class HolonOutboxDispatcherTests
     [DataRow("COSMIC_REPLICA_WRITE_CANCELLED")]
     public async Task UnreachableTargetKeepsRetryingPastTheAttemptLimit(string scenario)
     {
-        var store=new Store{Attempts=500};
+        var store=new Store{Attempts=500,LastMessage="no server [refused=0]"};
         Exception cause=scenario switch {
             "timeout" or "thrown-timeout"=>new TimeoutException("no server"),
             "socket"=>new InvalidOperationException("connect",new System.Net.Sockets.SocketException()),
@@ -187,6 +187,62 @@ public class HolonOutboxDispatcherTests
         // The same store back and willing completes a delivery that was retried throughout.
         store.RetryAt=null;refuse=false;await Attempt();
         Assert.AreEqual(HolonDeliveryOutcome.Completed,store.Outcomes[^1]);
+    }
+
+    // A delivery already waiting with earlier attempts and no refused count was queued before refusals were counted
+    // apart: every attempt still counts, so it is held at the tenth and is never sent afterwards.
+    [DataTestMethod]
+    [DataRow(1,"no server")] [DataRow(5,"no server")] [DataRow(9,null)]
+    public async Task DeliveryWaitingFromBeforeTheRuleIsHeldAtTheTenthAttempt(int earlierAttempts,string lastMessage)
+    {
+        var clock=new Clock();var store=new Store{Reclaim=clock,Attempts=earlierAttempts,LastMessage=lastMessage};
+        var target=new Target{Apply=_=>throw new TimeoutException("no server")};
+        var dispatcher=new HolonOutboxDispatcher(store,new[]{target},"worker",clock);
+        while(store.Outcomes.Count==0 || store.Outcomes[^1]==HolonDeliveryOutcome.Retry)
+        {
+            if(store.RetryAt.HasValue)clock.UtcNow=store.RetryAt.Value;
+            var result=await dispatcher.DispatchOnceAsync("target",1);
+            Assert.IsFalse(result.IsError,result.Message);
+            Assert.IsFalse(store.LastMessage.Contains("[refused="),store.LastMessage);
+        }
+        Assert.AreEqual(HolonDeliveryOutcome.ReconciliationRequired,store.Outcomes[^1]);
+        Assert.AreEqual(10,store.Attempts);
+        StringAssert.StartsWith(store.LastMessage,"Attempt limit reached.");
+    }
+
+    [DataTestMethod]
+    [DataRow("COSMIC_REPLICA_HEAD_INVALID")] [DataRow("COSMIC_RECEIPT_INVALID")]
+    [DataRow("COSMIC_REPLICA_BASELINE_RECONCILIATION_REQUIRED")]
+    public async Task AnswerRaisedAsAnIOExceptionIsARefusalAndIsHeldOnTheTenth(string code)
+    {
+        var clock=new Clock();var store=new Store{Reclaim=clock,Attempts=0};
+        var target=new Target{Apply=_=>Task.FromResult(new OASISResult<bool>{IsError=true,ErrorCode=code,
+            Exception=new System.IO.IOException("stored evidence")})};
+        var dispatcher=new HolonOutboxDispatcher(store,new[]{target},"worker",clock);
+        for(var attempt=1;attempt<=10;attempt++)
+        {
+            if(store.RetryAt.HasValue)clock.UtcNow=store.RetryAt.Value;
+            var result=await dispatcher.DispatchOnceAsync("target",1);
+            Assert.IsFalse(result.IsError,result.Message);
+            Assert.AreEqual(attempt<10 ? HolonDeliveryOutcome.Retry:HolonDeliveryOutcome.ReconciliationRequired,store.Outcomes[^1]);
+        }
+        StringAssert.EndsWith(store.LastMessage," [refused=10]");
+    }
+
+    [DataTestMethod]
+    [DataRow(0,null,"Retry","COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")]
+    [DataRow(3,"earlier [refused=0]","Retry","COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")]
+    [DataRow(3,"earlier","ReconciliationRequired","COSMIC_REPLICA_STORAGE_BINDING_INVALID")]
+    public async Task ReceiverThatCannotBeAskedIsHeldOnlyForADeliveryWaitingFromBeforeTheRule(
+        int earlierAttempts,string lastMessage,string outcome,string code)
+    {
+        var store=new Store{Reclaim=new Clock(),Attempts=earlierAttempts,LastMessage=lastMessage};
+        var target=new Target{Apply=_=>Task.FromResult(new OASISResult<bool>{IsError=true,
+            ErrorCode="COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE"})};
+        var result=await new HolonOutboxDispatcher(store,new[]{target},"worker",store.Reclaim).DispatchOnceAsync("target",1);
+        Assert.IsFalse(result.IsError,result.Message);
+        Assert.AreEqual(outcome,store.Outcomes[^1].ToString());
+        Assert.AreEqual(code,store.Error);
     }
 
     [TestMethod]
