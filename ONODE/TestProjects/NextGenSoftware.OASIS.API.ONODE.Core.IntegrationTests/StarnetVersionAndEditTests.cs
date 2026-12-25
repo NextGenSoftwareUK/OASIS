@@ -21,7 +21,7 @@ public sealed class StarnetVersionAndEditTests
         return (manager, source, created.Result.STARNETDNA.Id);
     }
 
-    private async Task<NextGenSoftware.OASIS.API.ONODE.Core.Interfaces.Holons.ISTARNETDNA> PublishAsync(OAPPManager manager, LocalFileRig rig, string source, string text, bool edit)
+    private async Task<ISTARNETDNA> PublishAsync(OAPPManager manager, LocalFileRig rig, string source, string text, bool edit)
     {
         File.WriteAllText(Path.Combine(source, "app.txt"), text);
         var published = await manager.PublishAsync(_avatar, source, "", Path.Combine(rig.Folder, "published", Guid.NewGuid().ToString("N")), edit, true, true, false,

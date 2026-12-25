@@ -89,6 +89,11 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests.Files
                 .ConfigureWebHost(web => web
                     .UseTestServer()
                     .ConfigureServices(services => services
+                        // DataController carries the access log filter; the log itself stays off, as this DNA leaves it.
+                        .AddSingleton(new NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.AccessLogService(() => dna.OASIS.AccessLog,
+                            new NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.MongoAccessLogStore(() => dna)))
+                        .AddScoped<NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.AccessLog.AccessLogFilter>()
+                        .AddHttpContextAccessor()
                         .AddControllers().ConfigureApplicationPartManager(parts =>
                         {
                             parts.ApplicationParts.Clear();
