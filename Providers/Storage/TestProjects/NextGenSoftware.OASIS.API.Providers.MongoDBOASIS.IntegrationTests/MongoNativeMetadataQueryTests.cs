@@ -66,6 +66,15 @@ public sealed partial class MongoNativeMetadataQueryTests
 
     private static async Task RunOnOwnedMongoAsync(Func<string, Task> verify, bool replicaSet = false)
     {
+        // A disposable server the caller started (a container, where mongod cannot be installed). Loopback only.
+        var running = Environment.GetEnvironmentVariable("OASIS_MONGO_METADATA_URI");
+        if (!string.IsNullOrWhiteSpace(running))
+        {
+            Assert.IsTrue(MongoUrl.Create(running).Servers.All(x => x.Host == "127.0.0.1"), "Only a loopback test server.");
+            await verify(running);
+            return;
+        }
+
         var executable = Environment.GetEnvironmentVariable("OASIS_MONGO_METADATA_MONGOD");
         if (string.IsNullOrWhiteSpace(executable))
             Assert.Inconclusive("Supply the installed mongod executable for an isolated native test.");
