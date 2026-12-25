@@ -1175,6 +1175,8 @@ Each action that calls WEB4 also checks the busy bar, stage message, unavailable
 
 - 2026-12-25 UTC. Run 51818195212: 5 of 6 desktop screens pass (Failover now passes). Import still fails the replica check and virtual mapping; the journey failed because the import report had no FirstImportedHolonId (Sandy (GPT) fix d1aebb6 never merged; cherry-picked as Core 7706f3a663). The test price list now matches live (no data-import or demo-data route priced).
 
+- 2026-12-25 UTC. Image 7b4cd95941 built; screen run 51845742105 dispatched (Web4Site a57fc55ee7). #843 f871c991e5: 71 passed, Integration Tests and validate pending, only the cancelled coverage run failed.
+
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
