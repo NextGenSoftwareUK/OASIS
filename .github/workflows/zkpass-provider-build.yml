@@ -49,11 +49,19 @@ jobs:
           dotnet-version: '10.0.x'
       - name: Verify the shipping zkPass provider against a public attestation
         shell: pwsh
+        env:
+          OASIS_BLOCKSCOUT_API_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY }}
         run: |
           ./Scripts/TestHosts/Invoke-WithProviderBuildLease.ps1 -Owner CI-zkPass -Operation {
             $project = 'Providers/Identity/TestProjects/zkPassOASIS.LiveVerification/zkPassOASIS.LiveVerification.csproj'
             dotnet build $project /m:2 /nr:false /p:UseSharedCompilation=false
             if ($LASTEXITCODE -ne 0) { throw 'zkPass provider build failed.' }
+            if (-not $env:OASIS_BLOCKSCOUT_API_KEY) {
+              $message = 'NOT RUN: zkPass public attestation verification. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set; only the build was checked.'
+              Write-Output "::warning title=Blockscout NOT RUN::$message"
+              "### $message" >> $env:GITHUB_STEP_SUMMARY
+              return
+            }
             dotnet run --project $project --no-build --no-restore
             if ($LASTEXITCODE -ne 0) { throw 'zkPass public attestation verification failed.' }
           }

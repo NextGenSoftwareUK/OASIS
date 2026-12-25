@@ -803,7 +803,8 @@ TOGETHER WE CAN CREATE A BETTER WORLD...</b></b>
 
             if (Configuration["CQL_CONNEXT_PUBLIC_SOURCE_JSON"] is string connextPublicSource)
                 services.AddSingleton<Services.Cql.CqlReadSourceProfile>(_ => new Services.Cql.CqlReadSourceProfile(
-                    NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS.FromPublicQueryConfiguration(connextPublicSource),
+                    NextGenSoftware.OASIS.API.Providers.ConnextOASIS.ConnextOASIS.FromPublicQueryConfiguration(connextPublicSource,
+                        OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.StorageProviders?.BlockscoutOASIS?.ApiKey),
                     Services.Cql.CqlReadSourceActivationPolicy.TransientServerErrorOnce));
 
             if (Configuration["CQL_MIDEN_PUBLIC_SOURCE_JSON"] is string midenPublicSource)

@@ -42,11 +42,13 @@ public sealed class CrossChainTrackerCapabilityTests
     private sealed class PublicReadGuard(string host, params (HttpMethod Method, string PathPrefix)[] allowed) : DelegatingHandler(new HttpClientHandler { AllowAutoRedirect = false })
     {
         public int Requests;
+        /// <summary>Set only for a fixed host that requires an API key.</summary>
+        public bool AllowsAuthorization;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             var uri = request.RequestUri!;
-            if (uri.Scheme != "https" || uri.Host != host || uri.Port != 443 || !string.IsNullOrEmpty(uri.UserInfo) || request.Headers.Authorization != null
+            if (uri.Scheme != "https" || uri.Host != host || uri.Port != 443 || !string.IsNullOrEmpty(uri.UserInfo) || (request.Headers.Authorization != null && !AllowsAuthorization)
                 || !allowed.Any(a => a.Method == request.Method && uri.AbsolutePath.StartsWith(a.PathPrefix, StringComparison.Ordinal)))
                 throw new InvalidOperationException($"The public capability fixture refuses {request.Method} {uri.Host}{uri.AbsolutePath}.");
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -297,14 +299,17 @@ public sealed class CrossChainTrackerCapabilityTests
     [TestMethod]
     public async Task BlockscoutReadsTheWethContractAddress()
     {
-        const string host = "eth.blockscout.com";
+        const string host = "api.blockscout.com";
+        var apiKey = Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY");
+        Assert.IsFalse(string.IsNullOrWhiteSpace(apiKey), "NOT RUN: set OASIS_BLOCKSCOUT_API_KEY.");
         const string weth = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2";
-        var guard = new PublicReadGuard(host, (HttpMethod.Get, "/api/v2/"));
-        using var native = new HttpClient(new PublicReadGuard(host, (HttpMethod.Get, "/api/v2/addresses/")));
-        var provider = new BlockscoutOASIS($"https://{host}/api/v2", guard);
+        var guard = new PublicReadGuard(host, (HttpMethod.Get, "/1/api/v2/")) { AllowsAuthorization = true };
+        using var native = new HttpClient(new PublicReadGuard(host, (HttpMethod.Get, "/1/api/v2/addresses/")) { AllowsAuthorization = true });
+        native.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        var provider = new BlockscoutOASIS($"https://{host}/1/api/v2", guard, apiKey!);
         await RunAsync(provider, "BlockscoutOASIS", async () =>
         {
-            using var expected = await ReadJsonAsync(native, HttpMethod.Get, $"https://{host}/api/v2/addresses/{weth}");
+            using var expected = await ReadJsonAsync(native, HttpMethod.Get, $"https://{host}/1/api/v2/addresses/{weth}");
             var name = expected.RootElement.GetProperty("name").GetString();
             var before = guard.Requests;
             var loaded = await provider.LoadAvatarByProviderKeyAsync(weth).WaitAsync(TimeSpan.FromSeconds(60));

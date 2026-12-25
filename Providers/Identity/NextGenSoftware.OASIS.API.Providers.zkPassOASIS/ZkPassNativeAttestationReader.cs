@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Objects.NativeData;
 using NextGenSoftware.OASIS.API.Core.Queries;
+using NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS;
 using NextGenSoftware.OASIS.Common;
 using NextGenSoftware.OASIS.Providers.Shared.NativeImport;
 
@@ -23,6 +24,7 @@ public sealed class ZkPassNativeAttestationReader : INativeDataQueryProvider
 {
     private const string Source = ZkPassPublicAttestationQuerySource.Source;
     private const int MaxAttestations = 8;
+    // Source identity only: it feeds imported holon ids and saved mappings, so it must not follow the API host.
     private static readonly Uri Endpoint = new("https://eth-sepolia.blockscout.com");
     public ProviderType NativeDataProviderType => ProviderType.zkPassOASIS;
 
@@ -37,7 +39,7 @@ public sealed class ZkPassNativeAttestationReader : INativeDataQueryProvider
         NativeConnection? connection = null, CancellationToken cancellationToken = default) =>
         RunAsync<IReadOnlyList<NativeDataSource>>(connection, async (settings, client, verifier, token) =>
         {
-            await ZkPassPublicAttestationQuerySource.ReadNativeAttestationAsync(client, verifier, settings.Ids[0], token);
+            await ZkPassPublicAttestationQuerySource.ReadNativeAttestationAsync(client, verifier, settings.Ids[0], connection!.Optional("apiKey"), token);
             return [new NativeDataSource(Source, "verified zkPass Sepolia attestation metadata")];
         }, cancellationToken);
 
@@ -51,7 +53,7 @@ public sealed class ZkPassNativeAttestationReader : INativeDataQueryProvider
             var end = Math.Min(settings.Ids.Length, start + Math.Min(pageSize, 4));
             var records = new List<NativeRecord>(end - start);
             for (var index = start; index < end; index++)
-                records.Add(await ZkPassPublicAttestationQuerySource.ReadNativeAttestationAsync(client, verifier, settings.Ids[index], token));
+                records.Add(await ZkPassPublicAttestationQuerySource.ReadNativeAttestationAsync(client, verifier, settings.Ids[index], connection!.Optional("apiKey"), token));
             var next = end < settings.Ids.Length ? settings.Scope + ":" + Number(end) : null;
             return new NativeRecordPage(records, next);
         }, cancellationToken);
@@ -106,6 +108,10 @@ public sealed class ZkPassNativeAttestationReader : INativeDataQueryProvider
                 verifier.DeActivateProvider();
             }
         }
+        catch (BlockscoutRefusedException error)
+        {
+            return Error<T>("NATIVE_IMPORT_READ_FAILED", BlockscoutApi.CallerMessage(error));
+        }
         catch (NativeConnectionRefusedException error)
         {
             return Error<T>("NATIVE_IMPORT_CONNECTION_REFUSED", error.Message);
@@ -125,7 +131,7 @@ public sealed class ZkPassNativeAttestationReader : INativeDataQueryProvider
     {
         if (connection == null)
             throw new NativeConnectionRefusedException("Provide zkPass Sepolia attestation transaction hashes.");
-        connection.RequireOnly("transactionHashes");
+        connection.RequireOnly("transactionHashes", "apiKey");
         var input = connection.Require("transactionHashes");
         if (input.Length > MaxAttestations * 67)
             throw new ArgumentException("Supply up to eight zkPass Sepolia attestation transaction hashes.");

@@ -17,7 +17,8 @@ namespace NextGenSoftware.OASIS.API.Providers.CrossChain.ProtocolTests;
 [TestClass]
 public class ConnextPublicOriginMetadataTests
 {
-    private const string Endpoint = "https://eth.blockscout.com/api/v2/transactions/";
+    private const string Endpoint = "https://api.blockscout.com/1/api/v2/transactions/";
+    private const string TestKey = "unit-test-key";
     private static readonly string[] Keys = Enumerable.Range(1, 3).Select(i => $"0x{i:x64}").ToArray();
 
     private static readonly ConnextOriginEventClient.Identity[] Events = Keys.Select((key, index) =>
@@ -32,6 +33,7 @@ public class ConnextPublicOriginMetadataTests
         {
             Calls++;
             Assert.AreEqual(HttpMethod.Get, request.Method);
+            Assert.AreEqual("Bearer " + TestKey, request.Headers.Authorization?.ToString());
             var uri = request.RequestUri.AbsoluteUri;
             Assert.IsTrue(uri.StartsWith(Endpoint, StringComparison.Ordinal));
             Assert.IsTrue(uri.EndsWith("/logs", StringComparison.Ordinal));
@@ -66,7 +68,7 @@ public class ConnextPublicOriginMetadataTests
         using var explorer = new Scan();
         using var client = new HttpClient(explorer);
         var owner = Guid.NewGuid();
-        using var source = new ConnextProvider(client, Events, owner);
+        using var source = new ConnextProvider(client, Events, owner, apiKey: TestKey);
         var activation = await source.ActivateQuerySourceAsync(default);
         Assert.IsFalse(activation.IsError, activation.Exception?.ToString());
         explorer.Fault = fault;
@@ -95,13 +97,26 @@ public class ConnextPublicOriginMetadataTests
         Assert.AreEqual("CQL_READ_ONLY_SOURCE", rejectedDelete.ErrorCode);
     }
     [TestMethod]
+    public async Task ActivationWithoutAKeyNamesTheSettingAndSendsNothing()
+    {
+        using var explorer = new Scan();
+        using var client = new HttpClient(explorer);
+        using var source = new ConnextProvider(client, Events, Guid.NewGuid());
+        var activation = await source.ActivateQuerySourceAsync(default);
+        Assert.IsTrue(activation.IsError);
+        StringAssert.Contains(activation.Message, "BlockscoutOASIS.ApiKey");
+        Assert.AreEqual(0, explorer.Calls);
+    }
+
+    [TestMethod]
     public async Task QualifiedOriginCatalogueExecutesNativeCql()
     {
         var json = Environment.GetEnvironmentVariable("OASIS_CONNEXT_NATIVE_CQL_SOURCE");
         if (string.IsNullOrWhiteSpace(json))
             Assert.Inconclusive("An explicitly qualified Connext origin catalogue is required.");
 
-        using var source = ConnextProvider.FromPublicQueryConfiguration(json);
+        using var source = ConnextProvider.FromPublicQueryConfiguration(json,
+            Environment.GetEnvironmentVariable("OASIS_BLOCKSCOUT_API_KEY"));
         using var document = JsonDocument.Parse(json);
         var keys = document.RootElement.GetProperty("events").EnumerateArray()
             .Select(value => value.GetProperty("transferId").GetString()).ToArray();

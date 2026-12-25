@@ -9,6 +9,7 @@ on:
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/ZkPassPublicAttestationQuerySource.cs'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.csproj'
       - '.github/workflows/zkpass-native-data.yml'
+      - 'Providers/Network/NextGenSoftware.OASIS.API.Providers.BlockscoutOASIS/BlockscoutApi.cs'
       - 'Providers/Identity/NextGenSoftware.OASIS.API.Providers.zkPassOASIS/ZkPassNativeAttestationReader.cs'
       - 'Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.UnitTests/ZkPassNativeAttestationImportTests.cs'
 permissions:
@@ -20,9 +21,33 @@ concurrency:
   cancel-in-progress: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref != 'refs/heads/Development' && github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      blockscout: ${{ steps.plan.outputs.blockscout }}
+    steps:
+      - id: plan
+        env:
+          HAS_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY != '' }}
+        run: echo "blockscout=$HAS_KEY" >> "$GITHUB_OUTPUT"
+  blockscout-not-run:
+    name: NOT RUN - zkPass attestation import and virtual mapping (missing OASIS_BLOCKSCOUT_API_KEY)
+    needs: plan
+    if: needs.plan.outputs.blockscout != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report what did not run
+        run: |
+          message="NOT RUN: zkPass attestation import and virtual mapping. The repository secret OASIS_BLOCKSCOUT_API_KEY is not set, so nothing was verified against Blockscout."
+          echo "::warning title=Blockscout NOT RUN::$message"
+          echo "### $message" >> "$GITHUB_STEP_SUMMARY"
   native:
+    needs: plan
+    if: needs.plan.outputs.blockscout == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      OASIS_BLOCKSCOUT_API_KEY: ${{ secrets.OASIS_BLOCKSCOUT_API_KEY }}
     defaults:
       run:
         working-directory: OASIS
@@ -71,4 +96,4 @@ jobs:
           dotnet test Providers/Identity/TestProjects/NextGenSoftware.OASIS.API.Providers.zkPassOASIS.UnitTests \
             --artifacts-path "$fixture/build" --filter "FullyQualifiedName~ZkPassNativeAttestationImportTests" --results-directory "$fixture/results" \
             -p:RunRequiresSetting=true -m:2 -nr:false -p:UseSharedCompilation=false --logger "trx;LogFileName=zkpass.trx"
-          grep -q 'total="1"[^>]*passed="1"' "$fixture/results/zkpass.trx"
+          grep -q 'total="2"[^>]*passed="2"' "$fixture/results/zkpass.trx"
