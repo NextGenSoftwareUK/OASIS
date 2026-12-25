@@ -241,7 +241,7 @@ ochain anchors 2026122310                    # the anchors of one UTC hour
 ochain anchor <anchorId> --check-chains      # confirm one anchor on its chains
 ochain anchor-proof <holonId> --version 3    # prove a version up to a root on a chain
 ochain anchor-now <holonId>                  # Wizard only: each chain charges a fee
-ochain anchor-retry <anchorId>               # Wizard only: look a sent anchor up, send again only if the chain lacks it
+ochain anchor-retry <anchorId>               # Wizard only: look a sent anchor up, send again only if the chain lacks it after ten minutes
 ```
 
 `--web4 <url>` (or `OASIS_WEB4_URL`) picks the WEB4 node. Without a root or commitment you kept, the best answer is `Consistent`, and `notProven` says what is open. Statuses and proof steps: [OCHAIN API](API%20Documentation/WEB4%20OASIS%20API/OChain-API.md).

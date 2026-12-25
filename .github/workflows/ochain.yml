@@ -141,7 +141,7 @@ jobs:
           python3 - "$RUNNER_TEMP/ochain" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          for name, least in (("unit", 60), ("integration", 36), ("seal", 1), ("api", 28), ("boot", 4), ("cli", 23)):
+          for name, least in (("unit", 60), ("integration", 36), ("seal", 1), ("api", 38), ("boot", 4), ("cli", 23)):
               rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
               assert len(rows) >= least and not bad, (name, len(rows), bad)

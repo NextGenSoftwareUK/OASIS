@@ -135,7 +135,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
 
         /// <summary>
         /// Tries an anchor that is not final yet again. A sent transaction is looked up first and is sent again, for another fee, only
-        /// when the chain does not have it. Only a Wizard can ask, and the daily limit applies.
+        /// when the chain does not have it ten minutes after the last send. Only a Wizard can ask, and the daily limit applies.
         /// </summary>
         [Authorize(AvatarType.Wizard)]
         [HttpPost("anchor/{anchorId}/retry")]
