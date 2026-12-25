@@ -80,3 +80,7 @@ needs adding: the defaults are in code.
   Postman collection, and the JavaScript SDK (draft OASIS-API-Javascipt-Package-WEB4#31, tests not run).
 - MCP: no typed tool; the MCP server reaches REST routes through its generic `web4_request`.
 - Still to do: the public docs and learn websites, and the OPORTAL allowance line.
+
+- Storage: allowance holons ask for current-version-only history. The MongoDB provider support for that is on the holon billing
+  branches (`holon-billing/mongo-foundation`), not on Development, so until those land every counter version is kept (correct,
+  only more storage). Not copied here, to avoid two versions of it.
