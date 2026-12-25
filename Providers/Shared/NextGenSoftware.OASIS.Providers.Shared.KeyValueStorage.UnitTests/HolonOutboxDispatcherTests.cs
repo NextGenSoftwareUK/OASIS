@@ -118,7 +118,7 @@ public class HolonOutboxDispatcherTests
             "exception"=>throw new InvalidOperationException("target offline"),
             "exhausted"=>Task.FromResult(new OASISResult<bool>{IsError=true,ErrorCode="OFFLINE"}),
             _=>Task.FromResult(new OASISResult<bool>(true))};
-        if(scenario=="exhausted"){store.Attempts=10;store.LastMessage="refused [refused=9]";}
+        if(scenario=="exhausted"){store.Attempts=10;store.Error="REFUSED";store.LastMessage="refused [refused=9]";}
         var result=await Dispatcher(store,target).DispatchOnceAsync("target");
         Assert.IsFalse(result.IsError);Assert.AreEqual(store.Payload,target.Received.PayloadJson);Assert.AreEqual(store.Operation,target.Received.OperationId);
         var expected=scenario=="success" ? HolonDeliveryOutcome.Completed:scenario is "conflict" or "uncertain" or "exhausted"
@@ -136,7 +136,7 @@ public class HolonOutboxDispatcherTests
     [DataRow("COSMIC_REPLICA_WRITE_CANCELLED")]
     public async Task UnreachableTargetKeepsRetryingPastTheAttemptLimit(string scenario)
     {
-        var store=new Store{Attempts=500,LastMessage="no server [refused=0]"};
+        var store=new Store{Attempts=500,Error="OFFLINE",LastMessage="no server [refused=0]"};
         Exception cause=scenario switch {
             "timeout" or "thrown-timeout"=>new TimeoutException("no server"),
             "socket"=>new InvalidOperationException("connect",new System.Net.Sockets.SocketException()),
@@ -195,7 +195,7 @@ public class HolonOutboxDispatcherTests
     [DataRow(1,"no server")] [DataRow(5,"no server")] [DataRow(9,null)]
     public async Task DeliveryWaitingFromBeforeTheRuleIsHeldAtTheTenthAttempt(int earlierAttempts,string lastMessage)
     {
-        var clock=new Clock();var store=new Store{Reclaim=clock,Attempts=earlierAttempts,LastMessage=lastMessage};
+        var clock=new Clock();var store=new Store{Reclaim=clock,Attempts=earlierAttempts,Error="EARLIER",LastMessage=lastMessage};
         var target=new Target{Apply=_=>throw new TimeoutException("no server")};
         var dispatcher=new HolonOutboxDispatcher(store,new[]{target},"worker",clock);
         while(store.Outcomes.Count==0 || store.Outcomes[^1]==HolonDeliveryOutcome.Retry)
@@ -230,19 +230,35 @@ public class HolonOutboxDispatcherTests
     }
 
     [DataTestMethod]
-    [DataRow(0,null,"Retry","COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")]
-    [DataRow(3,"earlier [refused=0]","Retry","COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE")]
-    [DataRow(3,"earlier","ReconciliationRequired","COSMIC_REPLICA_STORAGE_BINDING_INVALID")]
-    public async Task ReceiverThatCannotBeAskedIsHeldOnlyForADeliveryWaitingFromBeforeTheRule(
-        int earlierAttempts,string lastMessage,string outcome,string code)
+    [DataRow(0,null,null)]
+    [DataRow(1,null,null)]
+    [DataRow(3,"EARLIER","earlier [refused=0]")]
+    public async Task ReceiverThatCannotBeAskedIsRetriedWithoutARefusal(int earlierAttempts,string error,string lastMessage)
     {
-        var store=new Store{Reclaim=new Clock(),Attempts=earlierAttempts,LastMessage=lastMessage};
+        var store=new Store{Reclaim=new Clock(),Attempts=earlierAttempts,Error=error,LastMessage=lastMessage};
         var target=new Target{Apply=_=>Task.FromResult(new OASISResult<bool>{IsError=true,
             ErrorCode="COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE"})};
         var result=await new HolonOutboxDispatcher(store,new[]{target},"worker",store.Reclaim).DispatchOnceAsync("target",1);
         Assert.IsFalse(result.IsError,result.Message);
-        Assert.AreEqual(outcome,store.Outcomes[^1].ToString());
-        Assert.AreEqual(code,store.Error);
+        Assert.AreEqual(HolonDeliveryOutcome.Retry,store.Outcomes[^1]);
+        StringAssert.EndsWith(store.LastMessage," [refused=0]");
+    }
+
+    [TestMethod]
+    public async Task WaitingDeliveryWhoseReceiverCannotBeAskedIsRetriedThenHeldAtTheTenth()
+    {
+        var clock=new Clock();var store=new Store{Reclaim=clock,Attempts=1,Error="EARLIER",LastMessage="earlier"};
+        var target=new Target{Apply=_=>Task.FromResult(new OASISResult<bool>{IsError=true,
+            ErrorCode="COSMIC_REPLICA_STORAGE_BINDING_UNAVAILABLE"})};
+        var dispatcher=new HolonOutboxDispatcher(store,new[]{target},"worker",clock);
+        for(var attempt=2;attempt<=10;attempt++)
+        {
+            if(store.RetryAt.HasValue)clock.UtcNow=store.RetryAt.Value;
+            var result=await dispatcher.DispatchOnceAsync("target",1);
+            Assert.IsFalse(result.IsError,result.Message);
+            Assert.AreEqual(attempt<10 ? HolonDeliveryOutcome.Retry:HolonDeliveryOutcome.ReconciliationRequired,store.Outcomes[^1]);
+            Assert.IsFalse(store.LastMessage.Contains("[refused="),store.LastMessage);
+        }
     }
 
     [TestMethod]
