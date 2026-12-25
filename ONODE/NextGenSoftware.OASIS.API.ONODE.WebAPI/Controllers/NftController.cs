@@ -545,7 +545,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 AttemptToSendEveryXSeconds = request.AttemptToSendEveryXSeconds,
                 // DISABLED: see SolanaService.cs — RevokeTokenAuthorities is a no-op on Metaplex NFTs.
                 // RevokeTokenAuthorities = request.RevokeTokenAuthorities,
-                FreezeMetadata = request.FreezeMetadata
+                FreezeMetadata = request.FreezeMetadata,
+                Compressed = request.Compressed,
+                IdempotencyKey = request.IdempotencyKey
             };
 
             return WithMintStatus(await NFTManager.MintNftAsync(mintRequest, false, Core.Enums.ResponseFormatType.SimpleText));
