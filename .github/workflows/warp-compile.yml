@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [work/warp-two-way, work/warp-two-way-providers]
+        ref: [work/warp-two-way, work/warp-two-way-providers, work/warp-two-way-accounts]
     steps:
       - uses: actions/checkout@v7
         with:
