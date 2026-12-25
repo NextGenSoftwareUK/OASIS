@@ -453,3 +453,5 @@ Next, in order: read the coverage gate on the Development run once it completes 
 - PR 856: reviewer changes pushed (parent 323224345e, Core fa5b8fefca). Not compiled or run; its test run waits for the release hold to end, then the reviewer gets the SHA and counts.
 - Branch-deletion guard for .githooks/pre-push on work/tess-push-guard (a77ca7ebb3), 7/7 local tests. PR not opened; its AGENTS.md rule is only on the branch; branch_cleanup.sh syntax-checked only.
 - Batch and coverage runs on the newest commits: still to start after the hold (work/tess-reading-fixes 7f4736831a).
+
+- 25 Dec, later: the branch-deletion guard is draft PR 861. Its AGENTS.md rule is in that PR, not yet on master.
