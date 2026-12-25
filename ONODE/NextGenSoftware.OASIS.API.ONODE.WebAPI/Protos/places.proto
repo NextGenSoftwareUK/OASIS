@@ -5,7 +5,34 @@ package oasis.web4;
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
+message IncubateEggRequest { string egg_id = 1; }
+message PetCareRequest {
+  string operation_id = 1;
+  int32 revision = 2;
+  string action = 3;
+  string pet_id = 4;
+  string choice = 5;
+}
+message PetArenaRequest {
+  string operation_id = 1;
+  int32 revision = 2;
+  string action = 3;
+  string session_id = 4;
+  repeated string team = 5;
+}
+message CrossTimeRequest {
+  string session_id = 1;
+  string operation_id = 2;
+  int32 revision = 3;
+  string action = 4;
+  string visit_id = 5;
+}
+
 service PlacesService {
+  rpc IncubateEgg(IncubateEggRequest) returns (PlacesResult);
+  rpc PetCare(PetCareRequest) returns (PlacesResult);
+  rpc PetArena(PetArenaRequest) returns (PlacesResult);
+  rpc CrossTime(CrossTimeRequest) returns (PlacesResult);
   rpc Nearby(PlacesNearbyRequest) returns (PlacesResult);
   rpc Presence(google.protobuf.Empty) returns (PlacesResult);
   rpc Visits(PlacesVisitsRequest) returns (PlacesResult);
@@ -30,6 +57,8 @@ message PlacesObservationRequest {
   double longitude = 4;
   google.protobuf.Timestamp observed_utc = 5;
   optional string source_app = 6;
+  bool warm_eggs = 7;
+  bool rescue_stegosaurus = 8;
 }
 
 message PlacesResult {
