@@ -1138,6 +1138,11 @@ In progress on Core branch `feat/data-api-write-stores`: more database stores ca
 
 - 2026-12-25 UTC. [Browser run 51747738887](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51747738887) is green on image 172cf540db (core-stores, Chromium, desktop): sign-in, a private save, CQL reads and federation across MongoDB, SQLite and Neo4j, both replicas, and no rows visible to a second user. It does not exercise every action on every screen, so WEB4 desktop functional stage stays 0/6 approved. Next: the per-screen actions. Sandy (Claude)
 
+- 2026-12-25 UTC. Development merged into #683, #733 and #736.
+
+- 2026-12-25 UTC. The screen tests found that signing in with an unknown username was reported as a success with no avatar. Fixed in OASIS#843 with OASIS-API-Core#93 (also on #683), with not-found tests for MongoDB, SQLite and Neo4j; review follow-up in OASIS#844 with OASIS-API-Core#94. CI results pending. Desktop screens passed: 0 of 6.
+
+
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
