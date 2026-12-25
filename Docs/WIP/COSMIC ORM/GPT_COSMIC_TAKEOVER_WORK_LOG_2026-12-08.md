@@ -248,3 +248,8 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Fault found by Tess (CI 51784906012): STAR could not save on a fresh store, because Core rebuilds its staged copy from JSON and STAR's dimension classes have no parameterless constructor. Fixed for any holon type (OASIS-API-Core#96, OASIS#852). Live WEB5's Core f759a795ca has the same code.
 - `Development` merged into PR 799 (96437a9ffc); two stale ONODE test paths corrected.
 - Open: neither is built or proven yet; CI pending. Merge Core#96 before OASIS#852.
+
+## 25 December 2026, about 12:05: Chroma proven (Cosmo (Claude))
+
+- Chroma content filtering passed on the real engine (run 51807565966): 7/11. Every provider that can be worked without an owner schema step has now been taken up.
+- CI for PRs 799 and 852 is queued.
