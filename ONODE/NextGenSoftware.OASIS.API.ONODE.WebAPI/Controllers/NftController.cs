@@ -795,6 +795,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 Nft3DObject = request.Nft3DObject,
                 Nft3DObjectURI = request.Nft3DObjectURI,
                 PlacedByAvatarId = AvatarId,
+                // A retry must reach the same journal, and the monthly allowance the same operation.
+                IdempotencyKey = request.IdempotencyKey,
+                Compressed = request.Compressed,
                 GeoNFTMetaDataProvider = new EnumValue<ProviderType>(geoNFTMetaDataProvider)
             };
 
