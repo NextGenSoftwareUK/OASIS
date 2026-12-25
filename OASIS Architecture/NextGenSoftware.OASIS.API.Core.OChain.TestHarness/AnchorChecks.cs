@@ -104,6 +104,8 @@ internal static class AnchorChecks
             }
             // The node that loses the race may leave work to the next run, but never sends the batch again.
             var again = await first.AnchorFinishedWindowsAsync(avatar, later);
+            // One of the two may report that it lost the race for the shared store; the run after it must finish the work.
+            foreach (var run in runs.Append(again)) Console.WriteLine($"      created {run.Result?.Created}, anchored {run.Result?.Anchored}, waiting {run.Result?.Waiting}, failed {run.Result?.Failed} {run.Message}");
             Check("the job ran", runs.All(run => !run.IsError) && !again.IsError && again.Result.Failed == 0, string.Join(" ", runs.Append(again).Select(run => run.Message)));
 
             OChainStamp.TryRead(child.MetaData, out var stamp);
@@ -153,6 +155,12 @@ internal static class AnchorChecks
             var refused = await first.AnchorHolonAsync(root.Id, avatar);
             Check("the daily limit refuses another transaction", refused.ErrorCode == OChainException.LimitCode, refused.ErrorCode + " " + refused.Message);
             limits.MaxTransactionsPerDay = usual;
+
+            Console.WriteLine("Blocking every change to a stored record...");
+            await ExecuteAsync(Database("main.db"), "CREATE TRIGGER ochain_block BEFORE UPDATE ON Holon BEGIN SELECT RAISE(ABORT, 'blocked by the harness'); END");
+            var blocked = await first.AnchorHolonAsync(root.Id, avatar);
+            Check("a record that cannot be saved is an error and nothing is sent", blocked.IsError && blocked.Message.Contains("could not be saved"), blocked.IsError + " " + blocked.Message);
+            await ExecuteAsync(Database("main.db"), "DROP TRIGGER ochain_block");
 
             Console.WriteLine("Forging a holon with a freshly calculated stamp...");
             using (var forger = new SQLLiteDBOASIS(Database("forger.db"))) await ForgeAsync(forger, child, Database("forger.db"), Database("main.db"), avatar);
@@ -233,6 +241,15 @@ internal static class AnchorChecks
         command.CommandText = "DELETE FROM Holon WHERE upper(Id)=upper($id)";
         command.Parameters.AddWithValue("$id", id.ToString());
         return await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task ExecuteAsync(string database, string sql)
+    {
+        await using var connection = new SqliteConnection(database);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync();
     }
 
     private static string Required(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : throw new InvalidOperationException(name + " is required.");
