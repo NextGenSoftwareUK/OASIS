@@ -242,3 +242,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Milvus content queries passed on the real engine (run 51778343026, Milvus job): 10/11.
 - LanceDB failed in the same run on a test bug (culture-sensitive StartsWith/EndsWith, which CQL refuses); fixed and re-queued as run 51797204837.
 - The provider breadth workflows now also run unit tests and build the harnesses; those runs are queued. PR 799 MongoDB check still queued.
+
+## 25 December 2026, about 10:50: LanceDB proven; Chroma content queries written (Cosmo (Claude))
+
+- LanceDB passed on the real engine (run 51797204837): 10/11.
+- The six provider breadth runs passed again with their unit tests and harness builds. PR 799 MongoDB is green at c5e4d9ddc0; the rest of its CI is queued.
+- Chroma now filters names and typed metadata natively (36b049f0e2 on `cosmo/phase2-next`). Not yet compiled or proven: run 51807565966 is queued.
