@@ -117,11 +117,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
                     OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Avatar {id} not found.");
                     result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                 }
-                else if (doc.IsDeleted)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Avatar {id} has been deleted.");
-                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
-                }
                 else
                 {
                     result.Result = doc;
@@ -444,11 +439,6 @@ namespace NextGenSoftware.OASIS.API.Providers.ZillizOASIS
                 if (doc == null)
                 {
                     OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Holon {id} not found.");
-                    result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
-                }
-                else if (doc.IsDeleted)
-                {
-                    OASISErrorHandling.HandleError(ref result, $"ZillizOASIS: Holon {id} has been deleted.");
                     result.ErrorCode = OASISResultErrorCodes.RecordNotFound;
                 }
                 else
