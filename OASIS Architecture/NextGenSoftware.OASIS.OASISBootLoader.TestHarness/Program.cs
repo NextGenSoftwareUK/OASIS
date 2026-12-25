@@ -4,7 +4,7 @@ using HoloProvider = NextGenSoftware.OASIS.API.Providers.HoloOASIS.HoloOASIS;
 
 // --shipped-dna <template>: boots a shipped OASIS_DNA.json exactly as a new local install gets it, with no outside
 // database. It must start with a provider active. The boot writes the secret key back, so a throwaway copy is used.
-if (args.Length == 2 && args[0] == "--shipped-dna")
+if (args.Length is 2 or 3 && args[0] == "--shipped-dna")
 {
     var folder = Directory.CreateTempSubdirectory("oasis-shipped-dna-").FullName;
     var copy = Path.Combine(folder, "OASIS_DNA.json");
@@ -19,7 +19,9 @@ if (args.Length == 2 && args[0] == "--shipped-dna")
     // A V2 template must start on SQLite itself. A Legacy template walks its provider list, so it only has to start.
     var v2 = NextGenSoftware.OASIS.API.DNA.OASISDNAManager.OASISDNA.OASIS.HyperDriveMode == NextGenSoftware.OASIS.API.DNA.HyperDriveModes.V2;
 
-    return !started.IsError && started.Result && current != null && (!v2 || current.ProviderType?.Value == ProviderType.SQLLiteDBOASIS)
+    var expected = args.Length == 3 ? Enum.Parse<ProviderType>(args[2]) : ProviderType.SQLLiteDBOASIS;
+
+    return !started.IsError && started.Result && current != null && (!v2 || current.ProviderType?.Value == expected)
         && current.IsProviderActivated ? 0 : 1;
 }
 

@@ -1090,7 +1090,7 @@
       "InactiveSyncDeviceRetentionDays": 30,
       "DefaultStrategy": "Auto",
       "AutoFailoverEnabled": true,
-      "AutoReplicationEnabled": true,
+      "AutoReplicationEnabled": false,
       "AutoLoadBalancingEnabled": true,
       "MaxRetryAttempts": 3,
       "RequestTimeoutMs": 5000,
@@ -1107,9 +1107,9 @@
       "MaxErrorRateThreshold": 0.05,
       "MinUptimeThreshold": 99,
       "EnabledProviders": [],
-      "AutoFailoverProviders": [],
+      "AutoFailoverProviders": ["MongoDBOASIS", "SQLLiteDBOASIS"],
       "AutoReplicationProviders": [],
-      "LoadBalancingProviders": [],
+      "LoadBalancingProviders": ["MongoDBOASIS"],
       "ProviderConfigs": {
         "MongoDBOASIS": {
           "ProviderType": "MongoDBOASIS",
