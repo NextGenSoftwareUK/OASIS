@@ -12,6 +12,8 @@ on:
       - 'OASIS Architecture/**/DeletedRecords*.cs'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness/**'
       - 'Providers/Storage/**/*HolonBatchRead*.cs'
+  push:
+    branches: [work/holon-loads-ci]
   workflow_dispatch:
 
 permissions:
