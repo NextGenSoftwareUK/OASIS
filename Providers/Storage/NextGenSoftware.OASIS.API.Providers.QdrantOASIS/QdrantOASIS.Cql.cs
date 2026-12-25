@@ -101,12 +101,22 @@ public partial class QdrantOASIS : ICosmicQueryStorageProvider
                 return Error("CQL_QUERY_LIMIT", "Result budget must be between 1 and 10,000.");
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // The authorized catalogue comes from scope and read access only; content compiles to a payload filter.
+            var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+            if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+            var shape = QdrantCqlCompiler.CompileFilter(plan.Query, QueryProviderType, Array.Empty<Guid>());
+            if (shape.IsError) return Error(shape.ErrorCode, shape.Message);
+            var catalogue = QdrantCqlCompiler.Compile(scope.Result, QueryProviderType);
+            if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            // Identity-only selections keep direct retrieval, which also serves points written before the
+            // CQL content fields; anything else needs the native payload filter.
             var selected = QdrantCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
             if (IsVersionControlEnabled) return Error("CQL_CAPABILITY_UNSUPPORTED", "Qdrant history is not implemented.");
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate the configured Qdrant indices before querying.");
+            if (selected.IsError)
+                return await ExecuteContentQueryAsync(plan, catalogue.Result, maximumResults, cancellationToken);
 
             var rows = new Dictionary<Guid, IHolon>();
             if (selected.Result.Count != 0)
@@ -157,5 +167,60 @@ public partial class QdrantOASIS : ICosmicQueryStorageProvider
         { return Error("CQL_QUERY_LIMIT", "Complete native response exceeds 4 MiB.", cause); }
         catch (Exception cause)
         { return Error("CQL_QUERY_FAILED", "Native Qdrant query failed; no partial rows published.", cause); }
+    }
+
+    private async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteContentQueryAsync<T>(CosmicQueryPlan<T> plan,
+        IReadOnlyList<Guid> catalogue, int maximumResults, CancellationToken cancellationToken) where T : IHolon
+    {
+        OASISResult<IReadOnlyList<IHolon>> Error(string code, string message) => new() { IsError = true, ErrorCount = 1, ErrorCode = code, Message = message };
+        if (catalogue.Count == 0) return new(Array.AsReadOnly(Array.Empty<IHolon>())) { IsLoaded = true };
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(15));
+        // Points written before the CQL content fields would be silently missed: refuse.
+        using (var count = new HttpRequestMessage(HttpMethod.Post, $"{_host}/collections/oasis_holons/points/count?timeout=15")
+            { Content = new StringContent(QdrantCqlCompiler.CompileReadinessCount(catalogue).ToJsonString(), Encoding.UTF8, "application/json") })
+        {
+            using var counted = await _http.SendAsync(count, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+            counted.EnsureSuccessStatusCode();
+            using var total = await ReadNativeResponseAsync(counted, 64 * 1024, deadline.Token);
+            if (!HasOkStatus(total.RootElement)) throw new InvalidDataException("Native Qdrant count failed.");
+            if (total.RootElement.GetProperty("result").GetProperty("count").GetInt64() != 0)
+                return Error("CQL_CONTENT_INDEX_INCOMPLETE", "Some authorized holons predate the Qdrant CQL content fields; re-save them before content queries.");
+        }
+        var filter = QdrantCqlCompiler.CompileFilter(plan.Query, QueryProviderType, catalogue);
+        if (filter.IsError) return Error(filter.ErrorCode, filter.Message);
+        // The filter admits only the catalogue (at most 100 ids), so one scroll returns every match.
+        var body = new System.Text.Json.Nodes.JsonObject
+        {
+            ["filter"] = filter.Result, ["limit"] = catalogue.Count, ["with_payload"] = true, ["with_vector"] = false
+        };
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_host}/collections/oasis_holons/points/scroll?timeout=15")
+            { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        response.EnsureSuccessStatusCode();
+        using var document = await ReadNativeResponseAsync(response, 4 * 1024 * 1024, deadline.Token);
+        if (!HasOkStatus(document.RootElement)) throw new InvalidDataException("Native Qdrant filtered read failed.");
+        var result = document.RootElement.GetProperty("result");
+        if (result.TryGetProperty("next_page_offset", out var next) && next.ValueKind != JsonValueKind.Null)
+            throw new InvalidDataException("Native filtered read exceeds the authorized catalogue.");
+        var admitted = new HashSet<Guid>(catalogue);
+        var rows = new SortedDictionary<string, IHolon>(StringComparer.Ordinal);
+        foreach (var point in result.GetProperty("points").EnumerateArray())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var key = point.GetProperty("id").GetString();
+            if (!Guid.TryParseExact(key, "D", out var id) || key != id.ToString("D") || !admitted.Contains(id))
+                throw new InvalidDataException("Native filtered read returned a point outside the authorized catalogue.");
+            var stored = point.GetProperty("payload");
+            var row = Des<Holon>(stored.GetProperty("data_json").GetString());
+            if (row == null || row.Id != id || stored.GetProperty("is_deleted").GetBoolean() || row.IsDeleted || !plan.Query.ReadAccess.CanRead(row))
+                throw new InvalidDataException("Native holon differs from read authority.");
+            row.Children = Array.Empty<IHolon>();
+            rows.Add(key, row);
+        }
+        var page = rows.Values.Skip(plan.Query.Offset).Take(plan.Query.Limit ?? rows.Count).ToArray();
+        if (page.Length > maximumResults) return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
+        cancellationToken.ThrowIfCancellationRequested();
+        return new(Array.AsReadOnly<IHolon>(page)) { IsLoaded = true, LoadedCount = page.Length };
     }
 }

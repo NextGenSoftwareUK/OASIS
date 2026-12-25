@@ -32,6 +32,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
     /// Each point carries:
     ///   - id: UUID (OASIS object ID)
     ///   - payload: { username, email, is_deleted, data_json, holon_type, parent_holon_id }
+    ///     (holon points also carry the CQL content fields, see QdrantCqlCompiler)
     ///   - vector: optional native embedding associated with the point
     ///
     /// Constructor parameters:
@@ -630,7 +631,7 @@ namespace NextGenSoftware.OASIS.API.Providers.QdrantOASIS
             {
                 var loaded = await LoadHolonAsync(id); if (loaded.IsError) return loaded;
                 var holon = (Holon)loaded.Result; holon.DeletedDate = DateTime.UtcNow;
-                await UpsertPointAsync("oasis_holons", id.ToString(), new Dictionary<string, object?> { ["parent_holon_id"] = holon.ParentHolonId.ToString(), ["holon_type"] = (int)holon.HolonType, ["is_deleted"] = true, ["data_json"] = Ser(holon) });
+                await UpsertHolonPointAsync(id.ToString("D"), holon.ParentHolonId.ToString("D"), (int)holon.HolonType, true, Ser(holon));
                 result.Result = holon; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"QdrantOASIS: Holon '{id}' soft-deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"QdrantOASIS: {ex.Message}"); }

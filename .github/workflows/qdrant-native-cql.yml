@@ -11,6 +11,7 @@ on:
     paths:
       - "Providers/Storage/NextGenSoftware.OASIS.API.Providers.QdrantOASIS/**"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests/QdrantCqlNativeTests.cs"
+      - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests/QdrantBreadthCqlNativeTests.cs"
       - "Providers/Shared/TestSupport/LinuxMongoDemoEnvironmentTests.cs"
       - "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests/QdrantMongoCqlNativeTests.cs"
       - "Scripts/TestHosts/run-cosmic-vector-mongo-ci.sh"
@@ -101,3 +102,28 @@ jobs:
           test -f "$state/demo-seed.json" && test -f "$state/source-snapshot.json"
           bash Scripts/TestHosts/run-cosmic-vector-mongo-ci.sh "$project" QdrantMongoCqlNativeTests
           test ! -e "$state/mongo.pending.json"
+      - name: Native content CQL on a disposable Qdrant 1.16.3
+        working-directory: OASIS
+        shell: bash
+        run: |
+          set -euo pipefail
+          name=oasis-qdrant-cql-breadth
+          trap 'docker rm -f -v "$name" >/dev/null 2>&1 || true' EXIT
+          image='docker.io/qdrant/qdrant@sha256:26509b92c44ded1ad344e18a005383c20bb3fbf9dbf4d337265a230b2aa89e79'
+          docker run -d --name "$name" -p 127.0.0.1:16340:6333 "$image" >/dev/null
+          for attempt in {1..60}; do
+            curl -fsS -o /dev/null http://127.0.0.1:16340/readyz 2>/dev/null && break
+            test "$attempt" -lt 60 || { docker logs --tail 40 "$name"; exit 1; }
+            sleep 2
+          done
+          project=Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.QdrantOASIS.IntegrationTests
+          OASIS_QDRANT_CQL_BREADTH_URL=http://127.0.0.1:16340 dotnet test "$project" --no-build \
+            --filter 'FullyQualifiedName~QdrantBreadthCqlNativeTests' \
+            --results-directory "$RUNNER_TEMP/qdrant-breadth" --logger "trx;LogFileName=breadth.trx"
+          python3 - "$RUNNER_TEMP/qdrant-breadth/breadth.trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          c = ET.parse(sys.argv[1]).find(".//{*}Counters").attrib
+          if c["total"] != "1" or c["passed"] != "1":
+              raise SystemExit(f"Expected one passing native Qdrant content CQL test: {c}")
+          print("native Qdrant content CQL passed")
+          PY

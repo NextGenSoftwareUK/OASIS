@@ -30,6 +30,10 @@ Provider adapters require their respective service configuration and credentials
 
 Payload writes omit vectors for unembedded records and preserve the stored embedding observed before an update. Use `SetHolonEmbeddingAsync` to attach a finite nonzero embedding of the configured dimension. `SearchHolonsByEmbeddingAsync` returns live holons and their native cosine similarity scores. The caller supplies the embedding. Coordinate external embedding updates with OASIS payload writes until an atomic update contract is available.
 
+## Native CQL
+
+Holon queries run as one Qdrant payload filter over the authorized catalogue (at most 100 holons): `Id`, `Name` and `Description` `==` / `!=`, `&&`, `||`, `!`, text, whole-number and boolean metadata `==` / `!=`, and paging ordered by identity. `Contains`, `StartsWith`, `EndsWith`, ordering and range comparisons are refused. Holons written before the content fields were added return `CQL_CONTENT_INDEX_INCOMPLETE` for content queries until they are saved again; identity queries still serve them. Qdrant strict mode that forbids unindexed filtering is not supported.
+
 ## Errors and security
 
 For APIs returning `OASISResult<T>`, check `IsError`, `ErrorCode` and `Message`; do not treat a failed result as success. Preserve useful diagnostics without logging access tokens, passwords or private keys. Keep secrets in the host's appropriate protected configuration or platform storage.

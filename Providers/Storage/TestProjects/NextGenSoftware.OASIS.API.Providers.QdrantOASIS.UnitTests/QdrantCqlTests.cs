@@ -101,4 +101,48 @@ public class QdrantCqlTests
             Assert.IsNull(result.Result);
         }
     }
+
+    [TestMethod]
+    public void ContentFieldsKeepTypedMetadataApart()
+    {
+        var payload = QdrantCqlCompiler.ContentPayload(
+            "{\"name\":\"Tea\",\"metaData\":{\"colour\":\"green\",\"rank\":30,\"ripe\":true,\"weight\":1.5}}");
+        Assert.AreEqual(QdrantCqlCompiler.ContentVersion, payload[QdrantCqlCompiler.VersionField]);
+        Assert.AreEqual("Tea", payload[QdrantCqlCompiler.NameField]);
+        Assert.IsNull(payload[QdrantCqlCompiler.DescriptionField]);
+        var metadata = (Dictionary<string, object>)payload[QdrantCqlCompiler.MetadataField]!;
+        Assert.AreEqual("green", ((Dictionary<string, object>)metadata["s"]).Values.Single());
+        Assert.AreEqual(30L, ((Dictionary<string, object>)metadata["n"]).Values.Single());
+        Assert.AreEqual(true, ((Dictionary<string, object>)metadata["b"]).Values.Single());
+    }
+
+    [TestMethod]
+    public void ContentPredicatesCompileToOnePayloadFilter()
+    {
+        var ids = new[] { Guid.NewGuid() };
+        var query = Query(ids).Where(h => h.Name != "Tea" && CosmicQueryMetadata.Value<long>(h, "rank") != 3).Result;
+        var filter = QdrantCqlCompiler.CompileFilter(query, ProviderType.QdrantOASIS, ids);
+        Assert.IsFalse(filter.IsError, filter.Message);
+        var json = filter.Result.ToJsonString();
+        StringAssert.Contains(json, "\"has_id\":[\"" + ids[0].ToString("D") + "\"]");
+        StringAssert.Contains(json, "\"key\":\"is_deleted\",\"match\":{\"value\":false}");
+        StringAssert.Contains(json, "{\"must_not\":[{\"key\":\"cql_name\",\"match\":{\"value\":\"Tea\"}}]}");
+        // rank = 72616E6B; a number != needs a number to be present.
+        StringAssert.Contains(json, "{\"is_empty\":{\"key\":\"cql_meta.n.m72616E6B\"}}");
+        Assert.IsTrue(QdrantCqlCompiler.CompileFilter(query, ProviderType.EthereumOASIS, ids).IsError);
+    }
+
+    [TestMethod]
+    public void TextMatchingOrderingAndRangesAreRefused()
+    {
+        var ids = new[] { Guid.NewGuid() };
+        foreach (var query in new[]
+        {
+            Query(ids).Where(h => h.Name.Contains("ea", StringComparison.Ordinal)).Result,
+            Query(ids).Where(h => h.Name.StartsWith("T", StringComparison.Ordinal)).Result,
+            Query(ids).OrderBy(h => h.Name).Result,
+            Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") > 3).Result
+        })
+            Assert.IsTrue(QdrantCqlCompiler.CompileFilter(query, ProviderType.QdrantOASIS, ids).IsError);
+    }
 }
