@@ -44,6 +44,10 @@ public class SettingsSystemRecordTests
         provider.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
         provider.Object.ProviderName = "settings-controlled-store"; provider.Object.IsProviderActivated = true;
         provider.Setup(p => p.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        // No avatar holds any of these ids: a real store answers that with a coded not-found.
+        OASISResult<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar> NoAvatar() => new() { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound };
+        provider.Setup(x => x.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns(() => NoAvatar());
+        provider.Setup(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync(() => NoAvatar());
         OASISResult<IHolon> Read(Guid id)
         {
             var found = rig.Stored(id);

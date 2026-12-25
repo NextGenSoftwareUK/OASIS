@@ -307,7 +307,7 @@ public class NFTMintPermissionTests
         tooMany.NumberToMint = 11;
         var result = await nfts.MintNftAsync(tooMany);
         result.ErrorCode.Should().Be(NFTManager.MintQuantityOutOfRangeErrorCode);
-        result.Message.Should().Contain("at most 10");
+        result.Message.Should().Contain("between 1 and 10");
 
         var perEntry = Request(user);
         perEntry.Web3NFTs = new List<IMintWeb3NFTRequest> { new MintWeb3NFTRequest { NumberToMint = 6 }, new MintWeb3NFTRequest { NumberToMint = 5 } };

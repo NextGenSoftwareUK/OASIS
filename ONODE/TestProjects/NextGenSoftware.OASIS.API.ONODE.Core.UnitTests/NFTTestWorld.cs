@@ -28,6 +28,7 @@ internal sealed class NFTTestWorld : IDisposable
     private readonly IAvatar? _previousAvatar = OASISRequestContext.CurrentAvatar;
     private readonly Guid? _previousAvatarId = OASISRequestContext.CurrentAvatarId;
     private readonly HashSet<Guid> _wizards = new();
+    private readonly HashSet<Guid> _avatars = new();
 
     public OASISDNA Dna { get; }
     public int Writes;
@@ -79,7 +80,10 @@ internal sealed class NFTTestWorld : IDisposable
         _provider.Setup(x => x.LoadHolonsByMetaDataAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<HolonType>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<int>()))
             .ReturnsAsync((string key, string value, HolonType type, bool a, bool b, int c, int d, bool e, bool f, int v) => Find(h => HasMeta(h, key, value), type));
 
-        OASISResult<IAvatar> LoadAvatar(Guid id) => new(new Avatar
+        // Only the ids a test uses as avatars have an account; any other id, such as a new holon's, does not.
+        OASISResult<IAvatar> LoadAvatar(Guid id) => !_avatars.Contains(id) && !_wizards.Contains(id)
+            ? new() { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound }
+            : new(new Avatar
         {
             Id = id, Username = "avatar-" + id.ToString("N")[..8],
             AvatarType = new EnumValue<AvatarType>(_wizards.Contains(id) ? AvatarType.Wizard : AvatarType.User)
@@ -100,7 +104,11 @@ internal sealed class NFTTestWorld : IDisposable
 
     public IOASISStorageProvider Provider => _provider.Object;
 
-    public NFTManager NFTs(Guid avatarId) => new(_provider.Object, avatarId, Dna);
+    public NFTManager NFTs(Guid avatarId)
+    {
+        _avatars.Add(avatarId);
+        return new(_provider.Object, avatarId, Dna);
+    }
 
     /// <summary>A new avatar id whose stored role is Wizard.</summary>
     public Guid NewWizard()
@@ -113,6 +121,7 @@ internal sealed class NFTTestWorld : IDisposable
     /// <summary>Makes <paramref name="avatarId"/> the caller of the current request, as the API middleware does.</summary>
     public void SignIn(Guid avatarId)
     {
+        _avatars.Add(avatarId);
         OASISRequestContext.CurrentAvatarId = avatarId;
         OASISRequestContext.CurrentAvatar = new Avatar
         {

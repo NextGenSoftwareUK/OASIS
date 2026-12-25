@@ -19,7 +19,7 @@ public class ServerFileModeTests
         finally
         {
             // The mode is process-wide; put it back for the tests that run after this one.
-            typeof(ServerFiles).GetMethod("UseLocalMode", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null);
+            typeof(ServerFiles).GetMethod("UseLocalMode", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, null);
         }
     }
 }

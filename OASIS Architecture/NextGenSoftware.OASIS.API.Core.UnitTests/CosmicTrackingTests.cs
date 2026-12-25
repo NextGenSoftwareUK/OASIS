@@ -1087,6 +1087,10 @@ public partial class CosmicTrackingTests
         p.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
         p.Object.ProviderName = "cosmic-controlled-store"; p.Object.IsProviderActivated = true;
         p.Setup(v => v.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        // No avatar holds any of these ids: a real store answers that with a coded not-found.
+        OASISResult<NextGenSoftware.OASIS.API.Core.Interfaces.IAvatar> NoAvatar() => new() { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound };
+        p.Setup(x => x.LoadAvatar(It.IsAny<Guid>(), It.IsAny<int>())).Returns(() => NoAvatar());
+        p.Setup(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>())).ReturnsAsync(() => NoAvatar());
         OASISResult<IHolon> Single(IHolon value) => reject
             ? new OASISResult<IHolon> { IsError = true, ErrorCode = "CONTROLLED_REJECTION", Message = "rejected" }
             : new OASISResult<IHolon>(value);
