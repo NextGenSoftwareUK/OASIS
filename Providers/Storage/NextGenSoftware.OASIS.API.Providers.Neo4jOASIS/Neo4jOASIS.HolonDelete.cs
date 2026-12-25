@@ -67,6 +67,7 @@ public partial class Neo4jOASIS
                 if(changed.Count==0)throw new StorageLifecycleConflictException("Neo4j holon changed before deletion.");
                 if(changed.Count!=1||changed[0]["affected"].As<int>()!=1)throw new InvalidDataException("Neo4j holon deletion acknowledgement is invalid.");
                 await(await transaction.RunAsync("MATCH (v:OasisRecordVersion {Kind:'Holon',RecordId:$id}) DETACH DELETE v",new{id=snapshot.Id.ToString()}).ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
+                await NeoDestinationBindings.UnfillUnqueuedAsync(transaction).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
                 return(new OASISResult<IHolon>{Result=snapshot,IsSaved=true,IsDeleted=true,DeletedCount=1,HasAnyHolonsChanged=true},true);
             }).ConfigureAwait(false);

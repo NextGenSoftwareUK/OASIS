@@ -34,6 +34,8 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         internal CosmicStorageIdentity ExpectedStorage { get; set; }
         /// <summary>A refill refresh: the held version this first copy may replace.</summary>
         internal Guid? ReplacesVersionId { get; set; }
+        /// <summary>The delivery being received, so its change can be queued onward.</summary>
+        internal CommittedHolonReplicaRequest Received { get; set; }
         internal string StorageBindingCodePrefix { get; set; }="COSMIC_REPLICA_STORAGE_BINDING";
         internal IReadOnlyList<IHolon> PreviousRecords { get; set; }
         internal HolonCommittedDelta Delta { get; set; }

@@ -346,12 +346,18 @@ public partial class Neo4jOASIS
                                     new{ids=ids.Select(id=>id.ToString()).ToArray()}).ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
                             }
                             if(conditional.Plan is CommittedHolonReplicaPlan replica)
+                            {
                                 await WriteCommittedReplicaHeadsAsync(transaction,replica,acknowledged.Values).ConfigureAwait(false);
-                            if(conditional.Plan is ConditionalHolonPlan {ReplicationEnrollment:not null} enrolled)
+                                await WriteOnwardObligationsAsync(transaction,conditional.Received,conditional.ExpectedStorage,
+                                    acknowledgedRoots,acknowledged.Keys).ConfigureAwait(false);
+                            }
+                            else if(conditional.Plan is ConditionalHolonPlan {ReplicationEnrollment:not null} enrolled)
                                 await WritePrimaryHolonObligationsAsync(transaction,enrolled,conditional.Actor,acknowledgedRoots,conditional.ConcreteMutation?.Capture).ConfigureAwait(false);
+                            else await NeoDestinationBindings.UnfillUnqueuedAsync(transaction).ConfigureAwait(false);
                             await WriteConditionalReceiptAsync(transaction,conditional,acknowledgedRoots).ConfigureAwait(false);
                             conditional.Cancellation.ThrowIfCancellationRequested();
                         }
+                        if(conditional==null)await NeoDestinationBindings.UnfillUnqueuedAsync(transaction).ConfigureAwait(false);
                         if(ambient!=null)result=SetConditionalAcknowledgement(acknowledgedRoots,conditional);
                         else{
                         state.CommitDispatched=true;

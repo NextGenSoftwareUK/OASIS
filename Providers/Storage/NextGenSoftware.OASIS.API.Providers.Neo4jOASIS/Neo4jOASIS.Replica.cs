@@ -127,7 +127,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             var plan=initialize ? CommittedHolonReplicaPlan.CreateInitialBaseline(request,ReplicaProviderType.Neo4jOASIS)
                 :CommittedHolonReplicaPlan.Create(request,ReplicaProviderType.Neo4jOASIS);
             return await SaveHolonSnapshotsAsync(request.Roots,request.SaveChildren,request.Recursive,request.MaxChildDepth,0,
-                new NeoAtomicHolonWrite(plan,request.ActorId,cancellationToken) { ExpectedStorage = expectedStorage, ReplacesVersionId = replacesVersionId }).ConfigureAwait(false);
+                new NeoAtomicHolonWrite(plan,request.ActorId,cancellationToken) { ExpectedStorage = expectedStorage, ReplacesVersionId = replacesVersionId, Received = request }).ConfigureAwait(false);
         }
         catch(Exception cause)
         {
@@ -264,7 +264,7 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
                 ["revision"]=CosmicConcurrency.GetProviderRevisionId(record,ReplicaProviderType.Neo4jOASIS)!.Value.ToString("D")};}).ToList();
         var result=await(await transaction.RunAsync("UNWIND $rows AS row MATCH (r:CosmicReplicaHead {HolonId:row.id}) "
             +"SET r.SourceId=$source,r.SourceAuthority=$authority,r.SnapshotJson=row.snapshot,r.SnapshotDigest=row.digest,r.ProviderRevisionId=row.revision,r.HardDeleted=$deleted "
-            +"REMOVE r.__cosmicClaim RETURN count(r) AS count",
+            +"REMOVE r.__cosmicClaim, r.Forwarded RETURN count(r) AS count",
             new{rows,source=plan.SourceId,authority=plan.SourceAuthority.ToString(),deleted=plan.Operation==ConditionalHolonOperation.HardDelete})
             .ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
         if(result["count"].As<long>()!=rows.Count)throw new InvalidDataException("Committed replica head acknowledgement is incomplete.");
