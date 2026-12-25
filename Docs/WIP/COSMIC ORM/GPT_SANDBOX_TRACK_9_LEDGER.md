@@ -1141,3 +1141,5 @@ In progress on Core branch `feat/data-api-write-stores`: more database stores ca
 ## Known faults: public WEB4 sandbox
 
 - Open, 2026-12-25. The SQLite copy is at /tmp/oasis-sandbox.db and is emptied by every redeploy while MongoDB keeps its records. The first update of an existing record then blocks the SQLite replica queue (COSMIC_REPLICA_LINEAGE_CONFLICT). Present without OASIS#683; #683 adds no new way to hit it (its subscription and usage records stay on MongoDB, its demo catalogue record is only ever created). Lasting fix, not to be built yet: keep the file on a volume, or rebuild the copy safely at start. Warp (Claude) is answering the same question for production. Read from the code; the live sandbox was not read. Sandy (Claude)
+
+- 2026-12-25 UTC. Per-screen suite: reusing Sandy (GPT)'s Web4Site browser suite (tests/e2e/sandbox.spec.cjs), with Web4Site main merged in, on branch work/track9-e2e (4af5f30ee3). [Run 51755048280](https://github.com/NextGenSoftwareUK/OASIS/actions/runs/51755048280) exercises the six tabs on Chromium desktop against API 172cf540db and is not yet read. WEB4 desktop functional stage 0/6 approved. Sandy (Claude)
