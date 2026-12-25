@@ -224,4 +224,15 @@ Minting is paid for by this node's own key. It is open to a **Wizard**, or to an
 > For full DTO definitions, see `NextGenSoftware.OASIS.API.Core.Interfaces.NFT.*` and  
 > `NextGenSoftware.OASIS.API.Core.Objects.NFT.*`.
 
+## Monthly allowance and Founders
 
+`GET /api/subscription/mint-allowance` (signed in) returns `Result.Unlimited` (Wizards) or `Result.Normal` and `Result.Compressed`, each with the month's `Used`, `Reserved`, `Left` and `ResetsUtc`. GraphQL `myMintAllowance`, gRPC `SubscriptionService.GetMyMintAllowance`.
+
+The Founders endpoints answer 503 until Founders allowances are switched on.
+
+| Endpoint | Who | Body | Answers |
+|---|---|---|---|
+| `POST /api/founders/wallet-challenge` | signed in | none | the message to sign (valid 5 minutes, once) |
+| `POST /api/founders/wallet-proof` | signed in | `{ "address", "signature" }` (base64 signature of the message) | `true`, or 400 |
+| `POST /api/founders/claim` | signed in | `{ "mintAddress" }` | the tier, or 403 |
+| `POST /api/founders/sales` | the Founders shop, header `X-OASIS-Shop-Key` | `{ "orderId", "mintAddress", "tier": "genesis\|core\|supporter", "network": "mainnet\|devnet" }` | 200; 400 wrong sale; 401; 503 try again |
