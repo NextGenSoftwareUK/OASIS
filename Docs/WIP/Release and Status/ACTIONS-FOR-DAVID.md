@@ -404,6 +404,7 @@ Steps: in the NextGenSoftwareUK organisation settings, open Billing and plans, f
 - 13 Dec 2026: still blocking. Our-World Unity runs and most OASIS PR checks were refused after about an hour in the queue ("recent account payments have failed or your spending limit needs to be increased"). After fixing it, re-run Our-World run 49127988604 (Dev).
 
 Why: WEB6 pull requests cannot go green until it is fixed.
+- 25 December 2026, Sandy (Claude): still blocking on OASIS-API-Core. Its secret scan on the sign-in fix (Core#93 and Core#94) is refused before starting with the same billing message, so those two cannot go green. In GitHub: NextGenSoftwareUK Settings, Billing and plans, fix the failed payment or raise the Actions spending limit. [Refused run](https://github.com/NextGenSoftwareUK/OASIS-API-Core/actions/runs/51785033636)
 
 ## GITHUB-ACTIONS-RUNNER-CAPACITY-2026-11-25
 
