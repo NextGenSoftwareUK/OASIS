@@ -8797,8 +8797,8 @@ print(JSON.stringify(facts));
             drop = re.compile(r'(?i)mongodb(\+srv)?://|bearer\s+[A-Za-z0-9._-]{8,}|eyJ[A-Za-z0-9_-]{10,}')
             safe = [mask.sub(r'\1=[masked]',line)[:260] for line in log.splitlines() if not drop.search(line)]
             # A fatal runtime error prints a very long stack: keep its start (the failing frame) and the last lines.
-            marker = next((index for index,line in enumerate(safe) if re.search(r'Fatal error|Unhandled exception|Stack overflow|AccessViolation|Internal CLR error|Segmentation',line)), None)
-            if marker is not None: safe = safe[max(marker-40,0):marker+160] + ['--- end of fatal error head; last lines follow ---'] + safe[-80:]
+            fatal = next((index for index,line in enumerate(safe) if re.search(r'Fatal error|Unhandled exception|Stack overflow|AccessViolation|Internal CLR error|Segmentation',line)), None)
+            if fatal is not None: safe = safe[max(fatal-40,0):fatal+160] + ['--- end of fatal error head; last lines follow ---'] + safe[-80:]
             else: safe = safe[-300:]
             (out/'process.log').write_text('\n'.join(safe)[:60000])
         for kind,name in reversed(created):
