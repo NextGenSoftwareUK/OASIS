@@ -19,11 +19,16 @@ public sealed class SubscriptionPlanDefinition
     public decimal Price => PriceMonthly;
     public decimal Amount => PriceMonthly;
     public string Interval { get; set; } = "month";
-    public string Currency { get; set; } = "USD";
+    public string Currency { get; set; } = "GBP";
     public string[] Features { get; set; }
     public bool IsContactSales { get; set; }
     public int MaxRequestsPerMonth { get; set; }
     public int MaxStorageGB { get; set; }
+    /// <summary>The storage allowance in MB (-1 unlimited); holds amounts under a GB, which MaxStorageGB cannot.</summary>
+    public int MaxStorageMB => MaxStorageGB < 0 ? -1 : Id == "free" ? 100 : MaxStorageGB * 1024;
+    /// <summary>Monthly mint limits; null until the limits are switched on.</summary>
+    public int? MonthlyNormalMints { get; set; }
+    public int? MonthlyCompressedMints { get; set; }
     public string SupportLevel { get; set; }
 }
 
@@ -120,8 +125,10 @@ public static class StripeAmount
     }
 }
 
-public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader prices)
+public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader prices, Func<NextGenSoftware.OASIS.API.DNA.MintLimitsConfig> mintLimits = null)
 {
+    private readonly Func<NextGenSoftware.OASIS.API.DNA.MintLimitsConfig> _mintLimits = mintLimits
+        ?? (() => NextGenSoftware.OASIS.OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.SubscriptionConfig?.MintLimits);
     public static IReadOnlyList<SubscriptionPlanDefinition> Definitions { get; } = new[]
     {
         new SubscriptionPlanDefinition { Id="free", Name="Free", Features=new[]{"30,000 API requests/month", "100 MB storage", "Community support"}, MaxRequestsPerMonth=30000, MaxStorageGB=0, SupportLevel="Community" },
@@ -148,6 +155,14 @@ public sealed class SubscriptionPlanCatalogue(ISubscriptionPlanPriceReader price
                 Id=definition.Id, Name=definition.Name, Features=FeaturesFor(definition), IsContactSales=definition.IsContactSales,
                 MaxRequestsPerMonth=definition.MaxRequestsPerMonth, MaxStorageGB=definition.MaxStorageGB, SupportLevel=definition.SupportLevel
             };
+            if (_mintLimits() is { Enabled: true } limits)
+            {
+                var limit = definition.Id switch
+                {
+                    "bronze" => limits.Bronze, "silver" => limits.Silver, "gold" => limits.Gold, "enterprise" => limits.Enterprise, _ => limits.Free
+                };
+                result.MonthlyNormalMints = limit.Normal; result.MonthlyCompressedMints = limit.Compressed;
+            }
             if (definition.Id != "free" && !definition.IsContactSales)
             {
                 var price = await prices.GetAsync(definition.Id, ct);
