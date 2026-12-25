@@ -17,3 +17,5 @@
 - Took Warp's SQLite-only start-up test and blank-list fix (50693278dd).
 - #650 (V2 everywhere) is held as a draft. Redo it here after the boot check passes: each copy keeps its current main
   store first in failover (SQLite second where that is MongoDB); only the local-install templates are SQLite alone.
+- Prepared for the #650 redo (read only): the 22 `Legacy` copies matched in this repository all have MongoDB as main
+  store today and also list SQLite, so each gets V2 failover `MongoDBOASIS`, `SQLLiteDBOASIS` in that order.
