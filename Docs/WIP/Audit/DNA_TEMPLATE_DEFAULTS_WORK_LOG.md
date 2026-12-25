@@ -2,7 +2,7 @@
 
 ## 25 December 2026 (Claude, batch 8 builder)
 
-- `Scripts`-free check added: `.github/workflows/shipped-dna-boot.yml` boots each shipped template through the BootLoader
+- Check added: `.github/workflows/shipped-dna-boot.yml` boots each shipped template through the BootLoader
   harness (`--shipped-dna`) and requires SQLite active. First run (ea92bec924) is against the unchanged templates.
 - STARDNA Default and OAPP Console NuGet DNA: stay on `OASISHyperDrive2`; failover and load balancing are
   `SQLLiteDBOASIS`, V2 replication off, the four sign-in/account check lists use SQLite.
