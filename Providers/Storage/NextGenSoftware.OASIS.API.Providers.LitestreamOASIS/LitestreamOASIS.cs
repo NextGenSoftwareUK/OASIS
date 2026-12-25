@@ -122,10 +122,19 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
             await using var r = await cmd.ExecuteReaderAsync(); if (!await r.ReadAsync()) return null; return Des<Avatar>(r.GetString(0));
         }
 
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
+        }
+
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
         {
             var result = new OASISResult<IAvatar>();
-            try { var a = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString())); if (a == null) { OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: No avatar for ID '{id}'."); return result; } result.Result = a; result.IsError = false; result.Message = "LitestreamOASIS: Avatar loaded."; }
+            try { var a = await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=0 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString())) ?? MarkDeleted(await QueryAvatarAsync("SELECT data_json FROM oasis_avatars WHERE id=@id AND is_deleted=1 LIMIT 1", c => c.Parameters.AddWithValue("@id", id.ToString()))); if (a == null) { OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: No avatar for ID '{id}'."); return result; } result.Result = a; result.IsError = false; result.Message = "LitestreamOASIS: Avatar loaded."; }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); }
             return result;
         }
@@ -184,7 +193,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
             try
             {
                 await using var conn = await OpenAsync(); await using var cmd = conn.CreateCommand();
-                cmd.CommandText = softDelete ? "UPDATE oasis_avatars SET is_deleted=1 WHERE id=@id" : "DELETE FROM oasis_avatars WHERE id=@id";
+                cmd.CommandText = softDelete ? "UPDATE oasis_avatars SET is_deleted=1, data_json=json_set(data_json,'$.deletedDate',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'$.isActive',json('false')) WHERE id=@id" : "DELETE FROM oasis_avatars WHERE id=@id";
                 cmd.Parameters.AddWithValue("@id", id.ToString()); await cmd.ExecuteNonQueryAsync();
                 result.Result = true; result.IsError = false; result.Message = $"LitestreamOASIS: Avatar '{id}' deleted.";
             }
@@ -286,10 +295,11 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
             try
             {
                 await using var conn = await OpenAsync(); await using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT data_json FROM oasis_holons WHERE id=@id AND is_deleted=0 LIMIT 1";
+                cmd.CommandText = "SELECT data_json, is_deleted FROM oasis_holons WHERE id=@id LIMIT 1";
                 cmd.Parameters.AddWithValue("@id", id.ToString()); await using var r = await cmd.ExecuteReaderAsync();
                 if (!await r.ReadAsync()) { OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: No holon for ID '{id}'."); return result; }
                 var h = Des<Holon>(r.GetString(0)); if (h == null) { OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: Failed to deserialise holon '{id}'."); return result; }
+                if (!r.IsDBNull(1) && r.GetInt64(1) != 0) MarkDeleted(h);
                 result.Result = h; result.IsError = false; result.Message = "LitestreamOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"LitestreamOASIS: {ex.Message}"); }
@@ -346,7 +356,7 @@ namespace NextGenSoftware.OASIS.API.Providers.LitestreamOASIS
             try
             {
                 await using var conn = await OpenAsync(); await using var cmd = conn.CreateCommand();
-                cmd.CommandText = softDelete ? "UPDATE oasis_holons SET is_deleted=1 WHERE id=@id" : "DELETE FROM oasis_holons WHERE id=@id";
+                cmd.CommandText = softDelete ? "UPDATE oasis_holons SET is_deleted=1, data_json=json_set(data_json,'$.deletedDate',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'$.isActive',json('false')) WHERE id=@id" : "DELETE FROM oasis_holons WHERE id=@id";
                 cmd.Parameters.AddWithValue("@id", id.ToString()); await cmd.ExecuteNonQueryAsync();
                 result.Result = true; result.IsError = false; result.Message = $"LitestreamOASIS: Holon '{id}' deleted.";
             }
