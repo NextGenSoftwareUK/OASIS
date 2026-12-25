@@ -132,8 +132,8 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.IntegrationTests
                 Assert.AreEqual(1, softDeleted.DeletedCount);
 
                 var hidden = await _provider.LoadAvatarDetailAsync(detail.Id);
-                Assert.IsFalse(hidden.IsLoaded);
-                Assert.IsNull(hidden.Result);
+                Assert.IsFalse(hidden.IsError, hidden.Message);
+                Assert.IsTrue(hidden.Result.IsDeleted);
             }
             finally
             {

@@ -235,7 +235,9 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
             try
             {
                 var avatarDto = await _avatarRepository.Read(Id).ConfigureAwait(false);
-                var avatarEntity = avatarDto is { IsDeleted: false } ? WithStorageIdentity(avatarDto.GetBaseAvatar()) : null;
+                var avatarEntity = avatarDto == null ? null : WithStorageIdentity(avatarDto.GetBaseAvatar());
+                if (avatarDto is { IsDeleted: true })
+                    MarkDeleted(avatarEntity);
                 if (avatarEntity == null)
                 {
                     result.IsLoaded = false;

@@ -71,8 +71,10 @@ namespace NextGenSoftware.OASIS.API.Providers.EOSIOOASIS
             var result = new OASISResult<IAvatarDetail>();
             try
             {
-                var avatarDetailDto = await _avatarDetailRepository.Read(id).ConfigureAwait(false);
-                var avatarDetailEntity = avatarDetailDto == null || avatarDetailDto.IsDeleted == true ? null : WithStorageIdentity(avatarDetailDto.GetBaseAvatarDetail());
+                var avatarDetailDto = await _avatarDetailRepository.ReadOwnedRowAsync(id, includeDeleted: true).ConfigureAwait(false);
+                var avatarDetailEntity = avatarDetailDto == null ? null : WithStorageIdentity(avatarDetailDto.GetBaseAvatarDetail());
+                if (avatarDetailDto?.IsDeleted == true)
+                    MarkDeleted(avatarDetailEntity);
                 if (avatarDetailEntity == null)
                 {
                     result.IsLoaded = false;
