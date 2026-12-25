@@ -8,7 +8,7 @@ using NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 using NextGenSoftware.OASIS.Common;
 using Xunit;
 
-namespace NextGenSoftware.OASIS.API.Core.UnitTests;
+namespace NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests;
 
 /// <summary>A record that does not exist yet can be created and read as empty, and a store that cannot be read is an
 /// error. Real SQLite database, both HyperDrive modes.</summary>
@@ -17,7 +17,7 @@ public sealed class MissingRecordReadTests
     [Theory]
     [InlineData(HyperDriveModes.Legacy)]
     [InlineData(HyperDriveModes.V2)]
-    public Task TheFirstSystemRecordUpdateCreatesTheRecord(HyperDriveModes mode) => WithStoreAsync(mode, async (holons, provider, _) =>
+    public Task TheFirstSystemRecordUpdateCreatesTheRecord(string mode) => WithStoreAsync(mode, async (holons, provider, _) =>
     {
         var id = Guid.NewGuid();
 
@@ -30,7 +30,7 @@ public sealed class MissingRecordReadTests
     [Theory]
     [InlineData(HyperDriveModes.Legacy)]
     [InlineData(HyperDriveModes.V2)]
-    public Task SettingsNeverSavedReadAsEmpty(HyperDriveModes mode) => WithStoreAsync(mode, async (holons, _, _) =>
+    public Task SettingsNeverSavedReadAsEmpty(string mode) => WithStoreAsync(mode, async (holons, _, _) =>
     {
         var result = await holons.ReadAllSettingsFromWriteAuthorityAsync(Guid.NewGuid(), "karma");
 
@@ -41,7 +41,7 @@ public sealed class MissingRecordReadTests
     [Theory]
     [InlineData(HyperDriveModes.Legacy)]
     [InlineData(HyperDriveModes.V2)]
-    public Task AStoreThatCannotBeReadIsAnErrorAndNothingIsWritten(HyperDriveModes mode) => WithStoreAsync(mode, async (holons, _, file) =>
+    public Task AStoreThatCannotBeReadIsAnErrorAndNothingIsWritten(string mode) => WithStoreAsync(mode, async (holons, _, file) =>
     {
         var junk = Enumerable.Repeat((byte)7, 4096).ToArray();
         File.WriteAllBytes(file, junk);
@@ -58,7 +58,7 @@ public sealed class MissingRecordReadTests
         => holons.UpdateSystemRecordAsync<bool>(id, Guid.NewGuid(), stored =>
             new OASISResult<SystemRecordDecision<bool>>(SystemRecordDecision<bool>.Write(stored ?? new Holon { Id = id, Name = "record" }, true)));
 
-    private static async Task WithStoreAsync(HyperDriveModes mode, Func<HolonManager, SQLLiteDBOASIS, string, Task> verify)
+    private static async Task WithStoreAsync(string mode, Func<HolonManager, SQLLiteDBOASIS, string, Task> verify)
     {
         var folder = Directory.CreateTempSubdirectory("oasis-missing-record-");
         var file = Path.Combine(folder.FullName, "holons.db");

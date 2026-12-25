@@ -59,6 +59,9 @@ jobs:
       - name: Core unit tests
         if: ${{ !cancelled() }}
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/NextGenSoftware.OASIS.API.Core.UnitTests.csproj" -m:2
+      - name: Missing record reads, on SQLite
+        if: ${{ !cancelled() }}
+        run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" -m:1 --filter FullyQualifiedName~MissingRecordReadTests --logger "console;verbosity=normal"
       - name: Core private tests
         if: ${{ !cancelled() }}
         run: dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core/Tests/SubscriptionUsage/SubscriptionUsage.Tests.csproj" -m:1
