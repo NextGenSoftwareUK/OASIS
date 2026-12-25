@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Services.Subscriptions;
 using NextGenSoftware.OASIS.API.ONODE.Core.Managers;
@@ -155,7 +156,19 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests
             app.Use(async (context, next) =>
             {
                 if (Callers.ContainsKey(CallerOf(context)))
-                    context.Items["Avatar"] = AvatarOf(CallerOf(context));
+                {
+                    // As JwtMiddleware does: the manager checks who is calling from the request context.
+                    var caller = AvatarOf(CallerOf(context));
+                    context.Items["Avatar"] = caller;
+                    OASISRequestContext.CurrentAvatar = caller;
+                    OASISRequestContext.CurrentAvatarId = caller.Id;
+                    OASISRequestContext.PaidPlanCheck = async () => await NftMintPermission.CheckAsync(context) switch
+                    {
+                        NftMintPermission.Outcome.Allowed or NftMintPermission.Outcome.NotYetAvailable => true,
+                        NftMintPermission.Outcome.PlanUnavailable => null,
+                        _ => false
+                    };
+                }
                 await next();
             });
             app.UseRouting();
