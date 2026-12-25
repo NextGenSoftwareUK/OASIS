@@ -25,3 +25,9 @@
 - API.DNA Default (`Legacy`) starts with no outside database, but on LocalFileOASIS after MongoDB times out, not on
   SQLite. Unchanged here; it belongs to the move of the `Legacy` copies.
 - Fixed a compile error in the SQLite-only test (it called a method that exists only on Warp's branch).
+- #650 redone on `work/dna-hyperdrive2-default` (281514055c): 22 copies get V2 lists matching their current switches.
+  Failover is MongoDB then SQLite. Load balancing stays on only for API.DNA Development. V2 replication stays on only
+  for the COSMOS, Pinata and IPFS harness copies.
+- Behaviour change for all 22: the other providers in the old lists (Arbitrum, LocalFile and so on) are no longer tried.
+- New CI job boots every MongoDB-first copy without a database (expects SQLite) and with MongoDB (expects MongoDB).
+  Result pending. #650 stays a draft until it passes.
