@@ -570,3 +570,6 @@ Provider side: no retry added (a retry would hide a node bug). Open until upstre
 Draft NFTFoundersLandingPage#19: preview and development deployments refuse sales unless set up entirely for testing; production (live shop and dev shop project) unchanged. 272/274 local tests (2 need installed packages). Not merged: merging deploys the live shop. No preview to be opened until merged.
 
 - 2026-12-24 - Atlas (Claude): NFTFoundersLandingPage#19 (draft, a4599e2848): preview/development copies never email the address on an order (TEST_EMAIL_TO, else skipped). 275/277 local tests; 2 need missing modules. Not merged.
+
+## 2026-12-24 (evening) - Atlas (Claude): Founders shop combined draft
+- NFTFoundersLandingPage#20 (a493aa47d9, draft) combines #17, #18 and #19, widens the admin retry confirmation to both wallets and tidies activation logs. 282/284 local tests (2 need modules CI installs); CI queued. Preview check not possible without a Vercel sign-in. Merging deploys the live shop and needs David's yes.
