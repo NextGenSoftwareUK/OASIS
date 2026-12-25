@@ -40,3 +40,15 @@ e5719c14379355164c3704fb44b0e978bb036679:Scripts/CI/chains/hedera.sh:generic-api
 # Exact Git commit pins for the owned WEB4 test images. Sandy (GPT)
 7f8e0800b96ee06dbd5f6cc1dbadc775d4167848:.github/workflows/qualify-urbit-http-host.yml:generic-api-key:165
 8e561378d2863a784d4846a58d6a8f3a0d0d33b1:.github/workflows/qualify-web4-sandbox-browser.yml:generic-api-key:17
+# Foundry/anvil and Hardhat published development keys, used on throwaway local chains.
+b0b28406b43bcb6be1a3cfe25c1b6f0e58282b3a:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:161
+b0b28406b43bcb6be1a3cfe25c1b6f0e58282b3a:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:198
+b0b28406b43bcb6be1a3cfe25c1b6f0e58282b3a:.github/workflows/provider-evm-wallet-tests.yml:generic-api-key:210
+bf1a9333c83a839e3a94e49d005264e59aa8d9b8:.github/workflows/evm-owner-signed-native.yml:generic-api-key:92
+# Test values in unit and integration tests (placeholder, EOSIO development key, a test WIF).
+a12824a03668770a2ce35bb792fa00218e737fcd:ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/Security/ApiKeyGateTests.cs:generic-api-key:29
+c1ed316be1a47f64fad72cc3ebf808b5f6bd6369:Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.EOSIOOASIS.UnitTests/EosioDefaultWalletSendTests.cs:generic-api-key:18
+c79dc39d104b21cc9c1978d34d4ea08445955cd8:OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests/WalletLinkAddressTests.cs:generic-api-key:183
+# Not keys: a commit id as a workflow input default, and a sentence in a code comment.
+b0b28406b43bcb6be1a3cfe25c1b6f0e58282b3a:.github/workflows/qualify-urbit-http-host.yml:generic-api-key:32
+20eee5ac9ab289c631058af42f80b20aa574de15:Tools/NextGenSoftware.OASIS.KeyRotation/RotationOptions.cs:generic-api-key:18
