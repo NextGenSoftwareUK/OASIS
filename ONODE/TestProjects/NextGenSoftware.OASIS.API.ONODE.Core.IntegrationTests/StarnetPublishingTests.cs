@@ -233,6 +233,7 @@ public sealed class StarnetPublishingTests : IDisposable
 
             published.IsError.Should().BeFalse(published.Message);
             published.IsWarning.Should().BeFalse(published.Message);
+            (await manager.LoadAsync(_publisher, itemId)).Result.STARNETDNA.PublishedProviderType.Should().Be("MongoDBOASIS");
         }
         finally
         {
