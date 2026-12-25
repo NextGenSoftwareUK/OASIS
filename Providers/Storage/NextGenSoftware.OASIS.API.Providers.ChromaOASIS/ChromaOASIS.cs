@@ -594,10 +594,10 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS
         private static string ToDocument<T>(T obj)
             => obj is System.Text.Json.Nodes.JsonNode node ? node.ToJsonString() : StoredRecordJson.Serialize(obj);
 
-        private static Dictionary<string, object> ToMetadata<T>(T obj, string id)
+        private static Dictionary<string, object?> ToMetadata<T>(T obj, string id)
         {
             var json = ToDocument(obj);
-            var meta = new Dictionary<string, object> { { "oasis_id", id } };
+            var meta = new Dictionary<string, object?> { { "oasis_id", id } };
             using var d = JsonDocument.Parse(json);
             foreach (var field in new[] { "Username", "Email", "ParentHolonId" })
             {
@@ -640,11 +640,15 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS
         private async Task UpsertDocAsync<T>(string collection, string id, T obj)
         {
             var cid = await ResolveCollectionIdAsync(collection);
+            var metadata = ToMetadata(obj, id);
+            // Every holon write carries the CQL content fields, so they never lag behind the document.
+            if (collection == CollHolons)
+                foreach (var field in ChromaCqlCompiler.ContentMetadata(ToDocument(obj))) metadata[field.Key] = field.Value;
             var body = new
             {
                 ids = new[] { id },
                 documents = new[] { ToDocument(obj) },
-                metadatas = new[] { ToMetadata(obj, id) },
+                metadatas = new[] { metadata },
                 embeddings = new[] { new[] { 0.0f } }
             };
             var resp = await _http.PostAsync($"{CollectionsUrl}/{cid}/upsert", Json(body));

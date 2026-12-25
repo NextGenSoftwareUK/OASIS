@@ -28,6 +28,12 @@ Use this package for the responsibility described above, alongside its owning OA
 
 Provider adapters require their respective service configuration and credentials. Runtime libraries require the host application's lifecycle and persistent paths where applicable. Supply only the settings actually required by the owning component; do not copy production DNA into a client or public release.
 
+## Native CQL
+
+Holon queries run as one Chroma `where` filter over the authorized catalogue (at most 100 holons): `Id`, `Name` and `Description` `==` / `!=`, `&&`, `||`, `!`, text, whole-number and boolean metadata `==` / `!=`, and paging ordered by identity. All comparisons are ordinal and case-sensitive. `Contains`, `StartsWith`, `EndsWith`, ordering and range comparisons are refused. Holons written before the content fields were added return `CQL_CONTENT_INDEX_INCOMPLETE` for content queries until they are saved again; identity queries still serve them. Do not run an older version of this provider against the same collection: its upserts leave the newer content fields unchanged, so content queries would answer from stale values.
+
+Each holon record carries at most six metadata keys (`oasis_id`, `ParentHolonId`, `cql_state`, `cql_name`, `cql_description` and `cql_meta`, which holds all typed MetaData in one array), however many MetaData entries it has. [Chroma Cloud limits](https://docs.trychroma.com/cloud/quotas-limits) a record to 32 metadata keys of at most 36 bytes, a metadata value to 8,182 bytes and a query to 8 `where` predicates. On Chroma Cloud, a longer description cannot be saved, and a query with many comparisons fails with `CQL_QUERY_FAILED`. Self-hosted Chroma does not apply these quotas.
+
 ## Errors and security
 
 For APIs returning `OASISResult<T>`, check `IsError`, `ErrorCode` and `Message`; do not treat a failed result as success. Preserve useful diagnostics without logging access tokens, passwords or private keys. Keep secrets in the host's appropriate protected configuration or platform storage.

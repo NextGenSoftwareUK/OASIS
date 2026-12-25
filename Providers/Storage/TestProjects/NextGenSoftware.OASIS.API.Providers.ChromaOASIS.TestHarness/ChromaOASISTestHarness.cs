@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
+using NextGenSoftware.OASIS.API.Core.Queries;
 using NextGenSoftware.OASIS.API.Providers.ChromaOASIS;
 
 namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS.TestHarness
@@ -19,6 +21,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS.TestHarness
             await TestProviderInformation();
             await TestAvatarOperations();
             await TestHolonOperations();
+            await TestCqlContentQuery();
             await TestProviderDeactivation();
 
             Console.WriteLine("\nAll tests complete. Press any key to exit.");
@@ -60,6 +63,24 @@ namespace NextGenSoftware.OASIS.API.Providers.ChromaOASIS.TestHarness
             Console.WriteLine(saveResult.IsError ? $"FAIL Save: {saveResult.Message}" : "PASS Save");
             var loadResult = await _provider.LoadHolonAsync(holon.Id);
             Console.WriteLine(loadResult.IsError ? $"FAIL Load: {loadResult.Message}" : "PASS Load");
+            var deleteResult = await _provider.DeleteHolonAsync(holon.Id);
+            Console.WriteLine(deleteResult.IsError ? $"FAIL Delete: {deleteResult.Message}" : "PASS Delete");
+        }
+
+        private static async Task TestCqlContentQuery()
+        {
+            Console.WriteLine("\n--- Testing CQL Content Query ---");
+            var holon = new Holon { Id = Guid.NewGuid(), Name = "chroma-harness-" + Guid.NewGuid().ToString("N"), CreatedByAvatarId = Guid.NewGuid() };
+            var saveResult = await _provider.SaveHolonAsync(holon);
+            if (saveResult.IsError) { Console.WriteLine($"FAIL Save: {saveResult.Message}"); return; }
+            var catalogue = CosmicQueryReadAccess.AuthoritativeRecords(holon.CreatedByAvatarId, ProviderType.ChromaOASIS, new[] { holon.Id });
+            var scoped = CosmicQuery<Holon>.Create(CosmicQueryScope.Named(ProviderType.ChromaOASIS).Result).WithReadAccess(catalogue.Result);
+            var holonName = holon.Name;
+            var planned = CosmicQueryPlanner.Plan(scoped.Result.Where(h => h.Name == holonName).Result, ProviderType.ChromaOASIS,
+                new[] { new CosmicQueryTarget(ProviderType.ChromaOASIS, _provider.QueryCapabilities) });
+            var queried = planned.IsError ? null : await _provider.ExecuteCosmicQueryAsync(planned.Result);
+            Console.WriteLine(queried != null && !queried.IsError && queried.Result.Count == 1 && queried.Result[0].Id == holon.Id
+                ? "PASS CQL name filter" : $"FAIL CQL: {(queried == null ? planned.Message : queried.Message)}");
             var deleteResult = await _provider.DeleteHolonAsync(holon.Id);
             Console.WriteLine(deleteResult.IsError ? $"FAIL Delete: {deleteResult.Message}" : "PASS Delete");
         }

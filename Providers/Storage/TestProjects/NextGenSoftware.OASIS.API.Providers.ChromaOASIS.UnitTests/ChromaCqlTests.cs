@@ -101,4 +101,68 @@ public class ChromaCqlTests
             Assert.IsNull(result.Result);
         }
     }
+
+    [TestMethod]
+    public void ContentFieldsKeepTypedMetadataInOneReplaceableArray()
+    {
+        var content = ChromaCqlCompiler.ContentMetadata(
+            "{\"Name\":\"Tea\",\"IsDeleted\":false,\"MetaData\":{\"colour\":\"green\",\"rank\":30,\"ripe\":true,\"weight\":1.5}}");
+        Assert.AreEqual(ChromaCqlCompiler.LiveState, content[ChromaCqlCompiler.StateField]);
+        Assert.AreEqual("Tea", content[ChromaCqlCompiler.NameField]);
+        // A null value removes what an earlier write stored.
+        Assert.IsNull(content[ChromaCqlCompiler.DescriptionField]);
+        // colour = 636F6C6F7572, rank = 72616E6B, ripe = 72697065
+        CollectionAssert.AreEquivalent(new[] { "s:636F6C6F7572=green", "n:72616E6B", "n:72616E6B=30", "b:72697065", "b:72697065=true" },
+            (string[])content[ChromaCqlCompiler.MetadataField]!);
+        var empty = ChromaCqlCompiler.ContentMetadata("{\"IsDeleted\":true}");
+        Assert.AreEqual(ChromaCqlCompiler.DeletedState, empty[ChromaCqlCompiler.StateField]);
+        Assert.IsNull(empty[ChromaCqlCompiler.MetadataField]);
+    }
+
+    [TestMethod]
+    public void ContentPredicatesCompileToOneWhereFilterWithNegationPushedDown()
+    {
+        var ids = new[] { Guid.NewGuid() };
+        string Where(CosmicQuery<Holon> query)
+        {
+            var filter = ChromaCqlCompiler.CompileFilter(query, ProviderType.ChromaOASIS);
+            Assert.IsFalse(filter.IsError, filter.Message);
+            return filter.Result.ToJsonString();
+        }
+
+        var live = "{\"cql_state\":{\"$eq\":\"live1\"}}";
+        Assert.AreEqual("{\"$and\":[" + live + ",{\"cql_name\":{\"$ne\":\"Tea\"}}]}",
+            Where(Query(ids).Where(h => h.Name != "Tea").Result));
+        Assert.AreEqual("{\"$and\":[" + live + ",{\"$and\":[{\"cql_name\":{\"$ne\":\"Tea\"}},{\"cql_description\":{\"$ne\":\"Hot\"}}]}]}",
+            Where(Query(ids).Where(h => !(h.Name == "Tea" || h.Description == "Hot")).Result));
+        // A number != needs a number to be present; its negation is the exact complement.
+        Assert.AreEqual("{\"$and\":[" + live + ",{\"$and\":[{\"cql_meta\":{\"$contains\":\"n:72616E6B\"}},{\"cql_meta\":{\"$not_contains\":\"n:72616E6B=3\"}}]}]}",
+            Where(Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") != 3).Result));
+        Assert.AreEqual("{\"$and\":[" + live + ",{\"$or\":[{\"cql_meta\":{\"$not_contains\":\"n:72616E6B\"}},{\"cql_meta\":{\"$contains\":\"n:72616E6B=3\"}}]}]}",
+            Where(Query(ids).Where(h => !(CosmicQueryMetadata.Value<long>(h, "rank") != 3)).Result));
+        Assert.IsTrue(ChromaCqlCompiler.CompileFilter(Query(ids).Where(h => h.Name == "Tea").Result, ProviderType.EthereumOASIS).IsError);
+    }
+
+    [TestMethod]
+    public void TextMatchingOrderingAndRangesAreRefused()
+    {
+        var ids = new[] { Guid.NewGuid() };
+        foreach (var query in new[]
+        {
+            Query(ids).Where(h => h.Name.Contains("ea", StringComparison.Ordinal)).Result,
+            Query(ids).Where(h => h.Name.StartsWith("T", StringComparison.Ordinal)).Result,
+            Query(ids).OrderBy(h => h.Name).Result,
+            Query(ids).Where(h => CosmicQueryMetadata.Value<long>(h, "rank") > 3).Result
+        })
+            Assert.IsTrue(ChromaCqlCompiler.CompileFilter(query, ProviderType.ChromaOASIS).IsError);
+    }
+
+    [TestMethod]
+    public void ReadOnlySandboxSourceStaysIdentityOnly()
+    {
+        var source = ChromaOASIS.ForOwnedSandboxQueries(new string('a', 64), Guid.NewGuid(), Guid.NewGuid());
+        var plan = CosmicQueryPlanner.Plan(Query(new[] { Guid.NewGuid() }).Where(h => h.Name == "Tea").Result,
+            ProviderType.ChromaOASIS, new[] { new CosmicQueryTarget(ProviderType.ChromaOASIS, source.QueryCapabilities) });
+        Assert.IsTrue(plan.IsError);
+    }
 }

@@ -65,6 +65,10 @@ public partial class ChromaOASIS : ICosmicQueryStorageProvider
 
         public void Dispose() => _http.Dispose();
 
+        // The sandbox read gate admits only identity retrieval.
+        public override CosmicQueryCapabilities QueryCapabilities
+            => NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.BoundedIdentityCqlCompiler.Capabilities;
+
         private static HttpClient CreateClient(string key)
         {
             var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
@@ -74,7 +78,7 @@ public partial class ChromaOASIS : ICosmicQueryStorageProvider
     }
 
     public ProviderType QueryProviderType => Core.Enums.ProviderType.ChromaOASIS;
-    public CosmicQueryCapabilities QueryCapabilities => ChromaCqlCompiler.Capabilities;
+    public virtual CosmicQueryCapabilities QueryCapabilities => ChromaCqlCompiler.Capabilities;
 
     public async Task<OASISResult<IReadOnlyList<IHolon>>> ExecuteCosmicQueryAsync<T>(
         CosmicQueryPlan<T> plan, int maximumResults = 100,
@@ -92,16 +96,32 @@ public partial class ChromaOASIS : ICosmicQueryStorageProvider
 
             var admission = QueryCapabilities.AdmitPlan(plan);
             if (admission.IsError) return Error(admission.ErrorCode, admission.Message);
+            // Identity-only selections use direct retrieval, which also serves records written before the CQL content
+            // fields. Anything else needs the native where filter over the authorized catalogue, which comes from scope
+            // and read access only.
             var selected = ChromaCqlCompiler.Compile(plan.Query, QueryProviderType);
-            if (selected.IsError) return Error(selected.ErrorCode, selected.Message);
+            var content = selected.IsError;
+            OASISResult<IReadOnlyList<Guid>> catalogue = selected;
+            System.Text.Json.Nodes.JsonObject? filter = null;
+            if (content)
+            {
+                var compiled = ChromaCqlCompiler.CompileFilter(plan.Query, QueryProviderType);
+                if (compiled.IsError) return Error(compiled.ErrorCode, compiled.Message);
+                filter = compiled.Result;
+                var scope = CosmicQuery<T>.Create(plan.Query.Scope).WithReadAccess(plan.Query.ReadAccess);
+                if (scope.IsError) return Error(scope.ErrorCode, scope.Message);
+                catalogue = ChromaCqlCompiler.Compile(scope.Result, QueryProviderType);
+                if (catalogue.IsError) return Error(catalogue.ErrorCode, catalogue.Message);
+            }
             if (IsVersionControlEnabled)
                 return Error("CQL_CAPABILITY_UNSUPPORTED", "Chroma history is not implemented.");
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsProviderActivated)
                 return Error("CQL_PROVIDER_INACTIVE", "Activate the configured Chroma collections before querying.");
 
+            var admitted = content ? catalogue.Result : selected.Result;
             var rows = new Dictionary<Guid, IHolon>();
-            if (selected.Result.Count != 0)
+            if (admitted.Count != 0)
             {
                 // Querying may never create collections or resolve a guessed storage authority.
                 if (!_collectionIds.TryGetValue(CollHolons, out var collection) ||
@@ -110,14 +130,29 @@ public partial class ChromaOASIS : ICosmicQueryStorageProvider
 
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 deadline.CancelAfter(TimeSpan.FromSeconds(15));
-                var ids = selected.Result.Select(id => id.ToString("D")).ToArray();
-                using var request = new HttpRequestMessage(HttpMethod.Post, $"{CollectionsUrl}/{collection}/get")
+                var ids = admitted.Select(id => id.ToString("D")).ToArray();
+                var address = $"{CollectionsUrl}/{collection}/get";
+                async Task<JsonDocument> Get(object body)
                 {
-                    Content = Json(new { ids, include = new[] { "documents" }, limit = ids.Length + 1, offset = 0 })
-                };
-                using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-                response.EnsureSuccessStatusCode();
-                using var document = await ReadQueryResponseAsync(response, deadline.Token);
+                    using var request = new HttpRequestMessage(HttpMethod.Post, address) { Content = Json(body) };
+                    using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                    response.EnsureSuccessStatusCode();
+                    return await ReadQueryResponseAsync(response, deadline.Token);
+                }
+
+                // Records written before the CQL content fields would be silently missed: refuse.
+                if (content)
+                {
+                    using var unindexed = await Get(new { ids, where = ChromaCqlCompiler.CompileUnindexedFilter(),
+                        include = new[] { "metadatas" }, limit = 1, offset = 0 });
+                    if (unindexed.RootElement.GetProperty("ids").GetArrayLength() != 0)
+                        return Error("CQL_CONTENT_INDEX_INCOMPLETE", "Some authorized holons predate the Chroma CQL content fields; re-save them before content queries.");
+                }
+
+                // Identity selections keep the exact direct retrieval the read-only sandbox gate admits.
+                using var document = await Get(content
+                    ? new { ids, where = filter!, include = new[] { "documents" }, limit = ids.Length + 1, offset = 0 }
+                    : (object)new { ids, include = new[] { "documents" }, limit = ids.Length + 1, offset = 0 });
                 var nativeIds = document.RootElement.GetProperty("ids");
                 var documents = document.RootElement.GetProperty("documents");
                 if (nativeIds.ValueKind != JsonValueKind.Array || documents.ValueKind != JsonValueKind.Array ||
@@ -130,7 +165,7 @@ public partial class ChromaOASIS : ICosmicQueryStorageProvider
                     cancellationToken.ThrowIfCancellationRequested();
                     var key = nativeIds[index].GetString();
                     if (!Guid.TryParseExact(key, "D", out var id) || key != id.ToString("D") ||
-                        !selected.Result.Contains(id) || !seen.Add(id))
+                        !admitted.Contains(id) || !seen.Add(id))
                         throw new InvalidDataException("Native identity differs from admitted catalogue.");
                     var json = documents[index].GetString();
                     if (json == null) throw new InvalidDataException("Native document is missing.");
@@ -138,14 +173,18 @@ public partial class ChromaOASIS : ICosmicQueryStorageProvider
                     var row = JsonSerializer.Deserialize<Holon>(json);
                     if (row == null || row.Id != id || !plan.Query.ReadAccess.CanRead(row))
                         throw new InvalidDataException("Native holon differs from read authority.");
-                    if (row.IsDeleted) continue;
+                    if (row.IsDeleted)
+                    {
+                        if (content) throw new InvalidDataException("Native content fields differ from the stored holon.");
+                        continue;
+                    }
                     row.Children = Array.Empty<IHolon>();
                     rows.Add(id, row);
                 }
             }
 
             // Stable admitted-key order owns pagination; native storage ordering is unspecified.
-            var page = selected.Result.Where(rows.ContainsKey).Select(id => rows[id])
+            var page = admitted.Where(rows.ContainsKey).Select(id => rows[id])
                 .Skip(plan.Query.Offset).Take(plan.Query.Limit ?? rows.Count).ToArray();
             if (page.Length > maximumResults)
                 return Error("CQL_QUERY_LIMIT", "Complete page exceeds result budget.");
