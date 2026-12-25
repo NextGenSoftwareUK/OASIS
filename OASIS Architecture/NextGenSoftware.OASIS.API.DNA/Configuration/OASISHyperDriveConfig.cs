@@ -33,6 +33,13 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         [Range(1, 3650)]
         public int InactiveSyncDeviceRetentionDays { get; set; } = 30;
 
+        /// <summary>
+        /// Off at 0 (the default): a replication route whose first unfinished delivery is held stays stopped. Above 0,
+        /// unrelated records pass a held delivery, but only on routes whose first unfinished delivery has this sequence or
+        /// a later one. Set it above every existing sequence so deliveries held before it, and all behind them, stay put.
+        /// </summary>
+        public long PerRecordDeliveryFromSequence { get; set; } = 0;
+
         [Required]
         public string DefaultStrategy { get; set; } = "Auto";
 

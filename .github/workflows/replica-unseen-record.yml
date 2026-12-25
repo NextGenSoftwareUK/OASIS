@@ -8,6 +8,8 @@ on:
       - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/Neo4jOASIS.Replica.cs'
       - 'Providers/Shared/TestSupport/UnseenReplicaRecordScenario.cs'
       - '**/UnseenReplicaRecordTests.cs'
+      - '**/HeldRouteDeliveryTests.cs'
+      - '**/HolonReplicationDeliveryHostedService.cs'
       - '**/MongoHolonReplicationOutbox*.cs'
       - '**/*HolonReplicationOutbox.cs'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/HolonDeliveryOrdering.cs'
@@ -80,7 +82,8 @@ jobs:
           for project in \
             Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests \
             Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests \
-            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests; do
+            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests \
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests; do
             log="$RUNNER_TEMP/$(basename "$project").log"
             dotnet test "$project" --filter "TestCategory=UnseenReplicaRecord|Category=UnseenReplicaRecord" -m:2 -nr:false \
               --logger "console;verbosity=detailed" 2>&1 | tee "$log" || status=1
