@@ -22,7 +22,9 @@ Found by reading code and settings, 25 December 2026; no database was read.
 
 Order (each settings change and any database read needs David's yes):
 
-1. Remove SQLite from the failover and load-balance lists. Queuing is unaffected.
+1. Remove SQLite from `OASISHyperDriveConfig.AutoFailoverProviders` and `LoadBalancingProviders` (V2; keep
+   MongoDBOASIS in both, or startup fails). Queuing is unaffected. This does not fully close the stale reads: saved avatar
+   routing or a request can still name SQLite, so a code rule is also needed (review finding RC-18).
 2. Decide whether SQLite stays a target. If not, remove it from the replication list and stop here. If so, it must be one
    file that survives deploys and that every queuing service and the worker reach. WEB4, WEB5 and WEB6 each have their
    own file today.
