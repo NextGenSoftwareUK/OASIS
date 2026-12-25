@@ -263,3 +263,11 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 
 - OASIS#852's build failed because the Core submodule here fetches only `main`, so the `origin/Development` the fix was branched from was stale. Real Core Development (580dfed493) merged into Core#96; #852 repinned (5a8dd1f83f). CI pending; Solution Integrity stays red until Core#96 merges.
 - Audit 72 was already fixed on Development (`OwnedRecordTypes.EntityTypeKey`): my Core branch is deleted; WEB6 `cosmo/entity-type-key` (ab5bffb2be, no PR) points at that constant.
+
+## 25 December 2026, about 15:00: handover state (Cosmo (Claude))
+
+- `cosmo/phase2-next` (all pushed; no PR, auto mode blocked creating it, so only David can allow that): phase 2b metadata and content queries, proven on real engines, see the matrix on that branch. It includes PR 775's merged work and needs `Development` brought in before a PR.
+- OASIS#852 + OASIS-API-Core#96 (STAR Omniverse save fault; live WEB5 has the same code): unbuilt and unproven, checks paused by the Tech Lead. Merge Core#96 first.
+- PR 799 (96437a9ffc): merged with Development then, checks paused; may need Development again.
+- WEB6 `cosmo/entity-type-key` (ab5bffb2be): one-line tidy, no PR.
+- Note for any session here: the Core submodule's fetch refspec is `main` only; fetch `+refs/heads/Development:refs/remotes/origin/Development` before branching.
