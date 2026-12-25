@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Amazon.DynamoDBv2.Model;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 
 namespace NextGenSoftware.OASIS.API.Providers.DynamoDBOASIS;
 
@@ -21,7 +22,7 @@ public static class DynamoCqlContent
     /// <summary>The attribute holding one MetaData path for one scalar type. Keys are hex-encoded so any key is a
     /// safe PartiQL identifier, and each type has its own name so typed comparisons never cross domains.</summary>
     public static string MetadataAttribute(string prefix, IEnumerable<string> segments)
-        => prefix + string.Join("_", segments.Select(segment => Convert.ToHexString(Encoding.UTF8.GetBytes(segment))));
+        => prefix + CqlMetadataScalars.EncodePath(segments);
 
     /// <summary>Replace the item's CQL attributes with those derived from its <c>data_json</c>.</summary>
     public static void Apply(Dictionary<string, AttributeValue> item)
@@ -40,36 +41,20 @@ public static class DynamoCqlContent
         }
         Field("Name", "cql_name");
         Field("Description", "cql_description");
-        var path = new List<string>();
-        void Metadata(JsonElement owner)
-        {
-            foreach (var property in owner.EnumerateObject())
+        foreach (var (path, value) in CqlMetadataScalars.Read(document.RootElement))
+            switch (value)
             {
-                path.Add(property.Name);
-                var value = property.Value;
-                switch (value.ValueKind)
-                {
-                    case JsonValueKind.Object: Metadata(value); break;
-                    case JsonValueKind.String:
-                        var text = value.GetString()!;
-                        item[MetadataAttribute(TextPrefix, path)] = new AttributeValue { S = text };
-                        item[MetadataAttribute(ReversedPrefix, path)] = new AttributeValue { S = Reverse(text) };
-                        break;
-                    case JsonValueKind.Number:
-                        // Only an integral number within Int64 can match a long comparison.
-                        if (value.TryGetDecimal(out var number) && number == decimal.Truncate(number) && number >= long.MinValue && number <= long.MaxValue)
-                            item[MetadataAttribute(NumberPrefix, path)] = new AttributeValue { N = ((long)number).ToString(System.Globalization.CultureInfo.InvariantCulture) };
-                        break;
-                    case JsonValueKind.True:
-                    case JsonValueKind.False:
-                        item[MetadataAttribute(BooleanPrefix, path)] = new AttributeValue { BOOL = value.GetBoolean(), IsBOOLSet = true };
-                        break;
-                }
-                path.RemoveAt(path.Count - 1);
+                case string text:
+                    item[MetadataAttribute(TextPrefix, path)] = new AttributeValue { S = text };
+                    item[MetadataAttribute(ReversedPrefix, path)] = new AttributeValue { S = Reverse(text) };
+                    break;
+                case long number:
+                    item[MetadataAttribute(NumberPrefix, path)] = new AttributeValue { N = number.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+                    break;
+                case bool flag:
+                    item[MetadataAttribute(BooleanPrefix, path)] = new AttributeValue { BOOL = flag, IsBOOLSet = true };
+                    break;
             }
-        }
-        if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("MetaData", out var metadata)
-            && metadata.ValueKind == JsonValueKind.Object) Metadata(metadata);
         item["cql_version"] = new AttributeValue { N = Version.ToString(System.Globalization.CultureInfo.InvariantCulture) };
     }
 

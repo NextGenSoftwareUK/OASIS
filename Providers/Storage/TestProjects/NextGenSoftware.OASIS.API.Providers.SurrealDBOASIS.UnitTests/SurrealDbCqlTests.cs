@@ -31,6 +31,16 @@ public class SurrealDBCqlTests
         Assert.AreEqual(0, SurrealDbCqlCompiler.Compile(Query(Array.Empty<Guid>()), ProviderType.SurrealDBOASIS).Result.Count);
     }
 
+    [TestMethod]
+    public void MetadataFieldsKeepOneNamePerTypeAndLeaveOutWhatNoComparisonCanMatch()
+    {
+        var fields = SurrealDbCqlCompiler.MetadataFields(
+            "{\"MetaData\":{\"a\":\"xy\",\"n\":5,\"d\":1.5,\"b\":false,\"o\":{\"k\":2},\"l\":[1],\"z\":null}}");
+        CollectionAssert.AreEquivalent(new[] { "s_61", "n_6E", "b_62", "n_6F_6B" }, fields.Keys.ToArray());
+        Assert.AreEqual("xy", fields["s_61"]); Assert.AreEqual(5L, fields["n_6E"]); Assert.AreEqual(false, fields["b_62"]);
+        Assert.AreEqual(0, SurrealDbCqlCompiler.MetadataFields("{}").Count);
+    }
+
     [DataTestMethod]
     [DataRow("name")]
     [DataRow("metadata")]

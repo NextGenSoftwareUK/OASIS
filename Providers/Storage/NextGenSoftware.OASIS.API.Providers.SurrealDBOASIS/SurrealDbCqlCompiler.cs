@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Queries;
@@ -10,12 +11,14 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.SurrealDBOASIS;
 
 /// <summary>Compile admitted CQL to one SurrealQL query over the typed content fields written beside each holon's
-/// opaque DataJson (cql_name, cql_description, cql_deleted, cql_content_version). SurrealQL compares strings by code
-/// point. Metadata stays refused: it exists only inside DataJson. Every value is a query variable.</summary>
+/// opaque DataJson (cql_name, cql_description, cql_deleted, cql_meta, cql_content_version). SurrealQL compares strings by
+/// code point. MetaData scalars are written to cql_meta under a name per type, so typed comparisons never cross domains.
+/// Every value is a query variable.</summary>
 public static class SurrealDbCqlCompiler
 {
     /// <summary>Version of the CQL content fields written beside DataJson.</summary>
-    public const int ContentVersion = 1;
+    /// 2 added cql_meta.
+    public const int ContentVersion = 2;
     private static readonly CosmicQueryComparisonOperator[] AllComparisons = (CosmicQueryComparisonOperator[])Enum.GetValues(typeof(CosmicQueryComparisonOperator));
     private static readonly CosmicQueryComparisonOperator[] Equality = { CosmicQueryComparisonOperator.Equal, CosmicQueryComparisonOperator.NotEqual };
     private static readonly CosmicQueryStringOperator[] AllStringOperations =
@@ -23,13 +26,28 @@ public static class SurrealDbCqlCompiler
 
     public static CosmicQueryCapabilities Capabilities { get; } = new(
         CosmicQueryFeatures.BooleanConstant | CosmicQueryFeatures.Membership | CosmicQueryFeatures.And | CosmicQueryFeatures.Or |
-        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering |
+        CosmicQueryFeatures.Not | CosmicQueryFeatures.Paging | CosmicQueryFeatures.Ordering | CosmicQueryFeatures.Metadata |
         CosmicQueryFeatures.StringContains | CosmicQueryFeatures.StringStartsWith | CosmicQueryFeatures.StringEndsWith,
         new[] {
             new CosmicQueryFieldCapability("Id", typeof(Guid), Equality, Array.Empty<CosmicQueryStringOperator>(), supportsOrdering: true),
             new CosmicQueryFieldCapability("Name", typeof(string), AllComparisons, AllStringOperations, supportsOrdering: true),
             new CosmicQueryFieldCapability("Description", typeof(string), AllComparisons, AllStringOperations, supportsOrdering: true)
+        }, new[] {
+            new CosmicQueryMetadataCapability(typeof(string), Equality, AllStringOperations),
+            new CosmicQueryMetadataCapability(typeof(long), AllComparisons),
+            new CosmicQueryMetadataCapability(typeof(bool), Equality)
         });
+
+    private static string MetadataField(Type type, IEnumerable<string> segments)
+        => (type == typeof(long) ? "n_" : type == typeof(bool) ? "b_" : "s_") + CqlMetadataScalars.EncodePath(segments);
+
+    /// <summary>The cql_meta object for one stored record.</summary>
+    public static Dictionary<string, object> MetadataFields(string dataJson)
+    {
+        using var document = JsonDocument.Parse(dataJson);
+        return CqlMetadataScalars.Read(document.RootElement)
+            .ToDictionary(scalar => MetadataField(scalar.Value.GetType(), scalar.Path), scalar => scalar.Value);
+    }
 
     /// <summary>True only for text on SurrealDB 2 and 3: strings sort after numbers and before durations.</summary>
     private static string IsText(string field) => field + " >= \"\" AND " + field + " < 0s";
@@ -57,7 +75,7 @@ public static class SurrealDbCqlCompiler
         }
         string Field(CosmicQueryPath path)
         {
-            if (path.IsMetadata) throw new ArgumentException("SurrealDB CQL metadata exists only inside DataJson and is not admitted.");
+            if (path.IsMetadata) return "cql_meta." + MetadataField(path.ValueType, path.Segments);
             return path.Segments.Single() switch
             {
                 "Name" => "cql_name",
@@ -90,6 +108,13 @@ public static class SurrealDbCqlCompiler
                 case CosmicQueryComparison comparison when !comparison.Path.IsMetadata && comparison.Path.Segments.Single() == "Id":
                     var id = "(meta::id(id) = " + Bind(((Guid)comparison.Literal.Value).ToString("D")) + ")";
                     return comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "(!" + id + ")" : id;
+                case CosmicQueryComparison comparison when comparison.Path.IsMetadata && comparison.Path.ValueType != typeof(string):
+                {
+                    var field = Field(comparison.Path);
+                    var symbol = comparison.Operator == CosmicQueryComparisonOperator.NotEqual ? "!=" : Symbol(comparison.Operator);
+                    // A missing or wrong-typed value matches no number or boolean comparison, including !=.
+                    return "(" + field + " != NONE AND " + field + " " + symbol + " " + Bind(comparison.Literal.Value) + ")";
+                }
                 case CosmicQueryComparison comparison:
                 {
                     var field = Field(comparison.Path);
