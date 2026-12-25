@@ -23,6 +23,7 @@ public partial class HolonRepository
             var observed=rows.SingleOrDefault();
             if(observed==null) return new OASISResult<IHolon> {IsError=true,ErrorCode=OASISResultErrorCodes.RecordNotFound,Message="Holon not found."};
             id=observed.HolonId;
+            await MongoDestinationBindings.MarkBeforeWriteAsync(_dbContext.MongoDB).ConfigureAwait(false);
             var marker = Core.Queries.CosmicConcreteTypeRoute.ReadFrom(new Core.Holons.Holon
             {
                 Id = observed.HolonId,

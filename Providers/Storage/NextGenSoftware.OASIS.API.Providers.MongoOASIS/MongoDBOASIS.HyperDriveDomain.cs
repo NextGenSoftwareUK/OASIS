@@ -157,6 +157,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 current.VersionId = operation.VersionId;
                 current.Version=checked(current.Version+1);
                 var body=MongoNativeRecordWriter.PrepareHolonMutation(collection,current,observed);
+                await MongoDestinationBindings.MarkBeforeWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
                 var deleted = await raw.ReplaceOneAsync(session, rendered, body,
                     new ReplaceOptions { IsUpsert = false }, cancellationToken).ConfigureAwait(false);
                 if (!deleted.IsAcknowledged || deleted.MatchedCount != 1)
@@ -220,6 +221,7 @@ namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS
                 incoming.ProviderUniqueStorageKey[
                     NextGenSoftware.OASIS.API.Core.Enums.ProviderType.MongoDBOASIS] = incoming.Id;
                 var body=MongoNativeRecordWriter.PrepareHolonMutation(collection,incoming,observed);
+                await MongoDestinationBindings.MarkBeforeWriteAsync(Database.MongoDB, cancellationToken).ConfigureAwait(false);
                 var saved = await raw.ReplaceOneAsync(session, rendered, body,
                     new ReplaceOptions { IsUpsert = current == null }, cancellationToken).ConfigureAwait(false);
                 if (!saved.IsAcknowledged)

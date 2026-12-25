@@ -369,6 +369,8 @@ public sealed partial class HyperDriveProviderExecutionTests
         var manager=new ProviderManager(null,dna){IsAutoReplicationEnabled=true,IsAutoFailOverEnabled=false,IsAutoLoadBalanceEnabled=false};
         manager.RegisterProvider(primary.Object);manager.RegisterProvider(replica.Object);manager.RegisterProvider(later.Object);
         manager.SetAndReplaceAutoReplicationListForProviders(new[] {new EnumValue<ProviderType>(ProviderType.MongoDBOASIS),new EnumValue<ProviderType>(ProviderType.LocalFileOASIS),new EnumValue<ProviderType>(ProviderType.IPFSOASIS)}).IsError.Should().BeFalse();
+        // Explicit fan-out never writes to a copy of the main store, so here the main store is outside the set.
+        if(explicitReplication) manager.SetAndReplaceAutoFailOverListForProviders(new[]{new EnumValue<ProviderType>(ProviderType.SuiOASIS)});
         var router=new OASISHyperDrive(manager);var request=new StorageOperationRequest {Operation="SaveHolon",Payload=holon,PreferredProvider=ProviderType.MongoDBOASIS};
         Dictionary<string,string> metadata;
         if(explicitReplication) {var result=await router.ReplicateRequestAsync<IHolon>(request);result.IsWarning.Should().BeTrue();result.Exception.Should().BeSameAs(cause);metadata=result.MetaData;}
@@ -3623,6 +3625,28 @@ public sealed partial class HyperDriveProviderExecutionTests
         hyperDrive.LastFailoverDiagnostic.Attempts.Should().BeEmpty();
         result.MetaData.Should().ContainKey("hyperDriveFailoverDiagnostic");
         provider.Verify(x => x.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ExplicitReplicationDoesNotWriteToACopyOfTheMainStore()
+    {
+        var main=CreateActiveProvider();var copy=CreateActiveProvider(ProviderType.LocalFileOASIS,"copy");
+        var holon=new Holon{Id=Guid.NewGuid()};
+        main.Setup(p=>p.SaveHolonAsync(It.IsAny<IHolon>(),It.IsAny<bool>(),It.IsAny<bool>(),It.IsAny<int>(),It.IsAny<bool>(),It.IsAny<bool>()))
+            .ReturnsAsync(new OASISResult<IHolon>(holon){IsSaved=true});
+        var dna=CreateDna(HyperDriveModes.V2);dna.OASIS.SubscriptionConfig.PlanType="Gold";
+        var manager=new ProviderManager(null,dna){IsAutoReplicationEnabled=true};
+        manager.RegisterProvider(main.Object);manager.RegisterProvider(copy.Object);
+        var set=new[]{new EnumValue<ProviderType>(ProviderType.MongoDBOASIS),new EnumValue<ProviderType>(ProviderType.LocalFileOASIS)};
+        manager.SetAndReplaceAutoFailOverListForProviders(set).IsError.Should().BeFalse();
+        manager.SetAndReplaceAutoReplicationListForProviders(set).IsError.Should().BeFalse();
+
+        var result=await new OASISHyperDrive(manager).ReplicateRequestAsync<IHolon>(
+            new StorageOperationRequest{Operation="SaveHolon",Payload=holon});
+
+        result.IsWarning.Should().BeTrue(result.Message);
+        result.Result.Should().ContainSingle();
+        copy.Invocations.Should().NotContain(call=>call.Method.Name.StartsWith("Save",StringComparison.Ordinal));
     }
 
     [Fact]

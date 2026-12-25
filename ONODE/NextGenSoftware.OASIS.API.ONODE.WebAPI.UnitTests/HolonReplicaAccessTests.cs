@@ -67,6 +67,36 @@ public sealed class HolonReplicaAccessTests
         Assert.Equal(allowed, HolonReplicaAccess.WideningRefusal(stored, proposed) == null);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASaveOnAReplicaMayNotDropAStoredAccessEntry(bool kept)
+    {
+        var stored = new Holon();
+        stored.MetaData[HolonPermissions.MetadataKey] = "{}";
+        var proposed = new Holon();
+        if (kept) proposed.MetaData[HolonPermissions.MetadataKey] = "{}";
+
+        Assert.Equal(kept, HolonReplicaAccess.WideningRefusal(stored, proposed) == null);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("MongoDBOASIS, SQLLiteDBOASIS")]
+    public void TheMainStoreComesFromConfigurationNotTheListInUse(string configured)
+    {
+        var manager = new ProviderManager(null, new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS
+            { StorageProviders = new StorageProviderSettings { AutoFailOverProviders = configured } } });
+        if (configured == null)
+            manager.SetAndReplaceAutoFailOverListForProviders(new List<EnumValue<ProviderType>>
+                { new(ProviderType.MongoDBOASIS), new(ProviderType.SQLLiteDBOASIS) });
+
+        manager.SetAndReplaceAutoFailOverListForProviders(new List<EnumValue<ProviderType>>
+            { new(ProviderType.SQLLiteDBOASIS) });
+
+        Assert.Equal(ProviderType.MongoDBOASIS, manager.NodeStorageProviderType);
+    }
+
     [Fact]
     public void ARequestMayAddAReplicationStoreButNeverRemoveOne()
     {

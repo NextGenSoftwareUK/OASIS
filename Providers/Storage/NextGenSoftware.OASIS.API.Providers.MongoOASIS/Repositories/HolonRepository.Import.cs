@@ -310,7 +310,7 @@ public partial class HolonRepository
                 }
                 if(replicationPayload!=null)
                     await WritePrimaryHolonObligationsAsync(database,session,edit,conditional.ActorId,replicationPayload,now,cancellation).ConfigureAwait(false);
-                else if(edit!=null)
+                else if(replica==null)
                     await MongoDestinationBindings.UnfillUnqueuedAsync(database,session,cancellation).ConfigureAwait(false);
                 if(conditional!=null)
                 {

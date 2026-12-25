@@ -58,6 +58,8 @@ public partial class HolonRepository
             while (await cursor.MoveNextAsync(cancellationToken).ConfigureAwait(false))
                 foreach (var d in cursor.Current) ids.Add(d["_id"]);
         var removed = 0;
+        if (ids.Count > 0)
+            await MongoDestinationBindings.MarkBeforeWriteAsync(_dbContext.MongoDB, cancellationToken).ConfigureAwait(false);
         foreach (var id in ids)
         {
             var deleted = await raw.FindOneAndDeleteAsync(new BsonDocument("_id", id), cancellationToken: cancellationToken).ConfigureAwait(false);

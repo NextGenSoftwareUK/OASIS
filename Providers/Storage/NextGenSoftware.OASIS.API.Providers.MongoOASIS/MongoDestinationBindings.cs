@@ -21,17 +21,22 @@ internal static class MongoDestinationBindings
     private static string Key(CosmicStorageIdentity source, ProviderType target)
         => source.BindingFingerprint + ":" + target;
 
-    /// <summary>A write that does not queue for a registered file leaves that file incomplete.</summary>
+    private static IEnumerable<string> FileKeys(CosmicStorageIdentity source, IEnumerable<string> fileBindings)
+        => (fileBindings ?? Enumerable.Empty<string>())
+            .Select(binding => Key(source, ProviderType.SQLLiteDBOASIS) + ":" + binding);
+
+    /// <summary>A write that does not queue for a registered file leaves that file incomplete, unless the file is named
+    /// in <paramref name="holders"/> as already having the change.</summary>
     internal static async Task UnfillMissedAsync(IMongoDatabase database, IClientSessionHandle session,
-        HolonReplicationEnrollment enrollment, CancellationToken token)
+        HolonReplicationEnrollment enrollment, CancellationToken token, IReadOnlyCollection<string> holders = null)
     {
         var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
         foreach (var group in enrollment.NativeRoutes.GroupBy(route => route.SourceStorage.BindingFingerprint))
         {
             var source = group.First().SourceStorage;
             var target = ProviderType.SQLLiteDBOASIS;
-            var queued = new BsonArray(group.Where(route => route.TargetStorage.Authority == target)
-                .Select(route => Key(source, target) + ":" + route.TargetStorage.BindingFingerprint));
+            var queued = new BsonArray(FileKeys(source, group.Where(route => route.TargetStorage.Authority == target)
+                .Select(route => route.TargetStorage.BindingFingerprint).Concat(holders ?? Array.Empty<string>())));
             await approvals.UpdateManyAsync(session, new BsonDocument {
                     { "_id", new BsonDocument { { "$regex", "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target)) + ":" },
                         { "$nin", queued } } },
@@ -40,31 +45,62 @@ internal static class MongoDestinationBindings
         }
     }
 
-    /// <summary>A write that queues nothing leaves every registered file incomplete. It also updates the document a
-    /// file registration updates, so of two that overlap one is retried and sees the other.</summary>
+    private static BsonDocument SequenceId() => new BsonDocument("_id", "primary-holon-outbox-v1");
+    private static BsonDocument UnqueuedIncrement() => new BsonDocument("$inc", new BsonDocument("Unqueued", 1L));
+    private static BsonDocument Unfill() => new BsonDocument("$set", new BsonDocument("Filled", false));
+
+    private static BsonDocument FilledFiles(IEnumerable<string> except = null) => new BsonDocument {
+        { "_id", new BsonDocument { { "$regex", ":" + ProviderType.SQLLiteDBOASIS + ":" },
+            { "$nin", new BsonArray(except ?? Enumerable.Empty<string>()) } } },
+        { "Filled", true } };
+
+    /// <summary>A write that queues nothing leaves every registered file incomplete, except those of
+    /// <paramref name="source"/> named in <paramref name="holders"/> as already having the change. It also updates the
+    /// document a file registration updates, so of two that overlap one is retried and sees the other.</summary>
     internal static async Task UnfillUnqueuedAsync(IMongoDatabase database, IClientSessionHandle session,
-        CancellationToken token)
+        CancellationToken token, CosmicStorageIdentity source = null, IReadOnlyCollection<string> holders = null)
     {
         await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(session,
-            new BsonDocument("_id", "primary-holon-outbox-v1"),
-            new BsonDocument("$inc", new BsonDocument("Unqueued", 1L)),
-            new UpdateOptions { IsUpsert = true }, token).ConfigureAwait(false);
+            SequenceId(), UnqueuedIncrement(), new UpdateOptions { IsUpsert = true }, token).ConfigureAwait(false);
         await database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateManyAsync(session,
-            new BsonDocument {
-                { "_id", new BsonDocument("$regex", ":" + ProviderType.SQLLiteDBOASIS + ":") },
-                { "Filled", true } },
-            new BsonDocument("$set", new BsonDocument("Filled", false)), cancellationToken: token).ConfigureAwait(false);
+            FilledFiles(source == null ? null : FileKeys(source, holders)), Unfill(), cancellationToken: token)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>The same, ahead of a write that queues nothing and does not mark inside its own transaction. Committed
+    /// on its own, so a write that then fails only leaves files marked that did not need to be; it also keeps unrelated
+    /// writes from conflicting on the shared document.</summary>
+    internal static async Task MarkBeforeWriteAsync(IMongoDatabase database, CancellationToken token = default)
+    {
+        await database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOneAsync(
+            SequenceId(), UnqueuedIncrement(), new UpdateOptions { IsUpsert = true }, token).ConfigureAwait(false);
+        await database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateManyAsync(
+            FilledFiles(), Unfill(), cancellationToken: token).ConfigureAwait(false);
+    }
+
+    internal static void MarkBeforeWrite(IMongoDatabase database)
+    {
+        database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence").UpdateOne(
+            SequenceId(), UnqueuedIncrement(), new UpdateOptions { IsUpsert = true });
+        database.GetCollection<BsonDocument>("CosmicDestinationBinding").UpdateMany(FilledFiles(), Unfill());
     }
 
     /// <summary>Every destination approved for this source that has not been retired.</summary>
     internal static async Task<IReadOnlyList<HolonReplicationRouteBinding>> ReadApprovedAsync(IMongoDatabase database,
         IClientSessionHandle session, CosmicStorageIdentity source, CancellationToken token)
     {
-        var rows = await database.GetCollection<BsonDocument>("CosmicDestinationBinding").Find(session, new BsonDocument {
-                { "_id", new BsonDocument("$regex", "^" + System.Text.RegularExpressions.Regex.Escape(source.BindingFingerprint) + ":") },
-                { "Retired", new BsonDocument("$ne", true) } })
+        var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
+        var prefix = "^" + System.Text.RegularExpressions.Regex.Escape(source.BindingFingerprint) + ":";
+        var files = prefix + ProviderType.SQLLiteDBOASIS + ":";
+        var rows = await approvals.Find(session, new BsonDocument {
+                { "_id", new BsonDocument("$regex", files) }, { "Retired", new BsonDocument("$ne", true) } })
             .Sort(new BsonDocument { { "LastSeenUtcTicks", -1 }, { "_id", 1 } }).Limit(MaximumReplicaFiles)
             .ToListAsync(token).ConfigureAwait(false);
+        // Server stores have no last-seen time and there is one of each, so the limit on files never drops them.
+        rows.AddRange(await approvals.Find(session, new BsonDocument("$and", new BsonArray {
+                new BsonDocument("_id", new BsonDocument("$regex", prefix)),
+                new BsonDocument("_id", new BsonDocument("$not", new BsonRegularExpression(files))) }))
+            .ToListAsync(token).ConfigureAwait(false));
         return rows.Select(row =>
         {
             var parts = row["_id"].AsString.Split(':');

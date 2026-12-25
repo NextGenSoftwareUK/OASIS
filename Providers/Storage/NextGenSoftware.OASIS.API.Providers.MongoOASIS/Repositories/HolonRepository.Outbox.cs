@@ -41,7 +41,8 @@ public partial class HolonRepository
     }
 
     private async Task InsertObligationsAsync(IMongoDatabase database,IClientSessionHandle session,Guid operationId,
-        HolonReplicationEnrollment enrollment,ProviderType authority,Guid actor,string payload,DateTime now,CancellationToken cancellationToken)
+        HolonReplicationEnrollment enrollment,ProviderType authority,Guid actor,string payload,DateTime now,CancellationToken cancellationToken,
+        System.Collections.Generic.IReadOnlyCollection<string> holders=null)
     {
         // The counter shares the graph transaction: rolled-back source writes cannot consume or expose an obligation sequence.
         var counters=database.GetCollection<BsonDocument>("CosmicHolonOutboxSequence");
@@ -50,7 +51,7 @@ public partial class HolonRepository
             new BsonDocument("$inc",new BsonDocument("Value",(long)targetCount)),new FindOneAndUpdateOptions<BsonDocument>{IsUpsert=true,ReturnDocument=ReturnDocument.After},cancellationToken).ConfigureAwait(false);
         if(counter==null || !counter.TryGetValue("Value",out var value) || !value.IsInt64 || value.AsInt64<targetCount)
             throw new InvalidDataException("The primary outbox sequence is invalid.");
-        await MongoDestinationBindings.UnfillMissedAsync(database, session, enrollment, cancellationToken).ConfigureAwait(false);
+        await MongoDestinationBindings.UnfillMissedAsync(database, session, enrollment, cancellationToken, holders).ConfigureAwait(false);
         var sequence=value.AsInt64-targetCount;
         var collection=database.GetCollection<BsonDocument>("CosmicHolonOutbox");
         var newest=await collection.Find(session,FilterDefinition<BsonDocument>.Empty).Sort(new BsonDocument("Sequence",-1)).Limit(1).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);

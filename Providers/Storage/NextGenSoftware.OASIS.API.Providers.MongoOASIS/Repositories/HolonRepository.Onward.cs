@@ -26,7 +26,7 @@ public partial class HolonRepository
         IReadOnlyDictionary<Guid, BsonDocument> bodies, DateTime now, CancellationToken token)
     {
         // Without the origin's routes and this store's own identity it cannot be known who already has the change.
-        if (received == null || self == null || received.NativeRoutes.Count == 0 || received.SourceConcreteTypes != null)
+        if (received == null || self == null || received.NativeRoutes.Count == 0)
         {
             await MongoDestinationBindings.UnfillUnqueuedAsync(database, session, token).ConfigureAwait(false);
             return;
@@ -34,6 +34,12 @@ public partial class HolonRepository
         var origin = received.NativeRoutes[0];
         var holders = new HashSet<string>(received.NativeRoutes.Select(route => route.TargetStorage.BindingFingerprint),
             StringComparer.Ordinal) { origin.SourceStorage.BindingFingerprint };
+        // Limit: a change carrying concrete types is not queued onward, so other files are left incomplete.
+        if (received.SourceConcreteTypes != null)
+        {
+            await MongoDestinationBindings.UnfillUnqueuedAsync(database, session, token, self, holders).ConfigureAwait(false);
+            return;
+        }
         var onward = (await MongoDestinationBindings.ReadApprovedAsync(database, session, self, token).ConfigureAwait(false))
             .Where(route => !holders.Contains(route.TargetStorage.BindingFingerprint))
             .Select(route => new HolonReplicationRouteBinding(self, route.TargetStorage, origin.PolicyBinding))
@@ -57,7 +63,7 @@ public partial class HolonRepository
                 plan.RootIds.Select(id => records[id]).ToList(), received.SaveChildren, received.Recursive,
                 received.MaxChildDepth, enrollment.NativeRoutes));
             await InsertObligationsAsync(database, session, received.OperationId, enrollment, ProviderType.MongoDBOASIS,
-                received.ActorId, payload, now, token).ConfigureAwait(false);
+                received.ActorId, payload, now, token, holders).ConfigureAwait(false);
         }
         await database.GetCollection<BsonDocument>("CosmicReplicaHead").UpdateManyAsync(session,
             new BsonDocument("_id", new BsonDocument("$in", new BsonArray(bodies.Keys.Select(id => id.ToString("D"))))),
