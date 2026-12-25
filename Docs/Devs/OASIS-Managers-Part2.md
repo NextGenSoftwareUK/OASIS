@@ -47,7 +47,8 @@ list loaders, and returns the holons without children, in the order asked:
 - `MissingIds`: ids that have no holon.
 - `RefusedIds`: holons that exist but that the reader may not see. This tells you that they exist, so do not pass it on to the reader.
 
-If any id could not be read, the whole call is an error. MongoDB, PostgreSQL, SQLite and Neo4j answer up to 200 ids in one query; other
+If any id could not be read, the whole call is an error. An empty answer that does not confirm that the holon is absent is also an
+error (`HOLON_LOOKUP_INCONCLUSIVE`), never a missing id. MongoDB, PostgreSQL, SQLite and Neo4j answer up to 200 ids in one query; other
 providers are read one holon at a time.
 
 #### Usage Example:
