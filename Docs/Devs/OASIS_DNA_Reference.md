@@ -1014,6 +1014,8 @@ an OLAND order paid for through checkout mints as the order's fulfilment.
 | `OASIS.StorageProviders.IPFSOASIS.LocalAddress` | string | `""` |
 | `OASIS.StorageProviders.IPFSOASIS.LookUpIPFSAddress` | string | `"QmV7AwEXdAG8r7CTjXRYpDk55aaSbWuNR9kpyycLkjLFE9"` |
 | `OASIS.StorageProviders.IPFSOASIS.CatalogueRootPointerPath` | string | `""` |
+| `OASIS.StorageProviders.IPFSOASIS.CatalogueWriterId` | string | `""` (generated and kept beside the pointer or DNA file) |
+| `OASIS.StorageProviders.IPFSOASIS.CatalogueWriterTakeoverFrom` | string | `""` |
 | `OASIS.StorageProviders.IPFSOASIS.ConnectionString` | string | (secret: set per environment) |
 | `OASIS.StorageProviders.IPFSOASIS.EnableCqlCidKeySets` | bool | `false` |
 | `OASIS.StorageProviders.IPFSOASIS.NativeImportPaths` | string | `""` |

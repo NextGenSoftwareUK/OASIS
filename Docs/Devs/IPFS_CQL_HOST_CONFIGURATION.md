@@ -27,6 +27,33 @@ pointer on the persistent volume (`/data/IPFS/catalogue-root`). Without it each 
 configured seed, and replication binding fails with "The IPFS catalogue has no persisted storage identity". Leave it
 empty only where the DNA file itself is durable.
 
+## Catalogue pages
+
+The catalogue is a tree of small encrypted blocks under one root CID, so it grows with the store and a save writes only
+the pages it changes. A small store is still one block. A catalogue written in the earlier single-block form is read as it
+is and paged on its next save; earlier code cannot read a paged root and refuses it, so upgrade every host that reads a
+store together. A record whose encrypted form exceeds 4 MiB is refused at save. Superseded pages stay pinned.
+
+## One writer per store
+
+One host writes to a store. Others may read, or send writes through it. The owner is recorded in the catalogue root and a
+host with another writer id is refused (`COSMIC_IPFS_WRITER_REFUSED` on conditional and replica writes).
+
+- `CatalogueWriterId` (string, default empty): this host's writer id. Empty generates one and keeps it in
+  `<CatalogueRootPointerPath>.writer`, or `<DNA file>.ipfs.writer` without a pointer path. Set it explicitly when two hosts
+  share that volume (they would otherwise share the id), or when the volume is not durable.
+- `CatalogueWriterTakeoverFrom` (string, default empty): takeover only.
+
+Takeover: stop the owning host; give the new host the latest catalogue root CID (its pointer file) and the same Kubo data
+and encryption key; set `CatalogueWriterTakeoverFrom` to the owner id (the refusal message names it); make one write;
+clear the setting.
+
+What IPFS cannot guarantee: it has no lock or compare-and-swap
+([Kubo RPC](https://docs.ipfs.tech/reference/kubo/rpc/)), and IPNS defines no coordination between publishers
+([IPNS](https://docs.ipfs.tech/concepts/ipns/)). Two hosts that each continue from their own copy of an older root cannot
+detect each other, and a former owner that keeps its own pointer does not learn of a takeover. Stopping it is required.
+A reading host sees new data only when it is given the newer root.
+
 Supply `OASIS_IPFS_STORAGE_ENCRYPTION_KEY` through the host's secret controls.
 It is the Base64 encoding of the existing 32-byte catalogue/record key. Never
 replace it to recover an unreadable source, put it in DNA or commit it to docs.
