@@ -60,7 +60,7 @@ public partial class HolonRepository
     {
         var heads = database.GetCollection<BsonDocument>("CosmicReplicaHead");
         var previous = new Dictionary<Guid, IHolon>(); var conflicts = new List<Guid>();
-        var held = new Dictionary<Guid, Guid>();
+        var held = new Dictionary<Guid, IHolon>();
         foreach (var row in entries.OrderBy(row => row.HolonId))
         {
             var current = observations.TryGetValue(row.HolonId, out var body) ? BsonSerializer.Deserialize<NativeHolon>(body) : null;
@@ -91,7 +91,7 @@ public partial class HolonRepository
                 && sourceId == plan.SourceId && sourceKind == plan.SourceAuthority.ToString()
                 && current != null && current.VersionId == row.VersionId && current.Version == row.Version
                 && stored.VersionId == row.VersionId && stored.Version == row.Version && current.ProviderRevisionId == revision)
-                held.Add(row.HolonId, revision);
+                held.Add(row.HolonId, stored);
             // The same version under a different revision was rewritten here without a new version: never taken over.
             if (basedOnCurrent && !(current.VersionId == stored.VersionId && current.ProviderRevisionId != revision)) continue;
             if (sourceId != plan.SourceId || sourceKind != plan.SourceAuthority.ToString()
@@ -99,7 +99,9 @@ public partial class HolonRepository
                 || (hardDeleted ? current != null : current == null || current.VersionId != stored.VersionId
                     || current.Version != stored.Version || current.ProviderRevisionId != revision)) conflicts.Add(row.HolonId);
         }
-        if (entries.Count != 0 && held.Count == entries.Count) return plan.AcknowledgeHeld(held);
+        // Different content under the held VersionId is not acknowledged; those records are among the conflicts.
+        if (entries.Count != 0 && held.Count == entries.Count && plan.AcknowledgeHeld(held) is { } acknowledged)
+            return acknowledged;
         if (conflicts.Count != 0) throw new MongoReplicaConflictException(conflicts);
         foreach (var row in entries)
         {

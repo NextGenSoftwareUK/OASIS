@@ -13,9 +13,10 @@ on:
       - '**/MongoHolonReplicationOutbox*.cs'
       - '**/*HolonReplicationOutbox.cs'
       - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/HolonDeliveryOrdering.cs'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/CommittedHolonReplicaPlan.cs'
       - '.github/workflows/replica-unseen-record.yml'
   push:
-    branches: [Development]
+    branches: [Development, work/warp-two-way]
     paths: *paths
 
 concurrency:

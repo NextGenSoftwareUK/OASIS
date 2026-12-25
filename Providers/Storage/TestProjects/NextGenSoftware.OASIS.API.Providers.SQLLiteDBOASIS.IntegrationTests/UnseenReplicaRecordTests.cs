@@ -19,4 +19,28 @@ public class UnseenReplicaRecordTests
         }
         finally { folder.Delete(true); }
     }
+
+    [Fact]
+    [Trait("Category", "UnseenReplicaRecord")]
+    public async Task SqliteRefusesAChangedNameUnderTheHeldVersionId()
+    {
+        var folder = Directory.CreateTempSubdirectory("held-replica-target-");
+        try
+        {
+            var file = Path.Combine(folder.FullName, "target.db");
+            using var target = new SQLLiteDBOASIS($"Data Source={file};Pooling=False");
+            await UnseenReplicaRecordScenario.HeldVersionIdWithChangedNameIsRefusedAsync(target, async () =>
+            {
+                await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Mode=ReadOnly;Pooling=False");
+                await connection.OpenAsync();
+                await using var command = connection.CreateCommand();
+                command.CommandText = "SELECT (SELECT group_concat(HolonId||SnapshotDigest||ProviderRevisionId) FROM CosmicReplicaHead)"
+                    + "||'/'||(SELECT count(*) FROM CosmicWriteReceipt)||'/'||(SELECT count(*) FROM CosmicHolonRevision)";
+                var stored = await command.ExecuteScalarAsync() as string;
+                Assert.NotNull(stored);
+                return stored!;
+            });
+        }
+        finally { folder.Delete(true); }
+    }
 }

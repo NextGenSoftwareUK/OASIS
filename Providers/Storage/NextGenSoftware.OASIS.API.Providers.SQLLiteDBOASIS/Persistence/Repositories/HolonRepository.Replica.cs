@@ -50,13 +50,13 @@ public partial class HolonRepository
                 replacesVersionId:replacesVersionId);
     }
 
-    /// <summary>Returns the held provider revisions, with the models left as delivered, when every record is already
+    /// <summary>Returns the acknowledged roots, with the models left as delivered, when every record is already
     /// held exactly as delivered; otherwise prepares the models for writing and returns null.</summary>
-    private Dictionary<Guid,Guid> PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
+    private List<IHolon> PrepareReplicaModels(SqliteConnection connection,SqliteTransaction native,PreparedGraph graph,
         Dictionary<string,HolonModel> persisted,CommittedHolonReplicaPlan plan,CosmicConcreteTypeWriteCapture concrete,
         Guid? replacesVersionId=null)
     {
-        var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();var held=new Dictionary<Guid,Guid>();
+        var prior=new Dictionary<string,IHolon>();var conflicts=new List<string>();var held=new Dictionary<Guid,IHolon>();
         if(plan.IsInitialBaseline)
         {
             using var formats=connection.CreateCommand();formats.Transaction=native;
@@ -114,7 +114,7 @@ public partial class HolonRepository
                 && reader.GetString(0)==plan.SourceId && reader.GetString(1)==plan.SourceAuthority.ToString()
                 && current!=null && current.VersionId==model.VersionId && current.Version==model.Version
                 && stored.VersionId==model.VersionId && stored.Version==model.Version && current.ProviderRevisionId==revision)
-                held.Add(stored.Id,revision);
+                held.Add(stored.Id,stored);
             // The same version under a different revision was rewritten here without a new version: never taken over.
             if(basedOnCurrent && !(current.VersionId==stored.VersionId && current.ProviderRevisionId!=revision))continue;
             if(reader.GetString(0)!=plan.SourceId || reader.GetString(1)!=plan.SourceAuthority.ToString()
@@ -122,7 +122,9 @@ public partial class HolonRepository
                 || (hardDeleted==1 ? current!=null : current==null || current.VersionId!=stored.VersionId
                     || current.Version!=stored.Version || current.ProviderRevisionId!=revision))conflicts.Add(model.Id);
         }
-        if(graph.Models.Count!=0 && held.Count==graph.Models.Count)return held;
+        // Different content under the held VersionId is not acknowledged; those records are among the conflicts.
+        if(graph.Models.Count!=0 && held.Count==graph.Models.Count && plan.AcknowledgeHeld(held) is { } acknowledged)
+            return acknowledged;
         if(conflicts.Count!=0)throw new SqliteReplicaConflictException(conflicts);
         for(var index=0;index<graph.Models.Count;index++)
         {
