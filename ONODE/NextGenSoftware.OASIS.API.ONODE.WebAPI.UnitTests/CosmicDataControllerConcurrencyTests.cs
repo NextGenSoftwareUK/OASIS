@@ -2,10 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Moq;
+using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
 using NextGenSoftware.OASIS.API.Core.Interfaces;
 using NextGenSoftware.OASIS.API.Core.Managers;
 using NextGenSoftware.OASIS.Common;
+using NextGenSoftware.Utilities;
 
 namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.UnitTests;
 
@@ -84,6 +86,10 @@ public sealed partial class CosmicDataControllerHttpTests
                 1 => globals.IsAutoFailOverEnabled,
                 _ => globals.IsAutoLoadBalanceEnabled
             };
+            // A request that turns replication ON would otherwise replicate to whatever targets an earlier boot left in
+            // the shared list. This test is about the setting not leaking between requests, so it runs with no targets.
+            var originalTargets = globals.GetProvidersThatAreAutoReplicating().ToList();
+            globals.SetAndReplaceAutoReplicationListForProviders(new List<EnumValue<ProviderType>>());
             var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var secondEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -155,6 +161,7 @@ public sealed partial class CosmicDataControllerHttpTests
                 }
                 finally
                 {
+                    globals.SetAndReplaceAutoReplicationListForProviders(originalTargets);
                     globals.IsAutoReplicationEnabled = original.Item1;
                     globals.IsAutoFailOverEnabled = original.Item2;
                     globals.IsAutoLoadBalanceEnabled = original.Item3;
