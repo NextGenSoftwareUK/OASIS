@@ -2,7 +2,7 @@
 
 Usage: python run_build_slot_suites.py <log folder>
 Run from a clean checkout. It starts one loopback MongoDB container for the database tests (only when the Unity editor is
-closed), and removes only what it started. The ONODE.Core tests run with the one filter this PC allows: the ONET and
+closed) or uses the one left for it under that name, and removes that container afterwards. The ONODE.Core tests run with the one filter this PC allows: the ONET and
 ONODEManager classes open listeners and are reported as not run.
 """
 import os
@@ -89,16 +89,16 @@ def start_mongo():
     if running('unity.exe'):
         say('NOT RUN: database tests, the Unity editor is open')
         return False, False
-    if CONTAINER in output('docker', 'ps', '-a', '--format', '{{.Names}}').split():
-        say(f'NOT RUN: database tests, a container named {CONTAINER} already exists')
-        return False, False
     started = False
     if subprocess.run(['docker', 'info'], capture_output=True).returncode:
         subprocess.run(['docker', 'desktop', 'start'], check=True, timeout=300)
         started = True
-    subprocess.run(['docker', 'run', '-d', '--name', CONTAINER, '--memory', '1g', '--cpus', '2', '-p',
-                    f'127.0.0.1:{PORT}:{PORT}', 'mongo:8.0.15', '--replSet', 'oasisRecoveryRs', '--port', str(PORT),
-                    '--bind_ip_all'], check=True, timeout=300)
+    # One may have been left running for this slot; it is used as it is and removed here when the tests are done.
+    left = CONTAINER in output('docker', 'ps', '--format', '{{.Names}}').split()
+    if not left:
+        subprocess.run(['docker', 'run', '-d', '--name', CONTAINER, '--memory', '1g', '--cpus', '2', '-p',
+                        f'127.0.0.1:{PORT}:{PORT}', 'mongo:8.0.15', '--replSet', 'oasisRecoveryRs', '--port', str(PORT),
+                        '--bind_ip_all'], check=True, timeout=300)
     created.append(CONTAINER)
 
     def shell(script):
@@ -107,6 +107,8 @@ def start_mongo():
     initiate = f"rs.initiate({{_id:'oasisRecoveryRs',members:[{{_id:0,host:'127.0.0.1:{PORT}'}}]}}).ok"
     for _ in range(60):
         if shell(initiate).strip() == '1':
+            break
+        if left:
             break
         time.sleep(1)
     for _ in range(60):
