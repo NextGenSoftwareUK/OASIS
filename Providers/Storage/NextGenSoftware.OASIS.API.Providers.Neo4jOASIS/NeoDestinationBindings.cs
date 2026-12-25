@@ -26,8 +26,11 @@ internal static class NeoDestinationBindings
             ? Key(source, file.Authority) + ":" + file.BindingFingerprint : Key(source, file.Authority);
 
     private static List<string> FileKeys(CosmicStorageIdentity source, IEnumerable<string> fileBindings)
-        => (fileBindings ?? Enumerable.Empty<string>())
-            .Select(binding => Key(source, ProviderType.SQLLiteDBOASIS) + ":" + binding).ToList();
+        => PerHostStores.SelectMany(type => (fileBindings ?? Enumerable.Empty<string>())
+            .Select(binding => Key(source, type) + ":" + binding)).ToList();
+
+    private static IEnumerable<ProviderType> PerHostStores
+        => Enum.GetValues<ProviderType>().Where(HolonReplicationRoutes.IsPerHostStore);
 
     private static async Task RunAsync(IAsyncTransaction tx, string query, object parameters)
         => await (await tx.RunAsync(query, parameters).ConfigureAwait(false)).ConsumeAsync().ConfigureAwait(false);
@@ -172,11 +175,14 @@ internal static class NeoDestinationBindings
         foreach (var group in enrollment.NativeRoutes.GroupBy(route => route.SourceStorage.BindingFingerprint))
         {
             var source = group.First().SourceStorage;
-            var queued = FileKeys(source, group.Where(route => route.TargetStorage.Authority == ProviderType.SQLLiteDBOASIS)
-                .Select(route => route.TargetStorage.BindingFingerprint).Concat(holders ?? Array.Empty<string>()));
-            await RunAsync(tx, "MATCH (d:CosmicDestinationBinding) WHERE d.Key STARTS WITH $files AND NOT d.Key IN $queued "
-                + "AND " + CompleteOrFilling + Unfill,
-                new { files = Key(source, ProviderType.SQLLiteDBOASIS) + ":", queued }).ConfigureAwait(false);
+            foreach (var target in PerHostStores)
+            {
+                var queued = FileKeys(source, group.Where(route => route.TargetStorage.Authority == target)
+                    .Select(route => route.TargetStorage.BindingFingerprint).Concat(holders ?? Array.Empty<string>()));
+                await RunAsync(tx, "MATCH (d:CosmicDestinationBinding) WHERE d.Key STARTS WITH $files AND NOT d.Key IN $queued "
+                    + "AND " + CompleteOrFilling + Unfill,
+                    new { files = Key(source, target) + ":", queued }).ConfigureAwait(false);
+            }
         }
     }
 

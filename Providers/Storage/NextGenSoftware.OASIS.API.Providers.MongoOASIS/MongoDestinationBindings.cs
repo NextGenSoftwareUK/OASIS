@@ -22,8 +22,11 @@ internal static class MongoDestinationBindings
         => source.BindingFingerprint + ":" + target;
 
     private static IEnumerable<string> FileKeys(CosmicStorageIdentity source, IEnumerable<string> fileBindings)
-        => (fileBindings ?? Enumerable.Empty<string>())
-            .Select(binding => Key(source, ProviderType.SQLLiteDBOASIS) + ":" + binding);
+        => PerHostStores.SelectMany(type => (fileBindings ?? Enumerable.Empty<string>())
+            .Select(binding => Key(source, type) + ":" + binding));
+
+    private static IEnumerable<ProviderType> PerHostStores
+        => Enum.GetValues<ProviderType>().Where(HolonReplicationRoutes.IsPerHostStore);
 
     /// <summary>A write that does not queue for a registered file leaves that file incomplete, unless the file is named
     /// in <paramref name="holders"/> as already having the change.</summary>
@@ -34,7 +37,6 @@ internal static class MongoDestinationBindings
         foreach (var group in enrollment.NativeRoutes.GroupBy(route => route.SourceStorage.BindingFingerprint))
         {
             var source = group.First().SourceStorage;
-            var target = ProviderType.SQLLiteDBOASIS;
             // A tracked server store has one approval. A write that neither queues for it nor knows it already has the
             // change leaves it incomplete.
             foreach (var server in TrackedServers)
@@ -46,13 +48,16 @@ internal static class MongoDestinationBindings
                 await approvals.UpdateOneAsync(session, new BsonDocument { { "_id", Key(source, server) },
                     { "$or", CompleteOrFilling() } }, Unfill(), cancellationToken: token).ConfigureAwait(false);
             }
-            var queued = new BsonArray(FileKeys(source, group.Where(route => route.TargetStorage.Authority == target)
-                .Select(route => route.TargetStorage.BindingFingerprint).Concat(holders ?? Array.Empty<string>())));
-            await approvals.UpdateManyAsync(session, new BsonDocument {
-                    { "_id", new BsonDocument { { "$regex", "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target)) + ":" },
-                        { "$nin", queued } } },
-                    { "$or", CompleteOrFilling() } },
-                Unfill(), cancellationToken: token).ConfigureAwait(false);
+            foreach (var target in PerHostStores)
+            {
+                var queued = new BsonArray(FileKeys(source, group.Where(route => route.TargetStorage.Authority == target)
+                    .Select(route => route.TargetStorage.BindingFingerprint).Concat(holders ?? Array.Empty<string>())));
+                await approvals.UpdateManyAsync(session, new BsonDocument {
+                        { "_id", new BsonDocument { { "$regex", "^" + System.Text.RegularExpressions.Regex.Escape(Key(source, target)) + ":" },
+                            { "$nin", queued } } },
+                        { "$or", CompleteOrFilling() } },
+                    Unfill(), cancellationToken: token).ConfigureAwait(false);
+            }
         }
     }
 
@@ -73,7 +78,7 @@ internal static class MongoDestinationBindings
 
     /// <summary>Files that are complete or being filled: a write that queues nothing must mark both.</summary>
     private static BsonDocument FilledFiles(IEnumerable<string> except = null) => new BsonDocument {
-        { "_id", new BsonDocument { { "$regex", ":" + ProviderType.SQLLiteDBOASIS + ":|:("
+        { "_id", new BsonDocument { { "$regex", ":(" + string.Join("|", PerHostStores) + "):|:("
                 + string.Join("|", TrackedServers) + ")$" },
             { "$nin", new BsonArray(except ?? Enumerable.Empty<string>()) } } },
         { "$or", CompleteOrFilling() } };
@@ -178,7 +183,7 @@ internal static class MongoDestinationBindings
     {
         var approvals = database.GetCollection<BsonDocument>("CosmicDestinationBinding");
         var prefix = "^" + System.Text.RegularExpressions.Regex.Escape(source.BindingFingerprint) + ":";
-        var files = prefix + ProviderType.SQLLiteDBOASIS + ":";
+        var files = prefix + "(" + string.Join("|", PerHostStores) + "):";
         var rows = await approvals.Find(session, new BsonDocument {
                 { "_id", new BsonDocument("$regex", files) }, { "Retired", new BsonDocument("$ne", true) } })
             .Sort(new BsonDocument { { "LastSeenUtcTicks", -1 }, { "_id", 1 } }).Limit(MaximumReplicaFiles)
