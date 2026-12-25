@@ -97,6 +97,19 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
         private static string Ser(object obj) => JsonSerializer.Serialize(obj, _jsonOpts);
         private static T? Des<T>(string? json) => json == null ? default : JsonSerializer.Deserialize<T>(json, _jsonOpts);
 
+        private async Task MarkRecordAsync<T>(string table, Guid id) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            var s = GetSession();
+            var read = await s.PrepareAsync($"SELECT data_json FROM {_keyspace}.{table} WHERE id=?");
+            var row = (await s.ExecuteAsync(read.Bind(id))).FirstOrDefault();
+            var record = row == null ? null : Des<T>(row.GetValue<string>("data_json"));
+            if (record == null) return;
+            record.DeletedDate = DateTime.UtcNow;
+            record.IsActive = false;
+            var write = await s.PrepareAsync($"UPDATE {_keyspace}.{table} SET data_json=? WHERE id=?");
+            await s.ExecuteAsync(write.Bind(Ser(record), id));
+        }
+
         private void EnsureSchema()
         {
             var s = GetSession();
@@ -159,8 +172,18 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
             var s = GetSession();
             var ps = s.Prepare(cql);
             var row = await Task.Run(() => s.Execute(ps.Bind(values)).FirstOrDefault());
-            if (row == null || row.GetValue<bool>("is_deleted")) return null;
-            return Des<Avatar>(row.GetValue<string>("data_json"));
+            if (row == null) return null;
+            var avatar = Des<Avatar>(row.GetValue<string>("data_json"));
+            return row.GetValue<bool>("is_deleted") ? MarkDeleted(avatar) : avatar;
+        }
+
+        // A row flagged deleted before the record itself carried the mark still comes back marked.
+        private static T MarkDeleted<T>(T record) where T : NextGenSoftware.OASIS.API.Core.Holons.HolonBase
+        {
+            if (record == null) return null;
+            if (record.DeletedDate == DateTime.MinValue) record.DeletedDate = DateTime.UnixEpoch;
+            record.IsActive = false;
+            return record;
         }
 
         public override async Task<OASISResult<IAvatar>> LoadAvatarAsync(Guid id, int version = 0)
@@ -169,7 +192,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
             try
             {
                 var a = await QueryAvatarAsync($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_avatars WHERE id=? LIMIT 1", id);
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ScyllaDBOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: {ex.Message}"); }
@@ -245,6 +268,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
                 var s = GetSession();
                 if (softDelete)
                 {
+                    await MarkRecordAsync<Avatar>("oasis_avatars", id);
                     var ps = s.Prepare($"UPDATE {_keyspace}.oasis_avatars SET is_deleted=? WHERE id=?");
                     await Task.Run(() => s.Execute(ps.Bind(true, id)));
                 }
@@ -451,8 +475,9 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
             {
                 var s = GetSession(); var ps = s.Prepare($"SELECT data_json, is_deleted FROM {_keyspace}.oasis_holons WHERE id=? LIMIT 1");
                 var row = await Task.Run(() => s.Execute(ps.Bind(id)).FirstOrDefault());
-                if (row == null || row.GetValue<bool>("is_deleted")) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (row == null) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 var h = Des<Holon>(row.GetValue<string>("data_json")); if (h == null) { OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: Failed to deserialise holon '{id}'."); return result; }
+                if (row.GetValue<bool>("is_deleted")) MarkDeleted(h);
                 result.Result = h; result.IsError = false; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "ScyllaDBOASIS: Holon loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: {ex.Message}"); }
@@ -544,6 +569,7 @@ namespace NextGenSoftware.OASIS.API.Providers.ScyllaDBOASIS
                     result.Message = $"ScyllaDBOASIS: No holon found to delete for ID '{id}'.";
                     return result;
                 }
+                if (softDelete) await MarkRecordAsync<Holon>("oasis_holons", id);
                 result.Result = true; result.IsError = false; result.IsDeleted = true; result.DeletedCount = 1; result.Message = $"ScyllaDBOASIS: Holon '{id}' deleted.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"ScyllaDBOASIS: {ex.Message}"); }
