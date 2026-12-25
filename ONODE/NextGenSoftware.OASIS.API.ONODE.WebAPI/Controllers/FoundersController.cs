@@ -43,7 +43,12 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
             if (request == null || TierOf(request.Tier) is not { } tier)
                 return Refused<bool>(StatusCodes.Status400BadRequest, "orderId, mintAddress, tier (genesis, core or supporter) and network are required.");
 
-            return Answer(await holdings.RecordSaleAsync(request.OrderId, request.MintAddress, tier, request.Network));
+            var recorded = await holdings.RecordSaleAsync(request.OrderId, request.MintAddress, tier, request.Network);
+            // 400 tells the shop this sale is wrong; 503 that our storage failed and it should send it again.
+            if (recorded.IsError && Response != null)
+                Response.StatusCode = recorded.ErrorCode == FounderHoldings.SaleRefusedCode
+                    ? StatusCodes.Status400BadRequest : StatusCodes.Status503ServiceUnavailable;
+            return recorded;
         }
 
         /// <summary>The Founders shop's tier keys.</summary>

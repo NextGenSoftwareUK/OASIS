@@ -75,7 +75,7 @@ public class FounderHoldingsTests
 
         (await holdings.RecordSaleAsync("order-1", mint, FounderTier.Genesis, "mainnet")).Result.Should().BeTrue();
         (await holdings.RecordSaleAsync("order-1", mint, FounderTier.Genesis, "mainnet")).IsError.Should().BeFalse();
-        (await holdings.RecordSaleAsync("order-2", mint, FounderTier.Genesis, "mainnet")).IsError.Should().BeTrue();
+        (await holdings.RecordSaleAsync("order-2", mint, FounderTier.Genesis, "mainnet")).ErrorCode.Should().Be(FounderHoldings.SaleRefusedCode);
         (await holdings.ClaimAsync(avatar, mint)).Result.Should().Be(FounderTier.Genesis);
         (await holdings.TierAsync(avatar)).Result.Should().Be(FounderTier.Genesis);
 

@@ -55,6 +55,9 @@ public sealed class FounderHoldings
     private const string HolderKind = "founderHolder";
     private static readonly TimeSpan ChallengeLifetime = TimeSpan.FromMinutes(5);
 
+    /// <summary>The sale itself is wrong (bad input, or it conflicts with the recorded one); sending it again cannot work.</summary>
+    public const string SaleRefusedCode = "FOUNDER_SALE_REFUSED";
+
     public const string CannotCheckMessage =
         "We couldn't check your Founders NFT on chain, so your Founders allowance wasn't used. Please try again.";
 
@@ -72,7 +75,7 @@ public sealed class FounderHoldings
     public Task<OASISResult<bool>> RecordSaleAsync(string orderId, string mintAddress, Subscription.FounderTier tier, string network)
     {
         if (string.IsNullOrWhiteSpace(orderId) || !IsAddress(mintAddress) || !Enum.IsDefined(tier) || network is not ("mainnet" or "devnet"))
-            return Task.FromResult(Refuse<bool>("An orderId, a mint address, a known tier and a network (mainnet or devnet) are required."));
+            return Task.FromResult(RefuseSale("An orderId, a mint address, a known tier and a network (mainnet or devnet) are required."));
 
         return records.UpdateAsync<FounderNft, bool>(NftKind, mintAddress, stored =>
         {
@@ -80,8 +83,15 @@ public sealed class FounderHoldings
                 return (new FounderNft { MintAddress = mintAddress, Tier = tier, Network = network, OrderId = orderId }, new OASISResult<bool>(true));
             return stored.OrderId == orderId && stored.Tier == tier && stored.Network == network
                 ? (null, new OASISResult<bool>(false))
-                : (null, Refuse<bool>("This mint address is already recorded with a different order, tier or network."));
+                : (null, RefuseSale("This mint address is already recorded with a different order, tier or network."));
         });
+    }
+
+    private static OASISResult<bool> RefuseSale(string message)
+    {
+        var refused = Refuse<bool>(message);
+        refused.ErrorCode = SaleRefusedCode;
+        return refused;
     }
 
     /// <summary>The message a wallet must sign. It names the avatar, works once and expires.</summary>
