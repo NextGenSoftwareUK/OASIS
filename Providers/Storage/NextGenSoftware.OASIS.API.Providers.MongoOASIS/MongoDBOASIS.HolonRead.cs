@@ -32,13 +32,12 @@ public partial class MongoDBOASIS
             if(version>0||children&&fromProvider)
             {
                 var nativeFilter=id.HasValue?Builders<NativeHolon>.Filter.Eq(row=>row.HolonId,id.Value):Builders<NativeHolon>.Filter.Eq(row=>row.Id,key);
-                var filter=children&&fromProvider?FilterDefinition<NativeHolon>.Empty:nativeFilter;
                 List<BsonDocument> documents;
-                if(children&&fromProvider)documents=await concreteRepository.ReadCapturedHolonDocumentsAsync(filter,10000,
-                    concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
+                if(children&&fromProvider)documents=await ReadHolonSubtreeAsync(concreteRepository,nativeFilter,recursive,depth,
+                    identity=>concreteSource=identity).ConfigureAwait(false);
                 else
                 {
-                    var document=await concreteRepository.ReadCapturedPointHolonDocumentAsync(filter,
+                    var document=await concreteRepository.ReadCapturedPointHolonDocumentAsync(nativeFilter,
                         concreteSource:identity=>concreteSource=identity).ConfigureAwait(false);
                     documents=document==null?new List<BsonDocument>():new List<BsonDocument>{document};
                 }
@@ -78,4 +77,37 @@ public partial class MongoDBOASIS
         }
         return result;
     }
+
+    /// <summary>
+    /// The requested holon and its descendants, one query per level (<c>ParentHolonId $in</c>) within one captured
+    /// snapshot, so the cost follows the size of the tree and not the size of the collection. The captured owner caps
+    /// the whole read at 10,000 rows / 64 MB.
+    /// </summary>
+    private static Task<List<BsonDocument>> ReadHolonSubtreeAsync(HolonRepository repository,FilterDefinition<NativeHolon> rootFilter,
+        bool recursive,int depth,Action<CosmicStorageIdentity> concreteSource)
+        =>repository.WithinCapturedHolonReadAsync(async owner=>
+        {
+            var all=await owner.ReadDocumentsAsync(rootFilter,2).ConfigureAwait(false);
+            var seen=new HashSet<Guid>();
+            var frontier=all.Select(document=>BsonSerializer.Deserialize<NativeHolon>(document).HolonId)
+                .Where(holonId=>holonId!=Guid.Empty&&seen.Add(holonId)).ToList();
+            var levels=recursive?(depth==0?int.MaxValue:depth):1;
+            for(var level=0;level<levels&&frontier.Count>0;level++)
+            {
+                var found=await owner.ReadDocumentsAsync(
+                    Builders<NativeHolon>.Filter.In(row=>row.ParentHolonId,frontier)).ConfigureAwait(false);
+                var next=new List<Guid>();
+                foreach(var document in found)
+                {
+                    var native=BsonSerializer.Deserialize<NativeHolon>(document);
+                    // A row already read (a cycle back into the tree) is not read or expanded again.
+                    if(!seen.Add(native.HolonId))continue;
+                    all.Add(document);
+                    next.Add(native.HolonId);
+                }
+                frontier=next;
+            }
+            if(owner.ConcreteStorageIdentity!=null)concreteSource(owner.ConcreteStorageIdentity);
+            return all;
+        });
 }
