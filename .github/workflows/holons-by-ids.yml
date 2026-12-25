@@ -1,0 +1,129 @@
+name: Loading several holons by id
+
+# Unit, real-engine integration and harness runs for HolonManager.LoadHolonsByIdsAsync on MongoDB, SQLite, Neo4j and LocalFile
+# (the default for a provider without a batch read). Uses only throwaway stores on this runner.
+on:
+  pull_request:
+    branches: [Development]
+    paths:
+      - '.github/workflows/holons-by-ids.yml'
+      - 'OASIS Architecture/**/HolonsByIds*.cs'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness/**'
+      - 'Providers/Storage/**/*HolonBatchRead*.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holons-by-ids-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  holons-by-ids:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: OASIS
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          path: OASIS
+          submodules: recursive
+          persist-credentials: false
+      - name: Read the recorded sibling revisions
+        id: dependencies
+        run: |
+          for key in LIBRARIES_COMMIT HOLOCHAIN_COMMIT; do
+            revision="$(sed -n "s/^$key=//p" Docker/oasis-dependency-versions.env)"
+            [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+            echo "$key=$revision" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.LIBRARIES_COMMIT }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.HOLOCHAIN_COMMIT }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Unit tests
+        run: >-
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.UnitTests" -c Release
+          --filter "FullyQualifiedName~HolonsByIdsTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=unit.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: Build the harness
+        if: ${{ !cancelled() }}
+        run: dotnet build "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness" -c Release -m:2 -nr:false -p:UseSharedCompilation=false -v:minimal
+      - name: Start the owned MongoDB replica set and Neo4j
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --detach --name holons-mongo -p 127.0.0.1:27029:27029 mongo:8.0.15 --port 27029 --replSet oasisRecoveryRs --bind_ip_all
+          docker run --detach --name holons-neo4j -p 127.0.0.1:17687:7687 -e NEO4J_AUTH=neo4j/oasis-local-test-only neo4j:5
+          wait_for() {
+            for attempt in $(seq 1 90); do if "$@" >/dev/null 2>&1; then return 0; fi; sleep 1; done
+            echo "Not ready: $*"; return 1
+          }
+          wait_for docker exec holons-mongo mongosh --port 27029 --quiet --eval 'db.adminCommand({ping:1})'
+          docker exec holons-mongo mongosh --port 27029 --quiet --eval 'rs.initiate({_id:"oasisRecoveryRs",members:[{_id:0,host:"127.0.0.1:27029"}]})'
+          wait_for docker exec holons-mongo mongosh --port 27029 --quiet --eval 'if(!db.hello().isWritablePrimary) quit(1)'
+          wait_for docker exec holons-neo4j cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1'
+      - name: Harness on every engine, with timings
+        if: ${{ !cancelled() }}
+        env:
+          NEO4J_TEST_PASSWORD: oasis-local-test-only
+        run: |
+          failed=0
+          for store in sqlite localfile "mongo mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000" "neo4j bolt://127.0.0.1:17687"; do
+            dotnet run --no-build -c Release --project "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HolonsByIds.TestHarness" -- $store | tee -a "$RUNNER_TEMP/harness.txt" || failed=1
+          done
+          { echo '### Reading 75 holons'; echo '```'; grep '^BENCH' "$RUNNER_TEMP/harness.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+      - name: MongoDB, SQLite and LocalFile integration tests
+        if: ${{ !cancelled() }}
+        env:
+          SUBSCRIPTION_TEST_MONGODB_URI: mongodb://127.0.0.1:27029/?replicaSet=oasisRecoveryRs&serverSelectionTimeoutMS=3000
+        run: >-
+          dotnet test "OASIS Architecture/NextGenSoftware.OASIS.API.Core.HyperDrive.IntegrationTests" -c Release
+          --filter "FullyQualifiedName~HolonsByIdsRealProviderTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=integration.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: Neo4j integration test
+        if: ${{ !cancelled() }}
+        env:
+          OASIS_OWNED_NEO4J_URI: bolt://127.0.0.1:17687
+        run: >-
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests" -c Release
+          --filter "FullyQualifiedName~Neo4jHolonBatchReadTests" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "console;verbosity=normal" --logger "trx;LogFileName=neo4j.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: SQLite child loading still works # The manager reads children through the batch reader where a provider has one.
+        if: ${{ !cancelled() }}
+        run: >-
+          dotnet test "Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests" -c Release
+          --filter "FullyQualifiedName~Child|FullyQualifiedName~Graph|FullyQualifiedName~Role" -m:2 -nr:false -p:UseSharedCompilation=false
+          --logger "trx;LogFileName=children.trx" --results-directory "$RUNNER_TEMP/results"
+      - name: Every suite ran and nothing was skipped
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - "$RUNNER_TEMP/results" <<'PY'
+          import sys, pathlib
+          import xml.etree.ElementTree as ET
+          for name, least in (("unit", 17), ("integration", 8), ("neo4j", 1), ("children", 1)):
+              rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
+              bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
+              assert len(rows) >= least and not bad, (name, len(rows), bad)
+              print(name, len(rows), "passed")
+          PY
+      - name: Remove the owned stores
+        if: always()
+        run: docker rm -fv holons-mongo holons-neo4j || true
