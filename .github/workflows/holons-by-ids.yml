@@ -118,7 +118,7 @@ jobs:
           python3 - "$RUNNER_TEMP/results" <<'PY'
           import sys, pathlib
           import xml.etree.ElementTree as ET
-          for name, least in (("unit", 23), ("integration", 8), ("neo4j", 1), ("children", 1)):
+          for name, least in (("unit", 27), ("integration", 8), ("neo4j", 1), ("children", 1)):
               rows = ET.parse(pathlib.Path(sys.argv[1]) / f"{name}.trx").findall(".//{*}UnitTestResult")
               bad = [(row.get("testName"), row.get("outcome")) for row in rows if row.get("outcome") != "Passed"]
               assert len(rows) >= least and not bad, (name, len(rows), bad)

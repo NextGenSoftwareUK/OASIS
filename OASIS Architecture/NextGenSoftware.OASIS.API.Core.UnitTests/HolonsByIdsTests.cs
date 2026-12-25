@@ -26,6 +26,7 @@ public class HolonsByIdsTests
         internal readonly List<Guid> Singles = new();
         internal Func<IReadOnlyCollection<Guid>, OASISResult<IEnumerable<IHolon>>>? AnswerBatch;
         internal Guid Unreadable;
+        internal Func<Guid, OASISResult<IHolon>>? AnswerSingle;
         internal Mock<IOASISStorageProvider> Provider = null!;
         internal ProviderManager Providers = null!;
         internal HolonManager Manager = null!;
@@ -67,6 +68,7 @@ public class HolonsByIdsTests
             .ReturnsAsync((Guid id, bool a, bool b, int c, bool d, bool e, int f) =>
             {
                 store.Singles.Add(id);
+                if (store.AnswerSingle != null) return store.AnswerSingle(id);
                 if (id == store.Unreadable) return new OASISResult<IHolon> { IsError = true, Message = "disk failed", Exception = new IOException("disk failed") };
                 return store.Rows.TryGetValue(id, out var row) ? new OASISResult<IHolon>(row) { IsLoaded = true }
                     : new OASISResult<IHolon> { IsError = true, ErrorCode = OASISResultErrorCodes.RecordNotFound, Message = "Not found" };
@@ -150,7 +152,7 @@ public class HolonsByIdsTests
     }
 
     [Theory]
-    [InlineData("error")] [InlineData("stranger")] [InlineData("twice")] [InlineData("null")]
+    [InlineData("error")] [InlineData("stranger")] [InlineData("twice")] [InlineData("null")] [InlineData("warning")]
     public async Task ABatchThatFailsOrCannotBeTrustedIsReadOneByOne(string answer)
     {
         var store = Create();
@@ -160,6 +162,7 @@ public class HolonsByIdsTests
             "error" => new OASISResult<IEnumerable<IHolon>> { IsError = true, Message = "timeout" },
             "stranger" => new OASISResult<IEnumerable<IHolon>>(new IHolon[] { new Holon { Id = Guid.NewGuid() } }),
             "twice" => new OASISResult<IEnumerable<IHolon>>(new IHolon[] { holon, holon }),
+            "warning" => new OASISResult<IEnumerable<IHolon>>(Array.Empty<IHolon>()) { IsWarning = true, Message = "partial" },
             _ => null!
         };
         var loaded = await store.Manager.LoadHolonsByIdsAsync(new[] { holon.Id, absent }, Guid.Empty, systemRead: true);
@@ -178,6 +181,24 @@ public class HolonsByIdsTests
         var loaded = await store.Manager.LoadHolonsByIdsAsync(new[] { holon.Id, store.Unreadable }, Guid.Empty, systemRead: true);
         loaded.IsError.Should().BeTrue(); loaded.Result.Should().BeNull();
         loaded.Message.Should().Contain(store.Unreadable.ToString());
+    }
+
+    [Theory]
+    [InlineData("unconfirmed")] [InlineData("warning")] [InlineData("wrong-id")]
+    public async Task AnAnswerThatDoesNotSettleWhetherTheHolonExistsIsAnErrorAndNeverMissing(string answer)
+    {
+        var store = Create(batch: false);
+        store.AnswerSingle = _ => answer switch
+        {
+            "unconfirmed" => new OASISResult<IHolon>(),
+            "warning" => new OASISResult<IHolon> { IsWarning = true, IsLoaded = true, Message = "partial" },
+            _ => new OASISResult<IHolon>(new Holon { Id = Guid.NewGuid() }) { IsLoaded = true }
+        };
+        var id = Guid.NewGuid();
+        var loaded = await store.Manager.LoadHolonsByIdsAsync(new[] { id }, Guid.Empty, systemRead: true);
+        loaded.IsError.Should().BeTrue(); loaded.Result.Should().BeNull();
+        loaded.ErrorCode.Should().NotBe(OASISResultErrorCodes.RecordNotFound);
+        loaded.Message.Should().Contain(id.ToString());
     }
 
     [Theory]
