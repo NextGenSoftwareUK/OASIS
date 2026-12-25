@@ -2,7 +2,7 @@ name: Replication through a MongoDB outage
 
 on:
   push:
-    branches: [work/warp-two-way]
+    branches: [work/warp-two-way, work/warp-two-way-accounts]
 
 jobs:
   outage:
