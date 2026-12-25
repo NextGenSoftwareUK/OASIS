@@ -13,6 +13,7 @@ namespace NextGenSoftware.OASIS.API.Providers.IPFSOASIS.CatalogueTests;
 /// The catalogue root is mutable state. Hosts such as Railway regenerate the DNA file from OASIS_DNA_JSON on every boot,
 /// so with <see cref="IPFSOASISSettings.CatalogueRootPointerPath"/> set the published root must survive that regeneration.
 /// </summary>
+[Collection("IPFS transport")] // shares the static HTTP client and DNA manager
 public class IPFSCatalogueRootPointerTests
 {
     private const string RecordCid = "Qmc1XJWAyg3FyUwbzG9SpL1sQiwxnyUHPyxbt5vYL5Rzdk";
