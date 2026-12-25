@@ -1,0 +1,62 @@
+# Temporary: runs the new gap tests on their branch. Delete before this branch is merged.
+name: Coverage gap tests (branch)
+
+on:
+  push:
+    branches: [ work/tess-coverage-gaps ]
+
+env:
+  DOTNET_VERSION: '10.0.x'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tess-gap-tests
+  cancel-in-progress: true
+
+jobs:
+  gap-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests
+            filter: "Category!=RetainedNativeRuntime"
+          - project: ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests
+            filter: "FullyQualifiedName~FileUploadHttpTests"
+    steps:
+      - name: Checkout OASIS
+        uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+
+      - name: Checkout NextGenSoftware-Libraries
+        uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          path: NextGenSoftware-Libraries
+
+      - name: Read pinned holochain-client-csharp commit
+        id: holochain-pin
+        run: echo "commit=$(sed -n 's/^HOLOCHAIN_COMMIT=//p' "$GITHUB_WORKSPACE/OASIS/Docker/oasis-dependency-versions.env")" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout holochain-client-csharp
+        uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          path: holochain-client-csharp
+          ref: ${{ steps.holochain-pin.outputs.commit }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Run tests
+        run: dotnet test "OASIS/${{ matrix.project }}" --filter "${{ matrix.filter }}" --logger "console;verbosity=normal"
