@@ -552,3 +552,6 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 ## 2026-12-24 (late) - Atlas (Claude): Founders shop log tidy and mail job draft
 - NFTFoundersLandingPage#20 stays at 1650a98e3f (286/288 local tests; CI queued). NFTFoundersLandingPage#21 (draft, 40faae6cf5, stacked on #20) tidies remaining log lines, lets the scheduled mail run use the scheduler header and keeps one idempotency key per message. 304/306 local tests (2 need modules CI installs). Not merged; one Vercel setting is in ACTIONS-FOR-DAVID.
+
+## 2026-12-24 (night) - Atlas (Claude): Founders shop mail queue, payment check and resend link drafts
+- NFTFoundersLandingPage#21 (draft, a4a998a343): queued mail older than a day is held 30 days and never sent, each message is tried once per run, the payment check needs the scheduler header only when CRON_SECRET is set, and a failed confirmation after a mint is queued with the owner told. 315/317 local tests. NFTFoundersLandingPage#22 (draft, 5c603ca3ee, stacked on #21): resend activation only for shop-created accounts, password set from the emailed link, current lookup route. 320/322 local tests (the same 2 need modules CI installs). #20 unchanged; its CI was still pending. Nothing merged; no live calls or mail.
