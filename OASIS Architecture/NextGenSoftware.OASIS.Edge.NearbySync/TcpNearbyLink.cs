@@ -29,11 +29,11 @@ namespace NextGenSoftware.OASIS.Edge.NearbySync
             public readonly SemaphoreSlim WriteLock = new SemaphoreSlim(1, 1);
         }
 
-        public TcpNearbyLink(NearbyLinkKind kind = NearbyLinkKind.Lan, int maximumFrameSize = 16384, int listenPort = 0)
+        public TcpNearbyLink(NearbyLinkKind kind = NearbyLinkKind.Lan, int maximumFrameSize = 16384, int listenPort = 0, IPAddress listenAddress = null)
         {
             Kind = kind;
             MaximumFrameSize = maximumFrameSize;
-            _listener = new TcpListener(IPAddress.Any, listenPort);
+            _listener = new TcpListener(listenAddress ?? IPAddress.Any, listenPort);
         }
 
         public NearbyLinkKind Kind { get; }
