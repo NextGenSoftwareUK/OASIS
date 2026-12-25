@@ -13,14 +13,17 @@ namespace NextGenSoftware.OASIS.API.ONODE.Core.IntegrationTests;
 public sealed class ClanDeleteTests
 {
     [Theory]
-    [InlineData("LocalFile")]
-    [InlineData("SQLite")]
-    [InlineData("MongoDB")]
-    public async Task ADeletedClanIsGone(string providerName)
+    [InlineData("LocalFile", HyperDriveModes.Legacy)]
+    [InlineData("LocalFile", HyperDriveModes.V2)]
+    [InlineData("SQLite", HyperDriveModes.Legacy)]
+    [InlineData("SQLite", HyperDriveModes.V2)]
+    [InlineData("MongoDB", HyperDriveModes.Legacy)]
+    [InlineData("MongoDB", HyperDriveModes.V2)]
+    public async Task ADeletedClanIsGone(string providerName, HyperDriveModes mode)
     {
         string folder = Directory.CreateTempSubdirectory("oasis-clan-delete-").FullName;
         var dna = new OASISDNA();
-        dna.OASIS.HyperDriveMode = HyperDriveModes.Legacy;
+        dna.OASIS.HyperDriveMode = mode;
         dna.OASIS.StorageProviders = new StorageProviderSettings { ProviderMethodCallTimeOutSeconds = 30 };
         dna.OASIS.Security ??= new SecuritySettings();
         try
@@ -48,6 +51,8 @@ public sealed class ClanDeleteTests
 
             var clans = ClanManager.Instance;
             var owner = Guid.NewGuid();
+            var unknown = await new HolonManager(null, dna, providers).DeleteHolonAsync(Guid.NewGuid(), owner);
+            Assert.True(unknown.IsError, "deleting a record that does not exist must report an error");
             string name = "Clan " + Guid.NewGuid().ToString("N");
             var created = await clans.CreateClanAsync(owner, name, "d", actingAvatarId: owner);
             Assert.False(created.IsError, created.Message);
