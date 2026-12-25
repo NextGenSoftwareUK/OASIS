@@ -295,7 +295,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
             try
             {
                 var a = await GetDocAsync<Avatar>(IdxAvatars, id.ToString());
-                if (a == null || a.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (a == null) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No avatar for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 result.Result = a; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "OpenSearchOASIS: Avatar loaded.";
             }
             catch (Exception ex) { result.Exception = ex; OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: {ex.Message}"); }
@@ -539,7 +539,7 @@ namespace NextGenSoftware.OASIS.API.Providers.OpenSearchOASIS
             try
             {
                 var h = await GetDocAsync<Holon>(IdxHolons, id.ToString());
-                if (h == null || h.IsDeleted) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
+                if (h == null) { OASISErrorHandling.HandleError(ref result, $"OpenSearchOASIS: No holon for ID '{id}'."); result.ErrorCode = OASISResultErrorCodes.RecordNotFound; return result; }
                 if (!loadChildren)
                     h.Children = new List<IHolon>();
                 result.Result = h; result.IsLoaded = true; result.LoadedCount = 1; result.Message = "OpenSearchOASIS: Holon loaded.";
