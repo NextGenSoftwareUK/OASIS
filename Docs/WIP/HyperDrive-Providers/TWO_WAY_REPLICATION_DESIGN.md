@@ -67,3 +67,12 @@ qualifies; today that is MongoDB, SQLite and Neo4j. A second MongoDB (small sing
 no new provider code and no graph database, but still costs a service and a disk. A SQLite file cannot be shared
 safely between services. A PostgreSQL store would need those three capabilities written first. Prices are not
 checked here.
+
+## Returning and onward changes
+
+- A change made on a copy to a record first saved on the main store is accepted there when its previous version and
+  version number match what the main store holds, and the main store takes over the lineage in the same transaction.
+- A change a store receives is queued onward to every other destination except where it came from, in the same
+  transaction, keeping its operation id.
+- Only a running delivery worker registers a destination file; one not seen for a set time is retired. A new file is
+  not complete until it has been filled.
