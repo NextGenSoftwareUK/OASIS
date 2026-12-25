@@ -38,7 +38,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Controllers
                 .RefuseSolanaMintAsync(AvatarId, request.CollectionPublicKey);
             if (refusal != null)
                 return new OASISResult<MintNftResult> { IsError = true, Message = refusal };
-            return await _solanaService.MintNftAsync(request);
+            return await new NextGenSoftware.OASIS.API.ONODE.Core.Managers.NFTManager(AvatarId).CountDirectMintAsync(() => _solanaService.MintNftAsync(request));
         }
 
         /// <summary>

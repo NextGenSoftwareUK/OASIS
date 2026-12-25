@@ -64,3 +64,4 @@ needs adding: the defaults are in code.
 - Order data for the shop: asked Atlas. SDKs, MCP, Postman and docs for these endpoints are still to do, before switching on.
 - Railway, before switching on: `ShopKey` (a new random secret), `SolanaOASIS.DasRpcUrl`, `OASISSystemAccountId`.
 - Uncompiled until CI.
+- The three direct Solana mint routes (REST, GraphQL, gRPC) are now counted, one normal NFT each.
