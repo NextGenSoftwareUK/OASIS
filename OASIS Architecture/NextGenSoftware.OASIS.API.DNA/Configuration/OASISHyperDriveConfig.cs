@@ -51,6 +51,11 @@ namespace NextGenSoftware.OASIS.API.Core.Configuration
         [Range(1, 3600)]
         public int ReplicaCaughtUpWindowSeconds { get; set; } = 60;
 
+        /// <summary>A replica file (one per host) whose delivery worker has not been seen for this many seconds is
+        /// retired: nothing more is queued for it and it is never marked complete again.</summary>
+        [Range(60, 31536000)]
+        public int ReplicaFileRetireAfterSeconds { get; set; } = 604800;
+
         [Required]
         public string DefaultStrategy { get; set; } = "Auto";
 

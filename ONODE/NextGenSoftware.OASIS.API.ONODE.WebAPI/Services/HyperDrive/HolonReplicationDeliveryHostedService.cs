@@ -31,6 +31,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
         private readonly Func<bool> _isReady;
         private readonly Func<long> _perRecordFromSequence = () =>
             OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OASISHyperDriveConfig?.PerRecordDeliveryFromSequence ?? 0;
+        private readonly Func<int> _retireFileAfterSeconds = () =>
+            OASISBootLoader.OASISBootLoader.OASISDNA?.OASIS?.OASISHyperDriveConfig?.ReplicaFileRetireAfterSeconds
+                ?? new OASISHyperDriveConfig().ReplicaFileRetireAfterSeconds;
         private readonly IHolonReplicationAuthorizationPolicy _authorization;
         // Authorization context schema, not a claim of persisted endpoint binding.
         private static readonly Guid AuthorizationContextVersion = new Guid("e1d13ed7-2146-4f40-a799-c2bbbfd9113f");
@@ -153,7 +156,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
 
         /// <summary>Writes into each replica this host delivers to the time the source queue was read, with the records
         /// still waiting or held for it.</summary>
-        private async Task ConfirmCaughtUpAsync(ProviderManager manager, ProviderType sourceType,
+        private async Task ConfirmCaughtUpAsync(ProviderManager manager, ProviderType sourceType, CosmicStorageIdentity sourceStorage,
             IHolonReplicationRouteInventoryOutbox inventory, IReadOnlyDictionary<ProviderType, CosmicStorageIdentity> own,
             CancellationToken cancellationToken)
         {
@@ -165,11 +168,20 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
             {
                 if (target == sourceType || manager.GetStorageProvider(target) is not { } member || !ShouldPoll(member)) continue;
                 HolonReplicationRouteBinding route;
-                if (HolonReplicationRoutes.IsPerHostStore(target) && catalogue is IHolonReplicationDestinationSetCatalogue files)
+                // A replica file that was never filled, or was retired, is marked incomplete.
+                var filled = true;
+                if (HolonReplicationRoutes.IsPerHostStore(target))
                 {
-                    var approved = await files.ReadDestinationBindingsAsync(target, cancellationToken);
-                    route = approved.IsError || !own.TryGetValue(target, out var mine) ? null : approved.Result
-                        .FirstOrDefault(value => value.Route.TargetStorage.BindingFingerprint == mine.BindingFingerprint)?.Route;
+                    if (catalogue is not IHolonReplicationDestinationLifecycle files || !own.TryGetValue(target, out var mine))
+                        continue;
+                    var state = await files.RenewDestinationAsync(mine, TimeSpan.FromSeconds(_retireFileAfterSeconds()), cancellationToken);
+                    if (state.IsError)
+                    {
+                        _logger.LogWarning("Replica file {Source} -> {Target} not renewed: {Message}", sourceType, target, state.Message);
+                        continue;
+                    }
+                    filled = state.Result == HolonReplicaFileState.Filled;
+                    route = new HolonReplicationRouteBinding(sourceStorage, mine, _authorization.BindingIdentity);
                 }
                 else
                 {
@@ -181,7 +193,9 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                 if (resolved.IsError || resolved.Result is not IHolonReplicaCaughtUpStore replica) continue;
                 // Taken before the queue is read: the age of the mark is the age of what was read.
                 var asOf = DateTime.UtcNow;
-                var unfinished = await queue.ReadUnfinishedRecordsAsync(route.TargetStorage, MaximumListedObligations, cancellationToken);
+                var unfinished = filled
+                    ? await queue.ReadUnfinishedRecordsAsync(route.TargetStorage, MaximumListedObligations, cancellationToken)
+                    : new OASISResult<HolonReplicationUnfinished>(new HolonReplicationUnfinished(null, false));
                 if (unfinished.IsError || unfinished.Result == null)
                 {
                     _logger.LogWarning("Caught-up mark {Source} -> {Target} not confirmed: {Message}", sourceType, target, unfinished.Message);
@@ -325,7 +339,7 @@ namespace NextGenSoftware.OASIS.API.ONODE.WebAPI.Services.HyperDrive
                     _routeContinuations[sourceType]=after;
                     if(after==null)break;
                 }
-                await ConfirmCaughtUpAsync(manager, sourceType, inventory, ownStores, cancellationToken);
+                await ConfirmCaughtUpAsync(manager, sourceType, sourceStorage, inventory, ownStores, cancellationToken);
             }
         }
     }

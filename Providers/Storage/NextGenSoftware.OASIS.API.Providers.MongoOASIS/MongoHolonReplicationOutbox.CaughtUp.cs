@@ -50,6 +50,18 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationUnfin
                 }
                 catch (InvalidDataException) { complete = false; break; }
             }
+            // A change received from another store is not passed on yet, so that replica may not have it.
+            if (complete)
+            {
+                var elsewhere = new BsonDocument("SourceId",
+                    new BsonDocument("$ne", HolonReplicationRouteBinding.NativeSourceId(target)));
+                var heads = _database.GetCollection<BsonDocument>("CosmicReplicaHead");
+                var found = session == null ? heads.Find(elsewhere) : heads.Find(session, elsewhere);
+                var received = await found.Project<BsonDocument>(new BsonDocument("_id", 1)).Limit(maximumObligations + 1)
+                    .ToListAsync(cancellationToken).ConfigureAwait(false);
+                if (received.Count > maximumObligations) complete = false;
+                else records.UnionWith(received.Select(head => Guid.Parse(head["_id"].AsString)));
+            }
             return new OASISResult<HolonReplicationUnfinished>(new HolonReplicationUnfinished(records, complete));
         }, cancellationToken);
 

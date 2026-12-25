@@ -11,8 +11,21 @@ using NextGenSoftware.OASIS.Common;
 
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
-public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDestinationSetCatalogue
+public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationDestinationLifecycle
 {
+    public Task<OASISResult<HolonReplicaFileState>> RenewDestinationAsync(CosmicStorageIdentity target, TimeSpan retireAfter,
+        CancellationToken cancellationToken = default)
+        => Mutate(async session => {
+            var state = await MongoDestinationBindings.RenewAsync(_database, session, _expectedSource, target,
+                retireAfter, cancellationToken).ConfigureAwait(false);
+            return (new OASISResult<HolonReplicaFileState>(state), true);
+        }, cancellationToken, () => {
+            ArgumentNullException.ThrowIfNull(target);
+            if (_expectedSource == null || target.Authority == _expectedSource.Authority)
+                throw new ArgumentException("A native-bound source and a different target are required.", nameof(target));
+            if (retireAfter < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(retireAfter));
+        });
+
     public Task<OASISResult<IReadOnlyList<HolonReplicationDestinationBinding>>> ReadDestinationBindingsAsync(
         ProviderType targetAuthority, CancellationToken cancellationToken = default)
         => Observe(async session => {

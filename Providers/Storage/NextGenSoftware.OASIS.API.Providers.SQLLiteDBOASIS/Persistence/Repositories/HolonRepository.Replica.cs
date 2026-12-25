@@ -57,8 +57,12 @@ public partial class HolonRepository
             command.CommandText="SELECT SourceId,SourceAuthority,SnapshotJson,SnapshotDigest,ProviderRevisionId,HardDeleted FROM CosmicReplicaHead WHERE HolonId=$id";
             command.Parameters.AddWithValue("$id",model.Id);
             using var reader=command.ExecuteReader();
+            // A change made on a copy is accepted when it was based on exactly the version held here now.
+            var basedOnCurrent=!plan.IsInitialBaseline && current!=null && current.VersionId!=Guid.Empty
+                && model.PreviousVersionId==current.VersionId && model.Version-1==current.Version;
             if(!reader.Read())
             {
+                if(basedOnCurrent){prior.Add(model.Id,GetHolonFromEntity(current));continue;}
                 if(plan.IsInitialBaseline)
                 {
                     reader.Close();
@@ -85,6 +89,8 @@ public partial class HolonRepository
                 || hardDeleted is not 0 and not 1)
                 throw new InvalidDataException("Committed replica head snapshot/revision is inconsistent.");
             prior.Add(model.Id,current==null ? stored:GetHolonFromEntity(current));
+            // The same version under a different revision was rewritten here without a new version: never taken over.
+            if(basedOnCurrent && !(current.VersionId==stored.VersionId && current.ProviderRevisionId!=revision))continue;
             if(reader.GetString(0)!=plan.SourceId || reader.GetString(1)!=plan.SourceAuthority.ToString()
                 || model.PreviousVersionId!=stored.VersionId || model.Version-1!=stored.Version
                 || (hardDeleted==1 ? current!=null : current==null || current.VersionId!=stored.VersionId

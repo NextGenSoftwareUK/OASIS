@@ -152,8 +152,12 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
                 new{id=item.Id.ToString(),claim=write.Claim}).ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
             var head=row["r"].As<Neo4j.Driver.INode>();var current=observed[item.Id];
             var created=head.Properties.TryGetValue("__cosmicClaim",out var claim) && (string)claim==write.Claim;
+            // A change made on a copy is accepted when it was based on exactly the version held here now.
+            var basedOnCurrent=!plan.IsInitialBaseline && current!=null && current.VersionId!=Guid.Empty
+                && item.PreviousVersionId==current.VersionId && item.Version-1==current.Version;
             if(created)
             {
+                if(basedOnCurrent){previous.Add(item.Id,current);continue;}
                 if(current!=null || !plan.IsInitialBaseline && (item.Version!=1 || item.PreviousVersionId!=Guid.Empty))conflicts.Add(item.Id);
                 previous.Add(item.Id,null);continue;
             }
@@ -163,6 +167,9 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             var sourceId=validated.Evidence.SourceId;var sourceKind=validated.Evidence.SourceAuthority.ToString();
             var hardDeleted=validated.Evidence.HardDeleted;
             previous.Add(item.Id,current ?? stored);
+            // The same version under a different revision was rewritten here without a new version: never taken over.
+            if(basedOnCurrent && !(current.VersionId==stored.VersionId
+                && CosmicConcurrency.GetProviderRevisionId(current,ReplicaProviderType.Neo4jOASIS)!=revision))continue;
             if(sourceId!=plan.SourceId || sourceKind!=plan.SourceAuthority.ToString()
                 || item.PreviousVersionId!=stored.VersionId || item.Version-1!=stored.Version
                 || (hardDeleted ? current!=null : current==null || current.VersionId!=stored.VersionId

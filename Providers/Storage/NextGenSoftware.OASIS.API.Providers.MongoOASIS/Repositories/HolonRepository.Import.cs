@@ -253,7 +253,8 @@ public partial class HolonRepository
                 {
                     var body = bodies[holon.HolonId];
                     observations.TryGetValue(holon.HolonId, out var original);
-                    if (replica == null && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
+                    // A replica replacing a stored record must not carry the old version's seal forward.
+                    if ((replica == null || original != null) && conditional?.Plan.Operation != ConditionalHolonOperation.HardDelete)
                         MongoHolonSeal.Apply(body, original, MongoHolonSeal.Owner(holon.CreatedByAvatarId));
                     if (original != null)
                         MongoNativeHolonHistory.Stage(body, original);

@@ -1031,6 +1031,7 @@
     "PerRecordDeliveryFromSequence": 0,
     "ServeFromReplicaInOutage": false,
     "ReplicaCaughtUpWindowSeconds": 60,
+    "ReplicaFileRetireAfterSeconds": 604800,
     "DefaultStrategy": "Auto",
     "AutoFailoverEnabled": true,
     "AutoReplicationEnabled": true,
