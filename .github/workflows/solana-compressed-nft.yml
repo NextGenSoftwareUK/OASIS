@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/solana-compressed-nft.yml'
       - 'Scripts/Solana/cnft/**'
+      - 'Scripts/TestHosts/build-solana-programs.sh'
+      - '.github/workflows/build-solana-programs.yml'
       - 'Providers/Blockchain/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS/**'
       - 'Providers/Blockchain/TestProjects/NextGenSoftware.OASIS.API.Providers.SOLANAOASIS.*/**'
   workflow_dispatch:
@@ -17,7 +19,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  programs:
+    uses: ./.github/workflows/build-solana-programs.yml
+
   mint:
+    needs: programs
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -65,6 +71,11 @@ jobs:
         with:
           node-version: '22'
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.programs.outputs.artifact }}
+          path: ${{ runner.temp }}/solana-programs
+
       - name: Mint on a local validator with the real Bubblegum programs
         shell: bash
         run: |
@@ -81,12 +92,13 @@ jobs:
           tar -xjf "$fixture/agave.tar.bz2" -C "$fixture"
           bin="$fixture/solana-release/bin"
           rpc=http://127.0.0.1:8899
-          # The programs are read from mainnet; nothing is sent there.
-          "$bin/solana-test-validator" --ledger "$fixture/ledger" --quiet --url mainnet-beta \
-            --clone-upgradeable-program BGUMAp9Gq7iTEuizy4pqaxsTyUCBK68MDfK752saRPUY \
-            --clone-upgradeable-program mcmt6YrQEMKw8Mw43FmpRLmf7BqRnFMKmAcbxE3xkAW \
-            --clone-upgradeable-program mnoopTCrg4p8ry25e4bcWA9XZjbNjMTfgYVGGEdRsf3 \
-            --clone-upgradeable-program CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d \
+          # Built from source by the programs job; the validator reads no public network.
+          programs=()
+          while read -r id file; do
+            programs+=(--bpf-program "$id" "$RUNNER_TEMP/solana-programs/$file")
+          done < "$RUNNER_TEMP/solana-programs/programs.txt"
+          [[ ${#programs[@]} -gt 0 ]]
+          "$bin/solana-test-validator" --ledger "$fixture/ledger" --quiet "${programs[@]}" \
             >"$fixture/validator.log" 2>&1 &
           validator_pid=$!
           for attempt in {1..90}; do

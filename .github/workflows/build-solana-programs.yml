@@ -1,0 +1,82 @@
+name: Build Solana test programs
+
+# Builds the programs a local Solana validator needs from their official source, so tests read no public network.
+# Pins (commit and sha256 per program) are in Scripts/TestHosts/build-solana-programs.sh.
+# The artifact holds the .so files and programs.txt ("<program id> <file name>" per line).
+
+on:
+  workflow_call:
+    outputs:
+      artifact:
+        description: Name of the artifact holding the built programs
+        value: ${{ jobs.build.outputs.artifact }}
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      artifact: solana-programs
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/solana-programs
+          # The script holds every source commit and recorded hash; change agave-4.3.0 with the toolchain below.
+          key: solana-programs-agave-4.3.0-${{ hashFiles('Scripts/TestHosts/build-solana-programs.sh') }}
+
+      - name: Build from source
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          toolchain="$RUNNER_TEMP/agave"
+          mkdir -p "$toolchain"
+          curl --fail --silent --show-error --location --max-time 300 \
+            https://github.com/anza-xyz/agave/releases/download/v4.3.0/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
+            --output "$toolchain/agave.tar.bz2"
+          echo "c97289a8abb1d0efb497d8b5cb285baabd9b7f8ea6647f5d145c5dc8ff3611e8  $toolchain/agave.tar.bz2" | sha256sum --check
+          tar -xjf "$toolchain/agave.tar.bz2" -C "$toolchain"
+          # A fixed output path: the source path can be embedded in a built program and so change its hash.
+          out="$RUNNER_TEMP/solana-programs"
+          bash Scripts/TestHosts/build-solana-programs.sh "$toolchain/solana-release/bin" "$out" \
+            > "$RUNNER_TEMP/args" 2> >(tee "$RUNNER_TEMP/build.log" >&2)
+          sleep 5
+          # An unrecorded hash is not accepted: record the printed value in the script, then run again.
+          if grep "^UNRECORDED sha256" "$RUNNER_TEMP/build.log" >> "$GITHUB_STEP_SUMMARY"; then
+            grep "^UNRECORDED sha256" "$RUNNER_TEMP/build.log"
+            exit 1
+          fi
+          mapfile -t args < "$RUNNER_TEMP/args"
+          : > "$out/programs.txt"
+          for ((i = 0; i < ${#args[@]}; i += 3)); do
+            echo "${args[i+1]} $(basename "${args[i+2]}")" >> "$out/programs.txt"
+          done
+          rm -rf -- "$out/src"
+
+      - name: Check the programs against the recorded hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/solana-programs"
+          test -s "$out/programs.txt"
+          while read -r id file; do
+            built="$(sha256sum "$out/$file" | cut -d' ' -f1)"
+            grep -qF "|$file|$id|$built" Scripts/TestHosts/build-solana-programs.sh
+          done < "$out/programs.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: solana-programs
+          path: |
+            ${{ runner.temp }}/solana-programs/*.so
+            ${{ runner.temp }}/solana-programs/programs.txt
+          if-no-files-found: error

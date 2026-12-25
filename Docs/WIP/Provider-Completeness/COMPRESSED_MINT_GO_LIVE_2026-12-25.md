@@ -8,7 +8,7 @@ For step 2 of the mint limits. Depends on OASIS#814 and #835. Nothing was create
 
 ## 1. What is proven on a real validator in CI
 
-**The workflow "Solana compressed NFT" has never passed.** It runs `solana-test-validator` with the real Bubblegum v2, compression, noop and MPL-Core programs.
+**The workflow "Solana compressed NFT" has never passed.** It runs `solana-test-validator` with the real Bubblegum v2, compression, noop and MPL-Core programs. The runs below copied those programs from mainnet (read only).
 
 | Behaviour | On a real validator | With a fake RPC (unit tests) |
 |---|---|---|
@@ -53,3 +53,19 @@ A normal RPC is enough to **mint**. A **DAS** RPC is needed to load, transfer or
 ## 4. Tests added
 
 `CompressedNftLimits.cs`: a full tree refusing and rolling over, and a dropped mint signed again only after expiry. A failed first mint now prints the node's view of the transaction. Not built or run.
+
+## 5. Programs for the test validator, built from source
+
+Written, never run. `.github/workflows/build-solana-programs.yml` (reusable) runs `Scripts/TestHosts/build-solana-programs.sh`, and "Solana compressed NFT" now loads the result with `--bpf-program` and reads no public network. Toolchain: Agave 4.3.0 (archive checked by SHA-256) and the platform tools its `cargo-build-sbf` fetches.
+
+| Program | Source (metaplex-foundation) | Commit |
+|---|---|---|
+| Token Metadata (billing's test) | mpl-token-metadata | `99fe7d181c73` |
+| Bubblegum 2.0.0 | mpl-bubblegum | `79e1a1954bdd` |
+| Account compression 2.0.0 | mpl-account-compression | `eb704f9019e9` |
+| Noop 2.0.0 | mpl-account-compression | `eb704f9019e9` |
+| Core 0.15.3 | mpl-core | `8c5cee35199a` |
+
+- **The first run fails on purpose** and prints each built SHA-256. Record them in the script, then run again.
+- **Not yet known:** whether each one compiles with this toolchain. Upstream builds Bubblegum with Solana 1.18.26 and Core with 2.3.5.
+- These are our builds, not byte copies of the deployed programs, and they are not Solana "verified builds". Hashes are only comparable for the same toolchain and build path.

@@ -658,3 +658,8 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 - Page: `Docs/WIP/Provider-Completeness/COMPRESSED_MINT_GO_LIVE_2026-12-25.md`.
 - Added validator tests for a full tree with rollover and for a dropped mint signed again after expiry; a failed first mint now prints the node's view.
 - Not built or run (every push skips CI). The validator workflow has never passed; run 51766353492 stopped at the first mint, not finalized within 90 s, cause unknown.
+
+## 2026-12-25 - Atlas (Claude): test validator programs built from source
+
+- `.github/workflows/build-solana-programs.yml` (reusable) and `Scripts/TestHosts/build-solana-programs.sh` (from billing, extended to Bubblegum, account compression, noop and Core). "Solana compressed NFT" now loads them with `--bpf-program` and reads no public network.
+- Not run. The first run fails on purpose and prints each SHA-256 to record. Whether all five compile with the Agave 4.3.0 toolchain is not yet known.
