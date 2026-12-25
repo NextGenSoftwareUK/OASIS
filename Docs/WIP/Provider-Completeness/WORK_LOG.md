@@ -605,3 +605,9 @@ Draft NFTFoundersLandingPage#19: preview and development deployments refuse sale
 
 - NFTFoundersLandingPage#24 now 1b44e3981d: SR-2 (address kept only with its transaction), SR-1 (address read from the mint transaction, owner emailed if unclear, admin can set it), SR-3 shop side (owner emailed once for a refused sale), SR-4 (deleting an unsent sale needs confirmation). 340/342 local, two missing packages; nothing run live; admin page controls not tried in a browser.
 - Open: reviewer to read; OASIS#842 should answer 503 for its own storage failures (billing session told).
+
+## 25 Dec: Development merged into provider PRs (Atlas, Claude)
+
+- Pushed, not built or run locally: OASIS#814, #835 (with Core and STAR ODK submodule merges), #837, #841. Conflicts were submodule pointers, Railway pins, the work log and the DNA key count; no code conflicts.
+- Prepared, not yet pushed (to avoid flooding runners): #727, #762, #777, #830, #832, #834. #840 waits for OASIS#836.
+- Open: CI results; #834 .NET checks.
