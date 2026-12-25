@@ -1061,7 +1061,7 @@ public partial class CosmicTrackingTests
         var dna = new OASISDNA { OASIS = new NextGenSoftware.OASIS.API.DNA.OASIS {
             HyperDriveMode = v2 ? HyperDriveModes.V2 : HyperDriveModes.Legacy,
             StorageProviders = new StorageProviderSettings { LogSwitchingProviders = false } } };
-        var p = new Mock<IOASISStorageProvider>(); p.SetupAllProperties();
+        var p = new Mock<IOASISStorageProvider>(); p.As<IPrivateAccountStore>(); p.SetupAllProperties();
         if (conditional) p.As<IConditionalHolonStorageProvider>();
         if (property) p.As<IConditionalHolonPropertyStorageProvider>();
         if (atomicReplication) p.As<IAtomicHolonReplicationStorageProvider>();
@@ -1085,6 +1085,8 @@ public partial class CosmicTrackingTests
         p.Object.ProviderCategory = new EnumValue<ProviderCategory>(ProviderCategory.Storage);
         p.Object.ProviderName = "cosmic-controlled-store"; p.Object.IsProviderActivated = true;
         p.Setup(v => v.ActivateProvider()).Returns(new OASISResult<bool>(true));
+        p.Setup(v => v.LoadAvatarAsync(It.IsAny<Guid>(), It.IsAny<int>()))
+            .ReturnsAsync(new OASISResult<IAvatar> { ErrorCode = OASISResultErrorCodes.RecordNotFound });
         OASISResult<IHolon> Single(IHolon value) => reject
             ? new OASISResult<IHolon> { IsError = true, ErrorCode = "CONTROLLED_REJECTION", Message = "rejected" }
             : new OASISResult<IHolon>(value);
