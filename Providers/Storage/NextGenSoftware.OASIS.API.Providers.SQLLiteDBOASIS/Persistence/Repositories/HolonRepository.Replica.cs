@@ -46,7 +46,8 @@ public partial class HolonRepository
         {
             using var formats=connection.CreateCommand();formats.Transaction=native;
             formats.CommandText="SELECT 1 FROM CosmicWriteReceipt WHERE CASE WHEN json_type(ResultJson,'$.graph')='text' "
-                +"THEN json_type(json_extract(ResultJson,'$.graph'),'$.nodes') ELSE json_type(ResultJson,'$.nodes') END IS NOT 'array' LIMIT 1";
+                +"THEN json_type(json_extract(ResultJson,'$.graph'),'$.nodes') ELSE json_type(ResultJson,'$.nodes') END IS NOT 'array' "
+                +"AND json_extract(ResultJson,'$.kind') IS NOT '"+ConditionalHolonUnitOfWorkRequest.ReceiptKind+"' LIMIT 1";
             if(formats.ExecuteScalar()!=null)throw new InvalidDataException("Unrecognized retained receipts cannot establish replica target absence.");
         }
         foreach(var model in graph.Models)

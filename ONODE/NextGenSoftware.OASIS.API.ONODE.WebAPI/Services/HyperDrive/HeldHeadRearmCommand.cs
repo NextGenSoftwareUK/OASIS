@@ -70,6 +70,7 @@ internal static class HeldHeadRearmCommand
             var outbox = source.GetHolonReplicationOutbox();
             if (outbox.IsError || outbox.Result is not MongoHolonReplicationOutbox mongo)
                 throw new InvalidOperationException("Configured source outbox unavailable.");
+            mongo.PerRecordDeliveryFromSequence = dna.OASIS.OASISHyperDriveConfig?.PerRecordDeliveryFromSequence ?? 0;
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             return await mongo.RearmHeldHeadAsync(request.OperatorId, request.Sequence, request.SourceOperationId,
                 request.SourcePayloadDigest, request.TargetId, request.ErrorCode, deadline.Token);

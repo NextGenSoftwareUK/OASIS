@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -16,8 +17,11 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.MongoDBOASIS;
 
 /// <summary>Consumes the enrolled Mongo queue. Native session/transaction ownership and server UTC fence mutations.</summary>
-public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationObligationReader, IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
+public sealed partial class MongoHolonReplicationOutbox : IPerRecordDeliveryOutbox, IHolonReplicationObligationReader, IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
 {
+    /// <summary>0 (the default) claims strictly in sequence; see HolonDeliveryOrdering.MayPassHeldHead.</summary>
+    public long PerRecordDeliveryFromSequence { get; set; }
+
     private readonly IMongoClient _client;
     private readonly IMongoDatabase _database;
     private readonly CosmicStorageIdentity _expectedSource;
@@ -50,33 +54,43 @@ public sealed partial class MongoHolonReplicationOutbox : IHolonReplicationOblig
 
     public Task<OASISResult<HolonDeliveryClaim>> ClaimNextAsync(string targetId,string workerId,TimeSpan leaseDuration,CancellationToken cancellationToken=default)
         =>Mutate(async session=>{
-            var row=await _rows.Find(session,new BsonDocument{{"TargetId",targetId},{"DeliveryState",new BsonDocument("$ne","Completed")}})
-                .Sort(new BsonDocument("Sequence",1)).Limit(1).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-            if(row==null)return (new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."},false);
-            var record=ValidateRow(row);
-            if(record.State==HolonDeliveryState.ReconciliationRequired)
-                return (new OASISResult<HolonDeliveryClaim>{Message="The oldest target obligation requires reconciliation."},false);
-            ValidatePayload(row,record.Operation);
-            var delivery = CommittedHolonReplicaPayload.ReadForTarget(row["PayloadJson"].AsString, targetId);
-            await MongoHolonMigrationFence.AssertUnfencedAsync(_database, session,
-                HolonGraphWritePlan.Create(delivery.Roots, delivery.SaveChildren, delivery.Recursive, delivery.MaxChildDepth, 0)
-                    .Nodes.Select(node => node.Snapshot.Id), cancellationToken).ConfigureAwait(false);
-            if(record.Attempts==int.MaxValue)throw new InvalidDataException("Outbox attempt count is exhausted.");
-            var lease=Guid.NewGuid();
-            var filter=new BsonDocument{{"_id",row["_id"]},{"$expr",new BsonDocument("$and",new BsonArray{
-                new BsonDocument("$lte",new BsonArray{"$NextAttemptUtcTicks",NowTicks()}),
-                new BsonDocument("$or",new BsonArray{new BsonDocument("$eq",new BsonArray{"$DeliveryState","Pending"}),
-                    new BsonDocument("$and",new BsonArray{new BsonDocument("$eq",new BsonArray{"$DeliveryState","InFlight"}),
-                        new BsonDocument("$lte",new BsonArray{"$LeaseUntilUtcTicks",NowTicks()})})})})}};
-            var changed=await _rows.FindOneAndUpdateAsync(session,filter,Pipeline(new BsonDocument{
-                {"DeliveryState","InFlight"},{"LeaseToken",lease.ToString("D")},{"LeaseWorkerId",Literal(workerId)},
-                {"LeaseUntilUtcTicks",new BsonDocument("$add",new BsonArray{NowTicks(),leaseDuration.Ticks})},
-                {"AttemptCount",new BsonDocument("$add",new BsonArray{"$AttemptCount",1})}}),
-                new FindOneAndUpdateOptions<BsonDocument>{ReturnDocument=ReturnDocument.After},cancellationToken).ConfigureAwait(false);
-            if(changed==null)return (new OASISResult<HolonDeliveryClaim>{Message="The oldest target obligation is leased or not yet due."},false);
-            var until=Ticks(changed,"LeaseUntilUtcTicks");
-            return (new OASISResult<HolonDeliveryClaim>(new HolonDeliveryClaim(row["Sequence"].AsInt64,record.Operation,targetId,workerId,lease,
-                row["PayloadJson"].AsString,checked(record.Attempts+1),new DateTime(until,DateTimeKind.Utc))),true);
+            var rows=await _rows.Find(session,new BsonDocument{{"TargetId",targetId},{"DeliveryState",new BsonDocument("$ne","Completed")}})
+                .Sort(new BsonDocument("Sequence",1)).Limit(PerRecordDeliveryFromSequence>0 ? HolonDeliveryOrdering.Window:1).ToListAsync(cancellationToken).ConfigureAwait(false);
+            if(rows.Count==0)return (new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."},false);
+            var perRecord=HolonDeliveryOrdering.MayPassHeldHead(rows[0]["Sequence"].AsInt64,PerRecordDeliveryFromSequence);
+            var blocked=new HashSet<Guid>();var headHeld=false;
+            foreach(var row in perRecord ? rows:rows.Take(1))
+            {
+                var record=ValidateRow(row);
+                var held=record.State==HolonDeliveryState.ReconciliationRequired;
+                // Strict order: a held head is not even read.
+                if(!perRecord && held){headHeld=true;break;}
+                HashSet<Guid> records;
+                // A held obligation that cannot be read might name any record, so nothing passes it.
+                try{ValidatePayload(row,record.Operation);records=HolonDeliveryOrdering.Records(row["PayloadJson"].AsString,targetId);}
+                catch(InvalidDataException)when(held){headHeld|=blocked.Count==0;break;}
+                headHeld|=held && blocked.Count==0;
+                if(held || records.Overlaps(blocked)){blocked.UnionWith(records);continue;}
+                await MongoHolonMigrationFence.AssertUnfencedAsync(_database, session, records, cancellationToken).ConfigureAwait(false);
+                if(record.Attempts==int.MaxValue)throw new InvalidDataException("Outbox attempt count is exhausted.");
+                var lease=Guid.NewGuid();
+                var filter=new BsonDocument{{"_id",row["_id"]},{"$expr",new BsonDocument("$and",new BsonArray{
+                    new BsonDocument("$lte",new BsonArray{"$NextAttemptUtcTicks",NowTicks()}),
+                    new BsonDocument("$or",new BsonArray{new BsonDocument("$eq",new BsonArray{"$DeliveryState","Pending"}),
+                        new BsonDocument("$and",new BsonArray{new BsonDocument("$eq",new BsonArray{"$DeliveryState","InFlight"}),
+                            new BsonDocument("$lte",new BsonArray{"$LeaseUntilUtcTicks",NowTicks()})})})})}};
+                var changed=await _rows.FindOneAndUpdateAsync(session,filter,Pipeline(new BsonDocument{
+                    {"DeliveryState","InFlight"},{"LeaseToken",lease.ToString("D")},{"LeaseWorkerId",Literal(workerId)},
+                    {"LeaseUntilUtcTicks",new BsonDocument("$add",new BsonArray{NowTicks(),leaseDuration.Ticks})},
+                    {"AttemptCount",new BsonDocument("$add",new BsonArray{"$AttemptCount",1})}}),
+                    new FindOneAndUpdateOptions<BsonDocument>{ReturnDocument=ReturnDocument.After},cancellationToken).ConfigureAwait(false);
+                if(changed==null){blocked.UnionWith(records);continue;}
+                var until=Ticks(changed,"LeaseUntilUtcTicks");
+                return (new OASISResult<HolonDeliveryClaim>(new HolonDeliveryClaim(row["Sequence"].AsInt64,record.Operation,targetId,workerId,lease,
+                    row["PayloadJson"].AsString,checked(record.Attempts+1),new DateTime(until,DateTimeKind.Utc))),true);
+            }
+            return (new OASISResult<HolonDeliveryClaim>{Message=headHeld ? "The oldest target obligation requires reconciliation."
+                : "The oldest target obligation is leased or not yet due."},false);
         },cancellationToken,()=>{Identity(targetId);Identity(workerId);Duration(leaseDuration);});
 
     public Task<OASISResult<bool>> RenewAsync(HolonDeliveryClaim claim,TimeSpan leaseDuration,CancellationToken cancellationToken=default)

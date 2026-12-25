@@ -206,9 +206,10 @@ public partial class Neo4jOASIS : IBoundCommittedHolonReplicaStorageProvider, IC
             new{ids=ids.Select(id=>id.ToString("D")).ToArray()}).ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
         if(history["count"].As<long>()!=0)throw new NeoReplicaConflictException(ids);
 
+        // The replica's own delivery receipts are left out: every record they name has a replica head, which is kept.
         // Explicit bounded receipt audit; no APOC dependency, metadata inference,
         // unrestricted query fallback, mutation or automatic receipt migration.
-        var cursor=await transaction.RunAsync("MATCH (r:CosmicWriteReceipt) WHERE r.ResultJson IS NOT NULL RETURN r.ResultJson AS json LIMIT 10001").ConfigureAwait(false);
+        var cursor=await transaction.RunAsync("MATCH (r:CosmicWriteReceipt) WHERE r.ResultJson IS NOT NULL AND coalesce(r.Replica,false)=false RETURN r.ResultJson AS json LIMIT 10001").ConfigureAwait(false);
         var count=0;
         while(await cursor.FetchAsync().ConfigureAwait(false))
         {

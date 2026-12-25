@@ -1,0 +1,96 @@
+name: Replica takes a record it has never seen
+
+on:
+  pull_request:
+    paths: &paths
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS/Repositories/HolonRepository.Replica.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS/Persistence/Repositories/HolonRepository.Replica.cs'
+      - 'Providers/Storage/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS/Neo4jOASIS.Replica.cs'
+      - 'Providers/Shared/TestSupport/UnseenReplicaRecordScenario.cs'
+      - '**/UnseenReplicaRecordTests.cs'
+      - '**/MongoHolonReplicationOutbox*.cs'
+      - '**/*HolonReplicationOutbox.cs'
+      - '**/HolonReplicationHosting.cs'
+      - '**/HolonReplicationHostingTests.cs'
+      - '**/HolonReplicationDeliveryHostedService.cs'
+      - '**/PerRecordDeliveryWorkerTests.cs'
+      - '**/OASISHyperDriveConfig.cs'
+      - 'Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage/HolonDeliveryOrdering.cs'
+      - '.github/workflows/replica-unseen-record.yml'
+  push:
+    branches: [Development]
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unseen-record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: OASIS
+          submodules: recursive
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - name: Read the recorded dependency revisions
+        id: dependencies
+        run: |
+          libraries="$(sed -n 's/^LIBRARIES_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          holochain="$(sed -n 's/^HOLOCHAIN_COMMIT=//p' OASIS/Docker/oasis-dependency-versions.env)"
+          [[ "$libraries" =~ ^[a-f0-9]{40}$ && "$holochain" =~ ^[a-f0-9]{40}$ ]]
+          echo "libraries=$libraries" >> "$GITHUB_OUTPUT"
+          echo "holochain=$holochain" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NextGenSoftwareUK/NextGenSoftware-Libraries
+          ref: ${{ steps.dependencies.outputs.libraries }}
+          path: NextGenSoftware-Libraries
+          token: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: holochain-open-dev/holochain-client-csharp
+          ref: ${{ steps.dependencies.outputs.holochain }}
+          path: holochain-client-csharp
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Start MongoDB and Neo4j
+        run: |
+          set -euo pipefail
+          docker run -d --name unseen-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0 --bind_ip_all
+          docker run -d --name unseen-neo4j -p 127.0.0.1:7687:7687 -e NEO4J_AUTH=neo4j/oasis-local-test-only neo4j:5
+          for attempt in {1..60}; do
+            if docker exec unseen-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' | grep -q '^1$'; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+          docker exec unseen-mongo mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+          for attempt in {1..60}; do
+            if docker exec unseen-neo4j cypher-shell -u neo4j -p oasis-local-test-only 'RETURN 1' >/dev/null 2>&1; then break; fi
+            [[ "$attempt" != 60 ]]; sleep 2
+          done
+      - name: Prove it on SQLite, MongoDB and Neo4j
+        working-directory: OASIS
+        env:
+          OASIS_UNSEEN_REPLICA_MONGO: 'mongodb://localhost:27017/?replicaSet=rs0'
+          OASIS_UNSEEN_REPLICA_NEO4J: 'bolt://127.0.0.1:7687'
+        run: |
+          set -euo pipefail
+          status=0
+          for project in \
+            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS.IntegrationTests \
+            Providers/Storage/NextGenSoftware.OASIS.API.Providers.MongoOASIS.IntegrationTests \
+            Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.Neo4jOASIS.IntegrationTests \
+            Providers/Shared/NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage.UnitTests \
+            ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests; do
+            log="$RUNNER_TEMP/$(basename "$project").log"
+            dotnet test "$project" --filter "TestCategory=UnseenReplicaRecord|Category=UnseenReplicaRecord" -m:2 -nr:false \
+              --logger "console;verbosity=detailed" 2>&1 | tee "$log" || status=1
+            grep -q 'UNSEEN_REPLICA|.*|PASS' "$log" || status=1
+          done
+          exit "$status"

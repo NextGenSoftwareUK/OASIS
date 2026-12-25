@@ -219,8 +219,8 @@ public partial class Neo4jOASIS : IConditionalHolonPropertyStorageProvider,IBoun
         }
         var concreteTypes = write.Plan is ConditionalHolonPlan ? write.ConcreteMutation?.Capture.ToJson() : null;
         var row=await(await transaction.RunAsync("MATCH (r:CosmicWriteReceipt {OperationId:$operation}) WHERE r.__cosmicClaim=$claim "
-            +"SET r.Fingerprint=$fingerprint,r.ResultJson=$json,r.CommittedAtUtc=$now,r.ConcreteTypes=$concreteTypes REMOVE r.__cosmicClaim RETURN count(r) AS count",
-            new{operation=write.Plan.OperationId.ToString("D"),claim=write.Claim,fingerprint=write.Plan.Fingerprint,json,concreteTypes,now=DateTime.UtcNow.ToString("O")})
+            +"SET r.Fingerprint=$fingerprint,r.ResultJson=$json,r.CommittedAtUtc=$now,r.ConcreteTypes=$concreteTypes,r.Replica=$replica REMOVE r.__cosmicClaim RETURN count(r) AS count",
+            new{replica=write.Plan is CommittedHolonReplicaPlan,operation=write.Plan.OperationId.ToString("D"),claim=write.Claim,fingerprint=write.Plan.Fingerprint,json,concreteTypes,now=DateTime.UtcNow.ToString("O")})
             .ConfigureAwait(false)).SingleAsync().ConfigureAwait(false);
         if(row["count"].As<long>()!=1)throw new InvalidDataException("Neo4j conditional receipt acknowledgement is incomplete.");
     }

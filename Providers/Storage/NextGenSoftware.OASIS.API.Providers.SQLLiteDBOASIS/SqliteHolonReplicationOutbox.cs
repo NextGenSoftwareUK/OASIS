@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -15,8 +16,11 @@ using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 namespace NextGenSoftware.OASIS.API.Providers.SQLLiteDBOASIS;
 
 /// <summary>Lease-fenced delivery state for the existing atomic SQLite holon outbox. Does not initialize a database.</summary>
-public sealed partial class SqliteHolonReplicationOutbox : IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
+public sealed partial class SqliteHolonReplicationOutbox : IPerRecordDeliveryOutbox, IHolonReplicationLineageInventoryOutbox, IHolonReplicationDestinationCatalogue
 {
+    /// <summary>0 (the default) claims strictly in sequence; see HolonDeliveryOrdering.MayPassHeldHead.</summary>
+    public long PerRecordDeliveryFromSequence { get; set; }
+
     private readonly string _connectionString;
     private readonly IHyperDriveClock _clock;
     private readonly CosmicStorageIdentity _expectedSource;
@@ -46,25 +50,44 @@ public sealed partial class SqliteHolonReplicationOutbox : IHolonReplicationLine
         using var connection=Open();using var transaction=connection.BeginTransaction(deferred:false);
         ValidateSource(connection, transaction);
         var now=Now();var until=now.Add(leaseDuration);
-        long sequence;Guid operation;string payload;int attempts;CommittedHolonReplicaRequest delivery;
+        var rows=new List<object[]>();
         using(var query=connection.CreateCommand())
         {
             query.Transaction=transaction;
-            query.CommandText="SELECT Sequence,OperationId,PayloadJson,PayloadDigest,AttemptCount,DeliveryState,LeaseUntilUtcTicks,NextAttemptUtcTicks,SourceId,SourceAuthority,ActorId FROM CosmicHolonOutbox WHERE TargetId=$target AND DeliveryState<>'Completed' ORDER BY Sequence LIMIT 1";
-            query.Parameters.AddWithValue("$target",targetId);using var reader=query.ExecuteReader();
-            if(!reader.Read())return new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."};
-            var state=reader.GetString(5);
-            if(state=="ReconciliationRequired")return new OASISResult<HolonDeliveryClaim>{Message="The oldest target obligation requires reconciliation."};
-            if(state!="Pending" && state!="InFlight")throw new InvalidDataException("Invalid outbox delivery state.");
-            if(state=="InFlight" && reader.GetInt64(6)>now.Ticks || reader.GetInt64(7)>now.Ticks)
-                return new OASISResult<HolonDeliveryClaim>{Message="The oldest target obligation is leased or not yet due."};
-            sequence=reader.GetInt64(0);operation=Guid.Parse(reader.GetString(1));payload=reader.GetString(2);
-            ValidateFrozenPayload(payload,reader.GetString(3),operation,reader.GetString(8),reader.GetString(9),reader.GetString(10),targetId,out delivery);
-            if(reader.GetInt32(4)<0)throw new InvalidDataException("Invalid outbox attempt count.");
-            attempts=checked(reader.GetInt32(4)+1);
+            query.CommandText="SELECT Sequence,OperationId,PayloadJson,PayloadDigest,AttemptCount,DeliveryState,LeaseUntilUtcTicks,NextAttemptUtcTicks,SourceId,SourceAuthority,ActorId FROM CosmicHolonOutbox WHERE TargetId=$target AND DeliveryState<>'Completed' ORDER BY Sequence LIMIT $window";
+            query.Parameters.AddWithValue("$target",targetId);query.Parameters.AddWithValue("$window",PerRecordDeliveryFromSequence>0 ? HolonDeliveryOrdering.Window:1);
+            using var reader=query.ExecuteReader();
+            while(reader.Read()){var values=new object[reader.FieldCount];reader.GetValues(values);rows.Add(values);}
         }
-        SqliteHolonMigrationFence.AssertUnfenced(connection, transaction, HolonGraphWritePlan.Create(delivery.Roots,
-            delivery.SaveChildren, delivery.Recursive, delivery.MaxChildDepth, 0).Nodes.Select(n => n.Snapshot.Id));
+        if(rows.Count==0)return new OASISResult<HolonDeliveryClaim>{Message="No unfinished obligation exists for this target."};
+        var perRecord=HolonDeliveryOrdering.MayPassHeldHead((long)rows[0][0],PerRecordDeliveryFromSequence);
+        long sequence=0;Guid operation=default;string payload=null;var attempts=0;HashSet<Guid> records=null;
+        var blocked=new HashSet<Guid>();var headHeld=false;
+        foreach(var row in perRecord ? rows:rows.Take(1))
+        {
+            var state=(string)row[5];var held=state=="ReconciliationRequired";
+            if(!held && state!="Pending" && state!="InFlight")throw new InvalidDataException("Invalid outbox delivery state.");
+            // Strict order: a head that is held, leased or not yet due is not even read.
+            if(!perRecord && (held || state=="InFlight" && (long)row[6]>now.Ticks || (long)row[7]>now.Ticks)){headHeld=held;break;}
+            var candidate=(string)row[2];var id=Guid.Parse((string)row[1]);HashSet<Guid> named;
+            // A held obligation that cannot be read might name any record, so nothing passes it.
+            try
+            {
+                ValidateFrozenPayload(candidate,(string)row[3],id,(string)row[8],(string)row[9],(string)row[10],targetId,out _);
+                named=HolonDeliveryOrdering.Records(candidate,targetId);
+            }
+            catch(InvalidDataException)when(held){headHeld|=blocked.Count==0;break;}
+            headHeld|=held && blocked.Count==0;
+            if(held || state=="InFlight" && (long)row[6]>now.Ticks || (long)row[7]>now.Ticks || named.Overlaps(blocked))
+            {blocked.UnionWith(named);continue;}
+            var tried=checked((int)(long)row[4]);
+            if(tried<0)throw new InvalidDataException("Invalid outbox attempt count.");
+            sequence=(long)row[0];operation=id;payload=candidate;attempts=checked(tried+1);records=named;
+            break;
+        }
+        if(records==null)return new OASISResult<HolonDeliveryClaim>{Message=headHeld ? "The oldest target obligation requires reconciliation."
+            : "The oldest target obligation is leased or not yet due."};
+        SqliteHolonMigrationFence.AssertUnfenced(connection, transaction, records);
         var lease=Guid.NewGuid();using var command=connection.CreateCommand();command.Transaction=transaction;
         command.CommandText="UPDATE CosmicHolonOutbox SET DeliveryState='InFlight',LeaseToken=$lease,LeaseWorkerId=$worker,LeaseUntilUtcTicks=$until,AttemptCount=$attempts WHERE Sequence=$sequence";
         command.Parameters.AddWithValue("$lease",lease.ToString("D"));command.Parameters.AddWithValue("$worker",workerId);

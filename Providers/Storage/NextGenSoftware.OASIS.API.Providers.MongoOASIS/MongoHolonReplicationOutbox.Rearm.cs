@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using NextGenSoftware.OASIS.Providers.Shared.KeyValueStorage;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -34,12 +36,18 @@ public sealed partial class MongoHolonReplicationOutbox
                 || row["TargetId"].AsString != targetId || row["PayloadDigest"].AsString != payloadDigest
                 || NullableString(row, "LastErrorCode") != errorCode)
                 throw new InvalidDataException("The held obligation differs from the reviewed re-arm request.");
-            var earlier = await _rows.CountDocumentsAsync(session, new BsonDocument
+            // Only the route head may be re-armed, unless delivery is per record on this route: then only an earlier
+            // unfinished obligation for one of these records blocks.
+            var records = HolonDeliveryOrdering.Records(row["PayloadJson"].AsString, targetId);
+            var earlier = await _rows.Find(session, new BsonDocument
             {
                 { "TargetId", targetId }, { "Sequence", new BsonDocument("$lt", sequence) },
                 { "DeliveryState", new BsonDocument("$ne", "Completed") }
-            }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (earlier != 0) throw new InvalidDataException("Only the route head may be re-armed.");
+            }).Sort(new BsonDocument("Sequence", 1)).Limit(HolonDeliveryOrdering.Window + 1).ToListAsync(cancellationToken).ConfigureAwait(false);
+            if (earlier.Count > 0 && (!HolonDeliveryOrdering.MayPassHeldHead(earlier[0]["Sequence"].AsInt64, PerRecordDeliveryFromSequence)
+                || earlier.Count > HolonDeliveryOrdering.Window
+                || earlier.Any(other => records.Overlaps(HolonDeliveryOrdering.Records(other["PayloadJson"].AsString, targetId)))))
+                throw new InvalidDataException("Only the route head may be re-armed.");
             var filter = new BsonDocument
             {
                 { "Sequence", sequence }, { "OperationId", operationId.ToString("D") }, { "TargetId", targetId },
