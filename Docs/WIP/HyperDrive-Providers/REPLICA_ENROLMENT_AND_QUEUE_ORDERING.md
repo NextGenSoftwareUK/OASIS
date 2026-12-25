@@ -4,7 +4,7 @@
 > RC-16 open, and it refuses `Apply` everywhere. The switch-on steps below cannot be carried out yet. OASIS#836 holds only
 > the refusal rule and per-record ordering.
 
-Updated 25 December 2026, Warp (Claude). Code: OASIS#836 (not merged when this was written).
+Updated 25 December 2026, Warp (Claude). Code: the refusal rule and queue order are OASIS#836; the backfill is draft OASIS#838 (neither merged when this was written).
 
 ## The rule
 
@@ -39,3 +39,6 @@ several records is left held.
 - A target that removed a record itself with a conditional write still refuses it at backfill. An ordinary hard delete
   leaves nothing to find, so only the check in step 2 protects against bringing it back.
 - The held-route view stays degraded while a held delivery is at the front, and re-arming works per record.
+- **Per-record ordering has no effect on WEB4 yet (RC-17).** WEB4 runs HolonReplicationDeliveryHostedService, which
+  skips a whole route while its first entry is held. Fixing it releases waiting deliveries, so it needs its own pull
+  request, a list of what waits on each route first, and David's yes for anything on the routes of 535 and 543.
