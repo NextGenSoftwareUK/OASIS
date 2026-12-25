@@ -777,3 +777,12 @@ Open: six providers not ready for hosted sync; the backfill command runs only in
 - Not merged and not proven: nothing has compiled or run yet; the GitHub outage test is queued.
 - Open: independent review of the latest refill fixes, sign-in decision, the sandbox screen message, avatars (stage 2),
   WEB5 to WEB10 (stage 3), conflict tool (stage 4), a shared second store (Neo4j is stopped).
+
+### Later the same day
+
+- Refill of a copy from the main store added to stage 1 (off by default), with its review fixes; refill tests and
+  cost measurements added (`work/warp-two-way` `024f6a4a7f`). GitHub runs were still queued, so nothing is proven.
+- Before the branch can merge: compile and tests green on the exact commit, the MongoDB smoke test, and a merge of
+  Development after the live fixes land there. Before serving from a copy is switched on: David's yes, a sign-in
+  decision and a sandbox screen message.
+- Unreadable-trigger-state test added on `work/warp-trigger-state-test` (`101bd3c405`), not yet run or merged.
