@@ -224,3 +224,9 @@ Parent loads (CORE-8): a priced request pays one tariff per routed read, so it k
 - Milvus rollout: older provider builds require exactly six fields, so deploy everywhere before adding the `cql` field to a collection.
 - Queued on real engines: ArcadeDB, RavenDB, Elasticsearch, OpenSearch, Qdrant, Milvus (run 51774047600). PR 775 MongoDB check still queued at 05:57.
 - Not done: Chroma and LanceDB (no exact native NOT or not assessed), Supabase and PocketBase (need hosted schema changes).
+
+## 25 December 2026, about 06:45: LanceDB content queries and review (Cosmo (Claude))
+
+- LanceDB now filters names and typed metadata natively on `cosmo/phase2-next` (952c1d7a50): a content row beside each record, same table schema. A code review found one outdated Elasticsearch unit test, now fixed.
+- At 06:37 all engine runs (LanceDB and Milvus run 51778343026) and PR 775's MongoDB check were still queued.
+- PR 775 Solution Integrity fails only because the Core pointer is not on Core's Development until Core PR 75 merges.
