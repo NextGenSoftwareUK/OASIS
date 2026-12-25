@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Moq;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using NextGenSoftware.OASIS.API.Core.Interfaces.STAR;
 using NextGenSoftware.OASIS.API.Core;
 using NextGenSoftware.OASIS.API.Core.Enums;
 using NextGenSoftware.OASIS.API.Core.Holons;
@@ -772,6 +774,60 @@ public sealed class STARNETManagerOwnershipTests
         StoredDnaOf(world, second.Id).PackageSHA256.Should().Be(new string('b', 64));
     }
 
+    [Fact]
+    public async Task AddingASubQuestWithAnotherAvatarsIdIsRefused()
+    {
+        using var world = new World();
+        var other = world.SeedOrdinaryHolon(AvatarA, "A private note");
+        var parent = world.SeedQuest(AvatarB, "My quest");
+        world.SignIn(AvatarB, AvatarType.User);
+        var before = world.Snapshot(other.Id);
+        var parentBefore = world.Snapshot(parent.Id);
+
+        var result = await world.QuestsFor(AvatarB).AddQuestAsync(AvatarB, parent.Id, new Quest { Id = other.Id, Name = "replaced" });
+
+        result.IsError.Should().BeTrue();
+        result.ErrorCode.Should().Be(CallerHolonWrites.ForbiddenCode);
+        world.Snapshot(other.Id).Should().Be(before);
+        world.Snapshot(parent.Id).Should().Be(parentBefore);
+    }
+
+    [Fact]
+    public async Task CreateIsRefusedWhileTheIdLookupFails()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var id = Guid.NewGuid();
+        world.FailingIds.Add(id);
+
+        var result = await world.ManagerFor(AvatarB).CreateAsync(AvatarB, "mine", "", STARHolonType.DataObject, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<STARHolon, STARNETDNA>
+            {
+                STARNETHolon = new STARHolon { Id = id, Name = "mine" },
+                CheckIfSourcePathExists = false
+            });
+
+        result.IsError.Should().BeTrue();
+        world.Contains(id).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ASubQuestListSentOnANewRecordIsNotKept()
+    {
+        using var world = new World();
+        world.SignIn(AvatarB, AvatarType.User);
+        var theirs = world.SeedQuest(AvatarA, "Their quest");
+        var before = world.Snapshot(theirs.Id);
+        var body = new Quest { Name = "mine" };
+        body.Quests.Add(new Quest { Id = theirs.Id, Name = "replaced" });
+
+        await world.QuestsFor(AvatarB).CreateAsync(AvatarB, "mine", "", QuestType.MainQuest, string.Empty,
+            new NextGenSoftware.OASIS.API.ONODE.Core.Objects.STARNETCreateOptions<Quest, STARNETDNA> { STARNETHolon = body, CheckIfSourcePathExists = false });
+
+        body.Quests.Should().BeEmpty();
+        world.Snapshot(theirs.Id).Should().Be(before);
+    }
+
     // ---- throwaway in-memory world ------------------------------------------------------------------------------
 
     // ---- a chain the node does not name ----------------------------------------------------------------------
@@ -829,7 +885,7 @@ public sealed class STARNETManagerOwnershipTests
     {
         private readonly Dictionary<Guid, (Type Type, string Json)> _store = new();
         private readonly Mock<IOASISStorageProvider> _provider = new();
-        private static readonly JsonSerializerSettings Json = new() { ReferenceLoopHandling = ReferenceLoopHandling.Ignore };
+        private static readonly JsonSerializerSettings Json = new() { ReferenceLoopHandling = ReferenceLoopHandling.Ignore, Converters = { new QuestConverter() } };
 
         private readonly Dictionary<ProviderType, Mock<IOASISStorageProvider>> _stores = new();
         private readonly IAvatar? _previousAvatar = OASISRequestContext.CurrentAvatar;
@@ -933,6 +989,24 @@ public sealed class STARNETManagerOwnershipTests
         public STARHolonManager ManagerFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
 
         public bool Contains(Guid id) => _store.ContainsKey(id);
+
+        public HashSet<Guid> FailingIds { get; } = new();
+
+        public QuestManager QuestsFor(Guid avatarId) => new(_provider.Object, avatarId, new STARDNA(), Dna);
+
+        public Quest SeedQuest(Guid owner, string name)
+        {
+            var quest = new Quest { Id = Guid.NewGuid(), Name = name, CreatedByAvatarId = owner };
+            quest.MetaData["STARNETHolonId"] = quest.Id.ToString();
+            quest.MetaData["VersionSequence"] = 1;
+            quest.STARNETDNA = new STARNETDNA { Id = quest.Id, Name = name, CreatedByAvatarId = owner, VersionSequence = 1 };
+            return Seed(quest);
+        }
+
+        private sealed class QuestConverter : CustomCreationConverter<IQuest>
+        {
+            public override IQuest Create(Type objectType) => new Quest();
+        }
         public void Replace(IHolon holon) => Put(holon);
         public string Snapshot(Guid id) => _store[id].Json;
         public Holon Load(Guid id) => (Holon)JsonConvert.DeserializeObject(_store[id].Json, _store[id].Type, Json)!;
@@ -949,6 +1023,7 @@ public sealed class STARNETManagerOwnershipTests
         }
 
         private OASISResult<IHolon> LoadById(Guid id) =>
+            FailingIds.Contains(id) ? new OASISResult<IHolon> { IsError = true, Message = "The store did not answer." } :
             _store.TryGetValue(id, out var e)
                 ? new OASISResult<IHolon>((IHolon)JsonConvert.DeserializeObject(e.Json, e.Type, Json)!)
                 : new OASISResult<IHolon> { IsError = true, Message = "No Holon Found.", ErrorCode = OASISResultErrorCodes.RecordNotFound };
