@@ -18,6 +18,19 @@ on:
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/**'
       - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
       - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
+  # A pull request that touches the mint code runs MintSystemAccountAtMintTimeTests; nothing else runs it.
+  pull_request:
+    paths:
+      - '.github/workflows/mongodb-native-storage.yml'
+      - 'ONODE/TestProjects/NextGenSoftware.OASIS.API.ONODE.WebAPI.IntegrationTests/MintSystemAccountAtMintTimeTests.cs'
+      - 'Providers/Storage/TestProjects/NextGenSoftware.OASIS.API.Providers.MongoDBOASIS.IntegrationTests/MongoMintLastSlotTests.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Subscription/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Services/Founders/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Controllers/NftController.cs'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.WebAPI/Security/NftMintAttribute.cs'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.OASISBootLoader/**'
+      - 'ONODE/NextGenSoftware.OASIS.API.ONODE.Core'
+      - 'OASIS Architecture/NextGenSoftware.OASIS.API.Core'
   workflow_dispatch:
 
 permissions:
