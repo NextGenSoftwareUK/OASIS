@@ -528,6 +528,11 @@ public sealed class WalletKeyTransportTests
             {
                 await app.StopAsync();
                 await provider.DeActivateProviderAsync();
+                // Managers built without a provider manager register this instance in the shared one; leaving it there
+                // makes every later test that brings its own SQLite provider fail.
+                var shared = ProviderManager.Instance;
+                if (ReferenceEquals(shared.GetStorageProvider(ProviderType.SQLLiteDBOASIS), provider))
+                    shared.UnRegisterProvider(provider);
             }
         }
         finally
